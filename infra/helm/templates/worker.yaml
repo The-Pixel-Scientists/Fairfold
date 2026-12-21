@@ -74,6 +74,7 @@ spec:
               "storage_scanner_secret_key" "storageScannerSecretKey"
               "storage_removal_secret_key" "storageRemovalSecretKey" }}
         {{- if .Values.smtp.user }}{{ $_ := set $files "smtp_password" "smtpPassword" }}{{ end }}
+        {{- if .Values.smtp.mailingUser }}{{ $_ := set $files "smtp_mailing_password" "smtpMailingPassword" }}{{ end }}
         {{- if .Values.secrets.suppressionSecret }}{{ $_ := set $files "suppression_secret" "suppressionSecret" }}{{ $_ := set $files "unsubscribe_secret" "unsubscribeSecret" }}{{ end }}
         {{- if .Values.secrets.connectSecret }}{{ $_ := set $files "connect_secret" "connectSecret" }}{{ end }}
         {{- if .Values.secrets.warehouseSecret }}{{ $_ := set $files "warehouse_secret" "warehouseSecret" }}{{ end }}

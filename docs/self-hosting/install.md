@@ -111,6 +111,15 @@ read -rs -p 'Mail relay password: ' password && printf '%s' "$password" > secret
 chmod 600 secrets/smtp_password
 ```
 
+Some relays take bulk mail on a host of their own, apart from sign-in
+codes and notices. Postmark is one: its Broadcast stream has its own SMTP
+host and its own SMTP token. Set `TPS_SMTP_MAILING_HOST` to that host and
+mailings from Communications go there, on the same port and TLS, while
+everything else goes to `TPS_SMTP_HOST`. If the mailing relay has a login of
+its own, set `TPS_SMTP_MAILING_USER` and put its password in
+`secrets/smtp_mailing_password` the same way; without one, the main login is
+used.
+
 Mail always leaves encrypted: `./fairfold` refuses a relay without STARTTLS
 or TLS. If your relay's certificate comes from your own certificate
 authority, set `TPS_EXTRA_CA_FILE` to that authority's certificate.

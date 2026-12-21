@@ -75,12 +75,27 @@ export function createSmtpTransport(
   timeouts: SmtpTimeouts = SMTP_TIMEOUTS,
 ): MailTransport {
   const transporter = createTransport(smtpOptions(settings, timeouts));
+  const relay = settings.mailingRelay;
+  // Mailings go to their own relay when there is one, with its login or the main one.
+  const mailings =
+    relay === undefined
+      ? transporter
+      : createTransport(
+          smtpOptions(
+            {
+              ...settings,
+              host: relay.host,
+              ...(relay.auth === undefined ? {} : { auth: relay.auth }),
+            },
+            timeouts,
+          ),
+        );
   return {
     async deliver(message: MailMessage): Promise<void> {
       try {
         // The envelope names the one recipient, whatever the headers hold.
         const { unsubscribeUrl, ...content } = message;
-        await transporter.sendMail({
+        await (unsubscribeUrl === undefined ? transporter : mailings).sendMail({
           ...content,
           ...(unsubscribeUrl === undefined
             ? {}

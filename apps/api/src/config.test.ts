@@ -456,6 +456,42 @@ describe('the mail server', () => {
     ]);
   });
 
+  it('reads a second relay for mailings, with its own login or none', () => {
+    const relay = { ...deployed, TPS_SMTP_MAILING_HOST: 'bulk.internal' };
+    expect(loadConfig(relay, readFile).smtp.mailingRelay).toEqual({ host: 'bulk.internal' });
+    const withLogin = loadConfig(
+      {
+        ...relay,
+        TPS_SMTP_MAILING_USER: 'bulk-key',
+        TPS_SMTP_MAILING_PASSWORD_FILE: SMTP_PASSWORD_FILE,
+      },
+      readSmtpFile,
+    ).smtp.mailingRelay;
+    expect(withLogin?.auth?.user).toBe('bulk-key');
+    expect(withLogin?.auth?.password.reveal()).toBe('smtp-password-from-a-file');
+    expect(JSON.stringify(withLogin)).not.toContain('smtp-password-from-a-file');
+    expect(loadConfig(deployed, readFile).smtp.mailingRelay).toBeUndefined();
+    expect(
+      loadConfig({ ...deployed, TPS_SMTP_MAILING_HOST: '' }, readFile).smtp.mailingRelay,
+    ).toBeUndefined();
+  });
+
+  it('refuses a mailing login without its host or half a mailing login', () => {
+    expect(
+      problemsOf({ ...deployed, TPS_SMTP_MAILING_USER: 'k', TPS_SMTP_MAILING_PASSWORD: 'p' }),
+    ).toEqual(['Set TPS_SMTP_MAILING_HOST for the mailing login, or leave the login out.']);
+    const relay = { ...deployed, TPS_SMTP_MAILING_HOST: 'bulk.internal' };
+    expect(problemsOf({ ...relay, TPS_SMTP_MAILING_USER: 'k' })).toEqual([
+      expect.stringContaining('Set TPS_SMTP_MAILING_PASSWORD or') as string,
+    ]);
+    expect(problemsOf({ ...relay, TPS_SMTP_MAILING_PASSWORD: 'p' })).toEqual([
+      expect.stringContaining('Set TPS_SMTP_MAILING_USER') as string,
+    ]);
+    expect(problemsOf({ ...relay, TPS_SMTP_MAILING_HOST: 'bulk host' })).toEqual([
+      'TPS_SMTP_MAILING_HOST must be a host name or an IP address.',
+    ]);
+  });
+
   it('refuses setting a password both ways', () => {
     expect(
       problemsOf({
@@ -486,6 +522,14 @@ describe('the mail server', () => {
     }
     const refusal = [expect.stringContaining('TPS_SMTP_TLS=none') as string];
     expect(problemsOf({ ...deployed, TPS_SMTP_TLS: 'none' })).toEqual(refusal);
+    expect(
+      problemsOf({
+        ...deployed,
+        TPS_SMTP_TLS: 'none',
+        TPS_SMTP_HOST: '127.0.0.1',
+        TPS_SMTP_MAILING_HOST: 'bulk.example.org',
+      }),
+    ).toEqual(refusal);
     expect(problemsOf({ ...development, TPS_SMTP_HOST: 'smtp.internal' })).toEqual(refusal);
     // A name, even localhost, is resolved through DNS first, so it could lead elsewhere.
     expect(problemsOf({ ...development, TPS_SMTP_HOST: 'localhost' })).toEqual(refusal);

@@ -81,6 +81,7 @@ refuses an install that leaves one out, except the optional ones below.
 | `storageScannerSecretKey` | api, worker                | The scanner key pair's secret                                                                             |
 | `storageRemovalSecretKey` | worker                     | The removal key pair's secret                                                                             |
 | `smtpPassword`            | api, worker, first-run     | Only with `smtp.user`, for a relay that needs a login                                                     |
+| `smtpMailingPassword`     | api, worker, first-run     | Only with `smtp.mailingUser`, for a mailing relay with a login of its own                                 |
 | `edgeTls`                 | edge                       | The certificate and key for the two host names                                                            |
 
 Each pod mounts only its own, as files under `/run/secrets`, readable by

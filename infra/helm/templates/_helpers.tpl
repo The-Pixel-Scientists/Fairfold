@@ -204,6 +204,16 @@ each Secret holds its value under `value`.
 - name: TPS_SMTP_PASSWORD_FILE
   value: /run/secrets/smtp_password
 {{- end }}
+{{- if .Values.smtp.mailingHost }}
+- name: TPS_SMTP_MAILING_HOST
+  value: {{ .Values.smtp.mailingHost | quote }}
+{{- end }}
+{{- if .Values.smtp.mailingUser }}
+- name: TPS_SMTP_MAILING_USER
+  value: {{ .Values.smtp.mailingUser | quote }}
+- name: TPS_SMTP_MAILING_PASSWORD_FILE
+  value: /run/secrets/smtp_mailing_password
+{{- end }}
 {{- end }}
 
 {{/* The operator commands (apps/api/src/operator/), as app_worker, as compose.yaml's operator service. */}}

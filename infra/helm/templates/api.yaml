@@ -121,6 +121,7 @@ spec:
               "storage_read_secret_key" "storageReadSecretKey"
               "storage_scanner_secret_key" "storageScannerSecretKey" }}
         {{- if .Values.smtp.user }}{{ $_ := set $files "smtp_password" "smtpPassword" }}{{ end }}
+        {{- if .Values.smtp.mailingUser }}{{ $_ := set $files "smtp_mailing_password" "smtpMailingPassword" }}{{ end }}
         {{- $features := dict
               "crm_preview_secret" "crmPreviewSecret"
               "suppression_secret" "suppressionSecret"

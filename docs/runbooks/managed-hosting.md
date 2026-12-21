@@ -9,6 +9,20 @@ and does not repeat it.
 
 Every command block says which shell it is for.
 
+## What we host on
+
+Each hosted client gets the same three providers, which the data processing
+agreement lists as sub-processors:
+
+| What             | Provider                        | Where                    |
+| ---------------- | ------------------------------- | ------------------------ |
+| The server       | Krystal, cloud VPS              | United Kingdom (London)  |
+| Off-site backups | Scaleway Object Storage         | France (Paris, `fr-par`) |
+| Outgoing mail    | Postmark, one server per client | United States            |
+
+Small funders can share one install instead of having a server each: see
+[A shared install for small funders](#a-shared-install-for-small-funders).
+
 ## Before you start
 
 - The client has agreed in writing to be hosted, and the paperwork below is
@@ -42,8 +56,9 @@ As host we process the client's data on its behalf, so before go-live:
 ## 1. Order the server
 
 A server with 2 vCPUs, 4 GB of memory and 40 GB of disk is enough for a
-small funder; ClamAV alone needs about 1.5 GB of memory. Choose Ubuntu 24.04
-or Debian 13, in the region the agreement names, with a public IPv4 address.
+small funder; ClamAV alone needs about 1.5 GB of memory. Order it as a
+Krystal cloud VPS in London. Choose Ubuntu 24.04 or Debian 13, with a
+public IPv4 address.
 Turn on the provider's snapshots if it has them: they are not the backup,
 but they make rebuilding the server quicker.
 
@@ -74,24 +89,77 @@ dig +short harbour-trust.fairfold.org.uk apply.harbour-trust.fairfold.org.uk
 Follow [Install Fairfold on your own server](../self-hosting/install.md)
 from step 1 to step 6 on the new server, with the host names above, the
 newest release without a "no published images" notice, and Let's Encrypt
-for the certificate. For mail, use our relay with a sender address the
-relay may send for, such as `no-reply@harbour-trust.fairfold.org.uk`, or
-the client's own relay if it has one.
+for the certificate. For mail, set up Postmark as below, or use the
+client's own relay if it has one.
+
+### Mail through Postmark
+
+Each client gets its own Postmark server, so one client's bounces or
+complaints never touch another's sending, and the server can go with the
+client if it leaves.
+
+1. In Postmark, make a server named after the client
+   (`Fairfold harbour-trust`).
+2. Add the sending domain under **Sender signatures**: ours
+   (`harbour-trust.fairfold.org.uk`) or the client's. Postmark shows a DKIM
+   TXT record and a Return-Path CNAME; make both (in Krystal's DNS for our
+   domain, or send them to the client) and wait until Postmark marks both
+   verified.
+3. On the server, add a **Broadcasts** message stream for mailings from
+   Communications, beside the default transactional stream that carries
+   sign-in codes, invitations and notices. Ask Postmark support to switch
+   the Broadcasts stream to your own unsubscribe process: Fairfold already
+   puts its own unsubscribe link and one-click headers on every mailing and
+   keeps the consent record, so Postmark's own link would only duplicate it.
+4. Turn SMTP on in the server's settings, and make an **SMTP token** on each
+   stream. A token is an access key (the user) and a secret key (the
+   password), and it chooses its stream, so no extra header is needed.
+
+In `fairfold.env`:
+
+```bash
+TPS_SMTP_HOST=smtp.postmarkapp.com
+TPS_SMTP_PORT=587
+TPS_SMTP_TLS=starttls
+TPS_SMTP_FROM=no-reply@harbour-trust.fairfold.org.uk
+TPS_SMTP_USER=<transactional stream's access key>
+TPS_SMTP_MAILING_HOST=smtp-broadcasts.postmarkapp.com
+TPS_SMTP_MAILING_USER=<Broadcasts stream's access key>
+```
+
+The two secret keys go in `secrets/smtp_password` (transactional) and
+`secrets/smtp_mailing_password` (Broadcasts), each with `chmod 600`, as the
+install page shows for the relay password. Then check both relays before the
+first organisation is made: `./fairfold mail-test --to <your address>` sends
+one message through each.
 
 Copy `secrets/` into the escrow, under the client's name, before you go on.
 Without `auth_secret` and `subject_kek`, a restored database cannot be read.
 
 ## 4. Backups to our bucket
 
-Each client gets its own bucket, with object lock, at a provider other than
-the server's, and its own pair of backup keys.
+Each client gets its own bucket on Scaleway Object Storage in Paris, with
+object lock, and its own pair of backup keys.
 
 1. Make the two backup keys away from the server, as
    [Backups and restores](../self-hosting/backup-and-restore.md) step 1
    says. Put both private keys in the escrow under the client's name; only
    the public keys go to the server.
 2. Make the bucket and its access key as step 2 says. Name it
-   `fairfold-<slug>-backups`. Give the key access to that bucket alone.
+   `fairfold-<slug>-backups`, in the `fr-par` region, with object lock
+   turned on as it is made (it cannot be turned on later). Give the key
+   access to that bucket alone, through a Scaleway IAM application with a
+   policy for that bucket.
+
+   In `fairfold.env`:
+
+   ```bash
+   TPS_BACKUP_STORE_ENDPOINT=https://s3.fr-par.scw.cloud
+   TPS_BACKUP_STORE_REGION=fr-par
+   TPS_BACKUP_STORE_BUCKET=fairfold-harbour-trust-backups
+   TPS_BACKUP_KEY_ID=backup-1
+   ```
+
 3. Run the first backup and a restore drill, and keep the times.
 
 Bash, on the server, in the kit folder:
@@ -136,6 +204,41 @@ expect it, and send them [Your first round](../admin/first-round.md) and the
 [administrator guide](../admin/README.md). Record in the client's file:
 the server, its host names, the release, the bucket, which escrow entries
 hold its keys and secrets, and the first drill's time.
+
+## A shared install for small funders
+
+Funders too small for a server of their own share one install: one server,
+one database, one backup bucket and one Postmark server, with each funder as
+an organisation of its own. Fairfold keeps organisations apart in the
+database itself (every table is filtered by organisation, below the API), so
+one funder never sees another's records; what they share is the server, the
+host names and the sender address.
+
+- Set it up once, as an own-server client named `shared`, with host names
+  such as `funders.fairfold.org.uk` and `apply.funders.fairfold.org.uk`, and
+  a sender such as `no-reply@funders.fairfold.org.uk`. Each funder's pages
+  sit under its slug on those names (`/harbour-trust/...`).
+- Add each funder with `create-tenant`, which takes the same options as
+  `first-run` and sends its administrator the invitation.
+
+  Bash, on the shared server, in the kit folder:
+
+  ```bash
+  ./fairfold create-tenant --slug harbour-trust --name 'Harbour Trust' \
+    --admin-email alex@harbourtrust.org.uk --modules grants,crm
+  ```
+
+- Tell each funder, before it signs, what it shares: mail goes from the
+  shared sender address, upgrades and maintenance windows are the same for
+  everyone, and a restore puts back the whole install, not one funder.
+- Keep an eye on the server as funders join: when ClamAV and the database
+  start to crowd it, move to a larger server before adding more.
+- A funder that outgrows the shared install, or leaves, takes an export of
+  its data. The shared install's escrowed secrets and backup keys stay with
+  us, since they open every funder's data. The kit has no command yet to
+  remove one organisation from a shared install, so the agreement should
+  say how long its data stays there after it leaves (until its backups
+  expire, at most) and that its users are removed from the team at once.
 
 ## Upgrades
 

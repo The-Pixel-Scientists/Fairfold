@@ -226,6 +226,19 @@ load_secrets() {
     export TPS_SMTP_PASSWORD_FILE=
     [ -z "$(setting TPS_SMTP_USER)" ] || die "TPS_SMTP_USER is set, so put the relay's password in secrets/smtp_password."
   fi
+  if [ -s "$SECRETS_DIR/smtp_mailing_password" ]; then
+    keep_secret smtp_mailing_password
+    export_secret smtp_mailing_password "${SECRET[smtp_mailing_password]}"
+    export TPS_SMTP_MAILING_PASSWORD_FILE=/run/secrets/smtp_mailing_password
+    if [ -z "$(setting TPS_SMTP_MAILING_USER)" ] || [ -z "$(setting TPS_SMTP_MAILING_HOST)" ]; then
+      die "secrets/smtp_mailing_password is set, so set TPS_SMTP_MAILING_HOST and TPS_SMTP_MAILING_USER in $SETTINGS too."
+    fi
+  else
+    export_secret smtp_mailing_password unused
+    export TPS_SMTP_MAILING_PASSWORD_FILE=
+    [ -z "$(setting TPS_SMTP_MAILING_USER)" ] ||
+      die "TPS_SMTP_MAILING_USER is set, so put the mailing relay's password in secrets/smtp_mailing_password."
+  fi
   local certificate key value
   certificate=$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")
   key=$(setting TPS_CERTIFICATE_KEY_FILE "$here/certs/privkey.pem")

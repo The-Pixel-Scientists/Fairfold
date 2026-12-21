@@ -20,17 +20,22 @@ export interface StubOptions {
   refuse?: 'STARTTLS' | 'AUTH' | 'MAIL' | 'RCPT' | 'DATA';
   /** Offer STARTTLS and upgrade with this key and certificate. */
   tls?: { key: string; cert: string };
+  /** Listen on this loopback address and port, not 127.0.0.1 and any free port. */
+  listen?: { host: string; port: number };
 }
 
 export interface Stub {
   readonly port: number;
   /** Each message taken: the envelope and the raw text. */
   readonly messages: { from: string; to: string[]; data: string }[];
+  /** The user of each AUTH PLAIN login. */
+  readonly logins: string[];
   close(): Promise<void>;
 }
 
 export async function startStub(options: StubOptions = {}): Promise<Stub> {
   const messages: Stub['messages'] = [];
+  const logins: string[] = [];
   const sockets = new Set<Socket>();
 
   function serve(socket: Socket, upgraded: boolean): void {
@@ -57,6 +62,10 @@ export async function startStub(options: StubOptions = {}): Promise<Stub> {
           serve(new TLSSocket(socket, { isServer: true, ...options.tls }), true);
         }
       } else if (command === 'AUTH') {
+        const [, mechanism, initial] = line.split(' ');
+        if (mechanism?.toUpperCase() === 'PLAIN' && initial !== undefined) {
+          logins.push(Buffer.from(initial, 'base64').toString('utf8').split('\0')[1] ?? '');
+        }
         say(options.refuse === 'AUTH' ? '535 5.7.8 Login failed' : '235 Accepted');
       } else if (command === 'MAIL') {
         envelope = { from: /<(.*)>/.exec(line)?.[1] ?? '', to: [] };
@@ -107,10 +116,13 @@ export async function startStub(options: StubOptions = {}): Promise<Stub> {
     serve(socket, false);
     if (options.silent !== true) socket.write('220 stub ESMTP\r\n');
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) =>
+    server.listen(options.listen?.port ?? 0, options.listen?.host ?? '127.0.0.1', resolve),
+  );
   return {
     port: (server.address() as AddressInfo).port,
     messages,
+    logins,
     close: () =>
       new Promise<void>((resolve) => {
         for (const socket of sockets) socket.destroy();

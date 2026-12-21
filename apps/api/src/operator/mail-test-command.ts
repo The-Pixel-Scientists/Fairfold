@@ -7,13 +7,14 @@
 // so a setting the invitation would refuse is refused here too, and it
 // prints only whether the relay took the message and, if not, the failure
 // code: never the relay's own words, which can name hosts and accounts.
+// With a mailing relay (TPS_SMTP_MAILING_HOST), it checks that one too.
 
 import { parseArgs } from 'node:util';
 
 import { messageForIssue, productName } from '@pixel-scientists/domain/platform';
 import { inviteSchema } from '@pixel-scientists/domain/platform/team';
 
-import { ConfigError } from '../config.ts';
+import { ConfigError, type SmtpSettings } from '../config.ts';
 import { createSender, type Sender } from '../email/sender.ts';
 import { createSmtpTransport } from '../email/transport.ts';
 import { createLogger } from '../logger.ts';
@@ -56,24 +57,51 @@ export async function runMailTest(
     for (const problem of error.problems) output.err(problem);
     return 2;
   }
-  const { smtp } = settings;
-  const mail =
-    sender ?? createSender(smtp, createLogger({ level: 'silent' }), createSmtpTransport(smtp));
-  const result = await mail.send({
-    to: address.data,
-    subject: `${productName}: mail check`,
-    text:
-      `This message checks that ${productName} can send email through your mail relay.\n\n` +
-      'Invitations, sign-in links and decisions will reach people the same way. You need do nothing with it.\n',
-  });
-  if (result.sent) {
-    output.out(
-      `The mail relay ${smtp.host} took the message for ${address.data}. Check it arrives.`,
-    );
-    return 0;
+  const { mailingRelay, ...smtp } = settings.smtp;
+  const relays: { name: string; settings: SmtpSettings; variables: string }[] = [
+    {
+      name: 'mail relay',
+      settings: smtp,
+      variables: 'TPS_SMTP_HOST, TPS_SMTP_PORT, TPS_SMTP_TLS, the login and the sender address',
+    },
+  ];
+  if (mailingRelay !== undefined) {
+    relays.push({
+      name: 'mailing relay',
+      settings: {
+        ...smtp,
+        host: mailingRelay.host,
+        ...(mailingRelay.auth === undefined ? {} : { auth: mailingRelay.auth }),
+      },
+      variables: 'TPS_SMTP_MAILING_HOST, its login and the sender address',
+    });
   }
-  output.err(
-    `The mail relay ${smtp.host} did not take the message (${result.code}). Check TPS_SMTP_HOST, TPS_SMTP_PORT, TPS_SMTP_TLS, the login and the sender address.`,
-  );
-  return 1;
+  let code = 0;
+  for (const relay of relays) {
+    const mail =
+      sender ??
+      createSender(
+        relay.settings,
+        createLogger({ level: 'silent' }),
+        createSmtpTransport(relay.settings),
+      );
+    const result = await mail.send({
+      to: address.data,
+      subject: `${productName}: mail check`,
+      text:
+        `This message checks that ${productName} can send email through your ${relay.name}.\n\n` +
+        'Invitations, sign-in links and decisions will reach people the same way. You need do nothing with it.\n',
+    });
+    if (result.sent) {
+      output.out(
+        `The ${relay.name} ${relay.settings.host} took the message for ${address.data}. Check it arrives.`,
+      );
+    } else {
+      output.err(
+        `The ${relay.name} ${relay.settings.host} did not take the message (${result.code}). Check ${relay.variables}.`,
+      );
+      code = 1;
+    }
+  }
+  return code;
 }
