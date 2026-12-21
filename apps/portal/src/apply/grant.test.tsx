@@ -56,7 +56,7 @@ const agreement = (change: object = {}) => ({
     },
   ],
   payments: [
-    { dueOn: '2026-11-01', amountMinor: 425_000, paid: true },
+    { dueOn: '2026-11-01', amountMinor: 425_000, paid: true, paidOn: '2026-11-03' },
     { dueOn: '2027-05-01', amountMinor: 425_000, paid: false },
   ],
   closed: false,
@@ -195,7 +195,7 @@ describe('the grant page', () => {
     expect(within(reports).getByText('Due 28 March 2027. Sent 20 March 2027')).toBeTruthy();
     expect(within(reports).getByText('Accepted')).toBeTruthy();
 
-    expect(screen.getByText('Was due 1 November 2026')).toBeTruthy();
+    expect(screen.getByText('Paid 3 November 2026, due 1 November 2026')).toBeTruthy();
     expect(screen.getByText('Due 1 May 2027')).toBeTruthy();
     expect(screen.getByText('Paid')).toBeTruthy();
     expect(screen.getByText('accepted 22 October 2026.', { exact: false })).toBeTruthy();
