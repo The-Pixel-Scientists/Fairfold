@@ -143,8 +143,8 @@ async function seed() {
     }),
   );
 
-  // The funder's own fields: a list on organisations and grants, a yes-or-no
-  // and a text field the warehouse never reads (#180).
+  // The funder's own fields: a list on organisations and grants, a yes-or-no,
+  // a long text and an amount of money (#180).
   const ownFields = {
     fields: [
       {
@@ -177,6 +177,15 @@ async function seed() {
         classification: 'internal',
         options: [],
       },
+      {
+        key: 'reserves',
+        label: 'Reserves',
+        help: '',
+        type: 'money',
+        records: ['organisation'],
+        classification: 'internal',
+        options: [],
+      },
     ],
   };
   await asMigratorIn(t.tenantA.id, async (client) => {
@@ -187,7 +196,15 @@ async function seed() {
     await client.query(
       `UPDATE party.organisation SET custom = $1
         WHERE id = (SELECT organisation_id FROM grants.application WHERE id = $2)`,
-      [JSON.stringify({ themes: ['sport'], faith_based: true, notes: 'Own-notes-9c1d' }), a],
+      [
+        JSON.stringify({
+          themes: ['sport'],
+          faith_based: true,
+          notes: 'Own-notes-9c1d\u202E kept\nover two lines',
+          reserves: 250000,
+        }),
+        a,
+      ],
     );
     await client.query('UPDATE grants.application SET custom = $1 WHERE id = ANY($2)', [
       JSON.stringify({ themes: ['arts', 'sport'] }),
@@ -368,7 +385,7 @@ describe('the download', () => {
     ]);
   });
 
-  it("holds the funder's own list and yes-or-no fields, one row a choice, and never a text field or a draft", async () => {
+  it("holds the funder's own fields of every type, one row a choice, cleaned, and never a draft", async () => {
     const text = await script();
     const [organisation] = await t.rows<{ id: string }>(
       'SELECT organisation_id AS id FROM grants.application WHERE id = $1',
@@ -381,12 +398,26 @@ describe('the download', () => {
         row['organisation_field_id'],
         row['organisation_id'],
         row['field_label'],
+        row['field_type'],
         row['value'],
         row['value_label'],
+        row['value_minor'],
+        row['currency'],
       ]),
     ).toEqual([
-      [`${org}:themes:sport`, org, 'Themes', 'sport', 'Sport'],
-      [`${org}:faith_based:yes`, org, 'Faith based', 'yes', 'Yes'],
+      [`${org}:themes:sport`, org, 'Themes', 'multi_choice', 'sport', 'Sport', '\\N', '\\N'],
+      [`${org}:faith_based:yes`, org, 'Faith based', 'yes_no', 'yes', 'Yes', '\\N', '\\N'],
+      [
+        `${org}:notes`,
+        org,
+        'Notes',
+        'long_text',
+        'Own-notes-9c1d kept\\nover two lines',
+        'Own-notes-9c1d kept\\nover two lines',
+        '\\N',
+        '\\N',
+      ],
+      [`${org}:reserves`, org, 'Reserves', 'money', '250000', '£2,500', '250000', 'GBP'],
     ]);
     expect(
       table(text, 'brg_application_field').map((row) => [row['application_id'], row['value']]),
@@ -394,7 +425,7 @@ describe('the download', () => {
       [seeded.a, 'arts'],
       [seeded.a, 'sport'],
     ]);
-    expect(text).not.toContain('Own-notes-9c1d');
+    expect(text).not.toContain('\u202E');
     expect(text).not.toContain(seeded.draft.id);
   });
 

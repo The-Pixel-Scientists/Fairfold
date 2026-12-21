@@ -16,7 +16,7 @@ const can: Partial<Record<Role, string>> = {
   due_diligence_officer:
     'Looks organisations up on the registers, runs sanctions screening and completes due diligence checklists and visits.',
   data_protection_lead:
-    'Discloses equality monitoring answers when a person asks for their own data. Takes no part in assessing or deciding.',
+    'Discloses equality monitoring answers when a person asks for their own data, and reads the Data Protection overview. Takes no part in assessing or deciding.',
   analyst: 'Builds and reads reports and prepares figures for publication.',
   payments_preparer:
     "Enters changes to payees' bank details and makes payment runs. Cannot approve their own.",

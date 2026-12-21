@@ -54,15 +54,12 @@ const searchSchema: SearchSchema<Address> = {
 };
 
 const sections = [
-  { view: 'overview', label: 'Overview', permission: 'any' },
+  { view: 'overview', label: 'Overview', permission: 'privacy.overview.read' },
   { view: 'requests', label: 'Requests', permission: 'privacy.requests.manage' },
   { view: 'breaches', label: 'Breaches', permission: 'privacy.breaches.manage' },
   { view: 'dpias', label: 'DPIAs', permission: 'privacy.dpias.manage' },
   { view: 'processing', label: 'Records of processing', permission: 'privacy.processing.manage' },
 ] as const satisfies readonly { view: View; label: string; permission: string }[];
-
-/** The overview shows to a member who can open any other section. */
-const ANY = 'any';
 
 /** The section a screen belongs to, so its link in the navigation is marked as the current one. */
 const sectionOf: Record<View, (typeof sections)[number]['view']> = {
@@ -80,15 +77,13 @@ const sectionOf: Record<View, (typeof sections)[number]['view']> = {
 export default function Privacy() {
   const search = useSearch(searchSchema);
   const can = {
+    'privacy.overview.read': useCan('privacy.overview.read'),
     'privacy.requests.manage': useCan('privacy.requests.manage'),
     'privacy.breaches.manage': useCan('privacy.breaches.manage'),
     'privacy.dpias.manage': useCan('privacy.dpias.manage'),
     'privacy.processing.manage': useCan('privacy.processing.manage'),
   };
-  const anyAllowed = Object.values(can).some(Boolean);
-  const allowed = sections.filter(({ permission }) =>
-    permission === ANY ? anyAllowed : can[permission],
-  );
+  const allowed = sections.filter(({ permission }) => can[permission]);
   const { state } = useRead(loadTimeZone);
   const unsaved = useRef(false);
   const [leaving, setLeaving] = useState<HTMLAnchorElement | null>(null);

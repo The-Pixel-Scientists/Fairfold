@@ -32,7 +32,7 @@ export {
   type WarehouseTable,
   type WarehouseType,
 } from './model.ts';
-export { codedOwnFields, ownFieldRows, type OwnFieldRow } from './own-fields.ts';
+export { ownFieldRows, warehouseOwnFields, type OwnFieldRow } from './own-fields.ts';
 export { identifierColumnSchemes } from './shared.ts';
 export {
   currentView,

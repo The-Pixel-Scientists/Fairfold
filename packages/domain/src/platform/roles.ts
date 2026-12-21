@@ -39,6 +39,7 @@ export const roles = {
       'crm.mail_log.manage',
       'forms.responses.export',
       'forms.retention.manage',
+      'privacy.overview.read',
       'privacy.requests.manage',
       'privacy.requests.export',
       'privacy.requests.erase',
@@ -139,11 +140,15 @@ export const roles = {
       'connect.agents.authorise',
     ],
   },
-  /** Only for answering a person's own request, never for anyone who assesses or decides (ADR 0032). */
+  /**
+   * Only for answering a person's own request, never for anyone who assesses
+   * or decides (ADR 0032), and the data protection overview to read, so the
+   * lead sees what is open and due without changing it.
+   */
   data_protection_lead: {
     label: 'Data protection lead',
     app: 'console',
-    permissions: ['grants.monitoring.disclose'],
+    permissions: ['grants.monitoring.disclose', 'privacy.overview.read'],
   },
   analyst: {
     label: 'Analyst',

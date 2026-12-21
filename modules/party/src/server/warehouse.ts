@@ -2,16 +2,17 @@
 //
 // The party module's contribution to the shared warehouse (ADR 0016): every
 // organisation with its verified identifiers as columns (#214), every
-// identifier, the funder's own list and yes-or-no fields on organisations,
-// and every person, read in the caller's transaction. A person
+// identifier, the funder's own fields on organisations (every type, bar
+// those marked personal) and every person, read in the caller's
+// transaction. A person
 // has no name or contact detail here, and the platform's classification
 // filter drops any column whose source is not public or internal.
 
-import { readCustomFields } from '@pixel-scientists/domain/platform';
+import { currencyOf, readCustomFields } from '@pixel-scientists/domain/platform';
 import {
-  codedOwnFields,
   identifierColumnSchemes,
   ownFieldRows,
+  warehouseOwnFields,
   type WarehouseContribution,
 } from '@pixel-scientists/domain/warehouse';
 
@@ -37,7 +38,7 @@ type WarehouseSources = {
     verified_at: Date | null;
   };
   'party.person': { id: string; created_at: Date };
-  'app.tenant': { id: string; custom_fields: unknown };
+  'app.tenant': { id: string; custom_fields: unknown; base_currency: string };
 };
 
 /** Earlier in the list is preferred, as org-id.guide's scheme order in the contracts. */
@@ -112,11 +113,15 @@ export const partyWarehouse: WarehouseContribution<'party', Tx> = {
         verified_at: row.verified_at?.toISOString() ?? null,
       }));
     },
-    /** The funder's own list and yes-or-no fields on each organisation (#180). */
+    /** The funder's own fields on each organisation, of every type but those marked personal (#180). */
     async organisation_field(tx) {
       const db = tx.$extendTables<WarehouseSources>();
-      const tenant = await db.selectFrom('app.tenant').select('custom_fields').executeTakeFirst();
-      const fields = codedOwnFields(readCustomFields(tenant?.custom_fields), 'organisation');
+      const tenant = await db
+        .selectFrom('app.tenant')
+        .select(['custom_fields', 'base_currency'])
+        .executeTakeFirst();
+      const fields = warehouseOwnFields(readCustomFields(tenant?.custom_fields), 'organisation');
+      const currency = currencyOf(tenant?.base_currency ?? 'GBP');
       if (fields.length === 0) return [];
       const organisations = await db
         .selectFrom('party.organisation')
@@ -125,7 +130,7 @@ export const partyWarehouse: WarehouseContribution<'party', Tx> = {
         .orderBy('id')
         .execute();
       return organisations.flatMap(({ id, custom }) =>
-        ownFieldRows(id, fields, custom).map((row) => ({ ...row, organisation_id: id })),
+        ownFieldRows(id, fields, custom, currency).map((row) => ({ ...row, organisation_id: id })),
       );
     },
     async person(tx) {

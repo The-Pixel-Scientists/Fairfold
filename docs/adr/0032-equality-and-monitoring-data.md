@@ -173,7 +173,11 @@ option 2 too weak; option 8 can be added later on top of option 7.
 - `grants.monitoring.disclose` is a console permission that needs step-up
   ([ADR 0010](0010-authentication-security-rules.md)). Decided: it is held
   by one role bundle only, `data_protection_lead` ("Data protection lead"),
-  which holds nothing else. Roles are bundles held in `packages/domain`
+  which holds nothing else but `privacy.overview.read` (amended 21 December
+  2026, Aaron's choice: a lead who signs in should land somewhere useful).
+  That permission reads the data protection overview, which is counts,
+  dates and ids only, names no person and opens no application, so it adds
+  nothing a disclosure could be matched against. Roles are bundles held in `packages/domain`
   ([ADR 0016](0016-modular-suite-and-shared-warehouse.md)) and a membership
   holds several, so a member gets the permission as an extra role through
   the existing audited role change, and no per-member grant table is

@@ -404,6 +404,11 @@ export const permissions = {
     label: 'Answer forms',
     scopes: ['own_response', 'open_form'],
   },
+  'privacy.overview.read': {
+    app: 'console',
+    label: 'See the data protection overview',
+    scopes: ['tenant'],
+  },
   'privacy.requests.manage': {
     app: 'console',
     label: 'Log and track data protection requests',

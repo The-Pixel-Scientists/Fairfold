@@ -215,6 +215,37 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const URL_ADDRESS = /^https?:\/\/[^\s/$.?#][^\s]*$/i;
 const PHONE = /^\+?[0-9 ()-]{6,30}$/;
 
+/** The field types whose value is words someone typed or pasted. */
+const typedTypes: ReadonlySet<CustomFieldType> = new Set([
+  'text',
+  'long_text',
+  'email',
+  'url',
+  'phone',
+]);
+
+/**
+ * Characters a pasted value can carry that no one means to keep: control
+ * characters (a line break aside), lone surrogates and the marks that turn
+ * text direction, which can make words read differently from how they are
+ * stored.
+ */
+const HIDDEN = /(?!\n)[\p{Cc}\p{Cs}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
+
+/**
+ * Typed words as they are kept: composed (NFC), with line endings made `\n`,
+ * tabs made spaces and hidden characters taken out, then trimmed. Only long
+ * text keeps its line breaks; elsewhere each becomes a space.
+ */
+export function cleanCustomText(text: string, type: CustomFieldType): string {
+  const lines = text
+    .normalize('NFC')
+    .replace(/\r\n?|[\u2028\u2029]/g, '\n')
+    .replaceAll('\t', ' ');
+  const flat = type === 'long_text' ? lines : lines.replace(/\n+/g, ' ');
+  return flat.replace(HIDDEN, '').trim();
+}
+
 const textOf = (value: CustomValue, max: number) =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 
@@ -278,7 +309,8 @@ export function customValueProblem(field: CustomField, value: CustomValue): stri
 
 /**
  * The values to store after a change: `stored` with `change` applied, only
- * for the record's fields, nulls dropped. Values of fields no longer
+ * for the record's fields, nulls dropped. Typed words are cleaned first
+ * (cleanCustomText), so what is checked is what is kept. Values of fields no longer
  * defined are kept as they were, unread. Throws the first problem found.
  */
 export function mergeCustomValues(
@@ -292,10 +324,14 @@ export function mergeCustomValues(
   for (const [key, value] of Object.entries(change)) {
     const field = own.get(key);
     if (field === undefined) throw new CustomValueError(`There is no field ${key} on this record`);
-    const problem = customValueProblem(field, value);
+    const kept =
+      typeof value === 'string' && typedTypes.has(field.type)
+        ? cleanCustomText(value, field.type)
+        : value;
+    const problem = customValueProblem(field, kept);
     if (problem !== null) throw new CustomValueError(problem);
-    if (value === null || (Array.isArray(value) && value.length === 0)) next.delete(key);
-    else next.set(key, typeof value === 'string' ? value.trim() : value);
+    if (kept === null || (Array.isArray(kept) && kept.length === 0)) next.delete(key);
+    else next.set(key, typeof kept === 'string' ? kept.trim() : kept);
   }
   return Object.fromEntries(next);
 }

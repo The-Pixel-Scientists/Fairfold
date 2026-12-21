@@ -89,10 +89,10 @@ describe('privacy routes', () => {
           "POST /console/processors privacy.processing.manage",
           "PUT /console/processors/:processorId privacy.processing.manage",
           "GET /console/people/:personId/consent-history privacy.requests.manage",
-          "GET /console/privacy-overview/requests privacy.requests.manage",
-          "GET /console/privacy-overview/breaches privacy.breaches.manage",
-          "GET /console/privacy-overview/dpias privacy.dpias.manage",
-          "GET /console/privacy-overview/consent privacy.requests.manage",
+          "GET /console/privacy-overview/requests privacy.overview.read",
+          "GET /console/privacy-overview/breaches privacy.overview.read",
+          "GET /console/privacy-overview/dpias privacy.overview.read",
+          "GET /console/privacy-overview/consent privacy.overview.read",
         ]
       `);
   });
