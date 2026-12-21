@@ -330727,7 +330727,7 @@
                         },
                         "additionalProperties": {
                           "type": "string",
-                          "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                          "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                         }
                       },
                       "filters": {
@@ -330928,7 +330928,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {
@@ -331434,7 +331434,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {
@@ -331881,7 +331881,7 @@
                         },
                         "additionalProperties": {
                           "type": "string",
-                          "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                          "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                         }
                       },
                       "filters": {
@@ -332082,7 +332082,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {
@@ -332544,7 +332544,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {

@@ -44,7 +44,9 @@ describe('a report definition', () => {
     expect(parse({ ...warehouse, source: 'monitoring_response' })).toBe(false);
   });
 
-  it('groups a date or a time by month, quarter or year, and nothing else by a span', () => {
+  it('groups a date or a time by month, quarter, year or financial year, and nothing else by a span', () => {
+    expect(parse({ ...warehouse, groupBy: { [a]: 'financial_year.committed_on' } })).toBe(true);
+    expect(parse({ ...warehouse, groupBy: { [a]: 'financial_year.currency' } })).toBe(false);
     expect(parse({ ...warehouse, groupBy: { [a]: 'month.committed_on' } })).toBe(true);
     expect(parse({ ...warehouse, groupBy: { [a]: 'quarter.committed_on' } })).toBe(true);
     expect(parse({ ...warehouse, groupBy: { [a]: 'year.committed_on' } })).toBe(true);

@@ -745,6 +745,27 @@ describe('a warehouse run', () => {
       ['2025', 100],
       ['2026', 650],
     ]);
+
+    // By the funder's financial year: April, unless it says otherwise (#330).
+    const financialYears = () =>
+      run(t, {
+        source: 'commitment',
+        groupBy: { [byStatus]: 'financial_year.committed_on' },
+        measures: { [sum]: 'sum.amount_minor' },
+      });
+    expect((await (await financialYears()).result()).rows).toEqual([
+      ['2025-04/2026-03', 350],
+      ['2026-04/2027-03', 400],
+    ]);
+    await asMigratorIn(t.tenant.id, (client) =>
+      client.query('UPDATE app.tenant SET fiscal_year_start_month = 1 WHERE id = $1', [
+        t.tenant.id,
+      ]),
+    );
+    expect((await (await financialYears()).result()).rows).toEqual([
+      ['2025-01/2025-12', 100],
+      ['2026-01/2026-12', 650],
+    ]);
   });
 
   it('names the programmes and organisations it groups by, and leaves an unknown id unnamed', async () => {

@@ -30,8 +30,10 @@ open any saved report. Dashboards are not. Each one says who sees it.
    rows. **Sum of amount** and the other sums add up a column. Money is
    stored in pence and shown in pounds.
 6. In **Group by**, choose up to 3 columns to break the figures down. A
-   column that holds a date or a time can also be grouped by month, quarter
-   or year, such as **Committed on, by quarter**.
+   column that holds a date or a time can also be grouped by month, quarter,
+   year or financial year, such as **Committed on, by quarter**. A financial
+   year starts in the month your organisation's year starts, April unless it
+   is set otherwise, and reads as "April 2025 to March 2026".
 7. Save it. The report page shows the figures as a table and a bar chart.
    Where a report both counts and adds up money, the chart draws the money
    and the table keeps both. Where every row is in one currency, the chart
@@ -42,7 +44,7 @@ Groups show in words, so a stored value such as `in_review` reads as
 "In review", and a programme, round or organisation shows by its name rather
 than its id. A person is never named in a report.
 
-A report grouped by month, quarter or year alone shows its figures over time:
+A report grouped by month, quarter, year or financial year alone shows its figures over time:
 a column for each period, oldest on the left, with a row in the table for
 every period from the first to the latest, including the ones where nothing
 happened. Months and years are counted in your funder's time zone.

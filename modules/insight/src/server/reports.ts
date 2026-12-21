@@ -30,7 +30,7 @@ import { inputOf, readDefinitionRow } from './definitions.ts';
 import { serverRefusals } from './messages.ts';
 import { namesOf, namesRecords } from './names.ts';
 import { insertRun } from './run-log.ts';
-import { timeZone } from './schedules.ts';
+import { calendar } from './schedules.ts';
 import { bucketOf, periodsBetween } from './time-groups.ts';
 
 type Value = string | number | boolean | null;
@@ -159,11 +159,15 @@ export function reportHandlers(deps: InsightDependencies) {
     const kept = source.rows.filter((row) =>
       Object.values(filters).every((filter) => passes(cell(row, filter.field), filter)),
     );
-    const zone = groups.some(({ bucket }) => bucket !== null) ? await timeZone(tx) : 'UTC';
+    const { zone, yearStartMonth } = groups.some(({ bucket }) => bucket !== null)
+      ? await calendar(tx)
+      : { zone: 'UTC', yearStartMonth: 1 };
     const grouped = new Map<string, { values: Value[]; rows: WarehouseRow[]; gap?: true }>();
     for (const row of kept) {
       const values = groups.map(({ column, bucket }) =>
-        bucket === null ? cell(row, column) : bucketOf(cell(row, column), bucket, zone),
+        bucket === null
+          ? cell(row, column)
+          : bucketOf(cell(row, column), bucket, zone, yearStartMonth),
       );
       const key = JSON.stringify(values);
       const group = grouped.get(key) ?? { values, rows: [] };

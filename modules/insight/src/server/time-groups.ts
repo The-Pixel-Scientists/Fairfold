@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A date or time column grouped by its month, quarter or year, so a report
-// can show a figure over time. A time is counted on the funder's own
-// calendar, in its time zone, never UTC's (#239). Each period is written so
-// that it sorts as text in the order it happened: `2026-03`, `2026-Q1` and
-// `2026`.
+// A date or time column grouped by its month, quarter, year or financial
+// year, so a report can show a figure over time. A time is counted on the
+// funder's own calendar, in its time zone, never UTC's (#239), and a
+// financial year starts in the funder's own month (#330). Each period is
+// written so that it sorts as text in the order it happened: `2026-03`,
+// `2026-Q1`, `2026` and `2025-04/2026-03`.
 
 import type { TimeBucket } from '../contracts/index.ts';
 
@@ -27,13 +28,33 @@ function yearMonth(value: string, timeZone: string): [number, number] | null {
   return [part('year'), part('month')];
 }
 
-/** The period of time `value` falls in, or null where it holds no date. */
-export function bucketOf(value: Value, bucket: TimeBucket, timeZone: string): string | null {
+const pad = (value: number, width: number) => String(value).padStart(width, '0');
+
+/** The financial year that starts in `startYear`, as `2025-04/2026-03` for an April start. */
+function financialYear(startYear: number, startMonth: number): string {
+  const endMonth = startMonth === 1 ? 12 : startMonth - 1;
+  const endYear = startMonth === 1 ? startYear : startYear + 1;
+  return `${pad(startYear, 4)}-${pad(startMonth, 2)}/${pad(endYear, 4)}-${pad(endMonth, 2)}`;
+}
+
+/**
+ * The period of time `value` falls in, or null where it holds no date. A financial year starts on
+ * the first of `yearStartMonth` (1 to 12), January where none is given.
+ */
+export function bucketOf(
+  value: Value,
+  bucket: TimeBucket,
+  timeZone: string,
+  yearStartMonth = 1,
+): string | null {
   if (typeof value !== 'string') return null;
   const found = yearMonth(value, timeZone);
   if (found === null) return null;
   const [year, month] = found;
   const y = String(year).padStart(4, '0');
+  if (bucket === 'financial_year') {
+    return financialYear(month >= yearStartMonth ? year : year - 1, yearStartMonth);
+  }
   if (bucket === 'year') return y;
   if (bucket === 'quarter') return `${y}-Q${String(Math.ceil(month / 3))}`;
   return `${y}-${String(month).padStart(2, '0')}`;
@@ -42,6 +63,7 @@ export function bucketOf(value: Value, bucket: TimeBucket, timeZone: string): st
 /** The period after `period`. */
 function next(period: string, bucket: TimeBucket): string {
   const year = Number(period.slice(0, 4));
+  if (bucket === 'financial_year') return financialYear(year + 1, Number(period.slice(5, 7)));
   if (bucket === 'year') return String(year + 1).padStart(4, '0');
   if (bucket === 'quarter') {
     const quarter = Number(period.slice(6));
