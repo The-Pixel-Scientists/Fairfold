@@ -14,15 +14,16 @@ import {
   Tag,
   useListView,
   useLoad,
+  useLocation,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
-import { riskBand, riskBands, riskStatuses } from '../../contracts/index.ts';
+import { riskBand, riskBands, riskScales, riskStatuses } from '../../contracts/index.ts';
 import type { RiskRegister, RiskRow, RiskStatus } from '../../contracts/index.ts';
 import { formatDate, today } from '../assessment/words.ts';
 import { ReadPage } from '../submissions/ReadPage.tsx';
-import { RiskMatrix } from './RiskMatrix.tsx';
+import { placeOf, RiskMatrix } from './RiskMatrix.tsx';
 import {
   bandTones,
   loadRiskRegister,
@@ -49,8 +50,20 @@ const isOverdue = (row: RiskRow, now: string) =>
 
 function RegisterView({ register }: { register: RiskRegister }) {
   const categoryWord = useRiskCategoryWord();
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
   const now = today();
   const live = register.risks.filter((row) => row.status !== 'closed');
+  // The grid's occupied cells, most serious first, for the filter the grid's cells set (#317).
+  const places = [...new Set(live.map((row) => placeOf(row.likelihood, row.impact)))]
+    .map((place) => {
+      const [likelihood = 0, impact = 0] = place.split('-').map(Number);
+      const count = live.filter(
+        (row) => row.likelihood === likelihood && row.impact === impact,
+      ).length;
+      return { place, likelihood, impact, count };
+    })
+    .sort((a, b) => b.likelihood * b.impact - a.likelihood * a.impact || b.impact - a.impact);
   const view = useListView({
     list: 'risks',
     noun: { one: 'risk', other: 'risks' },
@@ -77,6 +90,17 @@ function RegisterView({ register }: { register: RiskRegister }) {
           label: riskBands[band],
         })),
         matches: (row, value) => riskBand(row.rating) === value,
+      },
+      {
+        key: 'place',
+        label: 'Likelihood and impact',
+        all: 'Anywhere on the grid',
+        options: places.map(({ place, likelihood, impact, count }) => ({
+          value: place,
+          label: `${riskScales.likelihood[likelihood - 1] ?? ''}, ${(riskScales.impact[impact - 1] ?? '').toLowerCase()} (${String(count)})`,
+        })),
+        matches: (row, value) =>
+          row.status !== 'closed' && placeOf(row.likelihood, row.impact) === value,
       },
       {
         key: 'status',
@@ -219,7 +243,13 @@ function RegisterView({ register }: { register: RiskRegister }) {
           },
         ]}
       />
-      {live.length > 0 && <RiskMatrix risks={live} />}
+      {live.length > 0 && (
+        <RiskMatrix
+          risks={live}
+          hrefFor={(place) => `${location.pathname}?place=${place}`}
+          current={params.get('place') ?? undefined}
+        />
+      )}
       {view.toolbar}
       {view.rows.length === 0 ? (
         <EmptyState title="No risks match" headingLevel="h2">
