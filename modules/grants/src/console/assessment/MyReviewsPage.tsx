@@ -29,6 +29,7 @@ import {
   countOf,
   formatDate,
   formatDay,
+  inWorkOrder,
   isOverdue,
   reviewActions,
   reviewStateOf,
@@ -154,8 +155,9 @@ const columns: readonly Column<ReviewSummary>[] = [
   },
 ];
 
-function Reviews({ reviews }: { reviews: readonly ReviewSummary[] }) {
+function Reviews({ reviews: given }: { reviews: readonly ReviewSummary[] }) {
   const navigate = useNavigate();
+  const reviews = inWorkOrder(given);
   const [filter, setFilter] = useState<Filter>('all');
   const [help, setHelp] = useState(false);
   const todo = reviews.filter((review) => review.status !== 'submitted');

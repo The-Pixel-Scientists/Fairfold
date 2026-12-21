@@ -111,3 +111,23 @@ export const WIDE_SPREAD = 1.5;
 /** Whether reviewers are far enough apart to flag. One review has no spread to speak of. */
 export const isWide = (row: { submitted: number; range: number | null }): boolean =>
   row.submitted >= 2 && row.range !== null && row.range >= WIDE_SPREAD;
+
+type Ordered = Pick<ReviewSummary, 'status' | 'submittedAt'> & {
+  stage: Pick<ReviewSummary['stage'], 'reviewsDueOn'>;
+};
+
+/**
+ * A reviewer's list with the work first: reviews still to do by the day they
+ * are due (those with no day after), then submitted ones, latest first. Ties
+ * keep the order they came in.
+ */
+export function inWorkOrder<T extends Ordered>(reviews: readonly T[]): T[] {
+  const due = (review: T) => review.stage.reviewsDueOn ?? '9999-12-31';
+  return [...reviews].sort((a, b) => {
+    const aDone = a.status === 'submitted';
+    const bDone = b.status === 'submitted';
+    if (aDone !== bDone) return aDone ? 1 : -1;
+    if (!aDone) return due(a).localeCompare(due(b));
+    return (b.submittedAt ?? '').localeCompare(a.submittedAt ?? '');
+  });
+}

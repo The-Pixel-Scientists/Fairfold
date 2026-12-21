@@ -39,7 +39,7 @@ describe('my reviews', () => {
     expect(screen.getByText('1 of 3 reviews submitted')).toBeTruthy();
   });
 
-  it('shows the kind of review and when it is due, and marks one not submitted in time as overdue', async () => {
+  it('shows the kind of review and when it is due, marks one not submitted in time as overdue, and puts the work first', async () => {
     const due = (reviewsDueOn: string) => ({
       id: '9e1d7c2a-0000-4000-8000-000000000001',
       name: 'Checks',
@@ -67,17 +67,18 @@ describe('my reviews', () => {
     await screen.findByRole('table', { name: 'Reviews assigned to you' });
 
     const cells = rows().map((row) => within(row).getAllByRole('cell'));
+    // Still to do, soonest due first, then the submitted one.
     expect(cells.map((row) => row[1]?.textContent)).toEqual([
       'ChecksDue diligence',
       'ChecksDue diligence',
-      'ChecksDue diligence',
       'Due diligence',
+      'ChecksDue diligence',
     ]);
     expect(cells.map((row) => row[2]?.textContent)).toEqual([
       '31 January 2020Overdue',
       '31 January 2999',
-      '31 January 2020',
       '31 January 2999',
+      '31 January 2020',
     ]);
   });
 

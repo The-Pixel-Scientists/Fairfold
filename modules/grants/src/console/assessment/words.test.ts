@@ -8,6 +8,7 @@ import {
   formatScore,
   isWide,
   nameOf,
+  inWorkOrder,
   reviewStateOf,
   shortId,
 } from './words.ts';
@@ -38,6 +39,23 @@ describe('assessment words', () => {
     expect(reviewStateOf({ status: 'assigned', progress: progress(0) })).toBe('not started');
     expect(reviewStateOf({ status: 'assigned', progress: progress(2) })).toBe('in progress');
     expect(reviewStateOf({ status: 'submitted', progress: progress(3) })).toBe('submitted');
+  });
+
+  it('puts reviews still to do first, soonest due, then submitted ones, latest first', () => {
+    const review = (
+      id: string,
+      status: 'assigned' | 'submitted',
+      reviewsDueOn: string | null,
+      submittedAt: string | null = null,
+    ) => ({ id, status, submittedAt, stage: { reviewsDueOn } });
+    const ordered = inWorkOrder([
+      review('old', 'submitted', null, '2026-05-07T10:00:00Z'),
+      review('no-day', 'assigned', null),
+      review('new', 'submitted', '2026-12-23', '2026-11-18T10:00:00Z'),
+      review('later', 'assigned', '2027-01-10'),
+      review('soon', 'assigned', '2026-12-23'),
+    ]);
+    expect(ordered.map(({ id }) => id)).toEqual(['soon', 'later', 'no-day', 'new', 'old']);
   });
 
   it('writes scores with one or two decimal places', () => {
