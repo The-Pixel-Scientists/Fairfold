@@ -8,7 +8,7 @@
 
 import {
   decisionOutcomes,
-  MAX_APPROVERS,
+  MAX_REQUIRED_APPROVALS,
   rejectionReasons,
   requestStatuses,
   withdrawalReasons,
@@ -168,7 +168,7 @@ describe('workflow and approval tables', { timeout: 60_000 }, () => {
     expect(literals('approval_decision_outcome_check')).toEqual([...decisionOutcomes].sort());
     expect(literals('approval_decision_reason_code_check')).toEqual([...rejectionReasons].sort());
     expect(checks.get('approval_request_required_approvals')).toBe(
-      `CHECK (((required_approvals >= 1) AND (required_approvals <= ${String(MAX_APPROVERS)})))`,
+      `CHECK (((required_approvals >= 1) AND (required_approvals <= ${String(MAX_REQUIRED_APPROVALS)})))`,
     );
   });
 

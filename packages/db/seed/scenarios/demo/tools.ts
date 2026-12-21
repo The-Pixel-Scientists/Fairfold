@@ -410,8 +410,17 @@ async function writeGovernance(writer: PartWriter): Promise<void> {
           approvers: 2,
           holder_kind: 'role',
           holder_role: 'payments_approver',
-          note: 'A run above £50,000 goes to the treasurer as well.',
+          note: 'A run above £50,000 goes to the trustees.',
           ends_on: dateFromNow(285),
+        },
+        {
+          duty: 'Approve a payment run over £50,000',
+          action: 'payment',
+          ceiling_minor: null,
+          approvers: 2,
+          holder_kind: 'board',
+          holder_board_id: boardId,
+          note: 'The trustees decide at a meeting or by written resolution, and the payments approvers record it.',
         },
         {
           duty: 'Sign the annual report and accounts',

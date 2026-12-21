@@ -12,12 +12,22 @@
 // and the module still makes its own named transition afterwards.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { moduleOn, type ModuleId, type Permission } from '@pixel-scientists/domain/platform';
+import {
+  convert,
+  currencyOf,
+  moduleOn,
+  roles,
+  type ModuleId,
+  type Permission,
+} from '@pixel-scientists/domain/platform';
 import {
   approvalsReceived,
   approverFloor,
   checkApprovalDecision,
+  holdsAuthority,
   MAX_APPROVERS,
+  pinAuthority,
+  requestAuthoritySchema,
   stepOutcome,
   tenantVersionProblems,
   workflowConfigEntityType,
@@ -28,8 +38,13 @@ import {
   type ApprovalRequestDetail,
   type ApprovalSettings,
   type ApprovalStep,
+  type AuthorityAnswer,
   type DecisionState,
+  type Governed,
+  type GovernedAction,
+  type Holdings,
   type Member,
+  type RequestAuthority,
   type RequestState,
 } from '@pixel-scientists/domain/workflow';
 import { z } from 'zod';
@@ -39,6 +54,7 @@ import type { TenantTransaction } from '../../database.ts';
 import { STEP_UP_WINDOW_MS } from '../../policy/index.ts';
 import { insertConfigVersion } from '../config-versions.ts';
 import { memberNames } from '../members/names.ts';
+import { listTeamNames } from '../teams/read.ts';
 import { ApiError } from '../../problems.ts';
 import type { ApprovalKind, Reader } from './kinds.ts';
 import { databaseRefusal, refusal, type Refusal } from './problems.ts';
@@ -73,6 +89,21 @@ export type Decision =
       readonly reasonCode: NonNullable<ApprovalDecision['reasonCode']>;
     };
 
+/**
+ * Governance's delegated authority, as the platform asks it (#329): the
+ * rules in force for an action that cover an amount in the base currency,
+ * and the names of boards for the screens. The API hands Governance's own
+ * functions in; the platform never reads its tables.
+ */
+export interface DelegatedAuthority {
+  answer(
+    tx: TenantTransaction,
+    action: GovernedAction,
+    amountMinor: number,
+  ): Promise<AuthorityAnswer>;
+  boardNames(tx: TenantTransaction, ids: readonly string[]): Promise<ReadonlyMap<string, string>>;
+}
+
 export type WithdrawalReason = Exclude<
   NonNullable<ApprovalRequest['closeReason']>,
   'requester_removed'
@@ -89,6 +120,13 @@ export interface RequestWorkflow {
     stepId: string;
     /** The party the subject is about, where it is a person (ADR 0027). */
     subjectPartyId?: string;
+    /**
+     * The action and amount, where the organisation's delegated authority
+     * governs it (#329). With Governance on and a rule for the action, only
+     * the rule's holders may decide, as many as it asks; with rules and none
+     * covering the amount, the request is refused.
+     */
+    governed?: Governed;
   }): Promise<string>;
   /**
    * Records the session member's decision, and closes the request if it
@@ -160,6 +198,7 @@ interface RequestRow {
   readonly due_at: Date | null;
   readonly closed_at: Date | null;
   readonly close_reason: ApprovalRequest['closeReason'];
+  readonly authority: unknown;
 }
 
 interface DecisionRow {
@@ -191,6 +230,7 @@ const REQUEST_COLUMNS = [
   'due_at',
   'closed_at',
   'close_reason',
+  'authority',
 ] as const;
 
 const requestState = (row: RequestRow): RequestState => ({
@@ -211,6 +251,7 @@ function refusedAs(reason: Refusal, status: RequestRow['status']): Refusal {
 export function createWorkflowService(
   kinds: readonly ApprovalKind[],
   publishDecided: PublishDecided,
+  delegated?: DelegatedAuthority,
 ): WorkflowService {
   const byKey = new Map<string, ApprovalKind>();
   for (const kind of kinds) {
@@ -228,14 +269,119 @@ export function createWorkflowService(
     const stepOf = (key: string, stepId: string) =>
       byKey.get(key)?.definition.approvalSteps.find(({ id }) => id === stepId);
 
+    /** Each switchable module's stored switch for the tenant. */
+    async function switches(): Promise<Map<string, boolean>> {
+      const rows = await db.selectFrom('app.tenant_module').select(['module', 'enabled']).execute();
+      return new Map(rows.map(({ module, enabled }) => [module, enabled]));
+    }
+
     /** The keys of the shipped workflows whose module is on for the tenant. */
     async function keysOn(): Promise<string[]> {
-      const switches = await db
-        .selectFrom('app.tenant_module')
-        .select(['module', 'enabled'])
-        .execute();
-      const stored = new Map(switches.map(({ module, enabled }) => [module, enabled]));
+      const stored = await switches();
       return [...byKey.keys()].filter((key) => moduleOn(moduleOf(key), stored.get(moduleOf(key))));
+    }
+
+    /** The roles and teams the member holds now, read once. */
+    let held: Promise<Holdings> | undefined;
+    const holdings = (): Promise<Holdings> =>
+      (held ??= (async () => {
+        const own = await db
+          .selectFrom('app.membership')
+          .select('roles')
+          .where('id', '=', membership.id)
+          .executeTakeFirst();
+        const teams = await db
+          .selectFrom('app.team_member')
+          .select('team_id')
+          .where('membership_id', '=', membership.id)
+          .where('removed_at', 'is', null)
+          .execute();
+        return { roles: own?.roles ?? [], teamIds: teams.map(({ team_id }) => team_id) };
+      })());
+
+    const authorityOf = (row: RequestRow): RequestAuthority | null =>
+      row.authority === null ? null : requestAuthoritySchema.parse(row.authority);
+
+    /** Whether the member may decide the request, by its step and its delegated authority. */
+    const mayDecide = async (
+      step: ApprovalStep,
+      row: RequestRow,
+      decisions: readonly DecisionRow[],
+    ): Promise<{ allowed: true } | { allowed: false; reason: Refusal }> => {
+      const checked = checkApprovalDecision(
+        step,
+        requestState(row),
+        decisionStates(decisions),
+        member,
+      );
+      if (!checked.allowed) return checked;
+      return holdsAuthority(authorityOf(row), await holdings())
+        ? { allowed: true }
+        : { allowed: false, reason: 'not_holder' };
+    };
+
+    /**
+     * The authority a governed request keeps, from the organisation's rules:
+     * null where Governance is off, the API has no rules to ask, or the
+     * organisation has none for the action.
+     */
+    async function authorityFor(governed: Governed): Promise<RequestAuthority | null> {
+      if (
+        delegated === undefined ||
+        !moduleOn('governance', (await switches()).get('governance'))
+      ) {
+        return null;
+      }
+      const tenant = await db
+        .selectFrom('app.tenant')
+        .select('base_currency')
+        .where('id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
+        .executeTakeFirst();
+      const base = currencyOf(tenant?.base_currency ?? 'GBP');
+      const currency = governed.currency === undefined ? base : currencyOf(governed.currency);
+      let amountMinor = governed.amountMinor;
+      if (currency !== base) {
+        const rate = await db
+          .selectFrom('app.exchange_rate')
+          .select('rate')
+          .where('currency', '=', currency)
+          .where('base_currency', '=', base)
+          .where('effective_on', '<=', (eb) =>
+            eb.cast<Date>(eb.val(new Date().toISOString().slice(0, 10)), 'date'),
+          )
+          .orderBy('effective_on', 'desc')
+          .orderBy('created_at', 'desc')
+          .limit(1)
+          .executeTakeFirst();
+        if (rate === undefined) throw refusal('no_rate');
+        amountMinor = convert({ amountMinor, currency }, rate.rate, base).amountMinor;
+      }
+      const pinned = pinAuthority(await delegated.answer(tx, governed.action, amountMinor));
+      if (pinned === 'none') throw refusal('no_authority');
+      return pinned;
+    }
+
+    /** Who holds a request's authority, by name as each reads now, for the screens. */
+    async function authorityNames(
+      authority: RequestAuthority | null,
+    ): Promise<ApprovalRequestDetail['authority']> {
+      if (authority === null) return null;
+      const teams =
+        authority.teams.length === 0
+          ? new Map<string, string>()
+          : new Map((await listTeamNames(tx)).map(({ id, name }) => [id, name]));
+      const boards =
+        authority.boards.length === 0 || delegated === undefined
+          ? new Map<string, string>()
+          : await delegated.boardNames(tx, authority.boards);
+      const roleName = (code: string) =>
+        code in roles ? roles[code as keyof typeof roles].label : code;
+      return {
+        approvers: authority.approvers,
+        roles: authority.roles.map(roleName),
+        teams: authority.teams.map((id) => teams.get(id) ?? 'A team no longer on record'),
+        boards: authority.boards.map((id) => boards.get(id) ?? 'A board no longer on record'),
+      };
     }
 
     const decisionsOf = (ids: readonly string[]): Promise<DecisionRow[]> =>
@@ -319,9 +465,9 @@ export function createWorkflowService(
           reasonCode: d.reason_code,
           decidedAt: d.decided_at.toISOString(),
         })),
-        canDecide: checkApprovalDecision(step, requestState(row), decisionStates(decisions), member)
-          .allowed,
+        canDecide: (await mayDecide(step, row, decisions)).allowed,
         canWithdraw: row.status === 'pending' && row.requested_by === membership.id,
+        authority: await authorityNames(authorityOf(row)),
       };
     };
 
@@ -448,7 +594,7 @@ export function createWorkflowService(
     }
 
     return {
-      async request({ definitionKey, stepId, subjectPartyId }) {
+      async request({ definitionKey, stepId, subjectPartyId, governed }) {
         const kind = byKey.get(definitionKey);
         const step = stepOf(definitionKey, stepId);
         if (!kind || !step) throw new Error('A module asked for a workflow step it does not ship.');
@@ -460,6 +606,8 @@ export function createWorkflowService(
           throw new Error('The stored version of a workflow breaks the rules for tenant versions.');
         }
 
+        const authority = governed === undefined ? null : await authorityFor(governed);
+
         let created;
         try {
           created = await db
@@ -469,6 +617,7 @@ export function createWorkflowService(
               definition_version_id: version.id,
               step_id: step.id,
               requested_by: membership.id,
+              ...(authority === null ? {} : { authority: JSON.stringify(authority) }),
             }))
             .returning(['id', 'required_approvals'])
             .executeTakeFirstOrThrow();
@@ -482,6 +631,9 @@ export function createWorkflowService(
             'app.approval_request.definition_version_id': { after: version.id },
             'app.approval_request.step_id': { after: step.id },
             'app.approval_request.required_approvals': { after: created.required_approvals },
+            ...(authority === null
+              ? {}
+              : { 'app.approval_request.authority': { after: authority } }),
           },
           ...(subjectPartyId === undefined ? {} : { subjectPartyId }),
         });
@@ -494,12 +646,7 @@ export function createWorkflowService(
           throw refusal('decide_in_tool');
         }
         const { row, step, decisions } = loaded;
-        const checked = checkApprovalDecision(
-          step,
-          requestState(row),
-          decisionStates(decisions),
-          member,
-        );
+        const checked = await mayDecide(step, row, decisions);
         if (!checked.allowed) throw refusal(refusedAs(checked.reason, row.status));
         const signedInAt = session.recentAuthAt?.getTime();
         const now = Date.now();
@@ -682,9 +829,7 @@ export function createWorkflowService(
             const shown =
               subjectId !== undefined &&
               step !== undefined &&
-              (view === 'mine' ||
-                checkApprovalDecision(step, requestState(row), decisionStates(own), member)
-                  .allowed);
+              (view === 'mine' || (await mayDecide(step, row, own)).allowed);
             if (shown) found.push([row, subjectId, own]);
             if (found.length === PAGE_SIZE) return page(writeCursor(scanned));
           }

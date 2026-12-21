@@ -39,7 +39,7 @@ import { createSender } from './email/sender.ts';
 import { createSmtpTransport } from './email/transport.ts';
 import { loadLimitSettings, type LimitSettings } from './limits/index.ts';
 import { createLogger } from './logger.ts';
-import { composeModules } from './modules.ts';
+import { composeModules, delegatedAuthority } from './modules.ts';
 import { pinnedFetch } from './outbound/pinned.ts';
 import {
   loadTelemetrySettings,
@@ -163,7 +163,11 @@ async function main(): Promise<void> {
       checkDatabase: () => database.check(),
       inTenant: database.inTenant,
       files,
-      workflow: createWorkflowService(approvalKinds, publishApprovalDecided(jobs)),
+      workflow: createWorkflowService(
+        approvalKinds,
+        publishApprovalDecided(jobs),
+        delegatedAuthority,
+      ),
       auth,
       clients: clientReader(database.inTenant),
       ...composeModules({

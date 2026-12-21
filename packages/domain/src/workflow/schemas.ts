@@ -10,7 +10,8 @@
 import { z } from 'zod';
 
 import { idSchema } from '../id.ts';
-import { MAX_APPROVERS, stepIdSchema, workflowKeySchema } from './definition.ts';
+import { MAX_REQUIRED_APPROVALS } from './authority.ts';
+import { stepIdSchema, workflowKeySchema } from './definition.ts';
 
 export const requestStatuses = ['pending', 'approved', 'rejected', 'withdrawn'] as const;
 
@@ -68,9 +69,10 @@ export const approvalRequestSchema = z.strictObject({
   /** The record it is about, in the definition's module. */
   subjectId: idSchema,
   status: z.enum(requestStatuses),
-  requiredApprovals: z.int().min(1).max(MAX_APPROVERS),
+  /** The step's count, or the delegated authority's where it sets one (#329). */
+  requiredApprovals: z.int().min(1).max(MAX_REQUIRED_APPROVALS),
   /** Distinct members who approved so far. */
-  approvals: z.int().min(0).max(MAX_APPROVERS),
+  approvals: z.int().min(0).max(MAX_REQUIRED_APPROVALS),
   /** The membership that asked. */
   requestedBy: idSchema,
   /** Their name as their record holds it now; null where none is on record (#286). */
@@ -100,8 +102,27 @@ export type ApprovalDecision = z.infer<typeof approvalDecisionSchema>;
 /** One request with its decisions, oldest first, and what the reader may do with it now. */
 export const approvalRequestDetailSchema = approvalRequestSchema.extend({
   decisions: z.array(approvalDecisionSchema),
-  /** checkApprovalDecision() allowed it, and the reader reaches the subject without break-glass. */
+  /**
+   * checkApprovalDecision() allowed it, the reader holds the delegated
+   * authority it needs, and reaches the subject without break-glass.
+   */
   canDecide: z.boolean(),
+  /**
+   * Who holds the delegated authority it was asked under (#329), by name as
+   * each reads now; null when the organisation had no rule for it. With
+   * `approvers` null, only boards hold it: the board's decision is the
+   * record, and the step's own count applies.
+   */
+  authority: z
+    .strictObject({
+      approvers: z.int().min(1).max(MAX_REQUIRED_APPROVALS).nullable(),
+      /** The roles whose holders may decide, by label. */
+      roles: z.array(z.string()),
+      /** The teams whose members may decide, by name. */
+      teams: z.array(z.string()),
+      boards: z.array(z.string()),
+    })
+    .nullable(),
   /** The reader asked, and it is pending. */
   canWithdraw: z.boolean(),
 });

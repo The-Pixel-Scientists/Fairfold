@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { approvalPageSchema, approvalRequestDetailSchema } from '@pixel-scientists/domain/workflow';
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -44,6 +44,7 @@ const detail = (change: Record<string, unknown> = {}) =>
     decisions: [],
     canDecide: true,
     canWithdraw: false,
+    authority: null,
     ...change,
   });
 
@@ -128,6 +129,38 @@ describe('an approval request', () => {
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Approve request' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Withdraw request' })).toBeTruthy();
+  });
+
+  it('says whose delegated authority it needs, or that it is a board’s to decide', async () => {
+    await openRequest({
+      [READ]: ok(
+        detail({
+          authority: {
+            approvers: 2,
+            roles: ['Approve payments'],
+            teams: ['Finance', 'Senior leadership'],
+            boards: [],
+          },
+        }),
+      ),
+    });
+    expect(
+      screen.getByText(
+        'Under your scheme of delegation this needs 2 approvals from people with the Approve payments role or members of Finance or Senior leadership.',
+      ),
+    ).toBeTruthy();
+
+    cleanup();
+    await openRequest({
+      [READ]: ok(
+        detail({ authority: { approvers: null, roles: [], teams: [], boards: ['Trustees'] } }),
+      ),
+    });
+    expect(
+      screen.getByText(
+        'Under your scheme of delegation this is for Trustees to decide. Approve it here once that decision is recorded.',
+      ),
+    ).toBeTruthy();
   });
 
   it('names a shipped step in its own words and links to what it is about', async () => {

@@ -42,6 +42,8 @@ export type ApprovalTables = {
     closed_by: Generated<string | null>;
     close_reason: Generated<ApprovalRequest['closeReason']>;
     closed_at: Generated<Date | null>;
+    /** Delegated authority (migration 0385): written as JSON text, read back parsed. */
+    authority: { __select__: unknown; __insert__: string | undefined; __update__: never };
   };
   'app.approval_decision': {
     tenant_id: string;
@@ -53,4 +55,14 @@ export type ApprovalTables = {
     decided_at: Generated<Date>;
   };
   'app.tenant_module': { module: string; enabled: boolean };
+  'app.tenant': { id: string; base_currency: string };
+  'app.exchange_rate': {
+    currency: string;
+    base_currency: string;
+    rate: string;
+    effective_on: Date;
+    created_at: Date;
+  };
+  'app.membership': { id: string; roles: string[] };
+  'app.team_member': { team_id: string; membership_id: string; removed_at: Date | null };
 };

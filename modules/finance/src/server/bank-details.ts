@@ -398,6 +398,8 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
       definitionKey: BANK_DETAILS_WORKFLOW,
       stepId: BANK_DETAILS_STEP,
       subjectPartyId: partyId,
+      // A change of payment details moves no money itself, so any rule for it covers it.
+      governed: { action: 'payment_details', amountMinor: 0 },
     });
     await db
       .insertInto('finance.bank_account_version_approval')

@@ -7,7 +7,7 @@
 
 import type { AuditChanges, Generated, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/finance';
-import type { ApprovalRequestDetail } from '@pixel-scientists/domain/workflow';
+import type { ApprovalRequestDetail, Governed } from '@pixel-scientists/domain/workflow';
 
 import type { FinanceAuditAction } from '../contracts/index.ts';
 
@@ -80,6 +80,8 @@ export interface FinanceContext {
       definitionKey: string;
       stepId: string;
       subjectPartyId?: string;
+      /** What the organisation's delegated authority is asked about (#329). */
+      governed?: Governed;
     }): Promise<string>;
     decide(
       requestId: string,

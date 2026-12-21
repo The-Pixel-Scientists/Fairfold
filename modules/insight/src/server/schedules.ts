@@ -20,7 +20,7 @@ import { insightDb, iso, type Args, type InsightDependencies, type Tx } from './
 import { nextSendAt } from './schedule-time.ts';
 
 type PlatformTables = {
-  'app.tenant': { timezone: string };
+  'app.tenant': { timezone: string; fiscal_year_start_month: number };
   'app.team': { id: string; name: string; archived_at: Date | null };
   'app.team_member': { team_id: string; membership_id: string; removed_at: Date | null };
   'app.membership': { id: string; status: string };
@@ -32,6 +32,18 @@ const db = (tx: Tx) => insightDb(tx).$extendTables<PlatformTables>();
 export async function timeZone(tx: Tx): Promise<string> {
   const tenant = await db(tx).selectFrom('app.tenant').select('timezone').executeTakeFirst();
   return tenant?.timezone ?? 'Europe/London';
+}
+
+/** The funder's time zone and the month its financial year starts in, which a report's periods are on. */
+export async function calendar(tx: Tx): Promise<{ zone: string; yearStartMonth: number }> {
+  const tenant = await db(tx)
+    .selectFrom('app.tenant')
+    .select(['timezone', 'fiscal_year_start_month'])
+    .executeTakeFirst();
+  return {
+    zone: tenant?.timezone ?? 'Europe/London',
+    yearStartMonth: tenant?.fiscal_year_start_month ?? 4,
+  };
 }
 
 /** The database's clock, so a schedule and the scan agree on what is due. */

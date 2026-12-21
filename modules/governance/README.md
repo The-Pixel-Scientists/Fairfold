@@ -56,9 +56,14 @@ Code name: `governance`.
 - **Delegated authority.** Rules that say who may approve what, up to what
   amount, and how many approvers it takes. A rule is held by a role, a team
   or a board, never by a named person, so it survives people moving on
-  ([ADR 0053](../../docs/adr/0053-delegated-authority-rules.md)). With no
-  rule, an approval takes two people. Other tools ask through
-  `delegationFor` in `@pixel-scientists/governance/server`; none does yet.
+  ([ADR 0053](../../docs/adr/0053-delegated-authority-rules.md)). The
+  platform's approvals ask the rules whenever a payment run, a change of
+  bank details or a variation goes for approval: the narrowest rule that
+  covers the amount sets how many must approve, only people holding a
+  covering rule may decide, and with rules for the action and none in force
+  that covers the amount the request is refused. With no rule for an action,
+  the approval step's own count applies. An award decision is not an
+  approval request, so its rules are not checked yet.
 
 ## What is not built yet
 

@@ -45,15 +45,18 @@ export const reportOperators = [
 /** A measure: `count`, or a function then a column, such as `sum.amount_minor`. */
 const MEASURE = /^(?:count|(?:sum|min|max|average)\.[a-z][a-z0-9_]{0,62})$/;
 const COLUMN = /^[a-z][a-z0-9_]{0,62}$/;
-/** A group: a column, or a date or time column by its month, quarter or year. */
-const GROUP = /^(?:(?:month|quarter|year)\.)?[a-z][a-z0-9_]{0,62}$/;
+/** A group: a column, or a date or time column by its month, quarter, year or financial year. */
+const GROUP = /^(?:(?:month|quarter|year|financial_year)\.)?[a-z][a-z0-9_]{0,62}$/;
 
-/** The periods of time a date or time column can be grouped by, shortest first. */
-export const timeBuckets = ['month', 'quarter', 'year'] as const;
+/**
+ * The periods of time a date or time column can be grouped by, shortest first. A financial year
+ * starts in the organisation's own month (#330).
+ */
+export const timeBuckets = ['month', 'quarter', 'year', 'financial_year'] as const;
 
 export type TimeBucket = (typeof timeBuckets)[number];
 
-/** The column types a report can group by month, quarter or year. */
+/** The column types a report can group by a period of time. */
 export const timeColumnTypes: readonly string[] = ['date', 'timestamptz'];
 
 /** A group's column and, where it groups a date by a period of time, that period. */

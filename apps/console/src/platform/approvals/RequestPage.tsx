@@ -23,6 +23,40 @@ import { NO_LONGER_AVAILABLE, isGone, readRequest, send } from './calls.ts';
 import { APPROVALS_PATH } from './paths.ts';
 import { requestLabel, shippedStep, subjectPage } from './steps.ts';
 
+/** Names as a sentence: "A", "A or B", "A, B or C". */
+const either = (names: readonly string[]): string =>
+  names.length <= 1
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} or ${names.at(-1) ?? ''}`;
+
+/** Whose delegated authority the request was asked under, where a rule governs it (#329). */
+function Authority({ authority }: { authority: ApprovalRequestDetail['authority'] }) {
+  if (authority === null) return null;
+  if (authority.approvers === null) {
+    return (
+      <p className="text-sm text-muted">
+        Under your scheme of delegation this is for {either(authority.boards)} to decide. Approve it
+        here once that decision is recorded.
+      </p>
+    );
+  }
+  const who = [
+    ...(authority.roles.length === 0
+      ? []
+      : [
+          `people with the ${either(authority.roles)} role${authority.roles.length > 1 ? 's' : ''}`,
+        ]),
+    ...(authority.teams.length === 0 ? [] : [`members of ${either(authority.teams)}`]),
+  ];
+  const count = authority.approvers;
+  return (
+    <p className="text-sm text-muted">
+      Under your scheme of delegation this needs{' '}
+      {count === 1 ? 'one approval' : `${String(count)} approvals`} from {who.join(' or ')}.
+    </p>
+  );
+}
+
 /** The panel's words for the step, where a tool ships it. */
 const withStep = (step: ReturnType<typeof shippedStep>) => (step === undefined ? {} : { step });
 
@@ -68,6 +102,7 @@ function Request({ requestId }: { requestId: string }) {
                   <Link to={subject.to}>{subject.label}</Link> to see what you are approving.
                 </p>
               )}
+              <Authority authority={shown.authority} />
               <ApprovalPanel
                 request={shown}
                 {...withStep(shippedStep(shown))}

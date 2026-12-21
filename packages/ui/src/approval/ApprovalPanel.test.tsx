@@ -34,6 +34,7 @@ function request(change: Partial<ApprovalRequestDetail> = {}): ApprovalRequestDe
     decisions: [],
     canDecide: true,
     canWithdraw: false,
+    authority: null,
     ...change,
   });
 }

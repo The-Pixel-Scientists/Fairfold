@@ -84,3 +84,40 @@ to lapse, since a scheme of delegation is usually reviewed each year.
 - Governance's overview lists the rules ending within 90 days, or ended, so
   the lapse is seen coming. Renewing is changing the date; the audit log
   keeps the old one.
+
+## Amendment, 21 December 2026: approvals ask the rules
+
+Until now nothing asked `delegationFor`, so a rule changed nothing (#329).
+Aaron decided on 21 December 2026 that delegated authority should gate
+approvals.
+
+- When a tool asks for an approval of a governed action it passes the action
+  and the amount: a payment run its total, a change of bank details nothing
+  (any rule for it covers it), a variation the award as the variation leaves
+  it. An amount in another currency is turned into the base currency at
+  today's rate; with no rate the request is refused.
+- With Governance on and rules for the action, the platform keeps on the
+  request (migration 0385) the rules in force that cover the amount, as ids,
+  role codes and team ids, and a count. **The narrowest rule a role or team
+  holds (lowest ceiling, then fewest approvers) sets the count.** Anyone
+  holding that rule, or another covering rule that needs no more people,
+  may be one of the approvers. So someone senior can help approve a smaller
+  amount, but someone whose own rule needs more people cannot approve with
+  fewer. People from two such rules may approve together; this is looser
+  than "meeting one rule" read strictly, and was chosen so that a request
+  never waits on one person when a team could approve it.
+- The database refuses a decision by anyone who holds none of the request's
+  roles or teams, and takes the count from the authority, up to 9.
+- Where only boards hold rules that cover the amount, the request keeps the
+  boards and the step's own count; the screens say it is the board's to
+  decide, and staff with the step's permission record it once it is decided.
+- Where the organisation has rules for the action and none in force covers
+  the amount, the request is refused with a 409 before anything is written.
+- Where it has no rule for the action, or Governance is off, nothing
+  changes: the step's own count applies, as set in Settings. That is not
+  the default of two people this ADR first described, since every approval
+  step already has an organisation-set count.
+- A request keeps the authority it was made under. A rule changed or ended
+  later does not change a request already waiting.
+- An award decision is recorded and released in Grants, not through an
+  approval request, so award rules are not checked yet. That is a follow-up.

@@ -66,6 +66,16 @@ const reports: readonly DemoReport[] = [
     present: ['settled_on'],
   },
   {
+    key: 'paid_year',
+    name: 'Paid to grantees, by financial year',
+    description:
+      'Money paid on grants in each financial year, April to March, as the accounts report it.',
+    source: 'grants_payment',
+    measures: ['sum.amount_minor'],
+    groupBy: ['financial_year.settled_on', 'currency'],
+    present: ['settled_on'],
+  },
+  {
     key: 'awards_programme',
     name: 'Awards by programme',
     description: 'Grants released, counted and totalled for each programme, in each currency.',

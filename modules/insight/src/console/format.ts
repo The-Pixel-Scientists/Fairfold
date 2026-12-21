@@ -97,15 +97,32 @@ export function columnWords(column: string): string {
 export function groupWords(group: string): string {
   const { column, bucket } = groupOf(group);
   const words = plainName(columnWords(column));
-  return bucket === null ? words : `${words}, by ${bucket}`;
+  return bucket === null ? words : `${words}, by ${bucket.replaceAll('_', ' ')}`;
+}
+
+/** A financial year's first and last month, from `2025-04/2026-03`. */
+function yearEnds(period: string) {
+  return {
+    startYear: period.slice(0, 4),
+    start: MONTHS[Number(period.slice(5, 7)) - 1],
+    endYear: period.slice(8, 12),
+    end: MONTHS[Number(period.slice(13, 15)) - 1],
+  };
 }
 
 /**
  * A period of time as a report groups it, in words: `2026-03` is "March
- * 2026", `2026-Q1` is "January to March 2026" and `2026` is "2026".
+ * 2026", `2026-Q1` is "January to March 2026", `2026` is "2026" and
+ * `2025-04/2026-03` is "April 2025 to March 2026".
  */
 export function periodWords(period: string, bucket: TimeBucket): string {
   const year = period.slice(0, 4);
+  if (bucket === 'financial_year') {
+    const { startYear, start, endYear, end } = yearEnds(period);
+    return start === undefined || end === undefined
+      ? period
+      : `${start} ${startYear} to ${end} ${endYear}`;
+  }
   if (bucket === 'year') return year;
   if (bucket === 'quarter') {
     const quarter = Number(period.slice(6));
@@ -117,9 +134,13 @@ export function periodWords(period: string, bucket: TimeBucket): string {
   return month === undefined ? period : `${month} ${year}`;
 }
 
-/** A period's short name under a chart's column: "Mar 2026", "Q1 2026", "2026". */
+/** A period's short name under a chart's column: "Mar 2026", "Q1 2026", "2026", "2025/26". */
 export function periodShort(period: string, bucket: TimeBucket): string {
   const year = period.slice(0, 4);
+  if (bucket === 'financial_year') {
+    const { startYear, endYear } = yearEnds(period);
+    return startYear === endYear ? startYear : `${startYear}/${endYear.slice(2)}`;
+  }
   if (bucket === 'year') return year;
   if (bucket === 'quarter') return `Q${period.slice(6)} ${year}`;
   const month = MONTHS[Number(period.slice(5)) - 1];

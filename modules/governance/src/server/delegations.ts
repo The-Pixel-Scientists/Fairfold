@@ -185,6 +185,24 @@ export async function delegationFor(
 }
 
 /**
+ * Boards' names by id, archived ones included, for a screen that says which
+ * board holds an approval's authority (#329). An id with no board is left out.
+ */
+export async function boardNames(
+  tx: Tx,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  const wanted = ids.filter(isId);
+  if (wanted.length === 0) return new Map();
+  const rows = await governanceDb(tx)
+    .selectFrom('governance.board')
+    .select(['id', 'name'])
+    .where('id', 'in', wanted)
+    .execute();
+  return new Map(rows.map(({ id, name }) => [id, name]));
+}
+
+/**
  * The rules ending within DELEGATION_WARNING_DAYS of `day`, or ended, soonest
  * first: what Governance's overview asks someone to renew or remove.
  */

@@ -3,8 +3,8 @@
 // The governance module's server entry point (ADR 0016).
 // `governanceHandlers` is for apps/api/src/modules.ts alone, which registers
 // the routes. `governanceSubjectRules` is for the platform's audit writer
-// alone. `delegationFor` is what the API hands to another tool's server
-// that asks who may approve an amount. `governanceSubjectData` serves
+// alone. `delegationFor` is what the API hands to the platform's approvals,
+// which ask who may approve an amount, with `boardNames` for their screens. `governanceSubjectData` serves
 // subject access, `governanceErasure` erasure, and `governanceRepoint`
 // is governance's entry in the party re-point registry.
 
@@ -26,7 +26,7 @@ export type {
 } from './context.ts';
 export { governanceSubjectRules } from './audit.ts';
 export { decisionLabels, type DecisionLabel } from './decisions.ts';
-export { delegationFor } from './delegations.ts';
+export { boardNames, delegationFor } from './delegations.ts';
 export { governanceErasure } from './erasure.ts';
 export { governanceRepoint } from './repoint.ts';
 export { governanceSubjectData } from './subject-data.ts';

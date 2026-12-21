@@ -2694,8 +2694,8 @@
                             "type": "string",
                             "enum": ["pending", "approved", "rejected", "withdrawn"]
                           },
-                          "requiredApprovals": { "type": "integer", "minimum": 1, "maximum": 5 },
-                          "approvals": { "type": "integer", "minimum": 0, "maximum": 5 },
+                          "requiredApprovals": { "type": "integer", "minimum": 1, "maximum": 9 },
+                          "approvals": { "type": "integer", "minimum": 0, "maximum": 9 },
                           "requestedBy": {
                             "type": "string",
                             "format": "uuid",
@@ -3001,8 +3001,8 @@
                       "type": "string",
                       "enum": ["pending", "approved", "rejected", "withdrawn"]
                     },
-                    "requiredApprovals": { "type": "integer", "minimum": 1, "maximum": 5 },
-                    "approvals": { "type": "integer", "minimum": 0, "maximum": 5 },
+                    "requiredApprovals": { "type": "integer", "minimum": 1, "maximum": 9 },
+                    "approvals": { "type": "integer", "minimum": 0, "maximum": 9 },
                     "requestedBy": {
                       "type": "string",
                       "format": "uuid",
@@ -3092,6 +3092,27 @@
                       }
                     },
                     "canDecide": { "type": "boolean" },
+                    "authority": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "approvers": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 1, "maximum": 9 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "roles": { "type": "array", "items": { "type": "string" } },
+                            "teams": { "type": "array", "items": { "type": "string" } },
+                            "boards": { "type": "array", "items": { "type": "string" } }
+                          },
+                          "required": ["approvers", "roles", "teams", "boards"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "canWithdraw": { "type": "boolean" }
                   },
                   "required": [
@@ -3111,6 +3132,7 @@
                     "closeReason",
                     "decisions",
                     "canDecide",
+                    "authority",
                     "canWithdraw"
                   ],
                   "additionalProperties": false
@@ -3355,8 +3377,8 @@
                       "type": "string",
                       "enum": ["pending", "approved", "rejected", "withdrawn"]
                     },
-                    "requiredApprovals": { "type": "integer", "minimum": 1, "maximum": 5 },
-                    "approvals": { "type": "integer", "minimum": 0, "maximum": 5 },
+                    "requiredApprovals": { "type": "integer", "minimum": 1, "maximum": 9 },
+                    "approvals": { "type": "integer", "minimum": 0, "maximum": 9 },
                     "requestedBy": {
                       "type": "string",
                       "format": "uuid",
@@ -3446,6 +3468,27 @@
                       }
                     },
                     "canDecide": { "type": "boolean" },
+                    "authority": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "approvers": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 1, "maximum": 9 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "roles": { "type": "array", "items": { "type": "string" } },
+                            "teams": { "type": "array", "items": { "type": "string" } },
+                            "boards": { "type": "array", "items": { "type": "string" } }
+                          },
+                          "required": ["approvers", "roles", "teams", "boards"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "canWithdraw": { "type": "boolean" }
                   },
                   "required": [
@@ -3465,6 +3508,7 @@
                     "closeReason",
                     "decisions",
                     "canDecide",
+                    "authority",
                     "canWithdraw"
                   ],
                   "additionalProperties": false
@@ -3777,8 +3821,8 @@
                       "type": "string",
                       "enum": ["pending", "approved", "rejected", "withdrawn"]
                     },
-                    "requiredApprovals": { "type": "integer", "minimum": 1, "maximum": 5 },
-                    "approvals": { "type": "integer", "minimum": 0, "maximum": 5 },
+                    "requiredApprovals": { "type": "integer", "minimum": 1, "maximum": 9 },
+                    "approvals": { "type": "integer", "minimum": 0, "maximum": 9 },
                     "requestedBy": {
                       "type": "string",
                       "format": "uuid",
@@ -3868,6 +3912,27 @@
                       }
                     },
                     "canDecide": { "type": "boolean" },
+                    "authority": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "approvers": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 1, "maximum": 9 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "roles": { "type": "array", "items": { "type": "string" } },
+                            "teams": { "type": "array", "items": { "type": "string" } },
+                            "boards": { "type": "array", "items": { "type": "string" } }
+                          },
+                          "required": ["approvers", "roles", "teams", "boards"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "canWithdraw": { "type": "boolean" }
                   },
                   "required": [
@@ -3887,6 +3952,7 @@
                     "closeReason",
                     "decisions",
                     "canDecide",
+                    "authority",
                     "canWithdraw"
                   ],
                   "additionalProperties": false
@@ -4183,8 +4249,8 @@
                       "type": "string",
                       "enum": ["pending", "approved", "rejected", "withdrawn"]
                     },
-                    "requiredApprovals": { "type": "integer", "minimum": 1, "maximum": 5 },
-                    "approvals": { "type": "integer", "minimum": 0, "maximum": 5 },
+                    "requiredApprovals": { "type": "integer", "minimum": 1, "maximum": 9 },
+                    "approvals": { "type": "integer", "minimum": 0, "maximum": 9 },
                     "requestedBy": {
                       "type": "string",
                       "format": "uuid",
@@ -4274,6 +4340,27 @@
                       }
                     },
                     "canDecide": { "type": "boolean" },
+                    "authority": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "approvers": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 1, "maximum": 9 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "roles": { "type": "array", "items": { "type": "string" } },
+                            "teams": { "type": "array", "items": { "type": "string" } },
+                            "boards": { "type": "array", "items": { "type": "string" } }
+                          },
+                          "required": ["approvers", "roles", "teams", "boards"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "canWithdraw": { "type": "boolean" }
                   },
                   "required": [
@@ -4293,6 +4380,7 @@
                     "closeReason",
                     "decisions",
                     "canDecide",
+                    "authority",
                     "canWithdraw"
                   ],
                   "additionalProperties": false
@@ -330727,7 +330815,7 @@
                         },
                         "additionalProperties": {
                           "type": "string",
-                          "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                          "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                         }
                       },
                       "filters": {
@@ -330928,7 +331016,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {
@@ -331434,7 +331522,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {
@@ -331881,7 +331969,7 @@
                         },
                         "additionalProperties": {
                           "type": "string",
-                          "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                          "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                         }
                       },
                       "filters": {
@@ -332082,7 +332170,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {
@@ -332544,7 +332632,7 @@
                           },
                           "additionalProperties": {
                             "type": "string",
-                            "pattern": "^(?:(?:month|quarter|year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                            "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
                           }
                         },
                         "filters": {
