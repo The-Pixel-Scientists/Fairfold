@@ -215,6 +215,31 @@ describe('a round in euros', () => {
     ]);
     expect(rates.history.map(({ rate }) => rate)).toEqual(['0.9', '0.85125']);
 
+    // A round's dashboard is in its own currency; its programme's, in pounds at today's rate (#354).
+    type Dashboard = {
+      round: { programme: { id: string } };
+      currency: string;
+      figures: { awardedMinor: number };
+    };
+    const roundDashboard = await answer<Dashboard>(
+      t.send(t.managerA, 'GET', `/console/rounds/${roundId}/dashboard`),
+    );
+    expect(roundDashboard).toMatchObject({ currency: 'EUR', figures: { awardedMinor: 1_000_000 } });
+    const programmeDashboard = await answer<{
+      currency: string;
+      missingRates: string[];
+      rounds: { id: string; awardedMinor: number; budgetMinor: number }[];
+    }>(
+      t.send(
+        t.managerA,
+        'GET',
+        `/console/programmes/${roundDashboard.round.programme.id}/dashboard`,
+      ),
+    );
+    expect(programmeDashboard.currency).toBe('GBP');
+    expect(programmeDashboard.missingRates).toEqual([]);
+    expect(programmeDashboard.rounds.find(({ id }) => id === roundId)?.awardedMinor).toBe(851_250);
+
     // Payments takes a request only from a session the database can prove (migration 0144).
     const actor = await addActor(t.tenantA, ['programme_manager']);
     const sender = {

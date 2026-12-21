@@ -113,15 +113,15 @@ function Figures({ dashboard }: { dashboard: RoundDashboard }) {
         },
         {
           label: 'Asked for',
-          value: pounds(figures.askedMinor),
+          value: pounds(figures.askedMinor, dashboard.currency),
           detail:
             budget > 0 && figures.askedMinor > 0
-              ? `${(figures.askedMinor / budget).toFixed(1)} times the ${pounds(budget)} budget, from ${counted(figures.asking, 'budget', 'budgets')}`
+              ? `${(figures.askedMinor / budget).toFixed(1)} times the ${pounds(budget, dashboard.currency)} budget, from ${counted(figures.asking, 'budget', 'budgets')}`
               : `${counted(figures.asking, 'application', 'applications')} gave a budget`,
         },
         {
           label: 'Awarded',
-          value: pounds(figures.awardedMinor),
+          value: pounds(figures.awardedMinor, dashboard.currency),
           detail:
             budget > 0
               ? `${percent(figures.awardedMinor, budget)} of the budget, ${grantCount(figures.awarded)}`
