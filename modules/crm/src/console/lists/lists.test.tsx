@@ -43,7 +43,7 @@ describe('lists', () => {
     expect(screen.getByRole('cell', { name: '2' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Create list' })).toBeNull();
     expect(screen.queryByRole('button', { name: /send|export/i })).toBeNull();
-    expect(screen.getByText(/Nothing is sent to a list/)).toBeTruthy();
+    expect(screen.getByText(/CRM sends nothing to a list/)).toBeTruthy();
   });
 
   it('tells a member with nothing yet what to do next', async () => {

@@ -12,7 +12,8 @@ segments" to save segments. CRM must be switched on for your funder.
 
 Putting a record on a list or in a segment does not give anyone permission to
 contact it. CRM sends nothing from a list or a segment. The screens say so:
-"Nothing is sent to a list."
+"CRM sends nothing to a list". A mailing in Communications can go to a list or
+a segment, and then only to the people on it who agreed to hear from you.
 
 Any tool that sends messages to a list or a segment must check each person's
 consent and suppression before it sends. It does that through the shared

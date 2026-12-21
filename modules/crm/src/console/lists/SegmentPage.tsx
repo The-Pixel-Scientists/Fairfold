@@ -84,7 +84,7 @@ function SegmentView() {
         <div className="flex flex-col gap-stack">
           <PageHeader
             title={segment.name}
-            description={`Version ${String(segment.version)}. The members are worked out each time you open this page. Nothing is sent to a segment.`}
+            description={`Version ${String(segment.version)}. The members are worked out each time you open this page. CRM sends nothing to a segment; a mailing can go to one, and only to people who agreed.`}
             breadcrumbs={[{ label: 'Segments', to: SEGMENTS_PATH }, { label: segment.name }]}
           />
           <Panel title="Filters">

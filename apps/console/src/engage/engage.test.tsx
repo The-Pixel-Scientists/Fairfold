@@ -120,6 +120,8 @@ describe('the mailings list', () => {
             name: 'Winter news',
             state: 'sent',
             deliveries: sentMailing.deliveries,
+            queuedAt: '2026-12-05T10:00:00.000Z',
+            updatedAt: '2026-12-20T10:00:00.000Z',
           },
           summary,
         ],
@@ -133,6 +135,12 @@ describe('the mailings list', () => {
     expect(rows[0]?.textContent).toContain('Winter news');
     expect(rows[0]?.textContent).toContain('Sent');
     expect(rows[0]?.textContent).toContain('40');
+    // When it went, not when it was last touched, and everyone it didn't reach.
+    expect(rows[0]?.textContent).toContain('Sent 5 December 2026');
+    expect(rows[0]?.textContent).not.toContain('20 December');
+    expect(within(table).getByRole('columnheader', { name: /Not sent/ })).toBeTruthy();
+    expect(rows[0]?.textContent).toContain('4');
+    expect(rows[1]?.textContent).toContain('Changed');
     expect(rows[1]?.textContent).toContain('Spring news');
     expect(rows[1]?.textContent).toContain('Draft');
     expect(screen.getByRole('link', { name: 'New mailing' }).getAttribute('href')).toBe(

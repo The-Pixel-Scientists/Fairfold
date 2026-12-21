@@ -25,6 +25,20 @@ import {
 } from './paths.ts';
 import { formatMoment, stateWords } from './words.ts';
 
+/**
+ * The moment that matters for each mailing: when sending started, when a
+ * scheduled one goes out, or when a draft or a cancelled one was last changed.
+ */
+function moment(row: MailingSummary): { words: string; at: string } {
+  if ((row.state === 'sending' || row.state === 'sent') && row.queuedAt !== null) {
+    return { words: 'Sent', at: row.queuedAt };
+  }
+  if (row.state === 'queued')
+    return { words: 'Goes out', at: row.sendAfter ?? row.queuedAt ?? row.updatedAt };
+  if (row.state === 'cancelled') return { words: 'Cancelled', at: row.updatedAt };
+  return { words: 'Changed', at: row.updatedAt };
+}
+
 const columns: readonly Column<MailingSummary>[] = [
   {
     key: 'name',
@@ -66,7 +80,8 @@ const columns: readonly Column<MailingSummary>[] = [
   },
   {
     key: 'skipped',
-    header: 'Left out',
+    // Left out and could not be sent together; the mailing's own page tells them apart.
+    header: 'Not sent',
     align: 'end',
     cell: (row) =>
       row.state === 'draft' ? (
@@ -76,10 +91,13 @@ const columns: readonly Column<MailingSummary>[] = [
       ),
   },
   {
-    key: 'updated',
-    header: 'Last changed',
+    key: 'when',
+    header: 'When',
     sortable: true,
-    cell: (row) => formatMoment(row.updatedAt),
+    cell: (row) => {
+      const { words, at } = moment(row);
+      return `${words} ${formatMoment(at)}`;
+    },
   },
 ];
 
@@ -103,7 +121,7 @@ function MailingList({ mailings }: { mailings: readonly MailingSummary[] }) {
     sorts: {
       name: (row) => row.name,
       sent: (row) => row.deliveries.sent,
-      updated: (row) => row.updatedAt,
+      when: (row) => moment(row).at,
     },
     csv: [
       { header: 'Mailing', value: (row) => row.name },
@@ -111,10 +129,11 @@ function MailingList({ mailings }: { mailings: readonly MailingSummary[] }) {
       { header: 'Status', value: (row) => stateWords[row.state].label },
       { header: 'Sent to', value: (row) => (row.state === 'draft' ? '' : row.deliveries.sent) },
       {
-        header: 'Left out',
+        header: 'Not sent',
         value: (row) =>
           row.state === 'draft' ? '' : row.deliveries.skipped + row.deliveries.failed,
       },
+      { header: 'Sending started', value: (row) => row.queuedAt ?? '' },
       { header: 'Last changed', value: (row) => row.updatedAt },
     ],
   });

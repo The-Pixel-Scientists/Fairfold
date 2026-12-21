@@ -220,8 +220,7 @@ function Builder({ lists }: { lists: readonly { id: string; name: string }[] }) 
           </div>
         </fieldset>
         <p className="text-sm text-muted">
-          Saving records the segment as a new version. Segments are for organising records: nothing
-          is sent to a segment.
+          Saving records the segment as a new version. Saving sends nothing to anyone.
         </p>
         <div>
           <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
@@ -271,7 +270,7 @@ function Segments() {
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Segments"
-        description="A segment is a saved filter. Its members are worked out each time you open it, so they stay current. Nothing is sent to a segment."
+        description="A segment is a saved filter. Its members are worked out each time you open it, so they stay current. CRM sends nothing to a segment; a mailing can go to one, and only to people who agreed."
       />
       <PagedTable
         paged={paged}
