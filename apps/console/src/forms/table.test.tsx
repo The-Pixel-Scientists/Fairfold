@@ -50,7 +50,7 @@ describe('adding a table question', () => {
 
     await user.selectOptions(panel().getByRole('combobox', { name: 'Type' }), 'Table');
 
-    expect(panel().getByText(/^Applicants add rows of answers/)).toBeTruthy();
+    expect(panel().getByText(/^People add rows of answers/)).toBeTruthy();
     expect(panel().getByRole('textbox', { name: 'Name for one row' })).toHaveProperty(
       'value',
       'row',

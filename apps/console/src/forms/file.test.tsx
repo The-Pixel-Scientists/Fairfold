@@ -47,7 +47,7 @@ describe('adding a file question', () => {
 
     await user.selectOptions(panel().getByRole('combobox', { name: 'Type' }), 'File upload');
 
-    expect(panel().getByText(/^Applicants attach files/)).toBeTruthy();
+    expect(panel().getByText(/^People attach files/)).toBeTruthy();
     const types = within(panel().getByRole('group', { name: 'File types' }));
     expect(types.getAllByRole('checkbox').map((box) => box.parentElement?.textContent)).toEqual([
       'PDF',
