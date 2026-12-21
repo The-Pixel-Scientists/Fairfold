@@ -368,6 +368,8 @@ export const applicantAgreementSchema = z.object({
       dueOn: z.iso.date(),
       amountMinor: z.int(),
       paid: z.boolean(),
+      /** The day it was paid, or null while it is to come. */
+      paidOn: z.iso.date().nullable().default(null),
       /** The day the grantee's bank sent an earlier payment of it back, while it is paid again (#285). */
       cameBackOn: z.iso.date().nullable().default(null),
     }),

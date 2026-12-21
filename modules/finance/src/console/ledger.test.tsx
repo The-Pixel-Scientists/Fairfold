@@ -135,4 +135,40 @@ describe('the payments ledger', () => {
         .getAttribute('href'),
     ).toBe(`/payments/ledger?from=2000-01-01&payee=${PAYEE}`);
   });
+  it("leaves a payment the payee's bank sent back out of what they were paid (#285)", async () => {
+    stubFetch({
+      [`GET /payees/${PAYEE}/bank-details`]: {
+        status: 200,
+        body: { payeePartyId: PAYEE, payeeName: 'Riverside Trust', versions: [] },
+      },
+      [`GET /ledger?from=2000-01-01&payee=${PAYEE}`]: {
+        status: 200,
+        body: ledger(
+          [
+            paid(10, '2026-12-02', {
+              status: 'returned',
+              cameBack: {
+                on: '2026-12-05',
+                reason: 'account_closed',
+                note: '',
+                againId: id(11),
+              },
+            }),
+            paid(12, '2026-11-02'),
+          ],
+          { totals: { payments: 2, paidMinor: 500_000, returned: 1, returnedMinor: 250_000 } },
+        ),
+      },
+    });
+    open(`/payments/payees/${PAYEE}`, reader);
+
+    const panel = await screen.findByRole('region', { name: 'Payments made' });
+    expect(await within(panel).findByText('£2,500', { selector: 'dd' })).toBeTruthy();
+    expect(
+      within(panel).getByText('Not counting £2,500 that came back from the bank'),
+    ).toBeTruthy();
+    const row = within(panel).getByRole('row', { name: /2 December 2026/ });
+    expect(within(row).getByText('Came back')).toBeTruthy();
+    expect(row.textContent).toContain('5 December 2026');
+  });
 });
