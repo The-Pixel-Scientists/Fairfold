@@ -10,7 +10,7 @@ export const statusWords = { draft: 'Draft', published: 'Published' } as const;
 
 export const respondentWords: Record<Respondents, string> = {
   signed_in: 'People who sign in',
-  anonymous: 'Anyone',
+  anonymous: 'Anyone, without signing in',
   both: 'Anyone, signed in or not',
 };
 

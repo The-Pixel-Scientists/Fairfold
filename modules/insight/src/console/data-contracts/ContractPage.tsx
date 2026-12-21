@@ -77,7 +77,7 @@ export default function ContractPage({ module }: { module: string }) {
               {contract.tables.map((table) => (
                 <Section key={table.name} title={plainName(table.name)}>
                   <p className="text-body text-muted">
-                    One row for {table.rows}. Key: <code>{table.key}</code>.{published(table.name)}
+                    {table.rows} Its key is <code>{table.key}</code>.{published(table.name)}
                   </p>
                   <DataTable
                     caption={`Columns of ${plainName(table.name)}`}

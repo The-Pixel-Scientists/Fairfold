@@ -66,6 +66,21 @@ describe('a warehouse report’s figures', () => {
     expect(screen.getByRole('table', { name: 'Awards by programme: figures' })).toBeTruthy();
   });
 
+  it('name a group with no value as not set, never as None', () => {
+    render(
+      <WarehouseResult
+        report={report}
+        result={result([
+          ['Arts', 12],
+          [null, 3],
+        ])}
+      />,
+    );
+    const table = screen.getByRole('table', { name: 'Awards by programme: figures' });
+    expect(within(table).getByText('Not set')).toBeTruthy();
+    expect(within(table).queryByText('None')).toBeNull();
+  });
+
   it('draw no chart for a single figure or a result with no groups', () => {
     expect(barsOf(report, result([[42]], false))).toBeNull();
     render(<WarehouseResult report={report} result={result([['Arts', 12]])} />);

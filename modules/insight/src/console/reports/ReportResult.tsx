@@ -31,9 +31,17 @@ const show = (value: Cell): string =>
 /** A stored choice such as `charitable_incorporated_organisation`, in words; anything else as it is. */
 const STORED_CHOICE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
 
-/** A group's value: a stored choice in words, so a chart and table read as plain English. */
+/**
+ * A group's value: a stored choice in words, so a chart and table read as
+ * plain English, and a row with no value in that column as "Not set", such
+ * as an application with no decision yet.
+ */
 const showGroup = (value: Cell): string =>
-  typeof value === 'string' && STORED_CHOICE.test(value) ? plainName(value) : show(value);
+  value === null
+    ? 'Not set'
+    : typeof value === 'string' && STORED_CHOICE.test(value)
+      ? plainName(value)
+      : show(value);
 
 /**
  * A group's value as a person reads it: a period of time in words, a

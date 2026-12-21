@@ -33,7 +33,7 @@ describe('the form list', () => {
       .getByRole('link', { name: 'Spring survey' })
       .closest('tr') as HTMLElement;
     expect(within(row).getByText('Published')).toBeTruthy();
-    expect(within(row).getByText('Anyone')).toBeTruthy();
+    expect(within(row).getByText('Anyone, without signing in')).toBeTruthy();
     expect(within(row).getByText('1 July 2027 at 9am')).toBeTruthy();
     expect(within(row).getByText('31 July 2027 at 11:30pm')).toBeTruthy();
     expect(within(row).getByText('3')).toBeTruthy();
