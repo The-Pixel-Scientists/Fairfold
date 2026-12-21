@@ -2,7 +2,7 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ok } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
@@ -875,5 +875,106 @@ describe('results across the portfolio', () => {
         'href',
       ),
     ).toBe(`/northfield/impact/${FRAMEWORK}/roll-up`);
+  });
+});
+
+describe('taking results out as files (#296)', () => {
+  /** The names of the files the browser was asked to save. */
+  const saved: string[] = [];
+
+  beforeEach(() => {
+    saved.length = 0;
+    URL.createObjectURL = vi.fn(() => 'blob:test/0');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(URL, 'createObjectURL');
+    Reflect.deleteProperty(URL, 'revokeObjectURL');
+  });
+
+  const file = (filename: string, truncated = false) =>
+    ok({ filename, csv: 'Outcome\r\n', rows: 1, truncated });
+
+  it('saves the results the section shows, and says when the file stopped short', async () => {
+    const user = userEvent.setup();
+    const exported = `GET /console/indicator-results-export?frameworkId=${FRAMEWORK}`;
+    stubApi({
+      ...session({ roles: ['analyst'] }),
+      ...pageReads(),
+      [exported]: file('wellbeing-results.csv', true),
+    });
+    openConsole(page);
+
+    await user.click(await screen.findByRole('button', { name: 'Download results' }));
+    await waitFor(() => {
+      expect(saved).toEqual(['wellbeing-results.csv']);
+    });
+    expect(
+      await screen.findByText(
+        'The file holds the latest 20,000 results. Choose one indicator to take the rest.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('saves the roll-up for the programme chosen, and says why when it cannot', async () => {
+    const user = userEvent.setup();
+    const rollupKey = `GET /console/outcome-frameworks/${FRAMEWORK}/roll-up`;
+    const exportKey = `GET /console/outcome-frameworks/${FRAMEWORK}/roll-up-export`;
+    const rollup = {
+      frameworkId: FRAMEWORK,
+      version: 2,
+      programmes: [{ id: PROGRAMME, title: 'Digital Inclusion' }],
+      grantCount: 0,
+      indicators: [
+        {
+          indicatorId: WALKS,
+          value: null,
+          resultCount: 0,
+          target: null,
+          baseline: null,
+          grantCount: 0,
+          byProgramme: [],
+          byPeriod: [],
+        },
+      ],
+    };
+    const grants = {
+      indicatorId: WALKS,
+      grants: [],
+      more: 0,
+      own: { value: null, resultCount: 0 },
+    };
+    stubApi({
+      ...session(),
+      [api.read]: ok(framework),
+      [api.programmes]: ok(programmes),
+      [rollupKey]: ok(rollup),
+      [`${rollupKey}?programmeId=${PROGRAMME}`]: ok(rollup),
+      [`GET /console/outcome-frameworks/${FRAMEWORK}/indicator-grants?indicatorId=${WALKS}`]:
+        ok(grants),
+      [`GET /console/outcome-frameworks/${FRAMEWORK}/indicator-grants?indicatorId=${WALKS}&programmeId=${PROGRAMME}`]:
+        ok(grants),
+      [exportKey]: problem(503, 'The service is busy. Try again in a minute.'),
+      [`${exportKey}?programmeId=${PROGRAMME}`]: file('wellbeing-roll-up.csv'),
+    });
+    openConsole(`${page}/roll-up`);
+
+    const download = await screen.findByRole('button', { name: 'Download roll-up' });
+    await user.click(download);
+    expect(await screen.findByText('The service is busy. Try again in a minute.')).toBeTruthy();
+    expect(saved).toEqual([]);
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Show results for' }), PROGRAMME);
+    await user.click(download);
+    await waitFor(() => {
+      expect(saved).toEqual(['wellbeing-roll-up.csv']);
+    });
+    expect(screen.queryByText('The service is busy. Try again in a minute.')).toBeNull();
   });
 });

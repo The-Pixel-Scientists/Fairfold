@@ -28,6 +28,9 @@ export const impactAuditActions = defineAuditActions('impact', [
   'impact.figure.evidence_removed',
   'impact.figure.accepted',
   'impact.figure.queried',
+  // A framework's results or roll-up taken as a file; the event holds the framework alone.
+  'impact.results.exported',
+  'impact.roll_up.exported',
 ]);
 
 export type ImpactAuditAction = (typeof impactAuditActions)[number];

@@ -28,7 +28,8 @@ import type {
   IndicatorDirection,
   IndicatorRollup,
 } from '../contracts/index.ts';
-import { loadIndicatorGrants, loadRollup, loadRollupPage } from './loaders.ts';
+import { DownloadButton } from './Download.tsx';
+import { exportTheRollup, loadIndicatorGrants, loadRollup, loadRollupPage } from './loaders.ts';
 import type { RollupPageData } from './loaders.ts';
 import { Gate, None, RowButton, useParam } from './Page.tsx';
 import { frameworkPath, IMPACT_PATH, submissionPath } from './paths.ts';
@@ -445,6 +446,14 @@ function RollupView({ initial }: { initial: RollupPageData }) {
         ]}
         title="Results across the portfolio"
         description={`${framework.name}: every result recorded, rolled up by outcome and indicator${scope === undefined ? ' for all programmes' : ` for ${scope}`}.`}
+        actions={
+          rollup.indicators.length > 0 && (
+            <DownloadButton
+              label="Download roll-up"
+              make={() => exportTheRollup(framework.id, programmeId)}
+            />
+          )
+        }
       />
       {programmes.length > 0 && (
         <div className="max-w-sm">

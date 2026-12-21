@@ -1036,6 +1036,7 @@ export function composeModules(
       route(impactRoutes.archiveFramework, impact.archiveFramework),
       route(impactRoutes.getFrameworkSummary, impact.getFrameworkSummary),
       route(impactRoutes.getFrameworkRollup, impact.getFrameworkRollup),
+      route(impactRoutes.exportFrameworkRollup, impact.exportFrameworkRollup),
       route(impactRoutes.listIndicatorGrants, impact.listIndicatorGrants),
       route(impactRoutes.listProgrammeChoices, impact.listProgrammeChoices),
       route(impactRoutes.listTargets, impact.listTargets),
@@ -1046,6 +1047,7 @@ export function composeModules(
       route(impactRoutes.updateTarget, impact.updateTarget),
       route(impactRoutes.removeTarget, impact.removeTarget),
       route(impactRoutes.listResults, impact.listResults),
+      route(impactRoutes.exportResults, impact.exportResults),
       route(impactRoutes.getResult, impact.getResult),
       route(impactRoutes.createResult, impact.createResult, {
         replay: ({ tx, context, id }) =>

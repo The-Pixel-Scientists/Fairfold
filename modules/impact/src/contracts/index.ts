@@ -9,10 +9,23 @@ import '@pixel-scientists/domain/jitless';
 export { impactAuditActions, type ImpactAuditAction } from './audit.ts';
 export { MAX_FIGURE, figureProblem, figureSchema } from './figures.ts';
 export {
+  MAX_EXPORT_ROWS,
+  csvExportSchema,
+  resultExportColumns,
+  resultExportQuerySchema,
+  rollupExportColumns,
+  type CsvExport,
+  type ResultExportQuery,
+} from './exports.ts';
+export {
+  aggregationWords,
+  directionWords,
   figureLabel,
   figureText,
   formatFigure,
   parseFigure,
+  sourceWords,
+  unitWords,
   type Figure,
   type Measure,
 } from './figure-words.ts';
@@ -78,6 +91,8 @@ export {
   getFrameworkHistory,
   getFrameworkSummary,
   getFrameworkRollup,
+  exportFrameworkRollup,
+  exportResults,
   listIndicatorGrants,
   getResult,
   impactRoutes,

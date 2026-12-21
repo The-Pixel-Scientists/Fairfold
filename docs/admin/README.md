@@ -59,6 +59,8 @@ looks after your servers.
     on a schedule.
 16. [Home](home.md): what each person sees first, and why a part may be
     missing.
+17. [Impact results as files](impact-exports.md): results and the roll-up
+    as CSV files for a board paper.
 
 ## What is not available yet
 

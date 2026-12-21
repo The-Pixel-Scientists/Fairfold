@@ -7,7 +7,8 @@
 import { formatMoney } from '@pixel-scientists/domain/platform';
 
 import { figureProblem } from './figures.ts';
-import type { IndicatorUnit } from './frameworks.ts';
+import type { IndicatorAggregation, IndicatorDirection, IndicatorUnit } from './frameworks.ts';
+import type { ResultSource } from './results.ts';
 
 /** What a figure is of: its indicator's unit and, for a count or another number, the funder's word for it. */
 export interface Measure {
@@ -67,3 +68,28 @@ export function figureLabel(name: string, measure: Measure | undefined): string 
   if (measure !== undefined && measure.unitLabel !== '') return `${name} (${measure.unitLabel})`;
   return name;
 }
+
+export const unitWords = {
+  count: 'Count',
+  people: 'People',
+  percentage: 'Percentage',
+  money: 'Money in pounds',
+  hours: 'Hours',
+  number: 'Other number',
+} as const satisfies Record<IndicatorUnit, string>;
+
+export const directionWords = {
+  increase: 'A higher figure is better',
+  decrease: 'A lower figure is better',
+} as const satisfies Record<IndicatorDirection, string>;
+
+export const aggregationWords = {
+  sum: 'Add the results up',
+  average: 'Average the results',
+  latest: 'Use the latest result',
+} as const satisfies Record<IndicatorAggregation, string>;
+
+export const sourceWords = {
+  manual: 'Our own measurement',
+  monitoring_report: "A grantee's report",
+} as const satisfies Record<ResultSource, string>;

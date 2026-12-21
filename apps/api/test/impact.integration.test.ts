@@ -191,12 +191,14 @@ function everyRoute(made: {
     ['PUT', `${FRAMEWORKS}/${f}`, frameworkBody().body, 'manage'],
     ['GET', `${FRAMEWORKS}/${f}/summary`, undefined, 'read'],
     ['GET', `${FRAMEWORKS}/${f}/roll-up`, undefined, 'read'],
+    ['GET', `${FRAMEWORKS}/${f}/roll-up-export`, undefined, 'read'],
     ['GET', `${FRAMEWORKS}/${f}/indicator-grants?indicatorId=${indicator}`, undefined, 'read'],
     ['GET', PROGRAMMES, undefined, 'read'],
     ['GET', `${FRAMEWORKS}/${f}/targets`, undefined, 'read'],
     ['POST', TARGETS, targetBody(f, indicator, period(2030)), 'manage'],
     ['PUT', `${TARGETS}/${made.target}`, { baseline: 1, target: 2 }, 'manage'],
     ['GET', `${RESULTS}?frameworkId=${f}`, undefined, 'read'],
+    ['GET', `${RESULTS}-export?frameworkId=${f}`, undefined, 'read'],
     ['GET', `${RESULTS}/${made.result}`, undefined, 'read'],
     ['POST', RESULTS, resultBody(f, indicator), 'record'],
     ['PUT', `${RESULTS}/${made.result}`, { value: 41, note: '', evidence: [] }, 'record'],
@@ -245,7 +247,7 @@ describe('who may use the impact routes', () => {
     const { made } = await aFrameworkInUse();
     const before = await counts();
     const routes = everyRoute(made);
-    expect(routes).toHaveLength(22);
+    expect(routes).toHaveLength(24);
     for (const [method, url, body] of routes) {
       const reviewer = await send(method, url, body, t.reviewerA);
       expect(reviewer.statusCode, `${method} ${url}`).toBe(403);
@@ -319,7 +321,7 @@ describe('another tenant’s records', () => {
       expect(outside.statusCode, `${method} ${url}`).toBe(404);
       expectLooksMissing(outside, missing);
     }
-    expect(withId).toBe(19);
+    expect(withId).toBe(21);
     expect(await counts()).toEqual(before);
     const listed = await answer<{ frameworks: unknown[] }>(
       send('GET', FRAMEWORKS, undefined, t.managerB),
@@ -1186,6 +1188,113 @@ describe('a framework’s roll-up across the portfolio', () => {
     expectLooksMissing(
       await t.send(t.managerB, 'GET', `${FRAMEWORKS}/${id}/roll-up`),
       await t.send(t.managerB, 'GET', `${FRAMEWORKS}/${randomUUID()}/roll-up`),
+    );
+  });
+});
+
+interface CsvFile {
+  filename: string;
+  csv: string;
+  rows: number;
+  truncated: boolean;
+}
+
+/** A file's lines after its byte order mark, without the last line's ending. */
+const linesOf = (file: CsvFile) =>
+  file.csv
+    .replace(/^\uFEFF/, '')
+    .trimEnd()
+    .split('\r\n');
+
+describe('a framework’s results and roll-up as files', () => {
+  it('hold every result the filters match and each indicator by programme, audited as reads', async () => {
+    const { id, ids, body } = await aFramework({ name: `Board paper ${randomUUID()}` });
+    const stem = body.name.toLowerCase().replaceAll(' ', '-');
+    const grant = await asMigratorIn(t.tenantA.id, (client) => addSubmission(client, t.tenantA));
+    await aResult(id, ids.people, {
+      value: 40,
+      programmeId: grant.programme,
+      applicationId: grant.application,
+      note: '=SUM(A1:A9) people, counted twice',
+    });
+    await aResult(id, ids.people, { value: 5, ...period(2025) });
+    await aResult(id, ids.hours, { value: 7.5 });
+    await answer<Target>(
+      send('POST', TARGETS, targetBody(id, ids.people, { baseline: 20, target: 100 })),
+      201,
+    );
+    const audited = async () => ({
+      results: (await events(t.tenantA, 'impact.results.exported')).filter(
+        (row) => row.entity_id === id,
+      ).length,
+      rollups: (await events(t.tenantA, 'impact.roll_up.exported')).filter(
+        (row) => row.entity_id === id,
+      ).length,
+    });
+
+    const results = await answer<CsvFile>(
+      send('GET', `${RESULTS}-export?frameworkId=${id}`, undefined, analyst),
+    );
+    expect(results).toMatchObject({ filename: `${stem}-results.csv`, rows: 3, truncated: false });
+    const lines = linesOf(results);
+    expect(lines[0]).toBe(
+      'Outcome,Indicator,Unit,Programme,Grant,Period start,Period end,Value,Source,Note,Evidence files,Recorded,Last changed',
+    );
+    expect(lines).toHaveLength(4);
+    // Latest period first; a note that starts like a formula stays text.
+    expect(lines.at(-1)).toMatch(
+      /^Better wellbeing,People taking part,People,All programmes,,2025-04-01,2026-03-31,5,Our own measurement,,0,\d{4}-/,
+    );
+    const granted = lines.find((line) => line.includes('SUM'));
+    expect(granted).toMatch(
+      /^Better wellbeing,People taking part,People,.+,2026-04-01,2027-03-31,40,A grantee's report,"'=SUM\(A1:A9\) people, counted twice",0,/,
+    );
+    expect(granted).not.toContain('All programmes');
+    expect(granted).not.toContain(',A grant,');
+
+    const hours = await answer<CsvFile>(
+      send('GET', `${RESULTS}-export?frameworkId=${id}&indicatorId=${ids.hours}`),
+    );
+    expect(hours.rows).toBe(1);
+    expect(linesOf(hours)[1]).toMatch(
+      /^New skills,Training hours,Hours,All programmes,,2026-04-01,2027-03-31,7\.5,Our own measurement,,0,/,
+    );
+
+    const rollup = await answer<CsvFile>(
+      send('GET', `${FRAMEWORKS}/${id}/roll-up-export`, undefined, analyst),
+    );
+    expect(rollup).toMatchObject({ filename: `${stem}-roll-up.csv`, rows: 6, truncated: false });
+    const rolled = linesOf(rollup);
+    expect(rolled[0]).toBe(
+      'Outcome,Indicator,Unit,How results combine,Programme,Combined figure,Target,Baseline,Grants reporting,Results',
+    );
+    const people = 'Better wellbeing,People taking part,People,Add the results up';
+    expect(rolled[1]).toBe(`${people},All programmes,45,100,20,1,2`);
+    expect(rolled.slice(2, 4)).toEqual([
+      expect.stringMatching(new RegExp(`^${people},.+,40,,,1,1$`)),
+      `${people},The funder’s own,5,100,20,0,1`,
+    ]);
+    expect(rolled.slice(4)).toEqual([
+      'New skills,Training hours,Hours,Average the results,All programmes,7.5,,,0,1',
+      'New skills,Training hours,Hours,Average the results,The funder’s own,7.5,,,0,1',
+      'New skills,Completion rate,Percentage,Use the latest result,All programmes,,,,0,0',
+    ]);
+
+    // One programme: its line alone for each indicator, and the dates in the file's name.
+    const one = await answer<CsvFile>(
+      send(
+        'GET',
+        `${FRAMEWORKS}/${id}/roll-up-export?programmeId=${grant.programme}&from=2026-04-01`,
+      ),
+    );
+    expect(one).toMatchObject({ filename: `${stem}-roll-up-from-2026-04-01.csv`, rows: 3 });
+    expect(linesOf(one)[1]).toMatch(new RegExp(`^${people},.+,40,,,1,1$`));
+    expect(linesOf(one)[1]).not.toContain('All programmes');
+
+    expect(await audited()).toEqual({ results: 2, rollups: 2 });
+    expectLooksMissing(
+      await t.send(t.managerB, 'GET', `${RESULTS}-export?frameworkId=${id}`),
+      await t.send(t.managerB, 'GET', `${RESULTS}-export?frameworkId=${randomUUID()}`),
     );
   });
 });

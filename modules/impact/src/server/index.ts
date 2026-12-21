@@ -7,6 +7,7 @@
 
 import type { ImpactDependencies } from './context.ts';
 import { evidenceHandlers } from './evidence.ts';
+import { exportHandlers } from './exports.ts';
 import { frameworkHandlers } from './frameworks.ts';
 import { noteHandlers } from './notes.ts';
 import { programmeHandlers } from './programmes.ts';
@@ -30,6 +31,7 @@ export function impactHandlers(deps: ImpactDependencies) {
     ...noteHandlers(deps),
     ...summaryHandlers(deps),
     ...rollupHandlers(deps),
+    ...exportHandlers(deps),
     ...programmeHandlers(deps),
   };
 }

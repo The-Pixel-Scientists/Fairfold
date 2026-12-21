@@ -8,6 +8,8 @@ import { listSubmissions } from '@pixel-scientists/grants/contracts';
 import type { SubmissionPage } from '@pixel-scientists/grants/contracts';
 
 import {
+  exportFrameworkRollup,
+  exportResults,
   getFramework,
   getFrameworkRollup,
   getFrameworkSummary,
@@ -51,6 +53,23 @@ export const loadResults = (
   });
 
 /** The most applications the grant list offers for one programme. */
+/** Every result the results section shows, as a CSV file the server builds. */
+export const exportTheResults = (frameworkId: string, indicatorId: string, programmeId: string) =>
+  call(exportResults, {
+    query: {
+      frameworkId,
+      ...(indicatorId === '' ? {} : { indicatorId }),
+      ...(programmeId === '' ? {} : { programmeId }),
+    },
+  });
+
+/** The roll-up the page shows, as a CSV file the server builds. */
+export const exportTheRollup = (frameworkId: string, programmeId: string) =>
+  call(exportFrameworkRollup, {
+    params: { frameworkId },
+    query: programmeId === '' ? {} : { programmeId },
+  });
+
 export const MAX_GRANT_CHOICES = 200;
 
 export interface GrantChoice {

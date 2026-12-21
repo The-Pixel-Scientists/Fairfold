@@ -28,7 +28,14 @@ import type {
   ResultSource,
 } from '../contracts/index.ts';
 import { figureIn, periodProblems, refuse } from './forms.ts';
-import { loadGrantChoices, loadResult, loadResults, MAX_GRANT_CHOICES } from './loaders.ts';
+import { DownloadButton } from './Download.tsx';
+import {
+  exportTheResults,
+  loadGrantChoices,
+  loadResult,
+  loadResults,
+  MAX_GRANT_CHOICES,
+} from './loaders.ts';
 import type { GrantChoice } from './loaders.ts';
 import { captionBox, EvidenceDialog, EvidenceFields } from './EvidenceFields.tsx';
 import type { Evidence } from './EvidenceFields.tsx';
@@ -580,16 +587,23 @@ export function ResultsSection({
     <Section
       title="Results"
       action={
-        canChange &&
-        hasIndicators && (
-          <Button
-            onClick={() => {
-              setOpen({ kind: 'new' });
-            }}
-          >
-            Record a result
-          </Button>
-        )
+        <div className="flex flex-wrap items-start gap-2">
+          {rows !== null && rows.length > 0 && (
+            <DownloadButton
+              label="Download results"
+              make={() => exportTheResults(framework.id, indicatorId, programmeId)}
+            />
+          )}
+          {canChange && hasIndicators && (
+            <Button
+              onClick={() => {
+                setOpen({ kind: 'new' });
+              }}
+            >
+              Record a result
+            </Button>
+          )}
+        </div>
       }
     >
       {hasIndicators && (

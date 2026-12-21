@@ -59,6 +59,8 @@ export interface ImpactContext {
       readonly entityId: string;
       readonly changes?: AuditChanges;
     }): Promise<void>;
+    /** Records a read worth auditing, such as a framework's results taken as a file. */
+    read(entity: { readonly action: ImpactAuditAction; readonly entityId: string }): Promise<void>;
   };
   /** Writes the framework's next configuration version (rule 10) in the request's transaction. */
   readonly config: {

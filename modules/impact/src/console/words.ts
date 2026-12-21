@@ -2,44 +2,29 @@
 //
 // Figures, periods and choices in the words the screens use.
 
-import { figureLabel, figureText, formatFigure, parseFigure } from '../contracts/index.ts';
-import type {
-  Figure,
-  IndicatorAggregation,
-  IndicatorDirection,
-  IndicatorSummary,
-  IndicatorUnit,
-  Measure,
-  ResultSource,
+import {
+  aggregationWords,
+  directionWords,
+  figureLabel,
+  figureText,
+  formatFigure,
+  parseFigure,
+  sourceWords,
+  unitWords,
 } from '../contracts/index.ts';
+import type { Figure, IndicatorDirection, IndicatorSummary, Measure } from '../contracts/index.ts';
 
-export { figureLabel, figureText, formatFigure, parseFigure };
+export {
+  aggregationWords,
+  directionWords,
+  figureLabel,
+  figureText,
+  formatFigure,
+  parseFigure,
+  sourceWords,
+  unitWords,
+};
 export type { Figure, Measure };
-
-export const unitWords = {
-  count: 'Count',
-  people: 'People',
-  percentage: 'Percentage',
-  money: 'Money in pounds',
-  hours: 'Hours',
-  number: 'Other number',
-} as const satisfies Record<IndicatorUnit, string>;
-
-export const directionWords = {
-  increase: 'A higher figure is better',
-  decrease: 'A lower figure is better',
-} as const satisfies Record<IndicatorDirection, string>;
-
-export const aggregationWords = {
-  sum: 'Add the results up',
-  average: 'Average the results',
-  latest: 'Use the latest result',
-} as const satisfies Record<IndicatorAggregation, string>;
-
-export const sourceWords = {
-  manual: 'Our own measurement',
-  monitoring_report: "A grantee's report",
-} as const satisfies Record<ResultSource, string>;
 
 /** Whose work a target or result is about, by the programme's title. */
 export function scopeWords(

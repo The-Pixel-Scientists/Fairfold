@@ -49,6 +49,7 @@ import {
   indicatorGrantsSchema,
 } from './rollup.ts';
 import { frameworkSummarySchema, summaryQuerySchema } from './summary.ts';
+import { csvExportSchema, resultExportQuerySchema } from './exports.ts';
 import {
   targetInputSchema,
   targetListSchema,
@@ -163,6 +164,17 @@ export const getFrameworkRollup = defineRoute({
   responses: { 200: frameworkRollupSchema },
 });
 
+export const exportFrameworkRollup = defineRoute({
+  ...read,
+  ...framework,
+  method: 'GET',
+  path: '/console/outcome-frameworks/:frameworkId/roll-up-export',
+  summary:
+    "Take a framework's roll-up as a CSV file: each indicator overall and by programme, with its target and baseline",
+  query: summaryQuerySchema,
+  responses: { 200: csvExportSchema },
+});
+
 export const listIndicatorGrants = defineRoute({
   ...read,
   ...framework,
@@ -227,6 +239,15 @@ export const listResults = defineRoute({
   summary: "List a framework's results, latest period first, a page at a time",
   query: resultQuerySchema,
   responses: { 200: resultPageSchema },
+});
+
+export const exportResults = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/indicator-results-export',
+  summary: "Take a framework's results as a CSV file, all or for one indicator, programme or grant",
+  query: resultExportQuerySchema,
+  responses: { 200: csvExportSchema },
 });
 
 export const getResult = defineRoute({
@@ -429,6 +450,7 @@ export const impactRoutes = {
   archiveFramework,
   getFrameworkSummary,
   getFrameworkRollup,
+  exportFrameworkRollup,
   listIndicatorGrants,
   listProgrammeChoices,
   listTargets,
@@ -436,6 +458,7 @@ export const impactRoutes = {
   updateTarget,
   removeTarget,
   listResults,
+  exportResults,
   getResult,
   createResult,
   updateResult,
