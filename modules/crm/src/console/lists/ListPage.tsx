@@ -148,7 +148,7 @@ function Finder({ listId, onAdded }: { listId: string; onAdded: () => void }) {
 }
 
 const NOTHING_SENT =
-  'Nothing is sent to a list, and removing a record from a list does not change the record.';
+  'CRM sends nothing to a list. A mailing can go to one, and only to the people on it who agreed to hear from you. Removing a record from a list does not change the record.';
 
 function Members({ list }: { list: List }) {
   const listId = list.id;

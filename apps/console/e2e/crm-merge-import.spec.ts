@@ -328,7 +328,7 @@ test.describe('lists and segments', () => {
     });
     await page.goto('/northfield/crm/lists');
 
-    await expect(page.getByText(/Nothing is sent to a list/).first()).toBeVisible();
+    await expect(page.getByText(/CRM sends nothing to a list/).first()).toBeVisible();
     await page.getByRole('button', { name: 'Create list' }).click();
     const dialog = page.getByRole('dialog', { name: 'Create list' });
     await dialog.getByLabel('Name').fill('Cohort 2026');

@@ -52,7 +52,7 @@ function NameDialog({
         if (!open) onClose();
       }}
       title={create ? 'Create list' : 'Rename list'}
-      description="Lists are for organising records. Nothing is sent to a list."
+      description="Lists are for organising records. CRM sends nothing to a list; a mailing can go to one, and only to people who agreed."
       actions={
         <>
           <Button onClick={onClose}>Cancel</Button>
@@ -197,7 +197,7 @@ function Lists() {
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Lists"
-        description="Lists are for organising records, such as the organisations in a cohort. Nothing is sent to a list."
+        description="Lists are for organising records, such as the organisations in a cohort. CRM sends nothing to a list; a mailing can go to one, and only to people who agreed."
         actions={
           canManage ? (
             <Button
