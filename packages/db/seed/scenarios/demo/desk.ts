@@ -158,7 +158,7 @@ const threads: Readonly<
         'staff',
         -30,
         10,
-        'Congratulations again on the award. Your first quarterly progress report is due in two months: numbers of laptops lent, lessons given, and a few words from families if you can.',
+        'Congratulations again on the award. Your first quarterly progress report is due in about a fortnight: numbers of laptops lent, lessons given, and a few words from families if you can.',
       ],
       [
         'applicant',
@@ -176,7 +176,7 @@ const threads: Readonly<
         'staff',
         -5,
         11,
-        'Just checking in: the first report is now two weeks overdue. Could you send it by the end of next week?',
+        'Just checking in: the first report is now over a week overdue. Could you send it by the end of next week?',
       ],
       [
         'applicant',

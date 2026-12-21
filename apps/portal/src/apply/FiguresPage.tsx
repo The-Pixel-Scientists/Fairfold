@@ -574,8 +574,9 @@ function view(loaded: Loaded): View {
       breadcrumbs: crumbs(loaded.application, 'Your figures'),
       intro: (
         <p>
-          What {nameOf(loaded.application)} has achieved against the figures the funder set for this
-          grant. The funder checks each figure, and may ask you about it.
+          What {loaded.application.organisation.name} has achieved against the figures the funder
+          set for its grant from {nameOf(loaded.application)}. The funder checks each figure, and
+          may ask you about it.
         </p>
       ),
     },

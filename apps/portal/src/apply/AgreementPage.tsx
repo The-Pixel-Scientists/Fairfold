@@ -210,8 +210,8 @@ function view(loaded: Loaded): View {
       breadcrumbs: crumbs(loaded.application, 'Grant agreement'),
       intro: (
         <p>
-          The terms of the grant to {nameOf(loaded.application)}. Read them in full before you
-          accept.
+          The terms of the grant to {loaded.application.organisation.name} from{' '}
+          {nameOf(loaded.application)}. Read them in full before you accept.
         </p>
       ),
     },

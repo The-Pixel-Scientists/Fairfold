@@ -79,6 +79,7 @@ describe('the figures page', () => {
     });
 
     expect(await screen.findByRole('heading', { name: 'People taking part' })).toBeTruthy();
+    expect(screen.getByText(/What Eastmere Community Garden has achieved against/)).toBeTruthy();
     expect(screen.getByText(/Target 400, 1 April 2027 to 31 March 2028\./)).toBeTruthy();
     const form = screen.getByRole('form', { name: 'Report a figure for People taking part' });
     await user.click(within(form).getByRole('button', { name: /^Send/ }));
