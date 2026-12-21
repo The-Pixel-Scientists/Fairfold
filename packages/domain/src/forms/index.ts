@@ -5,11 +5,13 @@
 import '../jitless/index.ts';
 
 export {
+  addressSchema,
   answersSchema,
   answerValueSchema,
   cellValueSchema,
   tableRowsSchema,
   ukAddressSchema,
+  type Address,
   type UkAddress,
 } from './answers.ts';
 export { cleanAnswers, isBlankText, isNoAnswer } from './clean.ts';

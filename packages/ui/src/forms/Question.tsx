@@ -251,6 +251,7 @@ export function Question({
         />
       );
     case 'uk_address':
+    case 'address':
       return (
         <AddressInput
           id={field.id}
@@ -261,7 +262,9 @@ export function Question({
             line1: message(`${field.id}.line1`),
             town: message(`${field.id}.town`),
             postcode: message(`${field.id}.postcode`),
+            country: message(`${field.id}.country`),
           }}
+          anyCountry={field.type === 'address'}
           value={value}
           onChange={onChange}
         />

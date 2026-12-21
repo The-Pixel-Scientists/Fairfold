@@ -37,6 +37,7 @@ is kept in a configuration history, with who made it and what changed.
 questions. The question types are short and long text (with limits on
 characters or words), numbers, amounts in pounds, yes or no, one or several
 choices, dates, email addresses, phone numbers, web addresses, UK addresses,
+addresses in any country,
 explanatory text, a table (rows of columns, with a column that can be totalled)
 and a file upload (with the types, size and number of files set for the
 question). A question can be required, can

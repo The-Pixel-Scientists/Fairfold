@@ -193,6 +193,43 @@ describe('validateAnswers', () => {
     ).toEqual([]);
   });
 
+  it('checks an address in any country: a UK postcode in the UK, and elsewhere any or none (#340)', () => {
+    const form = formDefinitionSchema.parse({
+      sections: [
+        {
+          id: 's_one',
+          title: 'One',
+          fields: [{ id: 'f_where', type: 'address', label: 'Where?', required: true }],
+        },
+      ],
+    });
+    const check = (value: unknown) => validateAnswers(form, { f_where: value }, 'submit');
+    const abroad = { line1: 'Havenkade 14', town: 'Westerduin', country: 'NL' };
+
+    expect(check({ ...abroad, postcode: '9999 ZZ' })).toEqual([]);
+    expect(check({ ...abroad, postcode: '' })).toEqual([]);
+    expect(check({ ...abroad, postcode: 'D02 X285', country: 'IE' })).toEqual([]);
+    expect(check({ ...abroad, postcode: '9999/ZZ' })).toEqual(
+      problem('f_where.postcode', m.postcodeAbroad),
+    );
+    expect(check({ ...abroad, postcode: '', country: 'GB' })).toEqual(
+      problem('f_where.postcode', m.postcode),
+    );
+    expect(check({ line1: '1 Road', town: 'Leeds', postcode: 'LS1 4AP', country: 'GB' })).toEqual(
+      [],
+    );
+    expect(check({ ...abroad, postcode: '', country: 'ZZ' })).toEqual(
+      problem('f_where.country', m.country),
+    );
+    expect(check({ ...abroad, postcode: '', country: undefined })).toEqual(
+      problem('f_where', m.address),
+    );
+    expect(check({ line1: '', town: '', postcode: '', country: 'NL' })).toEqual([
+      { field: 'f_where.line1', message: m.addressLine1 },
+      { field: 'f_where.town', message: m.addressTown },
+    ]);
+  });
+
   it('asks for at least the minimum selections when a required multiple choice is empty', () => {
     const form = formDefinitionSchema.parse({
       sections: [

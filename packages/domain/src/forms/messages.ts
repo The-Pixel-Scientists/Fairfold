@@ -101,6 +101,9 @@ export const formMessages = {
   addressLine1: 'Enter the first line of the address.',
   addressTown: 'Enter the town or city.',
   postcode: 'Enter a real postcode, like SW1A 1AA.',
+  postcodeAbroad:
+    'Enter the postcode with letters, numbers, spaces and hyphens only, or leave it empty.',
+  country: 'Choose the country from the list.',
   tableRows: 'Send the answers to this table as a list of rows.',
   notInTable: 'Remove answers to columns that are not in this table.',
   rowsAtLeast: (min: number, noun: string) => `Add at least ${rows(min, noun)}.`,

@@ -101,6 +101,8 @@ export interface Sender {
     readonly addressLine1: string;
     readonly town: string;
     readonly postcode: string;
+    /** ISO 3166-1 alpha-2; the UK when not given. */
+    readonly countryCode?: string;
   };
   readonly title: string;
   readonly summary: string;
@@ -237,6 +239,7 @@ export function answersFor(sender: Sender, detail: Detail): Record<string, unkno
       line1: organisation.addressLine1,
       town: organisation.town,
       postcode: organisation.postcode,
+      country: organisation.countryCode ?? 'GB',
     },
     ...(detail.website !== false && { f_site: `https://www.${slug(organisation.name)}.example` }),
     f_founded: `${String(detail.founded)}-${String((detail.founded % 12) + 1).padStart(2, '0')}-01`,

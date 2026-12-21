@@ -21,9 +21,10 @@
 import { z } from 'zod';
 
 import { idSchema } from '../id.ts';
+import { isCountryCode } from '../platform/countries.ts';
 import { messages, type FieldProblem } from '../platform/messages.ts';
 import { moneySchema } from '../platform/money.ts';
-import { ukAddressSchema } from './answers.ts';
+import { addressSchema, ukAddressSchema } from './answers.ts';
 import { isBlankCell, isBlankText, isNoAnswer } from './clean.ts';
 import {
   fieldIdSchema,
@@ -165,6 +166,32 @@ function addressProblems(field: Question, value: unknown): FieldProblem[] {
   return problems;
 }
 
+/** A postcode outside the UK: letters and digits, with spaces and hyphens between. */
+const ABROAD_POSTCODE = /^[A-Za-z0-9][A-Za-z0-9 -]*$/;
+
+/**
+ * An address in any country (#340), checked as CRM checks an organisation's:
+ * a UK postcode in the UK, and elsewhere letters, digits, spaces and hyphens,
+ * or none, since many countries have no postcodes.
+ */
+function anyAddressProblems(field: Question, value: unknown): FieldProblem[] {
+  const parsed = addressSchema.safeParse(value);
+  if (!parsed.success) return [{ field: field.id, message: m.address }];
+  const { line1, town, postcode, country } = parsed.data;
+  const problems: FieldProblem[] = [];
+  if (isBlankText(line1)) problems.push({ field: `${field.id}.line1`, message: m.addressLine1 });
+  if (isBlankText(town)) problems.push({ field: `${field.id}.town`, message: m.addressTown });
+  if (!isCountryCode(country)) {
+    problems.push({ field: `${field.id}.country`, message: m.country });
+  } else if (country === 'GB') {
+    if (!UK_POSTCODE.test(postcode.trim()))
+      problems.push({ field: `${field.id}.postcode`, message: m.postcode });
+  } else if (postcode.trim() !== '' && !ABROAD_POSTCODE.test(postcode.trim())) {
+    problems.push({ field: `${field.id}.postcode`, message: m.postcodeAbroad });
+  }
+  return problems;
+}
+
 function cellProblem(column: TableColumn, value: unknown, say: AnswerWords) {
   switch (column.type) {
     case 'short_text':
@@ -260,6 +287,8 @@ function answerProblems(field: Question, value: unknown, mode: ValidationMode): 
       return one(typeof value === 'boolean' ? undefined : m.yesOrNo);
     case 'uk_address':
       return addressProblems(field, value);
+    case 'address':
+      return anyAddressProblems(field, value);
     case 'table':
       return tableProblems(field, value, mode);
     case 'file':

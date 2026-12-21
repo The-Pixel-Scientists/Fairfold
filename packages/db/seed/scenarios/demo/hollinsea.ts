@@ -168,18 +168,7 @@ function applyTo(form: unknown) {
         : { name, legalForm, addressLine1: street, ...town };
     // As applicantEmailOf() makes it for the hollinsea tenant.
     const email = `${applicant[0]}.${applicant[1]}@applicants.hollinsea.example`.toLowerCase();
-    // The form's address question takes a UK address only (#340), so a group
-    // abroad gives a UK address for letters: its twin town's library.
-    const asked =
-      typeof town === 'number'
-        ? organisation
-        : {
-            ...organisation,
-            addressLine1: 'Care of Hollinsea Library, Market Place',
-            town: 'Hollinsea',
-            postcode: fictionalPostcode(postcode),
-          };
-    const answers = answersFor({ applicant, email, organisation: asked, title, summary }, detail);
+    const answers = answersFor({ applicant, email, organisation, title, summary }, detail);
     return {
       applicant,
       organisation,

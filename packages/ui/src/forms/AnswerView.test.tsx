@@ -56,6 +56,14 @@ describe('AnswerView', () => {
     }
   });
 
+  it('shows an address in any country with the country by name (#340)', () => {
+    show([question({ id: 'f_where', type: 'address', label: 'Partner' })], {
+      f_where: { line1: 'Havenkade 14', town: 'Westerduin', postcode: '9999 ZZ', country: 'NL' },
+    });
+
+    expect(answerTo('Partner')).toBe('Havenkade 14Westerduin9999 ZZNetherlands');
+  });
+
   it('shows no as an answer, and zero', () => {
     show(
       [

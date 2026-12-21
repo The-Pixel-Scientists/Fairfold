@@ -51,7 +51,7 @@ export type FormFieldDefinition =
   | (QuestionBase & { readonly type: 'number'; readonly wholeNumber: boolean })
   | (QuestionBase & { readonly type: 'currency'; readonly currency: string })
   | (QuestionBase & {
-      readonly type: 'date' | 'email' | 'phone' | 'url' | 'yes_no' | 'uk_address';
+      readonly type: 'date' | 'email' | 'phone' | 'url' | 'yes_no' | 'uk_address' | 'address';
     })
   | (QuestionBase & {
       readonly type: 'single_choice' | 'dropdown';

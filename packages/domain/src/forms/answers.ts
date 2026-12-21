@@ -26,6 +26,19 @@ export const ukAddressSchema = z.strictObject({
 
 export type UkAddress = z.output<typeof ukAddressSchema>;
 
+/**
+ * An address in any country (#340): a UK address's parts, the postcode
+ * optional where the country has none, and the country as an ISO 3166-1
+ * alpha-2 code.
+ */
+export const addressSchema = z.strictObject({
+  ...ukAddressSchema.shape,
+  postcode: z.string().max(12),
+  country: z.string().max(2),
+});
+
+export type Address = z.output<typeof addressSchema>;
+
 /** One cell of a table answer: text or an option value, a number, an amount, or nothing. */
 export const cellValueSchema = z.union([
   z.string().max(CELL_MAX_CHARACTERS * 2),
@@ -48,6 +61,7 @@ export const answerValueSchema = z.union([
   z.array(optionValueSchema).max(100),
   moneySchema,
   ukAddressSchema,
+  addressSchema,
   tableRowsSchema,
   z.null(),
 ]);

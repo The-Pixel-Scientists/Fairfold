@@ -113,6 +113,7 @@ export function withType(question: Question, type: EditableType): Question {
     case 'url':
     case 'yes_no':
     case 'uk_address':
+    case 'address':
       return { ...common, type };
     case 'single_choice':
     case 'dropdown':
