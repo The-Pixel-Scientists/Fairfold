@@ -126,7 +126,7 @@ approvals.
 ## Amendment, 21 December 2026: awards ask the rules
 
 An award decision now goes through the `award` rules for its amount, in the
-base currency (#334, migration 0386). Grants asks the platform, which asks
+base currency (#334, migration 0387). Grants asks the platform, which asks
 Governance, when an award is recorded and again when it is released:
 
 - **Rules held by a role or team, one person enough, and the recorder holds

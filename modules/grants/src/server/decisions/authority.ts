@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // An award under the organisation's delegated authority (#334, ADR 0053,
-// migration 0386). Governance's `award` rules say who may approve an amount,
+// migration 0387). Governance's `award` rules say who may approve an amount,
 // in the base currency; the platform answers for them, so Grants never
 // reads Governance's tables. What the answer means for one award:
 //

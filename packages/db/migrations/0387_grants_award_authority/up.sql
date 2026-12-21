@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0386, up: an award decision under the organisation's delegated
+-- Migration 0387, up: an award decision under the organisation's delegated
 -- authority (#334, after #329's migration 0385). Until now an award was
 -- recorded and released by anyone who could do both, whatever its size.
 --

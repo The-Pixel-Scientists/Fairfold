@@ -171,7 +171,7 @@ describe('migrations', { timeout: 300_000 }, () => {
                          impact.learning_note`.execute(trx);
       // And 0163's and 0164's downs refuse while any governance table holds
       // a row, which the governance tests leave behind; programme cases
-      // (0286) and award decisions (0386) name board decisions, and what
+      // (0286) and award decisions (0387) name board decisions, and what
       // names an award decision goes with it.
       await sql`TRUNCATE governance.board, governance.meeting, governance.agenda_item,
                          governance.decision_record, governance.delegation_rule,
