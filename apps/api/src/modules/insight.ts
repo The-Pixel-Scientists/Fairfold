@@ -55,13 +55,13 @@ import {
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
-import { contactDetails, partyWarehouse, personIdForUser } from '@pixel-scientists/party/server';
+import { partyWarehouse } from '@pixel-scientists/party/server';
 
 import { z } from 'zod';
 
 import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
-import { membersWith } from '../platform/members.ts';
+import { consoleLink, memberContact } from '../platform/members/contact.ts';
 import { settingsTables } from '../platform/settings/tables.ts';
 import type { Contribution } from '../platform/warehouse/snapshot.ts';
 import { route } from '../routes/register.ts';
@@ -154,32 +154,9 @@ export const reportEmailSendQueue = defineQueue(
 /** Mail server failures worth another try. */
 const TRANSIENT = new Set(['connection_failed', 'timeout']);
 
-/** The address party gives an erased person. */
-const ERASED_ADDRESS = /@erased\.invalid$/;
-
 type Members = {
-  'app.membership': { id: string; user_id: string; status: string };
   'app.tenant_module': { module: string; enabled: boolean };
 };
-
-/**
- * An active member's own person's address and given name, never their
- * sign-in address, while they may still read reports: a team member whose
- * role no longer allows it is not sent even the report's name.
- */
-async function memberContact(tx: TenantTransaction, membershipId: string) {
-  const member = await tx
-    .$extendTables<Members>()
-    .selectFrom('app.membership')
-    .select(['user_id', 'status'])
-    .where('id', '=', membershipId)
-    .executeTakeFirst();
-  if (member?.status !== 'active') return null;
-  if (!(await membersWith(tx, 'insight.reports.read')).includes(membershipId)) return null;
-  const personId = await personIdForUser(tx, member.user_id);
-  const contact = personId === null ? null : await contactDetails(tx, personId);
-  return contact === null || ERASED_ADDRESS.test(contact.email) ? null : contact;
-}
 
 /** Whether insight is on for the tenant, as its routes need. */
 async function insightOn(tx: TenantTransaction): Promise<boolean> {
@@ -264,10 +241,12 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
     },
   };
   const sendEmail = sendReportEmail({
-    recipient: memberContact,
+    // A member whose role no longer reads reports is not sent even the report's name.
+    recipient: (tx, membershipId) => memberContact(tx, membershipId, 'insight.reports.read'),
     send: (email) => mail.sender.send(email),
     transient: (code) => TRANSIENT.has(code),
-    consoleAddress: mail.consoleAddress ?? null,
+    reportLink: (tx, reportId) =>
+      consoleLink(tx, mail.consoleAddress ?? null, `/insight?view=report&id=${reportId}`),
   });
   const emailSendJob: ModuleJob = {
     queue: reportEmailSendQueue,

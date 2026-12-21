@@ -25,6 +25,7 @@ import {
 } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
 import { membersWith } from '../platform/members.ts';
+import { consoleLink } from '../platform/members/contact.ts';
 import {
   answer,
   rowsOf,
@@ -797,7 +798,8 @@ describe('a scheduled report', () => {
         return Promise.resolve({ sent: true });
       },
       transient: () => false,
-      consoleAddress: 'https://console.example.org',
+      reportLink: (trx, reportId) =>
+        consoleLink(trx, 'https://console.example.org', `/insight?view=report&id=${reportId}`),
     });
     const outcomes = await withTenant(worker, trustedTenantId(t.tenantA.id), async (trx) => [
       ...(await Promise.all(
@@ -814,8 +816,9 @@ describe('a scheduled report', () => {
       expect.arrayContaining([analystA.membershipId, colleague.membershipId]),
     );
     expect(sent[0]?.subject).toContain('Report ready');
+    // The console's pages live under the funder's slug (#360).
     expect(sent[0]?.text).toContain(
-      `https://console.example.org/insight?view=report&id=${report.id}`,
+      `https://console.example.org/${t.tenantA.slug}/insight?view=report&id=${report.id}`,
     );
     const rows = await rowsOf<{ status: string; outcome_code: string | null }>(
       t.tenantA,

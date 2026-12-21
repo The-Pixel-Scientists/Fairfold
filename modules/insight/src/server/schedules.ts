@@ -334,8 +334,8 @@ export interface ReportEmailDependencies {
   }) => Promise<{ readonly sent: true } | { readonly sent: false; readonly code: string }>;
   /** Mail server failures worth another try. */
   readonly transient: (code: string) => boolean;
-  /** The console's address, origin and any path prefix, which the email links under; null leaves the link out. */
-  readonly consoleAddress: string | null;
+  /** A report's console page, under the funder's slug; null leaves the link out. */
+  readonly reportLink: (tx: Tx, reportId: string) => Promise<string | null>;
 }
 
 /** `done` when the row is finished or was already; `retry` when the mail server could not be reached; `missing` for no such row. */
@@ -346,21 +346,21 @@ const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 /** The email, in the words of docs/CONTENT-STYLE.md. It names the report and links to it, and holds no figure. */
 export function reportEmail(input: {
   readonly reportName: string;
-  readonly reportId: string;
   readonly frequency: ScheduleFrequency;
   readonly day: number;
   readonly givenName: string | null;
   readonly teamName: string | null;
-  readonly consoleAddress: string | null;
+  /** The report's page, or null where the console's address is not set. */
+  readonly link: string | null;
 }): { subject: string; text: string } {
   const when =
     input.frequency === 'weekly'
       ? `every ${weekdays[input.day - 1] ?? 'week'}`
       : `on day ${String(input.day)} of each month`;
   const link =
-    input.consoleAddress === null
+    input.link === null
       ? `Sign in to Fairfold and open "${input.reportName}" from Reporting.`
-      : `Open it here: ${input.consoleAddress}/insight?view=report&id=${input.reportId}`;
+      : `Open it here: ${input.link}`;
   const why =
     input.teamName === null
       ? 'You asked for this email. To change or stop it, open the report and choose "Email this report".'
@@ -428,12 +428,11 @@ export function sendReportEmail(deps: ReportEmailDependencies) {
     }
     const email = reportEmail({
       reportName: row.report_name,
-      reportId: row.report_id,
       frequency: row.frequency as ScheduleFrequency,
       day: row.day,
       givenName: recipient.givenName,
       teamName: row.recipients === 'team' ? row.team_name : null,
-      consoleAddress: deps.consoleAddress,
+      link: await deps.reportLink(tx, row.report_id),
     });
     const sent = await deps.send({ to: recipient.email, ...email, requestId: job.requestId });
     if (!sent.sent && deps.transient(sent.code)) return 'retry';
