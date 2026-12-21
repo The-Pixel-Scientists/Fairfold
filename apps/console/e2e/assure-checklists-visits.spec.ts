@@ -102,6 +102,38 @@ const search = {
   ],
 };
 
+/** What an organisation's due diligence page reads beside the visits (#336). */
+const organisationReads: Record<string, Handler> = {
+  [`GET /console/organisations/${organisation}/risk`]: ok({
+    organisationId: organisation,
+    organisationName: 'Riverside Lunch Club',
+    signals: [],
+    applications: [],
+    incomes: [],
+    rating: null,
+    history: [],
+    suggested: 'low',
+  }),
+  'GET /console/checks': ok({
+    checks: [
+      {
+        applicationId: application,
+        organisationId: organisation,
+        organisationName: 'Riverside Lunch Club',
+        checklistId: checklist,
+        checklistName: 'Governance checks',
+        status: 'complete',
+        savedAt: publishedAt,
+        completedAt: publishedAt,
+        expiresOn: '2027-12-01',
+        rating: null,
+      },
+    ],
+    counts: { in_progress: 0, complete: 1, expiring: 0, expired: 0 },
+    truncated: false,
+  }),
+};
+
 function stub(
   page: Page,
   options: { permissions?: string[]; modules?: string[]; more?: Record<string, Handler> } = {},
@@ -380,6 +412,18 @@ const states = [
       await stub(page);
       await page.goto('/northfield/assure/visits');
       await expect(page.getByText('2 open follow-ups')).toBeVisible();
+    },
+  },
+  {
+    name: 'the organisation page',
+    open: async (page: Page) => {
+      await stub(page, { more: organisationReads });
+      await page.goto(`/northfield/assure/organisations/${organisation}`);
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Riverside Lunch Club' }),
+      ).toBeVisible();
+      await expect(page.getByText('2 open follow-ups')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Governance checks' })).toBeVisible();
     },
   },
   {

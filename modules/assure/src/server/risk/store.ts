@@ -151,9 +151,12 @@ export async function currentRatings(
   return new Map(rows.map((row) => [row.organisation_id, row.rating as Rating['rating']]));
 }
 
-/** Every saved answer set to a checklist still in use, with its application's organisation. */
-export function savedChecks(tx: Tx) {
-  return db(tx)
+/**
+ * Every saved answer set to a checklist still in use, with its application's
+ * organisation, or only those on one organisation's applications.
+ */
+export function savedChecks(tx: Tx, organisationId?: string) {
+  let query = db(tx)
     .selectFrom('assure.checklist_response as r')
     .innerJoin('assure.checklist as c', 'c.id', 'r.checklist_id')
     .innerJoin('assure.checklist_version as v', (join) =>
@@ -169,9 +172,7 @@ export function savedChecks(tx: Tx) {
       'r.completed_at',
     ])
     .where('c.archived_at', 'is', null)
-    .where('a.status', '<>', 'draft')
-    .orderBy('r.updated_at')
-    .orderBy('r.id')
-    .limit(10_000)
-    .execute();
+    .where('a.status', '<>', 'draft');
+  if (organisationId !== undefined) query = query.where('a.organisation_id', '=', organisationId);
+  return query.orderBy('r.updated_at').orderBy('r.id').limit(10_000).execute();
 }

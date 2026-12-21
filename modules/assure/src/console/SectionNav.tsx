@@ -17,9 +17,10 @@ export type Section =
 
 /**
  * The due diligence section's lists, each only for members who may use it.
- * The console's menu opens the overview, which links to each list.
+ * The console's menu opens the overview, which links to each list. A page
+ * for one record passes no `current`, as it is none of the lists.
  */
-export function SectionNav({ current }: { current: Section }) {
+export function SectionNav({ current }: { current?: Section }) {
   const screening = useCan('assure.screening.read');
   const checks = useCan('assure.checklists.complete');
   const visits = useCan('assure.visits.manage');

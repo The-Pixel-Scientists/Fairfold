@@ -177,6 +177,32 @@ export const rate = (organisationId: string, rating: RiskRating) =>
 export const loadCheckQueue = (status?: CheckStatus) =>
   call(listChecks, { query: status === undefined ? {} : { status } });
 
+/** One organisation's checks, those running out first. */
+export const loadOrganisationChecks = (organisationId: string) =>
+  call(listChecks, { query: { organisationId } });
+
+/**
+ * What the organisation's due diligence page shows beside the registers:
+ * its risk, checks and visits, each read only by a member who may, or the
+ * page for a missing record when the organisation is not the funder's.
+ */
+export async function loadOrganisationRecord(
+  organisationId: string,
+  can: { checks: boolean; visits: boolean },
+) {
+  try {
+    const [risk, checks, visits] = await Promise.all([
+      can.checks ? loadOrganisationRisk(organisationId) : null,
+      can.checks ? loadOrganisationChecks(organisationId) : null,
+      can.visits ? loadVisits({ organisationId }) : null,
+    ]);
+    return { risk, checks, visits };
+  } catch (error) {
+    if (error instanceof ProblemError && error.status === 404) return NOT_FOUND;
+    throw error;
+  }
+}
+
 /** The local date `days` from today, as `YYYY-MM-DD`. */
 export function dayFromToday(days: number, now: Date = new Date()): string {
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);

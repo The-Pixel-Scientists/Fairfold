@@ -1374,6 +1374,7 @@ describe('risk signals, ratings and the check queue', () => {
     expect(risk.suggested).toBe('high');
 
     const organisation = await answer<{
+      organisationName: string;
       signals: { kind: string; raised: boolean }[];
       applications: { applicationId: string; raised: string[] }[];
       incomes: { source: string }[];
@@ -1387,6 +1388,7 @@ describe('risk signals, ratings and the check queue', () => {
     ]);
     expect(organisation.incomes[0]?.source).toBe('annual_accounts');
     expect(organisation.suggested).toBe('high');
+    expect(organisation.organisationName).not.toBe('');
     expectLooksMissing(
       await send(b.officer, 'GET', url),
       await send(b.officer, 'GET', `/console/organisations/${applied.organisation}/risk`),
@@ -1464,7 +1466,26 @@ describe('risk signals, ratings and the check queue', () => {
     expect(
       (await answer<{ checks: unknown[] }>(send(b.officer, 'GET', '/console/checks'))).checks,
     ).toEqual([]);
+    const theirs = await answer<{
+      checks: { organisationId: string; checklistId: string; status: string }[];
+    }>(send(a.officer, 'GET', `/console/checks?organisationId=${applied.organisation}`));
+    expect(
+      theirs.checks.every(({ organisationId }) => organisationId === applied.organisation),
+    ).toBe(true);
+    expect(mine(theirs)).toBeDefined();
+    const elsewhere = await answer<{ checks: unknown[]; counts: { expired: number } }>(
+      send(a.officer, 'GET', `/console/checks?organisationId=${randomUUID()}`),
+    );
+    expect(elsewhere).toMatchObject({ checks: [], counts: { expired: 0 } });
+    expect(
+      (
+        await answer<{ checks: unknown[] }>(
+          send(b.officer, 'GET', `/console/checks?organisationId=${applied.organisation}`),
+        )
+      ).checks,
+    ).toEqual([]);
     expect((await send(a.officer, 'GET', '/console/checks?status=old')).statusCode).toBe(400);
+    expect((await send(a.officer, 'GET', '/console/checks?organisationId=x')).statusCode).toBe(400);
   });
 
   it('marks a visit planned and finds it on its month', async () => {

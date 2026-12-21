@@ -309,9 +309,22 @@ export function ApplicationRiskPanel({ applicationId }: { applicationId: string 
   );
 }
 
-/** An organisation's rating, signals across its applications, incomes and rating history. */
-export function OrganisationRiskPanel({ organisationId }: { organisationId: string }) {
-  const load = useMemo(() => () => loadOrganisationRisk(organisationId), [organisationId]);
+/**
+ * An organisation's rating, signals across its applications, incomes and
+ * rating history. A page that has read the organisation's risk already passes
+ * it as `read`, and the panel asks for it again only once it is changed.
+ */
+export function OrganisationRiskPanel({
+  organisationId,
+  read,
+}: {
+  organisationId: string;
+  read?: OrganisationRisk;
+}) {
+  const load = useMemo(
+    () => () => (read === undefined ? loadOrganisationRisk(organisationId) : Promise.resolve(read)),
+    [organisationId, read],
+  );
   const { state } = useLoad(load);
   const words = useRatingWords();
   const [risk, setRisk] = useState<OrganisationRisk | null>(null);

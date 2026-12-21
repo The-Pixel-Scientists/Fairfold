@@ -110,6 +110,7 @@ describe('risk on an application', () => {
         status: 201,
         body: {
           organisationId: ORGANISATION,
+          organisationName: 'Riverside Lunch Club',
           signals: [],
           applications: [],
           incomes: [],
@@ -141,6 +142,89 @@ describe('risk on an application', () => {
     await user.click(risk.getByRole('button', { name: 'High risk' }));
     expect(await risk.findByText('Rating saved.')).toBeTruthy();
     expect(sent.find(({ key }) => key.endsWith('/ratings'))?.body).toEqual({ rating: 'high' });
+  });
+});
+
+describe("an organisation's due diligence", () => {
+  it('names the organisation and shows its risk, checks and visits', async () => {
+    const sent = stubFetch({
+      'GET /console/organisations/00000000-0000-4000-8000-000000000001/risk': {
+        status: 200,
+        body: {
+          organisationId: ORGANISATION,
+          organisationName: 'Riverside Lunch Club',
+          signals: [],
+          applications: [],
+          incomes: [],
+          rating: null,
+          history: [],
+          suggested: 'low',
+        },
+      },
+      'GET /console/checks': {
+        status: 200,
+        body: {
+          checks: [
+            {
+              applicationId: APPLICATION,
+              organisationId: ORGANISATION,
+              organisationName: 'Riverside Lunch Club',
+              checklistId: id(4),
+              checklistName: 'Before we pay a grant',
+              status: 'expiring',
+              savedAt: stamp,
+              completedAt: stamp,
+              expiresOn: '2027-01-05',
+              rating: null,
+            },
+          ],
+          counts: { in_progress: 0, complete: 0, expiring: 1, expired: 0 },
+          truncated: false,
+        },
+      },
+      'GET /console/visits': {
+        status: 200,
+        body: {
+          visits: [
+            {
+              id: id(7),
+              organisationId: ORGANISATION,
+              organisationName: 'Riverside Lunch Club',
+              applicationId: null,
+              visitedOn: '2026-11-18',
+              planned: false,
+              type: 'in_person',
+              openFollowUps: 2,
+            },
+          ],
+          nextCursor: null,
+        },
+      },
+    });
+    open(`/assure/organisations/${ORGANISATION}`);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Riverside Lunch Club' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Due diligence sections' })).toBeTruthy();
+    expect(await screen.findByText('Not rated yet.')).toBeTruthy();
+
+    const checks = screen.getByRole('heading', { name: 'Checks' }).closest('section');
+    if (checks === null) throw new Error('No checks panel.');
+    expect(
+      within(checks).getByText('1 check has run out or soon will. Renew it first.'),
+    ).toBeTruthy();
+    expect(within(checks).getByRole('link', { name: 'Before we pay a grant' })).toBeTruthy();
+    expect(within(checks).getByText('5 January 2027')).toBeTruthy();
+
+    const visits = screen.getByRole('heading', { name: 'Visits' }).closest('section');
+    if (visits === null) throw new Error('No visits panel.');
+    expect(within(visits).getByRole('link', { name: '18 November 2026' })).toBeTruthy();
+    expect(within(visits).getByText('2 open follow-ups')).toBeTruthy();
+    expect(within(visits).getByRole('link', { name: 'Record a visit' })).toBeTruthy();
+
+    // The page reads the risk once and hands it to the panel.
+    expect(sent.filter(({ key }) => key.endsWith('/risk'))).toHaveLength(1);
   });
 });
 
