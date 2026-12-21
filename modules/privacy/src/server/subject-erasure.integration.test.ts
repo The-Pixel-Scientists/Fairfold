@@ -154,6 +154,7 @@ describe('privacySubjectData', () => {
       'privacy.rights_request',
       'privacy.request_clock_event',
       'privacy.request_task',
+      'privacy.request_reminder',
     ]);
     expect(result['privacy.rights_request']).toHaveLength(1);
     expect(result['privacy.rights_request']?.[0]).toMatchObject({

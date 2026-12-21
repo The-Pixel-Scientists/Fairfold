@@ -6,6 +6,8 @@
 // view event. `privacySubjectRules` is for the platform's audit writer alone.
 // `privacyErasure` serves erasure. `privacyRepoint` is privacy's entry in the party re-point registry.
 // `privacySubjectData` serves subject access, which runs as app_worker (migration 0120).
+// `scanRequestReminders` and `sendRequestReminder` are the worker's emailed
+// reminders of a rights request's due date (migration 0390).
 
 import { breachHandlers } from './breaches/handlers.ts';
 import type { PrivacyDependencies } from './context.ts';
@@ -23,6 +25,14 @@ export { privacyErasure } from './erasure.ts';
 export { privacyRepoint } from './repoint.ts';
 export { privacySubjectData } from './subject-data.ts';
 export { overviewHandlers, type ConsentCounts } from './overview/handlers.ts';
+export {
+  REMIND_DAYS,
+  reminderKind,
+  requestReminderEmail,
+  scanRequestReminders,
+  sendRequestReminder,
+  type RequestReminderDependencies,
+} from './requests/reminders.ts';
 
 export function privacyHandlers(deps: PrivacyDependencies) {
   return {

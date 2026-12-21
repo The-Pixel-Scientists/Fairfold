@@ -87,6 +87,23 @@ export const subjectTables: Readonly<
       ),
     ],
   },
+  // Who was emailed a reminder of the request's due date, and when (migration 0390).
+  'privacy.request_reminder': {
+    column: 'request_id',
+    parent: 'privacy.rights_request',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'request_id',
+      'kind',
+      'due_on',
+      'recipient_membership_id',
+      'status',
+      'outcome_code',
+      'created_at',
+      'updated_at',
+    ),
+  },
 };
 
 type Tables = Record<string, Record<string, unknown>>;

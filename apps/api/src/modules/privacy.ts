@@ -20,7 +20,13 @@ import {
   partyConsentCounts,
   partyConsentHistory,
 } from '@pixel-scientists/party/server';
-import { privacyRoutes as routes, subjectActionRoutes } from '@pixel-scientists/privacy/contracts';
+import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
+import { idSchema } from '@pixel-scientists/domain';
+import {
+  calendarDateIn,
+  privacyRoutes as routes,
+  subjectActionRoutes,
+} from '@pixel-scientists/privacy/contracts';
 import {
   overviewHandlers,
   privacyErasure,
@@ -28,17 +34,62 @@ import {
   privacyRepoint,
   privacySubjectData,
   privacySubjectRules,
+  scanRequestReminders,
+  sendRequestReminder,
   type SubjectRights,
 } from '@pixel-scientists/privacy/server';
+import { z } from 'zod';
 
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
 import { daysOffOf } from '../platform/days-off.ts';
+import { membersWith } from '../platform/members.ts';
+import { consoleLink, memberContact } from '../platform/members/contact.ts';
 import { readErasureRequestHandler, requestErasureHandler } from '../platform/erasure/request.ts';
 import { ApiError } from '../problems.ts';
 import { route } from '../routes/register.ts';
 import { startSubjectExport, subjectExportStatus } from './privacy-subject-export.ts';
+import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleFactory } from './types.ts';
+
+/** Migration 0390's queues: the morning scan holds a slot, the send one reminder row's id. */
+export const requestReminderScanQueue = defineQueue(
+  'privacy.request_reminder_scan',
+  'tenant',
+  z.strictObject({ slot: idSchema }),
+);
+
+export const requestReminderSendQueue = defineQueue(
+  'privacy.request_reminder_send',
+  'tenant',
+  z.strictObject({ reminderId: idSchema }),
+);
+
+/** Mail server failures worth another try. */
+const TRANSIENT = new Set(['connection_failed', 'timeout']);
+
+const MANAGE = 'privacy.requests.manage';
+
+type WorkerTables = {
+  'app.tenant': { timezone: string };
+  'app.tenant_module': { module: string; enabled: boolean };
+};
+
+/** Whether Data Protection is on for the tenant, and today in its time zone. */
+async function reminderDay(tx: TenantTransaction, now: Date): Promise<string | null> {
+  const db = tx.$extendTables<WorkerTables>();
+  const on = await db
+    .selectFrom('app.tenant_module')
+    .select('enabled')
+    .where('module', '=', 'privacy')
+    .executeTakeFirst();
+  if (on?.enabled !== true) return null;
+  const { timezone } = await db
+    .selectFrom('app.tenant')
+    .select('timezone')
+    .executeTakeFirstOrThrow();
+  return calendarDateIn(now.toISOString(), timezone);
+}
 
 /**
  * The module composed with `now` as the server clock every deadline is judged
@@ -47,7 +98,7 @@ import type { ModuleFactory } from './types.ts';
  */
 export const privacyCompositionAt =
   (now: () => Date): ModuleFactory =>
-  ({ platform, jobs }) => {
+  ({ platform, jobs, mail }) => {
     const deps = {
       notFound: platform.notFound,
       refuse: platform.refuse,
@@ -96,7 +147,50 @@ export const privacyCompositionAt =
       return { ...context, subjectRights };
     };
 
+    // Emailed reminders of a request's due date (migration 0390). A member who
+    // may no longer manage requests is sent nothing.
+    const reminderScanJob: ModuleJob = {
+      queue: requestReminderScanQueue,
+      handler: async (trx, job) => {
+        if (!requestReminderScanQueue.data.safeParse(job.data).success) {
+          throw new JobError('invalid_payload');
+        }
+        const today = await reminderDay(trx, now());
+        if (today === null) return;
+        await scanRequestReminders(
+          trx,
+          { today, recipients: await membersWith(trx, MANAGE) },
+          async (tx, reminderId) => {
+            await sendJob(tx, requestReminderSendQueue, { reminderId }, job.context, {
+              singletonOn: ['reminderId'],
+            });
+          },
+        );
+      },
+    };
+    const sendReminder = sendRequestReminder({
+      recipient: (tx, membershipId) => memberContact(tx, membershipId, MANAGE),
+      requestLink: (tx, requestId) =>
+        consoleLink(tx, mail.consoleAddress ?? null, `/privacy?view=request&id=${requestId}`),
+      send: (email) => mail.sender.send(email),
+      transient: (code) => TRANSIENT.has(code),
+    });
+    const reminderSendJob: ModuleJob = {
+      queue: requestReminderSendQueue,
+      handler: async (trx, job) => {
+        const payload = requestReminderSendQueue.data.safeParse(job.data);
+        if (!payload.success) throw new JobError('invalid_payload');
+        const outcome = await sendReminder(trx, {
+          reminderId: payload.data.reminderId,
+          requestId: job.context.requestId,
+        });
+        if (outcome === 'missing') throw new JobError('not_found');
+        if (outcome === 'retry') throw new JobError('internal');
+      },
+    };
+
     return {
+      jobs: [reminderScanJob, reminderSendJob],
       routes: [
         route(routes.listRightsRequests, handlers.listRightsRequests),
         route(routes.createRightsRequest, handlers.createRightsRequest, {

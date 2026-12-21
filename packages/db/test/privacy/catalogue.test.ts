@@ -58,7 +58,7 @@ describe('the privacy schema', () => {
       expect(rows).toEqual([{ owner: 'migrator', usable: false }]);
     }));
 
-  it('registers the deadline reminder, with a dead-letter queue of its kind', () =>
+  it('registers the deadline and request reminders, each with a dead-letter queue of its kind', () =>
     withClient('migrator', async (client) => {
       const { rows } = await client.query<{ name: string; kind: string; dead_letter: string }>(
         `SELECT r.name, r.kind, q.dead_letter
@@ -72,6 +72,18 @@ describe('the privacy schema', () => {
           dead_letter: 'privacy.deadline_reminder.dead',
         },
         { name: 'privacy.deadline_reminder.dead', kind: 'tenant', dead_letter: null },
+        {
+          name: 'privacy.request_reminder_scan',
+          kind: 'tenant',
+          dead_letter: 'privacy.request_reminder_scan.dead',
+        },
+        { name: 'privacy.request_reminder_scan.dead', kind: 'tenant', dead_letter: null },
+        {
+          name: 'privacy.request_reminder_send',
+          kind: 'tenant',
+          dead_letter: 'privacy.request_reminder_send.dead',
+        },
+        { name: 'privacy.request_reminder_send.dead', kind: 'tenant', dead_letter: null },
       ]);
     }));
 });

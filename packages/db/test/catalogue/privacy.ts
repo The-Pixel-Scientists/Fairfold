@@ -282,6 +282,17 @@ export const PRIVACY_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'ico_notified_at',
       'recorded_by',
     ]),
+    // The request reminders (migration 0390): the scan records one row per
+    // request, day and member; the send marks how it went.
+    'SELECT on privacy.request_reminder',
+    ...columns('INSERT', 'request_reminder', [
+      'tenant_id',
+      'request_id',
+      'kind',
+      'due_on',
+      'recipient_membership_id',
+    ]),
+    ...columns('UPDATE', 'request_reminder', ['status', 'outcome_code']),
   ],
   app_auth: [],
   app_queue: [],

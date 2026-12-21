@@ -20,6 +20,8 @@ Planned as `privacy-v0.1.0`, the first release, for the wave 1 launch in March
 - A person's consent history.
 - A request's due date moves on past the days off a funder records in
   settings, such as bank holidays, as well as weekends.
+- Everyone who may manage rights requests gets an email when a request is due
+  within 7 days and again if it becomes overdue. The email names no one.
 
 ### Changed
 

@@ -43,8 +43,7 @@ and most of them are for whoever runs the install:
   is set. Do not rely on screening alone to clear anyone.
 - **Forms.** A form cannot be embedded on a funder's own website.
 - **Data Protection.** Requests arrive by hand, not from the applicant
-  portal. Home and the Data Protection overview show which requests are due
-  or late, but nothing emails a reminder.
+  portal.
   Statutory retention periods for privacy records are not set. The request
   clock counts weekends and the days off a funder records in settings.
 - **Reporting.** The warehouse is replaced whole at each load rather than

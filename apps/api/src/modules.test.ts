@@ -478,6 +478,8 @@ describe('the module compositions', () => {
       'assure.registry_refresh',
       'assure.screening',
       'events.assure',
+      'privacy.request_reminder_scan',
+      'privacy.request_reminder_send',
       'insight.publication_prepare',
       'insight.report_schedule_scan',
       'insight.report_email_send',
