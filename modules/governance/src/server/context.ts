@@ -23,6 +23,7 @@ type GovernanceTables = Omit<
   | 'governance.decision_record'
   | 'governance.board_member'
   | 'governance.declared_interest'
+  | 'governance.delegation_rule'
 > & {
   'governance.board_member': Omit<
     DB['governance.board_member'],
@@ -36,6 +37,9 @@ type GovernanceTables = Omit<
     DB['governance.declared_interest'],
     'declared_on' | 'ended_on'
   > & { declared_on: string; ended_on: string | null };
+  'governance.delegation_rule': Omit<DB['governance.delegation_rule'], 'ends_on'> & {
+    ends_on: string | null;
+  };
   'governance.meeting': Omit<DB['governance.meeting'], 'held_on'> & { held_on: string };
   'governance.decision_record': Omit<DB['governance.decision_record'], 'decided_on'> & {
     decided_on: string;

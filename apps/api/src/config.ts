@@ -81,6 +81,12 @@ export interface SmtpSettings {
   /** The address mail is sent from. */
   readonly from: string;
   readonly auth?: { readonly user: string; readonly password: Secret };
+  /**
+   * TPS_SMTP_SKIP_TEST_DOMAINS=1: mail to a name reserved for tests and
+   * examples (RFC 2606, RFC 6761), such as the demo seed's, is never handed to
+   * the mail server, which could only bounce it.
+   */
+  readonly skipTestDomains?: boolean;
 }
 
 export interface Config {
@@ -282,6 +288,10 @@ function environmentSchema(development: boolean) {
           'TPS_SMTP_PASSWORD must be at most 256 characters with no control characters.',
         )
         .optional(),
+      TPS_SMTP_SKIP_TEST_DOMAINS: z
+        .enum(['0', '1'], { error: () => 'TPS_SMTP_SKIP_TEST_DOMAINS must be 1 or 0.' })
+        .optional()
+        .transform((value) => value === '1'),
       TPS_SMTP_FROM: z
         .string()
         .refine(
@@ -370,6 +380,7 @@ function mailSettings(values: Values): SmtpSettings {
     port,
     tls,
     from,
+    ...(values.TPS_SMTP_SKIP_TEST_DOMAINS ? { skipTestDomains: true } : {}),
     ...(user === undefined || password === undefined
       ? {}
       : { auth: { user, password: new Secret(password) } }),

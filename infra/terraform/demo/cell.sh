@@ -58,7 +58,18 @@ ROOTS=infra/terraform/gcp
 REPOSITORY=The-Pixel-Scientists/Fairfold
 MEMORY=$HOME/.tps-demo.env
 
-[ -f "$MEMORY" ] && . "$MEMORY"
+# A value exported before the script runs wins over a remembered one, so a
+# new TPS_DEMO_SMTP or TPS_DEMO_DOMAINS takes effect. Later lines of the file
+# win over earlier ones.
+if [ -f "$MEMORY" ]; then
+  exported=" $(compgen -e | tr '\n' ' ') "
+  while IFS= read -r line; do
+    name=${line#export }
+    name=${name%%=*}
+    [[ $exported == *" $name "* ]] || eval "$line"
+  done <"$MEMORY"
+  unset exported line name
+fi
 REGION=${TPS_DEMO_REGION:-europe-west1}
 export TF_VAR_region=$REGION
 remember() {

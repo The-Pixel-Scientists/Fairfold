@@ -128,6 +128,18 @@ function unsubscribeUrl(unsubscribe: NonNullable<Email['unsubscribe']>): string 
   }
 }
 
+/**
+ * Domains that can never receive mail: the top-level names reserved for tests
+ * and examples, and example.com, .net and .org (RFC 2606, RFC 6761).
+ */
+const TEST_DOMAIN = /(?:^|\.)(?:test|example|invalid|localhost|example\.(?:com|net|org))$/i;
+
+/** Whether an address is at a domain reserved for tests and examples. */
+export function isTestDomain(address: string): boolean {
+  const domain = address.slice(address.lastIndexOf('@') + 1).replace(/\.$/, '');
+  return TEST_DOMAIN.test(domain);
+}
+
 function isSendable(email: Email): boolean {
   return (
     !hasControlCharacter(email.to) &&
@@ -143,7 +155,7 @@ function isSendable(email: Email): boolean {
 }
 
 export function createSender(
-  settings: Pick<SmtpSettings, 'from'>,
+  settings: Pick<SmtpSettings, 'from' | 'skipTestDomains'>,
   logger: FastifyBaseLogger,
   transport: MailTransport,
 ): Sender {
@@ -159,6 +171,13 @@ export function createSender(
       if (!isSendable(email)) return fail('invalid_message');
       const link = email.unsubscribe === undefined ? undefined : unsubscribeUrl(email.unsubscribe);
       if (email.unsubscribe !== undefined && link === undefined) return fail('invalid_message');
+      // Such an address can only bounce, and a relay counts every bounce
+      // against the sender's name. The message counts as sent, so a demo's
+      // synthetic people read as they would with real addresses.
+      if (settings.skipTestDomains === true && isTestDomain(email.to)) {
+        logger.info({ requestId }, 'An email to a test domain was not handed to the mail server');
+        return { sent: true };
+      }
       try {
         await transport.deliver({
           from: settings.from,

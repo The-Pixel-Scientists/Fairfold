@@ -135,6 +135,8 @@ TPS_SMTP_HOST=mailpit
 TPS_SMTP_PORT=587
 TPS_SMTP_TLS=starttls
 TPS_SMTP_FROM=grants@fairfold.test
+# Mailpit catches everything, the .test addresses included.
+TPS_SMTP_SKIP_TEST_DOMAINS=0
 TPS_EXTRA_CA_FILE=$work/mail/mail.pem
 TPS_BIND_ADDRESS=127.0.0.1
 TPS_HTTP_PORT=$http_port

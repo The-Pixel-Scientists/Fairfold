@@ -10,13 +10,20 @@
 // (`delegatedActions`). For an approval with no rule, the answer is the
 // default: `DEFAULT_APPROVERS` approvers, whoever the asking tool allows.
 // Amounts are in minor units (ADR 0041).
+//
+// A rule may end (`endsOn`, its last day), as most schemes are reviewed
+// each year. An ended rule no longer counts: where every rule for an
+// approval has ended, no one holds that authority until someone renews one,
+// rather than the default taking over. Governance lists the rules ending
+// within `DELEGATION_WARNING_DAYS`, or ended, so that does not come as a
+// surprise.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { currencySchema } from '@pixel-scientists/domain/platform';
 import { governanceMessages, says } from './messages.ts';
-import { choice, line, paragraphs, timestampSchema, whole } from './schemas.ts';
+import { choice, dateSchema, line, paragraphs, timestampSchema, whole } from './schemas.ts';
 
 /** The approvals other tools ask about, by the code they ask with. */
 export const delegatedActions = ['award', 'payment', 'payment_details', 'variation'] as const;
@@ -40,6 +47,9 @@ export const DEFAULT_APPROVERS = 2;
 
 export const MAX_APPROVERS = 9;
 
+/** Days ahead that a rule ending counts as coming up. */
+export const DELEGATION_WARNING_DAYS = 90;
+
 /** The same cap as an award's amount. */
 export const MAX_CEILING_MINOR = 100_000_000_000;
 
@@ -58,6 +68,8 @@ export const delegationRuleInputSchema = z.strictObject({
   holderKind: choice(holderKinds, governanceMessages.holderKind),
   holder: holderSchema,
   note: paragraphs(1000),
+  /** The last day the rule holds; null for no end. */
+  endsOn: dateSchema.nullable().default(null),
 });
 
 export type DelegationRuleInput = z.infer<typeof delegationRuleInputSchema>;
@@ -74,6 +86,13 @@ export const delegationRuleSchema = z.object({
   /** The role's, team's or board's name as it reads now. */
   holderName: z.string(),
   note: z.string(),
+  /** The last day the rule holds; null for no end. */
+  endsOn: dateSchema.nullable(),
+  /**
+   * Days from the funder's today to `endsOn`: 0 on its last day, negative
+   * once it has ended, when it no longer counts. Null for no end.
+   */
+  daysLeft: z.int().nullable(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 });
@@ -111,8 +130,8 @@ export type DelegationCheckQuery = z.infer<typeof delegationCheckQuerySchema>;
 /**
  * Who may approve an action for an amount.
  * - `rules`: the organisation has rules for the action, and `rules` lists
- *   those whose ceiling covers the amount. An empty list means no one may
- *   approve it.
+ *   those that have not ended and whose ceiling covers the amount. An empty
+ *   list means no one may approve it.
  * - `default`: it has none, so any `approvers` people the asking tool
  *   allows may approve it together.
  */
@@ -123,6 +142,11 @@ export const delegationAnswerSchema = z.object({
 });
 
 export type DelegationAnswer = z.infer<typeof delegationAnswerSchema>;
+
+/** Whether a rule still holds: it has no end, or has not passed it. */
+export function inForce(rule: { readonly daysLeft: number | null }): boolean {
+  return rule.daysLeft === null || rule.daysLeft >= 0;
+}
 
 /** Whether a rule's ceiling covers an amount. */
 export function covers(rule: { readonly ceilingMinor: number | null }, amountMinor: number) {

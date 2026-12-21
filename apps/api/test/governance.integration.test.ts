@@ -83,6 +83,8 @@ interface Rule {
   holderKind: string;
   holder: string;
   holderName: string;
+  endsOn: string | null;
+  daysLeft: number | null;
 }
 
 interface Answer {
@@ -517,6 +519,60 @@ describe('delegated authority', () => {
     expect(event?.changes).toEqual({
       'governance.delegation_rule.ceiling_minor': { before: 1_000_000, after: null },
     });
+  });
+
+  it('stops counting a rule after its last day, and lists the ones ending in the overview', async () => {
+    const day = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    const body = (endsOn: string | null) =>
+      ruleBody({ action: 'payment_details', ceilingMinor: null, approvers: 1, endsOn });
+    const ended = await answer<Rule>(send('POST', RULES, body(day(-3))), 201);
+    const ending = await answer<Rule>(send('POST', RULES, body(day(30))), 201);
+    const later = await answer<Rule>(send('POST', RULES, body(day(200))), 201);
+    expect(ended).toMatchObject({ endsOn: day(-3) });
+    expect(ended.daysLeft).toBeLessThan(0);
+    expect(ending.daysLeft).toBeGreaterThan(0);
+
+    const check = () =>
+      answer<Answer>(
+        send(
+          'GET',
+          '/console/delegation-check?action=payment_details&amountMinor=100',
+          undefined,
+          analyst,
+        ),
+      );
+    // Same ceiling, so in the order of their ids.
+    expect((await check()).rules.map((rule) => rule.id)).toEqual([ending.id, later.id].sort());
+
+    type Ending = { delegationsEnding: Rule[] };
+    const overview = await answer<Ending>(
+      send('GET', '/console/governance-overview', undefined, analyst),
+    );
+    const listed = overview.delegationsEnding.map((rule) => rule.id);
+    expect(listed).toContain(ended.id);
+    expect(listed).toContain(ending.id);
+    expect(listed).not.toContain(later.id);
+    expect(listed.indexOf(ended.id)).toBeLessThan(listed.indexOf(ending.id));
+
+    // Once every rule for the approval has ended, no one holds it: the
+    // default does not take over.
+    await answer<Rule>(send('PUT', `${RULES}/${ending.id}`, body(day(-1))));
+    await answer<Rule>(send('PUT', `${RULES}/${later.id}`, body(day(-1))));
+    expect(await check()).toEqual({ source: 'rules', approvers: null, rules: [] });
+    const [event] = (await events(t.tenantA, 'governance.delegation_rule.changed')).filter(
+      (row) => row.entity_id === ending.id,
+    );
+    expect(event?.changes).toEqual({
+      'governance.delegation_rule.ends_on': { before: day(30), after: day(-1) },
+    });
+
+    // Renewed with no end, it counts again.
+    await answer<Rule>(send('PUT', `${RULES}/${later.id}`, body(null)));
+    expect((await check()).rules.map((rule) => rule.id)).toEqual([later.id]);
+
+    const refused = await answer<Problem>(send('POST', RULES, body('31/03/2027')), 400);
+    expect(refused.errors?.[0]?.field).toBe('body.endsOn');
   });
 });
 
