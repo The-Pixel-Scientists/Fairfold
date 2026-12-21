@@ -201,7 +201,17 @@ Bash, on the server, in the kit folder:
 
 The administrator gets the invitation. Tell them, outside the email, to
 expect it, and send them [Your first round](../admin/first-round.md) and the
-[administrator guide](../admin/README.md). Record in the client's file:
+[administrator guide](../admin/README.md).
+
+If the invitation never arrives, the relay refused it, or the link runs out
+after 7 days unused, send another. It works only while the organisation has
+no active administrator, and revokes the one still waiting:
+
+```bash
+./fairfold invite-admin --slug harbour-trust --admin-email alex@harbourtrust.org.uk
+```
+
+Record in the client's file:
 the server, its host names, the release, the bucket, which escrow entries
 hold its keys and secrets, and the first drill's time.
 
@@ -219,7 +229,8 @@ host names and the sender address.
   a sender such as `no-reply@funders.fairfold.org.uk`. Each funder's pages
   sit under its slug on those names (`/harbour-trust/...`).
 - Add each funder with `create-tenant`, which takes the same options as
-  `first-run` and sends its administrator the invitation.
+  `first-run` and sends its administrator the invitation. If that
+  invitation is lost, `invite-admin` sends another, as in step 6.
 
   Bash, on the shared server, in the kit folder:
 
