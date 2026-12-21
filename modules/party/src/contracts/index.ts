@@ -40,7 +40,13 @@ export {
   type PartyContact,
   type SuppressionInput,
 } from './contact.ts';
-export { countryChoices, countryCodes, isCountryCode, type CountryCode } from './countries.ts';
+export {
+  countryChoices,
+  countryCodes,
+  countryName,
+  isCountryCode,
+  type CountryCode,
+} from './countries.ts';
 export {
   identifierInputSchema,
   identifierSchemeIds,

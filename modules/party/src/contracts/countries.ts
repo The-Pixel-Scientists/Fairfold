@@ -263,6 +263,12 @@ const known: ReadonlySet<string> = new Set(countryCodes);
 
 export const isCountryCode = (value: string): value is CountryCode => known.has(value);
 
+/** A country's English name for a two-letter code, or the code itself when it has none. */
+export function countryName(code: string): string {
+  if (!/^[A-Z]{2}$/.test(code)) return code;
+  return new Intl.DisplayNames('en-GB', { type: 'region' }).of(code) ?? code;
+}
+
 /**
  * Every country as a choice for a list, the UK first and then by English
  * name, with `current` kept even when it is not on the list, so an old
