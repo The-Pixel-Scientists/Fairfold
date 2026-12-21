@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { PREFERENCES_PATH } from '@pixel-scientists/party/portal';
 import { Button, Link, LoadingState, buttonClassName } from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
@@ -86,6 +87,16 @@ export function RestoredNotice() {
   return (
     <p className="max-w-prose rounded-md border border-divider bg-accent-soft p-4 text-body text-ink">
       We kept what you typed last time. Check it, then save.
+    </p>
+  );
+}
+
+/** The funder may offer more than future funding (#326): every purpose is on How we contact you. */
+export function EverythingElse() {
+  return (
+    <p className="max-w-prose text-body text-ink">
+      <Link to={PREFERENCES_PATH}>How we contact you</Link> lists everything we can email you about,
+      such as events, and lets you choose for each.
     </p>
   );
 }

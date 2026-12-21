@@ -108,6 +108,19 @@ describe('future funding', () => {
     expect(sent.find(({ key }) => key === POST)?.body).toMatchObject({ state: 'withdrawn' });
   });
 
+  it('reads only the future funding purpose, and points to every other purpose (#326)', async () => {
+    stubApi({
+      ...signedIn,
+      [GET]: ok(profile({ consents: [{ ...consent('given'), purpose: 'events' }] })),
+    });
+    openPortal('/northfield/future-funding');
+
+    expect(await screen.findByText('You have not chosen yet.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'How we contact you' }).getAttribute('href')).toBe(
+      '/northfield/preferences',
+    );
+  });
+
   it('records nothing when the choice has not changed', async () => {
     const user = userEvent.setup();
     const sent = stubApi({
