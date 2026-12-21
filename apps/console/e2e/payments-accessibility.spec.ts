@@ -261,6 +261,30 @@ const states = [
     },
   },
   {
+    name: "a payee's new bank details form, opened from its fold (#302)",
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        [`GET /console/payments/payees/${PAYEE}/bank-details`]: {
+          status: 200,
+          body: {
+            payeePartyId: PAYEE,
+            payeeName: 'Larkspur Community Hall',
+            versions: [
+              version(40, 'active', {
+                approvedAt: '2026-11-02T09:00:00.000Z',
+                activeFrom: '2026-11-05T09:00:00.000Z',
+                verifiedBy: [uuid(902)],
+              }),
+            ],
+          },
+        },
+      });
+      await page.goto(`/northfield/payments/payees/${PAYEE}`);
+      await page.getByRole('button', { name: 'Enter new bank details' }).click();
+      await expect(page.getByRole('textbox', { name: 'Name on the account' })).toBeVisible();
+    },
+  },
+  {
     name: 'how many people must approve, in Settings',
     open: async (page: Page) => {
       await stubSignedIn(page, everything, {
