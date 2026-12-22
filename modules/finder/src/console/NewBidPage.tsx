@@ -16,7 +16,6 @@ import { loadBidForm } from './loaders.ts';
 import type { BidFormChoices } from './loaders.ts';
 import { Gate, LinkButton } from './Page.tsx';
 import { bidPath, BIDS_PATH, FINDER_PATH, FUNDERS_PATH } from './paths.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { useOwnId } from './useOwnId.ts';
 
 function Form({ choices }: { choices: BidFormChoices }) {
@@ -75,7 +74,6 @@ function Page() {
           { label: 'Start a bid' },
         ]}
       />
-      <SectionNav />
       <WhenLoaded state={state} label="Loading the form" retry={retry}>
         {(choices) => <Form choices={choices} />}
       </WhenLoaded>

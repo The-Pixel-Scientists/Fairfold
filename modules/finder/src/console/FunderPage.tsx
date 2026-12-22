@@ -35,7 +35,6 @@ import { PersonPicker } from './PersonPicker.tsx';
 import type { FoundPerson } from './PersonPicker.tsx';
 import { naming } from './problems.ts';
 import { refuse } from './refuse.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { number, percent, shortMoney } from './words.ts';
 
 /** `body.newPerson.email` is the box `email`; anything else is its own. */
@@ -345,7 +344,6 @@ function FunderView({
           )
         }
       />
-      <SectionNav />
       <Stats
         label="How bids to them have gone"
         items={[

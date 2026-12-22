@@ -31,7 +31,6 @@ import { MoveBidDialog } from './MoveBidDialog.tsx';
 import { Gate, LinkButton, Said, useParam } from './Page.tsx';
 import { Due, StageTag } from './parts.tsx';
 import { BIDS_PATH, editBidPath, FINDER_PATH, funderPath, fundPath } from './paths.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { SignOffPanel } from './SignOffPanel.tsx';
 import { formatDay, gapWords, money, number } from './words.ts';
 
@@ -159,7 +158,6 @@ function BidView({ bid, onChanged }: { bid: Bid; onChanged: (bid: Bid, words: st
           )
         }
       />
-      <SectionNav />
       {bid.stage.kind === 'preparing' && bid.gaps.length > 0 && (
         <Notice title="Before it goes">
           <ul className="list-disc pl-5">

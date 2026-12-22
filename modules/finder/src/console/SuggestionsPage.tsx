@@ -24,7 +24,6 @@ import { FunderDialog } from './FunderDialog.tsx';
 import { loadSuggestions } from './loaders.ts';
 import { Gate, LinkButton, RowButton } from './Page.tsx';
 import { FINDER_PATH, funderPath, FUNDERS_PATH, openFunderPath, SETTINGS_PATH } from './paths.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { formatDay, number, shortMoney } from './words.ts';
 
 function Page() {
@@ -85,7 +84,6 @@ function Page() {
           { label: 'Find funders' },
         ]}
       />
-      <SectionNav />
       <WhenLoaded state={state} label="Looking through published grants" retry={retry}>
         {({ mapOn, lookingFor, lookingIn, since, currency, suggestions }) => {
           if (!mapOn) {

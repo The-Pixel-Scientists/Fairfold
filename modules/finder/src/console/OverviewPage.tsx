@@ -260,8 +260,9 @@ function Page() {
             </LinkButton>
           )
         }
-      />
-      <SectionNav current="overview" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Said notice={notice} problem="" />
       <WhenLoaded state={state} label="Loading the overview" retry={retry}>
         {(overview) => (

@@ -8,7 +8,6 @@ import { BidForm } from './BidForm.tsx';
 import { loadBidToEdit } from './loaders.ts';
 import { Gate, useParam } from './Page.tsx';
 import { bidPath, BIDS_PATH, FINDER_PATH } from './paths.ts';
-import { SectionNav } from './SectionNav.tsx';
 
 function Page() {
   const bidId = useParam('bidId');
@@ -27,7 +26,6 @@ function Page() {
           { label: 'Change' },
         ]}
       />
-      <SectionNav />
       <WhenLoaded state={state} label="Loading the bid" retry={retry}>
         {({ bid, choices }) => (
           <BidForm

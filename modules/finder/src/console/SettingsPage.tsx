@@ -793,8 +793,9 @@ function Page() {
         title="Bid Manager settings"
         description="The words, stages and rules your organisation bids by."
         breadcrumbs={[{ label: 'Bid Manager', to: FINDER_PATH }, { label: 'Settings' }]}
-      />
-      <SectionNav current="settings" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading settings" retry={retry}>
         {(everything) => <Held first={everything} />}
       </WhenLoaded>

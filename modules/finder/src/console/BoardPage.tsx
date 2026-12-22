@@ -114,8 +114,9 @@ function Page() {
         title="Board"
         description="Every open bid, by how far it has got."
         breadcrumbs={[{ label: 'Bid Manager', to: FINDER_PATH }, { label: 'Board' }]}
-      />
-      <SectionNav current="board" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Said notice={notice} problem="" />
       <FormField id="owner" label="Looked after by" className="max-w-72">
         <Select

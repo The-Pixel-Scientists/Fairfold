@@ -65,8 +65,9 @@ function Page() {
             </Button>
           )
         }
-      />
-      <SectionNav current="funds" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Find
         label="Search funds"
         hint="By fund or funder."

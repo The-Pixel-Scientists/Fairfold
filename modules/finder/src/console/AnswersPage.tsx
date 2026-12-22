@@ -99,8 +99,9 @@ function Page() {
             </Button>
           )
         }
-      />
-      <SectionNav current="answers" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Find
         label="Search kept answers"
         hint="By title or anything the answer says."

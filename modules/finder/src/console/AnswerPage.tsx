@@ -21,7 +21,6 @@ import { AnswerDialog } from './AnswerDialog.tsx';
 import { loadAnswer } from './loaders.ts';
 import { Gate, Said, useParam } from './Page.tsx';
 import { ANSWERS_PATH, bidPath, FINDER_PATH } from './paths.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { count, formatDay } from './words.ts';
 
 function AnswerView({ answer, onChange }: { answer: Answer; onChange: () => void }) {
@@ -54,7 +53,6 @@ function AnswerView({ answer, onChange }: { answer: Answer; onChange: () => void
           )
         }
       />
-      <SectionNav />
       {answer.reviewDue && !answer.archived && (
         <Notice tone="warning" title="Read this again before you use it">
           Somebody asked for it to be checked by{' '}

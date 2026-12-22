@@ -217,8 +217,9 @@ function Page() {
         title="Figures"
         description="Win rate and money won, over the years and by funder, reason or person."
         breadcrumbs={[{ label: 'Bid Manager', to: FINDER_PATH }, { label: 'Figures' }]}
-      />
-      <SectionNav current="figures" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Adding up bids" retry={retry}>
         {(figures) => (
           <Loaded

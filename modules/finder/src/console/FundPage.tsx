@@ -27,7 +27,6 @@ import { loadFund } from './loaders.ts';
 import { Gate, LinkButton, None, Said, useParam } from './Page.tsx';
 import { BidTable } from './parts.tsx';
 import { FINDER_PATH, funderPath, FUNDS_PATH, NEW_BID_PATH, withChoices } from './paths.ts';
-import { SectionNav } from './SectionNav.tsx';
 import {
   decisionWords,
   fitAnswerWords,
@@ -191,7 +190,6 @@ function FundView({
           )
         }
       />
-      <SectionNav />
       <Panel title="About it">
         <SummaryList
           items={[

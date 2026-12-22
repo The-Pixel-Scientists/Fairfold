@@ -95,8 +95,9 @@ function Page() {
             )}
           </>
         }
-      />
-      <SectionNav current="funders" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Find
         label="Search funders"
         onFind={(search) => {

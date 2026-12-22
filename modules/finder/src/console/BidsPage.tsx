@@ -138,8 +138,9 @@ function Page() {
             </LinkButton>
           )
         }
-      />
-      <SectionNav current="bids" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Find
         label="Search bids"
         hint="By title, funder or fund."

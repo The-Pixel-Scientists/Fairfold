@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Link } from '@pixel-scientists/ui';
+import { SectionTabs } from '@pixel-scientists/ui';
 
 import {
   ANSWERS_PATH,
@@ -13,36 +13,18 @@ import {
   SETTINGS_PATH,
 } from './paths.ts';
 
-const links = [
-  { section: 'overview', label: 'Overview', to: FINDER_PATH },
-  { section: 'bids', label: 'Bids', to: BIDS_PATH },
-  { section: 'board', label: 'Board', to: BOARD_PATH },
-  { section: 'funders', label: 'Funders', to: FUNDERS_PATH },
-  { section: 'funds', label: 'Funds', to: FUNDS_PATH },
-  { section: 'answers', label: 'Answers', to: ANSWERS_PATH },
-  { section: 'figures', label: 'Figures', to: FIGURES_PATH },
-  { section: 'settings', label: 'Settings', to: SETTINGS_PATH },
-] as const;
+const sections = [
+  { label: 'Overview', to: FINDER_PATH },
+  { label: 'Bids', to: BIDS_PATH },
+  { label: 'Board', to: BOARD_PATH },
+  { label: 'Funders', to: FUNDERS_PATH },
+  { label: 'Funds', to: FUNDS_PATH },
+  { label: 'Answers', to: ANSWERS_PATH },
+  { label: 'Figures', to: FIGURES_PATH },
+  { label: 'Settings', to: SETTINGS_PATH },
+];
 
-export type Section = (typeof links)[number]['section'];
-
-/** The tool's pages. A page for one record passes no `current`, as it is none of the lists. */
-export function SectionNav({ current }: { current?: Section }) {
-  return (
-    <nav aria-label="Bid Manager sections">
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-body">
-        {links.map((link) => (
-          <li key={link.section}>
-            <Link
-              to={link.to}
-              aria-current={link.section === current ? 'page' : undefined}
-              className="text-ink underline-offset-4 aria-[current=page]:font-semibold aria-[current=page]:decoration-2"
-            >
-              {link.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+/** The way between the tool's pages, under the title of each. */
+export function SectionNav() {
+  return <SectionTabs label="Bid Manager sections" sections={sections} />;
 }
