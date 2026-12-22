@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { loadFormChoices } from './loaders.ts';
 import type { FormChoices } from './loaders.ts';
-import { FundraisingScreen } from './parts.tsx';
+import { FundraisingScreen, FundraisingSections } from './parts.tsx';
 import { FUNDRAISING_PATH } from './paths.ts';
 import { Days } from './settings/Days.tsx';
 import { GiftAidWords } from './settings/GiftAidWords.tsx';
@@ -44,7 +44,9 @@ export default function SettingsPage() {
       <PageHeader
         title={TITLE}
         breadcrumbs={[{ label: 'Fundraising', to: FUNDRAISING_PATH }, { label: TITLE }]}
-      />
+      >
+        <FundraisingSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading settings" retry={retry}>
         {(loaded) => <Settings loaded={loaded} />}
       </WhenLoaded>

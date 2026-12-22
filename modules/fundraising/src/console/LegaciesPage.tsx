@@ -16,8 +16,8 @@ import {
 
 import { legacyShowLabels, legacyShows } from '../contracts/index.ts';
 import { loadLegacies } from './loaders.ts';
-import { FundraisingScreen } from './parts.tsx';
-import { NEW_LEGACY_PATH } from './paths.ts';
+import { FundraisingScreen, FundraisingSections } from './parts.tsx';
+import { FUNDRAISING_PATH, NEW_LEGACY_PATH } from './paths.ts';
 import { legacyColumns } from './tables.tsx';
 import { count, sums } from './words.ts';
 
@@ -29,10 +29,11 @@ export default function LegaciesPage() {
   const { state, retry } = useLoad(loadLegacies, list.key);
   const canGive = useCan('fundraising.gifts.manage');
   return (
-    <FundraisingScreen title={TITLE} section>
+    <FundraisingScreen title={TITLE}>
       <PageHeader
         title={TITLE}
         description="Gifts left to you in wills, from the first letter to the last payment."
+        breadcrumbs={[{ label: 'Fundraising', to: FUNDRAISING_PATH }, { label: TITLE }]}
         actions={
           canGive && (
             <LinkButton to={NEW_LEGACY_PATH} variant="primary">
@@ -40,7 +41,9 @@ export default function LegaciesPage() {
             </LinkButton>
           )
         }
-      />
+      >
+        <FundraisingSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading legacies" retry={retry}>
         {({ list: found, words }) => {
           const toCome = sums(found.toCome);

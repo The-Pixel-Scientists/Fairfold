@@ -27,8 +27,8 @@ import {
 import type { SupporterRow } from '../contracts/index.ts';
 import { supportersCsv } from './lists-csv.ts';
 import { loadEverySupporter, loadSupporters } from './loaders.ts';
-import { FundraisingScreen, SupporterLink } from './parts.tsx';
-import { NEW_GIFT_PATH } from './paths.ts';
+import { FundraisingScreen, FundraisingSections, SupporterLink } from './parts.tsx';
+import { FUNDRAISING_PATH, NEW_GIFT_PATH } from './paths.ts';
 import { count, formatDate, money } from './words.ts';
 
 const TITLE = 'Supporters';
@@ -97,10 +97,11 @@ export default function SupportersPage() {
   const { state, retry } = useLoad(loadSupporters, list.key);
   const canGive = useCan('fundraising.gifts.manage');
   return (
-    <FundraisingScreen title={TITLE} section>
+    <FundraisingScreen title={TITLE}>
       <PageHeader
         title={TITLE}
         description="The people and organisations on your shared record who have given, promised something or been asked."
+        breadcrumbs={[{ label: 'Fundraising', to: FUNDRAISING_PATH }, { label: TITLE }]}
         actions={
           canGive && (
             <LinkButton to={NEW_GIFT_PATH} variant="primary">
@@ -108,7 +109,9 @@ export default function SupportersPage() {
             </LinkButton>
           )
         }
-      />
+      >
+        <FundraisingSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading supporters" retry={retry}>
         {(found) => (
           <Panel title="Supporters found">

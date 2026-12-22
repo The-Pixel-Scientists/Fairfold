@@ -22,8 +22,8 @@ import {
 } from '../contracts/index.ts';
 import type { PromiseList } from '../contracts/index.ts';
 import { loadPromises } from './loaders.ts';
-import { FundraisingScreen } from './parts.tsx';
-import { NEW_PROMISE_PATH } from './paths.ts';
+import { FundraisingScreen, FundraisingSections } from './parts.tsx';
+import { FUNDRAISING_PATH, NEW_PROMISE_PATH } from './paths.ts';
 import { promiseColumns } from './tables.tsx';
 import { count, sums } from './words.ts';
 
@@ -44,10 +44,11 @@ export default function PromisesPage() {
   const { state, retry } = useLoad(loadPromises, list.key);
   const canGive = useCan('fundraising.gifts.manage');
   return (
-    <FundraisingScreen title={TITLE} section>
+    <FundraisingScreen title={TITLE}>
       <PageHeader
         title={TITLE}
         description="What people said they would give, set against what came in. No money is taken from here."
+        breadcrumbs={[{ label: 'Fundraising', to: FUNDRAISING_PATH }, { label: TITLE }]}
         actions={
           canGive && (
             <LinkButton to={NEW_PROMISE_PATH} variant="primary">
@@ -55,7 +56,9 @@ export default function PromisesPage() {
             </LinkButton>
           )
         }
-      />
+      >
+        <FundraisingSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading regular gifts and pledges" retry={retry}>
         {(found) => (
           <Panel title="Promises found">

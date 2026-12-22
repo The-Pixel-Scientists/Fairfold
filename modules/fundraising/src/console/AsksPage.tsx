@@ -20,8 +20,8 @@ import {
 import { askShowLabels, askShows } from '../contracts/index.ts';
 import type { AskList, StageTotal } from '../contracts/index.ts';
 import { loadAsks } from './loaders.ts';
-import { FundraisingScreen } from './parts.tsx';
-import { ASKS_PATH, NEW_ASK_PATH, withQuery } from './paths.ts';
+import { FundraisingScreen, FundraisingSections } from './parts.tsx';
+import { FUNDRAISING_PATH, ASKS_PATH, NEW_ASK_PATH, withQuery } from './paths.ts';
 import { askColumns } from './tables.tsx';
 import { count, money, personName } from './words.ts';
 
@@ -98,10 +98,11 @@ export default function AsksPage() {
   const { state, retry } = useLoad(loadAsks, list.key);
   const canPlan = useCan('fundraising.campaigns.manage');
   return (
-    <FundraisingScreen title={TITLE} section>
+    <FundraisingScreen title={TITLE}>
       <PageHeader
         title={TITLE}
         description="What you are asking trusts, companies and major donors for, and who is looking after each one."
+        breadcrumbs={[{ label: 'Fundraising', to: FUNDRAISING_PATH }, { label: TITLE }]}
         actions={
           canPlan && (
             <LinkButton to={NEW_ASK_PATH} variant="primary">
@@ -109,7 +110,9 @@ export default function AsksPage() {
             </LinkButton>
           )
         }
-      />
+      >
+        <FundraisingSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading the pipeline" retry={retry}>
         {({ list: found, settings, choices }) => (
           <>

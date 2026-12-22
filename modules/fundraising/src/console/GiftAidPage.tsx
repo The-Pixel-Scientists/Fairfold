@@ -32,8 +32,15 @@ import {
 } from '../contracts/index.ts';
 import type { ClaimRow, GiftAid } from '../contracts/index.ts';
 import { loadGiftAid, startClaim } from './loaders.ts';
-import { FundraisingScreen } from './parts.tsx';
-import { claimPath, GIFTS_PATH, NEW_DECLARATION_PATH, SETTINGS_PATH, withQuery } from './paths.ts';
+import { FundraisingScreen, FundraisingSections } from './parts.tsx';
+import {
+  FUNDRAISING_PATH,
+  claimPath,
+  GIFTS_PATH,
+  NEW_DECLARATION_PATH,
+  SETTINGS_PATH,
+  withQuery,
+} from './paths.ts';
 import { claimTones, count, formatDate, money, today } from './words.ts';
 
 const TITLE = 'Gift Aid';
@@ -154,6 +161,7 @@ function GiftAidOverview({ aid }: { aid: GiftAid }) {
       <PageHeader
         title={TITLE}
         description="What you can claim back from HMRC, and what is holding the rest up."
+        breadcrumbs={[{ label: 'Fundraising', to: FUNDRAISING_PATH }, { label: TITLE }]}
         actions={
           <>
             {canGive && <LinkButton to={NEW_DECLARATION_PATH}>Record a declaration</LinkButton>}
@@ -176,7 +184,9 @@ function GiftAidOverview({ aid }: { aid: GiftAid }) {
               ))}
           </>
         }
-      />
+      >
+        <FundraisingSections />
+      </PageHeader>
       {aid.charityName === '' && (
         <Notice tone="warning" title="Say what HMRC knows your charity as">
           A declaration has to name the charity, so none can be recorded until you do.{' '}
@@ -267,7 +277,7 @@ function GiftAidOverview({ aid }: { aid: GiftAid }) {
 export default function GiftAidPage() {
   const { state, retry } = useLoad(loadGiftAid);
   return (
-    <FundraisingScreen title={TITLE} section>
+    <FundraisingScreen title={TITLE}>
       <WhenLoaded state={state} label="Loading Gift Aid" retry={retry}>
         {(aid) => <GiftAidOverview aid={aid} />}
       </WhenLoaded>

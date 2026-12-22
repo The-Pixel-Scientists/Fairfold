@@ -26,8 +26,8 @@ import { useState } from 'react';
 import { thanksShowLabels, thanksShows } from '../contracts/index.ts';
 import type { ToThank } from '../contracts/index.ts';
 import { loadThanks, thankDonors } from './loaders.ts';
-import { FundraisingScreen, SupporterLink } from './parts.tsx';
-import { giftPath, LETTERS_PATH, SETTINGS_PATH, THANKS_PATH } from './paths.ts';
+import { FundraisingScreen, FundraisingSections, SupporterLink } from './parts.tsx';
+import { FUNDRAISING_PATH, giftPath, LETTERS_PATH, SETTINGS_PATH, THANKS_PATH } from './paths.ts';
 import { giftsThanked, givenIn } from './thanks/letter.ts';
 import { LetterSheet } from './thanks/LetterSheet.tsx';
 import { Write } from './thanks/Write.tsx';
@@ -160,7 +160,7 @@ export default function ThanksPage() {
     );
   }
   return (
-    <FundraisingScreen title={TITLE} section={step.at === 'list'}>
+    <FundraisingScreen title={TITLE}>
       <PageHeader
         title={
           step.at === 'list'
@@ -174,9 +174,12 @@ export default function ThanksPage() {
             ? 'Donors who have not been thanked yet, with the longest wait first. Money from a legacy is left out, so you can thank a family in your own way.'
             : 'Read each one before it goes, and change any you like.'
         }
-        {...(step.at === 'list'
-          ? {}
-          : { breadcrumbs: [{ label: TITLE, to: THANKS_PATH }, { label: 'Write' }] })}
+        breadcrumbs={[
+          { label: 'Fundraising', to: FUNDRAISING_PATH },
+          ...(step.at === 'list'
+            ? [{ label: TITLE }]
+            : [{ label: TITLE, to: THANKS_PATH }, { label: 'Write' }]),
+        ]}
         actions={
           step.at === 'list' && (
             <>
@@ -185,7 +188,9 @@ export default function ThanksPage() {
             </>
           )
         }
-      />
+      >
+        {step.at === 'list' && <FundraisingSections />}
+      </PageHeader>
       {action.said}
       <WhenLoaded state={state} label="Loading who to thank" retry={retry}>
         {({ list: found, settings }) => {

@@ -25,7 +25,7 @@ import type { Column, NoticeTone } from '@pixel-scientists/ui';
 import { comingKindLabels, estateLabel } from '../contracts/index.ts';
 import type { Coming, ComingKind, FundraisingOverview } from '../contracts/index.ts';
 import { loadOverview } from './loaders.ts';
-import { FundraisingScreen } from './parts.tsx';
+import { FundraisingScreen, FundraisingSections } from './parts.tsx';
 import {
   askPath,
   ASKS_PATH,
@@ -42,7 +42,6 @@ import {
   NEW_GIFT_PATH,
   promisePath,
   PROMISES_PATH,
-  SETTINGS_PATH,
   SUPPORTERS_PATH,
   THANKS_PATH,
 } from './paths.ts';
@@ -503,24 +502,23 @@ export default function FundraisingPage() {
   const { state, retry } = useLoad(loadOverview);
   const canGive = useCan('fundraising.gifts.manage');
   return (
-    <FundraisingScreen title={TITLE} section>
+    <FundraisingScreen title={TITLE}>
       <PageHeader
         title={TITLE}
         description="Who gives to you, what they gave and promised, and what you are asking for. Your accounts package stays the book of record."
         actions={
-          <>
-            <LinkButton to={SETTINGS_PATH}>Settings</LinkButton>
-            {canGive && (
-              <>
-                <LinkButton to={IMPORT_PATH}>Import gifts</LinkButton>
-                <LinkButton to={NEW_GIFT_PATH} variant="primary">
-                  Record a gift
-                </LinkButton>
-              </>
-            )}
-          </>
+          canGive && (
+            <>
+              <LinkButton to={IMPORT_PATH}>Import gifts</LinkButton>
+              <LinkButton to={NEW_GIFT_PATH} variant="primary">
+                Record a gift
+              </LinkButton>
+            </>
+          )
         }
-      />
+      >
+        <FundraisingSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading fundraising" retry={retry}>
         {(overview) => <Overview overview={overview} />}
       </WhenLoaded>

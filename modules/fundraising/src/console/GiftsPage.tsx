@@ -26,8 +26,8 @@ import {
 import type { AidStanding } from '../contracts/index.ts';
 import { giftsCsv } from './lists-csv.ts';
 import { loadEveryGift, loadGifts } from './loaders.ts';
-import { FundraisingScreen } from './parts.tsx';
-import { GIFTS_PATH, IMPORT_PATH, NEW_GIFT_PATH } from './paths.ts';
+import { FundraisingScreen, FundraisingSections } from './parts.tsx';
+import { FUNDRAISING_PATH, GIFTS_PATH, IMPORT_PATH, NEW_GIFT_PATH } from './paths.ts';
 import { giftColumns } from './tables.tsx';
 import { count, sums } from './words.ts';
 
@@ -51,10 +51,11 @@ export default function GiftsPage() {
   const from = Object.keys(narrowed).find((name) => list.value(name) !== '');
   const held = aidStandingHelp[list.value('aid') as AidStanding];
   return (
-    <FundraisingScreen title={TITLE} section>
+    <FundraisingScreen title={TITLE}>
       <PageHeader
         title={TITLE}
         description="Money that came in, who it was from, and where it stands for Gift Aid."
+        breadcrumbs={[{ label: 'Fundraising', to: FUNDRAISING_PATH }, { label: TITLE }]}
         actions={
           canGive && (
             <>
@@ -65,7 +66,9 @@ export default function GiftsPage() {
             </>
           )
         }
-      />
+      >
+        <FundraisingSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading gifts" retry={retry}>
         {({ list: found, settings, choices }) => (
           <Panel title="Gifts found">

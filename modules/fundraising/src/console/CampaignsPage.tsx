@@ -16,8 +16,8 @@ import {
 
 import { campaignShowLabels, campaignShows } from '../contracts/index.ts';
 import { loadCampaigns } from './loaders.ts';
-import { FundraisingScreen } from './parts.tsx';
-import { NEW_CAMPAIGN_PATH } from './paths.ts';
+import { FundraisingScreen, FundraisingSections } from './parts.tsx';
+import { FUNDRAISING_PATH, NEW_CAMPAIGN_PATH } from './paths.ts';
 import { campaignColumns } from './tables.tsx';
 import { count } from './words.ts';
 
@@ -29,10 +29,11 @@ export default function CampaignsPage() {
   const { state, retry } = useLoad(loadCampaigns, list.key);
   const canPlan = useCan('fundraising.campaigns.manage');
   return (
-    <FundraisingScreen title={TITLE} section>
+    <FundraisingScreen title={TITLE}>
       <PageHeader
         title={TITLE}
         description="What you are raising money for, and how close each one is to its target."
+        breadcrumbs={[{ label: 'Fundraising', to: FUNDRAISING_PATH }, { label: TITLE }]}
         actions={
           canPlan && (
             <LinkButton to={NEW_CAMPAIGN_PATH} variant="primary">
@@ -40,7 +41,9 @@ export default function CampaignsPage() {
             </LinkButton>
           )
         }
-      />
+      >
+        <FundraisingSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading campaigns" retry={retry}>
         {({ list: found, words }) => (
           <Panel title="Campaigns found">

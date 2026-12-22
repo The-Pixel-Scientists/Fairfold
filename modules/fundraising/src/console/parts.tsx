@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { EmptyState, Link, None, PageHeading, Tag, useCan, useParams } from '@pixel-scientists/ui';
+import {
+  EmptyState,
+  Link,
+  None,
+  PageHeading,
+  SectionTabs,
+  Tag,
+  useCan,
+  useParams,
+} from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import { aidStandingLabels } from '../contracts/index.ts';
@@ -13,6 +22,7 @@ import {
   GIFTS_PATH,
   LEGACIES_PATH,
   PROMISES_PATH,
+  SETTINGS_PATH,
   supporterPath,
   SUPPORTERS_PATH,
   THANKS_PATH,
@@ -24,7 +34,7 @@ export function useParam(name: string): string {
   return useParams()[name] ?? '';
 }
 
-const sections: readonly { to: string; label: string }[] = [
+const sections = [
   { to: FUNDRAISING_PATH, label: 'Overview' },
   { to: SUPPORTERS_PATH, label: 'Supporters' },
   { to: GIFTS_PATH, label: 'Gifts' },
@@ -34,47 +44,21 @@ const sections: readonly { to: string; label: string }[] = [
   { to: LEGACIES_PATH, label: 'Legacies' },
   { to: THANKS_PATH, label: 'Thank-yous' },
   { to: GIFT_AID_PATH, label: 'Gift Aid' },
+  { to: SETTINGS_PATH, label: 'Settings' },
 ];
 
-/** The tool's own sections, on the page each one opens. */
-function Sections() {
-  return (
-    <nav aria-label="Fundraising" className="print:hidden">
-      <ul className="flex flex-wrap gap-x-5 gap-y-2 border-b border-divider pb-3 text-body">
-        {sections.map(({ to, label }) => (
-          <li key={to}>
-            <Link
-              to={to}
-              className="aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:no-underline"
-            >
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+/** The way between the tool's own pages, under the title of each. */
+export function FundraisingSections() {
+  return <SectionTabs label="Fundraising sections" sections={sections} />;
 }
 
 /** A page of Fundraising, for someone who may read it. Anyone else is told so, under the page's own title. */
-export function FundraisingScreen({
-  title,
-  section = false,
-  children,
-}: {
-  title: string;
-  /** One of the tool's sections, which shows the way to the others. */
-  section?: boolean;
-  children: ReactNode;
-}) {
+export function FundraisingScreen({ title, children }: { title: string; children: ReactNode }) {
   const allowed = useCan('fundraising.records.read');
   return (
     <div className="flex flex-col gap-stack">
       {allowed ? (
-        <>
-          {section && <Sections />}
-          {children}
-        </>
+        children
       ) : (
         <>
           <PageHeading>{title}</PageHeading>
