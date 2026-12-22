@@ -67,5 +67,5 @@ CRM these stay out:
 - The classification of every CRM table and column, with its retention rule:
   `packages/db/classification/crm.ts`.
 - What the database lets a feed read: migration
-  `0403_app_warehouse_records`, column by column.
+  `0404_app_warehouse_records`, column by column.
 - The tests: `modules/crm/src/server/warehouse.integration.test.ts`.

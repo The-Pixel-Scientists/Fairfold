@@ -19,7 +19,7 @@ Planned as `crm-v0.1.0`, the first release, for the wave 1 launch in March
   notes, calls, meetings and emails, through the API.
 
 - Lists, timeline items, relationships and merges reach the warehouse, with
-  organisations by id and people only counted (migration 0403, #370).
+  organisations by id and people only counted (migration 0404, #370).
 
 ### Security
 

@@ -24,7 +24,7 @@ Planned as `assure-v0.1.0`, the first release, for the wave 1 launch in March
 
 - Register checks, screenings and how matches were decided, checklists, visits,
   ratings and entered income reach the warehouse, without anyone's name or id
-  (migration 0403, #370).
+  (migration 0404, #370).
 
 ### Security
 

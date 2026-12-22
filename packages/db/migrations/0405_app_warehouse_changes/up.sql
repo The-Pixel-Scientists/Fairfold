@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0551 (#367, ADR 0085): warehouse feeds that send soon after a
+-- Migration 0405 (#367, ADR 0085): warehouse feeds that send soon after a
 -- change, and runs that read only the tools whose records changed.
 --
 -- A feed may now run `changes`: within minutes of a record changing, as well
