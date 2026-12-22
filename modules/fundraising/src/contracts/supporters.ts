@@ -29,7 +29,10 @@ export const supporterRowSchema = z.object({
   regular: z.boolean(),
   /** Has a declaration that still covers new gifts. */
   declared: z.boolean(),
-  /** May be asked by email. Null where the organisation has not said which purposes cover that. */
+  /**
+   * May be asked by email. Null for an organisation, whose contacts are
+   * each asked, and where nobody has said which purposes cover it.
+   */
   mayEmail: z.boolean().nullable(),
 });
 

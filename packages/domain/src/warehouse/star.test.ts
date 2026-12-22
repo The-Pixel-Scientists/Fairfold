@@ -88,6 +88,12 @@ describe('the star schema', () => {
       'dim_supplier_contract',
       'fct_supplier_contract_payment',
       'fct_grantee_support',
+      'dim_fundraising_campaign',
+      'fct_fundraising_ask',
+      'fct_promised_gift',
+      'fct_legacy',
+      'fct_gift',
+      'fct_gift_aid_claim',
     ]);
   });
 

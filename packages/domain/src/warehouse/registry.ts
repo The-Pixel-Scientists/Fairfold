@@ -2,7 +2,7 @@
 //
 // The data contract registry (ADR 0016): one slot for each module that
 // feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
-// governance, funds and dca since December 2026, and finance (Payments) since v0.5.0; each
+// governance, funds, dca and fundraising since December 2026, and finance (Payments) since v0.5.0; each
 // other module's slot stays empty until its contribution task fills it. Every
 // class here matches the classification map (packages/db/classification.ts),
 // which the insight contracts' tests check.
@@ -533,6 +533,90 @@ const dcaContract = defineDataContract('dca', 1, {
   },
 });
 
+const fundraisingContract = defineDataContract('fundraising', 1, {
+  fundraising_campaign: {
+    id: 'internal',
+    parent_id: 'internal',
+    name: 'internal',
+    campaign_kind: 'internal',
+    starts_on: 'internal',
+    ends_on: 'internal',
+    target_minor: 'internal',
+    currency: 'internal',
+    fund_id: 'internal',
+    closed_at: 'internal',
+  },
+  fundraising_ask: {
+    id: 'internal',
+    party_id: 'internal',
+    name: 'internal',
+    ask_kind: 'internal',
+    stage: 'internal',
+    outcome: 'internal',
+    stage_since: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+    likelihood: 'internal',
+    decision_on: 'internal',
+    campaign_id: 'internal',
+    fund_id: 'internal',
+    closed_on: 'internal',
+    created_at: 'internal',
+  },
+  fundraising_promise: {
+    id: 'internal',
+    promise_kind: 'internal',
+    donor_party_id: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+    frequency: 'internal',
+    method: 'internal',
+    starts_on: 'internal',
+    ends_on: 'internal',
+    stopped_on: 'internal',
+    campaign_id: 'internal',
+    fund_id: 'internal',
+  },
+  fundraising_legacy: {
+    id: 'internal',
+    share: 'internal',
+    stage: 'internal',
+    outcome: 'internal',
+    told_on: 'internal',
+    estimate_minor: 'internal',
+    currency: 'internal',
+    expected_on: 'internal',
+    campaign_id: 'internal',
+    fund_id: 'internal',
+    closed_on: 'internal',
+  },
+  fundraising_gift: {
+    id: 'internal',
+    donor_party_id: 'internal',
+    received_on: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+    method: 'internal',
+    campaign_id: 'internal',
+    fund_id: 'internal',
+    promise_id: 'internal',
+    legacy_id: 'internal',
+    ask_id: 'internal',
+  },
+  fundraising_claim: {
+    id: 'internal',
+    number: 'internal',
+    status: 'internal',
+    to_on: 'internal',
+    gifts: 'internal',
+    donations_minor: 'internal',
+    tax_minor: 'internal',
+    sent_on: 'internal',
+    settled_on: 'internal',
+    received_minor: 'internal',
+  },
+});
+
 /** Null until the module's contribution is built (crm in S12-51, for example). */
 export const dataContracts = {
   party: partyContract,
@@ -553,7 +637,7 @@ export const dataContracts = {
   volunteers: null,
   field: null,
   finder: null,
-  fundraising: null,
+  fundraising: fundraisingContract,
   cases: null,
   membership: null,
   assist: null,

@@ -473,6 +473,110 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  fundraising: {
+    1: {
+      fundraising_campaign: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal fundraising.campaign.id',
+          parent_id: 'uuid? internal fundraising.campaign.parent_id',
+          name: 'text internal fundraising.campaign.name',
+          campaign_kind: 'text internal fundraising.campaign.kind_key,fundraising.settings.words',
+          starts_on: 'date? internal fundraising.campaign.starts_on',
+          ends_on: 'date? internal fundraising.campaign.ends_on',
+          target_minor: 'bigint? internal fundraising.campaign.target_minor',
+          currency: 'text internal fundraising.campaign.currency',
+          fund_id: 'uuid? internal fundraising.campaign.fund_id',
+          closed_at: 'timestamptz? internal fundraising.campaign.closed_at',
+        },
+      },
+      fundraising_ask: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal fundraising.ask.id',
+          party_id: 'uuid internal fundraising.ask.party_id',
+          name: 'text internal fundraising.ask.name',
+          ask_kind: 'text internal fundraising.ask.kind_key,fundraising.settings.words',
+          stage: 'text internal fundraising.ask.stage_key,fundraising.settings.words',
+          outcome: 'text internal fundraising.ask.stage_key,fundraising.settings.words',
+          stage_since: 'date internal fundraising.ask.stage_since',
+          amount_minor: 'bigint? internal fundraising.ask.amount_minor',
+          currency: 'text internal fundraising.ask.currency',
+          likelihood: 'integer internal fundraising.ask.likelihood',
+          decision_on: 'date? internal fundraising.ask.decision_on',
+          campaign_id: 'uuid? internal fundraising.ask.campaign_id',
+          fund_id: 'uuid? internal fundraising.ask.fund_id',
+          closed_on: 'date? internal fundraising.ask.closed_on',
+          created_at: 'timestamptz internal fundraising.ask.created_at',
+        },
+      },
+      fundraising_promise: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal fundraising.promise.id',
+          promise_kind: 'text internal fundraising.promise.kind',
+          donor_party_id: 'uuid internal fundraising.promise.donor_party_id',
+          amount_minor: 'bigint internal fundraising.promise.amount_minor',
+          currency: 'text internal fundraising.promise.currency',
+          frequency: 'text? internal fundraising.promise.frequency',
+          method: 'text internal fundraising.promise.method_key,fundraising.settings.words',
+          starts_on: 'date internal fundraising.promise.starts_on',
+          ends_on: 'date? internal fundraising.promise.ends_on',
+          stopped_on: 'date? internal fundraising.promise.stopped_on',
+          campaign_id: 'uuid? internal fundraising.promise.campaign_id',
+          fund_id: 'uuid? internal fundraising.promise.fund_id',
+        },
+      },
+      fundraising_legacy: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal fundraising.legacy.id',
+          share: 'text internal fundraising.legacy.share',
+          stage: 'text internal fundraising.legacy.stage_key,fundraising.settings.words',
+          outcome: 'text internal fundraising.legacy.stage_key,fundraising.settings.words',
+          told_on: 'date internal fundraising.legacy.told_on',
+          estimate_minor: 'bigint? internal fundraising.legacy.estimate_minor',
+          currency: 'text internal fundraising.legacy.currency',
+          expected_on: 'date? internal fundraising.legacy.expected_on',
+          campaign_id: 'uuid? internal fundraising.legacy.campaign_id',
+          fund_id: 'uuid? internal fundraising.legacy.fund_id',
+          closed_on: 'date? internal fundraising.legacy.closed_on',
+        },
+      },
+      fundraising_gift: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal fundraising.gift.id',
+          donor_party_id: 'uuid? internal fundraising.gift.donor_party_id',
+          received_on: 'date internal fundraising.gift.received_on',
+          amount_minor: 'bigint internal fundraising.gift.amount_minor',
+          currency: 'text internal fundraising.gift.currency',
+          method: 'text internal fundraising.gift.method_key,fundraising.settings.words',
+          campaign_id: 'uuid? internal fundraising.gift.campaign_id',
+          fund_id: 'uuid? internal fundraising.gift.fund_id',
+          promise_id: 'uuid? internal fundraising.gift.promise_id',
+          legacy_id: 'uuid? internal fundraising.gift.legacy_id',
+          ask_id: 'uuid? internal fundraising.gift.ask_id',
+        },
+      },
+      fundraising_claim: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal fundraising.claim.id',
+          number: 'integer internal fundraising.claim.number',
+          status: 'text internal fundraising.claim.status',
+          to_on: 'date internal fundraising.claim.to_on',
+          gifts: 'integer internal fundraising.claim_line.id',
+          donations_minor: 'bigint internal fundraising.claim_line.donation_minor',
+          tax_minor:
+            'bigint internal fundraising.claim_line.donation_minor,fundraising.claim.rate_percent',
+          sent_on: 'date? internal fundraising.claim.sent_on',
+          settled_on: 'date? internal fundraising.claim.settled_on',
+          received_minor: 'bigint? internal fundraising.claim.received_minor',
+        },
+      },
+    },
+  },
   forms: {
     1: {
       forms_form: {
@@ -556,7 +660,6 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
           indicator_id: 'uuid internal impact.result.indicator_id',
           programme_id: 'uuid? internal impact.result.programme_id',
           application_id: 'uuid? internal impact.result.application_id',
-          project_id: 'uuid? internal impact.result.project_id',
           period_start: 'date internal impact.result.period_start',
           period_end: 'date internal impact.result.period_end',
           value: 'numeric internal impact.result.value',
@@ -675,7 +778,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance, governance, funds and dca at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance, governance, funds, dca and fundraising at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -744,6 +847,15 @@ describe('the data contract registry', () => {
       'dca_contract_payment',
       'dca_support',
     ]);
+    expect(dataContracts.fundraising.version).toBe(1);
+    expect(Object.keys(dataContracts.fundraising.tables)).toEqual([
+      'fundraising_campaign',
+      'fundraising_ask',
+      'fundraising_promise',
+      'fundraising_legacy',
+      'fundraising_gift',
+      'fundraising_claim',
+    ]);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([
       'impact_framework',
@@ -795,8 +907,9 @@ describe('the data contract registry', () => {
   });
 
   it('calls a programme a programme, never by its retired name (ADR 0016)', () => {
-    // In Fund Accounting a fund is a fund: the pot of money, never a programme.
-    for (const contract of contracts.filter(({ module }) => module !== 'funds')) {
+    // In Fund Accounting, and where Fundraising names one, a fund is the pot of money, never a programme.
+    const potsOfMoney = ['funds', 'fundraising'];
+    for (const contract of contracts.filter(({ module }) => !potsOfMoney.includes(module))) {
       for (const [name, table] of Object.entries(contract.tables)) {
         expect(name).not.toMatch(/(?:^|_)fun[d](?:_|$)/);
         for (const column of Object.keys(table.columns))

@@ -30,6 +30,7 @@ import { buildSnapshot } from './snapshot.ts';
 import { grantsWarehouse } from '@pixel-scientists/grants/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { dcaWarehouse } from '@pixel-scientists/dca/server';
+import { fundraisingWarehouse } from '@pixel-scientists/fundraising/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
@@ -633,6 +634,7 @@ describe('the classification map', () => {
             governanceWarehouse,
             fundsWarehouse,
             dcaWarehouse,
+            fundraisingWarehouse,
           ],
           classification: map,
           at: new Date(),

@@ -721,8 +721,9 @@ CREATE INDEX claim_line_created_by ON fundraising.claim_line (tenant_id, created
 SELECT app.enable_tenant_rls('fundraising.claim_line');
 CREATE TRIGGER set_created_at BEFORE INSERT ON fundraising.claim_line
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
+-- Tax claimed on a gift since paid back is given back whoever gave it.
 CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF donor_party_id ON fundraising.claim_line
-  FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
+  FOR EACH ROW WHEN (NEW.kind = 'gift') EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
 
 -- A line is added or taken out only while its claim is a draft. A claim
 -- this session cannot see is left to the foreign keys to refuse.
@@ -916,6 +917,8 @@ GRANT UPDATE (note, restriction) ON fundraising.gift TO app_worker;
 GRANT UPDATE (title, first_name, last_name, house, address, postcode, emptied_at)
    ON fundraising.declaration TO app_worker;
 GRANT UPDATE (subject, body) ON fundraising.letter TO app_worker;
+-- They leave a claim that has not been sent; the trigger holds the rest.
+GRANT DELETE ON fundraising.claim_line TO app_worker;
 
 -- The warehouse reads amounts, dates and codes: never a note, a letter, or
 -- the name and address on a declaration.

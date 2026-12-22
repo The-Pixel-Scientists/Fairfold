@@ -107,6 +107,17 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'dca_support',
       ]),
     },
+    {
+      module: 'fundraising',
+      tables: feed([
+        'fundraising_campaign',
+        'fundraising_ask',
+        'fundraising_promise',
+        'fundraising_legacy',
+        'fundraising_gift',
+        'fundraising_claim',
+      ]),
+    },
   ] satisfies Contribution[];
 }
 
@@ -160,7 +171,8 @@ describe('buildSnapshot', () => {
 
   it('reads a table only from the module that owns it', async () => {
     const stray = vi.fn(() => Promise.resolve([]));
-    const [party, grants, forms, impact, finance, governance, funds, dca] = contributions();
+    const [party, grants, forms, impact, finance, governance, funds, dca, fundraising] =
+      contributions();
 
     await build([
       { module: 'party', tables: { ...party?.tables, programme: stray } },
@@ -171,6 +183,7 @@ describe('buildSnapshot', () => {
       governance as Contribution,
       funds as Contribution,
       dca as Contribution,
+      fundraising as Contribution,
     ]);
 
     expect(stray).not.toHaveBeenCalled();

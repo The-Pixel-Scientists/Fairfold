@@ -18,6 +18,7 @@ import * as crmFile from './classification/crm.ts';
 import * as dcaFile from './classification/dca.ts';
 import * as engageFile from './classification/engage.ts';
 import * as formsFile from './classification/forms.ts';
+import * as fundraisingFile from './classification/fundraising.ts';
 import * as governanceFile from './classification/governance.ts';
 import * as grantsFile from './classification/grants.ts';
 import * as financeFile from './classification/finance.ts';
@@ -146,6 +147,7 @@ export const PROCESSING_PURPOSES = [
   'communications',
   'fund_accounting',
   'charitable_activities',
+  'fundraising',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -282,6 +284,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   connect: connectFile.connect,
   funds: fundsFile.funds,
   dca: dcaFile.dca,
+  fundraising: fundraisingFile.fundraising,
 });
 
 export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
@@ -299,6 +302,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   connect: connectFile.connectSubjects,
   funds: fundsFile.fundsSubjects,
   dca: dcaFile.dcaSubjects,
+  fundraising: fundraisingFile.fundraisingSubjects,
   forms: formsFile.formsSubjects,
 });
 
@@ -328,6 +332,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   connect: connectFile,
   funds: fundsFile,
   dca: dcaFile,
+  fundraising: fundraisingFile,
 };
 
 export const processing: ProcessingMap = mergeSchemaMaps(

@@ -25,7 +25,6 @@ export const fundraisingAuditActions = defineAuditActions('fundraising', [
   'fundraising.gift.recorded',
   'fundraising.gift.changed',
   'fundraising.gift.voided',
-  'fundraising.gift.thanked',
   'fundraising.gifts.imported',
   'fundraising.declaration.recorded',
   'fundraising.declaration.changed',

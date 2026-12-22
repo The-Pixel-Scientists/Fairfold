@@ -175,7 +175,17 @@ export const letterSchema = letterRowSchema.extend({
 
 export type Letter = z.infer<typeof letterSchema>;
 
+export const letterShows = ['all', 'failed'] as const;
+
+export type LetterShow = (typeof letterShows)[number];
+
+export const letterShowLabels: Readonly<Record<LetterShow, string>> = {
+  all: 'Every thank-you',
+  failed: 'Did not go, and still to thank',
+};
+
 export const letterQuerySchema = z.strictObject({
+  show: z.enum(letterShows).default('all'),
   donor: idSchema.optional(),
   page: pageSchema,
 });

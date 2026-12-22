@@ -173,7 +173,7 @@ export type GiftShow = (typeof giftShows)[number];
 export const giftShowLabels: Readonly<Record<GiftShow, string>> = {
   all: 'Every gift',
   unthanked: 'Not thanked yet',
-  unnamed: 'No donor named',
+  unnamed: 'Imported with no donor',
   restricted: 'For a purpose the donor chose',
   voided: 'Taken out',
 };

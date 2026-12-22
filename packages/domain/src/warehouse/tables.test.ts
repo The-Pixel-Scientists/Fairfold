@@ -92,6 +92,12 @@ describe('the warehouse model', () => {
       'dca_contract',
       'dca_contract_payment',
       'dca_support',
+      'fundraising_campaign',
+      'fundraising_ask',
+      'fundraising_promise',
+      'fundraising_legacy',
+      'fundraising_gift',
+      'fundraising_claim',
     ]);
   });
 
@@ -112,7 +118,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance|funds|dca)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|funds|dca|fundraising)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }

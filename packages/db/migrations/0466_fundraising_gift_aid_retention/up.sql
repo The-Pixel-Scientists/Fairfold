@@ -155,9 +155,9 @@ BEGIN
                               LIMIT batch_size));
     END IF;
   END IF;
-  IF policy <> 'gift_aid_records' THEN
-    GET DIAGNOSTICS removed = ROW_COUNT;
-  ELSE
+  GET DIAGNOSTICS removed = ROW_COUNT;
+  IF policy = 'gift_aid_records' THEN
+    -- Its rows were emptied, and stay.
     removed := 0;
   END IF;
 

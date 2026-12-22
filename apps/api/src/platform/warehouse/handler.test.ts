@@ -167,6 +167,19 @@ describe('warehouseSnapshotHandler', () => {
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
+    {
+      module: 'fundraising',
+      tables: Object.fromEntries(
+        [
+          'fundraising_campaign',
+          'fundraising_ask',
+          'fundraising_promise',
+          'fundraising_legacy',
+          'fundraising_gift',
+          'fundraising_claim',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

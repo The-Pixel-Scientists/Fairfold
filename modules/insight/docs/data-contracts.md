@@ -36,10 +36,11 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Eight tools fill their contract today: the people and organisations tool
+Nine tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the
 outcomes tool (`impact`), Payments (`finance`), Governance
-(`governance`), Fund Accounting (`funds`) and Activities (`dca`). Other tools join as their contributions are built.
+(`governance`), Fund Accounting (`funds`), Activities (`dca`) and
+Fundraising (`fundraising`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -141,6 +142,29 @@ What the less obvious columns mean:
   through Payments is in `finance_payment` too, joined by its `source_id`.
 - Quotes, notes, reasons and the names of staff are left out. Every column is
   internal.
+
+### `fundraising`, version 1
+
+| Table                  | One row for                                                                       | Columns                                                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fundraising_campaign` | Each campaign and each appeal inside one, closed ones included                    | `id`, `parent_id`, `name`, `campaign_kind`, `starts_on`, `ends_on`, `target_minor`, `currency`, `fund_id`, `closed_at`                                                                |
+| `fundraising_ask`      | Each sum asked of a trust, a company or a major donor, won and lost ones included | `id`, `party_id`, `name`, `ask_kind`, `stage`, `outcome`, `stage_since`, `amount_minor`, `currency`, `likelihood`, `decision_on`, `campaign_id`, `fund_id`, `closed_on`, `created_at` |
+| `fundraising_promise`  | Each regular gift and each pledge, stopped ones included                          | `id`, `promise_kind`, `donor_party_id`, `amount_minor`, `currency`, `frequency`, `method`, `starts_on`, `ends_on`, `stopped_on`, `campaign_id`, `fund_id`                             |
+| `fundraising_legacy`   | Each gift left in a will                                                          | `id`, `share`, `stage`, `outcome`, `told_on`, `estimate_minor`, `currency`, `expected_on`, `campaign_id`, `fund_id`, `closed_on`                                                      |
+| `fundraising_gift`     | Each gift that came in, leaving out any taken out since                           | `id`, `donor_party_id`, `received_on`, `amount_minor`, `currency`, `method`, `campaign_id`, `fund_id`, `promise_id`, `legacy_id`, `ask_id`                                            |
+| `fundraising_claim`    | Each Gift Aid claim, in pounds                                                    | `id`, `number`, `status`, `to_on`, `gifts`, `donations_minor`, `tax_minor`, `sent_on`, `settled_on`, `received_minor`                                                                 |
+
+- `campaign_kind`, `ask_kind`, `stage` and `method` are the organisation's own
+  words. `outcome` says where a stage leaves things: `open`, `won` or `lost`
+  for an ask, and `open`, `paid` or `lost` for a legacy.
+- Amounts are in the row's own currency. A campaign has raised what its gifts
+  come to, with those of the appeals whose `parent_id` it is.
+- `amount_minor` on `fundraising_promise` is each payment of a regular gift,
+  and the whole of a pledge.
+- `tax_minor` is what a Gift Aid claim asks for, after what it gives back.
+- `donor_party_id` and `party_id` are ids on the shared record. Notes,
+  letters, what a donor said a gift is for, the names of estates, and the names
+  and addresses on declarations are left out. Every column is internal.
 
 ### `finance`, version 1
 

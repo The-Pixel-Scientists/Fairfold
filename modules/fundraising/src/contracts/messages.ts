@@ -135,6 +135,9 @@ export const fundraisingRefusals = {
   claimLater: 'A later claim has already been sent, so this one stays as it is.',
   claimOver:
     'What is being given back comes to more than this claim. Tell HMRC instead, or wait for more gifts to claim on.',
+  claimLate: 'A gift on this claim is now too old to claim on. Take it off the claim first.',
+  claimEmptied:
+    'The names and addresses on this claim were removed when their time was up, so its schedule cannot be made again.',
   claimLineGone: 'That gift is not on this claim.',
   thanked:
     'One of these gifts has already been thanked for. Open the list again to see what is left.',

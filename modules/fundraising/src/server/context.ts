@@ -85,10 +85,12 @@ export interface FundraisingContext {
   readonly requestId: string;
 }
 
-/** Someone a thank-you can be emailed to. */
-export interface Reachable {
+/** A supporter who is a person, or someone at one that is an organisation. */
+export interface ContactPerson {
   readonly id: string;
   readonly name: string;
+  /** Whether a letter about their own gift can be emailed to them. */
+  readonly canEmail: boolean;
 }
 
 /** What someone has agreed to, one row for each purpose and channel they were asked about. */
@@ -130,11 +132,11 @@ export interface FundraisingDependencies {
     context: FundraisingContext,
     person: { readonly firstName: string; readonly lastName: string; readonly email: string },
   ) => Promise<string>;
-  /** Who can be emailed about each supporter's gifts: themselves, or a contact there. */
-  readonly reachable: (
+  /** Who to write to about each supporter: themselves, or the contacts there. */
+  readonly people: (
     tx: Tx,
     supporterIds: readonly string[],
-  ) => Promise<ReadonlyMap<string, readonly Reachable[]>>;
+  ) => Promise<ReadonlyMap<string, readonly ContactPerson[]>>;
   /** Puts a thank-you in the queue; the worker sends it once the request has committed. */
   readonly queueLetter: (tx: Tx, context: FundraisingContext, letterId: string) => Promise<void>;
   /** The organisation's consent purposes, archived ones included. */

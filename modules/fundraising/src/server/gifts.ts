@@ -94,9 +94,14 @@ export function filtered(
     gifts = gifts
       .where('gift.thanks_wanted', '=', true)
       .where('gift.donor_party_id', 'is not', null)
+      // Nobody writes to thank someone who left it in their will.
+      .where('gift.legacy_id', 'is', null)
       .where('gift.thanked', '=', false);
   }
-  if (show === 'unnamed') gifts = gifts.where('gift.donor_party_id', 'is', null);
+  if (show === 'unnamed') {
+    // One recorded here without a donor, such as a collection tin, was meant to have none.
+    gifts = gifts.where('gift.donor_party_id', 'is', null).where('gift.import_id', 'is not', null);
+  }
   if (show === 'restricted') gifts = gifts.where('gift.restriction', '<>', '');
   if (aid !== '') gifts = gifts.where('gift.standing', '=', aid);
   if (method !== '') gifts = gifts.where('gift.method_key', '=', method);
@@ -147,6 +152,7 @@ const COLUMNS = [
   'gift.campaign_id',
   'gift.fund_id',
   'gift.standing',
+  'gift.legacy_id',
   'gift.thanks_wanted',
   'gift.thanked',
   'gift.void_reason',
@@ -213,7 +219,10 @@ export async function describeGifts(
     campaign: namedOf(campaigns, row.campaign_id),
     fund: namedOf(funds, row.fund_id),
     aid: row.standing,
-    thanked: row.donor_party_id === null || !row.thanks_wanted ? null : Boolean(row.thanked),
+    thanked:
+      row.donor_party_id === null || row.legacy_id !== null || !row.thanks_wanted
+        ? null
+        : Boolean(row.thanked),
     voidReason: row.void_reason as GiftRow['voidReason'],
   }));
 }

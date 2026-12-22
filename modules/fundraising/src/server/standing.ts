@@ -21,8 +21,8 @@ export interface AidFacts {
   /** The first day of the oldest financial year a claim can still reach. */
   readonly cutoff: string;
   readonly startMonth: number;
-  /** Donors that are organisations, which make no declaration. */
-  readonly organisations: readonly string[];
+  /** Donors who can make no declaration: organisations, and people since erased. */
+  readonly notPeople: readonly string[];
 }
 
 export async function readAidFacts(deps: FundraisingDependencies, tx: Tx): Promise<AidFacts> {
@@ -41,9 +41,9 @@ export async function readAidFacts(deps: FundraisingDependencies, tx: Tx): Promi
   return {
     cutoff: financialYearOf(monthsAfter(today, -12 * CLAIM_YEARS), startMonth).startsOn,
     startMonth,
-    organisations: [...names.values()]
-      .filter(({ kind }) => kind === 'organisation')
-      .map(({ id }) => id),
+    notPeople: donors.flatMap(({ donor_party_id: id }) =>
+      id === null || names.get(id)?.kind === 'person' ? [] : [id],
+    ),
   };
 }
 
@@ -52,7 +52,7 @@ export const claimBy = (receivedOn: string, startMonth: number): string =>
   monthsAfter(financialYearOf(receivedOn, startMonth).endsOn, 12 * CLAIM_YEARS);
 
 /** Every gift with its standing, in a query the caller narrows and pages. */
-export function giftsStanding(tx: Tx, { cutoff, organisations }: AidFacts) {
+export function giftsStanding(tx: Tx, { cutoff, notPeople }: AidFacts) {
   const db = fundraisingDb(tx);
   const inner = db
     .selectFrom('fundraising.gift as g')
@@ -69,8 +69,11 @@ export function giftsStanding(tx: Tx, { cutoff, organisations }: AidFacts) {
         .exists(
           eb
             .selectFrom('fundraising.letter_gift as t')
+            .innerJoin('fundraising.letter as l', 'l.id', 't.letter_id')
             .select('t.id')
-            .whereRef('t.gift_id', '=', 'g.id'),
+            .whereRef('t.gift_id', '=', 'g.id')
+            // An email that did not go has thanked nobody.
+            .where('l.status', 'not in', ['skipped', 'failed']),
         )
         .as('thanked'),
       eb
@@ -86,9 +89,7 @@ export function giftsStanding(tx: Tx, { cutoff, organisations }: AidFacts) {
             eb('g.donor_party_id', 'is', null),
             eb('g.currency', '<>', GIFT_AID_CURRENCY),
             eb('g.legacy_id', 'is not', null),
-            ...(organisations.length === 0
-              ? []
-              : [eb('g.donor_party_id', 'in', [...organisations])]),
+            ...(notPeople.length === 0 ? [] : [eb('g.donor_party_id', 'in', [...notPeople])]),
           ]),
         )
         .then<AidStanding>('none')

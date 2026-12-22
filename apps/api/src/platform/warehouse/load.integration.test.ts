@@ -245,6 +245,17 @@ const contributions: Contribution[] = [
     }),
   },
   {
+    module: 'fundraising',
+    tables: fed({
+      fundraising_campaign: [],
+      fundraising_ask: [],
+      fundraising_promise: [],
+      fundraising_legacy: [],
+      fundraising_gift: [],
+      fundraising_claim: [],
+    }),
+  },
+  {
     module: 'forms',
     tables: fed({ forms_form: forms, forms_response: responses, forms_answer: [] }),
   },

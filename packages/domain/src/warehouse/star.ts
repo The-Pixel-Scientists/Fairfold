@@ -245,6 +245,32 @@ export const starTables = {
     refs: { project_id: 'dca_project' },
     at: 'given_on',
   },
+  fundraising_campaign: { kind: 'dim', entity: 'fundraising_campaign' },
+  fundraising_ask: {
+    kind: 'fct',
+    entity: 'fundraising_ask',
+    refs: { campaign_id: 'fundraising_campaign', fund_id: 'funds_fund' },
+    at: 'created_at',
+  },
+  fundraising_promise: {
+    kind: 'fct',
+    entity: 'promised_gift',
+    refs: { campaign_id: 'fundraising_campaign', fund_id: 'funds_fund' },
+    at: 'starts_on',
+  },
+  fundraising_legacy: {
+    kind: 'fct',
+    entity: 'legacy',
+    refs: { campaign_id: 'fundraising_campaign', fund_id: 'funds_fund' },
+    at: 'told_on',
+  },
+  fundraising_gift: {
+    kind: 'fct',
+    entity: 'gift',
+    refs: { campaign_id: 'fundraising_campaign', fund_id: 'funds_fund' },
+    at: 'received_on',
+  },
+  fundraising_claim: { kind: 'fct', entity: 'gift_aid_claim', at: 'to_on' },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */
