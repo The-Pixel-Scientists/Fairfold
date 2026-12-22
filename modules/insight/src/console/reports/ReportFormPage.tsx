@@ -2,7 +2,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { monitoringQuestions } from '@pixel-scientists/domain/forms';
-import { offeredWarehouseTableNames } from '@pixel-scientists/domain/warehouse';
+import { offeredWarehouseTableNames, warehouseTables } from '@pixel-scientists/domain/warehouse';
 import {
   Button,
   CheckboxGroup,
@@ -23,15 +23,32 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
-import { reportKinds, timeBuckets, timeColumnTypes } from '../../contracts/index.ts';
+import {
+  monitoringBreakdowns,
+  reportKinds,
+  timeBuckets,
+  timeColumnTypes,
+} from '../../contracts/index.ts';
 import type { ReportDefinition } from '../../contracts/index.ts';
 import { createReport, loadMonitoringRounds, loadReport, updateReport } from '../api.ts';
-import { groupWords, measureWords, plainName, reportKindLabels } from '../format.ts';
+import {
+  breakdownLabels,
+  groupWords,
+  measureWords,
+  moduleName,
+  reportKindLabels,
+  tableWords,
+} from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { columnsOf, draftOf, emptyDraft, inputOf } from './reportDraft.ts';
 import type { Draft } from './reportDraft.ts';
 
 const FIELDS = ['name', 'description', 'kind', 'source', 'measures', 'groupBy', 'filters'] as const;
+
+/** The warehouse's tables under the tool each comes from, in the model's order. */
+const tablesByTool = [
+  ...Map.groupBy(offeredWarehouseTableNames, (name) => warehouseTables[name].module),
+];
 
 function Form({ before }: { before: ReportDefinition | null }) {
   const initial = before === null ? emptyDraft('warehouse') : draftOf(before);
@@ -64,8 +81,7 @@ function Form({ before }: { before: ReportDefinition | null }) {
   const columns = columnsOf(draft.source);
   const dropped =
     before?.kind === 'monitoring' &&
-    (Object.keys(before.groupBy).length > 0 ||
-      Object.values(before.filters).some((filter) => filter.field !== 'round'));
+    Object.values(before.filters).some((filter) => filter.field !== 'round');
 
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex max-w-2xl flex-col gap-5">
@@ -120,10 +136,14 @@ function Form({ before }: { before: ReportDefinition | null }) {
                 set({ source: event.target.value, measures: ['count'], groupBy: [] });
               }}
             >
-              {offeredWarehouseTableNames.map((name) => (
-                <option key={name} value={name}>
-                  {plainName(name)}
-                </option>
+              {tablesByTool.map(([module, names]) => (
+                <optgroup key={module} label={moduleName(module)}>
+                  {names.map((name) => (
+                    <option key={name} value={name}>
+                      {tableWords(name)}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </Select>
           </FormField>
@@ -158,7 +178,7 @@ function Form({ before }: { before: ReportDefinition | null }) {
               set({ groupBy });
             }}
             options={columns.flatMap(([name, { type }]) => [
-              { value: name, label: plainName(name) },
+              { value: name, label: groupWords(name) },
               // A date or time can also be grouped by month, quarter or year, to show a figure over time.
               ...(timeColumnTypes.includes(type)
                 ? timeBuckets.map((bucket) => ({
@@ -199,10 +219,25 @@ function Form({ before }: { before: ReportDefinition | null }) {
               set({ round });
             }}
           />
+          <RadioGroup
+            legend="Break down by"
+            name="breakdown"
+            id="groupBy"
+            hint="A breakdown can be run once every applicant in the round has been told the decision."
+            error={form.errorFor('groupBy')}
+            value={draft.breakdown}
+            onValueChange={(chosen) => {
+              set({ breakdown: monitoringBreakdowns.find((value) => value === chosen) ?? '' });
+            }}
+            options={[
+              { value: '', label: 'Nothing, only a total for each answer' },
+              ...monitoringBreakdowns.map((value) => ({ value, label: breakdownLabels[value] })),
+            ]}
+          />
           {dropped && (
             <Notice tone="neutral" title="Saving counts one round">
-              This report also had a breakdown or another filter, which reports cannot use yet.
-              Saving keeps the round and drops the rest, so the report can run.
+              This report also had another filter, which reports cannot use yet. Saving keeps the
+              round and drops the rest, so the report can run.
             </Notice>
           )}
         </>

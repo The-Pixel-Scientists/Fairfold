@@ -199,10 +199,12 @@ then need their own history.
   column names its source column and takes that column's classification:
   - public and internal: included;
   - personal: left out unless the tenant switches on personal data in its
-    warehouse, which is off by default and comes after MVP1;
+    warehouse, which is off by default. Then it goes in tables of its own,
+    outside the shared model (22 December 2026, #368, ADR 0061);
   - special category: never.
 
   A test fails if a warehouse column has no classified source.
+
 - MVP1 delivers a snapshot on demand. A tenant admin downloads one PostgreSQL
   load script for their tenant (`CREATE TABLE` statements and `COPY` data),
   which loads into any PostgreSQL 16 or later with `psql`. It is built inside

@@ -36,7 +36,7 @@ function classify(level: string, levels: Record<string, string> = {}): Classific
 }
 
 describe('the warehouse model', () => {
-  it('has the shared tables, then the grants, forms, impact, Payments, Governance and Fund Accounting tables', () => {
+  it('has the shared tables, then the grants, forms, impact, Payments, Governance, CRM, Due Diligence, Data Protection, Communications and Fund Accounting tables', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'organisation_identifier',
@@ -57,6 +57,7 @@ describe('the warehouse model', () => {
       'grants_award_condition',
       'grants_variation',
       'grants_closeout',
+      'grants_fellowship',
       'forms_form',
       'forms_response',
       'forms_answer',
@@ -76,6 +77,29 @@ describe('the warehouse model', () => {
       'governance_vote',
       'governance_decision_organisation',
       'governance_delegation_rule',
+      'crm_list',
+      'crm_list_member',
+      'crm_interaction',
+      'crm_relationship',
+      'crm_merge',
+      'assure_register_check',
+      'assure_screening',
+      'assure_screening_match',
+      'assure_checklist',
+      'assure_checklist_response',
+      'assure_visit',
+      'assure_rating',
+      'assure_income',
+      'privacy_rights_request',
+      'privacy_breach',
+      'privacy_dpia',
+      'privacy_activity',
+      'privacy_processor',
+      'engage_mailing',
+      'engage_delivery',
+      'engage_story',
+      'engage_event',
+      'engage_event_attendee',
       'funds_period',
       'funds_fund',
       'funds_budget',
@@ -101,7 +125,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance|funds)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }
@@ -192,6 +216,30 @@ describe('the warehouse model', () => {
     expect(sources.filter((source) => source.endsWith('.description'))).toEqual([]);
   });
 
+  it('identifies no person in what CRM, Due Diligence, Data Protection and Communications send', () => {
+    const theirs = tables.filter(([, { module }]) =>
+      ['crm', 'assure', 'privacy', 'engage'].includes(module),
+    );
+    expect(theirs.length).toBeGreaterThan(0);
+    for (const [name, table] of theirs) {
+      for (const [column, { from }] of columnsOf(table)) {
+        expect(column, name).not.toMatch(/person_id|party_id|member|_by$/);
+        for (const source of from === 'module' ? [] : from) {
+          expect(source, `${name}.${column}`).not.toMatch(
+            /\.(?:person_id|subject_person_id|subject_party_id|officer_id|linked_by|[a-z]+_by)$/,
+          );
+          // A party's id goes only beside its kind, so a person's can be left out.
+          if (/party_id$/.test(source)) {
+            expect(column, name).toMatch(/organisation_id$/);
+            expect(
+              from === 'module' ? [] : from.filter((other) => /kind$/.test(other)),
+            ).toHaveLength(1);
+          }
+        }
+      }
+    }
+  });
+
   it('types each row by its columns, without source_module', () => {
     expectTypeOf<WarehouseRow<'commitment'>>().toEqualTypeOf<{
       readonly id: string;
@@ -219,6 +267,7 @@ describe('the warehouse model', () => {
       | 'grants_award_condition'
       | 'grants_variation'
       | 'grants_closeout'
+      | 'grants_fellowship'
     >();
     expectTypeOf<WarehouseTableOf<'finance'>>().toEqualTypeOf<
       'finance_payment' | 'finance_payment_run' | 'finance_payment_run_item'
@@ -232,6 +281,33 @@ describe('the warehouse model', () => {
       | 'governance_vote'
       | 'governance_decision_organisation'
       | 'governance_delegation_rule'
+    >();
+    expectTypeOf<WarehouseTableOf<'crm'>>().toEqualTypeOf<
+      'crm_list' | 'crm_list_member' | 'crm_interaction' | 'crm_relationship' | 'crm_merge'
+    >();
+    expectTypeOf<WarehouseTableOf<'assure'>>().toEqualTypeOf<
+      | 'assure_register_check'
+      | 'assure_screening'
+      | 'assure_screening_match'
+      | 'assure_checklist'
+      | 'assure_checklist_response'
+      | 'assure_visit'
+      | 'assure_rating'
+      | 'assure_income'
+    >();
+    expectTypeOf<WarehouseTableOf<'privacy'>>().toEqualTypeOf<
+      | 'privacy_rights_request'
+      | 'privacy_breach'
+      | 'privacy_dpia'
+      | 'privacy_activity'
+      | 'privacy_processor'
+    >();
+    expectTypeOf<WarehouseTableOf<'engage'>>().toEqualTypeOf<
+      | 'engage_mailing'
+      | 'engage_delivery'
+      | 'engage_story'
+      | 'engage_event'
+      | 'engage_event_attendee'
     >();
     expectTypeOf<WarehouseTableOf<'funds'>>().toEqualTypeOf<
       'funds_period' | 'funds_fund' | 'funds_budget' | 'funds_allocation' | 'funds_budget_move'

@@ -459,6 +459,8 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
   });
   // Its own stream, so the rest of the archive comes out as it always has.
   const bankRandom = generator(SEED + 2);
+  // Its own stream as well, so where an application stopped moves nothing else.
+  const stageRandom = generator(SEED + 3);
   if (!definition.success) throw new Error('The archive form is not a valid form.');
 
   const applications: Row[] = [];
@@ -530,6 +532,12 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
       const submittedAt = new Date(
         startedAt.getTime() + random() * (round.closesAt.getTime() - startedAt.getTime()),
       );
+      // About one in five is funded, a few go on the waiting list, and the rest are declined.
+      const roll = random();
+      const outcome = roll < 0.22 ? 'accepted' : roll < 0.26 ? 'waitlisted' : 'declined';
+      // A declined application stops where it was turned down, most of them before the panel.
+      const stopped = stageRandom();
+      const reached = outcome !== 'declined' || stopped > 0.75 ? 3 : stopped > 0.3 ? 2 : 1;
       const id = randomUUID();
       summary.sent += 1;
       applications.push({
@@ -541,7 +549,7 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
         organisation_id: organisation.party,
         status: 'submitted',
         answers: JSON.stringify(answers),
-        stage_id: stages[2],
+        stage_id: stages[reached - 1],
         submitted_at: submittedAt,
         submitted_late: false,
         created_at: startedAt,
@@ -557,7 +565,7 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
         checked_at: startedAt,
         checked_by: manager,
       });
-      for (const [s, stage] of stages.entries()) {
+      for (const [s, stage] of stages.slice(0, reached).entries()) {
         moves.push({
           id: randomUUID(),
           tenant_id: tenantId,
@@ -570,9 +578,6 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
         });
       }
 
-      // About one in five is funded, a few go on the waiting list, and the rest are declined.
-      const roll = random();
-      const outcome = roll < 0.22 ? 'accepted' : roll < 0.26 ? 'waitlisted' : 'declined';
       const award =
         outcome === 'accepted'
           ? Math.round((total * between(random, 80, 100)) / 10_000) * 10_000

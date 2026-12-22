@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The funds tables' own rules (migration 0405): periods never share a day,
+// The funds tables' own rules (migration 0409): periods never share a day,
 // a closed period or fund keeps its budgets, an award draws on an open fund
 // in its own currency, a warning is kept only with a reason, and a move
 // between budgets settles once, as its approval did.

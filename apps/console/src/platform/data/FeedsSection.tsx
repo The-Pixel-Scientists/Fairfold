@@ -7,7 +7,7 @@
 // it is them first. A key or password is typed once and never shown again.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { messageForIssue } from '@pixel-scientists/domain/platform';
+import { messageForIssue, modules } from '@pixel-scientists/domain/platform';
 import {
   archiveWarehouseFeed,
   changeFeedSchema,
@@ -58,6 +58,7 @@ export const loadFeeds = () => callApi(listWarehouseFeeds, {});
 const loadRuns = (feedId: string) => callApi(listWarehouseFeedRuns, { params: { feedId } });
 
 const scheduleWords: Readonly<Record<FeedSchedule, string>> = {
+  changes: 'Soon after a change',
   hourly: 'Every hour',
   daily: 'Once a day',
   paused: 'Paused',
@@ -84,6 +85,22 @@ export function runWords(run: FeedRun): string {
   return run.whole === true ? `Sent everything: ${rows}` : `Sent ${rows} that changed`;
 }
 
+const reasonWords: Readonly<Record<FeedRun['reason'], string>> = {
+  schedule: 'Schedule',
+  manual: 'Sent by hand',
+  changes: 'Something changed',
+};
+
+/** Which tools a run read again, or null for one that read none it can tell of. */
+export function readWords(run: FeedRun): string | null {
+  if (run.read === null) return null;
+  if (run.read.all) return 'Checked every tool';
+  const names = run.read.tools.map((id) => modules[id].label);
+  return names.length === 0
+    ? 'No tool had changed'
+    : `Checked ${new Intl.ListFormat('en-GB').format(names)}`;
+}
+
 const runTone = (run: FeedRun) =>
   run.status === 'failed' ? 'danger' : run.status === 'waiting' ? 'info' : 'success';
 const runLabel = (run: FeedRun) =>
@@ -99,7 +116,7 @@ const runColumns: readonly Column<FeedRun>[] = [
   {
     key: 'why',
     header: 'Why',
-    cell: (run) => (run.reason === 'manual' ? 'Sent by hand' : 'Schedule'),
+    cell: (run) => reasonWords[run.reason],
   },
   {
     key: 'result',
@@ -108,6 +125,7 @@ const runColumns: readonly Column<FeedRun>[] = [
       <span className="flex max-w-prose min-w-64 flex-col items-start gap-1 whitespace-normal">
         <Tag tone={runTone(run)}>{runLabel(run)}</Tag>
         <span>{runWords(run)}</span>
+        {readWords(run) !== null && <span className="text-sm text-muted">{readWords(run)}</span>}
       </span>
     ),
   },
@@ -375,8 +393,14 @@ function FeedForm({ feed, server, save, onCancel }: FeedFormProps) {
           <Input name="credential.password" type="password" autoComplete="new-password" />
         </FormField>
       )}
-      <FormField label="How often" id="schedule" error={form.errorFor('schedule')}>
+      <FormField
+        label="How often"
+        id="schedule"
+        hint="Soon after a change sends within about ten minutes, and only when a record has changed."
+        error={form.errorFor('schedule')}
+      >
         <Select name="schedule" defaultValue={feed?.schedule ?? 'daily'}>
+          <option value="changes">{scheduleWords.changes}</option>
           <option value="hourly">{scheduleWords.hourly}</option>
           <option value="daily">{scheduleWords.daily}</option>
           <option value="paused">{scheduleWords.paused}</option>

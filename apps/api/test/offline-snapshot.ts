@@ -14,7 +14,7 @@ import {
 
 export const offlineSnapshot: typeof buildSnapshot = async (tx, input) => {
   const tables = await readTables(tx, input.contributions, input.tenant);
-  return writeScript({
+  const written = writeScript({
     tenantId: input.tenantId,
     at: input.at,
     tables: publishTables({
@@ -24,4 +24,5 @@ export const offlineSnapshot: typeof buildSnapshot = async (tx, input) => {
     }),
     maxBytes: input.maxBytes,
   });
+  return { ...written, personal: false };
 };

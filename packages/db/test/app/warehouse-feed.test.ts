@@ -53,6 +53,20 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('app.warehouse_feed', { timeout: 30_000 }, () => {
+  it('runs soon after a change, hourly, daily or not at all, and no other way', async () => {
+    await asMigratorIn(tenant.id, async (client) => {
+      const set = (schedule: string) =>
+        outcome(client, 'UPDATE app.warehouse_feed SET schedule = $2 WHERE id = $1', [
+          feed,
+          schedule,
+        ]);
+      for (const schedule of ['changes', 'hourly', 'paused', 'daily']) {
+        expect(await set(schedule)).toBe('ok');
+      }
+      expect(await set('weekly')).toBe('23514');
+    });
+  });
+
   it('is denied across tenants', () =>
     expectCrossTenantDenial('app.warehouse_feed', async (client, row) =>
       feedRow(row, await addMember(client, row)),
@@ -150,9 +164,20 @@ describe('app.warehouse_run', { timeout: 30_000 }, () => {
           [run],
         ),
       ).toBe('23514');
+      // How far it read goes with what it read, and neither before it has finished.
+      for (const change of [
+        "read_through = now(), read_all = false, read_tools = '{grants}'",
+        "status = 'failed', finished_at = now(), problem = 'internal', read_through = now()",
+        "status = 'failed', finished_at = now(), problem = 'internal', read_all = true, read_tools = '{}'",
+      ]) {
+        expect(
+          await outcome(client, `UPDATE app.warehouse_run SET ${change} WHERE id = $1`, [run]),
+        ).toBe('23514');
+      }
       await client.query(
         `UPDATE app.warehouse_run SET status = 'succeeded', finished_at = now(), row_count = 3,
-           whole = true, sent_from = 0, sent_through = 9, generation = 1, model_version = 7
+           whole = true, sent_from = 0, sent_through = 9, generation = 1, model_version = 7,
+           read_through = now(), read_all = false, read_tools = '{grants,finance}'
          WHERE id = $1`,
         [run],
       );
@@ -184,6 +209,44 @@ describe('app.warehouse_run', { timeout: 30_000 }, () => {
   });
 });
 
+describe('app.warehouse_personal_choice', { timeout: 30_000 }, () => {
+  const add = 'INSERT INTO app.warehouse_personal_choice (tenant_id, allowed, chosen_by)';
+
+  it('is denied across tenants', () =>
+    expectCrossTenantDenial('app.warehouse_personal_choice', async (client, row) => ({
+      tenant_id: row.id,
+      allowed: true,
+      chosen_by: await addMember(client, row),
+    })));
+
+  it('is added to by the API, which dates nothing itself, and never changed or deleted', async () => {
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      expect(await outcome(client, `${add} VALUES ($1, true, $2)`, [tenant.id, member])).toBe('ok');
+      expect(
+        await outcome(
+          client,
+          `INSERT INTO app.warehouse_personal_choice (tenant_id, allowed, chosen_by, chosen_at)
+           VALUES ($1, true, $2, now())`,
+          [tenant.id, member],
+        ),
+      ).toBe('42501');
+      expect(
+        await outcome(client, 'UPDATE app.warehouse_personal_choice SET allowed = false'),
+      ).toBe('42501');
+      expect(await outcome(client, 'DELETE FROM app.warehouse_personal_choice')).toBe('42501');
+    });
+  });
+
+  it('is read by the worker, which makes no choice', async () => {
+    await asRoleIn('app_worker', tenant.id, async (client) => {
+      expect(await outcome(client, 'SELECT allowed FROM app.warehouse_personal_choice')).toBe('ok');
+      expect(await outcome(client, `${add} VALUES ($1, true, $2)`, [tenant.id, member])).toBe(
+        '42501',
+      );
+    });
+  });
+});
+
 describe('app_warehouse', () => {
   it('is entered by app_worker only, reads the source tables and writes none', async () => {
     await withClient('app_worker', async (client) => {
@@ -211,6 +274,35 @@ describe('app_warehouse', () => {
         expect(await outcome(client, 'SELECT count(*) FROM governance.declared_interest')).toBe(
           '42501',
         );
+        // CRM's, Due Diligence's, Data Protection's and Communications' contract columns
+        // (migration 0405), never who a row is about or what was written.
+        for (const allowed of [
+          'SELECT id, party_id, kind FROM crm.interaction',
+          'SELECT id, status, matches_raised FROM assure.screening_run',
+          'SELECT id, kind, clock_state, due_on FROM privacy.rights_request',
+          'SELECT id, mailing_id, state FROM engage.delivery',
+        ]) {
+          expect(await outcome(client, allowed), allowed).toBe('ok');
+        }
+        for (const refused of [
+          'SELECT summary FROM crm.interaction',
+          'SELECT name FROM crm.list',
+          'SELECT count(*) FROM crm.logged_email',
+          'SELECT screened_name FROM assure.screening_match',
+          'SELECT subject_party_id FROM assure.screening_match',
+          'SELECT findings FROM assure.monitoring_visit',
+          'SELECT answers FROM assure.checklist_response',
+          'SELECT count(*) FROM assure.lookup_officer',
+          'SELECT subject_person_id FROM privacy.rights_request',
+          'SELECT summary FROM privacy.rights_request',
+          'SELECT description FROM privacy.breach',
+          'SELECT person_id FROM engage.delivery',
+          'SELECT person_id FROM engage.event_attendee',
+          'SELECT title FROM engage.story',
+          'SELECT count(*) FROM engage.story_consent',
+        ]) {
+          expect(await outcome(client, refused), refused).toBe('42501');
+        }
       } finally {
         await client.query('ROLLBACK');
       }
