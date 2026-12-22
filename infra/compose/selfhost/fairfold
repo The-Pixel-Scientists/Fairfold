@@ -40,6 +40,11 @@ GENERATED=(
   storage_jwt_filer_read_key
 )
 
+# The certificate PostgreSQL shows every container that connects to it, and
+# its key. Unlike the rest of secrets/, losing them loses nothing: they are
+# made again.
+DATABASE_CERTIFICATE=(database_certificate database_key)
+
 die() {
   echo "fairfold: $*" >&2
   exit 1
@@ -58,6 +63,8 @@ Set up
   certificate letsencrypt --email <address>
                                    Get a Let's Encrypt certificate for every host name; run it
                                    again after you add one
+  certificate database             A new certificate for the connections to the database, when
+                                   ./fairfold check says it ends soon
   certificate renew                Renew a Let's Encrypt certificate if due; run daily from cron
                                    or a timer (with your own certificate it does nothing)
   up                               Start or update everything, migrating first
@@ -145,6 +152,23 @@ require_embed_host() {
   fi
 }
 
+# The outgoing proxy and its list of hosts, off unless TPS_EGRESS_PROXY is on.
+# The proxy reads the same list (apps/api/src/egress/allow.ts) and will not
+# start on an entry it cannot read; this says so before anything restarts.
+require_egress() {
+  local entry entries label='[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?'
+  case $(setting TPS_EGRESS_PROXY off) in
+    on) ;;
+    off) return 0 ;;
+    *) die "TPS_EGRESS_PROXY must be on or off." ;;
+  esac
+  IFS=$' ,\t' read -ra entries <<<"$(setting TPS_EGRESS_ALLOW)"
+  for entry in ${entries[@]+"${entries[@]}"}; do
+    [[ "$entry" =~ ^(\*\.)?$label(\.$label)+(:[0-9]{1,5})?$ && ! "$entry" =~ ^[0-9.]+(:[0-9]+)?$ ]] ||
+      die "TPS_EGRESS_ALLOW cannot hold $entry. List host names such as hooks.example.org, *.example.org or db.example.org:5432."
+  done
+}
+
 require_settings() {
   [ -f "$SETTINGS" ] || die "$SETTINGS is missing. Run ./fairfold install, then fill it in."
   local name missing=()
@@ -155,6 +179,7 @@ require_settings() {
   [ "$(setting TPS_CONSOLE_HOST)" != "$(setting TPS_PORTAL_HOST)" ] ||
     die "TPS_CONSOLE_HOST and TPS_PORTAL_HOST must be different host names."
   require_embed_host
+  require_egress
   case $(setting TPS_SMTP_TLS starttls) in
     starttls | tls) ;;
     *) die "TPS_SMTP_TLS must be starttls or tls: mail leaves this server, so it is always encrypted." ;;
@@ -165,6 +190,24 @@ require_settings() {
 
 random_secret() {
   head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n'
+}
+
+# One certificate that is its own authority: every container that connects
+# is given it, and trusts nothing else. Ten years, because nothing outside
+# this server ever sees it and ./fairfold check warns before it ends.
+make_database_certificate() {
+  local made name
+  command -v openssl >/dev/null || die "Install openssl first: it makes the database's certificate."
+  made=$(mktemp -d "$SECRETS_DIR/.database.XXXXXX")
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+    -subj '/CN=Fairfold database' -addext 'subjectAltName=DNS:postgres,DNS:drill-postgres' \
+    -keyout "$made/database_key" -out "$made/database_certificate" 2>/dev/null ||
+    { rm -rf "$made"; die "openssl could not make the database's certificate."; }
+  for name in "${DATABASE_CERTIFICATE[@]}"; do
+    chmod 600 "$made/$name"
+    mv -f "$made/$name" "$SECRETS_DIR/$name"
+  done
+  rmdir "$made"
 }
 
 check_private() { # path
@@ -178,10 +221,10 @@ check_private() { # path
   esac
 }
 
-# The generated secrets this folder does not hold yet.
+# The secrets ./fairfold install makes that this folder does not hold yet.
 missing_secrets() {
   local name
-  for name in "${GENERATED[@]}"; do
+  for name in "${GENERATED[@]}" "${DATABASE_CERTIFICATE[@]}"; do
     [ -f "$SECRETS_DIR/$name" ] || printf '%s ' "$name"
   done
 }
@@ -259,10 +302,12 @@ storage_security() {
 load_secrets() {
   require_secrets
   local name
-  for name in "${GENERATED[@]}"; do
+  for name in "${GENERATED[@]}" "${DATABASE_CERTIFICATE[@]}"; do
     keep_secret "$name"
     export_secret "$name" "${SECRET[$name]}"
   done
+  TPS_DATABASE_CERTIFICATE_ID=$(sha256sum "$SECRETS_DIR/database_certificate" | cut -c 1-16)
+  export TPS_DATABASE_CERTIFICATE_ID
   export_secret storage_identities "$(storage_identities)"
   export_secret storage_security "$(storage_security)"
   if [ -s "$SECRETS_DIR/smtp_password" ]; then
@@ -313,6 +358,7 @@ compose() {
     export TPS_NODE_EXTRA_CA_CERTS=/etc/fairfold/extra-ca.pem
   fi
   [ -z "$(setting TPS_EMBED_HOST)" ] || files+=(--file "$here/compose.embed.yaml")
+  [ "$(setting TPS_EGRESS_PROXY off)" != on ] || files+=(--file "$here/compose.egress.yaml")
   [ -z "$(setting TPS_BACKUP_STORE_CA_FILE)" ] || files+=(--file "$here/compose.backup-ca.yaml")
   # Only for this kit's own tests (ci/test.sh).
   [ -z "${TPS_COMPOSE_TEST_FILE:-}" ] || files+=(--file "$TPS_COMPOSE_TEST_FILE")
@@ -342,6 +388,10 @@ cmd_install() {
   chmod 755 "$here/acme"
   # Only what is missing is made, and never over a file that is there: a
   # later release can add a secret, and install then makes that one alone.
+  if [ ! -e "$SECRETS_DIR/database_certificate" ] || [ ! -e "$SECRETS_DIR/database_key" ]; then
+    make_database_certificate
+    say "Made the certificate that encrypts connections to the database."
+  fi
   local name made=()
   for name in "${GENERATED[@]}"; do
     [ ! -e "$SECRETS_DIR/$name" ] || continue
@@ -354,7 +404,7 @@ cmd_install() {
     say "Wrote $SETTINGS: fill in the host names and the mail relay."
   fi
   if [ "${#made[@]}" -eq 0 ]; then
-    say "Every secret is already in $SECRETS_DIR. Nothing was changed."
+    say "Every other secret is already in $SECRETS_DIR, and was left as it was."
     return 0
   fi
   if [ "${#made[@]}" -lt "${#GENERATED[@]}" ]; then
@@ -426,6 +476,21 @@ cmd_certificate() {
       *) die "Unknown option $1. Run ./fairfold help." ;;
     esac
   done
+  if [ "$mode" = database ]; then
+    [ -d "$SECRETS_DIR" ] || die "$SECRETS_DIR is missing. Run ./fairfold install first."
+    check_private "$SECRETS_DIR"
+    make_database_certificate
+    say "Made a new certificate for the connections to the database."
+    require_settings
+    load_secrets
+    if [ "$(database_state)" = off ]; then
+      say "Fairfold is not running. ./fairfold up starts it with the new certificate."
+    else
+      cmd_up_quiet
+      say "Restarted the database, the API and the worker with it."
+    fi
+    return 0
+  fi
   require_settings
   # The embed host is on this certificate unless it has one of its own.
   local hosts=("$(setting TPS_CONSOLE_HOST)" "$(setting TPS_PORTAL_HOST)") host names='' domains=()
@@ -497,7 +562,40 @@ cmd_certificate() {
       compose up --detach --wait --force-recreate --no-deps proxy
       say "Installed the new certificate for ${hosts[*]}."
       ;;
-    *) die "certificate takes self-signed, letsencrypt or renew." ;;
+    *) die "certificate takes self-signed, letsencrypt, renew or database." ;;
+  esac
+}
+
+# How the running database takes connections: `off` when it is not running,
+# `plain` without a certificate (a release before the kit made one),
+# `upgrading` with one but plain connections still let in, or `encrypted`.
+database_state() {
+  local ssl plain
+  IFS='|' read -r ssl plain < <(compose exec -T postgres psql --username=postgres --dbname=postgres -At -c \
+    "SELECT current_setting('ssl'), EXISTS (SELECT FROM pg_hba_file_rules
+       WHERE type IN ('host', 'hostnossl') AND auth_method <> 'reject')" 2>/dev/null || true) || true
+  case $ssl/$plain in
+    on/f) echo encrypted ;;
+    on/*) echo upgrading ;;
+    off/*) echo plain ;;
+    *) echo off ;;
+  esac
+}
+
+# Every command that connects to a running database calls this first. After
+# an upgrade from a release without encryption, the database restarts once
+# with its certificate, but the old API and worker still connect without it.
+# So plain connections are let in until `up` has replaced them, which it does
+# with the rules back at their default (see migrate_first's callers).
+encrypt_database() {
+  case $(database_state) in
+    plain)
+      say "Restarting the database once, for a few seconds, so connections to it can be encrypted."
+      export TPS_DATABASE_RULES=upgrading
+      compose up --detach --wait --no-deps postgres ||
+        die "The database did not start again. Its messages: ./fairfold compose logs postgres"
+      ;;
+    upgrading) export TPS_DATABASE_RULES=upgrading ;;
   esac
 }
 
@@ -505,7 +603,14 @@ cmd_certificate() {
 # has changed: with `up` alone, Compose would already have replaced the API,
 # the worker and both sites with containers that then never start.
 migrate_first() {
+  encrypt_database
   compose run --rm --no-TTY migrate
+}
+
+# Everything on the pinned images, and no plain connection to the database.
+start_all() {
+  unset TPS_DATABASE_RULES
+  compose up --detach --wait --remove-orphans
 }
 
 cmd_up_quiet() {
@@ -514,7 +619,7 @@ cmd_up_quiet() {
   has_certificate || die "certs/ holds no certificate. Run ./fairfold certificate letsencrypt (or self-signed to try it out)."
   load_secrets
   migrate_first || die "The migrations failed, so nothing else was started or restarted. Their messages are above."
-  compose up --detach --wait --remove-orphans
+  start_all
 }
 
 cmd_up() {
@@ -552,6 +657,7 @@ cmd_create_tenant() {
       die "The relay refused the check, so nothing was created. Fix the TPS_SMTP_ settings and run this again."
     fi
   fi
+  encrypt_database
   compose_quiet run --rm --no-deps operator node apps/api/src/operator/create-tenant.ts \
     "--slug=$slug" "--name=$name" "--admin-email=$email" "--modules=$modules"
   say "The invitation link goes to $email. They sign in at https://$(setting TPS_CONSOLE_HOST)/$slug"
@@ -571,6 +677,7 @@ cmd_invite_admin() {
   fi
   require_settings
   load_secrets
+  encrypt_database
   compose_quiet run --rm --no-deps operator node apps/api/src/operator/invite-admin.ts \
     "--slug=$slug" "--admin-email=$email"
   say "The invitation link goes to $email. They sign in at https://$(setting TPS_CONSOLE_HOST)/$slug"
@@ -620,6 +727,7 @@ cmd_backup() {
   require_settings
   backup_configured || die "Backups are not set up: see docs/self-hosting/backup-and-restore.md."
   load_secrets
+  encrypt_database
   local record
   record=$(mktemp)
   # The job's output still goes to the terminal; its last line, the run
@@ -696,7 +804,7 @@ cmd_check() {
 
   # The certificate the host names are served with, and the embed host's own.
   local certificate expires embed_host embed_certificate
-  check_certificate() { # label file
+  check_certificate() { # label file how-to-replace-it
     if [ ! -f "$2" ]; then
       bad "$1: none at $2."
       return 0
@@ -707,21 +815,30 @@ cmd_check() {
     elif openssl x509 -noout -checkend $((certificate_days * 86400)) -in "$2" >/dev/null; then
       ok "$1: expires $expires."
     else
-      bad "$1: expires $expires, within $certificate_days days. Renew it (./fairfold certificate renew for Let's Encrypt)."
+      bad "$1: expires $expires, within $certificate_days days. $3"
     fi
   }
   certificate=$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")
-  check_certificate Certificate "$certificate"
+  local renew="Renew it (./fairfold certificate renew for Let's Encrypt)."
+  check_certificate Certificate "$certificate" "$renew"
   embed_host=$(setting TPS_EMBED_HOST)
   if [ -n "$embed_host" ]; then
     embed_certificate=$(setting TPS_EMBED_CERTIFICATE_FILE "$certificate")
-    [ "$embed_certificate" = "$certificate" ] || check_certificate "Certificate for $embed_host" "$embed_certificate"
+    [ "$embed_certificate" = "$certificate" ] || check_certificate "Certificate for $embed_host" "$embed_certificate" "$renew"
     # Turning embeds on leaves an older certificate without their host.
     if [ -f "$embed_certificate" ] &&
       ! openssl x509 -noout -checkhost "$embed_host" -in "$embed_certificate" 2>/dev/null | grep "does match" >/dev/null; then
       bad "Certificate: it does not name $embed_host. Run ./fairfold certificate letsencrypt again, or add the name to your own."
     fi
   fi
+
+  # The database's own certificate, and that it turns plain connections away.
+  check_certificate "Database certificate" "$SECRETS_DIR/database_certificate" "Replace it with ./fairfold certificate database."
+  case $(database_state) in
+    encrypted) ok "Database: every connection is encrypted." ;;
+    off) ;; # Reported above, with the services.
+    *) bad "Database: it still lets unencrypted connections in. Run ./fairfold up to finish the last upgrade." ;;
+  esac
 
   # The newest backup this script recorded, and the newest restore drill.
   local age
@@ -810,7 +927,7 @@ cmd_upgrade() {
     cp "$SETTINGS.previous" "$SETTINGS"
     die "The migrations failed, so nothing was restarted: $current is still running, and is pinned again. Their messages are above."
   fi
-  compose up --detach --wait --remove-orphans ||
+  start_all ||
     die "The services did not all start on $version. See ./fairfold status and ./fairfold compose logs. ./fairfold rollback goes back to $current if $version added no migration."
   cmd_status
   say "Upgraded to $version."
@@ -827,7 +944,7 @@ cmd_rollback() {
     cp "$SETTINGS.rolled-back" "$SETTINGS"
     die "The older release refuses this database, so nothing was changed and the newer release is still running and pinned. To go back, restore the backup taken before the upgrade (docs/self-hosting/upgrade.md)."
   fi
-  compose up --detach --wait --remove-orphans || die "The services did not all start. See ./fairfold status and ./fairfold compose logs."
+  start_all || die "The services did not all start. See ./fairfold status and ./fairfold compose logs."
   say "Running $(setting TPS_VERSION unknown)."
 }
 

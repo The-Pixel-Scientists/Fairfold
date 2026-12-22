@@ -96,6 +96,9 @@ comes out in v1.1:
   ([guide](../modules/forms/docs/embedding.md)).
 - **SAML sign-in** for members, beside OpenID Connect, off until whoever runs
   the install turns it on ([guide](admin/single-sign-on.md)).
+- **Encrypted database connections and an outgoing proxy** in the install kit:
+  the first is always on, and the second sends every outgoing request through
+  one place ([guide](self-hosting/install.md)).
 
 ## After v1.0
 

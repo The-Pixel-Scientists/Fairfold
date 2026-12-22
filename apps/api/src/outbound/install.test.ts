@@ -38,7 +38,7 @@ const PROBE = `
   console.log(JSON.stringify(out));
 `;
 
-function probe(load: string): Record<string, string> {
+function probe(load: string, extra: Record<string, string> = {}): Record<string, string> {
   const env: Record<string, string | undefined> = { ...process.env, PROBE_LOAD: load };
   const clean = Object.fromEntries(
     Object.entries(env).filter(
@@ -47,7 +47,7 @@ function probe(load: string): Record<string, string> {
   );
   const result = spawnSync(process.execPath, ['--input-type=module', '--eval', PROBE], {
     cwd: API,
-    env: clean,
+    env: { ...clean, ...extra },
     encoding: 'utf8',
     timeout: 30_000,
   });
@@ -70,6 +70,19 @@ const REFUSED = {
 describe('the installed outbound rules', () => {
   it('refuse requests through fetch, node:http and node:https with the real policy', () => {
     expect(probe(INSTALL)).toEqual(REFUSED);
+  });
+
+  it('send every request to the outgoing proxy when the install has one', () => {
+    // Nothing answers on this address, so reaching for it shows the way taken.
+    expect(probe(INSTALL, { TPS_EGRESS_PROXY_HOST: '127.0.0.1' })).toEqual({
+      ...REFUSED,
+      fetchLoopback: 'unreachable',
+      fetchMetadata: 'unreachable',
+      httpsLoopback: 'unreachable',
+      fetchAfterSet: 'unreachable',
+      httpsAfterAssign: 'unreachable',
+      fetchTwice: 'unreachable',
+    });
   });
 
   it('are in place after main.ts has been imported, before buildApp() can run', () => {
