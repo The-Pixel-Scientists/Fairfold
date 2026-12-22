@@ -5,6 +5,7 @@ import { EmptyState, LoadingState, PageHeader, PageHeading, useCan } from '@pixe
 import { Suspense } from 'react';
 
 import { FeedsSection } from './FeedsSection.tsx';
+import { PersonalDataSection } from './PersonalDataSection.tsx';
 import { WarehouseSection } from './WarehouseSection.tsx';
 
 /** The funder's downloads: the 360Giving file and the warehouse snapshot, each for those who may take it. */
@@ -26,7 +27,7 @@ export default function DataPage() {
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Data"
-        description="Download your data in open formats, or keep your own warehouse up to date. None of it holds personal details, and only awards you have released are included."
+        description="Download your data in open formats, or keep your own warehouse up to date. Only awards you have released are included, and personal details stay out unless your organisation chooses to send them to its warehouse."
       />
       {threeSixtyGiving && (
         <Suspense
@@ -39,6 +40,7 @@ export default function DataPage() {
       )}
       {warehouse && <WarehouseSection />}
       {feeds && <FeedsSection />}
+      {feeds && <PersonalDataSection />}
     </div>
   );
 }

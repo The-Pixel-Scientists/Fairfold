@@ -1,6 +1,7 @@
 # ADR 0061: Scheduled feeds to a funder's own warehouse
 
-- **Status:** proposed
+- **Status:** proposed; how often a feed runs and what a run reads are amended by
+  [ADR 0085](0085-feeds-soon-after-a-change.md)
 - **Date:** 2026-12-15
 - **Deciders:** Aaron Gardner
 
@@ -115,5 +116,31 @@ security still applies, so a run reads its own tenant alone.
   and 5432. The Helm network policy opens exactly that.
 - The roles script must run before migration 0294, as it always does in
   `prepare`.
-- Personal data follows the snapshot: none is sent today, and when the
-  model gains it, it will be off until the funder switches it on.
+- Personal data follows the snapshot: none is sent until the funder
+  switches it on, as the amendment below sets out.
+
+## Amendment, 22 December 2026: personal data by choice (#368)
+
+A funder may choose to send names, contact details and addresses to its own
+warehouse. It is off until somebody holding
+`platform.warehouse_feeds.manage` reads a warning, says so and confirms it
+is them. `app.warehouse_personal_choice` keeps a row for each choice, with
+who and when, which nobody can change or delete. The newest is in force.
+
+- The personal tables (`dim_person_details`, `dim_organisation_address`) are
+  a list of their own, `packages/domain/src/warehouse/personal.ts`, outside
+  the model. A data contract cannot name one, a report cannot read one, and
+  a column whose source is special category or not classified is refused.
+- **Nothing personal is kept as a version.** A dimension that remembers old
+  names would hold on to somebody after their erasure. Each run reads the
+  tables, replaces them whole and keeps a SHA-256 digest of what it sent, so
+  the next run knows whether to send again.
+- `app_worker` reads them, and migration 0407 lets it read the parts of an
+  organisation's address it could not before. `app_warehouse` gains no right
+  to them.
+- Turning it off gives every live feed a run that empties the tables, paused
+  feeds included. While a feed still owes one, because its run failed or had
+  already started, the schedule asks for another, an hour after a failure.
+- What Fairfold cannot reach stays with the funder: backups, copies made in
+  the warehouse, files already downloaded, a destination a feed has left, and
+  archived feeds. The warning says so before anyone turns it on.

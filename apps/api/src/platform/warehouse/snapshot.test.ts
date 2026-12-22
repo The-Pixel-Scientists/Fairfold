@@ -83,6 +83,49 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'governance_incident',
       ]),
     },
+    {
+      module: 'crm',
+      tables: feed([
+        'crm_list',
+        'crm_list_member',
+        'crm_interaction',
+        'crm_relationship',
+        'crm_merge',
+      ]),
+    },
+    {
+      module: 'assure',
+      tables: feed([
+        'assure_register_check',
+        'assure_screening',
+        'assure_screening_match',
+        'assure_checklist',
+        'assure_checklist_response',
+        'assure_visit',
+        'assure_rating',
+        'assure_income',
+      ]),
+    },
+    {
+      module: 'privacy',
+      tables: feed([
+        'privacy_rights_request',
+        'privacy_breach',
+        'privacy_dpia',
+        'privacy_activity',
+        'privacy_processor',
+      ]),
+    },
+    {
+      module: 'engage',
+      tables: feed([
+        'engage_mailing',
+        'engage_delivery',
+        'engage_story',
+        'engage_event',
+        'engage_event_attendee',
+      ]),
+    },
   ] satisfies Contribution[];
 }
 
@@ -136,16 +179,9 @@ describe('buildSnapshot', () => {
 
   it('reads a table only from the module that owns it', async () => {
     const stray = vi.fn(() => Promise.resolve([]));
-    const [party, grants, forms, impact, finance, governance] = contributions();
+    const [party, ...others] = contributions();
 
-    await build([
-      { module: 'party', tables: { ...party?.tables, programme: stray } },
-      grants as Contribution,
-      forms as Contribution,
-      impact as Contribution,
-      finance as Contribution,
-      governance as Contribution,
-    ]);
+    await build([{ module: 'party', tables: { ...party?.tables, programme: stray } }, ...others]);
 
     expect(stray).not.toHaveBeenCalled();
   });

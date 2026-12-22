@@ -11,7 +11,8 @@
 // id and name alone (migration 0107). The registry refresh job reads an
 // organisation's legal form and its identifiers, without their actors
 // (migration 0108). The import parse job also reads an organisation's
-// postcode, for the duplicate check (migration 0119). The publication job
+// postcode, for the duplicate check (migration 0119), and the warehouse feed
+// the rest of its address, where the funder chose that (migration 0407). The publication job
 // reads the tenant's time zone, the publisher details and a released
 // award's round and programme, and erasure deletes monitoring answers by
 // application (migration 0120, test/job-request/worker-publication-erasure.test.ts).
@@ -303,6 +304,10 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on column party.organisation.legal_form',
   // The import parse job (migration 0119): the postcode, for the duplicate check.
   'SELECT on column party.organisation.address_postcode',
+  // The rest of an address, for a funder that sends personal data to its warehouse (0407).
+  ...['address_line1', 'address_line2', 'address_town', 'address_country_code'].map(
+    (column) => `SELECT on column party.organisation.${column}`,
+  ),
   ...['tenant_id', 'id', 'organisation_id', 'scheme', 'identifier', 'verified_at'].map(
     (column) => `SELECT on column party.organisation_identifier.${column}`,
   ),

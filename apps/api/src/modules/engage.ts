@@ -23,6 +23,7 @@ import {
   engageHandlers,
   engageRepoint,
   engageSubjectData,
+  engageWarehouse,
   engageSubjectRules,
   mailingSender,
   readTemplate,
@@ -239,6 +240,7 @@ export const engageComposition: ModuleFactory = (deps) => {
     ],
     jobs: [sendJobHandler],
     subjectData: [engageSubjectData],
+    warehouse: [engageWarehouse],
     repoints: [engageRepoint],
     subjectRules: engageSubjectRules,
   };

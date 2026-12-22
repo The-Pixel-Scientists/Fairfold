@@ -4,12 +4,16 @@
 // to it, and the classification filter every delivery method applies.
 
 import { moduleReady, type ModuleId } from '../platform/modules.ts';
+import { assureTables } from './assure.ts';
+import { crmTables } from './crm.ts';
+import { engageTables } from './engage.ts';
 import { financeTables } from './finance.ts';
 import { formsTables } from './forms.ts';
 import { governanceTables } from './governance.ts';
 import { grantsTables } from './grants.ts';
 import { impactTables } from './impact.ts';
 import type { WarehouseColumn } from './model.ts';
+import { privacyTables } from './privacy.ts';
 import type { DataContractVersion } from './registry.ts';
 import { sharedTables } from './shared.ts';
 
@@ -23,6 +27,10 @@ export const warehouseTables = {
   ...impactTables,
   ...financeTables,
   ...governanceTables,
+  ...crmTables,
+  ...assureTables,
+  ...privacyTables,
+  ...engageTables,
 } as const;
 
 export type WarehouseTableName = keyof typeof warehouseTables;
@@ -77,6 +85,11 @@ export interface WarehouseContribution<M extends ModuleId, Tx> {
   readonly module: M;
   /** The data contract version it emits; contributionProblems() checks it against the registry. */
   readonly contractVersion?: DataContractVersion<M>;
+  /**
+   * Other tools whose records its rows are built from, so a feed reads it
+   * again when theirs change (ADR 0085). A test holds this to what it reads.
+   */
+  readonly alsoReads?: readonly ModuleId[];
   readonly tables: {
     readonly [T in WarehouseTableOf<M>]: (
       tx: Tx,
@@ -114,8 +127,8 @@ export function sourceLevel(
 }
 
 /**
- * Public and internal values only. Personal data waits for a tenant's
- * opt-in, off by default and after MVP1; special category data never goes.
+ * Public and internal values only. Personal data a tenant has opted in to
+ * goes through personal.ts instead; special category data never goes.
  */
 const allowed: ReadonlySet<string> = new Set(['public', 'internal']);
 

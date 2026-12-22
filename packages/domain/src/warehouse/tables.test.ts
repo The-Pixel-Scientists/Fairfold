@@ -36,7 +36,7 @@ function classify(level: string, levels: Record<string, string> = {}): Classific
 }
 
 describe('the warehouse model', () => {
-  it('has the shared tables, then the grants, forms, impact, Payments and Governance tables', () => {
+  it('has the shared tables, then the grants, forms, impact, Payments, Governance, CRM, Due Diligence, Data Protection and Communications tables', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'organisation_identifier',
@@ -82,6 +82,29 @@ describe('the warehouse model', () => {
       'governance_risk_rating',
       'governance_policy',
       'governance_incident',
+      'crm_list',
+      'crm_list_member',
+      'crm_interaction',
+      'crm_relationship',
+      'crm_merge',
+      'assure_register_check',
+      'assure_screening',
+      'assure_screening_match',
+      'assure_checklist',
+      'assure_checklist_response',
+      'assure_visit',
+      'assure_rating',
+      'assure_income',
+      'privacy_rights_request',
+      'privacy_breach',
+      'privacy_dpia',
+      'privacy_activity',
+      'privacy_processor',
+      'engage_mailing',
+      'engage_delivery',
+      'engage_story',
+      'engage_event',
+      'engage_event_attendee',
     ]);
   });
 
@@ -102,7 +125,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }
@@ -193,6 +216,30 @@ describe('the warehouse model', () => {
     expect(sources.filter((source) => source.endsWith('.description'))).toEqual([]);
   });
 
+  it('identifies no person in what CRM, Due Diligence, Data Protection and Communications send', () => {
+    const theirs = tables.filter(([, { module }]) =>
+      ['crm', 'assure', 'privacy', 'engage'].includes(module),
+    );
+    expect(theirs.length).toBeGreaterThan(0);
+    for (const [name, table] of theirs) {
+      for (const [column, { from }] of columnsOf(table)) {
+        expect(column, name).not.toMatch(/person_id|party_id|member|_by$/);
+        for (const source of from === 'module' ? [] : from) {
+          expect(source, `${name}.${column}`).not.toMatch(
+            /\.(?:person_id|subject_person_id|subject_party_id|officer_id|linked_by|[a-z]+_by)$/,
+          );
+          // A party's id goes only beside its kind, so a person's can be left out.
+          if (/party_id$/.test(source)) {
+            expect(column, name).toMatch(/organisation_id$/);
+            expect(
+              from === 'module' ? [] : from.filter((other) => /kind$/.test(other)),
+            ).toHaveLength(1);
+          }
+        }
+      }
+    }
+  });
+
   it('types each row by its columns, without source_module', () => {
     expectTypeOf<WarehouseRow<'commitment'>>().toEqualTypeOf<{
       readonly id: string;
@@ -239,6 +286,33 @@ describe('the warehouse model', () => {
       | 'governance_risk_rating'
       | 'governance_policy'
       | 'governance_incident'
+    >();
+    expectTypeOf<WarehouseTableOf<'crm'>>().toEqualTypeOf<
+      'crm_list' | 'crm_list_member' | 'crm_interaction' | 'crm_relationship' | 'crm_merge'
+    >();
+    expectTypeOf<WarehouseTableOf<'assure'>>().toEqualTypeOf<
+      | 'assure_register_check'
+      | 'assure_screening'
+      | 'assure_screening_match'
+      | 'assure_checklist'
+      | 'assure_checklist_response'
+      | 'assure_visit'
+      | 'assure_rating'
+      | 'assure_income'
+    >();
+    expectTypeOf<WarehouseTableOf<'privacy'>>().toEqualTypeOf<
+      | 'privacy_rights_request'
+      | 'privacy_breach'
+      | 'privacy_dpia'
+      | 'privacy_activity'
+      | 'privacy_processor'
+    >();
+    expectTypeOf<WarehouseTableOf<'engage'>>().toEqualTypeOf<
+      | 'engage_mailing'
+      | 'engage_delivery'
+      | 'engage_story'
+      | 'engage_event'
+      | 'engage_event_attendee'
     >();
     expectTypeOf<WarehouseRow<'governance_decision'>['votes_for']>().toEqualTypeOf<number | null>();
     expectTypeOf<WarehouseRow<'grants_budget_line'>['contracted_minor']>().toEqualTypeOf<

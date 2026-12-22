@@ -9,7 +9,7 @@
 //   Spring 2026, age: 25 to 34 has 1 and 35 to 44 has 9, both hidden
 //   Summer 2026: 8 responses, under the minimum group, so nothing is shown
 //
-// A hidden cell reads "Fewer than 10" in words; no number, chart value or
+// A hidden cell reads "Hidden" in words; no number, chart value or
 // accessible name lets one be worked out. The spec never adds up a hidden cell.
 
 import { randomUUID } from 'node:crypto';
@@ -160,7 +160,7 @@ test.describe('insight: the monitoring report hides small numbers, and nothing l
     expect((await run(summer)).result).toEqual({ status: 'withheld' });
   });
 
-  test('@a11y the page says "Fewer than 10" and no text or accessible name gives a hidden count away', async ({
+  test('@a11y the page says "Hidden" and no text or accessible name gives a hidden count away', async ({
     pages,
   }) => {
     const page = await pages.staff(staffName(slug, 'analyst'), asSlug(slug));
@@ -168,7 +168,7 @@ test.describe('insight: the monitoring report hides small numbers, and nothing l
     await page.getByRole('button', { name: 'Run report' }).click();
     const table = page.getByRole('region', { name: /, table$/ });
     await expect(table).toBeVisible();
-    await expect(table.getByText('Fewer than 10').first()).toBeVisible();
+    await expect(table.getByText('Hidden').first()).toBeVisible();
 
     const cells = await table.locator('tbody').innerText();
     expect(cells, 'the hidden count of 3').not.toMatch(/\b3\b/);

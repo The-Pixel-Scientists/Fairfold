@@ -16,6 +16,8 @@ export const insightAuditActions = defineAuditActions('insight', [
   // An equality monitoring report shown or withheld, and one the run log refused.
   'insight.monitoring_report.run',
   'insight.monitoring_report.refused',
+  // The same figures taken away as a file.
+  'insight.monitoring_report.downloaded',
   'insight.publication_run.prepared',
   // A named member's statement that they submitted it themselves.
   'insight.publication_run.submitted',

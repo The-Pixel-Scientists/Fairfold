@@ -32,4 +32,6 @@ test before it merges.
 
 ## Open items
 
-- Reports, funder dashboards and a live warehouse feed: not yet available.
+- Warehouse feeds belong to the platform and carry no personal data. See
+  [ADR 0061](../../adr/0061-warehouse-feeds.md) and
+  [ADR 0085](../../adr/0085-feeds-soon-after-a-change.md).
