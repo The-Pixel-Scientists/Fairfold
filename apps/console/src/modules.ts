@@ -49,9 +49,9 @@ export const consoleModules: readonly ConsoleModule[] = [
     load: () => import('@pixel-scientists/connect/console'),
   },
   {
-    id: 'passport',
-    path: '/organisation-profile',
-    load: () => import('@pixel-scientists/passport/console'),
+    id: 'finder',
+    path: '/bid-manager',
+    load: () => import('@pixel-scientists/finder/console'),
   },
   {
     id: 'atlas',
@@ -59,8 +59,8 @@ export const consoleModules: readonly ConsoleModule[] = [
     load: () => import('@pixel-scientists/atlas/console'),
   },
   {
-    id: 'finder',
-    path: '/bid-manager',
-    load: () => import('@pixel-scientists/finder/console'),
+    id: 'passport',
+    path: '/organisation-profile',
+    load: () => import('@pixel-scientists/passport/console'),
   },
 ];
