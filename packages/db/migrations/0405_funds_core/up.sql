@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0460, up: the funds schema (ADR 0016, ADR 0072): a charity's
+-- Migration 0405, up: the funds schema (ADR 0016, ADR 0072): a charity's
 -- funds, the periods it plans in, a budget for each fund in each period,
 -- which funds each award draws on, and moves between budgets. Lists and caps
 -- copy the contracts in modules/funds/src/contracts;

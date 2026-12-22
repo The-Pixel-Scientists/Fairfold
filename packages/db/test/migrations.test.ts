@@ -169,17 +169,17 @@ describe('migrations', { timeout: 300_000 }, () => {
                          impact.result, impact.result_evidence,
                          impact.reported_figure, impact.reported_figure_evidence,
                          impact.learning_note`.execute(trx);
-      // And 0461's and 0462's downs refuse while a job of theirs waits, which
+      // And 0406's and 0407's downs refuse while a job of theirs waits, which
       // the money owed and accounts link tests leave behind. Their rows went
       // with party and membership.
       await sql`DELETE FROM pgboss.job
                  WHERE name LIKE 'finance.%' OR name LIKE 'platform.finance_%'`.execute(trx);
-      // And 0460's down refuses while any funds table holds a row, which the
+      // And 0405's down refuses while any funds table holds a row, which the
       // funds tests leave behind.
       await sql`TRUNCATE funds.settings, funds.period, funds.fund, funds.fund_programme,
                          funds.budget, funds.allocation, funds.budget_move,
                          funds.fund_task`.execute(trx);
-      // And 0463's down refuses while any dca table holds a row, which the
+      // And 0408's down refuses while any dca table holds a row, which the
       // dca tests leave behind.
       await sql`TRUNCATE dca.settings, dca.project, dca.milestone, dca.team_member, dca.partner,
                          dca.budget_line, dca.cost, dca.purchase, dca.quote,
