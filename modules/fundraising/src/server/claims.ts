@@ -425,8 +425,9 @@ export function claimHandlers(deps: FundraisingDependencies) {
         'fundraising.claim.number': { after: row.number },
         'fundraising.claim.to_on': { after: row.to_on },
         'fundraising.claim.rate_percent': { after: row.rate_percent },
-        'fundraising.claim_line.gift': { after: gifts },
-        'fundraising.claim_line.adjustment': { after: Number(back.numInsertedOrUpdatedRows ?? 0) },
+        'fundraising.claim_line.kind': {
+          after: `gifts ${String(gifts)}, adjustments ${String(back.numInsertedOrUpdatedRows ?? 0)}`,
+        },
       },
     });
     return readClaim(tx, id);
@@ -537,8 +538,9 @@ export function claimHandlers(deps: FundraisingDependencies) {
       action: 'fundraising.claim.downloaded',
       entityId: claimId,
       changes: {
-        'fundraising.claim.layout': { after: query.layout },
-        'fundraising.claim.lines': { after: lines.length },
+        'fundraising.claim_line.kind': {
+          after: `${String(lines.length)} lines, one for each ${query.layout}`,
+        },
       },
     });
     return {
@@ -628,7 +630,7 @@ export function claimHandlers(deps: FundraisingDependencies) {
     const row = await locked(tx, params.claimId);
     if (row.status !== 'draft') throw deps.refuse(409, fundraisingRefusals.claimSent);
     const figures = (await claimFigures(tx, row.id)).get(row.id);
-    if (figures?.first == null || figures.last === null) {
+    if (figures === undefined || figures.first === null || figures.last === null) {
       throw deps.refuse(409, fundraisingRefusals.claimEmpty);
     }
     if (body.sentOn > (await deps.today(tx)) || body.sentOn < figures.last) {

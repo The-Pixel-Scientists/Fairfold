@@ -239,6 +239,10 @@ export function refusing(deps: FundraisingDependencies, words: typeof fundraisin
   };
 }
 
+/** A value as text to compare: the database answers with a bigint as text, and '' says no more than null. */
+const comparable = (value: unknown): string =>
+  JSON.stringify(typeof value === 'number' ? String(value) : value === '' ? null : (value ?? null));
+
 /** The changed fields of `after`, by column, for an audit event. A field in `unkept` is named alone. */
 export function changesBetween(
   table: string,
@@ -248,8 +252,7 @@ export function changesBetween(
 ): Record<string, { before?: unknown; after?: unknown }> {
   const changes: Record<string, { before?: unknown; after?: unknown }> = {};
   for (const [column, value] of Object.entries(after)) {
-    // The database answers with a bigint as text.
-    if (String(before[column] ?? '') === String(value ?? '')) continue;
+    if (comparable(before[column]) === comparable(value)) continue;
     changes[`${table}.${column}`] = unkept.includes(column)
       ? {}
       : { before: before[column] ?? null, after: value };

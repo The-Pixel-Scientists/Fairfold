@@ -321,7 +321,7 @@ export function letterHandlers(deps: FundraisingDependencies) {
         entityId: id,
         changes: {
           'fundraising.letter.way': { after: body.way },
-          'fundraising.letter.gifts': { after: letter.giftIds.length },
+          'fundraising.letter_gift.gift_id': { after: letter.giftIds },
         },
       });
       if (body.way === 'email') await deps.queueLetter(tx, context, id);

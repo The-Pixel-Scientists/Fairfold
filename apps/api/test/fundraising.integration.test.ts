@@ -1,0 +1,996 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Fundraising's routes through the whole API against the test database, as
+// app_api: sessions proved to the database, the policy, the module switch,
+// step-up, row-level security, the triggers of migration 0465 and the audit
+// log, for two organisations. Supporters are people and organisations on
+// the shared record, a restricted gift names a fund in Fund Accounting, a
+// thank-you goes out through the worker's own job, and a Gift Aid claim
+// goes from what is ready to what HMRC paid.
+
+import { randomUUID } from 'node:crypto';
+
+import { createDatabase, withTenant } from '@pixel-scientists/db';
+import {
+  benefitLimit,
+  fundraisingMessages,
+  fundraisingRefusals,
+  monthsAfter,
+  shippedFundraisingSettings,
+  type Ask,
+  type AskInput,
+  type AskList,
+  type Campaign,
+  type CampaignInput,
+  type CampaignList,
+  type Claim,
+  type ClaimSchedule,
+  type Declaration,
+  type DeclarationInput,
+  type FundraisingChoices,
+  type FundraisingOverview,
+  type FundraisingSettings,
+  type Gift,
+  type GiftAid,
+  type GiftImported,
+  type GiftInput,
+  type GiftList,
+  type ImportChecked,
+  type Legacy,
+  type LegacyInput,
+  type LegacyList,
+  type LetterList,
+  type PromiseInput,
+  type PromiseList,
+  type PromiseRecord,
+  type Supporter,
+  type SupporterList,
+  type ThanksList,
+} from '@pixel-scientists/fundraising/contracts';
+import type { Fund } from '@pixel-scientists/funds/contracts';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../packages/db/test/connect.ts';
+import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
+import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
+import { workerModuleJobs } from '../src/worker/module-jobs.ts';
+import { addActor, type Actor } from './approvals-support.ts';
+import { switchModule } from './modules-on.ts';
+import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
+import type { Member } from './settings-api.ts';
+
+// Each request runs a few statements in a transaction, which is slow on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
+
+type Staff = Member & Actor;
+
+const emails: { to: string; subject: string; text: string }[] = [];
+let sending = true;
+const mail: Parameters<typeof workerModuleJobs>[0] = {
+  portalOrigin: 'http://portal.localhost',
+  sender: {
+    send: (email) => {
+      if (!sending) return Promise.resolve({ sent: false, code: 'failed' });
+      emails.push(email);
+      return Promise.resolve({ sent: true });
+    },
+  },
+};
+const worker = createDatabase<unknown>(databaseSettings('app_worker', 1));
+
+let t: ProgrammeApi;
+let fundraiser: Staff;
+let claimer: Staff;
+let reader: Staff;
+let otherTenant: Staff;
+
+const staff = async (tenant: ProgrammeApi['tenantA'], roles: string[]): Promise<Staff> => {
+  const actor = await addActor(tenant, roles);
+  return { ...actor, membershipId: actor.id, app: 'console' };
+};
+
+beforeAll(async () => {
+  t = await startProgrammeApi('41544', mail);
+  fundraiser = await staff(t.tenantA, ['fundraiser']);
+  claimer = await staff(t.tenantA, ['gift_aid_claimer']);
+  reader = await staff(t.tenantA, ['analyst']);
+  otherTenant = await staff(t.tenantB, ['fundraiser']);
+  await switchModule(t.tenantA, 'fundraising');
+  await switchModule(t.tenantB, 'fundraising');
+  const currencies = { base: 'GBP', awardCurrencies: ['GBP', 'EUR'] };
+  await answer(t.send(t.adminA, 'PUT', '/console/settings/currencies', currencies));
+}, 60_000);
+
+afterAll(async () => {
+  await worker.destroy();
+  await t.close();
+});
+
+const call = (
+  member: Member,
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+  signedInAgain = false,
+) => t.send(member, method, `/console${path}`, body, 'console', signedInAgain ? new Date() : null);
+
+const get = <T>(path: string, member: Member = fundraiser) => answer<T>(call(member, 'GET', path));
+const put = <T>(path: string, body: unknown, member: Member = fundraiser) =>
+  answer<T>(call(member, 'PUT', path, body));
+const post = <T>(path: string, body?: unknown, status = 200, member: Member = fundraiser) =>
+  answer<T>(call(member, 'POST', path, body), status);
+/** A change to a claim, by someone who has just signed in again. */
+const claiming = <T>(path: string, body?: unknown, status = 200) =>
+  answer<T>(call(claimer, 'POST', path, body, true), status);
+
+const refused = async (response: ReturnType<typeof call>, detail: string, status = 409) => {
+  const got = await response;
+  expect(got.statusCode, got.body).toBe(status);
+  expect(got.json<Problem>().detail).toBe(detail);
+};
+
+/** `YYYY-MM-DD`, so many days from today. */
+const inDays = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+let people = 0;
+const aPerson = async (change: Record<string, string> = {}, tenant = t.tenantA) => {
+  const family = `Synthetic${String((people += 1))}${randomUUID().slice(0, 6)}`;
+  const email = `${randomUUID()}@example.test`;
+  const id = await asMigratorIn(tenant.id, (client) =>
+    addPerson(client, tenant, { given_name: 'Robin', family_name: family, email, ...change }),
+  );
+  return { id, email, name: `${change['given_name'] ?? 'Robin'} ${family}` };
+};
+
+const anOrganisation = (name = `Synthetic Trust ${randomUUID().slice(0, 8)}`) =>
+  asMigratorIn(t.tenantA.id, (client) => addOrganisation(client, t.tenantA, { name }));
+
+const giftBody = (donorId: string | null, change: Partial<GiftInput> = {}): GiftInput => ({
+  donorId,
+  receivedOn: inDays(-3),
+  amountMinor: 10_000,
+  currency: 'GBP',
+  methodKey: 'transfer',
+  reference: null,
+  campaignId: null,
+  fundId: null,
+  restriction: '',
+  promiseId: null,
+  legacyId: null,
+  askId: null,
+  benefitMinor: 0,
+  giftAidBar: null,
+  thanksWanted: true,
+  note: '',
+  ...change,
+});
+
+const aGift = (donorId: string | null, change: Partial<GiftInput> = {}) =>
+  post<Gift>('/gifts', giftBody(donorId, change), 201);
+
+const declarationBody = (
+  donorId: string,
+  change: Partial<DeclarationInput> = {},
+): DeclarationInput => ({
+  donorId,
+  way: 'paper',
+  givenOn: inDays(-10),
+  giftId: null,
+  fromOn: inDays(-300),
+  wording: 'Synthetic words a donor agreed to.',
+  title: 'Mx',
+  firstName: 'Robin',
+  lastName: 'Synthetic',
+  house: '14',
+  address: 'Example Street, Exampleton',
+  postcode: 'zz11zz',
+  overseas: false,
+  confirmedOn: null,
+  ...change,
+});
+
+const aDeclaration = (donorId: string, change: Partial<DeclarationInput> = {}) =>
+  post<Declaration>('/gift-aid-declarations', declarationBody(donorId, change), 201);
+
+const campaignBody = (change: Partial<CampaignInput> = {}): CampaignInput => ({
+  name: `Synthetic campaign ${randomUUID().slice(0, 8)}`,
+  parentId: null,
+  kindKey: 'appeal',
+  summary: '',
+  startsOn: null,
+  endsOn: null,
+  targetMinor: 100_000,
+  currency: 'GBP',
+  fundId: null,
+  leadId: null,
+  ...change,
+});
+
+const aCampaign = (change: Partial<CampaignInput> = {}) =>
+  post<Campaign>('/fundraising-campaigns', campaignBody(change), 201);
+
+const promiseBody = (donorId: string, change: Partial<PromiseInput> = {}): PromiseInput => ({
+  kind: 'regular',
+  donorId,
+  amountMinor: 2_000,
+  currency: 'GBP',
+  frequency: 'monthly',
+  methodKey: 'standing_order',
+  startsOn: monthsAfter(inDays(-20), -2),
+  endsOn: null,
+  dates: [],
+  campaignId: null,
+  fundId: null,
+  askId: null,
+  note: '',
+  ...change,
+});
+
+const askBody = (partyId: string, change: Partial<AskInput> = {}): AskInput => ({
+  partyId,
+  name: 'Three years of the minibus',
+  kindKey: 'trust',
+  stageKey: 'asked',
+  amountMinor: 4_000_000,
+  currency: 'GBP',
+  likelihood: 40,
+  decisionOn: inDays(20),
+  ownerId: fundraiser.membershipId,
+  nextStep: 'Send the budget',
+  nextOn: inDays(-1),
+  campaignId: null,
+  fundId: null,
+  note: '',
+  ...change,
+});
+
+const legacyBody = (change: Partial<LegacyInput> = {}): LegacyInput => ({
+  estateName: 'Estate of a synthetic person',
+  donorId: null,
+  contactId: null,
+  share: 'residue',
+  stageKey: 'told',
+  toldOn: inDays(-60),
+  estimateMinor: 1_000_000,
+  currency: 'GBP',
+  expectedOn: inDays(-1),
+  campaignId: null,
+  fundId: null,
+  note: '',
+  ...change,
+});
+
+/** Runs the worker's job for each thank-you waiting to go to a donor. */
+async function sendWaiting(donorId: string): Promise<void> {
+  const job = workerModuleJobs(mail).find(({ queue }) => queue.name === 'fundraising.letter_email');
+  const { letters } = await get<LetterList>(`/supporter-letters?donor=${donorId}`);
+  for (const { id, status } of letters) {
+    if (status !== 'waiting') continue;
+    await withTenant(worker, trustedTenantId(t.tenantA.id), (trx) =>
+      Promise.resolve(
+        job?.handler(trx, {
+          id: randomUUID(),
+          data: { letterId: id },
+          context: {
+            sender: { insert: () => Promise.resolve(null) },
+            requestId: randomUUID(),
+            causingUserId: fundraiser.membershipId,
+          },
+        } as never),
+      ),
+    );
+  }
+}
+
+describe('who may do what', () => {
+  it('reads with the permission to view, and changes only with the one for it', async () => {
+    const donor = await aPerson();
+    const gift = await aGift(donor.id);
+    expect((await get<Gift>(`/gifts/${gift.id}`, reader)).donor?.name).toBe(donor.name);
+    for (const [method, path, body] of [
+      ['POST', '/gifts', giftBody(donor.id)],
+      ['POST', '/fundraising-campaigns', campaignBody()],
+      ['PUT', '/fundraising-settings', shippedFundraisingSettings],
+      ['POST', '/gift-aid-claims', { toOn: inDays(0) }],
+    ] as const) {
+      expect((await call(reader, method, path, body, true)).statusCode, path).toBe(403);
+    }
+    // Claiming is a duty of its own, and one for someone who has just signed in.
+    const claim = { toOn: inDays(0) };
+    expect((await call(fundraiser, 'POST', '/gift-aid-claims', claim, true)).statusCode).toBe(403);
+    expect((await call(claimer, 'POST', '/gift-aid-claims', claim)).statusCode).toBe(403);
+    expect((await call(claimer, 'POST', '/fundraising-campaigns', campaignBody())).statusCode).toBe(
+      403,
+    );
+  });
+
+  it("keeps each organisation's supporters and gifts to itself", async () => {
+    const donor = await aPerson();
+    const gift = await aGift(donor.id);
+    const { id: declaration } = await aDeclaration(donor.id);
+    for (const path of [`/gifts/${gift.id}`, `/supporters/${donor.id}`]) {
+      expect((await call(otherTenant, 'GET', path)).statusCode, path).toBe(404);
+    }
+    expect(
+      (
+        await call(otherTenant, 'POST', `/gift-aid-declarations/${declaration}/end`, {
+          endedOn: inDays(0),
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect((await get<GiftList>('/gifts', otherTenant)).total).toBe(0);
+    expect((await get<SupporterList>('/supporters', otherTenant)).total).toBe(0);
+    // A person on another organisation's record reads as one who is not there.
+    await refused(
+      call(otherTenant, 'POST', '/gifts', giftBody(donor.id)),
+      fundraisingMessages.donor,
+      400,
+    );
+    await post(`/gifts/${gift.id}/void`, { reason: 'mistake' });
+  });
+
+  it('answers nothing while the tool is off', async () => {
+    await switchModule(t.tenantB, 'fundraising', false);
+    expect((await call(otherTenant, 'GET', '/gifts')).statusCode).toBe(404);
+    await switchModule(t.tenantB, 'fundraising');
+  });
+});
+
+describe('settings', () => {
+  it('are the organisation’s own words, which are archived and never lost', async () => {
+    expect(await get<FundraisingSettings>('/fundraising-settings', otherTenant)).toEqual(
+      shippedFundraisingSettings,
+    );
+    const { words } = shippedFundraisingSettings;
+    const added = { key: 'text_giving', label: 'Text giving', archived: false };
+    const changed = {
+      ...shippedFundraisingSettings,
+      words: { ...words, methods: [...words.methods, added] },
+      thankDays: 10,
+    };
+    const saved = await put<FundraisingSettings>('/fundraising-settings', changed, otherTenant);
+    expect(saved.words.methods.at(-1)).toEqual(added);
+    expect(saved.thankDays).toBe(10);
+    await refused(
+      call(otherTenant, 'PUT', '/fundraising-settings', { ...changed, words }),
+      fundraisingMessages.wordKept,
+      400,
+    );
+  });
+
+  it('take only consent purposes the organisation has', async () => {
+    const now = await get<FundraisingSettings>('/fundraising-settings', otherTenant);
+    const changed = { ...now, contactPurposes: ['not_a_purpose'] };
+    await refused(
+      call(otherTenant, 'PUT', '/fundraising-settings', changed),
+      fundraisingMessages.purposes,
+      400,
+    );
+  });
+});
+
+describe('a gift', () => {
+  it('is recorded, changed and taken out, and keeps its history', async () => {
+    const donor = await aPerson();
+    const gift = await aGift(donor.id, { reference: 'BACS 104', note: 'By phone.' });
+    expect(gift).toMatchObject({
+      donor: { id: donor.id, kind: 'person' },
+      method: { key: 'transfer', label: 'Bank transfer' },
+      aid: 'undeclared',
+      thanked: false,
+    });
+    const changed = await put<Gift>(
+      `/gifts/${gift.id}`,
+      giftBody(donor.id, { amountMinor: 12_500 }),
+    );
+    expect(changed.amountMinor).toBe(12_500);
+    const out = await post<Gift>(`/gifts/${gift.id}/void`, { reason: 'refunded' });
+    expect(out).toMatchObject({ voidReason: 'refunded', aid: 'none' });
+    await refused(
+      call(fundraiser, 'PUT', `/gifts/${gift.id}`, giftBody(donor.id)),
+      fundraisingRefusals.giftVoided,
+    );
+    const history = await get<{ events: { action: string }[] }>(`/gifts/${gift.id}/history`);
+    expect(history.events.map(({ action }) => action)).toEqual([
+      'fundraising.gift.voided',
+      'fundraising.gift.changed',
+      'fundraising.gift.recorded',
+    ]);
+    // What was written about someone is named in the log and never copied to it.
+    expect(JSON.stringify(history)).not.toContain('By phone.');
+  });
+
+  it('is recorded once, however often the request is sent again', async () => {
+    const donor = await aPerson();
+    const key = randomUUID();
+    const send = () =>
+      t.send(fundraiser, 'POST', '/console/gifts', giftBody(donor.id), 'console', null, key);
+    const first = await answer<Gift>(send(), 201);
+    expect(await answer<Gift>(send(), 201)).toEqual(first);
+    expect((await get<GiftList>(`/gifts?donor=${donor.id}`)).total).toBe(1);
+  });
+
+  it('needs a day that has come, a way to give in use and one source', async () => {
+    const donor = await aPerson();
+    for (const [change, message] of [
+      [{ receivedOn: inDays(2) }, fundraisingMessages.receivedOn],
+      [{ methodKey: 'carrier_pigeon' }, fundraisingMessages.method],
+      [{ currency: 'USD' as const }, fundraisingMessages.currency],
+      [{ campaignId: randomUUID() }, fundraisingMessages.campaign],
+      [{ fundId: randomUUID() }, fundraisingMessages.fund],
+      [{ donorId: randomUUID() }, fundraisingMessages.donor],
+    ] as const) {
+      await refused(call(fundraiser, 'POST', '/gifts', giftBody(donor.id, change)), message, 400);
+    }
+  });
+
+  it('given for one purpose names a fund, while Fund Accounting is on', async () => {
+    const donor = await aPerson();
+    const accountant = await staff(t.tenantA, ['tenant_admin']);
+    await switchModule(t.tenantA, 'funds');
+    const { id: fundId } = await post<Fund>(
+      '/funds',
+      {
+        name: `Minibus ${randomUUID().slice(0, 8)}`,
+        code: null,
+        typeKey: 'restricted',
+        currency: 'GBP',
+        description: '',
+        restriction: 'For the minibus.',
+        donorId: null,
+        programmeIds: [],
+        uses: ['costs'],
+        spendFrom: null,
+        spendBy: null,
+      },
+      201,
+      accountant,
+    );
+    const choices = await get<FundraisingChoices>('/fundraising-choices');
+    expect(choices.funds.map(({ id }) => id)).toContain(fundId);
+    const gift = await aGift(donor.id, { fundId, restriction: 'Only for the minibus.' });
+    expect(gift.fund?.id).toBe(fundId);
+    const restricted = await get<GiftList>(`/gifts?show=restricted&fund=${fundId}`);
+    expect(restricted.gifts.map(({ id }) => id)).toEqual([gift.id]);
+    await switchModule(t.tenantA, 'funds', false);
+    expect((await get<FundraisingChoices>('/fundraising-choices')).funds).toEqual([]);
+    // The link stays on the gift, which can still be saved.
+    await put<Gift>(`/gifts/${gift.id}`, giftBody(donor.id, { fundId }));
+  });
+});
+
+describe('regular gifts, pledges and legacies', () => {
+  it('counts what has come in against what was due, and stops waiting when told', async () => {
+    const donor = await aPerson();
+    const made = await post<PromiseRecord>('/promised-gifts', promiseBody(donor.id), 201);
+    // Three payments were due and none has come in.
+    expect(made).toMatchObject({ state: 'missed', missedMinor: 6_000 });
+    await aGift(donor.id, { promiseId: made.id, amountMinor: 4_000 });
+    const one = await get<PromiseRecord>(`/promised-gifts/${made.id}`);
+    expect(one).toMatchObject({ receivedMinor: 4_000, missedMinor: 2_000, gifts: 1 });
+    expect(one.dates.map(({ state }) => state).slice(0, 3)).toEqual(['paid', 'paid', 'missed']);
+    const missed = await get<PromiseList>(`/promised-gifts?show=missed&donor=${donor.id}`);
+    expect(missed.missed).toEqual([{ currency: 'GBP', amountMinor: 2_000 }]);
+
+    const waived = await post<PromiseRecord>(`/promised-gifts/${made.id}/waive`);
+    expect(waived).toMatchObject({ state: 'on_track', missedMinor: 0, waivedMinor: 2_000 });
+    const stopped = await post<PromiseRecord>(`/promised-gifts/${made.id}/stop`, {
+      stoppedOn: inDays(0),
+      reason: 'Moved away',
+    });
+    expect(stopped).toMatchObject({ state: 'stopped', next: null, stopReason: 'Moved away' });
+    await refused(
+      call(fundraiser, 'POST', `/promised-gifts/${made.id}/stop`, {
+        stoppedOn: inDays(0),
+        reason: 'Again',
+      }),
+      fundraisingRefusals.promiseStopped,
+    );
+    expect((await post<PromiseRecord>(`/promised-gifts/${made.id}/resume`)).state).toBe('on_track');
+  });
+
+  it('takes a pledge by the days it is due, from a promise by the same donor', async () => {
+    const donor = await aPerson();
+    const pledge = await post<PromiseRecord>(
+      '/promised-gifts',
+      promiseBody(donor.id, {
+        kind: 'pledge',
+        frequency: null,
+        amountMinor: 90_000,
+        dates: [
+          { dueOn: inDays(-40), amountMinor: 30_000 },
+          { dueOn: inDays(10), amountMinor: 60_000 },
+        ],
+      }),
+      201,
+    );
+    expect(pledge).toMatchObject({
+      state: 'missed',
+      missedMinor: 30_000,
+      next: { dueOn: inDays(10), amountMinor: 60_000 },
+    });
+    const someoneElse = await aPerson();
+    await refused(
+      call(fundraiser, 'POST', '/gifts', giftBody(someoneElse.id, { promiseId: pledge.id })),
+      fundraisingMessages.promise,
+      400,
+    );
+  });
+
+  it('follows a legacy from the first word of it to the last payment', async () => {
+    const legacy = await post<Legacy>('/legacies', legacyBody(), 201);
+    expect(legacy).toMatchObject({ late: true, receivedMinor: 0, stage: { outcome: 'open' } });
+    const gift = await aGift(null, { legacyId: legacy.id, amountMinor: 400_000 });
+    // A gift in a will is no gift for Gift Aid, and there is nobody to thank for it.
+    expect(gift).toMatchObject({ aid: 'none', thanked: null, source: { kind: 'legacy' } });
+    const { toCome } = await get<LegacyList>('/legacies?q=synthetic+person');
+    expect(toCome).toEqual([{ currency: 'GBP', amountMinor: 600_000 }]);
+    await refused(
+      call(fundraiser, 'PUT', `/legacies/${legacy.id}`, legacyBody({ currency: 'EUR' })),
+      fundraisingRefusals.legacyGifts,
+    );
+    const paid = await put<Legacy>(
+      `/legacies/${legacy.id}`,
+      legacyBody({ stageKey: 'paid', expectedOn: null }),
+    );
+    expect(paid).toMatchObject({ closedOn: inDays(0), late: false });
+  });
+});
+
+describe('campaigns and asks', () => {
+  it('adds an appeal’s gifts to its campaign’s, and closes the appeals first', async () => {
+    const donor = await aPerson();
+    const campaign = await aCampaign({ endsOn: inDays(-1) });
+    const appeal = await aCampaign({ parentId: campaign.id, targetMinor: 20_000 });
+    await aGift(donor.id, { campaignId: campaign.id, amountMinor: 5_000 });
+    await aGift(donor.id, { campaignId: appeal.id, amountMinor: 7_000 });
+    const read = await get<Campaign>(`/fundraising-campaigns/${campaign.id}`);
+    expect(read).toMatchObject({
+      raisedMinor: 12_000,
+      gifts: 2,
+      donors: 1,
+      over: true,
+      appeals: 1,
+    });
+    expect(read.children[0]).toMatchObject({ id: appeal.id, raisedMinor: 7_000 });
+    expect(read.months.reduce((sum, { amountMinor }) => sum + amountMinor, 0)).toBe(12_000);
+    await refused(
+      call(
+        fundraiser,
+        'PUT',
+        `/fundraising-campaigns/${campaign.id}`,
+        campaignBody({ name: read.name, currency: 'EUR' }),
+      ),
+      fundraisingRefusals.campaignCurrency,
+    );
+    await refused(
+      call(fundraiser, 'POST', `/fundraising-campaigns/${campaign.id}/close`, { note: '' }),
+      fundraisingRefusals.campaignAppeals,
+    );
+    await post<Campaign>(`/fundraising-campaigns/${appeal.id}/close`, { note: '' });
+    await post<Campaign>(`/fundraising-campaigns/${campaign.id}/close`, { note: 'Went well.' });
+    await refused(
+      call(fundraiser, 'POST', '/gifts', giftBody(donor.id, { campaignId: campaign.id })),
+      fundraisingMessages.campaign,
+      400,
+    );
+    const list = await get<CampaignList>('/fundraising-campaigns?show=closed');
+    expect(list.campaigns.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([campaign.id, appeal.id]),
+    );
+  });
+
+  it('moves an ask along the pipeline to a yes, with a task on it', async () => {
+    const trust = await anOrganisation();
+    const ask = await post<Ask>('/fundraising-asks', askBody(trust), 201);
+    expect(ask).toMatchObject({ late: true, stage: { key: 'asked', outcome: 'open' } });
+    const { stages } = await get<AskList>(`/fundraising-asks?party=${trust}`);
+    expect(stages.find(({ stage }) => stage.key === 'asked')).toMatchObject({
+      asks: 1,
+      amountMinor: 4_000_000,
+      likelyMinor: 1_600_000,
+    });
+    const moved = await post<Ask>(`/fundraising-asks/${ask.id}/move`, { stageKey: 'talking' });
+    expect(moved).toMatchObject({ likelihood: 60, stageSince: inDays(0) });
+    const tasks = await post<{ tasks: { title: string }[] }>(`/fundraising-asks/${ask.id}/tasks`, {
+      title: 'Ring the trust',
+      assigneeId: fundraiser.membershipId,
+    });
+    expect(tasks.tasks.map(({ title }) => title)).toEqual(['Ring the trust']);
+    const won = await post<Ask>(`/fundraising-asks/${ask.id}/move`, { stageKey: 'won' });
+    expect(won).toMatchObject({ closedOn: inDays(0), late: false, stage: { outcome: 'won' } });
+    const gift = await aGift(trust, { askId: ask.id, amountMinor: 4_000_000 });
+    expect(gift).toMatchObject({ aid: 'none', source: { kind: 'ask', id: ask.id } });
+    expect(await get<Ask>(`/fundraising-asks/${ask.id}`)).toMatchObject({
+      receivedMinor: 4_000_000,
+      gifts: 1,
+    });
+  });
+});
+
+describe('a file of gifts', () => {
+  const shared = { currency: 'GBP', methodKey: 'platform', campaignId: null, fundId: null };
+  const row = (change: object) => ({
+    receivedOn: inDays(-5),
+    amountMinor: 2_500,
+    reference: null,
+    note: '',
+    ...change,
+  });
+
+  it('finds the donors it can, leaves two of one name to a person, and records it once', async () => {
+    const known = await aPerson();
+    const twin = await aPerson();
+    await aPerson({ family_name: twin.name.split(' ')[1] ?? '' });
+    const reference = `GIVE-${randomUUID().slice(0, 8)}`;
+    const checked = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [
+        row({ name: '', email: known.email.toUpperCase(), reference }),
+        row({ name: known.name.toUpperCase(), email: '' }),
+        row({ name: twin.name, email: '' }),
+      ],
+    });
+    expect(checked.rows.map(({ by, donor }) => [by, donor?.id ?? null])).toEqual([
+      ['email', known.id],
+      ['name', known.id],
+      ['none', null],
+    ]);
+
+    const email = `${randomUUID()}@example.test`;
+    const newDonor = { firstName: 'Sam', lastName: 'Example', email };
+    const file = {
+      ...shared,
+      fileName: 'march-giving.csv',
+      rows: [
+        row({ donorId: known.id, newDonor: null, promiseId: null, reference }),
+        // Two rows from one new person are one person.
+        row({ donorId: null, newDonor, promiseId: null }),
+        row({
+          donorId: null,
+          newDonor: { ...newDonor, email: email.toUpperCase() },
+          promiseId: null,
+        }),
+        row({ donorId: null, newDonor: null, promiseId: null }),
+      ],
+    };
+    expect(await post<GiftImported>('/gift-imports', file, 201)).toMatchObject({ gifts: 4 });
+    const { supporters } = await get<SupporterList>('/supporters?q=Sam+Example');
+    expect(supporters).toHaveLength(1);
+    expect(supporters[0]).toMatchObject({ gifts: 2, givenMinor: 5_000 });
+    expect((await get<GiftList>('/gifts?show=unnamed')).total).toBeGreaterThan(0);
+
+    await refused(call(fundraiser, 'POST', '/gift-imports', file), fundraisingRefusals.importTaken);
+  });
+
+  it('adds nobody for a member who may not add people', async () => {
+    await refused(
+      call(claimer, 'POST', '/gift-imports', {
+        ...shared,
+        fileName: 'gifts.csv',
+        rows: [
+          row({
+            donorId: null,
+            newDonor: { firstName: 'A', lastName: 'B', email: 'new@example.test' },
+            promiseId: null,
+          }),
+        ],
+      }),
+      fundraisingRefusals.newPeople,
+    );
+  });
+});
+
+describe('saying thank you', () => {
+  const letter = (donorId: string, giftIds: string[], personId: string | null) => ({
+    donorId,
+    giftIds,
+    personId,
+    subject: 'Thank you for your gift',
+    body: 'Dear Robin,\n\nThank you.',
+  });
+
+  it('emails a donor once, and puts back the gifts of an email that did not go', async () => {
+    const donor = await aPerson();
+    const gift = await aGift(donor.id);
+    const waiting = () => get<ThanksList>(`/supporter-thanks?donor=${donor.id}`);
+    expect((await waiting()).donors).toMatchObject([
+      { greeting: 'Robin', first: true, late: false, people: [{ id: donor.id }] },
+    ]);
+    const thanks = {
+      way: 'email',
+      templateKey: 'thank_you',
+      letters: [letter(donor.id, [gift.id], donor.id)],
+    };
+
+    sending = false;
+    expect(await post('/supporter-thanks', thanks)).toEqual({ letters: 1, gifts: 1 });
+    expect((await waiting()).total).toBe(0);
+    await refused(
+      call(fundraiser, 'POST', '/supporter-thanks', thanks),
+      fundraisingRefusals.thanked,
+    );
+    await sendWaiting(donor.id);
+    sending = true;
+    expect((await waiting()).total).toBe(1);
+    expect((await get<LetterList>(`/supporter-letters?show=failed&donor=${donor.id}`)).total).toBe(
+      1,
+    );
+
+    await post('/supporter-thanks', thanks);
+    await sendWaiting(donor.id);
+    await sendWaiting(donor.id);
+    expect(emails.filter(({ to }) => to === donor.email)).toMatchObject([
+      { subject: 'Thank you for your gift' },
+    ]);
+    const { letters } = await get<LetterList>(`/supporter-letters?donor=${donor.id}`);
+    expect(letters.map(({ status }) => status)).toEqual(['sent', 'failed']);
+    expect((await get<LetterList>(`/supporter-letters?show=failed&donor=${donor.id}`)).total).toBe(
+      0,
+    );
+    expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(true);
+  });
+
+  it('writes to someone at an organisation, and only about gifts it gave', async () => {
+    const trust = await anOrganisation('Wrenfield Synthetic Trust');
+    const contact = await aPerson();
+    await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'party.relationship', {
+        tenant_id: t.tenantA.id,
+        type: 'contact_for',
+        subject_id: contact.id,
+        subject_kind: 'person',
+        object_id: trust,
+        object_kind: 'organisation',
+      }),
+    );
+    const gift = await aGift(trust);
+    const { donors } = await get<ThanksList>(`/supporter-thanks?donor=${trust}`);
+    expect(donors).toMatchObject([
+      { greeting: 'Wrenfield Synthetic Trust', people: [{ id: contact.id, name: contact.name }] },
+    ]);
+    const stranger = await aPerson();
+    await refused(
+      call(fundraiser, 'POST', '/supporter-thanks', {
+        way: 'email',
+        templateKey: 'thank_you',
+        letters: [letter(trust, [gift.id], stranger.id)],
+      }),
+      fundraisingRefusals.noEmail,
+    );
+    await refused(
+      call(fundraiser, 'POST', '/supporter-thanks', {
+        way: 'print',
+        templateKey: 'thank_you',
+        letters: [letter(stranger.id, [gift.id], null)],
+      }),
+      fundraisingMessages.thankGifts,
+      400,
+    );
+    await post('/supporter-thanks', {
+      way: 'noted',
+      templateKey: null,
+      letters: [{ donorId: trust, giftIds: [gift.id], personId: null, subject: null, body: null }],
+    });
+    expect((await get<ThanksList>(`/supporter-thanks?donor=${trust}`)).total).toBe(0);
+  });
+});
+
+describe('Gift Aid', () => {
+  it('goes from a declaration to what HMRC paid, and gives back what was refunded', async () => {
+    const donor = await aPerson();
+    const gift = await aGift(donor.id, { amountMinor: 10_001 });
+    const small = await aGift(donor.id, { amountMinor: 2_000, receivedOn: inDays(-4) });
+    const treated = await aGift(donor.id, { amountMinor: 4_000, benefitMinor: 1_001 });
+    await refused(
+      call(claimer, 'POST', '/gift-aid-claims', { toOn: inDays(0) }, true),
+      fundraisingRefusals.claimNothing,
+    );
+
+    // A spoken one counts once it is confirmed in writing.
+    const spoken = await aDeclaration(donor.id, { way: 'spoken' });
+    expect(spoken.person?.postcode).toBe('ZZ1 1ZZ');
+    expect((await get<Gift>(`/gifts/${gift.id}`)).aid).toBe('unconfirmed');
+    await put<Declaration>(`/gift-aid-declarations/${spoken.id}`, {
+      title: 'Mx',
+      firstName: 'Robin',
+      lastName: 'Synthetic',
+      house: '14',
+      address: 'Example Street, Exampleton',
+      postcode: 'ZZ1 1ZZ',
+      overseas: false,
+      confirmedOn: inDays(-2),
+    });
+    expect(await get<Gift>(`/gifts/${gift.id}`)).toMatchObject({ aid: 'ready', taxMinor: 2_500 });
+    expect((await get<Gift>(`/gifts/${treated.id}`)).aid).toBe('benefit');
+
+    const aid = await get<GiftAid>('/gift-aid');
+    // The tax is on the total, rounded down to the penny once.
+    expect(aid.ready).toMatchObject({ gifts: 2, donationsMinor: 12_001, taxMinor: 3_000 });
+    expect(aid.held.map(({ standing }) => standing)).toContain('benefit');
+
+    const claim = await claiming<Claim>('/gift-aid-claims', { toOn: inDays(0) }, 201);
+    expect(claim).toMatchObject({ number: 1, status: 'draft', gifts: 2, taxMinor: 3_000 });
+    await refused(
+      call(claimer, 'POST', '/gift-aid-claims', { toOn: inDays(0) }, true),
+      fundraisingRefusals.claimOneDraft,
+    );
+    await refused(
+      call(fundraiser, 'POST', `/gifts/${gift.id}/void`, { reason: 'refunded' }),
+      fundraisingRefusals.giftInDraft,
+    );
+    // The schedule holds names and addresses, so it takes signing in again too.
+    const schedulePath = `/gift-aid-claims/${claim.id}/schedule?layout=donor`;
+    expect((await call(claimer, 'GET', schedulePath)).statusCode).toBe(403);
+    const schedule = await answer<ClaimSchedule>(
+      call(claimer, 'GET', schedulePath, undefined, true),
+    );
+    const [year, month, day] = inDays(-3).split('-');
+    expect(schedule).toMatchObject({
+      totalMinor: 12_001,
+      lines: [
+        {
+          title: 'Mx',
+          firstName: 'Robin',
+          lastName: 'Synthetic',
+          house: '14',
+          postcode: 'ZZ1 1ZZ',
+          date: `${day ?? ''}/${month ?? ''}/${(year ?? '').slice(2)}`,
+          amount: '120.01',
+        },
+      ],
+    });
+    expect((await call(reader, 'GET', schedulePath, undefined, true)).statusCode).toBe(403);
+
+    const sent = await claiming<Claim>(`/gift-aid-claims/${claim.id}/sent`, {
+      sentOn: inDays(0),
+      hmrcReference: 'R68-0001',
+      note: '',
+    });
+    expect(sent.status).toBe('sent');
+    await refused(
+      call(fundraiser, 'PUT', `/gifts/${gift.id}`, giftBody(donor.id, { amountMinor: 9_000 })),
+      fundraisingRefusals.giftClaimed,
+    );
+    await refused(
+      call(fundraiser, 'POST', `/gift-aid-declarations/${spoken.id}/end`, { endedOn: inDays(-3) }),
+      fundraisingRefusals.declarationClaimed,
+    );
+    const { declarations } = await get<Supporter>(`/supporters/${donor.id}`);
+    expect(Number(declarations[0]?.keepUntil?.slice(0, 4))).toBeGreaterThanOrEqual(
+      Number(inDays(0).slice(0, 4)) + 6,
+    );
+    const settled = await claiming<Claim>(`/gift-aid-claims/${claim.id}/settled`, {
+      settledOn: inDays(0),
+      receivedMinor: 3_000,
+      note: '',
+    });
+    expect(settled).toMatchObject({ status: 'settled', receivedMinor: 3_000 });
+
+    // One is paid back, so the next claim gives its tax back.
+    await post<Gift>(`/gifts/${small.id}/void`, { reason: 'refunded' });
+    await aGift(donor.id, { amountMinor: 8_000 });
+    expect((await get<GiftAid>('/gift-aid')).ready).toMatchObject({
+      taxMinor: 2_000,
+      adjustmentMinor: 500,
+    });
+    const next = await claiming<Claim>('/gift-aid-claims', { toOn: inDays(0) }, 201);
+    expect(next).toMatchObject({ number: 2, gifts: 1, adjustmentMinor: 500, taxMinor: 1_500 });
+    expect(next.lines[0]).toMatchObject({ giftId: small.id, givesBack: true });
+    const history = await get<{ events: { action: string }[] }>(
+      `/gift-aid-claims/${claim.id}/history`,
+      claimer,
+    );
+    expect(history.events.map(({ action }) => action)).toEqual(
+      expect.arrayContaining(['fundraising.claim.downloaded', 'fundraising.claim.sent']),
+    );
+    expect(
+      (await call(claimer, 'DELETE', `/gift-aid-claims/${next.id}`, undefined, true)).statusCode,
+    ).toBe(204);
+  });
+
+  it('holds up a gift that brought too much in return, by the same sum as the form', async () => {
+    const donor = await aPerson();
+    for (const amountMinor of [4_003, 10_000, 10_019, 20_020, 6_000_000]) {
+      const benefitMinor = benefitLimit(amountMinor);
+      const [within, over] = [
+        await aGift(donor.id, { amountMinor, benefitMinor }),
+        await aGift(donor.id, { amountMinor, benefitMinor: benefitMinor + 1 }),
+      ];
+      expect([within.aid, over.aid], String(amountMinor)).toEqual(['undeclared', 'benefit']);
+    }
+  });
+
+  it('is for people, with an address, and reaches four years back', async () => {
+    const trust = await anOrganisation();
+    await refused(
+      call(fundraiser, 'POST', '/gift-aid-declarations', declarationBody(trust)),
+      fundraisingRefusals.declarationPerson,
+    );
+    const donor = await aPerson();
+    await refused(
+      call(
+        fundraiser,
+        'POST',
+        '/gift-aid-declarations',
+        declarationBody(donor.id, { fromOn: inDays(-10 - 5 * 366) }),
+      ),
+      fundraisingMessages.fromOn,
+      400,
+    );
+    // Someone abroad has no postcode, and may still give one.
+    const abroad = await aDeclaration(donor.id, { overseas: true, postcode: null });
+    expect(abroad.person).toMatchObject({ overseas: true, postcode: null });
+  });
+});
+
+describe('a supporter', () => {
+  it('has everything they gave, promised and were told on one page', async () => {
+    const donor = await aPerson();
+    await aGift(donor.id);
+    await post<PromiseRecord>('/promised-gifts', promiseBody(donor.id), 201);
+    await put('/fundraising-settings', shippedFundraisingSettings);
+    const page = await get<Supporter>(`/supporters/${donor.id}`);
+    expect(page).toMatchObject({
+      supporter: { id: donor.id, name: donor.name, kind: 'person' },
+      gifts: 1,
+      givenMinor: 10_000,
+      regular: true,
+      declared: false,
+      undeclaredTaxMinor: 2_500,
+      contact: [],
+    });
+    const found = await get<SupporterList>(
+      `/supporters?show=regular&q=${encodeURIComponent(donor.name)}`,
+    );
+    expect(found.supporters.map(({ supporter }) => supporter.id)).toEqual([donor.id]);
+    const nobody = await aPerson();
+    // Someone on the shared record who has given nothing is not a supporter.
+    expect((await call(fundraiser, 'GET', `/supporters/${nobody.id}`)).statusCode).toBe(404);
+  });
+
+  it('is asked for money only as they agreed, by the organisation’s own purposes', async () => {
+    const donor = await aPerson();
+    await aGift(donor.id);
+    await put('/fundraising-settings', {
+      ...shippedFundraisingSettings,
+      contactPurposes: ['future_funding'],
+    });
+    const contact = async () => (await get<Supporter>(`/supporters/${donor.id}`)).contact;
+    expect(await contact()).toMatchObject([{ personId: donor.id, email: false, post: false }]);
+    await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'party.consent', {
+        tenant_id: t.tenantA.id,
+        person_id: donor.id,
+        purpose: 'future_funding',
+        channel: 'post',
+        state: 'given',
+        source: 'staff',
+        recorded_by: fundraiser.membershipId,
+        privacy_notice_version: '2026-01',
+      }),
+    );
+    expect(await contact()).toMatchObject([{ personId: donor.id, email: false, post: true }]);
+    await put('/fundraising-settings', shippedFundraisingSettings);
+  });
+});
+
+describe('the landing page', () => {
+  it('adds up the year and counts what needs doing, each as its list does', async () => {
+    const overview = await get<FundraisingOverview>('/fundraising-overview', reader);
+    expect(overview.raisedMinor).toBeGreaterThan(0);
+    expect(overview.months).toHaveLength(12);
+    expect(overview.months.reduce((sum, { amountMinor }) => sum + amountMinor, 0)).toBe(
+      overview.raisedMinor,
+    );
+    const { todo } = overview;
+    expect(todo.toThank).toBe((await get<ThanksList>('/supporter-thanks')).total);
+    expect(todo.missed).toBe((await get<PromiseList>('/promised-gifts?show=missed')).total);
+    expect(todo.asksLate).toBe((await get<AskList>('/fundraising-asks?show=late')).total);
+    expect(todo.legaciesLate).toBe((await get<LegacyList>('/legacies?show=late')).total);
+    expect(todo.unnamed).toBe((await get<GiftList>('/gifts?show=unnamed')).total);
+    expect(todo.undeclared).toBe((await get<GiftList>('/gifts?aid=undeclared')).total);
+  });
+});

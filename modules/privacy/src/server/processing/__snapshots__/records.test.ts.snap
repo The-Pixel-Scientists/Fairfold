@@ -293,5 +293,19 @@ dca.quote | dca | charitable_activities | legitimate_interests | personal | tena
 dca.settings | dca | charitable_activities | legitimate_interests | internal | tenant_lifetime - | - | -
 dca.shared_cost | dca | charitable_activities | legitimate_interests | internal | tenant_lifetime - | - | -
 dca.support | dca | charitable_activities | legitimate_interests | personal | tenant_lifetime - | other | dca.support.grantee_party_id
-dca.team_member | dca | charitable_activities | legitimate_interests | internal | tenant_lifetime - | - | -"
+dca.team_member | dca | charitable_activities | legitimate_interests | internal | tenant_lifetime - | - | -
+fundraising.ask | fundraising | fundraising | legitimate_interests | personal | tenant_lifetime - | financial,other | fundraising.ask.party_id
+fundraising.ask_task | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | - | -
+fundraising.campaign | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | - | -
+fundraising.claim | fundraising | fundraising | legal_obligation | internal | tenant_lifetime - | - | -
+fundraising.claim_line | fundraising | fundraising | legal_obligation | personal | tenant_lifetime - | identity,contact,financial | fundraising.claim_line.donor_party_id
+fundraising.declaration | fundraising | fundraising | legal_obligation | personal | tenant_lifetime - | identity,contact | fundraising.declaration.donor_party_id
+fundraising.gift | fundraising | fundraising | legitimate_interests | personal | tenant_lifetime - | financial,other | fundraising.gift.donor_party_id
+fundraising.gift_import | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | - | -
+fundraising.legacy | fundraising | fundraising | legitimate_interests | personal | tenant_lifetime - | identity,financial,other | fundraising.legacy.donor_party_id,fundraising.legacy.contact_party_id
+fundraising.letter | fundraising | fundraising | legitimate_interests | personal | tenant_lifetime - | identity,other | fundraising.letter.donor_party_id,fundraising.letter.person_id
+fundraising.letter_gift | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | other | fundraising.letter_gift.letter_id
+fundraising.promise | fundraising | fundraising | legitimate_interests | personal | tenant_lifetime - | financial,other | fundraising.promise.donor_party_id
+fundraising.promise_date | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | financial | fundraising.promise_date.promise_id
+fundraising.settings | fundraising | fundraising | legitimate_interests | internal | tenant_lifetime - | - | -"
 `;

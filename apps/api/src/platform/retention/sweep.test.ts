@@ -52,8 +52,10 @@ describe('the sweep policies', () => {
       'crm_import_jobs',
       'crm_import_rows',
       'forms_responses',
+      'gift_aid_records',
     ]);
     expect(retentionPolicies.has('forms_responses')).toBe(false);
+    expect(retentionPolicies.has('gift_aid_records')).toBe(false);
   });
 });
 
@@ -90,10 +92,15 @@ describe('the audit purge', () => {
     expect(calls()).toBe(sweepPolicies.length);
   });
 
-  it('applies forms_responses, and never audit, through app.apply_retention()', async () => {
+  it('applies the fixed rules, and never audit, through app.apply_retention()', async () => {
     const { trx, policies } = fakeTransaction([0]);
     await sweepTenant(trx as never, 20);
-    expect(policies).toEqual(['crm_import_jobs', 'crm_import_rows', 'forms_responses']);
+    expect(policies).toEqual([
+      'crm_import_jobs',
+      'crm_import_rows',
+      'forms_responses',
+      'gift_aid_records',
+    ]);
   });
 });
 

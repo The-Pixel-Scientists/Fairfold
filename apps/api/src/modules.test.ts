@@ -400,7 +400,7 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting and Activities', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Activities and Fundraising', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
     expect(compositions).toHaveLength(12);
@@ -498,11 +498,11 @@ describe('the module compositions', () => {
       'finance.owed_email',
       'finance.accounts_scan',
       'finance.accounts_work',
-      'fundraising.letter_email',
       'engage.mailing_send',
       'outbox.webhooks',
       'connect.webhook_send',
       'connect.sweep',
+      'fundraising.letter_email',
     ]);
   });
 

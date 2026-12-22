@@ -98,10 +98,10 @@ export async function readGiving(
   );
 }
 
-/** Everyone named on any fundraising record. */
-async function everyone(tx: Tx): Promise<string[]> {
+/** Everyone named on any fundraising record, or the one asked for if they are on one. */
+async function everyone(tx: Tx, only?: string): Promise<string[]> {
   const db = fundraisingDb(tx);
-  const rows = await db
+  const named = db
     .selectFrom('fundraising.gift')
     .select('donor_party_id as id')
     .where('donor_party_id', 'is not', null)
@@ -113,9 +113,10 @@ async function everyone(tx: Tx): Promise<string[]> {
         .selectFrom('fundraising.legacy')
         .select('donor_party_id as id')
         .where('donor_party_id', 'is not', null),
-    )
-    .execute();
-  return rows.flatMap(({ id }) => (id === null ? [] : [id]));
+    );
+  let query = db.selectFrom(named.as('named')).select('named.id');
+  if (only !== undefined) query = query.where('named.id', '=', only);
+  return (await query.execute()).flatMap(({ id }) => (id === null ? [] : [id]));
 }
 
 /** Donors with a declaration that covers what they give next. */
@@ -178,7 +179,7 @@ export function supporterHandlers(deps: FundraisingDependencies) {
         if (show === 'regular') return row.regular;
         if (show === 'new') return (given?.firstOn ?? '') >= year.startsOn;
         if (show === 'lapsed') {
-          return !row.regular && given?.lastOn != null && given.lastOn < lapsedBefore;
+          return !row.regular && given !== undefined && (given.lastOn ?? '') < lapsedBefore;
         }
         if (show === 'undeclared') {
           return name.kind === 'person' && given !== undefined && !row.declared;
@@ -259,7 +260,10 @@ export function supporterHandlers(deps: FundraisingDependencies) {
   async function getSupporter({ tx, input }: Args<SupporterParams>): Promise<Supporter> {
     const { supporterId } = input.params;
     const name = (await deps.supporters(tx, [supporterId])).get(supporterId);
-    if (name === undefined) throw deps.notFound();
+    // Someone on the shared record with no fundraising history has no page here.
+    if (name === undefined || (await everyone(tx, supporterId)).length === 0) {
+      throw deps.notFound();
+    }
     const db = fundraisingDb(tx);
     const settings = await readSettings(tx);
     const { base, startMonth } = await readTenant(tx);

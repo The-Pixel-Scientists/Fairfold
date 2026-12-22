@@ -45,7 +45,7 @@ async function move(
     .where(column, '=', from);
   if (only !== undefined) query = query.where('id', 'in', [...only]);
   const rows = await query.returning('id').execute();
-  return rows.map((row) => String(row['id']));
+  return rows.map(({ id }) => id);
 }
 
 export const fundraisingRepoint: RepointParty<Tx> = {

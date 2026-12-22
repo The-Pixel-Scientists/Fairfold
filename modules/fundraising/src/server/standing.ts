@@ -97,7 +97,8 @@ export function giftsStanding(tx: Tx, { cutoff, notPeople }: AidFacts) {
         .then<AidStanding>('barred')
         .when(eb.cast<string>('g.received_on', 'text'), '<', cutoff)
         .then<AidStanding>('late')
-        // The same sum as benefitLimit(), which a test holds this to.
+        // The same sum as benefitLimit(), which a test holds this to: past
+        // £100, £25 and a twentieth of the rest is £20 and a twentieth of it all.
         .when(
           'g.benefit_minor',
           '>',
@@ -107,7 +108,7 @@ export function giftsStanding(tx: Tx, { cutoff, notPeople }: AidFacts) {
               .case()
               .when('g.amount_minor', '<=', '10000')
               .then(eb('g.amount_minor', '/', '4'))
-              .else(eb(eb(eb('g.amount_minor', '-', '10000'), '/', '20'), '+', '2500'))
+              .else(eb(eb('g.amount_minor', '/', '20'), '+', '2000'))
               .end(),
           ]),
         )
