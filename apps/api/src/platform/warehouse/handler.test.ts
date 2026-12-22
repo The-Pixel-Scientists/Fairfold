@@ -140,6 +140,7 @@ describe('warehouseSnapshotHandler', () => {
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
+    { module: 'field', tables: { field_submission: () => Promise.resolve([]) } },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

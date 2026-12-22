@@ -295,6 +295,16 @@ describe('the warehouse columns the classification map lets through', () => {
         'holder_board_id',
         'ends_on',
       ],
+      field_submission: [
+        'id',
+        'record_kind',
+        'status',
+        'clash_count',
+        'photo_count',
+        'captured_at',
+        'created_at',
+        'settled_at',
+      ],
     });
   });
 });

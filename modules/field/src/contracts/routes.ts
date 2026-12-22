@@ -56,7 +56,7 @@ export const getFieldOverview = defineRoute({
 export const listWork = defineRoute({
   ...use,
   method: 'GET',
-  path: '/console/work',
+  path: '/console/field-work',
   summary: 'List the records the member may take out on a phone',
   responses: { 200: workListSchema },
 });
@@ -100,7 +100,7 @@ export const stopMyPhone = defineRoute({
 export const listPhones = defineRoute({
   ...manage,
   method: 'GET',
-  path: '/console/phones',
+  path: '/console/field-phones',
   summary: 'List every phone set up in the organisation, a page at a time',
   query: deviceQuerySchema,
   responses: { 200: devicePageSchema },
@@ -110,7 +110,7 @@ export const stopPhone = defineRoute({
   ...manage,
   ...device,
   method: 'POST',
-  path: '/console/phones/:deviceId/stop',
+  path: '/console/field-phones/:deviceId/stop',
   summary: 'Stop a phone, which wipes it when it is next online',
   responses: { 204: null },
 });
@@ -119,7 +119,7 @@ export const takeOut = defineRoute({
   ...use,
   method: 'POST',
   idempotent: true,
-  path: '/console/packets',
+  path: '/console/field-packets',
   summary: 'Take a record out on a phone, with what is needed to work without a signal',
   body: takeOutInputSchema,
   responses: { 201: packetSchema },
@@ -129,7 +129,7 @@ export const removePacket = defineRoute({
   ...use,
   ...packet,
   method: 'POST',
-  path: '/console/packets/:packetId/remove',
+  path: '/console/field-packets/:packetId/remove',
   summary: 'Record that a phone no longer holds a record',
   responses: { 204: null },
 });
@@ -139,7 +139,7 @@ export const uploadPhoto = defineRoute({
   ...packet,
   method: 'POST',
   idempotent: true,
-  path: '/console/packets/:packetId/files',
+  path: '/console/field-packets/:packetId/files',
   summary: 'Upload a photo for a record that was taken out, scanned before it is stored',
   body: { raw: ['application/octet-stream'], maxBytes: MAX_FILE_BYTES },
   responses: { 201: fileViewSchema },
@@ -150,7 +150,7 @@ export const sendBack = defineRoute({
   ...packet,
   method: 'POST',
   idempotent: true,
-  path: '/console/packets/:packetId/submission',
+  path: '/console/field-packets/:packetId/submission',
   summary: 'Send back what was changed on the phone, applying it or holding what clashes',
   body: sendInputSchema,
   responses: { 201: submissionSchema },
@@ -159,7 +159,7 @@ export const sendBack = defineRoute({
 export const listSubmissions = defineRoute({
   ...use,
   method: 'GET',
-  path: '/console/submissions',
+  path: '/console/field-sends',
   summary: 'List what was sent from phones, newest first, a page at a time',
   query: submissionQuerySchema,
   responses: { 200: submissionPageSchema },
@@ -169,7 +169,7 @@ export const getSubmission = defineRoute({
   ...use,
   ...submission,
   method: 'GET',
-  path: '/console/submissions/:submissionId',
+  path: '/console/field-sends/:submissionId',
   summary: 'Read one send, with both answers for each clash still waiting',
   responses: { 200: submissionSchema },
 });
@@ -178,7 +178,7 @@ export const settleSubmission = defineRoute({
   ...use,
   ...submission,
   method: 'POST',
-  path: '/console/submissions/:submissionId/settle',
+  path: '/console/field-sends/:submissionId/settle',
   summary: 'Settle every clash with the answer to keep, and apply the rest',
   body: settleInputSchema,
   responses: { 200: submissionSchema },
@@ -188,7 +188,7 @@ export const discardSubmission = defineRoute({
   ...use,
   ...submission,
   method: 'POST',
-  path: '/console/submissions/:submissionId/discard',
+  path: '/console/field-sends/:submissionId/discard',
   summary: "Leave the record as it is and delete the phone's waiting answers",
   responses: { 200: submissionSchema },
 });

@@ -93,6 +93,25 @@ CREATE TRIGGER set_created_at BEFORE INSERT ON field.device
 CREATE TRIGGER check_device BEFORE UPDATE ON field.device
   FOR EACH ROW EXECUTE FUNCTION field.check_device();
 
+-- Nothing about an erased party is ever kept again: the column the trigger
+-- names may only be emptied.
+CREATE FUNCTION field.keep_erased_work()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+BEGIN
+  IF pg_catalog.to_jsonb(NEW) -> TG_ARGV[0] <> '{}'
+     AND NEW.subject_party_id IS NOT NULL
+     AND party.is_erased(NEW.tenant_id, NEW.subject_party_id) THEN
+    RAISE EXCEPTION 'An erased party''s data never changes.'
+      USING ERRCODE = 'object_not_in_prerequisite_state';
+  END IF;
+  RETURN NEW;
+END
+$function$;
+
 CREATE TABLE field.packet (
   tenant_id uuid NOT NULL,
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -125,6 +144,8 @@ CREATE TRIGGER set_created_at BEFORE INSERT ON field.packet
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
 CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF subject_party_id ON field.packet
   FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('subject_party_id');
+CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE OF base ON field.packet
+  FOR EACH ROW EXECUTE FUNCTION field.keep_erased_work('base');
 
 -- What was sent is settled once. Settling it empties the answers, which are
 -- on the record by then or were not wanted, and takes the database's time.
@@ -206,6 +227,8 @@ CREATE TRIGGER check_submission BEFORE UPDATE ON field.submission
 CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF subject_party_id
   ON field.submission
   FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('subject_party_id');
+CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE OF answers ON field.submission
+  FOR EACH ROW EXECUTE FUNCTION field.keep_erased_work('answers');
 
 GRANT SELECT,
       INSERT (tenant_id, hold_days, lock_minutes, passcode_tries, photos, kinds_off, updated_by),

@@ -72,6 +72,7 @@ describe('the star schema', () => {
       'fct_vote',
       'brg_decision_organisation',
       'dim_delegation_rule',
+      'fct_field_submission',
     ]);
   });
 

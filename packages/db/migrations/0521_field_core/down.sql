@@ -29,6 +29,7 @@ $refuse$;
 DROP TABLE field.submission;
 DROP FUNCTION field.check_submission();
 DROP TABLE field.packet;
+DROP FUNCTION field.keep_erased_work();
 DROP TABLE field.device;
 DROP FUNCTION field.check_device();
 DROP TABLE field.setting;

@@ -207,6 +207,7 @@ const contributions: Contribution[] = [
       governance_delegation_rule: [],
     }),
   },
+  { module: 'field', tables: fed({ field_submission: [] }) },
   {
     module: 'forms',
     tables: fed({ forms_form: forms, forms_response: responses, forms_answer: [] }),

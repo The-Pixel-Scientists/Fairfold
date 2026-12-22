@@ -36,10 +36,10 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Six tools fill their contract today: the people and organisations tool
+Seven tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the
-outcomes tool (`impact`), Payments (`finance`) and Governance
-(`governance`). Other tools join as their contributions are built.
+outcomes tool (`impact`), Payments (`finance`), Governance (`governance`)
+and the Field App (`field`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -151,6 +151,18 @@ without naming anyone. Attendance and votes carry their group and day, so a
 report can count them by board or by financial year on their own. Every
 column is internal. A funder with Governance switched off gets every table
 empty.
+
+### `field`, version 1
+
+| Table              | One row for                               | Columns                                                                                                         |
+| ------------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `field_submission` | Each time a phone sent work to the record | `id`, `record_kind`, `status`, `clash_count`, `photo_count`, `captured_at`, `created_at`, `settled_at`          |
+
+`record_kind` is the tool and its word for the record, such as
+`assure.visit`. `captured_at` is when the member finished, by the phone's
+clock, and `created_at` when it reached the server. Who sent it, on which
+phone, about which record and what it said never reach the warehouse. Every
+column is internal.
 
 ### `impact`, version 1
 
