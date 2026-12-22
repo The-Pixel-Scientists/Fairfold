@@ -128,6 +128,8 @@ const demoFunds: readonly DemoFund[] = [
     description: 'What we raise with no strings attached.',
     restriction: '',
     room: 1.12,
+    // More than most years, so there is some to move where it is short.
+    roomThisYear: 1.2,
   },
   {
     key: 'neighbourhood',
@@ -459,7 +461,7 @@ export async function writeFunds(writer: PartWriter): Promise<void> {
       await move({
         from: 'general',
         to: 'young',
-        amount: 5_000_00,
+        amount: 6_000_00,
         reason:
           'The Fellgate fund is over its budget for the year because two youth groups moved their last payments forward. General fund income is ahead of plan and can cover it.',
         daysAgo: 3,

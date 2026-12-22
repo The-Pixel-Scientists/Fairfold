@@ -44,13 +44,15 @@ export async function loadLanding(search: string) {
   return { overview, list, periods, types: settings.types };
 }
 
+export const loadOneFund = (fundId: string) => call(routes.getFund, { params: { fundId } });
+
 export async function loadFund(fundId: string) {
-  const params = { fundId };
-  const [fund, budgets] = await Promise.all([
-    call(routes.getFund, { params }),
-    call(routes.getFundBudgets, { params }),
+  const [fund, budgets, { warnDays }] = await Promise.all([
+    loadOneFund(fundId),
+    call(routes.getFundBudgets, { params: { fundId } }),
+    loadSettings(),
   ]);
-  return { fund, budgets };
+  return { fund, budgets, warnDays };
 }
 
 export const loadFundMonths = (key: string) => {
@@ -70,7 +72,7 @@ export const loadFundHistory = (fundId: string, query: RecordHistoryQuery) =>
 export async function loadFundForm(fundId: string) {
   const [choices, fund] = await Promise.all([
     loadChoices(),
-    fundId === '' ? null : call(routes.getFund, { params: { fundId } }),
+    fundId === '' ? null : loadOneFund(fundId),
   ]);
   return { choices, fund };
 }

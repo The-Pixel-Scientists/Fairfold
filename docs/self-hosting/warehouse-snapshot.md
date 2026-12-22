@@ -109,14 +109,21 @@ the model later is empty in versions kept before it existed.
 | `fct_vote`                    | Each named vote on a decision                                                                                              | `decision_id`, `board_id`, `decided_on`, `person_id`, `choice` (`for`, `against`, `abstained` or `recused`)                                                                                                |
 | `brg_decision_organisation`   | Each organisation a decision was about                                                                                     | `decision_id`, `organisation_id`                                                                                                                                                                           |
 | `dim_delegation_rule`         | Every rule for who may approve what, without its note                                                                      | `delegation_rule_id`, `duty`, `action`, `ceiling_minor`, `approvers`, `holder_kind`, `holder_role`, `holder_team_id`, `holder_board_id`, `ends_on`                                                         |
+| `dim_fund_period`             | Each budget period in Fund Accounting                                                                                      | `fund_period_id`, `name`, `starts_on`, `ends_on`, `closed_at`                                                                                                                                              |
+| `dim_fund`                    | Each fund                                                                                                                  | `fund_id`, `name`, `code`, `fund_type` (your own word), `treatment` (`unrestricted`, `designated`, `restricted` or `endowment`), `currency`, `spend_from`, `spend_by`, `closed_at`                         |
+| `fct_fund_budget`             | Each budget set for a fund in a period, before approved moves                                                              | `fund_id`, `period_id`, `amount_minor`, `currency`                                                                                                                                                         |
+| `fct_fund_allocation`         | Each fund's part of an award, or of a payment with funds of its own                                                        | `fund_id`, `used_by`, `source_kind` (`award` or `award_payment`), `source_id`, `amount_minor`, `currency`                                                                                                  |
+| `fct_fund_budget_move`        | Each move between budgets asked for                                                                                        | `from_fund_id`, `from_period_id`, `to_fund_id`, `to_period_id`, `amount_minor`, `status`, `settled_at`                                                                                                     |
 
 The impact tables (`dim_framework`, `dim_outcome`, `dim_indicator`,
 `fct_target`, `fct_result`) are empty unless the funder uses Impact,
 the payment tables (`fct_payment`, `fct_payment_run`,
-`brg_payment_run_item`) unless it uses Payments, and the governance tables
-(`dim_board` to `dim_delegation_rule`) unless it uses Governance. They hold
-no minutes, agenda notes, decision wording or anything from the register of
-interests.
+`brg_payment_run_item`) unless it uses Payments, the governance tables
+(`dim_board` to `dim_delegation_rule`) unless it uses Governance, and the fund
+tables (`dim_fund_period` to `fct_fund_budget_move`) unless it uses Fund
+Accounting. They hold no minutes, agenda notes, decision wording or anything
+from the register of interests, and nothing about who gave a fund or what they
+asked for.
 
 ### Joining your own data
 

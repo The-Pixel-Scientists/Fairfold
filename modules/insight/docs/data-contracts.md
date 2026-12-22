@@ -31,15 +31,15 @@ The pages read the contracts, not your data.
 - **Released decisions only.** A decision is in the warehouse only once it has
   been released. Before then nothing about it is.
 - **Programmes are `programme`.** The shared table is `programme`. In charity
-  accounts a fund means restricted or unrestricted money, and nothing here
-  holds that.
+  accounts a fund means restricted or unrestricted money: those are in
+  `funds_fund`.
 
 ## Contracts in this release
 
-Six tools fill their contract today: the people and organisations tool
+Seven tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the
-outcomes tool (`impact`), Payments (`finance`) and Governance
-(`governance`). Other tools join as their contributions are built.
+outcomes tool (`impact`), Payments (`finance`), Governance
+(`governance`) and Fund Accounting (`funds`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -128,6 +128,26 @@ Bank details, the payment file a run released, and who asked for, approved
 or released a payment never reach the warehouse. `source_id` of a payment
 the grants tool asked for is the `id` of its row in `grants_payment`. Every
 column is internal.
+
+### `funds`, version 1
+
+| Table               | One row for                                                         | Columns                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `funds_period`      | Each budget period, closed ones included                            | `id`, `name`, `starts_on`, `ends_on`, `closed_at`                                                                                      |
+| `funds_fund`        | Each fund, closed ones included                                     | `id`, `name`, `code`, `fund_type`, `treatment`, `currency`, `spend_from`, `spend_by`, `closed_at`, `created_at`                        |
+| `funds_budget`      | Each budget set for a fund in a period, before approved moves       | `id`, `fund_id`, `period_id`, `amount_minor`, `currency`                                                                               |
+| `funds_allocation`  | Each fund's part of an award, or of a payment with funds of its own | `id`, `fund_id`, `used_by`, `source_kind`, `source_id`, `amount_minor`, `currency`, `created_at`                                       |
+| `funds_budget_move` | Each move between budgets asked for                                 | `id`, `from_fund_id`, `from_period_id`, `to_fund_id`, `to_period_id`, `amount_minor`, `currency`, `status`, `created_at`, `settled_at` |
+
+- `fund_type` is the organisation's own word. `treatment` is how its accounts
+  report the fund: `unrestricted`, `designated`, `restricted` or `endowment`.
+- A budget now is its `amount_minor`, plus the `applied` moves to that fund
+  and period, less the `applied` moves from them.
+- `source_id` is an award's or an instalment's id in the grants tool, as
+  `source_kind` says (`award` or `award_payment`). An award's payments are
+  shared between its funds in proportion unless a payment has rows of its own.
+- Who gave a fund, what they asked for, and the reasons given for a warning
+  or a move are left out. Every column is internal.
 
 ### `governance`, version 1
 

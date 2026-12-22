@@ -40,6 +40,7 @@ import { BudgetDialog } from './BudgetDialog.tsx';
 import {
   closeFund,
   loadFund,
+  loadOneFund,
   loadFundHistory,
   loadFundMonths,
   loadFundUses,
@@ -503,18 +504,21 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
           <LongText label="what this fund is for">{fund.restriction}</LongText>
         </Notice>
       )}
-      {open && fund.daysLeft !== null && fund.spendBy !== null && fund.daysLeft <= 90 && (
-        <Notice
-          tone={fund.daysLeft < 0 ? 'danger' : 'warning'}
-          title={
-            fund.daysLeft < 0
-              ? 'The last day to spend this fund has passed'
-              : `${daysLeftWords(fund.daysLeft)} to spend this fund`
-          }
-        >
-          Its last day is {formatDate(fund.spendBy)}.
-        </Notice>
-      )}
+      {open &&
+        fund.daysLeft !== null &&
+        fund.spendBy !== null &&
+        fund.daysLeft <= loaded.warnDays && (
+          <Notice
+            tone={fund.daysLeft < 0 ? 'danger' : 'warning'}
+            title={
+              fund.daysLeft < 0
+                ? 'The last day to spend this fund has passed'
+                : `${daysLeftWords(fund.daysLeft)} to spend this fund`
+            }
+          >
+            Its last day is {formatDate(fund.spendBy)}.
+          </Notice>
+        )}
       <section aria-labelledby="whole-life" className="flex flex-col gap-3">
         <h2 id="whole-life" className="text-lg font-semibold tracking-tight text-ink">
           Over its whole life
@@ -530,6 +534,8 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
         onChanged={(saved, name) => {
           setBudgets(saved);
           action.say(`Budget for ${name} saved.`);
+          // The figures over its whole life count this budget too.
+          loadOneFund(fund.id).then(setFund, () => undefined);
         }}
       />
       <Months fund={fund} budgets={budgets} />

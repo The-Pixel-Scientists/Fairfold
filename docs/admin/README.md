@@ -59,6 +59,8 @@ looks after your servers.
     on a schedule.
 16. [Home](home.md): what each person sees first, and why a part may be
     missing.
+17. [Funds and budgets](funds.md): what each fund has to spend, and which
+    funds each award draws on.
 
 ## What is not available yet
 

@@ -163,9 +163,9 @@ describe('funds.fund', { timeout: 60_000 }, () => {
           budgetRow(tenant, clerk.id, { fund, period: parts.period }),
         ),
       ).toBe('23514 budget_fund_closed');
-      expect(
-        await adding(client, 'funds.allocation', allocationRow(tenant, clerk.id, fund)),
-      ).toBe('23514 allocation_fund_closed');
+      expect(await adding(client, 'funds.allocation', allocationRow(tenant, clerk.id, fund))).toBe(
+        '23514 allocation_fund_closed',
+      );
       expect(await set('closed_at = NULL')).toBe('ok');
       expect(await set("name = 'Renamed'")).toBe('ok');
     });
