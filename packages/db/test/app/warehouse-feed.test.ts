@@ -275,7 +275,7 @@ describe('app_warehouse', () => {
           '42501',
         );
         // CRM's, Due Diligence's, Data Protection's, Communications' and Organisation Profile's
-        // contract columns (migrations 0404 and 0555), never who a row is about or what was written.
+        // contract columns (migrations 0405 and 0555), never who a row is about or what was written.
         for (const allowed of [
           'SELECT id, party_id, kind FROM crm.interaction',
           'SELECT id, status, matches_raised FROM assure.screening_run',

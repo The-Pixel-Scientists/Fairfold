@@ -25,10 +25,10 @@ Planned as `insight-v0.1.0`, the first release, for the wave 1 launch in March
   reached, with each figure's share of its group, and a CSV file of what the
   report shows (#369).
 - Warehouse feeds that send soon after a change and read only the tools that
-  changed (migration 0405, #367).
+  changed (migration 0406, #367).
 - Names, contact details and addresses in a funder's own warehouse, in tables
   of their own, if the funder turns it on. It is off until then, and turning it
-  off empties those tables (migration 0406, #368).
+  off empties those tables (migration 0407, #368).
 
 ### Changed
 
