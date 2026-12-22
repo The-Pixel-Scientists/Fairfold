@@ -8,6 +8,7 @@
 // value. Actors come from the session and times from the database.
 
 import type { AuditChanges, FieldChange } from '@pixel-scientists/db';
+import { moduleReady } from '@pixel-scientists/domain/platform';
 
 import type {
   ProcessingActivity,
@@ -253,8 +254,11 @@ export function processingHandlers(deps: PrivacyDependencies) {
     security_measures: input.securityMeasures,
   });
 
+  // A tool still being built is offered nowhere, so its tables join the record when it is finished.
+  const offered = processingRecordEntries().filter(({ module }) => moduleReady(module));
+
   const getProcessingRecord = (): Promise<ProcessingRecord> =>
-    Promise.resolve({ generatedAt: iso(deps.now()), tables: processingRecordEntries() });
+    Promise.resolve({ generatedAt: iso(deps.now()), tables: offered });
 
   async function listProcessingActivities({ tx, input }: Args<{ query: { cursor?: string } }>) {
     const offset = decodeCursor(input.query.cursor);

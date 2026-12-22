@@ -7,8 +7,13 @@
 
 import { z } from 'zod';
 
-import type { App, Permission } from './access.ts';
+import { offeredPermission, type App, type Permission } from './access.ts';
+import { moduleReady, type ModuleId } from './modules.ts';
 
+/**
+ * The shipped roles. A role that belongs to one tool names it as its `tool`,
+ * so it is offered to nobody until that tool is finished (modules.ts).
+ */
 export const roles = {
   tenant_admin: {
     label: 'Administrator',
@@ -227,6 +232,7 @@ export const roles = {
   volunteer_coordinator: {
     label: 'Volunteer coordinator',
     app: 'console',
+    tool: 'volunteers',
     permissions: [
       'platform.search.use',
       'platform.tasks.use',
@@ -262,12 +268,45 @@ export const roles = {
   },
 } as const satisfies Record<
   string,
-  { label: string; app: App; permissions: readonly Permission[] }
+  { label: string; app: App; permissions: readonly Permission[]; tool?: ModuleId }
 >;
 
 export type Role = keyof typeof roles;
 
 export const roleSchema = z.enum(Object.keys(roles) as [Role, ...Role[]]);
+
+/**
+ * Roles the database already admits (migration 0400) for the tools being
+ * built, by app. The change that adds one to `roles` takes it off this list,
+ * and needs no migration.
+ */
+export const plannedRoles: Readonly<Record<string, App>> = {
+  funds_manager: 'console',
+  funds_approver: 'console',
+  activities_manager: 'console',
+  purchasing_approver: 'console',
+  fundraiser: 'console',
+  gift_aid_claimer: 'console',
+  recruiter: 'console',
+  membership_manager: 'console',
+  case_worker: 'console',
+  case_manager: 'console',
+  safeguarding_lead: 'console',
+  bid_manager: 'console',
+  bid_signatory: 'console',
+  trustee: 'portal',
+};
+
+/** Whether a role is offered: it belongs to no one tool, or its tool is finished. */
+export function offeredRole(role: Role): boolean {
+  const { tool }: { readonly label: string; readonly tool?: ModuleId } = roles[role];
+  return tool === undefined || moduleReady(tool);
+}
+
+/** The shipped console roles a member can be given, in order. */
+export const offeredConsoleRoles = (Object.keys(roles) as Role[]).filter(
+  (id) => roles[id].app === 'console' && offeredRole(id),
+);
 
 /**
  * Shipped roles a funder never changes (issue 90): the administrator, so it
@@ -282,18 +321,19 @@ export const fixedRoles = [
 ] as const satisfies readonly Role[];
 
 /** The shipped console roles whose permissions a funder may change. */
-export const changeableRoles = (Object.keys(roles) as Role[]).filter(
-  (id) => roles[id].app === 'console' && !(fixedRoles as readonly Role[]).includes(id),
+export const changeableRoles = offeredConsoleRoles.filter(
+  (id) => !(fixedRoles as readonly Role[]).includes(id),
 );
 
 /**
  * The permissions a funder may put in a role: those some changeable shipped
  * role holds. What only the administrator or the data protection lead
- * holds, and what no role holds yet, stays out of every role but theirs.
+ * holds, and what no role holds yet, stays out of every role but theirs. So
+ * does a permission of a tool that is still being built (modules.ts).
  */
 export const grantablePermissions: readonly Permission[] = [
   ...new Set(changeableRoles.flatMap((id) => roles[id].permissions as readonly Permission[])),
-];
+].filter(offeredPermission);
 
 /** The start of the key of every role a funder defines itself. */
 export const CUSTOM_ROLE_PREFIX = 'custom_';

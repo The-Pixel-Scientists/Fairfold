@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { modules } from '@pixel-scientists/domain/platform';
-import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import type { ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { EmptyState, NotFoundPage, PageHeading, useSession } from '@pixel-scientists/ui';
 import type { RouteDefinition } from '@pixel-scientists/ui';
 import { lazy, useEffect } from 'react';
@@ -83,7 +83,7 @@ export const moduleRoutes = moduleRoutesFor(consoleModules);
  * member. The caller puts them inside the member screen.
  */
 export function toolRoutes(
-  id: SwitchableModuleId,
+  id: ReadyModuleId,
   routes: readonly RouteDefinition[],
 ): RouteDefinition[] {
   const entry = consoleModules.find((module) => module.id === id);

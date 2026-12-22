@@ -8,7 +8,7 @@
 // (rule 10) and a switched_on or switched_off event (rule 4).
 
 import type { Transaction } from '@pixel-scientists/db';
-import { switchableModuleIds, type SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import { readyModuleIds, type ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { configDiffSchemas } from '@pixel-scientists/domain/platform/settings';
 
 import { recordAudit } from '../audit/writer.ts';
@@ -38,16 +38,16 @@ type Tables = {
 };
 
 /** The ids in a comma list, or the plain problem with it. An empty list is no tool. */
-export function parseModules(value: string | undefined): SwitchableModuleId[] | string {
+export function parseModules(value: string | undefined): ReadyModuleId[] | string {
   if (value === undefined || value.trim() === '') return [];
   const ids = value.split(',').map((id) => id.trim());
-  const known = new Set<string>(switchableModuleIds);
+  const known = new Set<string>(readyModuleIds);
   const unknown = ids.find((id) => !known.has(id));
   if (unknown !== undefined) {
-    return `Modules: unknown module. Use any of ${switchableModuleIds.join(', ')}.`;
+    return `Modules: unknown module. Use any of ${readyModuleIds.join(', ')}.`;
   }
   if (new Set(ids).size !== ids.length) return 'Modules: a module is listed twice.';
-  return ids as SwitchableModuleId[];
+  return ids as ReadyModuleId[];
 }
 
 /**
@@ -58,7 +58,7 @@ export function parseModules(value: string | undefined): SwitchableModuleId[] | 
 async function addRows(
   trx: Transaction<unknown>,
   requestId: string,
-  rows: readonly { readonly module: SwitchableModuleId; readonly enabled: boolean }[],
+  rows: readonly { readonly module: ReadyModuleId; readonly enabled: boolean }[],
 ): Promise<number> {
   const db = trx.$extendTables<Tables>();
   let added = 0;
@@ -111,7 +111,7 @@ async function addRows(
 export function createModuleRows(
   trx: Transaction<unknown>,
   requestId: string,
-  on: readonly SwitchableModuleId[],
+  on: readonly ReadyModuleId[],
 ): Promise<number> {
   return switchModulesOn(trx, requestId, on);
 }
@@ -120,7 +120,7 @@ export function createModuleRows(
 export function switchModulesOn(
   trx: Transaction<unknown>,
   requestId: string,
-  modules: readonly SwitchableModuleId[],
+  modules: readonly ReadyModuleId[],
 ): Promise<number> {
   return addRows(
     trx,

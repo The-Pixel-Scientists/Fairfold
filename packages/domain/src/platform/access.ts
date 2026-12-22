@@ -7,7 +7,7 @@
 
 import { z } from 'zod';
 
-import type { ModuleId } from './modules.ts';
+import { moduleReady, type ModuleId } from './modules.ts';
 
 /** The app a session belongs to. Staff and reviewers use the console, applicants the portal. */
 export const apps = ['console', 'portal'] as const;
@@ -674,20 +674,32 @@ export function decides(permission: Permission): boolean {
   return (decidingPermissions as readonly Permission[]).includes(permission);
 }
 
-/** The permissions an API client may be given, in catalogue order: those their entry marks `client`. */
+/** Whether a permission is one people may see and give: its tool is finished (modules.ts). */
+export function offeredPermission(permission: Permission): boolean {
+  return moduleReady(permission.split('.', 1)[0] as ModuleId);
+}
+
+/**
+ * The permissions an API client may be given, in catalogue order: those their
+ * entry marks `client`, in the tools that are finished.
+ */
 export const clientPermissions = (Object.keys(permissions) as Permission[]).filter(
-  (id) => 'client' in permissions[id],
+  (id) => 'client' in permissions[id] && offeredPermission(id),
 );
 
 /**
  * Whether an API client may hold a permission (ADR 0044): its entry is
  * marked, and, whatever the mark says, it is a console permission that
- * neither needs step-up nor is in the rule-9 set.
+ * neither needs step-up nor is in the rule-9 set, in a finished tool.
  */
 export function clientGrantable(permission: Permission): boolean {
   // Read as a plain entry: the marked entries are all console ones today, which the rule must not rely on.
   const entry: { readonly app: string } = permissions[permission];
   return (
-    'client' in entry && entry.app === 'console' && !('stepUp' in entry) && !decides(permission)
+    'client' in entry &&
+    entry.app === 'console' &&
+    !('stepUp' in entry) &&
+    !decides(permission) &&
+    offeredPermission(permission)
   );
 }

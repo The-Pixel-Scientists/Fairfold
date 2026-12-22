@@ -9,7 +9,7 @@
 // because their data is kept (ADR 0016).
 
 import { recordsByPurpose } from '@pixel-scientists/db';
-import { modules, type ModuleId } from '@pixel-scientists/domain/platform';
+import { moduleOfSchema, type ModuleId } from '@pixel-scientists/domain/platform';
 
 import type { ProcessingRecord } from '../../contracts/index.ts';
 
@@ -18,13 +18,7 @@ type RegisterEntry = ReturnType<typeof recordsByPurpose>[number]['tables'][numbe
 type RetentionRule = RegisterEntry['columns'][number]['retention'];
 
 /** The module that owns a table's schema; the job schema belongs to the platform. */
-function moduleOf(table: string): ModuleId {
-  const schema = table.slice(0, table.indexOf('.'));
-  const found = (Object.keys(modules) as ModuleId[]).find((id) =>
-    (modules[id].schemas as readonly string[]).includes(schema),
-  );
-  return found ?? 'platform';
-}
+const moduleOf = (table: string): ModuleId => moduleOfSchema(table.slice(0, table.indexOf('.')));
 
 /** How long a rule keeps a value, and a rule that never ends as the longest. */
 const keptDays = (rule: RetentionRule): number | null =>

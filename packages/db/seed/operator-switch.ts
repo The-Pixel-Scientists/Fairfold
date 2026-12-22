@@ -14,7 +14,7 @@ import { randomUUID } from 'node:crypto';
 import {
   auditEntityType,
   type PlatformAuditAction,
-  type SwitchableModuleId,
+  type ReadyModuleId,
 } from '@pixel-scientists/domain/platform';
 import { configDiffSchemas } from '@pixel-scientists/domain/platform/settings';
 import type { Transaction } from 'kysely';
@@ -31,7 +31,7 @@ export async function switchOnAsOperator(
   client: pg.ClientBase,
   insert: Insert,
   tenantId: string,
-  tools: readonly SwitchableModuleId[],
+  tools: readonly ReadyModuleId[],
 ): Promise<void> {
   const trx = kyselyOn(client) as unknown as Transaction<unknown>;
   const requestId = randomUUID();

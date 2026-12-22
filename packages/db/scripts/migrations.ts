@@ -31,7 +31,18 @@ export const SCHEMAS = [
   'governance',
   'engage',
   'connect',
+  'dca',
+  'funds',
+  'people',
   'volunteers',
+  'field',
+  'finder',
+  'fundraising',
+  'cases',
+  'membership',
+  'assist',
+  'atlas',
+  'passport',
 ] as const;
 
 const MIGRATION_NAME = /^(\d{4})_([a-z0-9]+)_[a-z0-9]+(?:_[a-z0-9]+)*$/;

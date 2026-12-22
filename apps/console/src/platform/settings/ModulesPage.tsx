@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { messages, modules } from '@pixel-scientists/domain/platform';
-import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import type { ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { listModules, switchModule } from '@pixel-scientists/domain/platform/settings';
 import { Button, Dialog, asProblem, useSession } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -11,11 +11,11 @@ import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
 import { useLoad } from './useLoad.ts';
 
 interface ModuleState {
-  module: SwitchableModuleId;
+  module: ReadyModuleId;
   enabled: boolean;
 }
 
-const about: Record<SwitchableModuleId, string> = {
+const about: Record<ReadyModuleId, string> = {
   grants: 'Programmes, forms, applications, reviews and decisions.',
   crm: 'Contacts, organisations, relationships and consent.',
   assure: 'Checks on organisations before you award a grant.',
@@ -32,12 +32,12 @@ const about: Record<SwitchableModuleId, string> = {
 function ModuleList({ initial }: { initial: readonly ModuleState[] }) {
   const { refresh } = useSession();
   const [states, setStates] = useState(initial);
-  const [asking, setAsking] = useState<SwitchableModuleId | null>(null);
+  const [asking, setAsking] = useState<ReadyModuleId | null>(null);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState('');
 
-  async function change(module: SwitchableModuleId, enabled: boolean) {
+  async function change(module: ReadyModuleId, enabled: boolean) {
     if (pending) return;
     setPending(true);
     setProblem(null);

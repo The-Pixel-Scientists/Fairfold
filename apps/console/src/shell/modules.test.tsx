@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { moduleIds, switchableModuleIds } from '@pixel-scientists/domain/platform';
+import { moduleIds, readyModuleIds } from '@pixel-scientists/domain/platform';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { lazy } from 'react';
@@ -41,7 +41,7 @@ const labels = (items: readonly { label: string }[]) => items.map(({ label }) =>
 
 describe('the module registry', () => {
   it('has an entry for every switchable module, and only for modules that exist', () => {
-    expect(consoleModules.map(({ id }) => id)).toEqual(switchableModuleIds);
+    expect(consoleModules.map(({ id }) => id)).toEqual(readyModuleIds);
     for (const { id } of consoleModules) expect(moduleIds).toContain(id);
   });
 });

@@ -11,6 +11,8 @@ import {
   logoTypes,
   presets,
   reservedSlugs,
+  fixedRoles,
+  plannedRoles,
   roles,
   slugPattern,
   switchableModuleIds,
@@ -43,8 +45,17 @@ function literals(check: string): string[] {
 
 describe('the checks in migrations 0002 and 0003', () => {
   it.each([
-    ['membership roles', 'membership_roles_check', Object.keys(roles)],
+    [
+      'membership roles',
+      'membership_roles_check',
+      [...Object.keys(roles), ...Object.keys(plannedRoles)],
+    ],
     ['switchable modules', 'tenant_module_module_check', switchableModuleIds],
+    [
+      'roles a funder never changes',
+      'tenant_role_key_not_fixed',
+      [...new Set([...fixedRoles, 'trustee'])],
+    ],
     ['theme presets', 'tenant_theme_preset_check', presets],
     ['logo types', 'tenant_theme_logo_type_check', logoTypes],
     ['reserved slugs', 'tenant_slug_not_reserved', reservedSlugs],
