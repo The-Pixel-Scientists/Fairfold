@@ -32,6 +32,7 @@ export {
   organisationIds,
   organisationName,
   organisationNames,
+  organisationPostcodes,
   organisationSummaries,
   organisationsByName,
   organisationsByReference,

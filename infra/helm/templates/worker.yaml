@@ -58,6 +58,10 @@ spec:
             - name: TPS_WAREHOUSE_SECRET_FILE
               value: /run/secrets/warehouse_secret
             {{- end }}
+            {{- with .Values.openGrants.sources }}
+            - name: TPS_OPEN_GRANTS_SOURCES
+              value: {{ toJson . | quote }}
+            {{- end }}
           resources:
             {{- toYaml .Values.worker.resources | nindent 12 }}
           volumeMounts:

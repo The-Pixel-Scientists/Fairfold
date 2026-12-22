@@ -97,7 +97,7 @@ Every screen of a funding round, built and still in design, is in the
 | [Case Management](modules/cases)         | Casework for the people a charity supports                                                      | Planned for December 2027                                                         |
 | [Membership](modules/membership)         | Members, subscriptions, events and CPD                                                          | Planned for December 2027                                                         |
 | [Assistant](modules/assist)              | A governed assistant that leaves every decision to people                                       | Planned for December 2027                                                         |
-| [Funding Map](modules/atlas)             | Who funds what, and where                                                                       | Planned for December 2027                                                         |
+| [Funding Map](modules/atlas)             | Who funds what, and where, from the grants funders publish                                      | First version built; planned for v1.1                                             |
 | [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | First version built; planned for v1.1                                             |
 
 The tools are listed in launch order. Dates are plans, and can move: the

@@ -109,7 +109,9 @@ one.
 | `mailLogSecret`     | Emails logged against records ([ADR 0062](../../docs/adr/0062-logged-email.md)), with `mailLog.domain` and `mailLog.authservId`, in the API |
 
 `forms.proofDifficulty` (8 to 24) and `forms.noProofFallback` set public
-forms' browser check. The registry keys and the sanctions list are not in
+forms' browser check. `openGrants.sources` names where the Funding Map's
+[open grants data](../../docs/self-hosting/open-grants.md) comes from, and
+lets the worker out to public addresses on 443. The registry keys and the sanctions list are not in
 the chart until [ADR 0031](../../docs/adr/0031-registry-lookups-and-sanctions-data.md)
 confirms the registers' terms.
 

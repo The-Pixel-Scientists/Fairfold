@@ -147,9 +147,10 @@ without=$(helm template tps "$chart" --values "$values" --kube-version "$oldest"
   --set secrets.crmPreviewSecret= --set secrets.suppressionSecret= \
   --set secrets.unsubscribeSecret= --set secrets.formsProofKey= --set secrets.formsHashKey= \
   --set secrets.bankDetailsSecret= \
-  --set secrets.connectSecret= --set secrets.warehouseSecret= --set secrets.mailLogSecret=) \
+  --set secrets.connectSecret= --set secrets.warehouseSecret= --set secrets.mailLogSecret= \
+  --set-json 'openGrants.sources=[]') \
   || fail 'The schema refused the module features left off.'
-if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
+if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG|OPEN_GRANTS)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
   fail 'The chart names a module feature that was left off.'
 fi
 # The nightly backup is off by default. With it on (rendered, scanned and

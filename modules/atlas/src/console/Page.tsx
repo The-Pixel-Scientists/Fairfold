@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+  Button,
+  buttonClassName,
+  Dialog,
+  EmptyState,
+  ErrorSummary,
+  Link,
+  PageHeading,
+  useCan,
+  useParams,
+} from '@pixel-scientists/ui';
+import type { ButtonVariant, UseSubmit } from '@pixel-scientists/ui';
+import { useId } from 'react';
+import type { ReactNode } from 'react';
+
+/** A parameter of the page's address. The route has checked that it is an id. */
+export function useParam(name: string): string {
+  return useParams()[name] ?? '';
+}
+
+const denied = {
+  'atlas.map.read': {
+    title: 'You cannot see the Funding Map',
+    advice: 'Ask an administrator to give you access to Funding Map.',
+  },
+  'atlas.settings.manage': {
+    title: 'You cannot set the Funding Map up',
+    advice: 'Ask an administrator to change this, or to give you the right to.',
+  },
+} as const;
+
+/** The page for someone who holds `permission`. Anyone else is told so, under the page's own title. */
+export function Gate({
+  permission,
+  title,
+  children,
+}: {
+  permission: keyof typeof denied;
+  title: string;
+  children: ReactNode;
+}) {
+  if (useCan(permission)) return <div className="flex flex-col gap-stack">{children}</div>;
+  return (
+    <div className="flex flex-col gap-stack">
+      <PageHeading>{title}</PageHeading>
+      <EmptyState title={denied[permission].title}>
+        <p>{denied[permission].advice}</p>
+      </EmptyState>
+    </div>
+  );
+}
+
+/** A link that looks like a button, for going to another page. */
+export function LinkButton({
+  to,
+  variant = 'secondary',
+  children,
+}: {
+  to: string;
+  variant?: ButtonVariant;
+  children: ReactNode;
+}) {
+  return (
+    <Link to={to} className={buttonClassName(variant)}>
+      {children}
+    </Link>
+  );
+}
+
+/** A heading over a table or list, so heading navigation finds it. */
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-3">
+      <h2 id={headingId} className="text-lg font-semibold tracking-tight text-ink">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** For a value nobody has given yet. A screen reader hears the words, not a dash. */
+export function None({ words = 'None' }: { words?: string }) {
+  return (
+    <>
+      <span aria-hidden="true">–</span>
+      <span className="sr-only">{words}</span>
+    </>
+  );
+}
+
+/** A dialog holding a short form: `form` submits it, and its problems are summed up above the boxes. */
+export function FormDialog({
+  title,
+  description,
+  submit,
+  form,
+  onClose,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  /** What the button does, such as "Save theme". */
+  submit: string;
+  form: UseSubmit;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const formId = useId();
+  return (
+    <Dialog
+      open
+      wide
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={title}
+      {...(description === undefined ? {} : { description })}
+      actions={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            aria-disabled={form.pending || undefined}
+          >
+            {submit}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+        <ErrorSummary key={form.attempt} errors={form.errors} />
+        {children}
+      </form>
+    </Dialog>
+  );
+}
+
+/** What a page has just done, read out politely, and what went wrong, read out at once. */
+export function Said({ notice, problem }: { notice: string; problem: string }) {
+  return (
+    <>
+      <p role="status" className="text-body text-ink empty:hidden">
+        {notice}
+      </p>
+      <p role="alert" className="text-body font-medium text-danger empty:hidden">
+        {problem}
+      </p>
+    </>
+  );
+}
+
+/** A button in a table's row or a list, named for what it acts on. */
+export function RowButton({
+  children,
+  about,
+  onClick,
+}: {
+  children: string;
+  /** What it acts on, for a screen reader, such as "Older people". */
+  about: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="min-h-6 min-w-6 text-body text-ink underline underline-offset-4"
+      onClick={onClick}
+    >
+      {children} <span className="sr-only">{about}</span>
+    </button>
+  );
+}
+
+/** The next pages of a list read a page at a time, and a button for more. */
+export function More({
+  pending,
+  problem,
+  onMore,
+}: {
+  pending: boolean;
+  problem: string;
+  onMore: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button onClick={onMore} aria-disabled={pending || undefined}>
+        Show more
+      </Button>
+      <p role="alert" className="text-body font-medium text-danger empty:hidden">
+        {problem}
+      </p>
+    </div>
+  );
+}

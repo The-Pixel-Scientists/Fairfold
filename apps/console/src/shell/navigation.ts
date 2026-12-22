@@ -67,6 +67,7 @@ const modulePages: Readonly<Record<ReadyModuleId, NavigationPage>> = {
   engage: 'engage',
   connect: 'connect',
   passport: 'passport',
+  atlas: 'atlas',
 };
 
 /** A tool's one link: shown to a member who holds any of the console permissions that open its pages. */

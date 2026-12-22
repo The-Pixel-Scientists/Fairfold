@@ -284,8 +284,11 @@ describe('where notes are never returned', () => {
         embedOrigins: () => Promise.resolve([]),
       },
     });
-    const noteRoutes = routes.filter(({ contract }) =>
-      /\/(notes|mentionable-members)/.test(contract.path),
+    // The Funding Map keeps notes of its own, on gaps.
+    const noteRoutes = routes.filter(
+      ({ contract }) =>
+        /\/(notes|mentionable-members)/.test(contract.path) &&
+        !/^\/console\/funding-map\//.test(contract.path),
     );
 
     expect(noteRoutes).toHaveLength(3);

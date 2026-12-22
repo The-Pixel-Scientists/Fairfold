@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import { reportForm } from './scenarios/demo/awards.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
+import { openGrants, stages, themes } from './scenarios/demo/openGrants.ts';
 import { digitalDen, kinds, sharedContent } from './scenarios/demo/workspace.ts';
 import { dueOneMonthAfter } from './scenarios/demo/privacy.ts';
 import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
@@ -183,5 +184,31 @@ describe('the demo charity’s profile', () => {
   it('was shared in the shape both sides keep', async () => {
     const { sharedContentSchema } = await contracts();
     expect(sharedContentSchema.parse(sharedContent())).toEqual(sharedContent());
+  });
+});
+
+describe("the demo's open grants", () => {
+  it('start from the themes and stages a new workspace gets', async () => {
+    // packages/db cannot depend on a module, so its list is loaded by path.
+    const path = new URL('../../../modules/atlas/src/server/defaults.ts', import.meta.url).href;
+    const { usualThemes, usualStages } = (await import(path)) as {
+      usualThemes: readonly { name: string; description: string; words: readonly string[] }[];
+      usualStages: readonly { name: string; closes: boolean }[];
+    };
+    expect(themes).toEqual(
+      usualThemes.map(({ name, description, words }) => [name, description, words]),
+    );
+    expect(stages).toEqual(usualStages.map(({ name, closes }) => [name, closes]));
+  });
+
+  it('are the same every time, each with its own reference, and never say who a person is', () => {
+    const grants = openGrants();
+    expect(openGrants()).toEqual(grants);
+    expect(new Set(grants.map((grant) => grant['grant_ref'])).size).toBe(grants.length);
+    const people = grants.filter((grant) => grant['recipient_kind'] === 'individual');
+    expect(people.length).toBeGreaterThan(5);
+    for (const { recipient_name, title, description } of people) {
+      expect([recipient_name, title, description]).toEqual([null, null, null]);
+    }
   });
 });

@@ -453,6 +453,28 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  atlas: {
+    1: {
+      atlas_gap: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal atlas.gap.id',
+          place: 'text? internal atlas.gap.region_code',
+          theme: 'text? internal atlas.theme.name',
+          stage: 'text internal atlas.gap_stage.name',
+          closed: 'boolean internal atlas.gap_stage.closes',
+          review_on: 'date? internal atlas.gap.review_on',
+          currency: 'text internal atlas.gap.currency',
+          grants_then: 'integer internal atlas.gap.grants_then',
+          amount_then_minor: 'bigint internal atlas.gap.amount_then_minor',
+          own_grants_then: 'integer internal atlas.gap.own_grants_then',
+          own_amount_then_minor: 'bigint internal atlas.gap.own_amount_then_minor',
+          created_at: 'timestamptz internal atlas.gap.created_at',
+          closed_at: 'timestamptz? internal atlas.gap.closed_at',
+        },
+      },
+    },
+  },
   engage: {
     1: {
       engage_mailing: {
@@ -909,6 +931,8 @@ describe('the data contract registry', () => {
       'passport_share',
       'passport_request',
     ]);
+    expect(dataContracts.atlas.version).toBe(1);
+    expect(Object.keys(dataContracts.atlas.tables)).toEqual(['atlas_gap']);
     const later = switchableModuleIds.filter((id) => !moduleReady(id));
     for (const module of ['insight', 'connect', ...later] as const) {
       expect(dataContracts[module]).toBeNull();

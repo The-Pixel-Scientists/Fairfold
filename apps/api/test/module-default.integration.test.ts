@@ -31,6 +31,7 @@ const permissions = {
   governance: 'governance.records.read',
   engage: 'engage.mailings.read',
   connect: 'connect.clients.read',
+  atlas: 'atlas.map.read',
   passport: 'passport.profile.read',
 } as const;
 

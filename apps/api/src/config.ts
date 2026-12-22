@@ -31,6 +31,7 @@ import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 
 import { readListUrl, readRegistryKeys, type RegistryKeys } from '@pixel-scientists/assure/server';
+import { readSources, type GrantsSource } from '@pixel-scientists/atlas/server';
 import { isLoopbackHost, readSecret, type Env } from '@pixel-scientists/db';
 import { emailSchema } from '@pixel-scientists/domain/auth';
 import { PROOF_DIFFICULTY } from '@pixel-scientists/forms/contracts';
@@ -595,6 +596,12 @@ export interface ModuleSettings {
     readonly sanctionsListUrl: URL | undefined;
   };
   /**
+   * TPS_OPEN_GRANTS_SOURCES (ADR 0086): where the open grants data on Funding
+   * Map comes from. Only the worker fetches it. Optional in the type, as for
+   * connect.
+   */
+  readonly atlas?: { readonly sources: readonly GrantsSource[] } | undefined;
+  /**
    * TPS_BANK_DETAILS_SECRET, by key version (ADR 0043): seals payee bank
    * details, and is no other secret's. Without it Payments keeps and shows
    * no bank details, and releases no payment file.
@@ -775,6 +782,13 @@ export function loadModuleSettings(
     problems.push(error instanceof Error ? error.message : 'TPS_SANCTIONS_LIST_URL is not valid.');
   }
 
+  let openGrants: readonly GrantsSource[] = [];
+  try {
+    openGrants = readSources(env);
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : 'TPS_OPEN_GRANTS_SOURCES is not valid.');
+  }
+
   const bankDetails = versionedSecrets('TPS_BANK_DETAILS_SECRET', secret, env, problems);
 
   const warehouseSecret = versionedSecrets('TPS_WAREHOUSE_SECRET', secret, env, problems);
@@ -824,6 +838,7 @@ export function loadModuleSettings(
         ? undefined
         : { proofKey, hashKey, difficulty: Number(difficulty), noProof: noProof === '1' },
     assure: { registryKeys, sanctionsListUrl },
+    atlas: { sources: openGrants },
     connect: connectSecret === undefined ? undefined : { secret: connectSecret },
     warehouse: { secret: warehouseSecret, hostingIdentity, privateNetwork },
     mailLog:

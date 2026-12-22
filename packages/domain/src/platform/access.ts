@@ -588,6 +588,21 @@ export const permissions = {
     label: 'View the profiles organisations have shared with you',
     scopes: ['tenant'],
   },
+  'atlas.map.read': {
+    app: 'console',
+    label: 'View who funds what and where, beside your own grants',
+    scopes: ['tenant'],
+  },
+  'atlas.gaps.manage': {
+    app: 'console',
+    label: 'Note places and causes few others fund, and follow them up',
+    scopes: ['tenant'],
+  },
+  'atlas.settings.manage': {
+    app: 'console',
+    label: 'Set up the Funding Map: its themes, stages, sizes and places',
+    scopes: ['tenant'],
+  },
   'engage.mailings.read': {
     app: 'console',
     label: 'View mailings, who they went to, stories and events',

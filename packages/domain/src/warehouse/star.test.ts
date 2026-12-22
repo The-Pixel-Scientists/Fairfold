@@ -99,6 +99,7 @@ describe('the star schema', () => {
       'fct_profile_year',
       'fct_share',
       'fct_profile_request',
+      'fct_funding_gap',
     ]);
   });
 

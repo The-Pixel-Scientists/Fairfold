@@ -61,6 +61,8 @@ looks after your servers.
     missing.
 17. [Organisation Profile](organisation-profile.md): keep your details once and
     share them by choice, or ask organisations for theirs.
+18. [Funding Map](funding-map.md): who funds what and where, and the places and
+    causes few others reach.
 
 ## What is not available yet
 

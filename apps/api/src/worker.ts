@@ -122,6 +122,7 @@ async function main(): Promise<void> {
         createFilesJob(settings.files, pinnedFetch(settings.files.storage.endpoint)),
         undefined,
         sanctionsList(settings.modules.assure.sanctionsListUrl),
+        { sources: settings.modules.atlas?.sources ?? [], fetcherFor: pinnedFetch },
       ),
       schedules,
       onError,

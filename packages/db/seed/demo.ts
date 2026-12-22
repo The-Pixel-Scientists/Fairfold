@@ -51,6 +51,7 @@ import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
+import { writeFundingMap } from './scenarios/demo/openGrants.ts';
 import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
 import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
@@ -108,6 +109,7 @@ export async function writeDemo(
     await writeApprovals(writer);
     await writeDocumentImport(writer);
     await writeColleagues(writer);
+    await writeFundingMap(writer);
     const den = await writeTenant(client, digitalDen, password);
     await writeProfiles(writer, partWriter(client, digitalDen, den, {}));
     await client.query('COMMIT');

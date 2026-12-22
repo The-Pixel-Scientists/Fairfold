@@ -50,6 +50,7 @@ export const navigationPages = {
   passport: 'relationships',
   insight: 'insight',
   impact: 'insight',
+  atlas: 'insight',
   governance: 'running',
   my_tasks: 'running',
   approvals: 'running',

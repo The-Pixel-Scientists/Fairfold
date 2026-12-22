@@ -74,6 +74,11 @@ export const OWNER_ROLES = [
   'owner_passport_deliver_share',
   'owner_passport_copy_shared_file',
   'owner_passport_ask_again',
+  'owner_atlas_set_open_sources',
+  'owner_atlas_start_open_load',
+  'owner_atlas_add_open_grants',
+  'owner_atlas_finish_open_load',
+  'owner_atlas_record_open_check',
 ] as const;
 
 /**

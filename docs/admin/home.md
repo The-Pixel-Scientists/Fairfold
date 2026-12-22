@@ -27,6 +27,8 @@ waiting the page says so.
 | Impact assessments due for review                                                        | Anyone who manages impact assessments                      | The assessments                  |
 | Meetings to finish                                                                       | Anyone who records meetings                                | **Governance**                   |
 | Requests for your profile, and documents in it that have run out or will soon            | Anyone who keeps the organisation's profile                | The share, or **Documents**      |
+| Funding gaps due another look                                                            | Whoever looks after them                                   | **Gaps**                         |
+| Open grants data that did not load                                                       | Anyone who sets up the Funding Map                         | **Where it comes from**          |
 
 ## Your grants
 
