@@ -61,7 +61,9 @@ looks after your servers.
     missing.
 17. [Fellowships](fellowships.md): awards to people for a set time, with
     hosts, supervisors, reviews, pauses and a stipend.
-18. [Organisation Profile](organisation-profile.md): keep your details once and
+18. [Funds and budgets](funds.md): what each fund has to spend, and which
+    funds each award draws on.
+19. [Organisation Profile](organisation-profile.md): keep your details once and
     share them by choice, or ask organisations for theirs.
 
 ## What is not available yet

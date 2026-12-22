@@ -66,6 +66,7 @@ const modulePages: Readonly<Record<ReadyModuleId, NavigationPage>> = {
   governance: 'governance',
   engage: 'engage',
   connect: 'connect',
+  funds: 'funds',
   passport: 'passport',
 };
 

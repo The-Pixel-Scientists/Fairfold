@@ -55,6 +55,9 @@ and most of them are for whoever runs the install:
   to the funder. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, and nothing yet deletes them once that record's time is up.
+- **Fund Accounting** (new in v1.1). Only awards draw on funds so far, not a
+  charity's own activities. It holds no income and no fund balances, and
+  sends nothing to an accounts package yet. A fund has one currency.
 - **Impact.** A result links to the application but not to the monitoring
   report it came from, and indicators are not yet a question type in Forms.
 - **Governance.** Declared interests are not checked against the

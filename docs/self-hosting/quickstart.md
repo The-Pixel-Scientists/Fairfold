@@ -51,7 +51,7 @@ memory limit first.
 | ---------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Git                    | Any recent version                                                                  | To clone the code                                                                         |
 | Node.js                | 26.15.0 (named in `.node-version`). Any 26 release from 26.12.1 works               | `pnpm stack` is a Node.js script that runs on your machine                                |
-| pnpm                   | 12.5.1, which Corepack 0.36.0 fetches for you                                       | Runs the commands. It also installs the project's dependencies first, if they are missing |
+| pnpm                   | 12.10.1, which Corepack 0.36.0 fetches for you                                      | Runs the commands. It also installs the project's dependencies first, if they are missing |
 | Docker with Compose v2 | We tested Docker 29.8.0 with Compose 5.5.1. On Linux, use Docker Engine 28 or later | Builds and runs the containers                                                            |
 | Memory for Docker      | Enough for ClamAV, which needs over 1 GB, beside everything else                    | The virus scanner holds its signatures in memory                                          |
 | Four free ports        | On `127.0.0.1`, between 41000 and 48999                                             | The script picks them for you                                                             |
@@ -82,7 +82,7 @@ corepack enable
 Node.js 26 no longer includes Corepack, so the first command installs it.
 `corepack enable` makes the `pnpm` command available at the version the
 project asks for. If it fails with a permissions error, run it in an
-administrator terminal, or install pnpm 12.5.1 another way.
+administrator terminal, or install pnpm 12.10.1 another way.
 
 You do not need to run `pnpm install` yourself. `pnpm stack` installs the
 dependencies on your machine before it starts, and the images install their

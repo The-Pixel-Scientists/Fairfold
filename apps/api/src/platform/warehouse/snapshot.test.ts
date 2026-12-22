@@ -125,6 +125,16 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'engage_event_attendee',
       ]),
     },
+    {
+      module: 'funds',
+      tables: feed([
+        'funds_period',
+        'funds_fund',
+        'funds_budget',
+        'funds_allocation',
+        'funds_budget_move',
+      ]),
+    },
   ] satisfies Contribution[];
 }
 

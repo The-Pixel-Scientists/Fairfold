@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Fund Accounting's server entry point (ADR 0016, ADR 0072).
+// `fundsHandlers` is for apps/api/src/modules/funds.ts alone, which
+// registers the routes and tells the module what draws on its funds.
+
+import { budgetHandlers } from './budgets.ts';
+import type { FundsDependencies } from './context.ts';
+import { fundHandlers } from './funds.ts';
+import { moveHandlers } from './moves.ts';
+import { overviewHandlers } from './overview.ts';
+import { periodHandlers } from './periods.ts';
+import { settingsHandlers } from './settings.ts';
+import { useHandlers } from './uses.ts';
+
+export { fundsApprovalKinds } from './approvals.ts';
+export { fundsSubjectRules } from './audit.ts';
+export type { FundsContext, FundsDependencies, SourceUse, UseSource } from './context.ts';
+export { fundsRepoint } from './repoint.ts';
+export { fundsSubjectData } from './subject-data.ts';
+export { fundTasks } from './tasks.ts';
+export { fundsWarehouse } from './warehouse.ts';
+
+export function fundsHandlers(deps: FundsDependencies) {
+  return {
+    ...settingsHandlers(deps),
+    ...periodHandlers(deps),
+    ...fundHandlers(deps),
+    ...budgetHandlers(deps),
+    ...useHandlers(deps),
+    ...moveHandlers(deps),
+    ...overviewHandlers(deps),
+  };
+}

@@ -107,6 +107,9 @@
     "kindId": "@absent",
     "colleagueId": "@absent",
     "handoverId": "@absent",
+    "fundId": "@absent",
+    "periodId": "@absent",
+    "awardId": "@absent",
     "profileId": "@absent",
     "detailId": "@absent",
     "entryId": "@absent",
@@ -129,6 +132,7 @@
       "governance": "/governance",
       "engage": "/communications",
       "connect": "/integrations",
+      "funds": "/funds",
       "passport": "/organisation-profile"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }

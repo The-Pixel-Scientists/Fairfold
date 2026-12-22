@@ -252,6 +252,16 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       }),
     },
     {
+      module: 'funds',
+      tables: fed({
+        funds_period: [],
+        funds_fund: [],
+        funds_budget: [],
+        funds_allocation: [],
+        funds_budget_move: [],
+      }),
+    },
+    {
       module: 'forms',
       tables: fed({ forms_form: [], forms_response: [], forms_answer: [] }),
     },
