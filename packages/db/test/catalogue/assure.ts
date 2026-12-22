@@ -97,7 +97,7 @@ export const assure: SchemaCatalogue = {
           ]),
           ...columns('UPDATE', 'sanctions_entry', ['superseded_at']),
           'DELETE on assure.sanctions_entry',
-          // The charity registers (migration 0406).
+          // The charity registers (migration 0410).
           ...columns('SELECT', 'register_entry', ['list_id']),
           ...columns('INSERT', 'register_entry', [
             'list_id',

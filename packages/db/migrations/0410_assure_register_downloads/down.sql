@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0406, down: no register entries, and the loader takes the UK
+-- Migration 0410, down: no register entries, and the loader takes the UK
 -- sanctions list alone, as migration 0128 left it. The versions already
 -- loaded stay in assure.reference_list, because lookups cite them.
 

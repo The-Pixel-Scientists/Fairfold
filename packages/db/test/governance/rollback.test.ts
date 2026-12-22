@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The downs of migrations 0163 and 0405 refuse, changing nothing, while any of
+// The downs of migrations 0163 and 0409 refuse, changing nothing, while any of
 // their tables holds a row, even one that row-level security hides from migrator.
 // It runs in a transaction that is always rolled back.
 
@@ -29,10 +29,10 @@ describe('migration 0163 down', { timeout: 30_000 }, () => {
   });
 });
 
-describe('migration 0405 down', { timeout: 30_000 }, () => {
+describe('migration 0409 down', { timeout: 30_000 }, () => {
   it("refuses while a register holds a row, even another tenant's", async () => {
     const down = await readFile(
-      join(MIGRATIONS_FOLDER, '0405_governance_registers', 'down.sql'),
+      join(MIGRATIONS_FOLDER, '0409_governance_registers', 'down.sql'),
       'utf8',
     );
     const [tenant, other] = [await createTestTenant(), await createTestTenant()];
@@ -42,7 +42,7 @@ describe('migration 0405 down', { timeout: 30_000 }, () => {
     });
     await asRoleIn('migrator', other.id, async (client) => {
       await expect(client.query(down)).rejects.toThrow(
-        'Migration 0405 cannot be rolled back while the registers hold rows',
+        'Migration 0409 cannot be rolled back while the registers hold rows',
       );
     });
   });

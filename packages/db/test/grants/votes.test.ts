@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Migration 0404 and ADR 0068: a key casts one ballot, even twice at once;
+// Migration 0408 and ADR 0068: a key casts one ballot, even twice at once;
 // a ballot that breaks its vote's rules is refused and uses nothing up;
 // nobody on staff can read a mark or a ballot while voting is open, or open
 // it again once it has closed; nothing joins a ballot to who cast it; and
