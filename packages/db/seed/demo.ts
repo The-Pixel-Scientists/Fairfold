@@ -51,6 +51,7 @@ import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
+import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
 import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
 
@@ -60,7 +61,8 @@ const LOCK_TIMEOUT = '60s';
 /**
  * The demo's one funder, Hollinsea Community Foundation (scenarios/demo/),
  * with its grants, its tools' rows from the wave1 parts, its history and
- * five years of past grant-making (scenarios/demo/archive.ts), in one
+ * five years of past grant-making (scenarios/demo/archive.ts), and the
+ * workspace of a charity it funds (scenarios/demo/workspace.ts), in one
  * transaction. With the demo's bank details secret, the payees
  * waiting in Payments get bank details too (scenarios/demo/bank.ts).
  */
@@ -106,6 +108,8 @@ export async function writeDemo(
     await writeApprovals(writer);
     await writeDocumentImport(writer);
     await writeColleagues(writer);
+    const den = await writeTenant(client, digitalDen, password);
+    await writeProfiles(writer, partWriter(client, digitalDen, den, {}));
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

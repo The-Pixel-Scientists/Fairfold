@@ -790,7 +790,7 @@ export function requestHandlers(deps: PassportDependencies) {
     const id = await insertRequest(tx, context.membership.id, {
       organisationId: about.organisationId,
       applicationId,
-      purpose: about.title,
+      purpose: about.title.slice(0, 200).trimEnd(),
       sections: template.sections,
       documents: template.documents,
       closesOn,

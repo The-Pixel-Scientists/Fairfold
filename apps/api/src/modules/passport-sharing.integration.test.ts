@@ -729,6 +729,7 @@ describe('an applicant asking for a code', () => {
       `/console/profile-requests?organisation=${applicantOrganisation}`,
     );
     expect(requests).toHaveLength(1);
+    expect(requests[0]?.purpose).toMatch(/^.+, .+$/);
 
     await refused(keeper, 'POST', '/console/profile-shares/open', { code: first.code });
     const share = await ok<Share>(keeper, 'POST', '/console/profile-shares/open', {
