@@ -102,6 +102,7 @@ passport.profile.manage (console; tenant)
 passport.shares.approve (console; tenant)
 passport.settings.manage (console; tenant)
 passport.requests.manage (console; tenant)
+passport.requests.open (portal; own_application)
 passport.received.read (console; tenant)
 engage.mailings.read (console; tenant)
 engage.mailings.manage (console; tenant)
@@ -299,3 +300,4 @@ applicant (portal, "Applicant"):
   grants.applications.apply
   forms.responses.submit
   impact.figures.report
+  passport.requests.open

@@ -129,7 +129,13 @@ describe('passportWarehouse', { timeout: 60_000 }, () => {
     ]);
 
     const text = JSON.stringify(rows);
-    for (const kept of ['Ada Example', 'Treasurer', 'Synthetic policy.pdf', 'title', a.given.person]) {
+    for (const kept of [
+      'Ada Example',
+      'Treasurer',
+      'Synthetic policy.pdf',
+      'title',
+      a.given.person,
+    ]) {
       expect(text).not.toContain(kept);
     }
     for (const theirs of [b.given.document, b.given.share, b.held.request, b.year]) {

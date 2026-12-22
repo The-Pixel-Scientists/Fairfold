@@ -578,6 +578,11 @@ export const permissions = {
     label: 'Ask organisations for their profiles',
     scopes: ['tenant'],
   },
+  'passport.requests.open': {
+    app: 'portal',
+    label: "Send your organisation's profile with your application",
+    scopes: ['own_application'],
+  },
   'passport.received.read': {
     app: 'console',
     label: 'View the profiles organisations have shared with you',

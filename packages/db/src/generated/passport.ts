@@ -247,6 +247,7 @@ export interface PassportRequestTemplate {
   created_at: Generated<Timestamp>;
   created_by: string;
   documents: Json;
+  for_applicants: Generated<boolean>;
   id: Generated<string>;
   name: string;
   sections: string[];

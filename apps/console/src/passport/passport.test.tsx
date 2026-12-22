@@ -427,7 +427,13 @@ describe('asking for a profile', () => {
       ...session(),
       'GET /console/profile-request-templates': ok({
         templates: [
-          { id: TEMPLATE, name: 'Small grants checks', sections: ['details'], documents: [asked] },
+          {
+            id: TEMPLATE,
+            name: 'Small grants checks',
+            sections: ['details'],
+            documents: [asked],
+            forApplicants: false,
+          },
         ],
       }),
       'POST /console/profile-requests': { status: 201, body: request },

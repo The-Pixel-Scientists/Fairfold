@@ -245,6 +245,7 @@ export const roles = {
       'grants.applications.apply',
       'forms.responses.submit',
       'impact.figures.report',
+      'passport.requests.open',
     ],
   },
 } as const satisfies Record<

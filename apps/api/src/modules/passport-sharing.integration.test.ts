@@ -11,6 +11,8 @@ import { randomUUID } from 'node:crypto';
 
 import { encodeFileNameHeader } from '@pixel-scientists/domain/files';
 import type {
+  ApplicantCode,
+  ApplicantShare,
   FunderConnection,
   OrganisationProfile,
   ProfileDocument,
@@ -33,10 +35,15 @@ import {
   type JobSender,
 } from '../../../../packages/db/src/jobs/send.ts';
 import { databaseSettings, withClient } from '../../../../packages/db/test/connect.ts';
+import {
+  addParts,
+  applicationRow,
+} from '../../../../packages/db/test/grants/application-fixtures.ts';
 import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
   createTestTenant,
+  insertRow,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
@@ -96,9 +103,9 @@ const worker = createDatabase<unknown>({
 
 const headersOf = (member: Member) =>
   auth.as({
-    app: 'console',
+    app: member.app,
     session: testSession({
-      app: 'console',
+      app: member.app,
       userId: member.userId,
       tenant: member.tenant.id,
       recentAuthAt: new Date(),
@@ -611,19 +618,154 @@ describe('who may do what', () => {
 describe('sets of questions', () => {
   it('are kept, renamed and removed by the funder', async () => {
     const at = '/console/profile-request-templates';
-    const added = await ok<{ id: string }>(asker, 'POST', at, { name: 'Small grants', ...asked });
-    await refused(asker, 'POST', at, { name: 'small GRANTS', ...asked });
+    const added = await ok<{ id: string }>(asker, 'POST', at, {
+      name: 'Small grants',
+      ...asked,
+      forApplicants: false,
+    });
+    await refused(asker, 'POST', at, {
+      name: 'small GRANTS',
+      ...asked,
+      forApplicants: false,
+    });
     await ok(asker, 'PUT', `${at}/${added.id}`, {
       name: 'Small grants 2027',
       ...asked,
       documents: [],
+      forApplicants: false,
     });
     expect(await ok(asker, 'GET', at)).toEqual({
       templates: [
-        { id: added.id, name: 'Small grants 2027', sections: asked.sections, documents: [] },
+        {
+          id: added.id,
+          name: 'Small grants 2027',
+          sections: asked.sections,
+          documents: [],
+          forApplicants: false,
+        },
       ],
     });
     await ok(asker, 'DELETE', `${at}/${added.id}`);
     expect(await ok(asker, 'GET', at)).toEqual({ templates: [] });
+  });
+});
+
+describe('an applicant asking for a code', () => {
+  let applicant: Member;
+  let own: string;
+  let applicantOrganisation: string;
+  const at = (id: string) => `/portal/applications/${id}/profile-request`;
+  const templates = '/console/profile-request-templates';
+
+  /** An application by a new applicant, from an organisation or in their own name. */
+  async function apply(change: Record<string, unknown> = {}) {
+    const member = await addMember(funder, 'portal', 'applicant');
+    const made = await asMigratorIn(funder.id, async (client) => {
+      const parts = {
+        ...(await addParts(client, funder)),
+        member: member.membershipId,
+        person: await addPerson(client, funder, { user_id: member.userId }),
+      };
+      return {
+        id: await insertRow(client, 'grants.application', applicationRow(funder, parts, change)),
+        organisation: parts.organisation,
+      };
+    });
+    return { member, ...made };
+  }
+
+  beforeAll(async () => {
+    const made = await apply();
+    ({ member: applicant, id: own, organisation: applicantOrganisation } = made);
+  });
+
+  it('is offered nothing until the funder offers a set of questions', async () => {
+    expect(await ok<ApplicantShare>(applicant, 'GET', at(own))).toEqual({
+      offered: false,
+      sections: [],
+      documents: [],
+      state: 'none',
+      opened: false,
+      closesOn: null,
+    });
+    expect(await refused(applicant, 'POST', at(own))).toBe(
+      'This funder does not take a Fairfold profile with this application.',
+    );
+  });
+
+  it('takes the one set on offer, and the last one offered wins', async () => {
+    const first = await ok<{ id: string }>(asker, 'POST', templates, {
+      name: 'First offer',
+      sections: ['details'],
+      documents: [],
+      forApplicants: true,
+    });
+    await ok(asker, 'POST', templates, { name: 'Second offer', ...asked, forApplicants: true });
+    const listed = await ok<{ templates: { name: string; forApplicants: boolean }[] }>(
+      asker,
+      'GET',
+      templates,
+    );
+    expect(listed.templates.filter(({ forApplicants }) => forApplicants)).toEqual([
+      expect.objectContaining({ name: 'Second offer' }),
+    ]);
+    expect(
+      (await events(funder, 'passport.request_template.changed')).map(({ entity_id }) => entity_id),
+    ).toContain(first.id);
+    expect(await ok<ApplicantShare>(applicant, 'GET', at(own))).toMatchObject({
+      offered: true,
+      ...asked,
+      state: 'none',
+    });
+  });
+
+  it('gives a code that opens in the organisation’s own workspace, and only the latest works', async () => {
+    const first = await ok<ApplicantCode>(applicant, 'POST', at(own));
+    const second = await ok<ApplicantCode>(applicant, 'POST', at(own));
+    expect(second.code).not.toBe(first.code);
+    const { requests } = await ok<RequestList>(
+      asker,
+      'GET',
+      `/console/profile-requests?organisation=${applicantOrganisation}`,
+    );
+    expect(requests).toHaveLength(1);
+
+    await refused(keeper, 'POST', '/console/profile-shares/open', { code: first.code });
+    const share = await ok<Share>(keeper, 'POST', '/console/profile-shares/open', {
+      code: second.code,
+    });
+    expect(await ok<ApplicantShare>(applicant, 'GET', at(own))).toMatchObject({
+      state: 'open',
+      opened: true,
+    });
+    expect(await refused(applicant, 'POST', at(own))).toBe(
+      'Your organisation already has this request in its workspace. Answer it there.',
+    );
+
+    await approve(share);
+    expect(await ok<ApplicantShare>(applicant, 'GET', at(own))).toMatchObject({
+      offered: true,
+      state: 'received',
+      closesOn: null,
+    });
+    const newer = await ok<ApplicantCode>(applicant, 'POST', at(own));
+    expect(newer.code).not.toBe(second.code);
+  });
+
+  it('is for the applicant’s own application and nobody else’s', async () => {
+    const { member: other } = await apply();
+    for (const method of ['GET', 'POST'] as const) {
+      expect((await send(other, method, at(own))).statusCode).toBe(404);
+      expect((await send(applicant, method, at(randomUUID()))).statusCode).toBe(404);
+      expect((await send(asker, method, at(own))).statusCode).not.toBe(200);
+    }
+  });
+
+  it('is not offered to somebody applying in their own name', async () => {
+    const alone = await apply({ organisation_id: null, applicant_kind: 'individual' });
+    expect(await ok<ApplicantShare>(alone.member, 'GET', at(alone.id))).toMatchObject({
+      offered: false,
+    });
+    await refused(alone.member, 'POST', at(alone.id));
   });
 });

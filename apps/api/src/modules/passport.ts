@@ -27,7 +27,7 @@ import {
   uploadedProfileFile,
   versionFile,
 } from '@pixel-scientists/passport/server';
-import { readApplicantContact } from '@pixel-scientists/grants/server';
+import { applicationForProfile, readApplicantContact } from '@pixel-scientists/grants/server';
 import {
   organisationNames,
   partiesGone,
@@ -145,6 +145,7 @@ export const passportComposition: ModuleFactory = ({
     organisations: organisationNames,
     applicationOrganisation: async (tx, applicationId) =>
       (await readApplicantContact(tx, applicationId))?.organisationId ?? null,
+    applicationForProfile,
     // Counted outside the request's transaction, so a wrong code still counts.
     countCode: async (membershipId) => {
       const { count, retryAfter } = await database.requestLimits.count(
@@ -216,11 +217,7 @@ export const passportComposition: ModuleFactory = ({
   const sendReminder = sendDocumentReminder({
     recipient: (tx, membershipId) => memberContact(tx, membershipId, MANAGE),
     documentLink: (tx, documentId) =>
-      consoleLink(
-        tx,
-        mail.consoleAddress ?? null,
-        `/organisation-profile/documents/${documentId}`,
-      ),
+      consoleLink(tx, mail.consoleAddress ?? null, `/organisation-profile/documents/${documentId}`),
     send: (email) => mail.sender.send(email),
     transient: (code) => TRANSIENT.has(code),
   });
@@ -349,6 +346,8 @@ export const passportComposition: ModuleFactory = ({
       }),
       route(routes.updateRequestTemplate, handlers.updateRequestTemplate),
       route(routes.removeRequestTemplate, handlers.removeRequestTemplate),
+      route(routes.getApplicantShare, handlers.getApplicantShare),
+      route(routes.makeApplicantCode, handlers.makeApplicantCode),
     ],
   };
 };

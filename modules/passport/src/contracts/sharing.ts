@@ -27,6 +27,16 @@ export const profileSections = [
 
 export type ProfileSection = (typeof profileSections)[number];
 
+/** Each section in words, the same on both sides of a share. */
+export const profileSectionLabels = {
+  details: 'What the organisation is and does',
+  contact: 'Contact details and address',
+  people: 'Trustees and people',
+  figures: 'Income, spending and staff',
+  bank: 'Bank account evidence',
+  extra_details: 'Its own extra details',
+} as const satisfies Record<ProfileSection, string>;
+
 const sections = z
   .array(choice(profileSections, passportMessages.status))
   .max(profileSections.length)
@@ -124,7 +134,12 @@ export const requestListSchema = z.strictObject({
 export type RequestList = z.infer<typeof requestListSchema>;
 
 export const requestTemplateInputSchema = z
-  .strictObject({ name: line(100, passportMessages.templateName), ...asked })
+  .strictObject({
+    name: line(100, passportMessages.templateName),
+    ...asked,
+    /** Offered to applicants on their own applications. One set at a time: choosing one lets go of the last. */
+    forApplicants: z.boolean(),
+  })
   .refine(asksSomething, asksNothing);
 
 export type RequestTemplateInput = z.infer<typeof requestTemplateInputSchema>;
@@ -134,6 +149,7 @@ export const requestTemplateSchema = z.strictObject({
   name: z.string(),
   sections: z.array(z.enum(profileSections)),
   documents: z.array(askedDocumentSchema),
+  forApplicants: z.boolean(),
 });
 
 export type RequestTemplate = z.infer<typeof requestTemplateSchema>;
@@ -141,6 +157,30 @@ export type RequestTemplate = z.infer<typeof requestTemplateSchema>;
 export const requestTemplateListSchema = z.strictObject({
   templates: z.array(requestTemplateSchema),
 });
+
+// An applicant with a profile of their own, on an application they are making.
+
+export const applicantShareStates = ['none', ...requestStatuses] as const;
+
+export const applicantShareSchema = z.strictObject({
+  /** Whether the funder takes a profile with this application. */
+  offered: z.boolean(),
+  /** What it asks for: of the request already made, or of the one a code would make. */
+  sections: z.array(z.enum(profileSections)),
+  documents: z.array(askedDocumentSchema),
+  /** Where the latest request for this application stands, or none. */
+  state: z.enum(applicantShareStates),
+  /** Whether the organisation's workspace has the request, so it needs no code. */
+  opened: z.boolean(),
+  closesOn: dateSchema.nullable(),
+});
+
+export type ApplicantShare = z.infer<typeof applicantShareSchema>;
+
+/** The one time an applicant is shown a code. */
+export const applicantCodeSchema = z.strictObject({ code: z.string(), closesOn: dateSchema });
+
+export type ApplicantCode = z.infer<typeof applicantCodeSchema>;
 
 // What crosses.
 

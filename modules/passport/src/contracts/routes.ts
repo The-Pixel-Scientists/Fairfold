@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// passport's routes (ADR 0004, ADR 0084): console only, over the whole
-// tenant. The acting member always comes from the session.
+// passport's routes (ADR 0004, ADR 0084): the console's, over the whole
+// tenant, and an applicant's, for an application of their own. The acting
+// member always comes from the session.
 //
 // The organisation's side:
 // - Members who view the profile read it, its documents and what was shared.
@@ -14,6 +15,8 @@
 // - Members who ask for profiles make requests and codes, and the sets of
 //   questions they start from.
 // - Members who view shared profiles read what came back. Each read is recorded.
+// - An applicant makes a code for their own application, where the funder
+//   offers it.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -51,6 +54,8 @@ import {
   startProfileSchema,
 } from './profile.ts';
 import {
+  applicantCodeSchema,
+  applicantShareSchema,
   askAgainSchema,
   connectionListSchema,
   connectionSchema,
@@ -606,6 +611,32 @@ export const removeRequestTemplate = defineRoute({
   responses: gone,
 });
 
+const mine = {
+  audience: 'portal',
+  module: 'passport',
+  permission: 'passport.requests.open',
+  scope: 'own_application',
+  params: z.strictObject({ applicationId: idSchema }),
+} as const;
+
+export const getApplicantShare = defineRoute({
+  ...mine,
+  method: 'GET',
+  path: '/portal/applications/:applicationId/profile-request',
+  summary:
+    'Read whether an applicant may send their profile with an application, and how it stands',
+  responses: { 200: applicantShareSchema },
+});
+
+export const makeApplicantCode = defineRoute({
+  ...mine,
+  method: 'POST',
+  path: '/portal/applications/:applicationId/profile-request',
+  summary:
+    "Make a code for sending the applicant's profile and show it once, so any before it stops working",
+  responses: { 200: applicantCodeSchema },
+});
+
 export const sharingRoutes = {
   openShare,
   listShares,
@@ -629,6 +660,8 @@ export const sharingRoutes = {
   addRequestTemplate,
   updateRequestTemplate,
   removeRequestTemplate,
+  getApplicantShare,
+  makeApplicantCode,
 } as const;
 
 export const passportRoutes = { ...profileRoutes, ...sharingRoutes } as const;

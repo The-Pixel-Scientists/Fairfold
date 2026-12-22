@@ -36,6 +36,7 @@ CREATE TABLE passport.request_template (
   documents jsonb NOT NULL
     CONSTRAINT request_template_documents_list CHECK (jsonb_typeof(documents) = 'array'
       AND jsonb_array_length(documents) <= 30),
+  for_applicants boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -46,14 +47,17 @@ CREATE TABLE passport.request_template (
   FOREIGN KEY (tenant_id, updated_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT
 );
 CREATE UNIQUE INDEX request_template_name ON passport.request_template (tenant_id, lower(name));
+-- The one set an applicant may start a request from themselves.
+CREATE UNIQUE INDEX request_template_for_applicants ON passport.request_template (tenant_id)
+  WHERE for_applicants;
 SELECT app.enable_tenant_rls('passport.request_template');
 CREATE TRIGGER set_created_at BEFORE INSERT ON passport.request_template
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
 CREATE TRIGGER set_updated_at BEFORE INSERT OR UPDATE ON passport.request_template
   FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 GRANT SELECT, DELETE,
-      INSERT (tenant_id, name, sections, documents, created_by, updated_by),
-      UPDATE (name, sections, documents, updated_by)
+      INSERT (tenant_id, name, sections, documents, for_applicants, created_by, updated_by),
+      UPDATE (name, sections, documents, for_applicants, updated_by)
    ON passport.request_template TO app_api;
 
 -- A funder asks an organisation for its profile. The code it gives is kept

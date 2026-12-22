@@ -21,6 +21,8 @@ import {
   type RequestList,
   type RequestQuery,
   type RequestStatus,
+  type ApplicantCode,
+  type ApplicantShare,
   type RequestTemplate,
   type RequestTemplateInput,
 } from '../contracts/index.ts';
@@ -90,6 +92,10 @@ export interface ReceivedParams {
   readonly params: { readonly receivedId: string };
 }
 
+export interface ApplicationParams {
+  readonly params: { readonly applicationId: string };
+}
+
 export interface TemplateParams {
   readonly params: { readonly templateId: string };
 }
@@ -138,12 +144,18 @@ export function requestHandlers(deps: PassportDependencies) {
     return closesOn;
   }
 
-  async function refuseOpenAlready(tx: Tx, organisationId: string, purpose: string): Promise<void> {
+  async function refuseOpenAlready(
+    tx: Tx,
+    organisationId: string,
+    applicationId: string | null,
+    purpose: string,
+  ): Promise<void> {
     const today = await deps.today(tx);
     const same = await passportDb(tx)
       .selectFrom('passport.profile_request')
       .select('id')
       .where('organisation_id', '=', organisationId)
+      .where('application_id', 'is not distinct from', applicationId)
       .where('status', '=', 'open')
       .where((eb) => eb(eb.cast<string>('closes_on', 'text'), '>=', today))
       .where((eb) =>
@@ -166,7 +178,7 @@ export function requestHandlers(deps: PassportDependencies) {
       readonly askedFrom: string | null;
     },
   ): Promise<string> {
-    await refuseOpenAlready(tx, row.organisationId, row.purpose);
+    await refuseOpenAlready(tx, row.organisationId, row.applicationId, row.purpose);
     const { id } = await passportDb(tx)
       .insertInto('passport.profile_request')
       .values((eb) => ({
@@ -296,8 +308,12 @@ export function requestHandlers(deps: PassportDependencies) {
     return row;
   }
 
-  async function makeCode({ tx, context, input }: Args<RequestParams>): Promise<RequestCode> {
-    const { requestId } = input.params;
+  /** Gives an open request a new code, which takes the place of any before it. */
+  async function newRequestCode(
+    tx: Tx,
+    context: Args<unknown>['context'],
+    requestId: string,
+  ): Promise<string> {
     const row = await lockOpen(tx, requestId);
     if (row.opened_at !== null || row.closes_on < (await deps.today(tx))) {
       throw deps.refuse(409, passportRefusals.requestDone);
@@ -317,7 +333,13 @@ export function requestHandlers(deps: PassportDependencies) {
       action: 'passport.profile_request.code_made',
       entityId: requestId,
     });
-    return { request: await readRequest(tx, requestId), code: shown };
+    return shown;
+  }
+
+  async function makeCode({ tx, context, input }: Args<RequestParams>): Promise<RequestCode> {
+    const { requestId } = input.params;
+    const code = await newRequestCode(tx, context, requestId);
+    return { request: await readRequest(tx, requestId), code };
   }
 
   async function cancelRequest({
@@ -550,7 +572,7 @@ export function requestHandlers(deps: PassportDependencies) {
   const selectTemplates = (tx: Tx) =>
     passportDb(tx)
       .selectFrom('passport.request_template')
-      .select(['id', 'name', 'sections', 'documents']);
+      .select(['id', 'name', 'sections', 'documents', 'for_applicants']);
 
   type TemplateRow = Awaited<
     ReturnType<ReturnType<typeof selectTemplates>['executeTakeFirstOrThrow']>
@@ -561,6 +583,7 @@ export function requestHandlers(deps: PassportDependencies) {
     name: row.name,
     sections: knownSections(row.sections),
     documents: askedDocuments(row.documents),
+    forApplicants: row.for_applicants,
   });
 
   const listRequestTemplates = async ({ tx }: { tx: Tx }) => ({
@@ -590,7 +613,30 @@ export function requestHandlers(deps: PassportDependencies) {
     name: body.name,
     sections: [...body.sections],
     documents: JSON.stringify(body.documents),
+    for_applicants: body.forApplicants,
   });
+
+  /** Only one set is offered to applicants, so the last one steps aside for the next. */
+  async function takeOverForApplicants(
+    tx: Tx,
+    context: Args<unknown>['context'],
+    body: RequestTemplateInput,
+    templateId?: string,
+  ): Promise<void> {
+    if (!body.forApplicants) return;
+    let last = passportDb(tx)
+      .updateTable('passport.request_template')
+      .set({ for_applicants: false, updated_by: context.membership.id })
+      .where('for_applicants', '=', true);
+    if (templateId !== undefined) last = last.where('id', '<>', templateId);
+    for (const { id } of await last.returning('id').execute()) {
+      await context.audit.record({
+        action: 'passport.request_template.changed',
+        entityId: id,
+        changes: { 'passport.request_template.for_applicants': { before: true, after: false } },
+      });
+    }
+  }
 
   async function addRequestTemplate({
     tx,
@@ -598,6 +644,7 @@ export function requestHandlers(deps: PassportDependencies) {
     input,
   }: Args<{ body: RequestTemplateInput }>): Promise<RequestTemplate> {
     await refuseTemplateTaken(tx, input.body.name);
+    await takeOverForApplicants(tx, context, input.body);
     const by = context.membership.id;
     const { id } = await passportDb(tx)
       .insertInto('passport.request_template')
@@ -629,16 +676,18 @@ export function requestHandlers(deps: PassportDependencies) {
       .executeTakeFirst();
     if (found === undefined) throw deps.notFound();
     await refuseTemplateTaken(tx, input.body.name, templateId);
+    await takeOverForApplicants(tx, context, input.body, templateId);
     const comparable = (template: RequestTemplate | RequestTemplateInput) => ({
       name: template.name,
       sections: knownSections(template.sections).join(' '),
       documents: JSON.stringify(askedDocuments(template.documents)),
+      for_applicants: template.forApplicants,
     });
     const changes = changesBetween(
       'passport.request_template',
       comparable(toTemplate(found)),
       comparable(input.body),
-      ['name'],
+      ['name', 'for_applicants'],
     );
     if (Object.keys(changes).length > 0) {
       await passportDb(tx)
@@ -673,7 +722,91 @@ export function requestHandlers(deps: PassportDependencies) {
     });
   }
 
+  /** The latest request for an application, and the set of questions a new one would start from. */
+  async function forApplication(tx: Tx, applicationId: string) {
+    const about = await deps.applicationForProfile(tx, applicationId);
+    if (about === null) return null;
+    const latest = await selectRequests(tx)
+      .select(['r.sections', 'r.documents', 'r.opened_at'])
+      .where('r.application_id', '=', applicationId)
+      .orderBy('r.created_at', 'desc')
+      .orderBy('r.id')
+      .limit(1)
+      .executeTakeFirst();
+    const template = await selectTemplates(tx)
+      .where('for_applicants', '=', true)
+      .executeTakeFirst();
+    return { about, latest, template: template === undefined ? null : toTemplate(template) };
+  }
+
+  async function getApplicantShare({
+    tx,
+    input,
+  }: Args<ApplicationParams>): Promise<ApplicantShare> {
+    const found = await forApplication(tx, input.params.applicationId);
+    const latest =
+      found?.latest === undefined
+        ? null
+        : { row: found.latest, ...toSummary(found.latest, await deps.today(tx), new Map()) };
+    const open = latest?.status === 'open';
+    const asked = open
+      ? { sections: latest.row.sections, documents: latest.row.documents }
+      : (found?.template ?? { sections: [], documents: [] });
+    return {
+      offered: open || (found !== null && found.template !== null),
+      sections: knownSections(asked.sections),
+      documents: askedDocuments(asked.documents),
+      state: latest?.status ?? 'none',
+      opened: latest !== null && latest.row.opened_at !== null,
+      closesOn: open ? latest.closesOn : null,
+    };
+  }
+
+  /**
+   * A code for the applicant's own application. It is for the request that
+   * is open, whoever made it, or for a new one from the set of questions the
+   * funder offers.
+   */
+  async function makeApplicantCode({
+    tx,
+    context,
+    input,
+  }: Args<ApplicationParams>): Promise<ApplicantCode> {
+    const { applicationId } = input.params;
+    const found = await forApplication(tx, applicationId);
+    if (found === null) throw deps.refuse(409, passportRefusals.notOffered);
+    const today = await deps.today(tx);
+    const { about, latest, template } = found;
+    const open = latest !== undefined && latest.status === 'open' && latest.closes_on >= today;
+    if (open) {
+      if (latest.opened_at !== null) throw deps.refuse(409, passportRefusals.alreadyOpened);
+      return {
+        code: await newRequestCode(tx, context, latest.id),
+        closesOn: latest.closes_on,
+      };
+    }
+    if (template === null) throw deps.refuse(409, passportRefusals.notOffered);
+    const closesOn = await closing(tx, null);
+    const id = await insertRequest(tx, context.membership.id, {
+      organisationId: about.organisationId,
+      applicationId,
+      purpose: about.title,
+      sections: template.sections,
+      documents: template.documents,
+      closesOn,
+      askedFrom: null,
+    });
+    await context.audit.record({
+      action: 'passport.profile_request.made',
+      entityId: id,
+      changes: { 'passport.profile_request.organisation_id': { after: about.organisationId } },
+    });
+    return { code: await newRequestCode(tx, context, id), closesOn };
+  }
+
   return {
+    getApplicantShare,
+    makeApplicantCode,
     makeRequest,
     listRequests,
     getRequest,

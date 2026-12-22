@@ -97,6 +97,14 @@ export interface PassportDependencies {
   ) => Promise<ReadonlyMap<string, string>>;
   /** The organisation that made an application, or null for one that is a draft or not there. */
   readonly applicationOrganisation: (tx: Tx, applicationId: string) => Promise<string | null>;
+  /**
+   * What an applicant's own application is for, whether or not it has been
+   * sent. Null when it is made in somebody's own name or has been withdrawn.
+   */
+  readonly applicationForProfile: (
+    tx: Tx,
+    applicationId: string,
+  ) => Promise<{ readonly organisationId: string; readonly title: string } | null>;
   /** Counts one try at a code by a member, and refuses when there have been too many. */
   readonly countCode: (membershipId: string) => Promise<void>;
   /** Queues the copy of one shared document's file into the funder's workspace. */

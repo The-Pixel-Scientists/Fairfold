@@ -470,6 +470,9 @@ importers:
       '@pixel-scientists/party':
         specifier: workspace:*
         version: link:../../modules/party
+      '@pixel-scientists/passport':
+        specifier: workspace:*
+        version: link:../../modules/passport
       '@pixel-scientists/ui':
         specifier: workspace:*
         version: link:../../packages/ui

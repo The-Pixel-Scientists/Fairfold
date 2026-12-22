@@ -154,6 +154,7 @@ export const passport = {
     name: internal,
     sections: internal,
     documents: internal,
+    for_applicants: internal,
     ...changed,
   },
   'passport.profile_request': {

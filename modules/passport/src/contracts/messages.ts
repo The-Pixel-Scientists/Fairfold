@@ -94,4 +94,6 @@ export const passportRefusals = {
   notAllowed:
     'This organisation is not taking new requests from you through Fairfold. Contact them directly.',
   templateTaken: 'There is already a set of questions with this name.',
+  notOffered: 'This funder does not take a Fairfold profile with this application.',
+  alreadyOpened: 'Your organisation already has this request in its workspace. Answer it there.',
 } as const;

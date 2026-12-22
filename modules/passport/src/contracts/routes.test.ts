@@ -15,9 +15,15 @@ describe('passport routes', () => {
     expect(new Set(all.map(({ method, path }) => `${method} ${path}`)).size).toBe(all.length);
   });
 
-  it('are console routes over the whole tenant, under passport permissions only', () => {
+  it('are staff routes over the whole tenant or an applicant’s own, under passport permissions only', () => {
+    const own = [routes.passportRoutes.getApplicantShare, routes.passportRoutes.makeApplicantCode];
+    expect(all.filter((route) => route.audience === 'portal')).toEqual(own);
     for (const route of all) {
-      expect(route).toMatchObject({ audience: 'console', module: 'passport', scope: 'tenant' });
+      expect(route).toMatchObject(
+        route.audience === 'portal'
+          ? { module: 'passport', scope: 'own_application', permission: 'passport.requests.open' }
+          : { audience: 'console', module: 'passport', scope: 'tenant' },
+      );
       expect(Object.keys(permissions)).toContain(route.permission);
       expect(route.permission).toMatch(/^passport\./);
     }
@@ -54,9 +60,10 @@ describe('passport routes', () => {
       'passport.requests.manage',
       'passport.received.read',
     ]);
-    for (const role of ['reviewer', 'applicant', 'analyst'] as const) {
+    for (const role of ['reviewer', 'analyst'] as const) {
       expect(passport(role), role).toEqual([]);
     }
+    expect(passport('applicant')).toEqual(['passport.requests.open']);
   });
 });
 

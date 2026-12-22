@@ -5,10 +5,10 @@
 import { countryName, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import type { TagTone } from '@pixel-scientists/ui';
 
+import { profileSectionLabels } from '../contracts/index.ts';
 import type {
   AccountsCheck,
   DocumentState,
-  ProfileSection,
   RequestStatus,
   ShareStatus,
   Todo,
@@ -40,14 +40,7 @@ export const money = (amountMinor: number, currency: string): string =>
 export const count = (number: number, one: string, other = `${one}s`): string =>
   `${number.toLocaleString('en-GB')} ${number === 1 ? one : other}`;
 
-export const sectionWords = {
-  details: 'What the organisation is and does',
-  contact: 'Contact details and address',
-  people: 'Trustees and people',
-  figures: 'Income, spending and staff',
-  bank: 'Bank account evidence',
-  extra_details: 'Its own extra details',
-} as const satisfies Record<ProfileSection, string>;
+export const sectionWords = profileSectionLabels;
 
 export const accountsWords = {
   audited: 'Audited',

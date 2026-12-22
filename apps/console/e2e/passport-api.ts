@@ -399,6 +399,7 @@ const templates: RequestTemplate[] = [
     name: 'Small grants checks',
     sections: ['details', 'people'],
     documents: [policyAsked],
+    forApplicants: true,
   },
 ];
 

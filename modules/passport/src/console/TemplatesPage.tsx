@@ -3,10 +3,12 @@
 import { call } from '@pixel-scientists/domain/api';
 import {
   Button,
+  Checkbox,
   DataTable,
   FormField,
   Input,
   PageHeader,
+  Tag,
   useLoad,
   useSubmit,
   WhenLoaded,
@@ -39,11 +41,17 @@ function TemplateDialog({
   onSaved: (words: string) => void;
 }) {
   const [name, setName] = useState(template?.name ?? '');
+  const [forApplicants, setForApplicants] = useState(template?.forApplicants ?? false);
   const [asked, setAsked] = useState<Asked>(template ?? asksNothing);
   const form = useSubmit(
     ['name', 'sections', 'documents'],
     naming(topField, async () => {
-      const body = { name, sections: [...asked.sections], documents: [...asked.documents] };
+      const body = {
+        name,
+        sections: [...asked.sections],
+        documents: [...asked.documents],
+        forApplicants,
+      };
       await (template === undefined
         ? call(addRequestTemplate, { body })
         : call(updateRequestTemplate, { params: { templateId: template.id }, body }));
@@ -71,6 +79,11 @@ function TemplateDialog({
           }}
         />
       </FormField>
+      <Checkbox
+        label="Offer this to applicants, so they can send their profile with an application"
+        checked={forApplicants}
+        onCheckedChange={setForApplicants}
+      />
       <AskedFields value={asked} onChange={setAsked} errorFor={form.errorFor} />
     </FormDialog>
   );
@@ -96,7 +109,17 @@ function Page() {
     retry();
   };
   const columns: readonly Column<RequestTemplate>[] = [
-    { key: 'name', header: 'Question set', rowHeader: true, cell: (row) => row.name },
+    {
+      key: 'name',
+      header: 'Question set',
+      rowHeader: true,
+      cell: (row) => (
+        <span className="flex flex-wrap items-center gap-2">
+          {row.name}
+          {row.forApplicants && <Tag tone="info">Offered to applicants</Tag>}
+        </span>
+      ),
+    },
     {
       key: 'asks',
       header: 'Asks for',
@@ -138,7 +161,7 @@ function Page() {
     <>
       <PageHeader
         title="Question sets"
-        description="What you usually ask organisations for, saved so that a request takes a minute."
+        description="What you usually ask organisations for, saved so that a request takes a minute. One of them can be offered to applicants on their own applications."
         breadcrumbs={[
           { label: 'Organisation Profile', to: PASSPORT_PATH },
           { label: 'Question sets' },
