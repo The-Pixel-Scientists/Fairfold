@@ -24,7 +24,7 @@ Planned as `privacy-v0.1.0`, the first release, for the wave 1 launch in March
   within 7 days and again if it becomes overdue. The email names no one.
 - Rights requests, breaches, assessments, activities and processors reach the
   warehouse as codes, counts and dates, without whose request it was
-  (migration 0550, #370).
+  (migration 0403, #370).
 
 ### Changed
 
