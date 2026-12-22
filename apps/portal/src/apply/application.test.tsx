@@ -213,7 +213,8 @@ describe('a section', () => {
     open(`${home}/sections/s_project`, eligible);
 
     expect(await h1('Your project')).toBeTruthy();
-    expect(screen.getByText('Section 2 of 3')).toBeTruthy();
+    // Its place on the task list, where checking you can apply comes first.
+    expect(screen.getByText('Section 3 of 4')).toBeTruthy();
     expect(screen.getByRole('textbox', { name: /Project summary/ })).toBeTruthy();
     expect(screen.getByText('Say what you will do and who it is for.')).toBeTruthy();
     expect(screen.getAllByText('You have 50 words left').length).toBeGreaterThan(0);
@@ -225,8 +226,22 @@ describe('a section', () => {
     ).toBeTruthy();
     // The title follows the page in an effect, after the heading renders.
     await waitFor(() => {
-      expect(document.title).toBe('Section 2 of 3: Your project – Fairfold');
+      expect(document.title).toBe('Section 3 of 4: Your project – Fairfold');
     });
+  });
+
+  it('counts the budget and the countries where the round asks for them, as the task list does', async () => {
+    open(
+      `${home}/sections/s_project`,
+      application({
+        answers: { f_charity: true },
+        budget: { request: 'required', lines: 0 },
+        countries: { request: 'optional', work: 0, benefit: 0 },
+      }),
+    );
+
+    expect(await h1('Your project')).toBeTruthy();
+    expect(screen.getByText('Section 3 of 6')).toBeTruthy();
   });
 
   it('moves focus to its heading once it has loaded', async () => {
@@ -268,7 +283,7 @@ describe('a section', () => {
     await user.click(await screen.findByRole('button', { name: 'Save and continue' }));
     expect(await h1('Budget')).toBeTruthy();
     expect(window.location.pathname).toBe(`${home}/sections/s_budget`);
-    expect(screen.getByText('Section 3 of 3')).toBeTruthy();
+    expect(screen.getByText('Section 4 of 4')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Save and check your answers' }));
     expect(await h1('Check your answers')).toBeTruthy();

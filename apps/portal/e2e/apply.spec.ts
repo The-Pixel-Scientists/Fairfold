@@ -113,8 +113,8 @@ test.describe('applying', () => {
     // The first sitting: part of one section, then leave.
     await page.getByRole('link', { name: 'Continue with About your organisation' }).click();
     await expect(h1(page, 'About your organisation')).toBeFocused();
-    await expect(page).toHaveTitle(`Section 1 of 3: About your organisation ${SUFFIX}`);
-    await expect(page.getByText('Section 1 of 3')).toBeVisible();
+    await expect(page).toHaveTitle(`Section 2 of 4: About your organisation ${SUFFIX}`);
+    await expect(page.getByText('Section 2 of 4')).toBeVisible();
     await page
       .getByRole('textbox', { name: /^Organisation name/ })
       .fill('Eastmere Community Garden');
@@ -150,7 +150,7 @@ test.describe('applying', () => {
     await page.getByRole('button', { name: 'Save and continue' }).click();
 
     await expect(h1(page, 'Your project')).toBeFocused();
-    await expect(page.getByText('Section 2 of 3')).toBeVisible();
+    await expect(page.getByText('Section 3 of 4')).toBeVisible();
     await page
       .getByRole('textbox', { name: /^Project summary/ })
       .fill('A weekly lunch for older people in the village hall.');
