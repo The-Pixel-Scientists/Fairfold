@@ -2,7 +2,6 @@
 
 import {
   Button,
-  buttonClassName,
   DataTable,
   DateInput,
   EmptyState,
@@ -43,8 +42,9 @@ import type {
 } from '../contracts/index.ts';
 import { cancelRequest, loadPayments, loadRuns, makeRun } from './loaders.ts';
 import { PaymentsOverview } from './PaymentsOverview.tsx';
-import { ACCOUNTS_PATH, LEDGER_PATH, OWED_PATH, PAYEES_PATH, payeePath, runPath } from './paths.ts';
+import { payeePath, runPath } from './paths.ts';
 import { Said } from './Said.tsx';
+import { Sections } from './Sections.tsx';
 import { useAction } from './useAction.ts';
 import { useStepUp } from './useStepUp.tsx';
 import { formatDate, plainAmount, pounds, sourceWords } from './words.ts';
@@ -428,36 +428,15 @@ function Payments({
 /** Payments' first page: what is waiting to be paid, and the runs that pay it. */
 export default function PaymentsPage() {
   const { state, retry } = useLoad(loadPayments);
-  const canSeePayees = useCan('finance.payees.read');
   const canSeePayments = useCan('finance.payments.read');
   return (
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Payments"
         description="Pay what your other tools have asked for. One person makes a payment run, others approve it, and only then can its payment file be released for your bank."
-        actions={
-          <>
-            {canSeePayments && (
-              <>
-                <Link to={LEDGER_PATH} className={buttonClassName('secondary')}>
-                  Payments ledger
-                </Link>
-                <Link to={OWED_PATH} className={buttonClassName('secondary')}>
-                  Money owed to you
-                </Link>
-                <Link to={ACCOUNTS_PATH} className={buttonClassName('secondary')}>
-                  Your accounts package
-                </Link>
-              </>
-            )}
-            {canSeePayees && (
-              <Link to={PAYEES_PATH} className={buttonClassName('secondary')}>
-                Payees and bank details
-              </Link>
-            )}
-          </>
-        }
-      />
+      >
+        <Sections />
+      </PageHeader>
       {canSeePayments ? (
         <WhenLoaded state={state} label="Loading payments" retry={retry}>
           {(loaded) => <Payments loaded={loaded} />}

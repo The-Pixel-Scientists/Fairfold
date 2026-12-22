@@ -20,7 +20,15 @@ import type { Column, NoticeTone, PagedList } from '@pixel-scientists/ui';
 import { fundShowLabels, fundShows } from '../contracts/index.ts';
 import type { FundRow, FundsOverview, FundType, Period } from '../contracts/index.ts';
 import { loadLanding } from './loaders.ts';
-import { Amount, FigureStats, Free, FundsScreen, LinkButton, None } from './parts.tsx';
+import {
+  Amount,
+  FigureStats,
+  Free,
+  FundSections,
+  FundsScreen,
+  LinkButton,
+  None,
+} from './parts.tsx';
 import {
   AWARDS_PATH,
   BUDGETS_PATH,
@@ -325,19 +333,15 @@ export default function FundsPage() {
         title={TITLE}
         description="What each fund has to spend, what is spent and promised from it, and what is free. The figures come from your awards, projects and payments here; your accounts package stays the book of record."
         actions={
-          <>
-            <LinkButton to={BUDGETS_PATH}>Budgets</LinkButton>
-            <LinkButton to={`${AWARDS_PATH}?show=all`}>Awards and projects</LinkButton>
-            <LinkButton to={MOVES_PATH}>Moves</LinkButton>
-            <LinkButton to={SETTINGS_PATH}>Types and periods</LinkButton>
-            {canManage && (
-              <LinkButton to={NEW_FUND_PATH} variant="primary">
-                Add a fund
-              </LinkButton>
-            )}
-          </>
+          canManage && (
+            <LinkButton to={NEW_FUND_PATH} variant="primary">
+              Add a fund
+            </LinkButton>
+          )
         }
-      />
+      >
+        <FundSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading funds" retry={retry}>
         {(loaded) => <Funds loaded={loaded} list={list} />}
       </WhenLoaded>

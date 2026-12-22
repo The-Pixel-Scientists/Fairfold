@@ -17,7 +17,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { fundUseLabels, useShowLabels, useShows, useStateLabels } from '../contracts/index.ts';
 import type { Use } from '../contracts/index.ts';
 import { loadAwards } from './loaders.ts';
-import { FundsScreen, None } from './parts.tsx';
+import { FundSections, FundsScreen, None } from './parts.tsx';
 import { awardFundsPath, AWARDS_PATH, FUNDS_PATH } from './paths.ts';
 import { money, usesCount, useStateTones } from './words.ts';
 
@@ -87,7 +87,9 @@ export default function AwardsPage() {
           { label: 'Fund Accounting', to: FUNDS_PATH },
           { label: 'Awards and projects' },
         ]}
-      />
+      >
+        <FundSections />
+      </PageHeader>
       <Panel title="What draws on your funds">
         <WhenLoaded state={state} label="Loading awards and projects" retry={retry}>
           {(found) => (
