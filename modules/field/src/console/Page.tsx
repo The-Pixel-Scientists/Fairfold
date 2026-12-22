@@ -6,6 +6,7 @@ import {
   EmptyState,
   Link,
   PageHeading,
+  SectionTabs,
   useCan,
   useParams,
 } from '@pixel-scientists/ui';
@@ -15,6 +16,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { FieldAnswer, FieldDefinition } from '../contracts/index.ts';
+import { DEVICES_PATH, FIELD_PATH, FIELD_SETTINGS_PATH, SENDS_PATH } from './paths.ts';
 import { formatDay } from './words.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
@@ -45,6 +47,23 @@ export function Gate({
       </EmptyState>
     </div>
   );
+}
+
+/** The way between the tool's own pages, under the title of each: those this person may open. */
+export function FieldSections() {
+  const use = useCan('field.work.use');
+  const manage = useCan('field.settings.manage');
+  const sections = [
+    { to: FIELD_PATH, label: 'Overview' },
+    ...(use ? [{ to: SENDS_PATH, label: 'Everything sent' }] : []),
+    ...(manage
+      ? [
+          { to: DEVICES_PATH, label: 'Phones' },
+          { to: FIELD_SETTINGS_PATH, label: 'Settings' },
+        ]
+      : []),
+  ];
+  return <SectionTabs label="Field App sections" sections={sections} />;
 }
 
 /** A link that looks like a button, for going to another page. */

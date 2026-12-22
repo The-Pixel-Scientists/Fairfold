@@ -25,8 +25,8 @@ import { useState } from 'react';
 
 import { getFieldOverview, listMyPhones, stopMyPhone } from '../contracts/index.ts';
 import type { Device, FieldOverview, WorkItem } from '../contracts/index.ts';
-import { LinkButton } from './Page.tsx';
-import { DEVICES_PATH, FIELD_SETTINGS_PATH, PHONE_PATH, SENDS_PATH } from './paths.ts';
+import { FieldSections, LinkButton } from './Page.tsx';
+import { PHONE_PATH, SENDS_PATH } from './paths.ts';
 import { StopPhone } from './StopPhone.tsx';
 import { counted, formatDay, formatMinutes, formatMoment, formatMonth } from './words.ts';
 
@@ -290,21 +290,15 @@ function Overview() {
 
 export default function FieldPage() {
   const use = useCan('field.work.use');
-  const manage = useCan('field.settings.manage');
   return (
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Field App"
         description="Take records out on a phone, fill them in where there is no signal, and send them back when there is one."
-        actions={
-          <>
-            {manage && <LinkButton to={FIELD_SETTINGS_PATH}>Settings</LinkButton>}
-            {manage && <LinkButton to={DEVICES_PATH}>All phones</LinkButton>}
-            {use && <LinkButton to={SENDS_PATH}>Everything sent</LinkButton>}
-            {use && <OpenPhonePage variant="primary" />}
-          </>
-        }
-      />
+        actions={use && <OpenPhonePage variant="primary" />}
+      >
+        <FieldSections />
+      </PageHeader>
       {use ? (
         <Overview />
       ) : (

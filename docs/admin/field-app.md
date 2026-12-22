@@ -105,7 +105,7 @@ never clash, so they are added at once.
 
 ## A lost or replaced phone
 
-1. Open **Field App**, then **All phones**.
+1. Open **Field App**, then **Phones**.
 2. Choose **Stop** beside the phone.
 
 It erases itself the next time it is online with its member signed in. Until

@@ -26,7 +26,7 @@ import { useMemo } from 'react';
 
 import { listSubmissions, submissionQuerySchema, submissionStatuses } from '../contracts/index.ts';
 import type { SubmissionPage, SubmissionQuery, SubmissionSummary } from '../contracts/index.ts';
-import { Gate, useMore } from './Page.tsx';
+import { FieldSections, Gate, useMore } from './Page.tsx';
 import { FIELD_PATH, sendPath, SENDS_PATH } from './paths.ts';
 import { counted, formatMoment, statusWords } from './words.ts';
 
@@ -156,7 +156,9 @@ function Sends({ filters }: { filters: Filters }) {
         breadcrumbs={[{ label: 'Field App', to: FIELD_PATH }, { label: 'Everything sent' }]}
         title="Everything sent"
         description="What came back from phones, what it changed, and what still needs someone to choose."
-      />
+      >
+        <FieldSections />
+      </PageHeader>
       <div className="grid gap-4 rounded-lg border border-divider bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5">
         <Choice
           id="status"

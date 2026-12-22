@@ -19,7 +19,7 @@ import { useState } from 'react';
 
 import { getFieldSettings, setFieldSettings } from '../contracts/index.ts';
 import type { FieldSettings } from '../contracts/index.ts';
-import { Gate } from './Page.tsx';
+import { FieldSections, Gate } from './Page.tsx';
 import { FIELD_PATH } from './paths.ts';
 
 const loadSettings = () => call(getFieldSettings, {});
@@ -135,7 +135,9 @@ export default function SettingsPage() {
         breadcrumbs={[{ label: 'Field App', to: FIELD_PATH }, { label: 'Settings' }]}
         title="Field App settings"
         description="What members may hold on their phones, for how long, and how it is protected."
-      />
+      >
+        <FieldSections />
+      </PageHeader>
       <Notice title="Your data protection assessment has to cover phones">
         <p>
           Field App is the only part of Fairfold that keeps records on a device. The administrator

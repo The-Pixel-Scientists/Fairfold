@@ -21,7 +21,7 @@ import { useState } from 'react';
 
 import { deviceQuerySchema, listPhones, stopPhone } from '../contracts/index.ts';
 import type { Device, DeviceQuery } from '../contracts/index.ts';
-import { Gate, useMore } from './Page.tsx';
+import { FieldSections, Gate, useMore } from './Page.tsx';
 import { DEVICES_PATH, FIELD_PATH } from './paths.ts';
 import { StopPhone } from './StopPhone.tsx';
 import { counted, formatMoment } from './words.ts';
@@ -162,7 +162,9 @@ export default function DevicesPage() {
         breadcrumbs={[{ label: 'Field App', to: FIELD_PATH }, { label: 'Phones' }]}
         title="Phones"
         description="Every phone members have set up to take records out."
-      />
+      >
+        <FieldSections />
+      </PageHeader>
       <Notice title="A phone with no signal cannot be wiped from here" icon="lock">
         <p>
           Stopping a phone deletes everything on it the next time it is online with its member
