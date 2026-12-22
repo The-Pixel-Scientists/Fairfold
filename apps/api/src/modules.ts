@@ -106,6 +106,7 @@ import {
   partyRepoint,
   partyResolvers,
   partySubjectData,
+  partyPersonalData,
   partyWarehouse,
   peopleByIds,
 } from '@pixel-scientists/party/server';
@@ -158,6 +159,7 @@ import { questionBankRoutes } from './platform/questions/index.ts';
 import { currencyRoutes } from './platform/currencies.ts';
 import { daysOffRoutes } from './platform/days-off.ts';
 import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
+import { warehousePersonalRouteList } from './platform/warehouse/personal.ts';
 import { warehouseFeedRouteList } from './platform/warehouse/feeds/routes.ts';
 import { feedKeys } from './platform/warehouse/feeds/seal.ts';
 import { assureComposition } from './modules/assure.ts';
@@ -614,7 +616,13 @@ export function composeModules(
       ...settingsRoutes,
       ...retentionRoutes,
       ...erasureRoutes(deps.jobs),
-      route(getWarehouseSnapshot, warehouseSnapshotHandler({ contributions: composed.warehouse })),
+      route(
+        getWarehouseSnapshot,
+        warehouseSnapshotHandler({
+          contributions: composed.warehouse,
+          personal: partyPersonalData,
+        }),
+      ),
       ...warehouseFeedRouteList({
         jobs: deps.jobs,
         keys:
@@ -624,6 +632,7 @@ export function composeModules(
         hostingIdentity: deps.settings.warehouse?.hostingIdentity ?? false,
         privateNetwork: deps.settings.warehouse?.privateNetwork ?? false,
       }),
+      ...warehousePersonalRouteList({ jobs: deps.jobs }),
       ...listRoutes,
       ...questionBankRoutes,
       ...currencyRoutes,

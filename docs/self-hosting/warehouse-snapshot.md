@@ -226,11 +226,12 @@ Things to know when you query it:
 
 ## What the snapshot leaves out
 
-The snapshot holds no personal data. The code provides this: each table's
+Unless your funder turns personal data on ([below](#personal-data)), the
+snapshot holds none. The code provides this: each table's
 columns come from a fixed list, and a column is written only if the platform's
 field classification marks every field it comes from as public or internal.
-Personal and special category fields never go into the file. So the file
-leaves out:
+Special category fields never go into the file, whatever anybody chooses. So
+the file leaves out:
 
 - names, email addresses, phone numbers and postal addresses of people, and
   of organisations' contacts;
@@ -248,6 +249,40 @@ Two things for the operator to judge. An organisation's name is in the file, so
 a sole trader or small group named after a person puts that name in. And
 `applicant_person_id` and `dim_person.person_id` are ids that stand for people. They give
 no name, but they link one person's applications together.
+
+### Personal data
+
+Personal data is off for every funder. Somebody who may set up warehouse feeds
+can turn it on, on the Data page under **Personal data in your warehouse**.
+They have to read a warning, tick a box and confirm it is them, and the page
+and the audit log keep who chose and when.
+
+Turned on, the snapshot and every feed hold two more tables:
+
+| Table                      | Holds                                                | Joins to          |
+| -------------------------- | ---------------------------------------------------- | ----------------- |
+| `dim_person_details`       | names, email address and phone number of each person | `person_id`       |
+| `dim_organisation_address` | the address of each organisation                     | `organisation_id` |
+
+They work differently from the rest:
+
+- Fairfold keeps no version of them. Each send replaces both tables with what
+  Fairfold holds at that moment, so somebody erased, or merged into another
+  record, is gone after the next run.
+- Reports and [data contracts](../../modules/insight/docs/data-contracts.md)
+  inside Fairfold cannot use them.
+- Choices about being contacted are not sent. Do not build a mailing list from
+  these tables.
+
+Turned off, every feed that is not archived runs once to empty both tables,
+paused feeds too. If the warehouse cannot be reached, Fairfold tries again each
+hour until it has worked. Fairfold cannot reach copies you made inside your
+warehouse, its backups or time travel, a snapshot already downloaded, a
+destination a feed used before you changed it, or what an archived feed sent.
+Clearing those is the funder's job.
+
+Equality monitoring answers and other special category data never go, and
+there is no setting for it.
 
 ## Load it into PostgreSQL
 
@@ -419,8 +454,7 @@ funder's data, and nothing in it expires.
 
 It is not a backup: it holds the warehouse tables only, and nothing in it can
 restore the platform. It is not a scheduled feed: each download is the whole
-history at that moment. For one that keeps itself current, see below. Personal data in the warehouse is not available yet,
-and will be off by default when it is.
+history at that moment. For one that keeps itself current, see below.
 
 ## Keep a warehouse up to date
 

@@ -209,6 +209,44 @@ describe('app.warehouse_run', { timeout: 30_000 }, () => {
   });
 });
 
+describe('app.warehouse_personal_choice', { timeout: 30_000 }, () => {
+  const add = 'INSERT INTO app.warehouse_personal_choice (tenant_id, allowed, chosen_by)';
+
+  it('is denied across tenants', () =>
+    expectCrossTenantDenial('app.warehouse_personal_choice', async (client, row) => ({
+      tenant_id: row.id,
+      allowed: true,
+      chosen_by: await addMember(client, row),
+    })));
+
+  it('is added to by the API, which dates nothing itself, and never changed or deleted', async () => {
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      expect(await outcome(client, `${add} VALUES ($1, true, $2)`, [tenant.id, member])).toBe('ok');
+      expect(
+        await outcome(
+          client,
+          `INSERT INTO app.warehouse_personal_choice (tenant_id, allowed, chosen_by, chosen_at)
+           VALUES ($1, true, $2, now())`,
+          [tenant.id, member],
+        ),
+      ).toBe('42501');
+      expect(
+        await outcome(client, 'UPDATE app.warehouse_personal_choice SET allowed = false'),
+      ).toBe('42501');
+      expect(await outcome(client, 'DELETE FROM app.warehouse_personal_choice')).toBe('42501');
+    });
+  });
+
+  it('is read by the worker, which makes no choice', async () => {
+    await asRoleIn('app_worker', tenant.id, async (client) => {
+      expect(await outcome(client, 'SELECT allowed FROM app.warehouse_personal_choice')).toBe('ok');
+      expect(await outcome(client, `${add} VALUES ($1, true, $2)`, [tenant.id, member])).toBe(
+        '42501',
+      );
+    });
+  });
+});
+
 describe('app_warehouse', () => {
   it('is entered by app_worker only, reads the source tables and writes none', async () => {
     await withClient('app_worker', async (client) => {

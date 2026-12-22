@@ -20,16 +20,23 @@ import { assureWarehouse } from '@pixel-scientists/assure/server';
 import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
-import { partyWarehouse } from '@pixel-scientists/party/server';
+import { partyPersonalData, partyWarehouse } from '@pixel-scientists/party/server';
 import { moduleOfSchema } from '@pixel-scientists/domain/platform';
 import { warehouseModelVersion } from '@pixel-scientists/domain/warehouse';
-import type { FeedRun, WarehouseFeed, WarehouseFeeds } from '@pixel-scientists/domain/warehouse';
+import type {
+  FeedRun,
+  WarehouseFeed,
+  WarehouseFeeds,
+  WarehousePersonalData,
+} from '@pixel-scientists/domain/warehouse';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   connectionSettings,
   databaseSettings,
 } from '../../../../../../packages/db/test/connect.ts';
+import { addPerson } from '../../../../../../packages/db/test/party/fixtures.ts';
+import { asMigratorIn } from '../../../../../../packages/db/test/tenants.ts';
 import { trustedTenantId } from '../../../../../../packages/db/src/tenant-context.ts';
 import {
   answer,
@@ -123,6 +130,7 @@ const deps = {
     privacyWarehouse,
     engageWarehouse,
   ],
+  personal: partyPersonalData,
   keys: settings.warehouse?.secret === undefined ? undefined : feedKeys(settings.warehouse.secret),
   hostingIdentity: false,
   privateNetwork: true,
@@ -419,6 +427,159 @@ describe('warehouse feeds', () => {
     expect(grantsWarehouseWithPayments.alsoReads).toEqual(['finance']);
   });
 
+  describe('personal data (#368)', () => {
+    const PERSONAL = '/console/warehouse/personal-data';
+    const chosen = () => answer<WarehousePersonalData>(send(PERSONAL, undefined, 'GET'));
+    const choose = (body: unknown, recent = true) => send(PERSONAL, body, 'PUT', recent);
+    const own = `feed_${randomUUID().slice(0, 8)}`;
+    schemas.push(own);
+    const sentPeople = () =>
+      rows(`SELECT person_id, given_name, email FROM "${own}".dim_person_details`);
+    const waiting = () =>
+      rowsOf<{ id: string; feed_id: string }>(
+        t.tenantA,
+        "SELECT id, feed_id FROM app.warehouse_run WHERE status = 'waiting'",
+        [],
+      );
+    let personal: WarehouseFeed;
+    let person: string;
+
+    async function workWaiting(): Promise<string[]> {
+      const found = await waiting();
+      for (const run of found) await work(run.id);
+      return found.map(({ feed_id }) => feed_id);
+    }
+
+    beforeAll(async () => {
+      person = await asMigratorIn(t.tenantA.id, (client) =>
+        addPerson(client, t.tenantA, { given_name: 'Asha', email: 'asha@example.org' }),
+      );
+      personal = await answer<WarehouseFeed>(
+        send('/console/warehouse/feeds', { ...postgresFeed(own), name: 'Personal' }),
+        201,
+      );
+    });
+
+    it('is off until somebody chooses it, and then no feed or snapshot holds any', async () => {
+      expect(await chosen()).toEqual({ allowed: false, choices: [] });
+      expect(await runNow(personal)).toMatchObject({ status: 'succeeded', whole: true });
+      expect(await rows(`SELECT to_regclass('"${own}".dim_person_details') AS found`)).toEqual([
+        { found: null },
+      ]);
+      const snapshot = await send('/console/warehouse/snapshot', undefined, 'GET');
+      expect(snapshot.body).not.toContain('asha@example.org');
+      expect(snapshot.body).not.toContain('dim_person_details');
+      expect(snapshot.body).not.toContain('personal data');
+    });
+
+    it('is refused without the permission, a recent sign-in or a yes to the warning', async () => {
+      const yes = { allowed: true, understood: true };
+      expect(
+        (await t.send(t.managerA, 'PUT', PERSONAL, yes, 'console', new Date())).statusCode,
+      ).toBe(403);
+      expect((await t.send(t.managerA, 'GET', PERSONAL)).statusCode).toBe(403);
+      expect((await choose(yes, false)).statusCode).toBe(403);
+      expect((await choose({ allowed: true })).statusCode).toBe(400);
+      expect(await chosen()).toEqual({ allowed: false, choices: [] });
+    });
+
+    it('goes out once chosen, with who chose it on record, and says so in the snapshot', async () => {
+      const saved = await answer<WarehousePersonalData>(
+        choose({ allowed: true, understood: true }),
+      );
+      expect(saved).toMatchObject({ allowed: true, choices: [{ allowed: true }] });
+      expect((await choose({ allowed: true, understood: true })).statusCode).toBe(409);
+      expect(await events(t.tenantA, 'platform.warehouse_personal_data.turned_on')).toHaveLength(1);
+
+      expect(await workWaiting()).toContain(personal.id);
+      expect(await sentPeople()).toContainEqual({
+        person_id: person,
+        given_name: 'Asha',
+        email: 'asha@example.org',
+      });
+      const snapshot = await send('/console/warehouse/snapshot', undefined, 'GET');
+      expect(snapshot.body).toContain('asha@example.org');
+      expect(snapshot.body).toContain('-- This file holds personal data');
+      const exported = await events(t.tenantA, 'platform.warehouse.exported');
+      expect(JSON.stringify(exported)).toContain('app.warehouse_personal_choice.allowed');
+      expect(JSON.stringify(exported)).not.toContain('asha@example.org');
+      // Fairfold keeps no version of it.
+      expect(
+        await rowsOf<{ n: number }>(
+          t.tenantA,
+          "SELECT count(*)::int AS n FROM app.warehouse_version WHERE warehouse_version::text LIKE '%asha@example.org%'",
+          [],
+        ),
+      ).toEqual([{ n: 0 }]);
+    });
+
+    it('is sent again when a detail changes, and not when none has', async () => {
+      expect(await runNow(personal)).toMatchObject({ status: 'succeeded', rows: 0 });
+      await asMigratorIn(t.tenantA.id, (client) =>
+        client.query("UPDATE party.person SET given_name = 'Aisha' WHERE id = $1", [person]),
+      );
+      expect((await runNow(personal)).rows).toBeGreaterThan(0);
+      expect(await sentPeople()).toContainEqual({
+        person_id: person,
+        given_name: 'Aisha',
+        email: 'asha@example.org',
+      });
+    });
+
+    it('leaves out somebody merged into another record', async () => {
+      const kept = await asMigratorIn(t.tenantA.id, async (client) => {
+        const survivor = await addPerson(client, t.tenantA, { given_name: 'Kept' });
+        await client.query(
+          "UPDATE party.party SET status = 'merged', merged_into = $2 WHERE id = $1",
+          [person, survivor],
+        );
+        return survivor;
+      });
+      await runNow(personal);
+      const ids = (await sentPeople()).map((row) => row['person_id']);
+      expect(ids).toContain(kept);
+      expect(ids).not.toContain(person);
+    });
+
+    it('empties the destination once turned off, a paused feed too, and keeps trying until it has', async () => {
+      await answer(
+        send(
+          `/console/warehouse/feeds/${personal.id}`,
+          { ...postgresFeed(own, 'not-the-password'), name: 'Personal', schedule: 'paused' },
+          'PUT',
+        ),
+      );
+      const saved = await answer<WarehousePersonalData>(choose({ allowed: false }));
+      expect(saved.choices.map(({ allowed }) => allowed)).toEqual([false, true]);
+      expect(await events(t.tenantA, 'platform.warehouse_personal_data.turned_off')).toHaveLength(
+        1,
+      );
+      expect(await workWaiting()).toContain(personal.id);
+      // The password was wrong, so the data is still there and the feed still owes a clearing.
+      expect((await sentPeople()).length).toBeGreaterThan(0);
+      await answer(
+        send(
+          `/console/warehouse/feeds/${personal.id}`,
+          { ...postgresFeed(own), name: 'Personal', schedule: 'paused' },
+          'PUT',
+        ),
+      );
+      const soon = new Date(Date.now() + 61 * 60_000);
+      await scan(soon);
+      expect(await workWaiting()).toContain(personal.id);
+      expect(await sentPeople()).toEqual([]);
+      expect(
+        await rows(`SELECT count(*)::int AS n FROM "${own}".dim_organisation_address`),
+      ).toEqual([{ n: 0 }]);
+
+      await scan(new Date(Date.now() + 3 * 60 * 60_000));
+      expect(await workWaiting()).not.toContain(personal.id);
+      const snapshot = await send('/console/warehouse/snapshot', undefined, 'GET');
+      expect(snapshot.body).not.toContain('dim_person_details');
+      await answer(send(`/console/warehouse/feeds/${personal.id}/archive`));
+    });
+  });
+
   it('archives a feed, wiping its password, and runs it no more', async () => {
     const archived = await answer<WarehouseFeed>(
       send(`/console/warehouse/feeds/${feed.id}/archive`),
@@ -431,6 +592,7 @@ describe('warehouse feeds', () => {
     );
     expect(sealed).toEqual([{ sealed: null }]);
     expect((await send(`/console/warehouse/feeds/${feed.id}/runs`)).statusCode).toBe(409);
-    expect(await events(t.tenantA, 'platform.warehouse_feed.archived')).toHaveLength(1);
+    // This one and the personal data feed above.
+    expect(await events(t.tenantA, 'platform.warehouse_feed.archived')).toHaveLength(2);
   });
 });

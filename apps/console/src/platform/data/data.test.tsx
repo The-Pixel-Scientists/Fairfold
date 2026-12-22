@@ -21,6 +21,8 @@ const SNAPSHOT = '/api/console/warehouse/snapshot';
 const FEEDS = 'GET /console/warehouse/feeds';
 const ADD_FEED = 'POST /console/warehouse/feeds';
 
+const PERSONAL = 'GET /console/warehouse/personal-data';
+const CHOOSE = 'PUT /console/warehouse/personal-data';
 const noFeeds = ok({ feeds: [], server: { credentials: true, hostingIdentity: false } });
 
 const publisher = {
@@ -119,6 +121,7 @@ async function openData(roles: Role[] = ['tenant_admin', 'programme_manager'], m
     [PUBLISHER]: ok({ publisher }),
     [PROGRAMMES]: programmes,
     [FEEDS]: noFeeds,
+    [PERSONAL]: ok({ allowed: false, choices: [] }),
     ...more,
   });
   openConsole('/northfield/data');
@@ -321,7 +324,7 @@ describe('the warehouse snapshot', () => {
     const user = userEvent.setup();
 
     await screen.findByRole('heading', { level: 2, name: 'Warehouse snapshot' });
-    expect(screen.getByText('Personal details of any kind')).toBeTruthy();
+    expect(screen.getByText(/^Names, contact details and addresses, unless/)).toBeTruthy();
     await user.click(screen.getByText(/Show the \d+ tables/));
     const table = screen.getByRole('table', { name: 'Tables in the warehouse snapshot' });
     expect(within(table).getByText('grants_application')).toBeTruthy();
@@ -540,5 +543,57 @@ describe('warehouse feeds', () => {
       [FEEDS]: ok({ feeds: [], server: { credentials: false, hostingIdentity: false } }),
     });
     expect(await screen.findByText('Keys and passwords cannot be kept yet')).toBeTruthy();
+  });
+});
+
+describe('personal data in the warehouse', () => {
+  const choice = (allowed: boolean, day: string) => ({
+    id: `01890a5d-ac96-774b-bcce-b302099a80${allowed ? '5' : '6'}7`,
+    allowed,
+    by: allowed ? 'Priya Shah' : null,
+    at: `2026-12-${day}T09:00:00.000Z`,
+  });
+
+  it('is off, and turned on only once the warning is read and ticked', async () => {
+    const sent = await openData(undefined, {
+      [CHOOSE]: ok({ allowed: true, choices: [choice(true, '21')] }),
+    });
+    const user = userEvent.setup();
+    expect(await screen.findByText('Nobody has turned this on.')).toBeTruthy();
+
+    await user.click(await button('Turn on personal data'));
+    const dialog = screen.getByRole('dialog', { name: 'Send personal data to your warehouse?' });
+    const yes = within(dialog).getByRole('button', { name: 'Turn on personal data' });
+    await user.click(yes);
+    expect(await within(dialog).findByText(/Tick the box/)).toBeTruthy();
+    expect(sent.some(({ key }) => key === CHOOSE)).toBe(false);
+
+    await user.click(within(dialog).getByRole('checkbox', { name: /I have read this/ }));
+    await user.click(yes);
+    expect(await screen.findByText(/Personal data is on/)).toBeTruthy();
+    expect(sent.find(({ key }) => key === CHOOSE)?.body).toEqual({
+      allowed: true,
+      understood: true,
+    });
+    expect(screen.getByText(/^Turned on by Priya Shah/)).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Who chose, newest first' })).toBeTruthy();
+  });
+
+  it('is turned off again, and says who chose each time', async () => {
+    const sent = await openData(undefined, {
+      [PERSONAL]: ok({ allowed: true, choices: [choice(true, '20')] }),
+      [CHOOSE]: ok({ allowed: false, choices: [choice(false, '21'), choice(true, '20')] }),
+    });
+    const user = userEvent.setup();
+    await user.click(await button('Turn off personal data'));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Stop sending personal data?' })).getByRole(
+        'button',
+        { name: 'Turn off personal data' },
+      ),
+    );
+    expect(await screen.findByText(/Personal data is off/)).toBeTruthy();
+    expect(sent.find(({ key }) => key === CHOOSE)?.body).toEqual({ allowed: false });
+    expect(screen.getByText(/^Turned off by A member of your team/)).toBeTruthy();
   });
 });

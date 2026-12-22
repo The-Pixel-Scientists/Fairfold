@@ -21,6 +21,7 @@ import {
   postgresTargetSchema,
   warehouseModelVersion,
   type FeedProblem,
+  type PersonalContribution,
   type WarehouseTableName,
 } from '@pixel-scientists/domain/warehouse';
 
@@ -28,6 +29,12 @@ import type { TenantTransaction } from '../../../database.ts';
 import type { Resolve } from '../../../outbound/connect.ts';
 import { settingsTables } from '../../settings/tables.ts';
 import { capture, lockWarehouse, readTables, type Version } from '../history.ts';
+import {
+  emptyPersonalTables,
+  owesClearing,
+  personalDigest,
+  readPersonalTables,
+} from '../personal.ts';
 import {
   publishTables,
   readAllVersions,
@@ -47,6 +54,8 @@ export const feedTables = (tx: TenantTransaction) =>
 
 export interface FeedRunDependencies {
   readonly contributions: readonly Contribution[];
+  /** Read only once the funder has chosen to send personal data. */
+  readonly personal?: PersonalContribution<TenantTransaction>;
   /** The sealing keys, from TPS_WAREHOUSE_SECRET; undefined when it is not set. */
   readonly keys: FeedKeys | undefined;
   readonly hostingIdentity: boolean;
@@ -255,7 +264,7 @@ export async function runFeed(
 
   const last = await tables
     .selectFrom('app.warehouse_run')
-    .select(['sent_through', 'generation', 'model_version'])
+    .select(['sent_through', 'generation', 'model_version', 'personal_digest'])
     .where('feed_id', '=', feed.id)
     .where('status', '=', 'succeeded')
     .orderBy('finished_at', 'desc')
@@ -301,6 +310,13 @@ export async function runFeed(
 
   const send = await readAllVersions(tx, whole ? {} : { after: from.toString() });
   const { through, changed } = measure(send, from);
+  // Read as app_worker, since app_warehouse is the reader of what holds no
+  // personal data, and never kept. What a new destination has is nothing.
+  const people = await readPersonalTables(tx, deps.personal, classification);
+  const digest = personalDigest(people);
+  const lastDigest =
+    last === undefined || last.generation !== feed.generation ? null : last.personal_digest;
+  const clearing = await owesClearing(tx, feed.id);
   const succeed = async (rowCount: number) => {
     await tables
       .updateTable('app.warehouse_run')
@@ -313,22 +329,26 @@ export async function runFeed(
         sent_through: through.toString(),
         generation: feed.generation,
         model_version: warehouseModelVersion,
+        personal_digest: digest,
         ...read,
       })
       .where('id', '=', run.id)
       .execute();
   };
-  if (!whole && changed === 0) {
+  if (!whole && changed === 0 && !clearing && digest === lastDigest) {
     await succeed(0);
     return 'done';
   }
 
-  const published = publishTables({
-    all: whole ? send : await readReferencedVersions(tx),
-    send,
-    tenant,
-    classification,
-  });
+  const published = [
+    ...publishTables({
+      all: whole ? send : await readReferencedVersions(tx),
+      send,
+      tenant,
+      classification,
+    }),
+    ...(clearing ? emptyPersonalTables(classification) : people),
+  ];
   try {
     const credential = openFeedCredential(deps, run.tenant_id, feed);
     await writerFor(deps, tx, feed, credential).write({
@@ -393,10 +413,24 @@ async function reasonToRun(
   return touched === 'every' || touched.size > 0 ? 'changes' : undefined;
 }
 
+/** 'schedule' while a feed owes its destination a clearing, trying again an hour after a run that failed. */
+async function reasonToClear(
+  tx: TenantTransaction,
+  feedId: string,
+  latest: LatestRun | undefined,
+  now: Date,
+): Promise<'schedule' | undefined> {
+  if (latest === undefined) return undefined;
+  const since = now.getTime() - latest.requested_at.getTime();
+  const spacing = latest.status === 'failed' ? SPACING_MILLIS.hourly : CHANGES_SPACING_MILLIS;
+  return since >= spacing && (await owesClearing(tx, feedId)) ? 'schedule' : undefined;
+}
+
 /**
  * The tenant's feeds that are due, each given a waiting run, whose ids are
- * returned for the caller to queue. A feed with a run waiting already, a
- * paused feed and an archived one are left alone.
+ * returned for the caller to queue. A feed with a run waiting already and an
+ * archived one are left alone, and so is a paused one, unless it still has
+ * to take out personal data the funder has said no to.
  */
 export async function scheduleRuns(
   tx: TenantTransaction,
@@ -408,7 +442,6 @@ export async function scheduleRuns(
     .selectFrom('app.warehouse_feed')
     .select(['id', 'schedule'])
     .where('archived_at', 'is', null)
-    .where('schedule', '!=', 'paused')
     .execute();
   const runs: string[] = [];
   for (const feed of feeds) {
@@ -420,7 +453,11 @@ export async function scheduleRuns(
       .limit(1)
       .executeTakeFirst();
     if (latest?.status === 'waiting') continue;
-    const reason = await reasonToRun(tx, contributions, feed, latest, now);
+    const reason =
+      (feed.schedule === 'paused'
+        ? undefined
+        : await reasonToRun(tx, contributions, feed, latest, now)) ??
+      (await reasonToClear(tx, feed.id, latest, now));
     if (reason === undefined) continue;
     const inserted = await tables
       .insertInto('app.warehouse_run')

@@ -153,6 +153,21 @@ export async function stubData(page: Page, options: DataOptions = {}): Promise<D
         stub.publisher = { ...parsed.data, updatedAt: '2026-10-28T10:00:00.000Z' };
         return ok(stub.publisher);
       },
+      'GET /console/warehouse/feeds': ok({
+        feeds: [],
+        server: { credentials: true, hostingIdentity: false },
+      }),
+      'GET /console/warehouse/personal-data': ok({
+        allowed: true,
+        choices: [
+          {
+            id: ids.autumn,
+            allowed: true,
+            by: 'Priya Shah',
+            at: '2026-12-20T09:00:00.000Z',
+          },
+        ],
+      }),
       ...more,
     },
   );

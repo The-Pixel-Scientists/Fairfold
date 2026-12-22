@@ -127,8 +127,8 @@ export function sourceLevel(
 }
 
 /**
- * Public and internal values only. Personal data waits for a tenant's
- * opt-in, off by default and after MVP1; special category data never goes.
+ * Public and internal values only. Personal data a tenant has opted in to
+ * goes through personal.ts instead; special category data never goes.
  */
 const allowed: ReadonlySet<string> = new Set(['public', 'internal']);
 

@@ -45,8 +45,9 @@ and most of them are for whoever runs the install:
   portal.
   Statutory retention periods for privacy records are not set. The request
   clock counts weekends and the days off a funder records in settings.
-- **Reporting.** The warehouse holds no personal data. A feed to BigQuery or
-  PostgreSQL can run within about ten minutes of a change, not the instant one
+- **Reporting.** Personal data goes to a funder's warehouse only if it
+  chooses, and then only names, contact details and addresses, without anyone's
+  choices about being contacted. A feed to BigQuery or PostgreSQL can run within about ten minutes of a change, not the instant one
   happens, and the demo sends to neither. An equality
   monitoring report counts one question for one round, not a programme or a
   year, and in a small round a breakdown hides most of its figures.

@@ -13,6 +13,7 @@ import {
   warehouseTableNames,
   warehouseTables,
   type ClassificationLookup,
+  type PersonalContribution,
   type WarehouseTableName,
   type WarehouseTenant,
 } from '@pixel-scientists/domain/warehouse';
@@ -35,6 +36,7 @@ import {
   referencedDimensions,
   type PublishedTable,
 } from './publish.ts';
+import { readPersonalTables } from './personal.ts';
 import { writeScript } from './script.ts';
 
 type Rows = readonly Readonly<Record<string, unknown>>[];
@@ -199,17 +201,25 @@ export async function buildSnapshot(
     readonly classification: ClassificationLookup;
     readonly at: Date;
     readonly maxBytes: number;
+    /** Read only once the funder has chosen to send personal data. */
+    readonly personal?: PersonalContribution<TenantTransaction>;
   },
-): Promise<ReturnType<typeof writeScript>> {
+): Promise<ReturnType<typeof writeScript> & { readonly personal: boolean }> {
   await captureWarehouse(tx, input);
-  return writeScript({
+  const personal = await readPersonalTables(tx, input.personal, input.classification);
+  const written = writeScript({
     tenantId: input.tenantId,
     at: input.at,
-    tables: publishTables({
-      all: await readAllVersions(tx),
-      tenant: input.tenant,
-      classification: input.classification,
-    }),
+    tables: [
+      ...publishTables({
+        all: await readAllVersions(tx),
+        tenant: input.tenant,
+        classification: input.classification,
+      }),
+      ...personal,
+    ],
+    personal: personal.length > 0,
     maxBytes: input.maxBytes,
   });
+  return { ...written, personal: personal.length > 0 };
 }
