@@ -85,6 +85,9 @@ const states: SettingsState[] = [
     open: async (page) => {
       await page.goto('/northfield/settings');
       await page.getByRole('textbox', { name: 'Funder name' }).fill('Northfield Trust');
+      // The list of settings pages is folded away where there is no room for it.
+      const all = page.getByRole('button', { name: 'All settings' });
+      if (await all.isVisible()) await all.click();
       await page
         .getByRole('navigation', { name: 'Settings' })
         .getByRole('link', { name: 'Look' })
