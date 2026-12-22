@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Pictures in stories (migration 0440, ADR 0071): each says what it shows,
+// Pictures in stories (migration 0413, ADR 0071): each says what it shows,
 // they change only while the story is a draft, a story is published only
 // while everyone recognisable agreed to their picture, and a story that
 // comes down lets go of its files. engage.erase_subject() clears the

@@ -6,7 +6,7 @@
 //   meeting shows its attendance and a trustee their record;
 // - three stories, two published with the grantee's consent and one in
 //   draft (engage stories), and the public page of what the funder funds
-//   (0440), published, with one award kept off it. The seed stores no files,
+//   (0413), published, with one award kept off it. The seed stores no files,
 //   so no story has a picture; the people in two of them agreed to one, so a
 //   visitor can add it;
 // - a grantee's waiting request to change its organisation's details (0284);

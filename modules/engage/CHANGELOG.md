@@ -2,7 +2,7 @@
 
 - A public page of what the funder funds, on the portal: released awards and
   published stories, set up and published by staff, who can keep an award off
-  it (migration 0440, ADR 0071).
+  it (migration 0413, ADR 0071).
 - Pictures in stories, each with the words that say what it shows, why the
   funder may use it, and the consent of everybody who can be recognised.
 - What needs doing and the emails sent each month on the first page, filters

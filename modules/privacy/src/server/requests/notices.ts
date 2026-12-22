@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The emails a request sends as things happen to it (migration 0437):
+// The emails a request sends as things happen to it (migration 0410):
 // `received` tells the staff who may manage requests that one has arrived
 // from the portal, and `message` tells the other side that something is
 // waiting for them. Each is one `privacy.request_reminder` row for one
