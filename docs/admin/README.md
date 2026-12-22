@@ -61,6 +61,10 @@ looks after your servers.
     missing.
 17. [Funds and budgets](funds.md): what each fund has to spend, and which
     funds each award draws on.
+18. [Money owed to you](money-owed.md): who has to pay you back, what is late,
+    reminders and write-offs.
+19. [Your accounts package](accounts-package.md): send awards, payments and
+    money owed to Xero, and see where each stands there.
 
 ## What is not available yet
 

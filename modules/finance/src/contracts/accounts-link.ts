@@ -21,6 +21,7 @@ import {
   day,
   issueOf,
   pageSchema,
+  shaped,
   searchSchema,
   timestampSchema,
   words,
@@ -156,20 +157,12 @@ export type AccountsProblem = keyof typeof accountsProblems;
 export const isAccountsProblem = (code: string): code is AccountsProblem =>
   Object.hasOwn(accountsProblems, code);
 
-const externalId = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/, says(financeMessages.accountsOption));
-const accountCode = z
-  .string()
-  .regex(/^[A-Za-z0-9 ._:/#-]{1,100}$/, says(financeMessages.accountsCode));
+const externalId = shaped(/^[A-Za-z0-9_-]{1,100}$/, financeMessages.accountsOption);
+const accountCode = shaped(/^[A-Za-z0-9 ._:/#-]{1,100}$/, financeMessages.accountsCode);
 
 const credentials = {
-  accountName: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9._@:-]{1,200}$/, says(financeMessages.accountsName)),
-  secret: z
-    .string()
-    .trim()
-    .regex(/^[\x21-\x7e]{1,1000}$/, says(financeMessages.accountsSecret)),
+  accountName: shaped(/^[A-Za-z0-9._@:-]{1,200}$/, financeMessages.accountsName),
+  secret: shaped(/^[\x21-\x7e]{1,1000}$/, financeMessages.accountsSecret),
 };
 
 export const accountsLinkInputSchema = z.discriminatedUnion('package', [
@@ -299,7 +292,7 @@ export type AccountsChoices = z.infer<typeof accountsChoicesSchema>;
 
 export const accountsMappingInputSchema = z.strictObject({
   subject: choice(keysOf(mappingSubjects), financeMessages.accountsSubject),
-  key: z.string().regex(/^[a-z0-9][a-z0-9_-]{1,39}$/, says(financeMessages.accountsSubject)),
+  key: shaped(/^[a-z0-9][a-z0-9_-]{1,39}$/, financeMessages.accountsSubject),
   accountCode: accountCode.nullable(),
   optionId: externalId.nullable(),
 });

@@ -76,6 +76,10 @@ type Mapping = AccountsChoices['mappings'][number];
 const entries = <K extends string, V>(record: Readonly<Record<K, V>>) =>
   Object.entries(record) as [K, V][];
 
+/** An account by its code and name. A bank account's code is an id of the package's own, so it goes by name. */
+const nameOf = ({ id, name, class: group }: AccountsItem) =>
+  group === 'bank' ? name : `${id} ${name}`;
+
 /** A choice of account, by its code and name, grouped as the package groups them. */
 function AccountSelect({
   value,
@@ -92,7 +96,7 @@ function AccountSelect({
   const groups = Map.groupBy(items, (item) => item.class ?? '');
   const option = (item: AccountsItem) => (
     <option key={item.id} value={item.id}>
-      {item.id} {item.name}
+      {nameOf(item)}
     </option>
   );
   return (
@@ -332,11 +336,7 @@ function MappingDialog({
         <AccountSelect
           value={accountCode}
           items={choices.accounts}
-          empty={
-            mapping.subject === 'owed_kind'
-              ? 'The account for money paid back'
-              : 'The account for grants as a whole'
-          }
+          empty="The general account"
           onChange={setAccountCode}
         />
       </FormField>
@@ -415,7 +415,7 @@ function Mappings({
       header: 'Account',
       cell: (mapping) =>
         mapping.accountCode === null ? (
-          <span className="text-muted">As a whole</span>
+          <span className="text-muted">General account</span>
         ) : (
           accountName(mapping.accountCode)
         ),
@@ -478,9 +478,9 @@ function Mappings({
     ],
     sorts: {
       name: (mapping) => mapping.name,
-      subject: (mapping) => mappingSubjects[mapping.subject],
+      subject: (mapping) => Object.keys(mappingSubjects).indexOf(mapping.subject),
     },
-    defaultSort: { key: 'subject', direction: 'descending' },
+    defaultSort: { key: 'subject', direction: 'ascending' },
     csv: [
       { header: 'Name', value: ({ name }) => name },
       { header: 'Code', value: ({ code }) => code ?? '' },
@@ -496,7 +496,7 @@ function Mappings({
     <Panel title="Programmes, funds and kinds">
       <p className="text-body text-muted">
         Give any of these an account of its own. A fund's account comes first, then the programme's,
-        then the one for grants as a whole.
+        then the general one chosen above.
       </p>
       {view.toolbar}
       <DataTable
@@ -721,6 +721,9 @@ function Connection({
   );
 }
 
+const named = (item: AccountsItem | null, code: string) =>
+  item === null ? `${code} (no longer in your accounts)` : nameOf(item);
+
 /** What the settings are, for a member who may not change them. */
 function SettingsShown({ link, choices }: { link: AccountsLink; choices: AccountsChoices }) {
   const { settings } = link;
@@ -745,7 +748,7 @@ function SettingsShown({ link, choices }: { link: AccountsLink; choices: Account
               value:
                 code === null
                   ? 'Not chosen'
-                  : `${code} ${items.find(({ id }) => id === code)?.name ?? ''}`.trim(),
+                  : named(items.find(({ id }) => id === code) ?? null, code),
             };
           }),
         ]}

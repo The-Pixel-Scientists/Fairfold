@@ -96,6 +96,8 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     dpias,
     governance,
     funds,
+    owed,
+    accounts,
     dashboards,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
@@ -129,6 +131,13 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     can('funds.records.read') &&
     (can('funds.funds.manage') || can('funds.uses.manage'))
       ? settle(callApi(fundsRoutes.getFundsOverview, {}))
+      : null,
+    // Money owed is chased by whoever looks after it, and records are sent by whoever may.
+    on('finance') && can('finance.payments.read') && can('finance.owed.manage')
+      ? settle(callApi(financeRoutes.getOwedOverview, {}))
+      : null,
+    on('finance') && can('finance.payments.read') && can('finance.accounts.send')
+      ? settle(callApi(financeRoutes.getAccountsOverview, {}))
       : null,
     on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
   ]);
@@ -339,6 +348,30 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         action: 'Choose funds',
       });
     }
+  }
+  if (owed !== null) {
+    add({
+      key: 'owed',
+      tone: 'warning',
+      count: owed.counts.readyToChase,
+      one: 'late payment to chase',
+      other: 'late payments to chase',
+      detail: 'Money owed to you, late, and nobody has been in touch lately.',
+      to: '/payments/owed?show=chase',
+      action: 'Chase them',
+    });
+  }
+  if (accounts?.link) {
+    add({
+      key: 'accounts_refused',
+      tone: 'warning',
+      count: accounts.counts.failed,
+      one: 'record refused by your accounts package',
+      other: 'records refused by your accounts package',
+      detail: 'It did not take them. Each says why.',
+      to: '/payments/accounts/records?show=failed',
+      action: 'Put them right',
+    });
   }
   if (ladder !== null) {
     const late = ladder.counts.overdue + ladder.counts.escalate;

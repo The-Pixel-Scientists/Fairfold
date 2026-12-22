@@ -33,6 +33,8 @@ import {
   returnReasons,
 } from '../contracts/index.ts';
 import type {
+  AccountsOverview,
+  OwedOverview,
   PaymentRequest,
   PaymentRunGroup,
   PaymentRunList,
@@ -41,7 +43,7 @@ import type {
 } from '../contracts/index.ts';
 import { cancelRequest, loadPayments, loadRuns, makeRun } from './loaders.ts';
 import { PaymentsOverview } from './PaymentsOverview.tsx';
-import { LEDGER_EXPORT_PATH, LEDGER_PATH, PAYEES_PATH, payeePath, runPath } from './paths.ts';
+import { ACCOUNTS_PATH, LEDGER_PATH, OWED_PATH, PAYEES_PATH, payeePath, runPath } from './paths.ts';
 import { Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
 import { useStepUp } from './useStepUp.tsx';
@@ -216,6 +218,8 @@ function Payments({
     open: PaymentRunSummary[];
     paid: PaymentRunList['totals'];
     requests: PaymentRequest[];
+    owed: OwedOverview | null;
+    accounts: AccountsOverview | null;
   };
 }) {
   const [requests, setRequests] = useState(loaded.requests);
@@ -375,7 +379,13 @@ function Payments({
   return (
     <>
       <Said action={action} />
-      <PaymentsOverview requests={requests} runs={loaded.open} paid={loaded.paid} />
+      <PaymentsOverview
+        requests={requests}
+        runs={loaded.open}
+        paid={loaded.paid}
+        owed={loaded.owed}
+        accounts={loaded.accounts}
+      />
       <Panel title="Waiting to be paid">
         {requests.length > 0 && view.toolbar}
         {requests.length === 0 ? (
@@ -432,8 +442,11 @@ export default function PaymentsPage() {
                 <Link to={LEDGER_PATH} className={buttonClassName('secondary')}>
                   Payments ledger
                 </Link>
-                <Link to={LEDGER_EXPORT_PATH} className={buttonClassName('secondary')}>
-                  Export for your ledger
+                <Link to={OWED_PATH} className={buttonClassName('secondary')}>
+                  Money owed to you
+                </Link>
+                <Link to={ACCOUNTS_PATH} className={buttonClassName('secondary')}>
+                  Your accounts package
                 </Link>
               </>
             )}

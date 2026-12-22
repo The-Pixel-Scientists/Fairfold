@@ -54,7 +54,7 @@ import type {
   ReadyList,
   ReadyRecord,
 } from '../contracts/index.ts';
-import { LineTable, useWatch } from './accounts-parts.tsx';
+import { LineList, useWatch } from './accounts-parts.tsx';
 import {
   leaveOutRecords,
   linkAccounts,
@@ -222,13 +222,20 @@ function LeaveOutDialog({
   );
 }
 
+/** The accounts a record goes to, in short. One that settles an invoice or a bill goes to that. */
+function goesTo({ kind, lines }: ReadyRecord): string {
+  const accounts = lines.filter((line) => !line.bank);
+  if (accounts.length === 0) return kind === 'payment' ? 'Against its bill' : 'Against its invoice';
+  return [...new Set(accounts.map((line) => line.accountName ?? line.account))].join(', ');
+}
+
 const readyColumns: readonly Column<ReadyRecord>[] = [
   {
     key: 'what',
     header: 'Record',
     rowHeader: true,
     cell: (record) => (
-      <span className="block min-w-52 whitespace-normal">
+      <span className="block min-w-44 whitespace-normal">
         {accountsKinds[record.kind]}
         {record.turn > 1 && (record.down ? ' (made smaller)' : ' (changed)')}
         <span className="block text-sm font-normal text-muted">
@@ -244,7 +251,15 @@ const readyColumns: readonly Column<ReadyRecord>[] = [
       </span>
     ),
   },
-  { key: 'party', header: 'Who', cell: (record) => record.partyName ?? <None words="Unknown" /> },
+  {
+    key: 'party',
+    header: 'Who',
+    cell: (record) => (
+      <span className="block min-w-40 whitespace-normal">
+        {record.partyName ?? <None words="Unknown" />}
+      </span>
+    ),
+  },
   { key: 'dated', header: 'Dated', cell: (record) => formatDate(record.dated) },
   {
     key: 'amount',
@@ -264,14 +279,10 @@ const readyColumns: readonly Column<ReadyRecord>[] = [
       ) : (
         <details>
           <summary className="min-h-target cursor-pointer content-center">
-            {record.lines
-              .filter((line) => !line.bank)
-              .map((line) => line.accountName ?? line.account)
-              .filter((name, at, all) => all.indexOf(name) === at)
-              .join(', ')}
+            {goesTo(record)}
             {record.uncoded && ' (no category)'}
           </summary>
-          <LineTable
+          <LineList
             lines={record.lines}
             currency={record.currency}
             journal={record.kind === 'award'}
@@ -320,6 +331,7 @@ function Ready({
         ]}
         found={count(found.total, 'record')}
       />
+      {action.said}
       {canSend && found.records.length > 0 && (
         <BulkActionBar
           count={picked.length}
@@ -378,7 +390,7 @@ function Ready({
           : {})}
         empty={
           <p className="text-body text-muted">
-            {list.key === '' ? 'Everything is in your accounts, or left out.' : 'Nothing matches.'}
+            {list.key === '' ? 'Nothing is waiting to go.' : 'Nothing matches.'}
           </p>
         }
       />
@@ -425,7 +437,7 @@ function stepsFor({ steps, counts, unmapped }: AccountsOverview, canManage: bool
       key: 'failed',
       tone: 'danger',
       title: `${count(counts.failed, 'record')} refused`,
-      detail: 'Your accounts package would not take them. Each says why.',
+      detail: 'Your accounts package would not take what was sent, and said why.',
       to: `${ACCOUNTS_RECORDS_PATH}?show=failed`,
       link: 'See which',
     });
@@ -454,10 +466,11 @@ function stepsFor({ steps, counts, unmapped }: AccountsOverview, canManage: bool
     found.push({
       key: 'unmapped',
       tone: 'info',
-      title: `${count(unmapped, 'programme, fund or kind', 'programmes, funds and kinds')} with no account of ${unmapped === 1 ? 'its' : 'their'} own`,
-      detail: 'They go to the account you chose for grants as a whole. That may be what you want.',
+      title: `${count(unmapped, 'programme, fund or kind', 'programmes, funds and kinds')} not matched to your accounts yet`,
+      detail:
+        'What is on them goes to your general accounts, with no category. That may be what you want.',
       to: ACCOUNTS_SETTINGS_PATH,
-      link: 'Choose accounts',
+      link: 'Match them',
     });
   }
   return found;
@@ -494,7 +507,6 @@ function Linked({
   useWatch(link.status === 'new' || counts.waiting > 0, again);
   return (
     <>
-      {action.said}
       {link.status === 'stopped' && link.problem !== null && (
         <Notice
           tone="danger"

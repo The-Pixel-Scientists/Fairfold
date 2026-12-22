@@ -56,6 +56,13 @@ export function choice<const T extends readonly [string, ...string[]]>(
     .pipe(z.enum(values));
 }
 
+/** Text in one shape, such as a code. A plain regex() would drop `message` for a general one. */
+export const shaped = (pattern: RegExp, message: FinanceMessage) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => pattern.test(value), says(message));
+
 /** A whole number from `min` to `max`, refused with `message`. */
 export function whole(min: number, max: number, message: FinanceMessage) {
   return z

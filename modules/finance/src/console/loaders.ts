@@ -51,13 +51,18 @@ export const loadRuns = (query: PaymentRunQuery) => call(routes.listPaymentRuns,
  * the runs not yet paid and the totals of those the bank paid in the last year.
  */
 export async function loadPayments(now = new Date()) {
-  const [runs, open, paid, { requests }] = await Promise.all([
+  // The two tools beside payment runs only add a line or two here, so one
+  // that cannot be read is left out and never stops the page.
+  const beside = <T>(read: Promise<T>): Promise<T | null> => read.catch(() => null);
+  const [runs, open, paid, { requests }, owed, accounts] = await Promise.all([
     loadRuns({}),
     loadRuns({ status: 'open' }),
     loadRuns({ status: 'paid', paidFrom: shift(today(now), -365) }),
     call(routes.listPaymentRequests, { query: { status: 'waiting' } }),
+    beside(call(routes.getOwedOverview, {})),
+    beside(call(routes.getAccountsOverview, {})),
   ]);
-  return { runs, open: open.runs, paid: paid.totals, requests };
+  return { runs, open: open.runs, paid: paid.totals, requests, owed, accounts };
 }
 
 export const loadLedger = (query: PaymentLedgerQuery) => call(routes.listPaymentLedger, { query });

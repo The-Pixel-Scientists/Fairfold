@@ -209,6 +209,7 @@ export async function readRecords(tx: Tx, linkId: string): Promise<KeptRecord[]>
       'created_by',
     ])
     .where('link_id', '=', linkId)
+    .orderBy('dated', 'desc')
     .orderBy('created_at', 'desc')
     .orderBy('id')
     .execute();

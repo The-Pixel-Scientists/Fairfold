@@ -467,7 +467,11 @@ function OwedRecord({ loaded, kinds }: { loaded: OwedDetail; kinds: readonly Owe
   return (
     <>
       <PageHeader
-        title={`${owed.payer.name} owes you ${pounds(owed.amountMinor, owed.currency)}`}
+        title={
+          owed.leftMinor > 0 && owed.closedAt === null
+            ? `${owed.payer.name} owes you ${pounds(owed.leftMinor, owed.currency)}`
+            : `${pounds(owed.amountMinor, owed.currency)} owed by ${owed.payer.name}`
+        }
         eyebrow={<Tag tone={owedTones[owed.state]}>{owedStates[owed.state]}</Tag>}
         breadcrumbs={[
           { label: 'Payments', to: PAYMENTS_PATH },

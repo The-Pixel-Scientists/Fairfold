@@ -50,13 +50,15 @@ and most of them are for whoever runs the install:
   added to as records change, and holds no personal data. A live feed to
   BigQuery is not built. An equality monitoring report counts one question
   for one round, with no breakdown by outcome or stage yet.
-- **Payments.** No link to the funder's accounting system and no money owed
-  to the funder. Confirmation of Payee waits for a provider. Bank details
+- **Payments.** The link to Xero was tested against a stand-in, not a live
+  organisation, and no other accounts package can be linked yet. Money owed
+  cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, and nothing yet deletes them once that record's time is up.
 - **Fund Accounting** (new in v1.1). Only awards draw on funds so far, not a
-  charity's own activities. It holds no income and no fund balances, and
-  sends nothing to an accounts package yet. A fund has one currency.
+  charity's own activities. It holds no income and no fund balances. The
+  funds an award draws on choose its accounts in the accounts package, but
+  moves between budgets are not sent. A fund has one currency.
 - **Impact.** A result links to the application but not to the monitoring
   report it came from, and indicators are not yet a question type in Forms.
 - **Governance.** Declared interests are not checked against the

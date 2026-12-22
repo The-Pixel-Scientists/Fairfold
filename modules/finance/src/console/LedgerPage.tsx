@@ -25,7 +25,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { MAX_LEDGER_ROWS, paymentLedgerQuerySchema } from '../contracts/index.ts';
 import type { PaymentLedger, PaymentLedgerQuery, PaymentRequest } from '../contracts/index.ts';
 import { loadLedger } from './loaders.ts';
-import { EVER, LEDGER_PATH, PAYMENTS_PATH, payeePath } from './paths.ts';
+import { EVER, LEDGER_PATH, LEDGER_EXPORT_PATH, PAYMENTS_PATH, payeePath } from './paths.ts';
 import { formatDate, paymentsCount, pounds, sourceWords, today } from './words.ts';
 
 const NO_QUERY: PaymentLedgerQuery = {};
@@ -279,9 +279,14 @@ export default function LedgerPage() {
 
         breadcrumbs={[{ label: 'Payments', to: PAYMENTS_PATH }, { label: 'Ledger' }]}
         actions={
-          <Link to={PAYMENTS_PATH} className={buttonClassName('secondary')}>
-            Waiting to be paid
-          </Link>
+          <>
+            <Link to={LEDGER_EXPORT_PATH} className={buttonClassName('secondary')}>
+              Export for your ledger
+            </Link>
+            <Link to={PAYMENTS_PATH} className={buttonClassName('secondary')}>
+              Waiting to be paid
+            </Link>
+          </>
         }
       />
       {useCan('finance.payments.read') ? (

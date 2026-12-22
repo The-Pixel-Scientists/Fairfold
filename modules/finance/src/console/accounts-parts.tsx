@@ -34,6 +34,31 @@ export function useWatch(waiting: boolean, read: () => Promise<unknown>): void {
   }, [waiting, read]);
 }
 
+/** The same in a few words, for a row of a list. */
+export function LineList({
+  lines,
+  currency,
+  journal,
+}: {
+  lines: readonly AccountsLine[];
+  currency: string;
+  journal: boolean;
+}) {
+  return (
+    <ul className="flex flex-col gap-1 pb-2 text-sm">
+      {lines.map((line, at) => (
+        <li key={at} className="max-w-80 whitespace-normal">
+          {line.accountName ?? line.account}: {pounds(Math.abs(line.amountMinor), currency)}
+          {journal && (line.amountMinor > 0 ? ' debit' : ' credit')}
+          {line.options.length > 0 && (
+            <span className="text-muted">, {line.options.join(', ')}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Where each part of a record goes in the accounts. A journal shows debits and credits. */
 export function LineTable({
   lines,
@@ -66,7 +91,10 @@ export function LineTable({
         <span className="block min-w-40 whitespace-normal">
           {line.accountName ?? 'Account no longer there'}{' '}
           {line.bank && <Tag tone="neutral">Bank</Tag>}
-          <span className="block text-sm font-normal text-muted">{line.account}</span>
+          {/* A bank account is named by an id of the package's own, which tells nobody anything. */}
+          {!line.bank && (
+            <span className="block text-sm font-normal text-muted">{line.account}</span>
+          )}
         </span>
       ),
     },

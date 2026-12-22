@@ -10,7 +10,11 @@ import type {
   ApprovalStep,
   WorkflowDefinition,
 } from '@pixel-scientists/domain/workflow';
-import { bankDetailsWorkflow, paymentRunWorkflow } from '@pixel-scientists/finance/contracts';
+import {
+  bankDetailsWorkflow,
+  paymentRunWorkflow,
+  writeOffWorkflow,
+} from '@pixel-scientists/finance/contracts';
 import { budgetMoveWorkflow } from '@pixel-scientists/funds/contracts';
 import {
   awardWorkflow,
@@ -28,6 +32,7 @@ const shipped: readonly Pick<WorkflowDefinition, 'key' | 'approvalSteps'>[] = [
   programmeCaseWorkflow,
   stageMoveWorkflow,
   variationWorkflow,
+  writeOffWorkflow,
 ];
 
 const steps = new Map(
@@ -104,6 +109,14 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
     label: 'Open the application',
     decidedThere:
       'Approve or reject the variation on the application’s page, where its changes are applied.',
+  }),
+  // A write-off is named by itself, not by the money it gives up, so it
+  // opens the records with one waiting.
+  [writeOffWorkflow.key]: () => ({
+    to: '/payments/owed?show=write_off',
+    label: 'Open money owed with a write-off waiting',
+    decidedThere:
+      'Approve or reject this on the page of the money owed, in Payments, which writes it off once it is approved.',
   }),
 };
 

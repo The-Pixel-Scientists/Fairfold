@@ -67,7 +67,7 @@ const columns: readonly Column<OwedSummary>[] = [
     header: 'Owed by',
     rowHeader: true,
     cell: (owed) => (
-      <span className="block min-w-48 whitespace-normal">
+      <span className="block min-w-40 whitespace-normal">
         <Link to={owedPath(owed.id)}>{owed.payer.name}</Link>
         <span className="block text-sm font-normal text-muted">
           {owed.reference}, {owed.kind.label}
@@ -86,16 +86,19 @@ const columns: readonly Column<OwedSummary>[] = [
     ),
   },
   {
-    key: 'amount',
-    header: 'Agreed',
-    align: 'end',
-    cell: (owed) => pounds(owed.amountMinor, owed.currency),
-  },
-  {
     key: 'left',
     header: 'Still owed',
     align: 'end',
-    cell: (owed) => pounds(owed.leftMinor, owed.currency),
+    cell: (owed) => (
+      <>
+        {pounds(owed.leftMinor, owed.currency)}
+        {owed.leftMinor !== owed.amountMinor && (
+          <span className="block text-sm text-muted">
+            of {pounds(owed.amountMinor, owed.currency)}
+          </span>
+        )}
+      </>
+    ),
   },
   {
     key: 'late',
@@ -360,7 +363,7 @@ function Owed({
         />
       </Panel>
       {overview.counts.open > 0 && (
-        <div className="grid items-start gap-stack xl:grid-cols-2">
+        <div className="grid items-start gap-stack 2xl:grid-cols-[2fr_3fr]">
           <Ages overview={overview} />
           <Months overview={overview} />
         </div>

@@ -58,11 +58,14 @@ export const practiceClient: AccountsClient = {
           return [
             externalId,
             {
-              status: throughBank
-                ? 'reconciled'
-                : externalId.startsWith('practice-draft-')
-                  ? 'draft'
-                  : 'approved',
+              // The demo starts with one of these, so there is a difference to look at.
+              status: externalId.startsWith('practice-voided-')
+                ? 'voided'
+                : throughBank
+                  ? 'reconciled'
+                  : externalId.startsWith('practice-draft-')
+                    ? 'draft'
+                    : 'approved',
               paidOn: null,
             },
           ] as const;

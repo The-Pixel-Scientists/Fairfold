@@ -41,7 +41,15 @@ const columns: readonly Column<AccountsRecord>[] = [
       </span>
     ),
   },
-  { key: 'party', header: 'Who', cell: (record) => record.partyName ?? <None words="Unknown" /> },
+  {
+    key: 'party',
+    header: 'Who',
+    cell: (record) => (
+      <span className="block min-w-40 whitespace-normal">
+        {record.partyName ?? <None words="Unknown" />}
+      </span>
+    ),
+  },
   { key: 'dated', header: 'Dated', cell: (record) => formatDate(record.dated) },
   {
     key: 'amount',
@@ -51,16 +59,11 @@ const columns: readonly Column<AccountsRecord>[] = [
   },
   {
     key: 'status',
-    header: 'Status',
-    cell: (record) => <Tag tone={recordTones[record.status]}>{recordStatuses[record.status]}</Tag>,
-  },
-  {
-    key: 'ledger',
-    header: 'In your accounts',
+    header: 'Where it stands',
     cell: (record) => (
       <span className="flex flex-wrap gap-1">
         {record.ledgerStatus === null ? (
-          <None words="Not read yet" />
+          <Tag tone={recordTones[record.status]}>{recordStatuses[record.status]}</Tag>
         ) : (
           <Tag tone={ledgerTones[record.ledgerStatus]}>{ledgerStatuses[record.ledgerStatus]}</Tag>
         )}

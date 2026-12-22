@@ -26,6 +26,7 @@ import {
   pageSchema,
   paragraphs,
   searchSchema,
+  shaped,
   timestampSchema,
   whole,
   words,
@@ -42,7 +43,7 @@ export const OWED_PAGE_SIZE = 25;
 export const DEFAULT_CHASE_DAYS = 14;
 
 export const owedKindSchema = z.object({
-  key: z.string().regex(KEY_PATTERN, says(financeMessages.owedKindKey)),
+  key: shaped(KEY_PATTERN, financeMessages.owedKindKey),
   label: line(60, financeMessages.owedKindLabel),
   about: paragraphs(500, financeMessages.owedAbout),
   archived: z.boolean(),
@@ -51,7 +52,7 @@ export const owedKindSchema = z.object({
 export type OwedKind = z.infer<typeof owedKindSchema>;
 
 export const owedTemplateSchema = z.object({
-  key: z.string().regex(KEY_PATTERN, says(financeMessages.owedKindKey)),
+  key: shaped(KEY_PATTERN, financeMessages.owedKindKey),
   name: line(80, financeMessages.owedTemplateName),
   subject: line(200, financeMessages.owedSubject),
   body: words(5000, financeMessages.owedBody),
@@ -244,7 +245,7 @@ export const owedShows = {
 
 export type OwedShow = keyof typeof owedShows;
 
-const reference = z.string().trim().regex(REFERENCE_PATTERN, says(financeMessages.owedReference));
+const reference = shaped(REFERENCE_PATTERN, financeMessages.owedReference);
 
 const dueSchema = z.strictObject({
   dueOn: day(financeMessages.owedDueOn),
@@ -268,7 +269,7 @@ const dates = z
 export type OwedDue = z.infer<typeof dueSchema>;
 
 const about = {
-  kindKey: z.string().regex(KEY_PATTERN, says(financeMessages.owedKind)),
+  kindKey: shaped(KEY_PATTERN, financeMessages.owedKind),
   /** Left out, the server gives it the next number. */
   reference: reference.nullable(),
   agreedOn: day(financeMessages.owedAgreedOn),

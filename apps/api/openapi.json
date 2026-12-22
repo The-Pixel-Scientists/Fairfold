@@ -358764,14 +358764,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {
-                  "reference": {
-                    "anyOf": [
-                      { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$" },
-                      { "type": "null" }
-                    ]
-                  }
-                },
+                "properties": { "reference": { "type": ["string", "null"] } },
                 "required": ["reference"],
                 "additionalProperties": false
               }
@@ -359200,14 +359193,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {
-                  "reference": {
-                    "anyOf": [
-                      { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$" },
-                      { "type": "null" }
-                    ]
-                  }
-                },
+                "properties": { "reference": { "type": ["string", "null"] } },
                 "required": ["reference"],
                 "additionalProperties": false
               }
@@ -361685,7 +361671,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                          "key": { "type": "string" },
                           "label": { "type": "string", "maxLength": 60 },
                           "about": { "type": "string", "maxLength": 500 },
                           "archived": { "type": "boolean" }
@@ -361699,7 +361685,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                          "key": { "type": "string" },
                           "name": { "type": "string", "maxLength": 80 },
                           "subject": { "type": "string", "maxLength": 200 },
                           "body": { "type": "string", "maxLength": 5000 }
@@ -361915,7 +361901,7 @@
                     "items": {
                       "type": "object",
                       "properties": {
-                        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                        "key": { "type": "string" },
                         "label": { "type": "string", "maxLength": 60 },
                         "about": { "type": "string", "maxLength": 500 },
                         "archived": { "type": "boolean" }
@@ -361931,7 +361917,7 @@
                     "items": {
                       "type": "object",
                       "properties": {
-                        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                        "key": { "type": "string" },
                         "name": { "type": "string", "maxLength": 80 },
                         "subject": { "type": "string", "maxLength": 200 },
                         "body": { "type": "string", "maxLength": 5000 }
@@ -361961,7 +361947,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                          "key": { "type": "string" },
                           "label": { "type": "string", "maxLength": 60 },
                           "about": { "type": "string", "maxLength": 500 },
                           "archived": { "type": "boolean" }
@@ -361975,7 +361961,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                          "key": { "type": "string" },
                           "name": { "type": "string", "maxLength": 80 },
                           "subject": { "type": "string", "maxLength": 200 },
                           "body": { "type": "string", "maxLength": 5000 }
@@ -363122,13 +363108,8 @@
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
-                  "kindKey": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
-                  "reference": {
-                    "anyOf": [
-                      { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$" },
-                      { "type": "null" }
-                    ]
-                  },
+                  "kindKey": { "type": "string" },
+                  "reference": { "type": ["string", "null"] },
                   "agreedOn": {
                     "type": "string",
                     "format": "date",
@@ -364580,11 +364561,8 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "kindKey": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
-                  "reference": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$"
-                  },
+                  "kindKey": { "type": "string" },
+                  "reference": { "type": "string" },
                   "agreedOn": {
                     "type": "string",
                     "format": "date",
@@ -366355,12 +366333,7 @@
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                   },
                   "amountMinor": { "type": "number" },
-                  "reference": {
-                    "anyOf": [
-                      { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$" },
-                      { "type": "null" }
-                    ]
-                  },
+                  "reference": { "type": ["string", "null"] },
                   "note": { "type": "string", "maxLength": 1000 }
                 },
                 "required": ["receivedOn", "amountMinor", "reference", "note"],
@@ -368485,7 +368458,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                          "key": { "type": "string" },
                           "name": { "type": "string", "maxLength": 80 },
                           "subject": { "type": "string", "maxLength": 200 },
                           "body": { "type": "string", "maxLength": 5000 }
@@ -374285,58 +374258,16 @@
                                 "accounts": {
                                   "type": "object",
                                   "properties": {
-                                    "grants": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "payable": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "bank": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "returned": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    }
+                                    "grants": { "type": ["string", "null"] },
+                                    "payable": { "type": ["string", "null"] },
+                                    "bank": { "type": ["string", "null"] },
+                                    "returned": { "type": ["string", "null"] }
                                   },
                                   "required": ["grants", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
-                                "programmeCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                },
-                                "fundCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                }
+                                "programmeCategoryId": { "type": ["string", "null"] },
+                                "fundCategoryId": { "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -374629,8 +374560,8 @@
                     "type": "object",
                     "properties": {
                       "package": { "type": "string", "enum": ["xero"] },
-                      "accountName": { "type": "string", "pattern": "^[A-Za-z0-9._@:-]{1,200}$" },
-                      "secret": { "type": "string", "pattern": "^[\\x21-\\x7e]{1,1000}$" },
+                      "accountName": { "type": "string" },
+                      "secret": { "type": "string" },
                       "startOn": {
                         "type": "string",
                         "format": "date",
@@ -374763,58 +374694,16 @@
                                 "accounts": {
                                   "type": "object",
                                   "properties": {
-                                    "grants": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "payable": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "bank": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "returned": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    }
+                                    "grants": { "type": ["string", "null"] },
+                                    "payable": { "type": ["string", "null"] },
+                                    "bank": { "type": ["string", "null"] },
+                                    "returned": { "type": ["string", "null"] }
                                   },
                                   "required": ["grants", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
-                                "programmeCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                },
-                                "fundCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                }
+                                "programmeCategoryId": { "type": ["string", "null"] },
+                                "fundCategoryId": { "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -375150,8 +375039,8 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "accountName": { "type": "string", "pattern": "^[A-Za-z0-9._@:-]{1,200}$" },
-                  "secret": { "type": "string", "pattern": "^[\\x21-\\x7e]{1,1000}$" }
+                  "accountName": { "type": "string" },
+                  "secret": { "type": "string" }
                 },
                 "required": ["accountName", "secret"],
                 "additionalProperties": false
@@ -375252,58 +375141,16 @@
                                 "accounts": {
                                   "type": "object",
                                   "properties": {
-                                    "grants": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "payable": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "bank": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "returned": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    }
+                                    "grants": { "type": ["string", "null"] },
+                                    "payable": { "type": ["string", "null"] },
+                                    "bank": { "type": ["string", "null"] },
+                                    "returned": { "type": ["string", "null"] }
                                   },
                                   "required": ["grants", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
-                                "programmeCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                },
-                                "fundCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                }
+                                "programmeCategoryId": { "type": ["string", "null"] },
+                                "fundCategoryId": { "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -375613,46 +375460,16 @@
                   "accounts": {
                     "type": "object",
                     "properties": {
-                      "grants": {
-                        "anyOf": [
-                          { "type": "string", "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$" },
-                          { "type": "null" }
-                        ]
-                      },
-                      "payable": {
-                        "anyOf": [
-                          { "type": "string", "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$" },
-                          { "type": "null" }
-                        ]
-                      },
-                      "bank": {
-                        "anyOf": [
-                          { "type": "string", "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$" },
-                          { "type": "null" }
-                        ]
-                      },
-                      "returned": {
-                        "anyOf": [
-                          { "type": "string", "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$" },
-                          { "type": "null" }
-                        ]
-                      }
+                      "grants": { "type": ["string", "null"] },
+                      "payable": { "type": ["string", "null"] },
+                      "bank": { "type": ["string", "null"] },
+                      "returned": { "type": ["string", "null"] }
                     },
                     "required": ["grants", "payable", "bank", "returned"],
                     "additionalProperties": false
                   },
-                  "programmeCategoryId": {
-                    "anyOf": [
-                      { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                      { "type": "null" }
-                    ]
-                  },
-                  "fundCategoryId": {
-                    "anyOf": [
-                      { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                      { "type": "null" }
-                    ]
-                  }
+                  "programmeCategoryId": { "type": ["string", "null"] },
+                  "fundCategoryId": { "type": ["string", "null"] }
                 },
                 "required": [
                   "startOn",
@@ -375761,58 +375578,16 @@
                                 "accounts": {
                                   "type": "object",
                                   "properties": {
-                                    "grants": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "payable": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "bank": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "returned": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    }
+                                    "grants": { "type": ["string", "null"] },
+                                    "payable": { "type": ["string", "null"] },
+                                    "bank": { "type": ["string", "null"] },
+                                    "returned": { "type": ["string", "null"] }
                                   },
                                   "required": ["grants", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
-                                "programmeCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                },
-                                "fundCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                }
+                                "programmeCategoryId": { "type": ["string", "null"] },
+                                "fundCategoryId": { "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -376190,58 +375965,16 @@
                                 "accounts": {
                                   "type": "object",
                                   "properties": {
-                                    "grants": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "payable": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "bank": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "returned": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    }
+                                    "grants": { "type": ["string", "null"] },
+                                    "payable": { "type": ["string", "null"] },
+                                    "bank": { "type": ["string", "null"] },
+                                    "returned": { "type": ["string", "null"] }
                                   },
                                   "required": ["grants", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
-                                "programmeCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                },
-                                "fundCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                }
+                                "programmeCategoryId": { "type": ["string", "null"] },
+                                "fundCategoryId": { "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -376619,58 +376352,16 @@
                                 "accounts": {
                                   "type": "object",
                                   "properties": {
-                                    "grants": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "payable": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "bank": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "returned": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    }
+                                    "grants": { "type": ["string", "null"] },
+                                    "payable": { "type": ["string", "null"] },
+                                    "bank": { "type": ["string", "null"] },
+                                    "returned": { "type": ["string", "null"] }
                                   },
                                   "required": ["grants", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
-                                "programmeCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                },
-                                "fundCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                }
+                                "programmeCategoryId": { "type": ["string", "null"] },
+                                "fundCategoryId": { "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -377232,19 +376923,9 @@
                 "type": "object",
                 "properties": {
                   "subject": { "type": "string", "enum": ["programme", "fund", "owed_kind"] },
-                  "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$" },
-                  "accountCode": {
-                    "anyOf": [
-                      { "type": "string", "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$" },
-                      { "type": "null" }
-                    ]
-                  },
-                  "optionId": {
-                    "anyOf": [
-                      { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                      { "type": "null" }
-                    ]
-                  }
+                  "key": { "type": "string" },
+                  "accountCode": { "type": ["string", "null"] },
+                  "optionId": { "type": ["string", "null"] }
                 },
                 "required": ["subject", "key", "accountCode", "optionId"],
                 "additionalProperties": false
@@ -380432,58 +380113,16 @@
                                 "accounts": {
                                   "type": "object",
                                   "properties": {
-                                    "grants": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "payable": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "bank": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    },
-                                    "returned": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9 ._:/#-]{1,100}$"
-                                        },
-                                        { "type": "null" }
-                                      ]
-                                    }
+                                    "grants": { "type": ["string", "null"] },
+                                    "payable": { "type": ["string", "null"] },
+                                    "bank": { "type": ["string", "null"] },
+                                    "returned": { "type": ["string", "null"] }
                                   },
                                   "required": ["grants", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
-                                "programmeCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                },
-                                "fundCategoryId": {
-                                  "anyOf": [
-                                    { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,100}$" },
-                                    { "type": "null" }
-                                  ]
-                                }
+                                "programmeCategoryId": { "type": ["string", "null"] },
+                                "fundCategoryId": { "type": ["string", "null"] }
                               },
                               "required": [
                                 "startOn",
@@ -403885,7 +403524,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                          "key": { "type": "string" },
                           "label": { "type": "string", "maxLength": 60 },
                           "treatment": {
                             "type": "string",
@@ -404105,7 +403744,7 @@
                     "items": {
                       "type": "object",
                       "properties": {
-                        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                        "key": { "type": "string" },
                         "label": { "type": "string", "maxLength": 60 },
                         "treatment": {
                           "type": "string",
@@ -404139,7 +403778,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                          "key": { "type": "string" },
                           "label": { "type": "string", "maxLength": 60 },
                           "treatment": {
                             "type": "string",
@@ -405722,7 +405361,7 @@
                               "type": {
                                 "type": "object",
                                 "properties": {
-                                  "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                                  "key": { "type": "string" },
                                   "label": { "type": "string", "maxLength": 60 },
                                   "treatment": {
                                     "type": "string",
@@ -406215,7 +405854,7 @@
                           "type": {
                             "type": "object",
                             "properties": {
-                              "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                              "key": { "type": "string" },
                               "label": { "type": "string", "maxLength": 60 },
                               "treatment": {
                                 "type": "string",
@@ -406696,12 +406335,7 @@
                 "type": "object",
                 "properties": {
                   "name": { "type": "string", "maxLength": 200 },
-                  "code": {
-                    "anyOf": [
-                      { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$" },
-                      { "type": "null" }
-                    ]
-                  },
+                  "code": { "type": ["string", "null"] },
                   "typeKey": { "type": "string", "maxLength": 40 },
                   "currency": {
                     "type": "string",
@@ -406859,7 +406493,7 @@
                     "type": {
                       "type": "object",
                       "properties": {
-                        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                        "key": { "type": "string" },
                         "label": { "type": "string", "maxLength": 60 },
                         "treatment": {
                           "type": "string",
@@ -407327,7 +406961,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                          "key": { "type": "string" },
                           "label": { "type": "string", "maxLength": 60 },
                           "treatment": {
                             "type": "string",
@@ -407639,7 +407273,7 @@
                     "type": {
                       "type": "object",
                       "properties": {
-                        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                        "key": { "type": "string" },
                         "label": { "type": "string", "maxLength": 60 },
                         "treatment": {
                           "type": "string",
@@ -408056,12 +407690,7 @@
                 "type": "object",
                 "properties": {
                   "name": { "type": "string", "maxLength": 200 },
-                  "code": {
-                    "anyOf": [
-                      { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$" },
-                      { "type": "null" }
-                    ]
-                  },
+                  "code": { "type": ["string", "null"] },
                   "typeKey": { "type": "string", "maxLength": 40 },
                   "currency": {
                     "type": "string",
@@ -408219,7 +407848,7 @@
                     "type": {
                       "type": "object",
                       "properties": {
-                        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                        "key": { "type": "string" },
                         "label": { "type": "string", "maxLength": 60 },
                         "treatment": {
                           "type": "string",
@@ -408660,7 +408289,7 @@
                     "type": {
                       "type": "object",
                       "properties": {
-                        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                        "key": { "type": "string" },
                         "label": { "type": "string", "maxLength": 60 },
                         "treatment": {
                           "type": "string",
@@ -409101,7 +408730,7 @@
                     "type": {
                       "type": "object",
                       "properties": {
-                        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" },
+                        "key": { "type": "string" },
                         "label": { "type": "string", "maxLength": 60 },
                         "treatment": {
                           "type": "string",
