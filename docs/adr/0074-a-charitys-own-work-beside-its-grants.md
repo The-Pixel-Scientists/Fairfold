@@ -1,6 +1,6 @@
 # ADR 0074: A charity's own work beside its grants
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** Aaron Gardner
 - **Builds on:** [ADR 0041](0041-money-and-the-finance-boundary.md),
