@@ -113,9 +113,10 @@ function Form({ phone, membershipId }: { phone: Phone; membershipId: string }) {
       errors.push({ field: 'body.again', message: 'Type the same passcode in both boxes.' });
     }
     if (errors.length > 0) throw new ProblemError(400, 'Check the form.', { errors });
-    // Asks the browser not to clear this page's storage when space runs short.
-    await navigator.storage.persist().catch(() => false);
     await phone.setUp({ name: name.trim(), passcode, membershipId });
+    // Asks the browser not to clear this page's storage when space runs short.
+    // Not waited for: Firefox asks the member, and may never have an answer.
+    navigator.storage.persist().catch(() => undefined);
   });
   const type = shown ? 'text' : 'password';
   return (

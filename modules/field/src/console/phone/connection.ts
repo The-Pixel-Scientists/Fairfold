@@ -27,6 +27,9 @@ function watchSignal(changed: () => void) {
   };
 }
 
+/** How often to try again when the server could not be reached and the browser gives no word that it can be. */
+const RETRY_MS = 20_000;
+
 /** False when the browser knows there is no signal. True says little: the server may still be out of reach. */
 const useSignal = () => useSyncExternalStore(watchSignal, () => navigator.onLine);
 
@@ -41,6 +44,7 @@ export function useConnection(
   const allowed = useCan('field.work.use');
   const signal = useSignal();
   const [tries, setTries] = useState(0);
+  const unreached = state.status === 'failed';
 
   useEffect(() => {
     const again = () => {
@@ -54,11 +58,13 @@ export function useConnection(
     };
     window.addEventListener('online', again);
     document.addEventListener('visibilitychange', again);
+    const timer = unreached ? setInterval(again, RETRY_MS) : undefined;
     return () => {
+      clearInterval(timer);
       window.removeEventListener('online', again);
       document.removeEventListener('visibilitychange', again);
     };
-  }, [refresh]);
+  }, [refresh, unreached]);
 
   const decide = (): Connection => {
     if (!signal || state.status === 'failed') return { kind: 'offline' };

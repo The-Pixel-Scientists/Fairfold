@@ -670,5 +670,54 @@ export const cases: Record<string, Case> = {
   'DELETE /console/team/members/:membershipId': record((f) => ({
     params: { membershipId: f.reviewerMembershipId },
   })),
+
+  // The Field App. The walk has no phone or send of the first funder's, so an
+  // id of another of its records stands in: neither may answer.
+  'GET /console/field-overview': list(() => ({})),
+  'GET /console/field-work': list(() => ({})),
+  'GET /console/my-phones': list(() => ({})),
+  'POST /console/my-phones': own('Sets up a phone for the caller.'),
+  'POST /console/my-phones/:deviceId/check-in': record((f) => ({
+    params: { deviceId: f.assignmentId },
+  })),
+  'POST /console/my-phones/:deviceId/stop': record((f) => ({
+    params: { deviceId: f.assignmentId },
+  })),
+  'GET /console/field-phones': list(() => ({})),
+  'POST /console/field-phones/:deviceId/stop': record((f) => ({
+    params: { deviceId: f.assignmentId },
+  })),
+  'POST /console/field-packets': record((f) => ({
+    json: { deviceId: f.assignmentId, kind: 'assure.visit', recordId: f.applicationId },
+  })),
+  'POST /console/field-packets/:packetId/remove': record((f) => ({
+    params: { packetId: f.assignmentId },
+  })),
+  'POST /console/field-packets/:packetId/files': record((f) => ({
+    params: { packetId: f.assignmentId },
+    file: { name: 'probe.pdf', bytes: accountsPdf() },
+  })),
+  'POST /console/field-packets/:packetId/submission': record((f) => ({
+    params: { packetId: f.assignmentId },
+    json: {
+      sendId: f.assignmentId,
+      capturedAt: '2030-01-01T09:00:00.000Z',
+      answers: { findings: 'Probe.' },
+      photos: [],
+    },
+  })),
+  'GET /console/field-sends': list(() => ({ query: { whose: 'everyone' } })),
+  'GET /console/field-sends/:submissionId': record((f) => ({
+    params: { submissionId: f.assignmentId },
+  })),
+  'POST /console/field-sends/:submissionId/settle': record((f) => ({
+    params: { submissionId: f.assignmentId },
+    json: { choices: {} },
+  })),
+  'POST /console/field-sends/:submissionId/discard': record((f) => ({
+    params: { submissionId: f.assignmentId },
+  })),
+  'GET /console/field-settings': list(() => ({})),
+  'PUT /console/field-settings': own(OWN_FUNDER),
   'GET /console/audit-events': list((f) => ({ query: { entityId: f.programmeId } })),
 };
