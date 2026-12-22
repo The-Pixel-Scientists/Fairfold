@@ -7,7 +7,12 @@
 // it is them first. A key or password is typed once and never shown again.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { formatNumber, LANGUAGE, messageForIssue, modules } from '@pixel-scientists/domain/platform';
+import {
+  formatNumber,
+  LANGUAGE,
+  messageForIssue,
+  modules,
+} from '@pixel-scientists/domain/platform';
 import {
   archiveWarehouseFeed,
   changeFeedSchema,
