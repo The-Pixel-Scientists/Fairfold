@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0405, up: the funds schema (ADR 0016, ADR 0072): a charity's
+-- Migration 0409, up: the funds schema (ADR 0016, ADR 0072): a charity's
 -- funds, the periods it plans in, a budget for each fund in each period,
 -- which funds each award draws on, and moves between budgets. Lists and caps
 -- copy the contracts in modules/funds/src/contracts;
@@ -495,7 +495,7 @@ GRANT SELECT ON funds.fund TO app_worker;
 -- The warehouse reads names, codes, dates and amounts: never a donor, a
 -- description, a restriction, a note or a reason.
 GRANT SELECT (tenant_id, id, name, starts_on, ends_on, closed_at) ON funds.period TO app_warehouse;
-GRANT SELECT (tenant_id, types, warn_days) ON funds.settings TO app_warehouse;
+GRANT SELECT (tenant_id, id, types, warn_days) ON funds.settings TO app_warehouse;
 GRANT SELECT (tenant_id, id, name, code, type_key, currency, uses, spend_from, spend_by, closed_at,
               created_at)
    ON funds.fund TO app_warehouse;

@@ -33,6 +33,7 @@ import {
   privacyHandlers,
   privacyRepoint,
   privacySubjectData,
+  privacyWarehouse,
   privacySubjectRules,
   scanRequestReminders,
   sendRequestReminder,
@@ -274,6 +275,7 @@ export const privacyCompositionAt =
       ],
       erasure: [privacyErasure],
       subjectData: [privacySubjectData],
+      warehouse: [privacyWarehouse],
       repoints: [privacyRepoint],
       subjectRules: privacySubjectRules,
     };

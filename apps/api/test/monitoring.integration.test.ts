@@ -19,7 +19,13 @@ import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
 import { databaseSettings } from '../../../packages/db/test/connect.ts';
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { reviewAnswers, reviewFields } from './assessment-api.ts';
-import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
+import {
+  accepted,
+  declined,
+  startDecisionsApi,
+  waitlisted,
+  type DecisionsApi,
+} from './decisions-api.ts';
 import { question } from './forms-api.ts';
 import { switchModule } from './modules-on.ts';
 import { answer } from './programme-api.ts';
@@ -329,13 +335,17 @@ describe('the counts for insight', () => {
         {
           roundId: first.roundId,
           responses: 3,
+          // Nobody has been told a decision, so nothing is split by one.
+          settled: false,
+          stages: (await t.stagesOf(first.roundId)).map(({ id, name }) => ({ id, name })),
+          groups: [],
           questions: [
             {
               fieldId: 'f_group',
               options: [
-                { value: MARKER, count: 2 },
-                { value: 'other_group', count: 0 },
-                { value: 'prefer_not_to_say', count: 1 },
+                { value: MARKER, count: 2, cells: [] },
+                { value: 'other_group', count: 0, cells: [] },
+                { value: 'prefer_not_to_say', count: 1, cells: [] },
               ],
             },
           ],
@@ -345,6 +355,65 @@ describe('the counts for insight', () => {
     const text = JSON.stringify(result);
     for (const id of [first.applicationId, first.response]) expect(text).not.toContain(id);
     expect(text).not.toContain(FREE_TEXT);
+  });
+
+  it('splits each count by furthest stage and outcome once every applicant has been told', async () => {
+    const { round, roundId, applicationId } = await answered();
+    const count = async () => {
+      const result = await inTenant(t.tenantA.id, (tx) => monitoringCounts(tx, [roundId]));
+      const [counted] = result.status === 'counted' ? result.rounds : [];
+      if (counted === undefined) throw new Error('The round was not counted.');
+      return counted;
+    };
+    const cellsOf = ({ questions }: Awaited<ReturnType<typeof count>>, value: string) =>
+      questions[0]?.options.find((option) => option.value === value)?.cells;
+
+    // Sent back to the first stage after the review, so the furthest one is still the review.
+    const back = await t.submission(round);
+    await responseOn(back, { f_group: 'other_group' });
+    await answer(
+      t.send(t.managerA, 'POST', `/console/stages/${round.intake.id}/submissions`, {
+        submissionIds: [back],
+      }),
+    );
+    const left = await t.submission(round);
+    await responseOn(left, { f_group: 'other_group' });
+    // Someone who chose not to answer still has to hear before anything is split.
+    const silent = await t.submission(round);
+    await t.recorded(applicationId, accepted());
+    await t.recorded(back, declined);
+    await closed(roundId);
+    await answer(t.release(roundId));
+    await t.recorded(silent, waitlisted);
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query(
+        "UPDATE grants.application SET status = 'withdrawn', withdrawn_at = now() WHERE id = $1",
+        [left],
+      ),
+    );
+
+    // Recorded, but the applicant has not been told.
+    const waiting = await count();
+    expect(waiting).toMatchObject({ settled: false, groups: [], responses: 3 });
+    expect(cellsOf(waiting, MARKER)).toEqual([]);
+
+    await answer(t.release(roundId));
+    const settled = await count();
+    expect(settled).toMatchObject({ settled: true, responses: 3 });
+    const at = (outcome: string) => settled.groups.findIndex((group) => group.outcome === outcome);
+    expect([...settled.groups].sort((a, b) => a.outcome.localeCompare(b.outcome))).toEqual(
+      ['accepted', 'declined', 'withdrawn'].map((outcome) => ({
+        stageId: round.review.id,
+        outcome,
+      })),
+    );
+    expect(cellsOf(settled, MARKER)?.[at('accepted')]).toBe(1);
+    expect(cellsOf(settled, MARKER)?.[at('declined')]).toBe(0);
+    expect(cellsOf(settled, 'other_group')?.[at('declined')]).toBe(1);
+    expect(cellsOf(settled, 'other_group')?.[at('withdrawn')]).toBe(1);
+    for (const id of [applicationId, back, left, silent]) {
+      expect(JSON.stringify(settled)).not.toContain(id);
+    }
   });
 
   it('never counts another tenant’s responses', async () => {

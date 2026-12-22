@@ -55,6 +55,10 @@ import {
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
+import { crmWarehouse } from '@pixel-scientists/crm/server';
+import { assureWarehouse } from '@pixel-scientists/assure/server';
+import { privacyWarehouse } from '@pixel-scientists/privacy/server';
+import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
 
@@ -64,6 +68,7 @@ import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
 import { consoleLink, memberContact } from '../platform/members/contact.ts';
 import { settingsTables } from '../platform/settings/tables.ts';
+import { tenantWording } from '../platform/settings/wording.ts';
 import type { Contribution } from '../platform/warehouse/snapshot.ts';
 import { route } from '../routes/register.ts';
 import { jobActor } from '../worker/job-actor.ts';
@@ -80,6 +85,10 @@ const contributions: readonly Contribution[] = [
   impactWarehouse,
   financeWarehouse,
   governanceWarehouse,
+  crmWarehouse,
+  assureWarehouse,
+  privacyWarehouse,
+  engageWarehouse,
   fundsWarehouse,
 ];
 
@@ -177,6 +186,13 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
     refuse: platform.refuse,
     monitoringCounts,
     monitoringRounds,
+    tenantWords: async (tx) => {
+      const { id } = await settingsTables(tx)
+        .selectFrom('app.tenant')
+        .select('id')
+        .executeTakeFirstOrThrow();
+      return (await tenantWording(tx, id)).wording;
+    },
     warehouseRows,
   });
   const publications = regulatoryHandlers({
@@ -281,6 +297,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
       route(routes.runReport, insight.runReport),
       route(routes.getReportRun, insight.getReportRun),
       route(routes.runMonitoringReport, insight.runMonitoringReport),
+      route(routes.downloadMonitoringReport, insight.downloadMonitoringReport),
       route(routes.listMonitoringRounds, insight.listMonitoringRounds),
       route(routes.getMonitoringReportRun, insight.getMonitoringReportRun),
       route(routes.listPublicationRuns, publications.listPublicationRuns),

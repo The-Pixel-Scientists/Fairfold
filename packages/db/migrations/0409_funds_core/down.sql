@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0405, down: remove the funds schema, in reverse order. Dropping
+-- Migration 0409, down: remove the funds schema, in reverse order. Dropping
 -- it would lose every fund, budget and allocation (switching the tool off,
 -- by contrast, keeps them), so this refuses, before it changes anything,
 -- while any funds table holds a row. Row-level security hides every
@@ -20,7 +20,7 @@ BEGIN
                               funds_table);
   END LOOP;
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0405 cannot be rolled back while funds holds rows: they would be lost with the schema.'
+  RAISE EXCEPTION 'Migration 0409 cannot be rolled back while funds holds rows: they would be lost with the schema.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;
