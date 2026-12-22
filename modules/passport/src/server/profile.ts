@@ -5,6 +5,8 @@
 // event names the fields that changed and never repeats what they say, but
 // for a year's figures, which are the organisation's published accounts.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
+
 import {
   accountsChecks,
   MAX_ACCOUNTS,
@@ -185,7 +187,7 @@ export async function readPeople(
       left(a) - left(b) ||
       Number(b.isMainContact) - Number(a.isMainContact) ||
       Number(b.isTrustee) - Number(a.isTrustee) ||
-      (a.name ?? '').localeCompare(b.name ?? '', 'en-GB'),
+      (a.name ?? '').localeCompare(b.name ?? '', LANGUAGE),
   );
 }
 

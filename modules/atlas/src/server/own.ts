@@ -6,6 +6,8 @@
 // here added up. A recipient's postcode gives the region and is dropped. Where
 // its district is in two regions, or in none we know, staff say which it is.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
+
 import { PLACE_UNKNOWN, type RegionCode, type Unplaced } from '../contracts/index.ts';
 import { atlasDb, type AtlasDependencies, type OwnGrant, type Tx } from './context.ts';
 import { districtOfPostcode, regionOfPostcode } from './places.ts';
@@ -83,7 +85,7 @@ export async function ownUnplaced(
     found.set(key, { key, name: `Postcodes in ${district}`, grants: before + 1, place });
   }
   const places = [...found.values()].sort(
-    (a, b) => b.grants - a.grants || a.name.localeCompare(b.name, 'en-GB', { numeric: true }),
+    (a, b) => b.grants - a.grants || a.name.localeCompare(b.name, LANGUAGE, { numeric: true }),
   );
   return { places, silent };
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { currencyOf, minorDigitsOf } from '@pixel-scientists/domain/platform';
+import { currencyOf, minorDigitsOf, plainAmount } from '@pixel-scientists/domain/platform';
 import {
   asProblem,
   Button,
@@ -47,9 +47,11 @@ function edgesIn(text: string, currency: string): number[] {
   const factor = 10 ** minorDigitsOf(currencyOf(currency));
   return text
     .split('\n')
-    .map((line) => line.replace(/[£$€,\s]/g, ''))
-    .filter((line) => line !== '')
-    .map((line) => (/^\d+(\.\d+)?$/.test(line) ? Math.round(Number(line) * factor) : 0));
+    .filter((line) => line.trim() !== '')
+    .map((line) => {
+      const plain = plainAmount(line);
+      return plain === null || plain.startsWith('-') ? 0 : Math.round(Number(plain) * factor);
+    });
 }
 
 const typed = (edge: number, currency: string) =>

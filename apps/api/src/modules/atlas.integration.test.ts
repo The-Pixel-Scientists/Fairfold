@@ -534,6 +534,18 @@ describe('the map and its table', () => {
       '£5,000 to £50,000',
       '£50,000 or more',
     ]);
+    // The sizes are named in the workspace's own way of writing amounts.
+    const writesAs = (formats: string) =>
+      asMigratorIn(tenant.id, async (client) => {
+        await client.query('UPDATE app.tenant SET formats = $1', [formats]);
+      });
+    await writesAs('de-DE');
+    expect((await facts('size')).rows.map(({ label }) => label.replaceAll('\u00a0', ' '))).toEqual([
+      'Under 5.000 £',
+      '5.000 £ to 50.000 £',
+      '50.000 £ or more',
+    ]);
+    await writesAs('en-GB');
     const backwards = { ...settingsNow, sizeEdges: [2, 1] };
     expect((await send(admin, 'PUT', `${AT}/settings`, backwards)).statusCode).toBe(400);
     const nobody = { ...settingsNow, ownFunderId: randomUUID() };

@@ -10,6 +10,9 @@
 // and the member, so a repeat scan adds nothing, and a version whose day
 // moves is reminded about the new one.
 
+import { funderFormats } from '@pixel-scientists/db';
+import { formatDay, type FormatCountry } from '@pixel-scientists/domain/platform';
+
 import { addDays, passportDb, type Tx } from './context.ts';
 
 export type DocumentReminderKind = 'running_out' | 'run_out';
@@ -86,22 +89,18 @@ export async function scanDocumentReminders(
   return written;
 }
 
-/** `2026-12-19` as `19 December 2026`. */
-const longDate = (date: string): string =>
-  new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(`${date}T00:00:00Z`),
-  );
-
 /** The email, in the words of docs/CONTENT-STYLE.md. */
 export function documentReminderEmail(input: {
   readonly kind: DocumentReminderKind;
   readonly title: string;
   readonly expiresOn: string;
+  /** The organisation's way of writing dates. */
+  readonly formats: FormatCountry;
   readonly givenName: string | null;
   /** The document's page, or null where the console's address is not set. */
   readonly link: string | null;
 }): { subject: string; text: string } {
-  const day = longDate(input.expiresOn);
+  const day = formatDay(input.expiresOn, undefined, input.formats);
   const past = input.kind === 'run_out';
   return {
     subject: past ? `${input.title} ran out on ${day}` : `${input.title} runs out on ${day}`,
@@ -203,6 +202,7 @@ export function sendDocumentReminder(deps: DocumentReminderDependencies) {
       kind: row.kind === 'run_out' ? 'run_out' : 'running_out',
       title: row.title,
       expiresOn: row.reminder_day,
+      formats: await funderFormats(tx),
       givenName: recipient.givenName,
       link: await deps.documentLink(tx, row.document_id),
     });

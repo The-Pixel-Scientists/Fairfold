@@ -220,10 +220,23 @@ describe('sendDocumentReminder', { timeout: 60_000 }, () => {
       title: 'Safeguarding policy',
       expiresOn: '2027-01-20',
       givenName: null,
+      formats: 'en-GB',
       link: null,
     });
     expect(email.subject).toBe('Safeguarding policy runs out on 20 January 2027');
     expect(email.text).toContain('Hello there,');
     expect(email.text).toContain('open it from Organisation Profile');
+  });
+
+  it("writes the day in the organisation's own way", () => {
+    const email = documentReminderEmail({
+      kind: 'run_out',
+      title: 'Safeguarding policy',
+      expiresOn: '2027-01-20',
+      givenName: 'Ada',
+      formats: 'en-US',
+      link: null,
+    });
+    expect(email.subject).toBe('Safeguarding policy ran out on January 20, 2027');
   });
 });

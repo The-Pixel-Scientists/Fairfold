@@ -2,7 +2,13 @@
 //
 // Dates, amounts and choices in the words the screens use.
 
-import { countryName, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
+import {
+  countryName,
+  formatDay,
+  formatMoney,
+  formatNumber,
+  isCurrency,
+} from '@pixel-scientists/domain/platform';
 import type { TagTone } from '@pixel-scientists/ui';
 
 import { profileSectionLabels } from '../contracts/index.ts';
@@ -21,24 +27,16 @@ import {
   sharePath,
 } from './paths.ts';
 
+/** `2026-04-01`, or a time on that day, as "1 April 2026", in the country's way of writing it. */
+export { formatDay };
+
 type Status = { readonly label: string; readonly tone: TagTone };
-
-const days = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-/** `2026-04-01`, or a time on that day, as "1 April 2026". */
-export const formatDay = (date: string): string =>
-  days.format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
 
 export const money = (amountMinor: number, currency: string): string =>
   formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
 
 export const count = (number: number, one: string, other = `${one}s`): string =>
-  `${number.toLocaleString('en-GB')} ${number === 1 ? one : other}`;
+  `${formatNumber(number)} ${number === 1 ? one : other}`;
 
 export const sectionWords = profileSectionLabels;
 

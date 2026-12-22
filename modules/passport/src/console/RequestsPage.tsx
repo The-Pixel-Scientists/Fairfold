@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   DataTable,
   EmptyState,
@@ -83,7 +84,7 @@ function Page() {
                   .filter(({ count }) => count > 0)
                   .map((row) => ({
                     label: requestStatusWords[row.status].label,
-                    value: row.count.toLocaleString('en-GB'),
+                    value: formatNumber(row.count),
                   }))}
               />
               <DataTable

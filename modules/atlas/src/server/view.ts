@@ -6,11 +6,16 @@
 // same choice show the same figure. The rows come from row-level security's
 // view of each source's current load.
 
+import { funderFormats } from '@pixel-scientists/db';
+import type { FormatCountry } from '@pixel-scientists/domain/platform';
+
 import { defaultSettings, PLACE_UNKNOWN, type Credit, type MapQuery } from '../contracts/index.ts';
 import { atlasDb, iso, num, type AtlasDependencies, type Tx } from './context.ts';
 
 export interface View {
   readonly currency: string;
+  /** The workspace's way of writing amounts. */
+  readonly formats: FormatCountry;
   /** The month, 1 to 12, a financial year starts in. */
   readonly yearStart: number;
   readonly from: number;
@@ -88,6 +93,7 @@ export async function viewOf(tx: Tx, deps: AtlasDependencies, query: MapQuery): 
   if (query.theme !== undefined && theme === undefined) throw deps.notFound();
   return {
     currency,
+    formats: await funderFormats(tx),
     yearStart,
     from,
     to,

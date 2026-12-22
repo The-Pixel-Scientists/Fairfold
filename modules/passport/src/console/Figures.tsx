@@ -3,6 +3,7 @@
 // Yearly figures: income beside spending for each year, and the same as a
 // table. The overview, the profile and a shared copy all show them here.
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import { ChartPanel, DataTable, HorizontalBars } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
@@ -14,7 +15,7 @@ import { accountsWords, formatDay, money } from './words.ts';
 export type Figures = Omit<ProfileYear, 'id' | 'documentId'>;
 
 const whole = (value: number | null) =>
-  value === null ? <None words="Not given" /> : value.toLocaleString('en-GB');
+  value === null ? <None words="Not given" /> : formatNumber(value);
 
 const figureColumns: readonly Column<Figures>[] = [
   { key: 'year', header: 'Year to', rowHeader: true, cell: (row) => formatDay(row.endedOn) },
