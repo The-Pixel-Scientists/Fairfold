@@ -501,7 +501,7 @@ END
 $function$;
 CREATE TRIGGER stamp_trustee_access BEFORE INSERT OR UPDATE OF status ON governance.trustee_access
   FOR EACH ROW EXECUTE FUNCTION governance.stamp_trustee_access();
-CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF person_id
+CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF person_id, email, token_hash
   ON governance.trustee_access
   FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('person_id');
 GRANT SELECT,
@@ -510,6 +510,29 @@ GRANT SELECT,
    ON governance.trustee_access TO app_api;
 -- The erasure job ends an erased person's access.
 GRANT SELECT, UPDATE (status) ON governance.trustee_access TO app_worker;
+
+-- Whether an event's actor was staff (migration 0016). A trustee's role is a
+-- portal role too, and one person may hold it beside a console role: somebody
+-- on the team who also sits on the board stays staff. Holding it alone, a
+-- trustee reads as anybody else in the portal does.
+CREATE OR REPLACE FUNCTION app.set_audit_actor_member_kind()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+BEGIN
+  NEW.actor_member_kind := NULL;
+  IF NEW.actor_kind = 'user' THEN
+    SELECT CASE WHEN 'applicant' = ANY (m.roles) OR m.roles <@ ARRAY['trustee']
+                THEN 'applicant' ELSE 'staff' END
+      INTO NEW.actor_member_kind
+      FROM app.membership m
+     WHERE m.tenant_id = NEW.tenant_id AND m.id = NEW.actor_id;
+  END IF;
+  RETURN NEW;
+END
+$function$;
 
 -- The warehouse reads the registers' ids, codes, numbers and dates, and the
 -- names of risks and policies: never an incident's title or any wording.
