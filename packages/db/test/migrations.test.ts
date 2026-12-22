@@ -128,9 +128,9 @@ describe('migrations', { timeout: 300_000 }, () => {
       // any forms table holds a row, which the forms tests leave behind; form
       // versions refer to configuration versions, so they go in the same
       // TRUNCATE, with the events (0285) that name a form for sign-ups and
-      // every volunteers and people table: a role (0410) and a vacancy (0425)
-      // name a form, and the downs of 0410, 0411, 0425 and 0426 refuse while
-      // any of theirs holds a row.
+      // every volunteers, people and membership table: a role (0410), a
+      // vacancy (0425) and a grade (0460) name a form, and the downs of the
+      // three tools refuse while any table of theirs holds a row.
       await sql`TRUNCATE app.tenant_module, app.config_version, forms.form, forms.form_version,
                          forms.response, forms.respondent_token, engage.event,
                          engage.event_attendee,
@@ -144,9 +144,20 @@ describe('migrations', { timeout: 300_000 }, () => {
                          people.panel_member, people.criterion, people.wanted_document,
                          people.question, people.candidate, people.stage_move, people.sheet,
                          people.score, people.slot, people.offer, people.offer_check,
-                         people.document, people.monitoring_response, people.notice`.execute(trx);
-      // And 0411's and 0426's refuse while a job of theirs waits, with no worker to run it.
-      await sql`DELETE FROM pgboss.job WHERE name LIKE '%volunteers%' OR name LIKE '%people%'`.execute(
+                         people.document, people.monitoring_response, people.notice,
+                         membership.setting, membership.grade,
+                         membership.list_item, membership.member,
+                         membership.contact, membership.application,
+                         membership.term, membership.charge,
+                         membership.payment, membership.notice,
+                         membership.event, membership.event_price,
+                         membership.booking, membership.plan,
+                         membership.goal, membership.activity,
+                         membership.evidence, membership.review,
+                         membership.review_member,
+                         membership.directory_entry`.execute(trx);
+      // And theirs refuse while a job of theirs waits, with no worker to run it.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE '%volunteers%' OR name LIKE '%people%' OR name LIKE '%membership%'`.execute(
         trx,
       );
       // And 0021's while a membership holds a wave 1 role, which the wave 1

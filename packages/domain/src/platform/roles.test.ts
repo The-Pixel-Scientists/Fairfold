@@ -115,6 +115,7 @@ describe('permissionsFor', () => {
       'governance.boards.join',
       'passport.requests.open',
       'people.applications.own',
+      'membership.own.manage',
     ]);
     expect(permissionsFor(['applicant'], 'console')).toEqual([]);
   });

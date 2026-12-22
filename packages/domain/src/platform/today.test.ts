@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addDays, todayIn } from './today.ts';
+import { addDays, addMonths, todayIn } from './today.ts';
 
 describe('todayIn (#239)', () => {
   // 23:30 UTC on 19 December: already the 20th east of Greenwich, still the
@@ -25,6 +25,15 @@ describe('todayIn (#239)', () => {
 
   it('falls back to UTC for a zone it does not know', () => {
     expect(todayIn('Nowhere/Atlantis', lateEvening)).toBe('2026-12-19');
+  });
+});
+
+describe('addMonths', () => {
+  it('keeps the day, or takes the last of a shorter month', () => {
+    expect(addMonths('2026-03-15', 12)).toBe('2027-03-15');
+    expect(addMonths('2027-01-31', 1)).toBe('2027-02-28');
+    expect(addMonths('2028-02-29', 12)).toBe('2029-02-28');
+    expect(addMonths('2027-01-15', -2)).toBe('2026-11-15');
   });
 });
 

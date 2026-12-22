@@ -24,6 +24,7 @@ import * as financeFile from './classification/finance.ts';
 import * as fundsFile from './classification/funds.ts';
 import * as impactFile from './classification/impact.ts';
 import * as insightFile from './classification/insight.ts';
+import * as membershipFile from './classification/membership.ts';
 import * as partyFile from './classification/party.ts';
 import * as passportFile from './classification/passport.ts';
 import * as pgbossFile from './classification/pgboss.ts';
@@ -150,6 +151,7 @@ export const PROCESSING_PURPOSES = [
   'fund_accounting',
   'volunteering',
   'recruitment',
+  'membership',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -190,7 +192,9 @@ export type ProcessorRole = (typeof PROCESSOR_ROLES)[number];
  * `visitor` is anyone whose request or sign-in attempt reaches the service,
  * known or not. `organisation_officer` is a trustee, director or other
  * officer a public register names; `listed_person` is someone a published
- * sanctions list names. `donor` is anyone who gives the tenant money.
+ * sanctions list names. `donor` is anyone who gives the tenant money. `member`
+ * is someone who has joined the organisation, or looks after an organisation's
+ * membership of it; its own team are `staff_member`.
  */
 export const DATA_SUBJECTS = [
   'applicant',
@@ -203,6 +207,7 @@ export const DATA_SUBJECTS = [
   'donor',
   'volunteer',
   'candidate',
+  'member',
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
 
@@ -286,6 +291,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   connect: connectFile.connect,
   funds: fundsFile.funds,
   people: peopleFile.people,
+  membership: membershipFile.membership,
   volunteers: volunteersFile.volunteers,
   field: fieldFile.field,
   passport: passportFile.passport,
@@ -306,6 +312,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   connect: connectFile.connectSubjects,
   funds: fundsFile.fundsSubjects,
   people: peopleFile.peopleSubjects,
+  membership: membershipFile.membershipSubjects,
   volunteers: volunteersFile.volunteersSubjects,
   passport: passportFile.passportSubjects,
   forms: formsFile.formsSubjects,
@@ -338,6 +345,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   connect: connectFile,
   funds: fundsFile,
   people: peopleFile,
+  membership: membershipFile,
   volunteers: volunteersFile,
   field: fieldFile,
   passport: passportFile,

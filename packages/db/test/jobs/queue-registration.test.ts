@@ -27,6 +27,7 @@ const PLATFORM = [
   'platform.report_fan_out',
   'platform.privacy_fan_out',
   'platform.volunteers_fan_out',
+  'platform.membership_fan_out',
   'platform.passport_fan_out',
   'platform.finance_fan_out',
   'platform.people_fan_out',
@@ -76,6 +77,8 @@ const TENANT = [
   'volunteers.notice_send',
   'volunteers.reminder_scan',
   'volunteers.reminder_send',
+  'membership.daily_scan',
+  'membership.notice_send',
   'people.clear_scan',
   'people.notice_send',
 ];

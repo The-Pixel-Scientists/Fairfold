@@ -972,6 +972,114 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  membership: {
+    1: {
+      member_grade: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal membership.grade.id',
+          name: 'text internal membership.grade.name',
+          who: 'text internal membership.grade.who',
+          months: 'integer? internal membership.grade.months',
+          price_minor: 'bigint internal membership.grade.price_minor',
+          development_target: 'numeric? internal membership.grade.development_target',
+          archived_at: 'timestamptz? internal membership.grade.archived_at',
+        },
+      },
+      member: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal membership.member.id',
+          person_id: 'uuid? internal membership.member.person_id',
+          organisation_id: 'uuid? internal membership.member.organisation_id',
+          status: 'text internal membership.member.status',
+          grade_id: 'uuid internal membership.member.grade_id',
+          joined_on: 'date? internal membership.member.joined_on',
+          ended_on: 'date? internal membership.member.ended_on',
+          leaving_reason: 'text? internal membership.list_item.name',
+          created_at: 'timestamptz internal membership.member.created_at',
+        },
+      },
+      member_application: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal membership.application.id',
+          member_id: 'uuid internal membership.application.member_id',
+          kind: 'text internal membership.application.kind',
+          grade_id: 'uuid internal membership.application.grade_id',
+          source: 'text internal membership.application.source',
+          status: 'text internal membership.application.status',
+          created_at: 'timestamptz internal membership.application.created_at',
+          decided_at: 'timestamptz? internal membership.application.decided_at',
+        },
+      },
+      member_term: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal membership.term.id',
+          member_id: 'uuid internal membership.term.member_id',
+          grade_id: 'uuid internal membership.term.grade_id',
+          starts_on: 'date internal membership.term.starts_on',
+          ends_on: 'date? internal membership.term.ends_on',
+        },
+      },
+      member_charge: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal membership.charge.id',
+          member_id: 'uuid internal membership.charge.member_id',
+          kind: 'text internal membership.charge.kind',
+          amount_minor: 'bigint internal membership.charge.amount_minor',
+          currency: 'text internal membership.charge.currency',
+          due_on: 'date internal membership.charge.due_on',
+          status: 'text internal membership.charge.status',
+          settled_on: 'date? internal membership.charge.settled_on',
+          grade_id: 'uuid? internal membership.charge.grade_id',
+        },
+      },
+      member_payment: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal membership.payment.id',
+          charge_id: 'uuid internal membership.payment.charge_id',
+          kind: 'text internal membership.payment.kind',
+          amount_minor: 'bigint internal membership.payment.amount_minor',
+          paid_on: 'date internal membership.payment.paid_on',
+        },
+      },
+      member_booking: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal membership.booking.id',
+          event_id: 'uuid internal membership.booking.event_id',
+          member_id: 'uuid internal membership.booking.member_id',
+          status: 'text internal membership.booking.status',
+          created_at: 'timestamptz internal membership.booking.created_at',
+        },
+      },
+      member_activity: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal membership.activity.id',
+          member_id: 'uuid internal membership.activity.member_id',
+          done_on: 'date internal membership.activity.done_on',
+          kind: 'text internal membership.list_item.name',
+          amount: 'numeric internal membership.activity.amount',
+        },
+      },
+      member_review: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal membership.review_member.id',
+          review_id: 'uuid internal membership.review_member.review_id',
+          member_id: 'uuid internal membership.review_member.member_id',
+          year_starts_on: 'date internal membership.review.starts_on',
+          status: 'text internal membership.review_member.status',
+          decided_at: 'timestamptz? internal membership.review_member.decided_at',
+        },
+      },
+    },
+  },
 };
 
 /** Tables and columns a version took after it was published, by module and version. */

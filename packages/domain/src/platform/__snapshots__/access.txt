@@ -149,6 +149,15 @@ people.candidates.manage (console; tenant)
 people.panel.score (console; tenant)
 people.settings.manage (console; tenant)
 people.applications.own (portal; own_person)
+membership.records.read (console; tenant)
+membership.records.manage (console; tenant)
+membership.applications.decide (console; tenant, step-up for changes)
+membership.money.manage (console; tenant)
+membership.events.manage (console; tenant)
+membership.development.read (console; tenant)
+membership.development.manage (console; tenant)
+membership.settings.manage (console; tenant)
+membership.own.manage (portal; own_person)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -227,6 +236,14 @@ tenant_admin (console, "Administrator"):
   people.candidates.manage
   people.panel.score
   people.settings.manage
+  membership.records.read
+  membership.records.manage
+  membership.applications.decide
+  membership.money.manage
+  membership.events.manage
+  membership.development.read
+  membership.development.manage
+  membership.settings.manage
 
 programme_manager (console, "Programme manager"):
   platform.files.download
@@ -446,6 +463,25 @@ recruiter (console, "Recruiter"):
   people.panel.score
   people.settings.manage
 
+membership_manager (console, "Membership manager"):
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  platform.files.download
+  party.records.read
+  party.records.manage
+  crm.records.read
+  platform.approvals.read
+  platform.approvals.decide
+  membership.records.read
+  membership.records.manage
+  membership.applications.decide
+  membership.money.manage
+  membership.events.manage
+  membership.development.read
+  membership.development.manage
+  membership.settings.manage
+
 applicant (portal, "Applicant"):
   party.profile.manage
   grants.applications.apply
@@ -455,6 +491,7 @@ applicant (portal, "Applicant"):
   governance.boards.join
   passport.requests.open
   people.applications.own
+  membership.own.manage
 
 trustee (portal, "Trustee"):
   party.profile.manage

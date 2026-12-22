@@ -88,7 +88,7 @@ export const modules = {
     label: toolNames.membership,
     schemas: ['membership'],
     switchable: true,
-    ready: false,
+    ready: true,
   },
   assist: { label: toolNames.assist, schemas: ['assist'], switchable: true, ready: false },
   atlas: { label: toolNames.atlas, schemas: ['atlas'], switchable: true, ready: false },
