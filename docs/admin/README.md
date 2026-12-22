@@ -78,6 +78,8 @@ looks after your servers.
     money owed to Xero, and see where each stands there.
 26. [Recruitment](recruitment.md): vacancies, shortlisting without names,
     interviews, offers and how long records are kept.
+27. [Membership](membership.md): grades and prices, renewals, money, events,
+    professional development and the directory.
 
 ## What is not available yet
 
