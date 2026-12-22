@@ -7,23 +7,25 @@
 # depends on it.
 #
 # It is paid for with the ANTHROPIC_API_KEY secret. With no key, it says so
-# and stops.
+# and stops. It runs Claude Code itself rather than
+# anthropics/claude-code-action, because the API credits that come with a
+# Claude plan pay for `claude -p` but not for the action.
+# https://support.claude.com/en/articles/17154008
 #
 # Hardening, because this repository is public and the job holds a paid key:
-# - It runs on `pull_request`, for which GitHub gives a fork's run no secrets,
-#   and skips forks and bots before a runner starts. Never change it to
-#   `pull_request_target`, or start it from a comment.
-# - The action stops unless the person who started the run can write to the
-#   repository.
-# - Claude can only read files in the checkout. It has no shell, no network
-#   tool and no way to write, and no code from the pull request is run. The
-#   last step posts what it found, so its words are data until then.
-# - The token can read the code and comment on pull requests. It cannot push.
-# - The action is pinned, and with it the versions of Bun and Claude Code that
-#   it downloads. Those two downloads are not checked against a SHA-256 of
-#   ours, as CI's tools are (ADR 0002).
-# - MAX_TURNS, MAX_USD and the job's time limit cap each run. The spend limit
-#   on the key's workspace in the Claude Console caps the month.
+# - It runs on `pull_request`, for which GitHub gives a fork's run no secrets.
+#   Pull requests from forks, bots and people outside the project are skipped
+#   before a runner starts. Never change it to `pull_request_target`, or start
+#   it from a comment.
+# - Claude can only read files in the checkout: --tools and --restricted give
+#   it no shell, no network tool, no way to write and nothing outside the
+#   checkout, and ignore any settings, hooks or MCP servers a pull request
+#   adds. No code from the pull request is run.
+# - Its step has the key and no GitHub token. The step that posts has a token
+#   that can comment but not push, and no key.
+# - Claude Code is pinned and checked against its SHA-256 (ADR 0002).
+# - MAX_TURNS, MAX_USD and the time limits cap each run. The spend limit on the
+#   key's workspace in the Claude Console caps the month.
 
 name: Claude review
 
@@ -49,6 +51,7 @@ jobs:
     if: >-
       !github.event.pull_request.draft
       && github.event.pull_request.head.repo.full_name == github.repository
+      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association)
       && github.event.pull_request.user.type != 'Bot'
       && github.event.sender.type != 'Bot'
     runs-on: ubuntu-24.04
@@ -57,6 +60,7 @@ jobs:
       contents: read
       pull-requests: write
     env:
+      CLAUDE_CODE_VERSION: 2.1.347
       MODEL: claude-opus-5-6
       MAX_TURNS: 60
       # US dollars, by Claude Code's own estimate. The answer that reaches the
@@ -87,28 +91,31 @@ jobs:
           git diff --stat=200 HEAD^1 HEAD > .claude-review/files.txt
           git diff HEAD^1 HEAD -- . ':(exclude)pnpm-lock.yaml' > .claude-review/change.diff
           tail -n 1 .claude-review/files.txt
+      - name: Install Claude Code
+        if: steps.key.outputs.found
+        run: |
+          file="claude-code-linux-x64-$CLAUDE_CODE_VERSION.tgz"
+          bash .github/scripts/fetch-tool.sh \
+            "https://registry.npmjs.org/@anthropic-ai/claude-code-linux-x64/-/$file" "$RUNNER_TEMP/tools"
+          tar -xzf "$RUNNER_TEMP/tools/$file" -C "$RUNNER_TEMP/tools" package/claude
       - name: Review the change
-        id: review
         if: steps.key.outputs.found
         timeout-minutes: 15
         # A run that hits a limit, or an account with no credit left, must not
         # turn the pull request red. The next step says what happened.
         continue-on-error: true
-        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
-        with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # The job's own token, so the action never asks for the Claude
-          # GitHub App's, which can write to the repository.
-          github_token: ${{ github.token }}
-          claude_args: |
-            --model ${{ env.MODEL }}
-            --max-turns ${{ env.MAX_TURNS }}
-            --max-budget-usd ${{ env.MAX_USD }}
-            --permission-mode dontAsk
-            --tools "Read,Grep,Glob"
-            --strict-mcp-config
-            --json-schema '{"type":"object","additionalProperties":false,"required":["summary","findings"],"properties":{"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["severity","file","line","title","detail"],"properties":{"severity":{"type":"string","enum":["high","medium","low"]},"file":{"type":"string"},"line":{"type":"integer"},"title":{"type":"string"},"detail":{"type":"string"}}}}}}'
-          prompt: |
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: 1
+          ANSWER: >-
+            {"type": "object", "additionalProperties": false, "required": ["summary", "findings"],
+            "properties": {"summary": {"type": "string"}, "findings": {"type": "array", "items":
+            {"type": "object", "additionalProperties": false,
+            "required": ["severity", "file", "line", "title", "detail"],
+            "properties": {"severity": {"type": "string", "enum": ["high", "medium", "low"]},
+            "file": {"type": "string"}, "line": {"type": "integer"},
+            "title": {"type": "string"}, "detail": {"type": "string"}}}}}}
+          PROMPT: |
             Review a pull request to Fairfold, an open source suite of tools
             for funders and charities. Many organisations share one install,
             so each one's data must stay apart from the others'.
@@ -152,29 +159,35 @@ jobs:
               few words, and a detail that says what goes wrong, when, and how
               to fix it.
             Write in plain UK English. Put code and package names in backticks.
+        run: >-
+          "$RUNNER_TEMP/tools/package/claude" -p --restricted --strict-mcp-config
+          --tools "Read,Grep,Glob" --permission-mode dontAsk --no-session-persistence
+          --model "$MODEL" --max-turns "$MAX_TURNS" --max-budget-usd "$MAX_USD"
+          --output-format json --json-schema "$ANSWER"
+          <<< "$PROMPT" > "$RUNNER_TEMP/result.json"
       - name: Post the review
         if: steps.key.outputs.found
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REVIEW: ${{ steps.review.outputs.structured_output }}
         run: |
-          if [ -z "$REVIEW" ]; then
-            # The action hides why a run failed. Print the kind of result, and
-            # its text only when that text is Claude Code's own error message.
+          result="$RUNNER_TEMP/result.json"
+          if ! jq -e '.is_error == false and .structured_output' "$result" > /dev/null; then
+            # `result` is Claude Code's own message when is_error is true.
             why=$(jq -r '
-              map(select(.type == "result")) | last // {}
-              | [.subtype // "no result", (select(.is_error) | .result // empty)]
+              [.subtype // "no result", (select(.is_error) | .result // empty)]
               | join(": ") | gsub("\\s+"; " ") | .[:300]
-            ' "$RUNNER_TEMP/claude-execution-output.json" || echo "no result file")
-            echo "::warning title=No Claude review::Claude did not finish ($why)."
+            ' "$result" || true)
+            echo "::warning title=No Claude review::Claude did not finish (${why:-no result})."
             exit 0
           fi
+          jq -r '"::notice title=Claude review::\(.num_turns) turns, about $\(.total_cost_usd * 100 | ceil / 100)."' "$result"
           jq -r --arg sha "${HEAD_SHA:0:8}" --arg model "$MODEL" '
-            "### Claude review of \($sha)\n\n\(.summary)\n",
-            (.findings[:15][] | "- **\(.severity | ascii_upcase): \(.title)** (`\(.file):\(.line)`)\n\n  \(.detail | gsub("\n"; "\n  "))\n"),
-            (if .findings == [] then "Nothing to report.\n" else empty end),
-            "---\n_Written by \($model) in the Claude review workflow. It is advice and can be wrong: check each point before acting on it._"
-          ' <<< "$REVIEW" > "$RUNNER_TEMP/review.md"
+            .structured_output
+            | "### Claude review of \($sha)\n\n\(.summary)\n",
+              (.findings[:15][] | "- **\(.severity | ascii_upcase): \(.title)** (`\(.file):\(.line)`)\n\n  \(.detail | gsub("\n"; "\n  "))\n"),
+              (if .findings == [] then "Nothing to report.\n" else empty end),
+              "---\n_Written by \($model) in the Claude review workflow. It is advice and can be wrong: check each point before acting on it._"
+          ' "$result" > "$RUNNER_TEMP/review.md"
           gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -F "body=@$RUNNER_TEMP/review.md" --jq .html_url

@@ -102,9 +102,7 @@ Pipeline hardening:
 - Actions are pinned by commit SHA and images by digest. Every tool binary CI
   downloads is pinned by version, and its expected SHA-256 is committed in the
   repository and checked before use. Trivy's own supply chain was compromised
-  in March 2026, so a pinned tag alone is not enough. The Claude review
-  workflow is the exception: its action, pinned by commit, fetches fixed
-  versions of Bun and Claude Code itself.
+  in March 2026, so a pinned tag alone is not enough.
 - Where a project signs its releases, CI also verifies the signature against
   a pinned signer with cosign: Syft's signed checksums and Trivy's Sigstore
   bundles, each against its release workflow's identity and GitHub's OIDC
@@ -155,6 +153,7 @@ packages too, but Grant is young. We can add either later.
 | Trivy | 0.74.0 | Apache-2.0 | 2026-08-14 | Active; Sigstore bundles; supply-chain advisory 2026-03-21 |
 | cosign | 3.1.3 | Apache-2.0 | 2026-08-06 | Verifies the signatures above |
 | Semgrep | 1.177.0 | LGPL-2.1 | 2026-09-10 | Active; CI only, not linked |
+| Claude Code | 2.1.347 | Proprietary, Anthropic's terms | 2026-12-14 | Active; CI only, not linked or shipped; reviews pull requests |
 | gitleaks | 8.30.1 | MIT | 2026-03-21 | Security fixes only; checksums, no signature |
 | Betterleaks (not chosen) | 1.8.1 | MIT | 2026-08-18 | gitleaks author's successor; created February 2026 |
 | Grant (not chosen) | 0.6.8 | Apache-2.0 | 2026-07-08 | Pre-1.0, 189 stars |
