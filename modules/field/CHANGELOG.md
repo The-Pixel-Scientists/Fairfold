@@ -2,7 +2,7 @@
 
 - Monitoring visits on a phone with no signal: taking one out, its checklist,
   findings, follow-up actions and photos, and sending it back
-  (migrations 0520 and 0521).
+  (migrations 0403 and 0404).
 - Clashes held for a person to settle, with both answers side by side.
 - A list of every send, a page for each, 12 months of figures, every phone
   with a way to stop it, and settings for what may go on a phone, for how long

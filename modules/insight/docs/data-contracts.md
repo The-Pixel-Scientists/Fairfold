@@ -154,9 +154,9 @@ empty.
 
 ### `field`, version 1
 
-| Table              | One row for                               | Columns                                                                                                         |
-| ------------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `field_submission` | Each time a phone sent work to the record | `id`, `record_kind`, `status`, `clash_count`, `photo_count`, `captured_at`, `created_at`, `settled_at`          |
+| Table              | One row for                               | Columns                                                                                                |
+| ------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `field_submission` | Each time a phone sent work to the record | `id`, `record_kind`, `status`, `clash_count`, `photo_count`, `captured_at`, `created_at`, `settled_at` |
 
 `record_kind` is the tool and its word for the record, such as
 `assure.visit`. `captured_at` is when the member finished, by the phone's

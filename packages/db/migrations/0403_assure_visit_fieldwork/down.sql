@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0520, down: remove who is going on a visit, its checklist and
+-- Migration 0403, down: remove who is going on a visit, its checklist and
 -- answers, and the item a file answers, in reverse order. Rows cannot come
 -- back, so outside development the rollback for this migration is a restore
 -- from backup.

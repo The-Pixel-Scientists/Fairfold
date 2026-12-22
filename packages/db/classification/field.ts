@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the field schema (migration 0521, ADR 0080): the
+// Field classification for the field schema (migration 0404, ADR 0080): the
 // phones members use without a signal, the records taken out on them and
 // what was sent back.
 //
