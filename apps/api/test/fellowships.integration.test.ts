@@ -18,7 +18,7 @@ import {
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { withClient } from '../../../packages/db/test/connect.ts';
+import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { complete } from './applications-api.ts';
 import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { answer, type Problem } from './programme-api.ts';
@@ -235,16 +235,13 @@ describe('through a fellowship', () => {
       409,
       fellowshipMessages.reviewHeld,
     );
-    await withClient('migrator', async (client) => {
-      await client.query('BEGIN');
-      await client.query("SELECT set_config('app.tenant_id', $1, true)", [t.ann.tenant.id]);
-      await expect(
+    await expect(
+      asMigratorIn(t.ann.tenant.id, (client) =>
         client.query("UPDATE grants.fellowship_review SET note = 'Changed' WHERE id = $1", [
           first?.id,
         ]),
-      ).rejects.toThrow('never changes');
-      await client.query('ROLLBACK');
-    });
+      ),
+    ).rejects.toThrow('never changes');
 
     const own = await answer<{ fellowship: OwnFellowship | null }>(
       t.send(t.ann, 'GET', `/portal/applications/${id}/fellowship`),
