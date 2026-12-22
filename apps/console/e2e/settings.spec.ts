@@ -136,6 +136,7 @@ test.describe('general settings', () => {
       name: 'Northfield Community Trust',
       timeZone: 'Europe/Paris',
       fiscalYearStartMonth: 1,
+      formats: 'en-GB',
     });
   });
 
