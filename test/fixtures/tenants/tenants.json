@@ -106,8 +106,7 @@
     "colleagueId": "@absent",
     "handoverId": "@absent",
     "deviceId": "@absent",
-    "packetId": "@absent",
-    "submissionId": "@absent"
+    "packetId": "@absent"
   },
   "console": {
     "teamPath": "/team",
