@@ -20,6 +20,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { createTemplate, MAX_BODY, removeTemplate, updateTemplate } from '../contracts/index.ts';
 import type { Template, TemplateInput } from '../contracts/index.ts';
@@ -141,7 +142,7 @@ function TemplateList({ initial }: { initial: readonly Template[] }) {
         row.body === '' ? (
           <None words="Not written yet" />
         ) : (
-          `${row.body.split(/\s+/).filter(Boolean).length.toLocaleString('en-GB')} words`
+          `${formatNumber(row.body.split(/\s+/).filter(Boolean).length)} words`
         ),
     },
     { key: 'updated', header: 'Last changed', cell: (row) => formatMoment(row.updatedAt) },

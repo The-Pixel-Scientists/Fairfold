@@ -80,6 +80,7 @@ import { JwksCache, type FetchJson } from './sso/oidc/jwks.ts';
 import { ssoRoutes } from './sso/routes.ts';
 import { ssoSecretKeys } from './sso/secrets.ts';
 import { stepUpRoutes } from './step-up.ts';
+import { formatRoutes } from './formats.ts';
 import { switchTenantRoutes } from './switch-tenant.ts';
 import type { AuthTables } from './tables.ts';
 
@@ -368,6 +369,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     ...backupCodeRoutes(routeDeps),
     ...stepUpRoutes(routeDeps, totpKey),
     ...switchTenantRoutes(routeDeps),
+    ...formatRoutes(routeDeps),
     ...invitationRoutes(routeDeps),
     ...authenticatorRoutes(routeDeps, totpKey),
     passwordChangeRoute(routeDeps),

@@ -6,6 +6,7 @@
 // its own: a part that cannot be read is left out, never an error on the
 // page. Every count links to the list behind it, already filtered.
 
+import { formatDay } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
@@ -420,23 +421,5 @@ const hours = (count: number) => `${String(count)} hour${count === 1 ? '' : 's'}
 const viewOf = (view: 'breach', id: string, count: number) =>
   count === 1 ? `/privacy?view=${view}&id=${id}` : '/privacy?view=breaches';
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 /** A date as "3 January 2027". */
-function words(date: string): string {
-  const [year, month, day] = date.split('-').map(Number);
-  return `${String(day)} ${MONTHS[(month ?? 1) - 1] ?? ''} ${String(year)}`;
-}
+const words = (date: string): string => formatDay(date);

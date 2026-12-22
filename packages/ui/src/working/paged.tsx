@@ -4,6 +4,7 @@
 // number of rows. What is asked for is the page's address, so it can be
 // shared, and going back returns to it.
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
@@ -152,7 +153,7 @@ export function Pager({
     <nav aria-label={label} className="flex flex-wrap items-center gap-4 text-body">
       {page > 1 && <Link to={list.pageHref(Math.min(page - 1, pages))}>Previous page</Link>}
       <span className="text-muted">
-        Page {page.toLocaleString('en-GB')} of {pages.toLocaleString('en-GB')}
+        Page {formatNumber(page)} of {formatNumber(pages)}
       </span>
       {page < pages && <Link to={list.pageHref(page + 1)}>Next page</Link>}
     </nav>

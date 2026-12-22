@@ -2,7 +2,12 @@
 //
 // Amounts, dates and codes in the words the screens use.
 
-import { formatMoney, isCurrency, minorDigitsOf } from '@pixel-scientists/domain/platform';
+import {
+  dateFormatOf,
+  formatMoney,
+  isCurrency,
+  minorDigitsOf,
+} from '@pixel-scientists/domain/platform';
 
 import type { PaymentRequest, ReleaseProblem } from '../contracts/index.ts';
 import type { RunRejection } from './loaders.ts';
@@ -17,7 +22,7 @@ export const plainAmount = (amountMinor: number, currency: string = 'GBP'): stri
   return (amountMinor / 10 ** digits).toFixed(digits);
 };
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
+const dateFormat = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

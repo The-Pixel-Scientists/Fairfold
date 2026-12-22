@@ -13,6 +13,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { LANGUAGE, formatNumber } from '@pixel-scientists/domain/platform';
 
 import { eventKinds } from '../contracts/index.ts';
 import type { EventList, EventSummary } from '../contracts/index.ts';
@@ -21,7 +22,7 @@ import { loadEvents } from './loaders.ts';
 import { Gate, LinkButton, None, Section } from './Page.tsx';
 import { ENGAGE_PATH, eventPath, NEW_EVENT_PATH } from './paths.ts';
 
-const count = (n: number) => n.toLocaleString('en-GB');
+const count = (n: number) => formatNumber(n);
 
 /** "12 of 40 places", or the number alone with no limit. */
 function placesText(row: EventSummary): string {
@@ -131,7 +132,7 @@ function EventTable({ caption, rows }: { caption: string; rows: readonly EventSu
     <div className="flex flex-col gap-4">
       {view.toolbar}
       <DataTable
-        caption={`Events ${caption.toLocaleLowerCase('en-GB')}`}
+        caption={`Events ${caption.toLocaleLowerCase(LANGUAGE)}`}
         captionHidden
         columns={columns}
         rows={view.rows}

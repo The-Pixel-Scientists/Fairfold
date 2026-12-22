@@ -3,9 +3,10 @@
 // How the parts of an answer are read for display. A value that does not fit
 // its field is no answer, so a wrong answer is never shown as a right one.
 
+import { numberFormatOf } from '@pixel-scientists/domain/platform';
 import type { FormMoney } from './types.ts';
 
-const numberFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 20 });
+const numberFormat = numberFormatOf({ maximumFractionDigits: 20 });
 
 export function isText(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '';

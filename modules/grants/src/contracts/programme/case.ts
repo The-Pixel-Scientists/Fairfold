@@ -14,6 +14,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { rejectionSchema } from '@pixel-scientists/domain/workflow';
 import { z } from 'zod';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { approvalSummarySchema } from '../award/routes.ts';
 import { MAX_AMOUNT_MINOR } from './inputs.ts';
@@ -31,7 +32,7 @@ export type CaseWriting = (typeof caseWritings)[number];
 export const MAX_CASE_WRITING = 5000;
 
 export const caseMessages = {
-  tooLong: `Keep each part to ${MAX_CASE_WRITING.toLocaleString('en-GB')} characters.`,
+  tooLong: () => `Keep each part to ${formatNumber(MAX_CASE_WRITING)} characters.`,
   hidden: 'Remove hidden characters.',
   activity: 'Choose grant-making or direct charitable activity.',
   budget: 'Enter the total budget in pounds, or leave it empty.',

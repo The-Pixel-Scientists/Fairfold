@@ -9,7 +9,7 @@
 // whoever triages to complete it here. Audit events record ids and states,
 // never a condition's value.
 
-import { fieldsFor } from '@pixel-scientists/domain/platform';
+import { LANGUAGE, fieldsFor } from '@pixel-scientists/domain/platform';
 
 import type { Permission } from '@pixel-scientists/domain/platform';
 
@@ -364,7 +364,7 @@ export function flowHandlers(deps: FlowDependencies) {
       ),
       members: readers
         .map((id) => ({ id, name: names.get(id) ?? 'A member without a name' }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'en-GB')),
+        .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE)),
       teams: targets.teams,
       labels: targets.labels,
       currency: found.budget.currency,

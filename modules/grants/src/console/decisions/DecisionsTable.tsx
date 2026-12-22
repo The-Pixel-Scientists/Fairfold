@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatMoney, formatNumber } from '@pixel-scientists/domain/platform';
 import { Button, DataTable, Link, useSort } from '@pixel-scientists/ui';
 import type { Column, RowSelection } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
@@ -65,7 +65,9 @@ export function DecisionsTable({
           <Missing>No reviews yet</Missing>
         ) : (
           <span className="flex flex-col items-end">
-            <span>{row.meanScore.toFixed(2)}</span>
+            <span>
+              {formatNumber(row.meanScore, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
             <span className="text-sm text-muted">{countOf(row.reviews, 'review')}</span>
           </span>
         ),

@@ -15,6 +15,7 @@ import type {
   AuditSearchEvent,
   AuditSearchPage,
 } from '@pixel-scientists/domain/platform/audit-log';
+import { wallClock } from '@pixel-scientists/domain/platform';
 
 import type { CsvRow } from '../csv/index.ts';
 
@@ -50,23 +51,8 @@ export const AUDIT_EXPORT_HEADING: CsvRow = [
 ];
 
 /** `2026-03-29 01:30:00` in the zone. */
-export function localTime(at: Date, timeZone: string): string {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hourCycle: 'h23',
-    })
-      .formatToParts(at)
-      .map(({ type, value }) => [type, value]),
-  ) as Record<string, string>;
-  return `${parts['year']}-${parts['month']}-${parts['day']} ${parts['hour']}:${parts['minute']}:${parts['second']}`;
-}
+export const localTime = (at: Date, timeZone: string): string =>
+  wallClock(at, timeZone).replace('T', ' ');
 
 const ACTORS = { applicant: 'Applicant', system: 'System', operator: 'Operator' } as const;
 

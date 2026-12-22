@@ -71,8 +71,7 @@ export async function watchSecurityPolicy(
 
 /**
  * Send the first navigation of `page` again if Firefox does not report it in
- * time. The `page` fixture does this itself; a spec that opens its own pages
- * in Firefox calls it on each.
+ * time. The `page` fixture and `newPage()` do this themselves.
  */
 export function retryFirstNavigation(page: Page): void {
   const goto = page.goto.bind(page);
@@ -95,6 +94,13 @@ export function retryFirstNavigation(page: Page): void {
       return goto(url, options);
     }
   };
+}
+
+/** A page of a context a spec opened itself, whose first navigation is retried as the `page` fixture's is. */
+export async function newPage(context: BrowserContext): Promise<Page> {
+  const page = await context.newPage();
+  if (context.browser()?.browserType().name() === 'firefox') retryFirstNavigation(page);
+  return page;
 }
 
 export const test = base.extend<{ contentSecurityPolicy: undefined }>({

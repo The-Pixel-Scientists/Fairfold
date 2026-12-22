@@ -15,7 +15,7 @@
 //   TPS_E2E_APPROVER_PASSWORD      their password
 //   TPS_E2E_APPROVER_TOTP_KEY      their authenticator key
 
-import { expect, test } from '../../../scripts/e2e/fixtures.ts';
+import { expect, newPage, test } from '../../../scripts/e2e/fixtures.ts';
 import type { Page } from '@playwright/test';
 
 import { nextCode } from './auth-totp.ts';
@@ -98,7 +98,7 @@ test.describe('the approve journey against the real API', () => {
     await expect(page.getByText('Approved', { exact: true }).first()).toBeVisible();
 
     const context = await browser.newContext();
-    const own = await context.newPage();
+    const own = await newPage(context);
     await signIn(own, requester);
     await own.goto(`/northfield/approvals/${REQUEST ?? ''}`);
     await expect(own.getByRole('heading', { level: 1, name: 'Approval request' })).toBeVisible();

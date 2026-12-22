@@ -266,6 +266,7 @@ export interface AppListDownload {
 export interface AppMembership {
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  formats: string | null;
   id: Generated<string>;
   roles: string[];
   status: Generated<string>;
@@ -474,6 +475,7 @@ export interface AppTenant {
   days_off: Generated<ArrayType<Timestamp>>;
   default_stages: Generated<Json>;
   fiscal_year_start_month: Generated<number>;
+  formats: Generated<string>;
   id: Generated<string>;
   name: string;
   navigation: Generated<Json>;

@@ -2,7 +2,12 @@
 //
 // Kinds, statuses, fields and dates in the words the screens use.
 
-import { modules } from '@pixel-scientists/domain/platform';
+import {
+  LANGUAGE,
+  formatDay as writeDay,
+  momentWords,
+  modules,
+} from '@pixel-scientists/domain/platform';
 import { legalForms, schemeLabel } from '@pixel-scientists/party/contracts';
 import type { IdentifierScheme, ValueHistoryField } from '@pixel-scientists/party/contracts';
 
@@ -53,7 +58,7 @@ export const fieldWords = {
   'person.phone': 'Phone number',
 } as const satisfies Record<ValueHistoryField, string>;
 
-const regionNames = new Intl.DisplayNames('en-GB', { type: 'region' });
+const regionNames = new Intl.DisplayNames(LANGUAGE, { type: 'region' });
 
 /**
  * A detail's value as a person reads it: a legal form's words and a
@@ -75,44 +80,13 @@ export const schemeWords = (scheme: IdentifierScheme): string => schemeLabel(sch
 /** The tool's name, such as "Grants". */
 export const moduleWords = (module: SourceReference['module']): string => modules[module].label;
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
-
 /** "4 March 2024" for `2024-03-04`. */
-export function formatDay(date: string): string {
-  const [year = '', month = '', day = ''] = date.split('-');
-  return `${String(Number(day))} ${MONTHS[Number(month) - 1] ?? month} ${year}`;
-}
-
-const moment = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-});
+export const formatDay = (date: string): string => writeDay(date);
 
 /** "4 March 2024 at 9am" in the browser's time zone, which is the member's own. */
 export function formatMoment(iso: string): string {
-  const parts = Object.fromEntries(
-    moment.formatToParts(new Date(iso)).map(({ type, value }) => [type, value]),
-  );
-  const minutes = parts['minute'] === '00' ? '' : `:${parts['minute'] ?? ''}`;
-  const period = (parts['dayPeriod'] ?? '').toLowerCase();
-  return `${parts['day'] ?? ''} ${parts['month'] ?? ''} ${parts['year'] ?? ''} at ${parts['hour'] ?? ''}${minutes}${period}`;
+  const { day, time } = momentWords(new Date(iso));
+  return `${day} at ${time}`;
 }
 
 /** A person's name, or their email address until they have one. */

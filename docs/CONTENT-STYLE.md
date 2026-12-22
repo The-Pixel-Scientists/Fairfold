@@ -40,3 +40,8 @@ Words in the interface exist to help people get their task done.
 
 - Dates: 1 April 2027. Times: 5pm (with timezone when it matters for a deadline).
 - Money: £25,000. No pence unless needed.
+- These are the British formats we write in guides and examples. On a screen,
+  in an email and in a document, write them with the shared formatter
+  (`formatNumber`, `formatMoney`, `formatDay` and `momentWords` from
+  `@pixel-scientists/domain/platform`), so they follow the country the funder or
+  the member chose ([ADR 0064](adr/0064-number-and-date-formats.md)).

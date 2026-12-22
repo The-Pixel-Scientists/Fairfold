@@ -7,6 +7,7 @@
 
 import { DataTable, Link, Panel, Stats, useLoad } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { SubmissionPage, SubmissionSummary } from '../../contracts/index.ts';
 import { useOutcomeWord } from '../wording.ts';
@@ -21,7 +22,7 @@ export interface PersonApplicationsProps {
 /** The most applications the record lists; the rest are a click away. */
 const SHOWN = 10;
 
-const count = (value: number) => value.toLocaleString('en-GB');
+const count = (value: number) => formatNumber(value);
 
 /** The submissions list filtered to one applicant. */
 export const personSubmissionsPath = (personId: string) =>

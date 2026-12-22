@@ -30,6 +30,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   DEFAULT_CLIENT_REQUESTS_PER_MINUTE,
@@ -244,7 +245,7 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
             {row.ceiling === 'personal' ? 'Including personal data' : 'No personal data'}
           </li>
           <li className="text-sm text-muted">
-            Up to {row.requestsPerMinute.toLocaleString('en-GB')} requests a minute
+            Up to {formatNumber(row.requestsPerMinute)} requests a minute
           </li>
         </ul>
       ),

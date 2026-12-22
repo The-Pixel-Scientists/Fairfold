@@ -3,6 +3,7 @@
 // What a 360Giving file can be made from: a programme's released awards or
 // one round's, chosen from the programmes the funder runs.
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import type { ProgrammeList, ThreeSixtyGivingQuery } from '../../contracts/index.ts';
 
 export interface Scope {
@@ -49,4 +50,4 @@ export function fileName(scope: Pick<Scope, 'name'>): string {
 
 /** "1 grant", "12 grants". */
 export const grantCount = (count: number): string =>
-  `${count.toLocaleString('en-GB')} ${count === 1 ? 'grant' : 'grants'}`;
+  `${formatNumber(count)} ${count === 1 ? 'grant' : 'grants'}`;
