@@ -34,7 +34,7 @@ export const governanceAuditActions = defineAuditActions('governance', [
   'governance.declared_interest.recorded',
   'governance.declared_interest.changed',
   'governance.declared_interest.removed',
-  // The registers (migration 0432). Each event holds ids, codes, dates and
+  // The registers (migration 0405). Each event holds ids, codes, dates and
   // numbers; wording is named and never kept.
   'governance.register_setting.changed',
   'governance.risk.added',
