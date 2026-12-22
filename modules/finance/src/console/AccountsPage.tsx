@@ -4,6 +4,7 @@
 // up, what is ready to send, and what needs someone. Nothing goes until a
 // member sends it.
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   BulkActionBar,
   Button,
@@ -533,22 +534,22 @@ function Linked({
             items={[
               {
                 label: 'Ready to send',
-                value: counts.ready.toLocaleString('en-GB'),
+                value: formatNumber(counts.ready),
                 detail:
                   counts.held === 0
                     ? `Since ${formatDate(link.settings.startOn)}`
-                    : `${counts.held.toLocaleString('en-GB')} more need something first`,
+                    : `${formatNumber(counts.held)} more need something first`,
               },
-              { label: 'On their way', value: counts.waiting.toLocaleString('en-GB') },
+              { label: 'On their way', value: formatNumber(counts.waiting) },
               {
                 label: 'In your accounts',
-                value: counts.sent.toLocaleString('en-GB'),
+                value: formatNumber(counts.sent),
                 detail:
                   link.checkedAt === null
                     ? 'Not checked yet'
                     : `Checked ${formatTime(link.checkedAt)}`,
               },
-              { label: 'Left out', value: counts.leftOut.toLocaleString('en-GB') },
+              { label: 'Left out', value: formatNumber(counts.leftOut) },
             ]}
           />
           <StepList steps={stepsFor(overview, canManage)} />

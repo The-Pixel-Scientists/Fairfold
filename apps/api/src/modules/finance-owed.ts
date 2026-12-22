@@ -10,7 +10,7 @@
 
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
-import { currencyOf } from '@pixel-scientists/domain/platform';
+import { currencyOf, LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   sendOwedEmail,
   type GrantsOwed,
@@ -98,7 +98,7 @@ export function owedPeople(jobs: ModuleDependencies['jobs']): OwedPeople {
           name: name ?? '',
           canEmail: allowed.get(id)?.allowed === true,
         }))
-        .toSorted((a, b) => a.name.localeCompare(b.name, 'en-GB'));
+        .toSorted((a, b) => a.name.localeCompare(b.name, LANGUAGE));
     },
     async queue(tx, context, chaseId) {
       await sendJob(

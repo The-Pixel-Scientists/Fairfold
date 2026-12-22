@@ -6,8 +6,8 @@
 // it once the request commits, reading the address then (ADR 0033): the
 // row never holds one, and what happened is recorded on it.
 
-import { funderToday } from '@pixel-scientists/db';
-import { currencyOf, formatMoney } from '@pixel-scientists/domain/platform';
+import { funderFormats, funderToday } from '@pixel-scientists/db';
+import { currencyOf, formatDay, formatMoney } from '@pixel-scientists/domain/platform';
 
 import {
   fillTemplate,
@@ -30,16 +30,6 @@ import { readOwedSettings } from './owed-settings.ts';
 
 type Answer = (tx: Tx, context: FinanceContext, owedId: string) => Promise<OwedDetail>;
 
-const longDate = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-const inWords = (date: string | null): string =>
-  date === null ? '' : longDate.format(new Date(`${date}T00:00:00Z`));
-
 export function owedReminderHandlers(
   deps: FinanceDependencies,
   rows: ReturnType<typeof owedRows>,
@@ -53,13 +43,16 @@ export function owedReminderHandlers(
     input,
   }: Args<OwedParams>): Promise<OwedReminderChoices> {
     const owed = await answer(tx, context, input.params.owedId);
+    // The payer reads this, so it follows the organisation's formats, not the member's.
+    const formats = await funderFormats(tx);
     const money = (amountMinor: number) =>
-      formatMoney({ amountMinor, currency: currencyOf(owed.currency) });
+      formatMoney({ amountMinor, currency: currencyOf(owed.currency) }, formats);
+    const due = owed.lateSince ?? owed.nextDueOn;
     const values = {
       payer: owed.payer.name,
       amount: money(owed.leftMinor),
       late: money(owed.lateMinor),
-      due: inWords(owed.lateSince ?? owed.nextDueOn),
+      due: due === null ? '' : formatDay(due, undefined, formats),
       reference: owed.reference,
       organisation: await deps.organisationName(tx),
     };
