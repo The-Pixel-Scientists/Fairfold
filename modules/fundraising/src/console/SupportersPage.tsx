@@ -41,6 +41,7 @@ const columns = (currency: string): readonly Column<SupporterRow>[] => [
         <SupporterLink supporter={row.supporter} />
         <span className="block text-sm font-normal text-muted">
           {row.supporter.kind === 'person' ? 'Person' : 'Organisation'}
+          {row.regular && ', gives regularly'}
         </span>
       </span>
     ),
@@ -69,13 +70,8 @@ const columns = (currency: string): readonly Column<SupporterRow>[] => [
       row.lastGiftOn === null ? <None words="None yet" /> : formatDate(row.lastGiftOn),
   },
   {
-    key: 'regular',
-    header: 'Regular giver',
-    cell: (row) => (row.regular ? <Tag tone="success">Regular</Tag> : <None words="No" />),
-  },
-  {
     key: 'declared',
-    header: 'Gift Aid declaration',
+    header: 'Declaration',
     cell: (row) =>
       row.supporter.kind === 'organisation' ? (
         <None words="Does not apply" />
@@ -87,7 +83,7 @@ const columns = (currency: string): readonly Column<SupporterRow>[] => [
   },
   {
     key: 'email',
-    header: 'May be asked by email',
+    header: 'May email appeals',
     cell: (row) =>
       row.mayEmail === null ? <None words="Not known" /> : row.mayEmail ? 'Yes' : 'No',
   },

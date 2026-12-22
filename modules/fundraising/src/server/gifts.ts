@@ -177,6 +177,21 @@ export async function campaignNames(
   return new Map(rows.map((row) => [row.id, row]));
 }
 
+/** What to call the estates some gifts came from, by the legacy's id. */
+async function estateNames(
+  tx: Tx,
+  ids: readonly (string | null)[],
+): Promise<ReadonlyMap<string, Named>> {
+  const wanted = present(ids);
+  if (wanted.length === 0) return new Map();
+  const rows = await fundraisingDb(tx)
+    .selectFrom('fundraising.legacy')
+    .select(['id', 'estate_name'])
+    .where('id', 'in', wanted)
+    .execute();
+  return new Map(rows.map(({ id, estate_name: name }) => [id, { id, name: estateLabel(name) }]));
+}
+
 /** The names of the funds some rows name; empty where none does. */
 export async function fundNames(
   deps: FundraisingDependencies,
@@ -208,9 +223,14 @@ export async function describeGifts(
     tx,
     rows.map((row) => row.fund_id),
   );
+  const estates = await estateNames(
+    tx,
+    rows.map((row) => row.legacy_id),
+  );
   return rows.map((row) => ({
     id: row.id,
     donor: row.donor_party_id === null ? null : supporterOf(donors, row.donor_party_id),
+    estate: namedOf(estates, row.legacy_id),
     receivedOn: row.received_day,
     amountMinor: Number(row.amount_minor),
     currency: currencyOf(row.currency),
@@ -383,6 +403,14 @@ export function giftHandlers(deps: FundraisingDependencies) {
             .select('file_name')
             .where('id', '=', row.import_id)
             .executeTakeFirst();
+    const givenBack =
+      row.given_back_claim_id === null
+        ? null
+        : await db
+            .selectFrom('fundraising.claim')
+            .select(['id', 'number'])
+            .where('id', '=', row.given_back_claim_id)
+            .executeTakeFirstOrThrow();
     const names = await deps.memberNames(tx, present([row.created_by, row.voided_by]));
     const claimable = !['none', 'barred', 'late', 'benefit'].includes(row.standing);
     return {
@@ -401,6 +429,7 @@ export function giftHandlers(deps: FundraisingDependencies) {
         row.claim_id === null
           ? null
           : { id: row.claim_id, number: Number(row.claim_number), status: row.claim_status ?? '' },
+      givenBack,
       thanksWanted: row.thanks_wanted,
       letters: letters.map((letter) => ({
         id: letter.id,

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The demo funder's payments, funds and activities roles (ADR 0051). Payments keeps the three
-// steps of a payment run apart: one person prepares it and enters payees'
-// bank details, others approve, and the payment file is then released.
+// The demo funder's payments, funds, activities and fundraising roles (ADR
+// 0051). Payments keeps the three steps of a payment run apart: one person
+// prepares it and enters payees' bank details, others approve, and the
+// payment file is then released.
 // Each is an extra role for a persona, so the steps can be shown by signing
 // in as different people: Callum Armstrong prepares, Maeve Robson and Hannah
 // Bell approve (a run needs two approvers unless the funder sets one), and
@@ -10,6 +11,8 @@
 // (ADR 0072): Callum Armstrong looks after the funds and asks to move money
 // between budgets, and Hannah Bell approves. In Activities (ADR 0074) Callum
 // runs the projects and buys for them, and Hannah approves what is bought.
+// In Fundraising (ADR 0075) Callum raises the money and thanks people for
+// it, and Hannah claims the Gift Aid.
 //
 // The funder has also made one role of its own (issue 90), held by nobody,
 // so the Roles page shows one, and named one kind of review of its own
@@ -30,6 +33,8 @@ const extra: readonly (readonly [given: string, family: string, role: Role])[] =
   ['Hannah', 'Bell', 'funds_approver'],
   ['Callum', 'Armstrong', 'activities_manager'],
   ['Hannah', 'Bell', 'purchasing_approver'],
+  ['Callum', 'Armstrong', 'fundraiser'],
+  ['Hannah', 'Bell', 'gift_aid_claimer'],
 ];
 
 export async function writePaymentRoles(writer: PartWriter): Promise<void> {

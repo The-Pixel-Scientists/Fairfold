@@ -433,15 +433,13 @@ function Overview({ overview }: { overview: FundraisingOverview }) {
           {
             label: 'Raised this year',
             value: money(overview.raisedMinor, currency),
-            detail: against(overview.raisedMinor, overview.lastYearToDateMinor),
-          },
-          {
-            label: 'Donors this year',
-            value: overview.donors.toLocaleString('en-GB'),
             detail: (
-              <Link to={`${SUPPORTERS_PATH}?show=new`}>
-                {overview.newDonors.toLocaleString('en-GB')} gave for the first time
-              </Link>
+              <>
+                {count(overview.donors, 'donor')},{' '}
+                <Link to={`${SUPPORTERS_PATH}?show=new`}>
+                  {overview.newDonors.toLocaleString('en-GB')} of them new
+                </Link>
+              </>
             ),
           },
           {

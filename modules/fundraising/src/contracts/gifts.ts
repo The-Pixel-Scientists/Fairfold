@@ -111,6 +111,8 @@ export type VoidGift = z.infer<typeof voidGiftSchema>;
 export const giftRowSchema = z.object({
   id: idSchema,
   donor: supporterNameSchema.nullable(),
+  /** The legacy it came from. */
+  estate: namedSchema.nullable(),
   receivedOn: dateSchema,
   amountMinor: z.int(),
   currency: currencySchema,
@@ -152,6 +154,8 @@ export const giftSchema = giftRowSchema.extend({
   claimBy: dateSchema.nullable(),
   declarationId: idSchema.nullable(),
   claim: z.object({ id: idSchema, number: z.int(), status: z.string() }).nullable(),
+  /** The claim that gives back the tax on it, once it was taken out. */
+  givenBack: z.object({ id: idSchema, number: z.int() }).nullable(),
   thanksWanted: z.boolean(),
   letters: z.array(giftLetterSchema),
   note: z.string(),

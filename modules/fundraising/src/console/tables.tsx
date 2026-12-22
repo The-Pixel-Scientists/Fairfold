@@ -38,6 +38,12 @@ import {
   promiseTones,
 } from './words.ts';
 
+const Late = () => (
+  <span className="mt-1 block">
+    <Tag tone="danger">Late</Tag>
+  </span>
+);
+
 /** `own` leaves out the donor, on that donor's page. */
 export const giftColumns = (own = false): readonly Column<GiftRow>[] => [
   {
@@ -65,8 +71,12 @@ export const giftColumns = (own = false): readonly Column<GiftRow>[] => [
           key: 'donor',
           header: 'From',
           cell: (gift: GiftRow) => (
-            <span className="block min-w-40 whitespace-normal">
-              <SupporterLink supporter={gift.donor} />
+            <span className="block min-w-32 whitespace-normal">
+              {gift.donor === null && gift.estate !== null ? (
+                <Link to={legacyPath(gift.estate.id)}>{gift.estate.name}</Link>
+              ) : (
+                <SupporterLink supporter={gift.donor} />
+              )}
             </span>
           ),
         },
@@ -96,7 +106,7 @@ export const giftColumns = (own = false): readonly Column<GiftRow>[] => [
       gift.campaign === null && gift.fund === null ? (
         <None words="Nothing in particular" />
       ) : (
-        <span className="block min-w-36 whitespace-normal">
+        <span className="block min-w-32 whitespace-normal">
           {gift.campaign !== null && (
             <Link to={campaignPath(gift.campaign.id)}>{gift.campaign.name}</Link>
           )}
@@ -239,8 +249,8 @@ export const askColumns = (own = false): readonly Column<AskRow>[] => [
     header: 'They decide',
     cell: (ask) => (
       <>
-        {ask.decisionOn === null ? <None words="Not known" /> : formatDate(ask.decisionOn)}{' '}
-        {ask.late && <Tag tone="danger">Late</Tag>}
+        {ask.decisionOn === null ? <None words="Not known" /> : formatDate(ask.decisionOn)}
+        {ask.late && <Late />}
       </>
     ),
   },
@@ -288,8 +298,8 @@ export const legacyColumns: readonly Column<LegacyRow>[] = [
     header: 'Expected',
     cell: (legacy) => (
       <>
-        {legacy.expectedOn === null ? <None words="Not known" /> : formatDate(legacy.expectedOn)}{' '}
-        {legacy.late && <Tag tone="danger">Late</Tag>}
+        {legacy.expectedOn === null ? <None words="Not known" /> : formatDate(legacy.expectedOn)}
+        {legacy.late && <Late />}
       </>
     ),
   },
@@ -316,9 +326,17 @@ export const campaignColumns: readonly Column<CampaignRow>[] = [
     header: 'Last day',
     cell: (campaign) => (
       <>
-        {campaign.endsOn === null ? <None words="No last day" /> : formatDate(campaign.endsOn)}{' '}
-        {campaign.over && <Tag tone="warning">Close it</Tag>}
-        {campaign.closedAt !== null && <Tag tone="neutral">Closed</Tag>}
+        {campaign.endsOn === null ? <None words="No last day" /> : formatDate(campaign.endsOn)}
+        {campaign.over && (
+          <span className="mt-1 block">
+            <Tag tone="warning">Close it</Tag>
+          </span>
+        )}
+        {campaign.closedAt !== null && (
+          <span className="mt-1 block">
+            <Tag tone="neutral">Closed</Tag>
+          </span>
+        )}
       </>
     ),
   },

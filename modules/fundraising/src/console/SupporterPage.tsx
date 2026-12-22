@@ -121,17 +121,17 @@ const contactColumns: readonly Column<ContactChoice>[] = [
 ];
 
 /** How they agreed to be asked for money, from the choices kept on the shared record. */
-function Contact({ contact, person }: { contact: readonly ContactChoice[]; person: boolean }) {
+function Contact({ contact }: { contact: readonly ContactChoice[] | null }) {
   const canSet = useCan('fundraising.settings.manage');
   return (
     <Panel title="Asking them for money">
-      {contact.length === 0 ? (
+      {contact === null ? (
         <Nothing>
-          {person
-            ? 'Nobody has said which of your contact purposes cover asking for money. '
-            : 'Either no contact is recorded for them, or nobody has said which of your contact purposes cover asking for money. '}
+          Nobody has said which of your contact purposes cover asking for money.{' '}
           {canSet && <Link to={SETTINGS_PATH}>Choose them in settings</Link>}
         </Nothing>
+      ) : contact.length === 0 ? (
+        <Nothing>No contact is recorded for them in CRM, so there is nobody to ask.</Nothing>
       ) : (
         <>
           <p className="text-body text-muted">
@@ -300,7 +300,7 @@ function SupporterRecord({ found, onChanged }: { found: Supporter; onChanged: ()
           empty={<Nothing>No thank-yous recorded.</Nothing>}
         />
       </Panel>
-      <Contact contact={found.contact} person={supporter.kind === 'person'} />
+      <Contact contact={found.contact} />
     </>
   );
 }

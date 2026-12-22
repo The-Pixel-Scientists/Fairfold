@@ -370,10 +370,17 @@ export function letterHandlers(deps: FundraisingDependencies) {
       .where('id', '=', letterId)
       .executeTakeFirstOrThrow();
     const gifts = await db
-      .selectFrom('fundraising.letter_gift')
-      .select('gift_id')
-      .where('letter_id', '=', letterId)
-      .orderBy('gift_id')
+      .selectFrom('fundraising.letter_gift as t')
+      .innerJoin('fundraising.gift as g', 'g.id', 't.gift_id')
+      .select((eb) => [
+        'g.id',
+        eb.cast<string>('g.received_on', 'text').as('received_on'),
+        'g.amount_minor',
+        'g.currency',
+      ])
+      .where('t.letter_id', '=', letterId)
+      .orderBy('g.received_on')
+      .orderBy('g.id')
       .execute();
     const person =
       words.person_id === null
@@ -383,7 +390,12 @@ export function letterHandlers(deps: FundraisingDependencies) {
       ...described,
       body: words.body,
       person: person?.name ?? null,
-      giftIds: gifts.map(({ gift_id: id }) => id),
+      thankedFor: gifts.map((gift) => ({
+        id: gift.id,
+        receivedOn: gift.received_on,
+        amountMinor: Number(gift.amount_minor),
+        currency: currencyOf(gift.currency),
+      })),
       createdAt: iso(row.created_at),
     };
   }

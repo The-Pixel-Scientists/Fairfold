@@ -108,11 +108,11 @@ export const aidStandingLabels: Readonly<Record<AidStanding, string>> = {
   drafted: 'On the next claim',
   ready: 'Ready to claim',
   undeclared: 'No declaration',
-  unconfirmed: 'Spoken declaration to confirm',
+  unconfirmed: 'Declaration to confirm',
   benefit: 'The donor got too much back',
   late: 'Too late to claim',
   barred: 'Cannot be claimed',
-  none: 'Gift Aid does not apply',
+  none: 'Does not apply',
 };
 
 /** What to do about each, for the ones that hold a gift up. */

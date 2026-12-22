@@ -168,7 +168,7 @@ export function Letters({ settings, canManage, action, onSaved }: SettingsPartPr
         Whoever sends one starts from these and can change it for that donor.
       </p>
       <DataTable
-        caption="Thank-you letters"
+        caption="The letters, and what each is about"
         captionHidden
         columns={columns}
         rows={letters}

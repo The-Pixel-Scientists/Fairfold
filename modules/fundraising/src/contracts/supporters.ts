@@ -119,8 +119,8 @@ export const supporterSchema = supporterRowSchema.extend({
   declarations: z.array(declarationSchema),
   /** The latest 10. */
   letters: z.array(letterRowSchema),
-  /** Empty where no purpose has been chosen in Fundraising's settings. */
-  contact: z.array(contactChoiceSchema),
+  /** Null where no purpose has been chosen in settings, and empty where they have no contact. */
+  contact: z.array(contactChoiceSchema).nullable(),
   /** Tax that a declaration would let the organisation claim on gifts already in. */
   undeclaredTaxMinor: z.int(),
 });

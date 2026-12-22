@@ -20,7 +20,7 @@ import { loadLetter } from './loaders.ts';
 import { FundraisingScreen, SupporterLink, useParam } from './parts.tsx';
 import { FUNDRAISING_PATH, giftPath, LETTERS_PATH, THANKS_PATH, withQuery } from './paths.ts';
 import { LetterSheet } from './thanks/LetterSheet.tsx';
-import { formatDate, letterTones, personName } from './words.ts';
+import { formatDate, letterTones, money, personName } from './words.ts';
 
 function LetterRecord({ letter }: { letter: Letter }) {
   usePaperColours();
@@ -76,9 +76,11 @@ function LetterRecord({ letter }: { letter: Letter }) {
                 term: 'Gifts it thanks for',
                 value: (
                   <ul className="flex flex-col gap-1">
-                    {letter.giftIds.map((id, index) => (
-                      <li key={id}>
-                        <Link to={giftPath(id)}>Gift {String(index + 1)}</Link>
+                    {letter.thankedFor.map((gift) => (
+                      <li key={gift.id}>
+                        <Link to={giftPath(gift.id)}>
+                          {money(gift.amountMinor, gift.currency)} on {formatDate(gift.receivedOn)}
+                        </Link>
                       </li>
                     ))}
                   </ul>

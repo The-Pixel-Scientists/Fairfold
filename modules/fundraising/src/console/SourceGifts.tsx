@@ -48,7 +48,8 @@ export function SourceGifts({
             <DataTable
               caption={`Gifts from ${what}, latest first`}
               captionHidden
-              columns={giftColumns()}
+              // A promise and a legacy are each one donor's, named at the top of their page.
+              columns={giftColumns(from === 'promise' || from === 'legacy')}
               rows={gifts}
               rowKey={(gift) => gift.id}
               empty={<Nothing>No gifts recorded for {what} yet.</Nothing>}

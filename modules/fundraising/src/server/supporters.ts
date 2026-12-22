@@ -224,8 +224,8 @@ export function supporterHandlers(deps: FundraisingDependencies) {
     tx: Tx,
     supporterId: string,
     chosen: readonly string[],
-  ): Promise<ContactChoice[]> {
-    if (chosen.length === 0) return [];
+  ): Promise<ContactChoice[] | null> {
+    if (chosen.length === 0) return null;
     const people = (await deps.people(tx, [supporterId])).get(supporterId) ?? [];
     if (people.length === 0) return [];
     const purposes = (await deps.purposes(tx)).filter(({ key }) => chosen.includes(key));
@@ -313,7 +313,7 @@ export function supporterHandlers(deps: FundraisingDependencies) {
       mayEmail:
         settings.contactPurposes.length === 0 || name.kind !== 'person'
           ? null
-          : contact.some(({ email }) => email),
+          : (contact ?? []).some(({ email }) => email),
       currency: base,
       years: [...years].map(([start, year]) => ({ startsOn: start, ...year })),
       recentGifts: await latestGifts(

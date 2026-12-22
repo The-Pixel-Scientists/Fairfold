@@ -43,8 +43,8 @@ export type LetterStatus = (typeof letterStatuses)[number];
 export const letterStatusLabels: Readonly<Record<LetterStatus, string>> = {
   waiting: 'Sending',
   sent: 'Sent',
-  skipped: 'Not sent: they cannot be emailed',
-  failed: 'Not sent: the email failed',
+  skipped: 'Cannot be emailed',
+  failed: 'Email failed',
   printed: 'Printed',
   noted: 'Thanked',
 };
@@ -169,7 +169,15 @@ export type LetterRow = z.infer<typeof letterRowSchema>;
 export const letterSchema = letterRowSchema.extend({
   body: z.string().nullable(),
   person: z.string().nullable(),
-  giftIds: z.array(idSchema),
+  /** The gifts it thanks for, earliest first. */
+  thankedFor: z.array(
+    z.object({
+      id: idSchema,
+      receivedOn: dateSchema,
+      amountMinor: z.int(),
+      currency: currencySchema,
+    }),
+  ),
   createdAt: timestampSchema,
 });
 

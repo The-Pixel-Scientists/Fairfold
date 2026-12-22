@@ -97,7 +97,8 @@ function VoidDialog({
 
 function GiftAidPanel({ gift }: { gift: Gift }) {
   const canGive = useCan('fundraising.gifts.manage');
-  const help = aidStandingHelp[gift.aid];
+  // What to do about a gift says nothing useful of one that was taken out.
+  const help = gift.voidReason === null ? aidStandingHelp[gift.aid] : undefined;
   return (
     <Panel
       title="Gift Aid"
@@ -147,6 +148,21 @@ function GiftAidPanel({ gift }: { gift: Gift }) {
                   ),
                 },
               ]),
+          ...(gift.voidReason === null || gift.claim === null || gift.claim.status === 'draft'
+            ? []
+            : [
+                {
+                  term: 'Tax given back',
+                  value:
+                    gift.givenBack === null ? (
+                      'On your next claim'
+                    ) : (
+                      <Link to={claimPath(gift.givenBack.id)}>
+                        On claim {String(gift.givenBack.number)}
+                      </Link>
+                    ),
+                },
+              ]),
           {
             term: 'What they got back',
             value: gift.benefitMinor === 0 ? 'Nothing' : money(gift.benefitMinor, gift.currency),
@@ -167,7 +183,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
     [gift.id],
   );
   const amount = money(gift.amountMinor, gift.currency);
-  const title = `${amount} from ${gift.donor?.name ?? 'nobody named'}`;
+  const title = `${amount} from ${(gift.donor ?? gift.estate)?.name ?? 'nobody named'}`;
   useRecordTitle(title);
   const { source } = gift;
   return (
@@ -210,7 +226,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
           { label: 'Gift Aid', value: aidStandingLabels[gift.aid] },
           {
             label: 'Thanked',
-            value: gift.thanked === null ? 'Not wanted' : gift.thanked ? 'Yes' : 'Not yet',
+            value: gift.thanked === null ? 'Not needed' : gift.thanked ? 'Yes' : 'Not yet',
             detail:
               editable && gift.thanked === false && gift.donor !== null ? (
                 <Link to={withQuery(THANKS_PATH, { donor: gift.donor.id })}>Say thank you</Link>
@@ -221,7 +237,15 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
       <Panel title="The gift">
         <SummaryList
           items={[
-            { term: 'From', value: <SupporterLink supporter={gift.donor} /> },
+            {
+              term: 'From',
+              value:
+                gift.donor === null && gift.estate !== null ? (
+                  linked(gift.estate, legacyPath, '')
+                ) : (
+                  <SupporterLink supporter={gift.donor} />
+                ),
+            },
             { term: 'Paid by', value: gift.method.label },
             { term: 'Reference', value: gift.reference ?? 'None' },
             {
@@ -249,7 +273,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
           ]}
         />
       </Panel>
-      {gift.aid !== 'none' && <GiftAidPanel gift={gift} />}
+      {(gift.aid !== 'none' || gift.claim !== null) && <GiftAidPanel gift={gift} />}
       {gift.letters.length > 0 && (
         <Panel title="Thank-yous">
           <ul className="flex flex-col gap-1 text-body">

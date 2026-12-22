@@ -217,7 +217,7 @@ function PromiseView({ loaded }: { loaded: PromiseRecord }) {
       {promise.missedMinor > 0 && (
         <Notice tone="warning" title={`${money(promise.missedMinor, currency)} has not come in`}>
           <div className="flex flex-col items-start gap-3">
-            <p>Check your bank first, then ask the donor. Their card may only have run out.</p>
+            <p>Check your bank first, then ask the donor.</p>
             {canGive && (
               <ConfirmButton
                 label="Stop waiting for it"
