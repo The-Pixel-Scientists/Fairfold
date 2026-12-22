@@ -26,14 +26,7 @@ import { useEffect, useState } from 'react';
 import { reportKinds, timeBuckets, timeColumnTypes } from '../../contracts/index.ts';
 import type { ReportDefinition } from '../../contracts/index.ts';
 import { createReport, loadMonitoringRounds, loadReport, updateReport } from '../api.ts';
-import {
-  groupWords,
-  measureWords,
-  moduleName,
-  plainName,
-  reportKindLabels,
-  tableWords,
-} from '../format.ts';
+import { groupWords, measureWords, moduleName, reportKindLabels, tableWords } from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { columnsOf, draftOf, emptyDraft, inputOf } from './reportDraft.ts';
 import type { Draft } from './reportDraft.ts';
@@ -174,7 +167,7 @@ function Form({ before }: { before: ReportDefinition | null }) {
               set({ groupBy });
             }}
             options={columns.flatMap(([name, { type }]) => [
-              { value: name, label: plainName(name) },
+              { value: name, label: groupWords(name) },
               // A date or time can also be grouped by month, quarter or year, to show a figure over time.
               ...(timeColumnTypes.includes(type)
                 ? timeBuckets.map((bucket) => ({

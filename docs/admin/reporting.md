@@ -73,12 +73,12 @@ questions these answer:
 
 | Question                                                         | Table                           | Group by                     |
 | ---------------------------------------------------------------- | ------------------------------- | ---------------------------- |
-| How often did we speak to each organisation?                     | CRM interaction                 | Organisation id, Kind        |
+| How often did we speak to each organisation?                     | CRM interaction                 | Organisation, Kind           |
 | Were rights requests answered in time?                           | Data Protection: rights request | On time, Received on by year |
 | How many breaches were reported to the ICO, and within 72 hours? | Data Protection: breach         | Risk level, ICO on time      |
 | How many sanctions checks did we run?                            | Due Diligence: screening        | Status, Created at by month  |
-| Why did a mailing miss people?                                   | Communications: delivery        | Mailing id, Status, Reason   |
-| Who comes to our events?                                         | Communications: event attendee  | Event id, Status             |
+| Why did a mailing miss people?                                   | Communications: delivery        | Mailing, Status, Reason      |
+| Who comes to our events?                                         | Communications: event attendee  | Event, Status                |
 
 These tables count people and never say who: a row about a person carries no
 name and no id. Anyone who reads reports sees their counts, including those

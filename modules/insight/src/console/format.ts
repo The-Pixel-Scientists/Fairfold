@@ -104,10 +104,11 @@ export function moduleName(module: string): string {
 
 /**
  * A warehouse column in words: underscores become spaces, and a money column
- * kept in minor units (`amount_minor`) is named without them ("amount").
+ * kept in minor units (`amount_minor`) is named without them ("amount"), and
+ * one holding a record's id by the record (`board_id` is "board").
  */
 export function columnWords(column: string): string {
-  return column.replace(/_minor$/, '').replaceAll('_', ' ');
+  return column.replace(/_(?:minor|id)$/, '').replaceAll('_', ' ');
 }
 
 /** A group in words: `outcome` is "Outcome", `month.submitted_at` is "Submitted at, by month". */

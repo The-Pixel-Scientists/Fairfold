@@ -36,6 +36,11 @@ describe('a warehouse table in words', () => {
     expect(tableWords('grants_application')).toBe('Grants application');
   });
 
+  it('names a column holding a record’s id by the record', () => {
+    expect(groupWords('board_id')).toBe('Board');
+    expect(groupWords('id')).toBe('Id');
+  });
+
   it('leaves a table named for no tool as it reads', () => {
     expect(tableWords('organisation')).toBe('Organisation');
     expect(tableWords('commitment_month')).toBe('Commitment month');

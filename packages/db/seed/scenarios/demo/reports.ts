@@ -120,12 +120,12 @@ const reports: readonly DemoReport[] = [
   },
   {
     key: 'contact',
-    name: 'Contact with organisations, by kind',
+    name: 'Contact recorded, by kind',
     description:
-      'Notes, calls, meetings and emails recorded in CRM each quarter, so a quiet spell shows.',
+      'Notes, calls, meetings and emails recorded in CRM, beside the applications and decisions on each record.',
     source: 'crm_interaction',
     measures: ['count'],
-    groupBy: ['quarter.occurred_at', 'kind'],
+    groupBy: ['kind', 'party_kind'],
   },
   {
     key: 'visits',
@@ -137,20 +137,21 @@ const reports: readonly DemoReport[] = [
   },
   {
     key: 'rights_requests',
-    name: 'Rights requests answered on time',
+    name: 'Rights requests, by kind and progress',
     description:
-      'Data protection requests by kind and whether each closed by its due date, for the board.',
+      'Data protection requests by kind, where each stands, and whether it closed by its due date.',
     source: 'privacy_rights_request',
     measures: ['count'],
-    groupBy: ['kind', 'on_time'],
+    groupBy: ['kind', 'status', 'on_time'],
   },
   {
     key: 'mailing_results',
-    name: 'What became of each mailing',
-    description: 'Emails sent, skipped and failed in each mailing, with why any were left out.',
+    name: 'What became of our mailings',
+    description:
+      'Emails sent, skipped and failed across every mailing, with why any were left out.',
     source: 'engage_delivery',
     measures: ['count'],
-    groupBy: ['mailing_id', 'status', 'reason'],
+    groupBy: ['status', 'reason'],
   },
 ];
 
