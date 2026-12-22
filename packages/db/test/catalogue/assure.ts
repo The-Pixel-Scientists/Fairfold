@@ -97,11 +97,29 @@ export const assure: SchemaCatalogue = {
           ]),
           ...columns('UPDATE', 'sanctions_entry', ['superseded_at']),
           'DELETE on assure.sanctions_entry',
+          // The charity registers (migration 0433).
+          ...columns('SELECT', 'register_entry', ['list_id']),
+          ...columns('INSERT', 'register_entry', [
+            'list_id',
+            'scheme',
+            'identifier',
+            'name',
+            'status',
+            'registered_on',
+            'removed_on',
+            'accounts_period_end',
+            'income_minor',
+            'expenditure_minor',
+          ]),
+          'DELETE on assure.register_entry',
         ],
         policies: [
           'assure.reference_list policy loader_insert',
           'assure.reference_list policy loader_select',
           'assure.reference_list policy loader_update',
+          'assure.register_entry policy loader_delete',
+          'assure.register_entry policy loader_insert',
+          'assure.register_entry policy loader_select',
           'assure.sanctions_entry policy loader_delete',
           'assure.sanctions_entry policy loader_insert',
           'assure.sanctions_entry policy loader_select',
@@ -119,6 +137,10 @@ export const assure: SchemaCatalogue = {
     [
       'assure.sanctions_entry',
       'ADR 0031: the published UK sanctions list, the same for every tenant. App roles read it only.',
+    ],
+    [
+      'assure.register_entry',
+      'ADR 0031: the published Scottish and Northern Irish charity registers, the same for every tenant. App roles read it only.',
     ],
   ],
 };
@@ -144,6 +166,7 @@ export const ASSURE_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
     ...[
       'reference_list',
       'sanctions_entry',
+      'register_entry',
       'lookup_snapshot',
       'lookup_officer',
       'screening_run',
@@ -278,6 +301,7 @@ export const ASSURE_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
     ...[
       'reference_list',
       'sanctions_entry',
+      'register_entry',
       'lookup_snapshot',
       'lookup_officer',
       'screening_run',

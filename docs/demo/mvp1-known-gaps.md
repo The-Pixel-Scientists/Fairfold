@@ -36,12 +36,12 @@ and most of them are for whoever runs the install:
   not offered.
 - **CRM.** It links to no other system, such as Twenty or Salesforce, and
   sends none of its own tables to the warehouse.
-- **Due Diligence.** No lookups from OSCR or CCNI, no check for bank details
-  reused between applications, no politically exposed person or
-  adverse-media checks, and no offline app for visits. Screening reads the
+- **Due Diligence.** No check for bank details reused between applications, no
+  politically exposed person or adverse-media checks, and no offline app for
+  visits. Screening reads the
   UK sanctions list only where the operator has set
-  `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key
-  is set. Do not rely on screening alone to clear anyone.
+  `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key,
+  or for OSCR and CCNI the address of its download, is set. Do not rely on screening alone to clear anyone.
 - **Forms.** A form cannot be embedded on a funder's own website.
 - **Data Protection.** Requests arrive by hand, not from the applicant
   portal.

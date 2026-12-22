@@ -12,6 +12,10 @@ Planned as `assure-v0.1.0`, the first release, for the wave 1 launch in March
 
 - Registry lookups from the Charity Commission and Companies House, kept as
   dated copies and refreshed on request.
+- Lookups of Scottish and Northern Irish charities (OSCR and CCNI), read from
+  the registers each regulator publishes, downloaded once a day from an
+  address the operator sets. **Look up** appears beside a number nobody has
+  looked up yet (#396).
 - Sanctions screening against the UK sanctions list when an application is
   submitted, with every possible match decided by a named person.
 - Advisory flags for possible duplicate applications.

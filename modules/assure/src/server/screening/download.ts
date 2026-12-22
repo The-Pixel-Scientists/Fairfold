@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// One GET of the sanctions list (ADR 0031, ADR 0010). The `fetcher` is the
+// One GET of a published list (ADR 0031, ADR 0010): the sanctions list, or a
+// charity register's file (../registries/register-download.ts). The `fetcher` is the
 // client apps/api pins to the list's configured host: it checks addresses at
 // connect time, speaks HTTPS only and follows at most 3 redirects, each to a
 // configured host. This module makes no client of its own and reads no proxy
@@ -34,35 +35,44 @@ export type Fetcher = typeof fetch;
 const LIST_TYPES =
   /^\s*(text\/csv|text\/plain|application\/(json|csv|octet-stream|vnd\.ms-excel))\b/i;
 
-/** The configured address, or undefined when this deployment has none. Anything but plain HTTPS stops start-up. */
-export function readListUrl(env: Env): URL | undefined {
-  if (!env[LIST_URL]) return undefined;
+/** The address set as `name`, or undefined when this deployment has none. Anything but plain HTTPS stops start-up. */
+export function readListUrl(env: Env, name: string = LIST_URL): URL | undefined {
+  if (!env[name]) return undefined;
   let url: URL;
   try {
-    url = new URL(readSetting(env, LIST_URL));
+    url = new URL(readSetting(env, name));
   } catch {
-    throw new Error(`${LIST_URL} must be an https:// address.`);
+    throw new Error(`${name} must be an https:// address.`);
   }
   if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') {
-    throw new Error(`${LIST_URL} must be an https:// address with no user name.`);
+    throw new Error(`${name} must be an https:// address with no user name.`);
   }
   return url;
 }
 
-/** The response's bytes, or why there are none. */
-async function readBytes(
+interface Limits {
+  readonly bytes: number;
+  readonly ms: number;
+}
+
+/** The response's bytes when it is one of the `accepts` types, or why there are none. */
+export async function readBytes(
   fetcher: Fetcher,
   url: URL,
-  limits: { readonly bytes: number; readonly ms: number },
+  limits: Limits = { bytes: MAX_BODY_BYTES, ms: TIMEOUT_MS },
+  accepts: { readonly header: string; readonly types: RegExp } = {
+    header: 'text/csv, application/json;q=0.9',
+    types: LIST_TYPES,
+  },
 ): Promise<Buffer | 'list_unavailable' | 'list_refused'> {
   try {
     const response = await fetcher(url, {
       method: 'GET',
-      headers: { Accept: 'text/csv, application/json;q=0.9' },
+      headers: { Accept: accepts.header },
       signal: AbortSignal.timeout(limits.ms),
     });
     if (!response.ok) return 'list_unavailable';
-    if (!LIST_TYPES.test(response.headers.get('content-type') ?? '')) return 'list_refused';
+    if (!accepts.types.test(response.headers.get('content-type') ?? '')) return 'list_refused';
     const chunks: Uint8Array[] = [];
     let size = 0;
     for await (const chunk of (response.body ?? []) as AsyncIterable<Uint8Array>) {
@@ -79,10 +89,7 @@ async function readBytes(
 export async function downloadList(
   fetcher: Fetcher,
   url: URL,
-  limits: { readonly bytes: number; readonly ms: number } = {
-    bytes: MAX_BODY_BYTES,
-    ms: TIMEOUT_MS,
-  },
+  limits?: Limits,
 ): Promise<Downloaded> {
   const bytes = await readBytes(fetcher, url, limits);
   if (typeof bytes === 'string') return { ok: false, failure: bytes };

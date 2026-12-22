@@ -7,8 +7,8 @@
 // `{ organisationId, registry }` refreshes one identifier, queued by staff or
 // by the scan; `{ slot }` is the platform fan-out's per-tenant scan, which
 // queues a refresh for each snapshot past its age. The job re-reads the
-// identifier through party's server, calls the adapter, and inserts a
-// snapshot, and ends with `precondition_failed` (no retry) before any call
+// identifier through party's server, calls the adapter, or reads the register's
+// latest download where it has one, and inserts a snapshot, and ends with `precondition_failed` (no retry) before any call
 // when the organisation has been erased. It never links, verifies or changes
 // a party, and never decides anything about an application.
 
@@ -21,9 +21,11 @@ import {
   registryIds,
   registrySchema,
   type LookupFailure,
+  type LookupOutcome,
   type Registry,
 } from '../../contracts/index.ts';
 import type { RegistryAdapters } from './adapters.ts';
+import { isDownloaded, loadedRegisters, lookUpEntry } from './register-store.ts';
 import {
   assureIsOn,
   insertSnapshot,
@@ -110,6 +112,23 @@ function payloadOf(data: unknown): Payload | null {
     : null;
 }
 
+/** What the register says, from its adapter or, for OSCR and CCNI, its latest download. */
+async function look(
+  tx: Tx,
+  deps: RefreshDependencies,
+  registry: Registry,
+  identifier: string,
+): Promise<{ readonly outcome: LookupOutcome; readonly listId: string | null }> {
+  if (isDownloaded(registry)) {
+    const entry = await lookUpEntry(tx, registry, identifier);
+    if (entry === null) throw deps.fail(failureCodes.not_set_up);
+    return entry;
+  }
+  const adapter = deps.adapters[registry];
+  if (adapter === undefined) throw deps.fail(failureCodes.not_set_up);
+  return { outcome: await adapter.lookUp(identifier), listId: null };
+}
+
 async function refresh(
   tx: Tx,
   job: RefreshJob,
@@ -124,10 +143,8 @@ async function refresh(
   const identifier = organisation.identifiers.find(
     (claimed) => claimed.scheme === registries[registry],
   )?.identifier;
-  const adapter = deps.adapters[registry];
   if (identifier === undefined) throw deps.fail('precondition_failed');
-  if (adapter === undefined) throw deps.fail(failureCodes.not_set_up);
-  const outcome = await adapter.lookUp(identifier);
+  const { outcome, listId } = await look(tx, deps, registry, identifier);
   if (!outcome.ok && outcome.failure !== 'not_found') {
     throw deps.fail(failureCodes[outcome.failure]);
   }
@@ -137,6 +154,7 @@ async function refresh(
     registry,
     identifier,
     outcome.ok ? outcome.result : null,
+    listId,
   );
   await deps.audit(tx, job, {
     action: 'assure.lookup.refreshed',
@@ -150,7 +168,10 @@ async function refresh(
 }
 
 async function scan(tx: Tx, job: RefreshJob, deps: RefreshDependencies): Promise<void> {
-  const reachable = registryIds.filter((registry) => deps.adapters[registry] !== undefined);
+  const loaded = await loadedRegisters(tx);
+  const reachable = registryIds.filter(
+    (registry) => deps.adapters[registry] !== undefined || loaded.includes(registry),
+  );
   const now = deps.now?.() ?? new Date();
   const before = new Date(now.getTime() - STALE_DAYS * 86_400_000);
   for (const lookup of await staleLookups(tx, reachable, before, SCAN_LIMIT)) {

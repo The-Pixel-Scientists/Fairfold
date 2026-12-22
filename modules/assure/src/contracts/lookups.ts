@@ -27,7 +27,7 @@ import {
   registryInputSchema,
   registrySchema,
 } from './registry.ts';
-import { timestampSchema } from './schemas.ts';
+import { dateSchema, timestampSchema } from './schemas.ts';
 
 /** The newest snapshot of one identifier. `details` is null when the register had no entry. */
 export const lookupSnapshotSchema = z.strictObject({
@@ -35,6 +35,8 @@ export const lookupSnapshotSchema = z.strictObject({
   registry: registrySchema,
   identifier: z.string(),
   fetchedAt: timestampSchema,
+  /** The day of the register download it was copied from, for registers read from one; else null. */
+  downloadedOn: dateSchema.nullable(),
   outcome: z.enum(['found', 'not_found']),
   details: registryDetailsSchema.extend({ officerCount: z.int().min(0) }).nullable(),
 });
@@ -43,10 +45,12 @@ export type LookupSnapshot = z.infer<typeof lookupSnapshotSchema>;
 
 /**
  * An organisation's snapshots, one per identifier it claims that a register
- * serves, and the registers this deployment cannot reach ("Not set up").
+ * serves; the registers that could look up one of its identifiers and never
+ * have; and the registers this deployment cannot reach ("Not set up").
  */
 export const organisationLookupsSchema = z.strictObject({
   snapshots: z.array(lookupSnapshotSchema),
+  neverLookedUp: z.array(registrySchema),
   notSetUp: z.array(registrySchema),
 });
 

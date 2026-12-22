@@ -19,6 +19,7 @@ const PLATFORM = [
   'platform.audit_purge',
   'platform.file_fan_out',
   'assure.sanctions_list_refresh',
+  'assure.register_refresh',
   'platform.outbox_relay',
   'platform.connect_fan_out',
   'platform.warehouse_fan_out',

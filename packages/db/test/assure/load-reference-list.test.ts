@@ -157,12 +157,66 @@ describe('assure.load_reference_list', { timeout: 30_000 }, () => {
     });
   });
 
+  it('loads a charity register, and drops the rows of the version it replaces', async () => {
+    const charity = (identifier: string, change: object = {}) => ({
+      identifier,
+      name: 'Invented Charity',
+      status: 'registered',
+      registered_on: '2014-05-12',
+      accounts_period_end: '2026-03-31',
+      income_minor: 4_250_000,
+      ...change,
+    });
+    const rows = (client: pg.ClientBase) =>
+      client.query<{ scheme: string; identifier: string }>(
+        'SELECT scheme, identifier FROM assure.register_entry ORDER BY identifier',
+      );
+    await asWorker(async (client) => {
+      const none = await rows(client);
+      expect(none.rows).toEqual([]);
+      await load(
+        client,
+        hash('sc1'),
+        '2026-12-01',
+        [charity('SC999001'), charity('SC999002')],
+        'oscr_register',
+      );
+      await load(client, hash('ni1'), '2026-12-01', [charity('199901')], 'ccni_register');
+      await load(client, hash('sc2'), '2026-12-02', [charity('SC999003')], 'oscr_register');
+      expect((await rows(client)).rows).toEqual([
+        { scheme: 'GB-NIC', identifier: '199901' },
+        { scheme: 'GB-SC', identifier: 'SC999003' },
+      ]);
+      // The other register's number, a figure with no year, and a live charity with a day it left.
+      for (const bad of [
+        charity('199901'),
+        charity('SC999004', { accounts_period_end: null }),
+        charity('SC999004', { removed_on: '2026-01-01' }),
+      ]) {
+        expect(
+          await outcome(client, LOAD, [
+            'oscr_register',
+            '2026-12-03',
+            hash('bad'),
+            JSON.stringify([bad]),
+          ]),
+        ).toBe('23514');
+      }
+      for (const text of [
+        "UPDATE assure.register_entry SET name = 'Changed'",
+        'DELETE FROM assure.register_entry',
+      ]) {
+        expect(await outcome(client, text)).toBe('42501');
+      }
+    });
+  });
+
   it('refuses another source, a bad hash, a new file without its rows, and a bad row', async () => {
     await asWorker(async (client) => {
       const before = (await versions(client)).length;
       const refused = (text: string, values: unknown[]) => outcome(client, text, values);
       expect(
-        await refused(LOAD, ['oscr_register', '2026-12-01', hash('x'), JSON.stringify(ROWS)]),
+        await refused(LOAD, ['another_list', '2026-12-01', hash('x'), JSON.stringify(ROWS)]),
       ).toBe('22023');
       expect(await refused(LOAD, ['uk_sanctions_list', '2026-12-01', Buffer.alloc(4), '[]'])).toBe(
         '22023',
