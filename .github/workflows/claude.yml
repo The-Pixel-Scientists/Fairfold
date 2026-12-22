@@ -1,3 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Runs Claude Code when someone with write access mentions @claude in an
+# issue or pull request, using the organisation's ANTHROPIC_API_KEY secret.
+
 name: Claude Code
 
 on:
@@ -9,6 +14,10 @@ on:
     types: [submitted]
   issues:
     types: [opened, assigned]
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   claude:
