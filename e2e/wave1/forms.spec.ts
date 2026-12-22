@@ -323,14 +323,7 @@ test.describe('forms: publish, answer signed in, answer without signing in', () 
       }
       const page = await context.newPage();
       if (browserName === 'firefox') retryFirstNavigation(page);
-      const framed = page.waitForResponse(
-        (response) =>
-          response.request().isNavigationRequest() && response.url().endsWith(`/${formId}`),
-      );
       await page.goto(`${LISTED}/visit`);
-      expect((await framed).headers()['content-security-policy']).toContain(
-        `frame-ancestors ${LISTED}`,
-      );
       const frame = page.locator('iframe');
       const form = page.frameLocator('iframe');
       await expect(form.getByRole('heading', { level: 1, name: TITLE })).toBeVisible();
@@ -355,16 +348,19 @@ test.describe('forms: publish, answer signed in, answer without signing in', () 
       await expect(form.getByText('Thank you, we have your answer.')).toBeVisible();
       expect(await context.cookies()).toEqual([]);
 
-      // A website that is not listed gets the same page, which the browser refuses to show.
-      // Firefox reports no response for a frame it refuses, so look at what the frame goes
-      // on to load: by the website's own load event, a page that is shown has its scripts.
-      const loaded: string[] = [];
+      // The browser refuses to show the form here. Looking for text in the frame would show
+      // that, but Playwright never gets an answer from a frame Firefox has refused. A form
+      // that is shown has asked for its scripts by the website's own load event.
+      const scripts: string[] = [];
       page.on('request', (request) => {
-        if (new URL(request.url()).pathname.startsWith('/assets/')) loaded.push(request.url());
+        if (new URL(request.url()).pathname.startsWith('/assets/')) scripts.push(request.url());
       });
+      const answered = page.waitForResponse((response) => response.url().endsWith(formId));
       await page.goto(`${UNLISTED}/visit`);
-      expect(loaded).toEqual([]);
-      await expect(form.getByText(TITLE)).toHaveCount(0);
+      expect((await answered).headers()['content-security-policy']).toContain(
+        `frame-ancestors ${LISTED}`,
+      );
+      expect(scripts).toEqual([]);
     } finally {
       await context.close();
     }
