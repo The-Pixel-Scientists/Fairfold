@@ -198,7 +198,7 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on grants.application_colleague',
   'SELECT on grants.application_handover',
   'SELECT on grants.variation_request',
-  // A fellow's subject data, and erasing what a review says of them (migration 0430).
+  // A fellow's subject data, and erasing what a review says of them (migration 0403).
   'SELECT on grants.fellowship',
   'SELECT on grants.fellowship_person',
   'SELECT on grants.fellowship_review',

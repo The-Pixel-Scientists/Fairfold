@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fellowships (#119, migration 0430): what happens after a person is awarded
+// Fellowships (#119, migration 0403): what happens after a person is awarded
 // one. Staff who can read submissions read them; staff who triage set them
 // up and change them. The fellow reads their own in the portal.
 //

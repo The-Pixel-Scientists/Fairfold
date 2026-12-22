@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Migration 0430: fellowships. Each tenant sees and changes only its own,
+// Migration 0403: fellowships. Each tenant sees and changes only its own,
 // a review that was held never changes, a change to the dates is never
 // taken away, and the database refuses a change whose dates contradict it.
 

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0430, up: fellowships, a fourth kind of programme (#119).
+-- Migration 0403, up: fellowships, a fourth kind of programme (#119).
 --
 -- People apply to a fellowship as themselves (migration 0290) through the
 -- same rounds, stages, reviews and decisions as any programme. Once one is

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The tables fellowships use (migration 0430), and what they read of an
+// The tables fellowships use (migration 0403), and what they read of an
 // application and its award. Inserts take `tenant_id` from
 // `app.current_tenant_id()`, never from a value. Dates are read as text.
 
