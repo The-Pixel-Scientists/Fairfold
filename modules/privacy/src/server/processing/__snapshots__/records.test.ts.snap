@@ -229,6 +229,10 @@ grants.application_country | grants | grant_monitoring | contract | internal | t
 grants.audit_sample_grant | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.audit_sample_grant.application_id
 grants.budget_line | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.budget_line.application_id
 grants.closeout | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.closeout.application_id
+grants.fellowship | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.fellowship.application_id
+grants.fellowship_change | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.fellowship_change.fellowship_id
+grants.fellowship_person | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.fellowship_person.person_id
+grants.fellowship_review | grants | grant_monitoring | contract | personal | tenant_lifetime - | other | grants.fellowship_review.fellowship_id
 grants.finance_reference | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.finance_reference.application_id
 grants.grant_role | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.grant_role.application_id
 grants.grant_status | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.grant_status.application_id

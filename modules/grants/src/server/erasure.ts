@@ -21,6 +21,7 @@
 // lets app_worker only take answers away, and only an erased grantee's. Their
 // equality monitoring answers are deleted last, after the steps that refuse
 // until the applicant is erased, and only the count is returned (ADR 0032).
+// Staff's notes on a fellow's progress reviews go too (migration 0403).
 // It runs whether or not the tenant has the module switched on.
 
 import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';
@@ -94,6 +95,23 @@ async function eraseReminders(
   return { 'grants.reminder_email': cleared };
 }
 
+/** Takes the notes off the progress reviews of these applications' fellowships. */
+async function eraseFellowshipNotes(tx: Tx, applicationIds: readonly string[]): Promise<number> {
+  const db = tx.$extendTables<Tables>();
+  const cleared = await db
+    .updateTable('grants.fellowship_review')
+    .set({ note: '' })
+    .where(
+      'fellowship_id',
+      'in',
+      db.selectFrom('grants.fellowship').select('id').where('application_id', 'in', applicationIds),
+    )
+    .where('note', '<>', '')
+    .returning('id')
+    .execute();
+  return cleared.length;
+}
+
 export const grantsErasure: ErasureContribution<'grants', Tx> = {
   module: 'grants',
   async erase(tx, subjects) {
@@ -118,6 +136,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
         'app.file': 0,
         'grants.monitoring_response': 0,
         'grants.progress_report': 0,
+        'grants.fellowship_review': 0,
         ...reminders,
       };
     }
@@ -174,12 +193,14 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       for (const [table, n] of Object.entries(counts)) notes[table] = (notes[table] ?? 0) + n;
     }
     const reports = await eraseReportAnswers(tx, ids);
+    const fellowshipNotes = await eraseFellowshipNotes(tx, ids);
     const monitoring = await eraseMonitoringAnswers(tx, ids);
     return {
       'grants.application': changed,
       'app.file': files,
       'grants.monitoring_response': monitoring,
       'grants.progress_report': reports,
+      'grants.fellowship_review': fellowshipNotes,
       ...notes,
       ...reminders,
     };

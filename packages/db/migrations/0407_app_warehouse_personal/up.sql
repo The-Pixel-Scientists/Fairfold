@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0406 (#368, ADR 0016 and 0061): whether a funder sends personal
+-- Migration 0407 (#368, ADR 0016 and 0061): whether a funder sends personal
 -- data to its own warehouse. No row means no, and no is what every funder
 -- has until somebody chooses otherwise. Each choice is a row of its own with
 -- who made it and when, and is never changed or deleted, so the newest is
