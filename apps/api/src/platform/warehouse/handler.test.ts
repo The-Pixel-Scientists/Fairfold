@@ -94,6 +94,7 @@ describe('warehouseSnapshotHandler', () => {
           'grants_variation',
           'grants_closeout',
           'grants_fellowship',
+          'grants_vote',
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },

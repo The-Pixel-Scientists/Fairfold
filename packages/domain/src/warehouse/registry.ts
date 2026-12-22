@@ -197,6 +197,15 @@ const grantsContract = defineDataContract('grants', 1, {
     time_percent: 'internal',
     cohort: 'internal',
   },
+  grants_vote: {
+    id: 'internal',
+    round_id: 'internal',
+    kind: 'internal',
+    opens_at: 'internal',
+    closes_at: 'internal',
+    voters: 'internal',
+    ballots: 'internal',
+  },
 });
 
 const formsContract = defineDataContract('forms', 1, {

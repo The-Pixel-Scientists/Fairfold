@@ -189,6 +189,7 @@ const contributions: Contribution[] = [
       grants_variation: [],
       grants_closeout: [],
       grants_fellowship: [],
+      grants_vote: [],
     }),
   },
   {

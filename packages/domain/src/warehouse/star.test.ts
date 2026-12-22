@@ -54,6 +54,7 @@ describe('the star schema', () => {
       'fct_variation',
       'fct_closeout',
       'fct_fellowship',
+      'fct_community_vote',
       'dim_form',
       'fct_form_response',
       'fct_form_answer',

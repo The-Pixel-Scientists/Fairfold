@@ -99,6 +99,12 @@ export const starTables = {
     refs: { host_organisation_id: 'organisation' },
     at: 'starts_on',
   },
+  grants_vote: {
+    kind: 'fct',
+    entity: 'community_vote',
+    refs: { round_id: 'grants_round' },
+    at: 'closes_at',
+  },
   forms_form: { kind: 'dim', entity: 'form' },
   forms_response: {
     kind: 'fct',

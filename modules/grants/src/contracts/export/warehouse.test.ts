@@ -182,6 +182,7 @@ describe('the warehouse columns the classification map lets through', () => {
         'time_percent',
         'cohort',
       ],
+      grants_vote: ['id', 'round_id', 'kind', 'opens_at', 'closes_at', 'voters', 'ballots'],
       forms_form: [
         'id',
         'title',

@@ -110,6 +110,11 @@ grants.rubric_criterion | grants | programme_administration | contract | interna
 grants.saved_view | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.stage | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.task_template | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.vote | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.vote_ballot | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.vote_count | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.vote_day | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.vote_mark | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 app.message | platform | grant_applications | contract | personal | tenant_lifetime - | other | app.message.author_person_id
 app.message_thread | platform | grant_applications | contract | internal | tenant_lifetime - | - | -
 app.note | platform | grant_applications | contract | personal | tenant_lifetime - | other | app.note.author_id
@@ -149,6 +154,8 @@ grants.decision_email | grants | decisions | contract | internal | tenant_lifeti
 grants.history_payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.history_payment.application_id
 grants.payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.payment.application_id
 grants.variation | grants | decisions | contract | internal | tenant_lifetime - | other | grants.variation.application_id
+grants.vote_option | grants | decisions | contract | internal | tenant_lifetime - | other | grants.vote_option.application_id
+grants.vote_voter | grants | decisions | legitimate_interests | personal | fixed 365 | identity,contact,online_identifiers | -
 app.file | platform | file_storage | contract | personal | tenant_lifetime - | identity,other | app.file.created_by
 app.approval_decision | platform | audit | legitimate_interests | internal | tenant_policy 365 | identity | app.approval_decision.decided_by
 app.approval_request | platform | audit | legitimate_interests | internal | tenant_policy 365 | identity | app.approval_request.requested_by

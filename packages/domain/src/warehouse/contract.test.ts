@@ -374,6 +374,7 @@ const additions: Record<string, Record<number, string[]>> = {
       'grants_variation',
       'grants_closeout',
       'grants_fellowship',
+      'grants_vote',
     ],
   },
   // Answers to questions classified public or internal, one row each.
@@ -495,6 +496,7 @@ describe('the data contract registry', () => {
       'grants_variation',
       'grants_closeout',
       'grants_fellowship',
+      'grants_vote',
     ]);
     expect(dataContracts.finance.version).toBe(1);
     expect(Object.keys(dataContracts.finance.tables)).toEqual([
