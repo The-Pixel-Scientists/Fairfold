@@ -39,6 +39,8 @@ const HANDLERS = [
   // Reads alone: the approvals a version or a run has, and the types they are read with.
   'modules/finance/src/server/approvals.ts',
   'modules/finance/src/server/context.ts',
+  // Subject access lists the column that names a version's request, and reads it alone.
+  'modules/finance/src/server/subject-data.ts',
   // Grants (ADR 0038): a member asks for, approves, rejects or withdraws a
   // variation of an agreed award; the kind reads where a request stands.
   'modules/grants/src/server/award/handlers.ts',
