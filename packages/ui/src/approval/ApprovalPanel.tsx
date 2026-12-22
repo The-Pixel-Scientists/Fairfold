@@ -24,6 +24,11 @@ export interface ApprovalPanelProps {
   request: ApprovalRequestDetail;
   /** The signed-in member's membership id, to say "you" in the history. */
   memberId: string;
+  /**
+   * The member gives out roles. One who cannot decide is then told where to
+   * add a role, not to ask an administrator, which is what they are.
+   */
+  givesRoles?: boolean;
   /** The definition's words for the step, when the module has them. */
   step?: Pick<ApprovalStep, 'label' | 'approveLabel' | 'rejectLabel'>;
   /** The time zone times show in. UK time without one. */
@@ -59,7 +64,7 @@ const announcements: Record<DecisionKind, string> = {
 };
 
 /** Why a member who cannot decide a request cannot, in a sentence. The server's `canDecide` is the control. */
-function whyNot(request: ApprovalRequestDetail, memberId: string): string {
+function whyNot(request: ApprovalRequestDetail, memberId: string, givesRoles: boolean): string {
   if (request.status !== 'pending') return 'This request is closed, so it needs no more decisions.';
   if (request.requestedBy === memberId) {
     return 'You made this request, so someone else must approve it.';
@@ -70,7 +75,9 @@ function whyNot(request: ApprovalRequestDetail, memberId: string): string {
   if (stepOutcome(request, request.decisions) !== 'pending') {
     return 'This step has all the decisions it needs.';
   }
-  return 'You cannot decide this request. Ask an administrator to give you access.';
+  return givesRoles
+    ? 'You cannot decide this request: none of your roles approves this step. You can add one that does to yourself, or to whoever should decide, on the Team page.'
+    : 'You cannot decide this request. Ask an administrator to give you access.';
 }
 
 /** A member by name, or "you"; one with no name on record says so (#286). */
@@ -88,6 +95,7 @@ const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export function ApprovalPanel({
   request,
   memberId,
+  givesRoles = false,
   step,
   zone,
   onDecide,
@@ -178,7 +186,9 @@ export function ApprovalPanel({
             </Button>
           </div>
         ) : (
-          <p className="max-w-prose text-body text-muted">{whyNot(request, memberId)}</p>
+          <p className="max-w-prose text-body text-muted">
+            {whyNot(request, memberId, givesRoles)}
+          </p>
         )}
         {request.canWithdraw && (
           <Button

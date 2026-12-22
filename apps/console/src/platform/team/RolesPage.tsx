@@ -20,6 +20,7 @@ import type {
   TeamRolesAnswer,
 } from '@pixel-scientists/domain/platform/team';
 import {
+  AccessAdvice,
   Button,
   CheckboxGroup,
   Dialog,
@@ -520,7 +521,7 @@ function Cannot() {
     <>
       <PageHeading>Roles</PageHeading>
       <EmptyState title="You cannot change roles">
-        <p>Ask an administrator at your funder to give you access.</p>
+        <AccessAdvice />
       </EmptyState>
     </>
   );

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AccessAdvice,
   DataTable,
   EmptyState,
   FormField,
@@ -288,7 +289,7 @@ export default function LedgerPage() {
         </WhenLoaded>
       ) : (
         <EmptyState title="You cannot see payments">
-          <p>Ask an administrator if you need to see the payments ledger.</p>
+          <AccessAdvice>Ask an administrator if you need to see the payments ledger.</AccessAdvice>
         </EmptyState>
       )}
     </div>

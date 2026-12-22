@@ -9,6 +9,7 @@ import {
   NotFoundPage,
   PageHeader,
   WhenLoaded,
+  hasPermission,
   useCan,
   useLoad,
   useParams,
@@ -67,6 +68,9 @@ function Request({ requestId }: { requestId: string }) {
   const stepUp = useStepUp();
   const [current, setCurrent] = useState<ApprovalRequestDetail | null>(null);
   const memberId = session.status === 'ready' ? (session.session.activeMembership?.id ?? '') : '';
+  const permissions = {
+    permissions: session.status === 'ready' ? session.session.permissions : [],
+  };
 
   /** Makes the decision. After a refusal the page reads the request again, so it never shows a stale state. */
   async function decide(decision: Decision, key: string): Promise<boolean> {
@@ -97,11 +101,16 @@ function Request({ requestId }: { requestId: string }) {
               <h2 className="text-lg font-semibold tracking-tight text-ink">
                 {requestLabel(shown)}
               </h2>
-              {subject !== undefined && (
-                <p className="text-sm text-muted">
-                  <Link to={subject.to}>{subject.label}</Link> to see what you are approving.
-                </p>
-              )}
+              {subject !== undefined &&
+                (subject.needs === undefined || hasPermission(permissions, subject.needs) ? (
+                  <p className="text-sm text-muted">
+                    <Link to={subject.to}>{subject.label}</Link> to see what you are approving.
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted">
+                    What you are approving is on a page none of your roles opens.
+                  </p>
+                ))}
               <Authority authority={shown.authority} />
               <ApprovalPanel
                 request={shown}
@@ -110,6 +119,7 @@ function Request({ requestId }: { requestId: string }) {
                   ? {}
                   : { decidedElsewhere: subject.decidedThere })}
                 memberId={memberId}
+                givesRoles={hasPermission(permissions, 'platform.members.manage')}
                 zone={zone}
                 paused={stepUp.asking}
                 onDecide={decide}
