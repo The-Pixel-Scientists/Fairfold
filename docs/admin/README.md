@@ -65,6 +65,8 @@ looks after your servers.
     reminders and write-offs.
 19. [Your accounts package](accounts-package.md): send awards, payments and
     money owed to Xero, and see where each stands there.
+20. [Projects, buying and contracts](activities.md): run your own work beside
+    your grants, and report the two together.
 
 ## What is not available yet
 

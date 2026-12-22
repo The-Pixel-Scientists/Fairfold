@@ -16,6 +16,7 @@ Planned as `impact-v0.1.0`, the first release, for the wave 2 launch in June
 - Results from the funder's own measurement or from a grantee's report,
   linked to the application.
 - Progress for each indicator against its target, for every programme or one.
+- Results from a project the charity runs itself, recorded in Activities.
 - Learning notes on a framework or an outcome.
 - Frameworks, targets and results in the warehouse snapshot and in reports.
 

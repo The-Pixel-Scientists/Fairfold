@@ -55,10 +55,13 @@ and most of them are for whoever runs the install:
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, and nothing yet deletes them once that record's time is up.
-- **Fund Accounting** (new in v1.1). Only awards draw on funds so far, not a
-  charity's own activities. It holds no income and no fund balances. The
-  funds an award draws on choose its accounts in the accounts package, but
-  moves between budgets are not sent. A fund has one currency.
+- **Fund Accounting** (new in v1.1). It holds no income and no fund balances.
+  The funds an award or a project draws on choose its accounts in the accounts
+  package, but moves between budgets are not sent. A fund has one currency.
+- **Activities** (new in v1.1). It keeps no invoices and no timesheets, and a
+  project has one currency. The headings of its report on charitable
+  activities have not been checked by an accountant. Purchases are not in the
+  warehouse snapshot.
 - **Impact.** A result links to the application but not to the monitoring
   report it came from, and indicators are not yet a question type in Forms.
 - **Governance.** Declared interests are not checked against the

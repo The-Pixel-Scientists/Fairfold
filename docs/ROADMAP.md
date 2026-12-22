@@ -92,6 +92,10 @@ and go out in batches as each is ready:
 - **Payments** keeps money owed back, such as unspent grants and recoverable
   grants, and links to the organisation's accounts package, starting with
   Xero. The Xero link still needs checking against a live organisation.
+- **Activities** has its first version: a charity's own projects with their
+  budgets, partners and milestones, buying with quotes and approval,
+  contracts, help given to grantees, outcomes in Impact, and a report that
+  puts that work beside the grants.
 
 ## After v1.0
 
