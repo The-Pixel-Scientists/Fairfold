@@ -206,6 +206,7 @@ assure.lookup_officer | assure | due_diligence | legitimate_interests | personal
 assure.lookup_snapshot | assure | due_diligence | legitimate_interests | personal | fixed 2190 | identity,other | assure.lookup_snapshot.organisation_id
 assure.organisation_income | assure | due_diligence | legitimate_interests | internal | fixed 2190 | identity,other | assure.organisation_income.organisation_id
 assure.organisation_rating | assure | due_diligence | legitimate_interests | internal | fixed 2190 | identity,other | assure.organisation_rating.organisation_id
+assure.register_entry | assure | due_diligence | legitimate_interests | public | tenant_lifetime - | - | -
 assure.risk_setting | assure | due_diligence | legitimate_interests | internal | tenant_lifetime - | - | -
 assure.match_decision | assure | sanctions_screening | legal_obligation | internal | fixed 2190 | identity | assure.match_decision.match_id
 assure.reference_list | assure | sanctions_screening | legal_obligation | internal | tenant_lifetime - | - | -
