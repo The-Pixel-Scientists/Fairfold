@@ -28,7 +28,7 @@ import type { ActivityReport, ReportFigures, SharedBasis, SharedCost } from '../
 import { ConfirmButton } from './ConfirmButton.tsx';
 import { AmountField, amountOf, ChoiceField, minorOf, refuse, TextField } from './fields.tsx';
 import { addSharedCost, changeSharedCost, loadReport, removeSharedCost } from './loaders.ts';
-import { ActivitiesScreen, Nothing } from './parts.tsx';
+import { ActivitySections, ActivitiesScreen, Nothing } from './parts.tsx';
 import { ACTIVITIES_PATH, SETTINGS_PATH, SUPPORT_PATH } from './paths.ts';
 import { reportCsv } from './report-csv.ts';
 import { count, formatDate, money, timeWords } from './words.ts';
@@ -500,7 +500,9 @@ export default function ReportPage() {
         title={TITLE}
         breadcrumbs={[{ label: 'Activities', to: ACTIVITIES_PATH }, { label: TITLE }]}
         description="What each charitable activity cost in a financial year: work you did yourselves, the grants you made for the same purpose, and their share of the cost of running the organisation."
-      />
+      >
+        <ActivitySections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading the report" retry={retry}>
         {(report) => <Report key={report.year.startsOn} loaded={report} />}
       </WhenLoaded>

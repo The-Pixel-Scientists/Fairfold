@@ -6,6 +6,7 @@ import {
   Link,
   Meter,
   PageHeading,
+  SectionTabs,
   Stats,
   useCan,
   useParams,
@@ -14,11 +15,33 @@ import type { ButtonVariant } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import type { ProjectFigures } from '../contracts/index.ts';
+import {
+  ACTIVITIES_PATH,
+  BUYING_PATH,
+  CONTRACTS_PATH,
+  REPORT_PATH,
+  SETTINGS_PATH,
+  SUPPORT_PATH,
+} from './paths.ts';
 import { money, usedPercent, usedTone } from './words.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
 export function useParam(name: string): string {
   return useParams()[name] ?? '';
+}
+
+const sections = [
+  { to: ACTIVITIES_PATH, label: 'Overview' },
+  { to: BUYING_PATH, label: 'Buying' },
+  { to: CONTRACTS_PATH, label: 'Contracts' },
+  { to: SUPPORT_PATH, label: 'Help for grantees' },
+  { to: REPORT_PATH, label: 'Charitable activities' },
+  { to: SETTINGS_PATH, label: 'Settings' },
+];
+
+/** The way between the tool's own pages, under the title of each. */
+export function ActivitySections() {
+  return <SectionTabs label="Activities sections" sections={sections} />;
 }
 
 /** A page of Activities, for someone who may read it. Anyone else is told so, under the page's own title. */

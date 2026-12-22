@@ -20,7 +20,7 @@ import { useState } from 'react';
 import type { Support } from '../contracts/index.ts';
 import { ConfirmButton } from './ConfirmButton.tsx';
 import { loadSupport, removeSupport } from './loaders.ts';
-import { ActivitiesScreen, LinkButton, Nothing } from './parts.tsx';
+import { ActivitySections, ActivitiesScreen, LinkButton, Nothing } from './parts.tsx';
 import { ACTIVITIES_PATH, SUPPORT_PATH } from './paths.ts';
 import { SupportDialog } from './SupportDialog.tsx';
 import { supportColumns } from './tables.tsx';
@@ -92,7 +92,9 @@ export default function SupportPage() {
             </Button>
           )
         }
-      />
+      >
+        <ActivitySections />
+      </PageHeader>
       {action.said}
       <WhenLoaded state={state} label="Loading help given" retry={retry}>
         {({ list: found, words }) => (
