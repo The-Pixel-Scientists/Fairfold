@@ -36,6 +36,7 @@ export type {
   TeamName,
   TrusteeAccounts,
 } from './context.ts';
+export { isTrustee } from './trustees.ts';
 export { governanceSubjectRules } from './audit.ts';
 export { decisionLabels, type DecisionLabel } from './decisions.ts';
 export { boardNames, delegationFor } from './delegations.ts';

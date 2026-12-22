@@ -249,9 +249,9 @@ export const addDays = (date: string, days: number): string =>
   new Date(time(date) + days * DAY).toISOString().slice(0, 10);
 
 /** One page of what matched, with how many there are. A page past the end reads as the last. */
-export function pageOf<T>(rows: readonly T[], size: number, asked: number | undefined) {
+export function pageOf<T>(rows: readonly T[], size: number, asked: string | undefined) {
   const pages = Math.max(1, Math.ceil(rows.length / size));
-  const page = Math.min(asked ?? 1, pages);
+  const page = Math.min(Number(asked ?? 1), pages);
   return { shown: rows.slice((page - 1) * size, page * size), total: rows.length, page, pages };
 }
 

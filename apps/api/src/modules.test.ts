@@ -333,6 +333,7 @@ describe('composeModules', () => {
         ...Object.values(decisionRoutes),
         ...Object.values(reminderRoutes),
         ...Object.values(portalFormRoutes),
+        ...Object.values(governanceRoutes),
       ].map((contract) => contract.scope),
     );
 

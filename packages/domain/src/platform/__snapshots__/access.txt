@@ -97,6 +97,16 @@ governance.meetings.manage (console; tenant)
 governance.delegations.manage (console; tenant)
 governance.interests.read (console; tenant)
 governance.interests.manage (console; tenant)
+governance.interests.declare (console; tenant)
+governance.settings.manage (console; tenant)
+governance.risks.manage (console; tenant)
+governance.policies.read (console; tenant)
+governance.policies.manage (console; tenant)
+governance.incidents.read (console; tenant)
+governance.incidents.manage (console; tenant)
+governance.trustees.manage (console; tenant, step-up for changes)
+governance.boards.join (portal; own_person)
+governance.boards.attend (portal; own_board)
 engage.mailings.read (console; tenant)
 engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
@@ -146,6 +156,14 @@ tenant_admin (console, "Administrator"):
   governance.delegations.manage
   governance.interests.read
   governance.interests.manage
+  governance.interests.declare
+  governance.settings.manage
+  governance.risks.manage
+  governance.policies.read
+  governance.policies.manage
+  governance.incidents.read
+  governance.incidents.manage
+  governance.trustees.manage
   connect.clients.read
   connect.clients.manage
   connect.agents.authorise
@@ -200,11 +218,17 @@ programme_manager (console, "Programme manager"):
   engage.stories.manage
   engage.events.manage
   connect.agents.authorise
+  governance.policies.read
+  governance.interests.declare
+  governance.risks.manage
+  governance.policies.manage
 
 reviewer (console, "Reviewer"):
   platform.files.download
   grants.reviews.score
   platform.search.use
+  governance.policies.read
+  governance.interests.declare
 
 due_diligence_officer (console, "Due diligence officer"):
   platform.files.download
@@ -223,6 +247,10 @@ due_diligence_officer (console, "Due diligence officer"):
   assure.checklists.complete
   assure.visits.manage
   connect.agents.authorise
+  governance.policies.read
+  governance.interests.declare
+  governance.incidents.read
+  governance.incidents.manage
 
 data_protection_lead (console, "Data protection lead"):
   grants.monitoring.disclose
@@ -241,6 +269,8 @@ analyst (console, "Analyst"):
   governance.records.read
   engage.mailings.read
   connect.agents.authorise
+  governance.policies.read
+  governance.interests.declare
 
 payments_preparer (console, "Prepare payments"):
   platform.search.use
@@ -253,6 +283,8 @@ payments_preparer (console, "Prepare payments"):
   finance.payments.read
   finance.payment_runs.prepare
   platform.rates.manage
+  governance.policies.read
+  governance.interests.declare
 
 payments_approver (console, "Approve payments"):
   platform.search.use
@@ -267,6 +299,8 @@ payments_approver (console, "Approve payments"):
   finance.payments.read
   finance.payment_runs.approve
   platform.rates.manage
+  governance.policies.read
+  governance.interests.declare
 
 payments_releaser (console, "Release payments"):
   platform.search.use
@@ -276,9 +310,17 @@ payments_releaser (console, "Release payments"):
   finance.payees.read
   finance.payments.read
   finance.payment_runs.release
+  governance.policies.read
+  governance.interests.declare
 
 applicant (portal, "Applicant"):
   party.profile.manage
   grants.applications.apply
   forms.responses.submit
   impact.figures.report
+  governance.boards.join
+
+trustee (portal, "Trustee"):
+  party.profile.manage
+  governance.boards.join
+  governance.boards.attend

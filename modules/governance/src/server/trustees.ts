@@ -21,7 +21,6 @@ import type {
 import {
   fieldProblem,
   governanceDb,
-  iso,
   isTaken,
   todayFor,
   type Args,
@@ -30,6 +29,9 @@ import {
   type Tx,
 } from './context.ts';
 import { readSettings } from './settings.ts';
+
+/** A stored time as text, or null where there is none. */
+const when = (time: Date | null | undefined): string | null => time?.toISOString() ?? null;
 
 const { crypto } = globalThis;
 
@@ -101,18 +103,25 @@ export interface Trustee {
   readonly seats: Awaited<ReturnType<typeof openSeats>>;
 }
 
-/** Who the caller is, and their open seats. A missing page where they have neither. */
-export async function trusteeOf(
-  deps: GovernanceDependencies,
-  tx: Tx,
-  membershipId: string,
-): Promise<Trustee> {
-  const access = await governanceDb(tx)
+const activeAccess = (tx: Tx, membershipId: string) =>
+  governanceDb(tx)
     .selectFrom('governance.trustee_access')
     .select('person_id')
     .where('membership_id', '=', membershipId)
     .where('status', '=', 'active')
     .executeTakeFirst();
+
+/** Whether the account has been let into the trustees' pages, whatever roles it holds. */
+export const isTrustee = async (tx: Tx, membershipId: string): Promise<boolean> =>
+  (await activeAccess(tx, membershipId)) !== undefined;
+
+/** Who the caller is, and their open seats. Refused where they have neither. */
+export async function trusteeOf(
+  deps: GovernanceDependencies,
+  tx: Tx,
+  membershipId: string,
+): Promise<Trustee> {
+  const access = await activeAccess(tx, membershipId);
   if (access === undefined) throw deps.refuse(409, governanceRefusals.notTrustee);
   const today = await todayFor(deps, tx);
   const seats = await openSeats(tx, today, access.person_id);
@@ -180,8 +189,8 @@ export function trusteeAccessHandlers(deps: GovernanceDependencies) {
             accessId: row?.id ?? null,
             status: statusOf(row),
             email: row?.email ?? emails.get(personId) ?? null,
-            expiresAt: row?.expires_at == null ? null : iso(row.expires_at),
-            since: row?.accepted_at == null ? null : iso(row.accepted_at),
+            expiresAt: when(row?.expires_at),
+            since: when(row?.accepted_at),
             interests: counts.get(personId) ?? 0,
             confirmedOn,
             confirmationDue: due === null || due <= today,

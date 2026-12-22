@@ -168,7 +168,11 @@ import { warehouseFeedRouteList } from './platform/warehouse/feeds/routes.ts';
 import { feedKeys } from './platform/warehouse/feeds/seal.ts';
 import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
-import { governancePlatform, reviewerInterests } from './modules/governance-platform.ts';
+import {
+  governancePlatform,
+  governanceResolvers,
+  reviewerInterests,
+} from './modules/governance-platform.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
@@ -446,7 +450,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */
 const builtIn: ModuleComposition = {
-  resolvers: { ...partyResolvers, ...grantsResolvers },
+  resolvers: { ...partyResolvers, ...grantsResolvers, ...governanceResolvers },
   erasure: [partyErasure, grantsErasure, documentsErasure, governanceErasure],
   warehouse: [partyWarehouse, grantsWarehouseWithPayments, impactWarehouse, governanceWarehouse],
   subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData, governanceSubjectData],
@@ -1290,6 +1294,16 @@ export function composeModules(
       route(governanceRoutes.listTrusteeAccess, governance.listTrusteeAccess),
       route(governanceRoutes.inviteTrustee, governance.inviteTrustee),
       route(governanceRoutes.endTrusteeAccess, governance.endTrusteeAccess),
+      ...recordTaskRouteList(
+        { list: governanceRoutes.listRiskTasks, add: governanceRoutes.addRiskTask },
+        'riskId',
+        riskTasks,
+      ),
+      ...recordTaskRouteList(
+        { list: governanceRoutes.listIncidentTasks, add: governanceRoutes.addIncidentTask },
+        'incidentId',
+        incidentTasks,
+      ),
       route(governanceRoutes.joinBoard, governance.joinBoard),
       route(governanceRoutes.getTrusteeHome, governance.getTrusteeHome),
       route(governanceRoutes.listTrusteeMeetings, governance.listTrusteeMeetings),
@@ -1307,16 +1321,6 @@ export function composeModules(
       route(governanceRoutes.declareTrusteeInterest, governance.declareTrusteeInterest),
       route(governanceRoutes.endTrusteeInterest, governance.endTrusteeInterest),
       route(governanceRoutes.confirmTrusteeInterests, governance.confirmTrusteeInterests),
-      ...recordTaskRouteList(
-        { list: governanceRoutes.listRiskTasks, add: governanceRoutes.addRiskTask },
-        'riskId',
-        riskTasks,
-      ),
-      ...recordTaskRouteList(
-        { list: governanceRoutes.listIncidentTasks, add: governanceRoutes.addIncidentTask },
-        'incidentId',
-        incidentTasks,
-      ),
       ...composed.routes,
     ],
     resolvers: composed.resolvers,

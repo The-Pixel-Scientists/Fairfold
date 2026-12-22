@@ -679,6 +679,8 @@ export const decidingPermissions = [
   'platform.break_glass.use',
   'assure.screening.decide',
   'connect.clients.manage',
+  // Letting a person into the trustees' pages of the portal.
+  'governance.trustees.manage',
   // Paying: approving the account money goes to, approving a run and releasing its file.
   'finance.bank_details.approve',
   'finance.payment_runs.approve',

@@ -8,6 +8,7 @@
 import { isRoleOf, moduleOn, productName } from '@pixel-scientists/domain/platform';
 import type { Role } from '@pixel-scientists/domain/platform';
 import {
+  isTrustee,
   reviewConflicts,
   type GovernanceDependencies,
   type MemberLabel,
@@ -99,14 +100,7 @@ function trustees(mail: Mail): GovernanceDependencies['trustees'] {
     },
     async membershipOf(tx, personId) {
       const userId = (await personAccounts(tx, [personId])).get(personId)?.userId ?? null;
-      if (userId === null) return null;
-      const row = await tables(tx)
-        .selectFrom('app.membership')
-        .select('id')
-        .where('user_id', '=', userId)
-        .where('status', '=', 'active')
-        .executeTakeFirst();
-      return row?.id ?? null;
+      return userId === null ? null : activeMembership(tx, userId);
     },
     async emails(tx, personIds) {
       const accounts = await personAccounts(tx, personIds);
@@ -162,6 +156,34 @@ function trustees(mail: Mail): GovernanceDependencies['trustees'] {
     },
   };
 }
+
+/** The active membership of an account at the transaction's tenant. */
+const activeMembership = async (tx: TenantTransaction, userId: string): Promise<string | null> =>
+  (
+    await tables(tx)
+      .selectFrom('app.membership')
+      .select('id')
+      .where('user_id', '=', userId)
+      .where('status', '=', 'active')
+      .executeTakeFirst()
+  )?.id ?? null;
+
+/**
+ * The trustees' pages (ADR 0004, ADR 0069): only for an account the tenant has let in. Which
+ * groups they sit on today, and so which meeting they may open, is checked by each handler.
+ */
+export const governanceResolvers = {
+  own_board: async ({
+    tx,
+    userId,
+  }: {
+    tx: TenantTransaction;
+    userId: string;
+  }): Promise<boolean> => {
+    const membership = await activeMembership(tx, userId);
+    return membership !== null && isTrustee(tx, membership);
+  },
+};
 
 /** What Governance's registers and trustees' pages are given. */
 export const governancePlatform = (

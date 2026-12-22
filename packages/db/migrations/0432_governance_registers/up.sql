@@ -315,6 +315,8 @@ CREATE TRIGGER set_created_at BEFORE INSERT ON governance.policy_reading
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
 GRANT SELECT, INSERT (tenant_id, policy_version_id, membership_id)
    ON governance.policy_reading TO app_api;
+-- A copy of a person's data says which policies they read.
+GRANT SELECT ON governance.policy_reading TO app_worker;
 
 CREATE TABLE governance.incident (
   tenant_id uuid NOT NULL,

@@ -25,6 +25,11 @@ type Columns = readonly (readonly [string, Cell['sensitivity']])[];
 const internal = (...names: string[]): Columns => names.map((name) => [name, 'internal']);
 const stamps = internal('created_at', 'created_by', 'updated_at', 'updated_by');
 
+/** Classified columns the export leaves out, each with why. */
+export const withheldColumns: Readonly<Record<string, string>> = {
+  'governance.trustee_access.token_hash': 'A credential digest, not data about the person.',
+};
+
 /** Each table and its classified columns. Every one names the person in `person_id`. */
 export const subjectTables: Readonly<Record<string, Columns>> = {
   'governance.board_member': [

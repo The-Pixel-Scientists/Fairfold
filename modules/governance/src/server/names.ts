@@ -23,7 +23,8 @@ export async function ownerNames(
   ids: readonly (string | null)[],
 ): Promise<Names> {
   const wanted = present(ids);
-  const names = wanted.length === 0 ? new Map() : await deps.memberNames(tx, wanted);
+  const names =
+    wanted.length === 0 ? new Map<string, string>() : await deps.memberNames(tx, wanted);
   return (id) => (id === null ? null : { id, name: names.get(id) ?? UNNAMED });
 }
 

@@ -75,7 +75,6 @@ export type Named = z.infer<typeof namedSchema>;
 export const pageSchema = z
   .string()
   .regex(/^[1-9][0-9]{0,5}$/)
-  .transform(Number)
   .optional();
 
 export const pagedFields = {

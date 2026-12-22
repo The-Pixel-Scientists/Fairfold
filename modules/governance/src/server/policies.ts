@@ -121,7 +121,7 @@ function standingOf(versions: readonly VersionRecord[], today: string): Standing
 }
 
 const dates = (version: VersionRecord | undefined): PolicyRow['inForce'] =>
-  version?.approved_on == null || version.effective_on === null
+  version === undefined || version.approved_on === null || version.effective_on === null
     ? null
     : {
         id: version.id,
@@ -674,8 +674,9 @@ export function policyHandlers(deps: GovernanceDependencies) {
       .where('id', '=', input.params.versionId)
       .where('policy_id', '=', input.params.policyId)
       .executeTakeFirst();
-    if (version?.file_id == null) throw deps.notFound();
-    return context.files.send(version.file_id, { audit: true });
+    const file = version?.file_id ?? null;
+    if (file === null) throw deps.notFound();
+    return context.files.send(file, { audit: true });
   }
 
   /** Policies in force and not retired, as `reader` sees them. */
@@ -697,7 +698,8 @@ export function policyHandlers(deps: GovernanceDependencies) {
     const readAt = new Map(readings.map((row) => [row.policy_version_id, iso(row.created_at)]));
     return policies.flatMap((policy) => {
       const { inForce } = standingOf(byPolicy.get(policy.id) ?? [], today);
-      if (inForce?.effective_on == null) return [];
+      const effectiveOn = inForce?.effective_on ?? null;
+      if (inForce === undefined || effectiveOn === null) return [];
       const entry: LibraryPolicy = {
         id: policy.id,
         title: policy.title,
@@ -705,7 +707,7 @@ export function policyHandlers(deps: GovernanceDependencies) {
         category: policy.category,
         versionId: inForce.id,
         number: inForce.number,
-        effectiveOn: inForce.effective_on,
+        effectiveOn,
         asked: isAsked(policy, me),
         readAt: readAt.get(inForce.id) ?? null,
       };
