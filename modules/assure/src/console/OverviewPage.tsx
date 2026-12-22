@@ -224,8 +224,9 @@ function Landing() {
       <PageHeader
         title="Due diligence"
         description="What is waiting across screening, checks and visits."
-      />
-      <SectionNav current="overview" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading what is waiting" retry={retry}>
         {(overview) => <Waiting overview={overview} />}
       </WhenLoaded>

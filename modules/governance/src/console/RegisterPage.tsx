@@ -22,7 +22,7 @@ import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import { getDecisionRegister } from '../contracts/index.ts';
 import type { DecisionRegister, RegisterEntry } from '../contracts/index.ts';
-import { Gate } from './Page.tsx';
+import { Gate, GovernanceSections } from './Page.tsx';
 import { boardPath, GOVERNANCE_PATH, meetingPath } from './paths.ts';
 import { formatDay } from './words.ts';
 
@@ -190,7 +190,9 @@ function LoadedRegister() {
         breadcrumbs={[{ label: 'Governance', to: GOVERNANCE_PATH }, { label: 'Decision register' }]}
         title="Decision register"
         description="Every decision of every board, committee and panel, latest first. Open one for its meeting, minutes and how each member voted."
-      />
+      >
+        <GovernanceSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading the decision register" retry={retry}>
         {(register) => <Register register={register} />}
       </WhenLoaded>
