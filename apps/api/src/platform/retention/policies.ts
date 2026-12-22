@@ -5,6 +5,7 @@
 // go below. The map is the one source; the database checks the same minimums.
 
 import { classification } from '@pixel-scientists/db/classification';
+import { moduleOfSchema, moduleReady } from '@pixel-scientists/domain/platform';
 
 function minimums(): ReadonlyMap<string, number> {
   const found = new Map<string, number>();
@@ -22,6 +23,23 @@ function minimums(): ReadonlyMap<string, number> {
 
 /** Policy id to platform minimum in days, in id order: the policies a tenant can set. */
 export const retentionPolicies: ReadonlyMap<string, number> = minimums();
+
+/**
+ * The policies the settings page offers: those of a finished tool. One that
+ * only a tool still being built uses is swept like any other and shown to
+ * nobody (moduleReady in packages/domain/src/platform/modules.ts).
+ */
+export const offeredPolicies: ReadonlyMap<string, number> = new Map(
+  [...retentionPolicies].filter(([policy]) =>
+    Object.entries(classification).some(
+      ([table, columns]) =>
+        moduleReady(moduleOfSchema(table.slice(0, table.indexOf('.')))) &&
+        Object.values(columns).some(
+          ({ retention }) => retention.kind === 'tenant_policy' && retention.policy === policy,
+        ),
+    ),
+  ),
+);
 
 /**
  * Every policy the sweep applies, in id order: the settable ones and the

@@ -6,7 +6,7 @@
 import { sessionSchema } from '@pixel-scientists/domain/auth';
 import type { Session } from '@pixel-scientists/domain/auth';
 import { permissionsFor } from '@pixel-scientists/domain/platform';
-import type { Role, SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import type { Role, ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { vi } from 'vitest';
 
 export const northfield = {
@@ -26,7 +26,7 @@ interface SessionOptions {
   roles?: readonly Role[];
   mfa?: 'enrol' | 'verify' | 'complete';
   /** The tools switched on for the funder. Grants by default; ignored without an active funder. */
-  modules?: readonly SwitchableModuleId[];
+  modules?: readonly ReadyModuleId[];
   /** Minutes until the session ends. */
   minutes?: number;
 }

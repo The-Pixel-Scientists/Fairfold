@@ -18,7 +18,7 @@ import {
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
-import { retentionPolicies } from './policies.ts';
+import { offeredPolicies } from './policies.ts';
 
 type Generated<T> = {
   readonly __select__: T;
@@ -58,7 +58,7 @@ async function readPolicies(tx: TenantTransaction) {
     .select(['policy', 'days'])
     .execute();
   const set = new Map(rows.map((row) => [row.policy, row.days]));
-  return [...retentionPolicies].map(([id, minimum]) => view(id, minimum, set.get(id)));
+  return [...offeredPolicies].map(([id, minimum]) => view(id, minimum, set.get(id)));
 }
 
 export const listRetentionPoliciesHandler: Handler<typeof listRetentionPolicies> = async ({
@@ -72,7 +72,7 @@ export const changeRetentionPolicyHandler: Handler<typeof changeRetentionPolicy>
 }) => {
   const { policyId } = input.query;
   const { days } = input.body;
-  const minimum = retentionPolicies.get(policyId);
+  const minimum = offeredPolicies.get(policyId);
   if (minimum === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
   if (days < minimum) {
     throw new ApiError(400, 'Check the retention period and try again.', {

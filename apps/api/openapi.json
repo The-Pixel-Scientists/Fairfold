@@ -111,7 +111,19 @@
                 "finance",
                 "governance",
                 "engage",
-                "connect"
+                "connect",
+                "dca",
+                "funds",
+                "people",
+                "volunteers",
+                "field",
+                "finder",
+                "fundraising",
+                "cases",
+                "membership",
+                "assist",
+                "atlas",
+                "passport"
               ]
             },
             "in": "query",
@@ -533,7 +545,19 @@
                       "finance",
                       "governance",
                       "engage",
-                      "connect"
+                      "connect",
+                      "dca",
+                      "funds",
+                      "people",
+                      "volunteers",
+                      "field",
+                      "finder",
+                      "fundraising",
+                      "cases",
+                      "membership",
+                      "assist",
+                      "atlas",
+                      "passport"
                     ]
                   },
                   "action": {
@@ -941,7 +965,19 @@
                       "finance",
                       "governance",
                       "engage",
-                      "connect"
+                      "connect",
+                      "dca",
+                      "funds",
+                      "people",
+                      "volunteers",
+                      "field",
+                      "finder",
+                      "fundraising",
+                      "cases",
+                      "membership",
+                      "assist",
+                      "atlas",
+                      "passport"
                     ]
                   },
                   "action": {
@@ -2280,7 +2316,7 @@
                   "term": { "type": "string", "minLength": 2, "maxLength": 100 },
                   "modules": {
                     "minItems": 1,
-                    "maxItems": 13,
+                    "maxItems": 25,
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -2297,7 +2333,19 @@
                         "finance",
                         "governance",
                         "engage",
-                        "connect"
+                        "connect",
+                        "dca",
+                        "funds",
+                        "people",
+                        "volunteers",
+                        "field",
+                        "finder",
+                        "fundraising",
+                        "cases",
+                        "membership",
+                        "assist",
+                        "atlas",
+                        "passport"
                       ]
                     }
                   }
@@ -2320,7 +2368,7 @@
                       "properties": {
                         "audience": { "type": "string", "enum": ["staff"] },
                         "groups": {
-                          "maxItems": 13,
+                          "maxItems": 25,
                           "type": "array",
                           "items": {
                             "type": "object",
@@ -2340,7 +2388,19 @@
                                   "finance",
                                   "governance",
                                   "engage",
-                                  "connect"
+                                  "connect",
+                                  "dca",
+                                  "funds",
+                                  "people",
+                                  "volunteers",
+                                  "field",
+                                  "finder",
+                                  "fundraising",
+                                  "cases",
+                                  "membership",
+                                  "assist",
+                                  "atlas",
+                                  "passport"
                                 ]
                               },
                               "results": {
@@ -2379,7 +2439,7 @@
                       "properties": {
                         "audience": { "type": "string", "enum": ["reviewer"] },
                         "groups": {
-                          "maxItems": 13,
+                          "maxItems": 25,
                           "type": "array",
                           "items": {
                             "type": "object",
@@ -2418,7 +2478,7 @@
                       "properties": {
                         "audience": { "type": "string", "enum": ["blind_reviewer"] },
                         "groups": {
-                          "maxItems": 13,
+                          "maxItems": 25,
                           "type": "array",
                           "items": {
                             "type": "object",
@@ -270302,7 +270362,19 @@
                               "finance",
                               "governance",
                               "engage",
-                              "connect"
+                              "connect",
+                              "dca",
+                              "funds",
+                              "people",
+                              "volunteers",
+                              "field",
+                              "finder",
+                              "fundraising",
+                              "cases",
+                              "membership",
+                              "assist",
+                              "atlas",
+                              "passport"
                             ]
                           },
                           "source": {
@@ -270325,7 +270397,19 @@
                                       "finance",
                                       "governance",
                                       "engage",
-                                      "connect"
+                                      "connect",
+                                      "dca",
+                                      "funds",
+                                      "people",
+                                      "volunteers",
+                                      "field",
+                                      "finder",
+                                      "fundraising",
+                                      "cases",
+                                      "membership",
+                                      "assist",
+                                      "atlas",
+                                      "passport"
                                     ]
                                   },
                                   "entityType": {
@@ -270667,7 +270751,19 @@
                         "finance",
                         "governance",
                         "engage",
-                        "connect"
+                        "connect",
+                        "dca",
+                        "funds",
+                        "people",
+                        "volunteers",
+                        "field",
+                        "finder",
+                        "fundraising",
+                        "cases",
+                        "membership",
+                        "assist",
+                        "atlas",
+                        "passport"
                       ]
                     },
                     "source": {
@@ -270690,7 +270786,19 @@
                                 "finance",
                                 "governance",
                                 "engage",
-                                "connect"
+                                "connect",
+                                "dca",
+                                "funds",
+                                "people",
+                                "volunteers",
+                                "field",
+                                "finder",
+                                "fundraising",
+                                "cases",
+                                "membership",
+                                "assist",
+                                "atlas",
+                                "passport"
                               ]
                             },
                             "entityType": {
@@ -272547,7 +272655,19 @@
                           "finance",
                           "governance",
                           "engage",
-                          "connect"
+                          "connect",
+                          "dca",
+                          "funds",
+                          "people",
+                          "volunteers",
+                          "field",
+                          "finder",
+                          "fundraising",
+                          "cases",
+                          "membership",
+                          "assist",
+                          "atlas",
+                          "passport"
                         ]
                       },
                       "additionalProperties": {
@@ -272842,7 +272962,19 @@
                                 "finance",
                                 "governance",
                                 "engage",
-                                "connect"
+                                "connect",
+                                "dca",
+                                "funds",
+                                "people",
+                                "volunteers",
+                                "field",
+                                "finder",
+                                "fundraising",
+                                "cases",
+                                "membership",
+                                "assist",
+                                "atlas",
+                                "passport"
                               ]
                             },
                             "additionalProperties": {
@@ -333994,7 +334126,19 @@
                                   "finance",
                                   "governance",
                                   "engage",
-                                  "connect"
+                                  "connect",
+                                  "dca",
+                                  "funds",
+                                  "people",
+                                  "volunteers",
+                                  "field",
+                                  "finder",
+                                  "fundraising",
+                                  "cases",
+                                  "membership",
+                                  "assist",
+                                  "atlas",
+                                  "passport"
                                 ]
                               },
                               { "type": "null" }
@@ -334262,7 +334406,19 @@
                           "finance",
                           "governance",
                           "engage",
-                          "connect"
+                          "connect",
+                          "dca",
+                          "funds",
+                          "people",
+                          "volunteers",
+                          "field",
+                          "finder",
+                          "fundraising",
+                          "cases",
+                          "membership",
+                          "assist",
+                          "atlas",
+                          "passport"
                         ]
                       },
                       { "type": "null" }
@@ -334353,7 +334509,19 @@
                             "finance",
                             "governance",
                             "engage",
-                            "connect"
+                            "connect",
+                            "dca",
+                            "funds",
+                            "people",
+                            "volunteers",
+                            "field",
+                            "finder",
+                            "fundraising",
+                            "cases",
+                            "membership",
+                            "assist",
+                            "atlas",
+                            "passport"
                           ]
                         },
                         { "type": "null" }
@@ -334662,7 +334830,19 @@
                           "finance",
                           "governance",
                           "engage",
-                          "connect"
+                          "connect",
+                          "dca",
+                          "funds",
+                          "people",
+                          "volunteers",
+                          "field",
+                          "finder",
+                          "fundraising",
+                          "cases",
+                          "membership",
+                          "assist",
+                          "atlas",
+                          "passport"
                         ]
                       },
                       { "type": "null" }
@@ -334753,7 +334933,19 @@
                             "finance",
                             "governance",
                             "engage",
-                            "connect"
+                            "connect",
+                            "dca",
+                            "funds",
+                            "people",
+                            "volunteers",
+                            "field",
+                            "finder",
+                            "fundraising",
+                            "cases",
+                            "membership",
+                            "assist",
+                            "atlas",
+                            "passport"
                           ]
                         },
                         { "type": "null" }
@@ -335061,7 +335253,19 @@
                             "finance",
                             "governance",
                             "engage",
-                            "connect"
+                            "connect",
+                            "dca",
+                            "funds",
+                            "people",
+                            "volunteers",
+                            "field",
+                            "finder",
+                            "fundraising",
+                            "cases",
+                            "membership",
+                            "assist",
+                            "atlas",
+                            "passport"
                           ]
                         },
                         { "type": "null" }
@@ -341491,7 +341695,19 @@
                               "finance",
                               "governance",
                               "engage",
-                              "connect"
+                              "connect",
+                              "dca",
+                              "funds",
+                              "people",
+                              "volunteers",
+                              "field",
+                              "finder",
+                              "fundraising",
+                              "cases",
+                              "membership",
+                              "assist",
+                              "atlas",
+                              "passport"
                             ]
                           },
                           "dataCategories": {
@@ -351285,7 +351501,19 @@
                               "finance",
                               "governance",
                               "engage",
-                              "connect"
+                              "connect",
+                              "dca",
+                              "funds",
+                              "people",
+                              "volunteers",
+                              "field",
+                              "finder",
+                              "fundraising",
+                              "cases",
+                              "membership",
+                              "assist",
+                              "atlas",
+                              "passport"
                             ]
                           },
                           "version": {

@@ -71,7 +71,10 @@ data. You decide what to send.
 9. Keep a record of what you sent and when.
 
 The export holds everything your funder stores about the person in every tool,
-including tools that are switched off, as one JSON file. It may hold sensitive
+including tools that are switched off, as one JSON file. Bank details in
+Payments are sealed, so the export shows the last four digits of the account
+and says the rest is held. If the person asks for them, someone who may
+manage bank details can show them in Payments. It may hold sensitive
 and special category data, so handle it securely.
 
 Who can do what:
@@ -113,6 +116,10 @@ What happens:
 - Applications, scores, decisions and the audit trail are kept, with ids and
   codes only. No outcome changes. The audit trail is a true record, so it keeps
   the ids of who did what. It does not keep the erased person's details.
+- In Payments, every set of bank details no payment used is deleted. Bank
+  details a payment went to are kept, with the payment, as the record of where
+  the money went: the law expects that record for at least 6 years, and
+  Fairfold keeps payments for 7. With the person erased, they name nobody.
 - The erasure is recorded. If the operator restores a backup, the restore
   re-applies the erasure, so the data does not come back.
 

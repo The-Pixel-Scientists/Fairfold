@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { LOGO_MAX_BYTES } from '../logo.ts';
 import { messages } from '../messages.ts';
-import { switchableModuleIds } from '../modules.ts';
+import { readyModuleIds } from '../modules.ts';
 import { brandColourSchema, presets } from '../theme.ts';
 import { tokenSetSchema } from '../theme-tokens.ts';
 
@@ -94,7 +94,7 @@ export const logoUploadSchema = z.strictObject({
 
 /** A switchable module and whether it is on; one with no stored state is on. Also the switch's body. */
 export const moduleStateSchema = z.strictObject({
-  module: z.enum(switchableModuleIds),
+  module: z.enum(readyModuleIds),
   enabled: z.boolean(),
 });
 

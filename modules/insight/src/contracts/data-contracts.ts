@@ -4,11 +4,12 @@
 // version, and its tables and columns with their classes and sources. Built
 // from the registry alone, so it reads no tenant data.
 
-import { moduleIds } from '@pixel-scientists/domain/platform';
+import { moduleIds, moduleReady } from '@pixel-scientists/domain/platform';
 import {
   dataContractClasses,
   dataContracts,
   warehouseTypes,
+  type DataContract,
 } from '@pixel-scientists/domain/warehouse';
 import { z } from 'zod';
 
@@ -42,9 +43,13 @@ export const dataContractListSchema = z.object({
 export type DataContractList = z.infer<typeof dataContractListSchema>;
 
 export function dataContractList(): DataContractList {
+  // A tool that is still being built is offered nowhere, so its slot is left out.
+  const contracts = (
+    Object.entries(dataContracts) as [keyof typeof dataContracts, DataContract | null][]
+  ).filter(([module]) => moduleReady(module));
   return {
-    contracts: Object.entries(dataContracts).map(([module, contract]) => ({
-      module: module as keyof typeof dataContracts,
+    contracts: contracts.map(([module, contract]) => ({
+      module,
       version: contract?.version ?? null,
       tables: Object.entries(contract?.tables ?? {}).map(([name, { rows, key, columns }]) => ({
         name,

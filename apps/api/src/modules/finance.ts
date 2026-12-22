@@ -17,7 +17,9 @@ import { randomUUID } from 'node:crypto';
 
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import {
+  financeErasure,
   financeHandlers,
+  financeSubjectData,
   financeSubjectRules,
   financeWarehouse,
   paymentTasks,
@@ -135,5 +137,7 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
     taskOwners: [payments],
     repoints: [financeRepoint],
     warehouse: [financeWarehouse],
+    erasure: [financeErasure],
+    subjectData: [financeSubjectData],
   };
 };

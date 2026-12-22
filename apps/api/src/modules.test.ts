@@ -462,6 +462,7 @@ describe('the module compositions', () => {
       'assure',
       'forms',
       'privacy',
+      'finance',
     ]);
     expect(workerModuleJobs(mail).map(({ queue }) => queue.name)).toEqual([
       'grants.release_email',
@@ -600,6 +601,7 @@ describe('the module compositions', () => {
       'assure',
       'forms',
       'privacy',
+      'finance',
       'engage',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([

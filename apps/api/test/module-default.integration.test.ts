@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// No tool is on by default (ADR 0024): for each switchable module the policy
+// No tool is on by default (ADR 0024): for each finished tool the policy
 // answers 404 with no row and with an off row, 200 with an on row, and
 // never for another tenant's row.
 
 import { defineRoute } from '@pixel-scientists/domain/api';
-import { switchableModuleIds } from '@pixel-scientists/domain/platform';
+import { readyModuleIds } from '@pixel-scientists/domain/platform';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -33,7 +33,7 @@ const permissions = {
   connect: 'connect.clients.read',
 } as const;
 
-const contracts = switchableModuleIds.map((module) =>
+const contracts = readyModuleIds.map((module) =>
   defineRoute({
     method: 'GET',
     path: `/console/default-check/${module}`,
@@ -93,13 +93,13 @@ const status = async (member: Member, module: string) =>
   ).statusCode;
 
 describe('a switchable module with no row', () => {
-  it.each(switchableModuleIds)('is off for %s, as an explicit off row is', async (module) => {
+  it.each(readyModuleIds)('is off for %s, as an explicit off row is', async (module) => {
     expect(await status(adminA, module)).toBe(404);
     await switchModule(tenantA, module, false);
     expect(await status(adminA, module)).toBe(404);
   });
 
-  it.each(switchableModuleIds)('is on for %s only where the row says so', async (module) => {
+  it.each(readyModuleIds)('is on for %s only where the row says so', async (module) => {
     await switchModule(tenantA, module, true);
     // A role may not hold a new tool's permissions yet; 403 still shows the module is on.
     expect(await status(adminA, module)).not.toBe(404);

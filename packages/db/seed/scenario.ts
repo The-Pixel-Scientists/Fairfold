@@ -15,10 +15,10 @@ import { argon2Sync, randomBytes, randomUUID } from 'node:crypto';
 import { checkEligibility, parseDefinition } from '@pixel-scientists/domain/forms';
 import {
   permissionsFor,
-  switchableModuleIds,
+  readyModuleIds,
   type Preset,
   type Role,
-  type SwitchableModuleId,
+  type ReadyModuleId,
 } from '@pixel-scientists/domain/platform';
 import type pg from 'pg';
 
@@ -155,7 +155,7 @@ export interface Tenant {
    * no list, the administrator has grants on and every other tool off, as
    * development data with neither (S11-59).
    */
-  readonly tools?: readonly SwitchableModuleId[];
+  readonly tools?: readonly ReadyModuleId[];
 }
 
 export type Scenario = readonly Tenant[];
@@ -328,7 +328,7 @@ export async function writeTenant(
   if (tenant.tools) {
     await switchOnAsOperator(client, insert, tenantId, tenant.tools);
   } else {
-    for (const module of switchableModuleIds) {
+    for (const module of readyModuleIds) {
       await insert('app.tenant_module', {
         tenant_id: tenantId,
         module,

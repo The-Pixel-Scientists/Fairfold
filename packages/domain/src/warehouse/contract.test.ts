@@ -2,7 +2,7 @@
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { moduleIds } from '../platform/modules.ts';
+import { moduleIds, moduleReady, switchableModuleIds } from '../platform/modules.ts';
 import {
   dataContractChanges,
   dataContractProblems,
@@ -446,6 +446,18 @@ describe('the data contract registry', () => {
       'governance',
       'engage',
       'connect',
+      'dca',
+      'funds',
+      'people',
+      'volunteers',
+      'field',
+      'finder',
+      'fundraising',
+      'cases',
+      'membership',
+      'assist',
+      'atlas',
+      'passport',
     ]);
     for (const [module, contract] of Object.entries(dataContracts)) {
       expect(moduleIds).toContain(module);
@@ -509,7 +521,16 @@ describe('the data contract registry', () => {
       'impact_target',
       'impact_result',
     ]);
-    for (const module of ['crm', 'assure', 'privacy', 'insight', 'engage', 'connect'] as const) {
+    const later = switchableModuleIds.filter((id) => !moduleReady(id));
+    for (const module of [
+      'crm',
+      'assure',
+      'privacy',
+      'insight',
+      'engage',
+      'connect',
+      ...later,
+    ] as const) {
       expect(dataContracts[module]).toBeNull();
     }
   });
