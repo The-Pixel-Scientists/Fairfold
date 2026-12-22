@@ -61,7 +61,7 @@ export const currentEvidence = (tx: Tx) =>
     );
 
 /** What someone active in a role has never shown enough of: one row for each person and requirement. */
-const missingPairs = (tx: Tx) =>
+const missingPairs = (tx: Tx, requirement?: string) =>
   volunteersDb(tx)
     .selectFrom('volunteers.involvement as i')
     .innerJoin('volunteers.stage as s', 's.id', 'i.stage_id')
@@ -71,6 +71,7 @@ const missingPairs = (tx: Tx) =>
     .where('i.ended_on', 'is', null)
     .where('s.kind', '=', 'active')
     .where('q.archived_at', 'is', null)
+    .$if(requirement !== undefined, (query) => query.where('q.id', '=', requirement ?? ''))
     .where((eb) =>
       eb(
         eb
@@ -91,8 +92,14 @@ export async function evidenceDays(tx: Tx, now: Date): Promise<EvidenceDays> {
   return { today, soon: addDays(today, (await readRules(tx))?.remind_days ?? 30) };
 }
 
-export async function evidenceCounts(tx: Tx, days: EvidenceDays): Promise<EvidencePage['counts']> {
+/** How many are in each state, for one requirement or all of them. */
+export async function evidenceCounts(
+  tx: Tx,
+  days: EvidenceDays,
+  requirement?: string,
+): Promise<EvidencePage['counts']> {
   const row = await currentEvidence(tx)
+    .$if(requirement !== undefined, (query) => query.where('q.id', '=', requirement ?? ''))
     .select((eb) => {
       const n = eb.fn.countAll<string>();
       return [
@@ -111,7 +118,7 @@ export async function evidenceCounts(tx: Tx, days: EvidenceDays): Promise<Eviden
     })
     .executeTakeFirstOrThrow();
   const { n: missing } = await volunteersDb(tx)
-    .selectFrom(missingPairs(tx).as('pairs'))
+    .selectFrom(missingPairs(tx, requirement).as('pairs'))
     .select((eb) => eb.fn.countAll<string>().as('n'))
     .executeTakeFirstOrThrow();
   const lapsed = Number(row.lapsed);
@@ -140,8 +147,7 @@ export function evidenceListing(deps: VolunteersDependencies) {
   }
 
   async function missingPage(tx: Tx, requirement: string | undefined, after: After | null) {
-    let query = missingPairs(tx);
-    if (requirement !== undefined) query = query.where('q.id', '=', requirement);
+    let query = missingPairs(tx, requirement);
     const { n } = await volunteersDb(tx)
       .selectFrom(query.as('pairs'))
       .select((eb) => eb.fn.countAll<string>().as('n'))
@@ -276,7 +282,7 @@ export function evidenceListing(deps: VolunteersDependencies) {
     const { state, requirement, cursor } = input.query;
     const after = place(cursor);
     const days = await evidenceDays(tx, now());
-    const counts = await evidenceCounts(tx, days);
+    const counts = await evidenceCounts(tx, days, requirement);
     const found =
       state === 'missing'
         ? await missingPage(tx, requirement, after)

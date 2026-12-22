@@ -1,0 +1,1198 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Volunteers' routes through the whole API against the test database, as
+// app_api: the module switch, the policy, row-level security, the approval
+// service with the shipped claim workflow, and the audit log, for two
+// organisations. The clock is fixed, so days and lapse dates hold. Reminders
+// run as app_worker with a recorder for a mail server, and every name and
+// address is invented.
+
+import { randomUUID } from 'node:crypto';
+
+import { createDatabase, withTenant } from '@pixel-scientists/db';
+import {
+  suggestedSettings,
+  volunteersRefusals,
+  type ApplicationPage,
+  type ApplyState,
+  type Claim,
+  type ClaimPage,
+  type EvidencePage,
+  type Figures,
+  type HoursEntry,
+  type HoursPage,
+  type MyClaims,
+  type MyHours,
+  type MyShiftList,
+  type MyVolunteering,
+  type Overview,
+  type Role,
+  type RoleList,
+  type Settings,
+  type Shift,
+  type ShiftPage,
+  type Volunteer,
+  type VolunteerPage,
+} from '@pixel-scientists/volunteers/contracts';
+import {
+  scanVolunteerReminders,
+  sendVolunteerReminder,
+  volunteersErasure,
+  volunteersRepoint,
+  volunteersSubjectData,
+  volunteersWarehouse,
+} from '@pixel-scientists/volunteers/server';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../packages/db/test/connect.ts';
+import { addErasureRequest, erase } from '../../../packages/db/test/erasure/fixtures.ts';
+import { formRow, publishVersion, responseRow } from '../../../packages/db/test/forms/fixtures.ts';
+import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
+import {
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+  type TestTenant,
+} from '../../../packages/db/test/tenants.ts';
+import type { Email } from '../src/email/sender.ts';
+import { collectModuleData } from '../src/platform/subject-access/registry.ts';
+import { addActor } from './approvals-support.ts';
+import { switchModule } from './modules-on.ts';
+import {
+  answer,
+  rowsOf,
+  startProgrammeApi,
+  type Method,
+  type Problem,
+  type ProgrammeApi,
+} from './programme-api.ts';
+import { addMember, events, type Member } from './settings-api.ts';
+import { expectLooksMissing } from './support.ts';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+const BASE = '/console/volunteering';
+const MINE = '/portal/volunteering';
+/** A date far from a clock change, in an organisation on London time. */
+const TODAY = '2026-11-18';
+const NOW = new Date(`${TODAY}T10:00:00.000Z`);
+
+type Signed = Member & { readonly token: Buffer };
+
+let t: ProgrammeApi;
+let coordinator: Signed;
+let second: Signed;
+let settings: Settings;
+
+const pool = (role: 'app_api' | 'app_worker') => {
+  const { host, port, database, password } = databaseSettings(role, 2);
+  const shared = { host, port, database, password, maxConnections: 2 } as const;
+  return role === 'app_api'
+    ? createDatabase<unknown>({ ...shared, role: 'app_api', applicationName: 'tps-api-tests' })
+    : createDatabase<unknown>({ ...shared, role: 'app_worker', applicationName: 'tps-api-tests' });
+};
+const asApi = pool('app_api');
+const worker = pool('app_worker');
+
+const signedMember = async (tenant: TestTenant, role: string): Promise<Signed> => {
+  const actor = await addActor(tenant, [role]);
+  return { ...actor, membershipId: actor.id, app: 'console' };
+};
+
+const send = (
+  method: Method,
+  path: string,
+  body?: unknown,
+  member: Member = coordinator,
+  recent: Date | null = new Date(),
+) =>
+  t.send(
+    member,
+    method,
+    `${member.app === 'portal' ? MINE : BASE}${path}`,
+    body,
+    member.app,
+    recent,
+  );
+
+const get = <T>(path: string, member?: Member) => answer<T>(send('GET', path, undefined, member));
+
+const refused = async (
+  response: ReturnType<typeof send>,
+  code: keyof typeof volunteersRefusals,
+  /** 400 for a field that can be put right on the form it came from. */
+  status: 400 | 409 = 409,
+): Promise<void> => {
+  const answered = await response;
+  expect(answered.statusCode, answered.body).toBe(status);
+  expect(answered.json<Problem>().detail).toBe(volunteersRefusals[code]);
+};
+
+const stage = (name: string) => {
+  const found = settings.stages.find((item) => item.name === name);
+  if (found === undefined) throw new Error(`No stage called ${name}.`);
+  return found.id;
+};
+const requirement = (name: string) => {
+  const found = settings.requirements.find((item) => item.name === name);
+  if (found === undefined) throw new Error(`No requirement called ${name}.`);
+  return found.id;
+};
+const item = (name: string) => {
+  const found = settings.lists.find((entry) => entry.name === name);
+  if (found === undefined) throw new Error(`No list item called ${name}.`);
+  return found.id;
+};
+
+const roleBody = (change: object = {}) => ({
+  title: `Garden helper ${randomUUID().slice(0, 8)}`,
+  summary: 'Help keep the community garden growing.',
+  description: 'Weeding, watering and tea.',
+  place: 'The walled garden',
+  commitment: 'Two hours a week',
+  places: 5,
+  closesOn: null,
+  applicationFormId: null,
+  leadId: null,
+  requirementIds: [],
+  ...change,
+});
+
+/** A role that is open, unless `open` says not. */
+const aRole = async (change: object = {}, open = true): Promise<Role> => {
+  const role = await answer<Role>(send('POST', '/roles', roleBody(change)), 201);
+  return open ? answer<Role>(send('POST', `/roles/${role.id}/status`, { status: 'open' })) : role;
+};
+
+const aPerson = (tenant: TestTenant, given = 'Synthetic', family = 'Volunteer') =>
+  asMigratorIn(tenant.id, (client) =>
+    addPerson(client, tenant, { given_name: given, family_name: family }),
+  );
+
+/** Someone in a role, added by staff. */
+const aVolunteer = async (role: Role, at = 'Active', sinceOn = '2026-01-05') => {
+  const personId = await aPerson(t.tenantA);
+  return answer<Volunteer>(
+    send('POST', '/volunteers', { personId, sinceOn, roleId: role.id, stageId: stage(at) }),
+    201,
+  );
+};
+
+/** A portal account in tenant A with its own address. */
+const anAccount = async (): Promise<Member> => ({
+  ...(await addMember(t.tenantA, 'portal', 'applicant')),
+  email: `synthetic-${randomUUID()}@example.org`,
+});
+
+const shiftBody = (role: Role, change: object = {}) => ({
+  roleId: role.id,
+  startsAt: '2026-11-25T10:00:00.000Z',
+  endsAt: '2026-11-25T12:00:00.000Z',
+  place: 'The walled garden',
+  note: '',
+  places: 2,
+  selfBooking: true,
+  weeks: 1,
+  ...change,
+});
+
+const aShift = async (role: Role, change: object = {}): Promise<Shift> => {
+  const made = await answer<{ id: string }>(send('POST', '/shifts', shiftBody(role, change)), 201);
+  return get<Shift>(`/shifts/${made.id}`);
+};
+
+beforeAll(async () => {
+  // Only the date: the database and its timers keep the real clock.
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+  t = await startProgrammeApi('41490', undefined, undefined, (database) => ({ database }));
+  await Promise.all([t.tenantA, t.tenantB].map((tenant) => switchModule(tenant, 'volunteers')));
+  coordinator = await signedMember(t.tenantA, 'volunteer_coordinator');
+  second = await signedMember(t.tenantA, 'volunteer_coordinator');
+  settings = await answer<Settings>(send('POST', '/settings'));
+}, 60_000);
+
+afterAll(async () => {
+  await rowsOf(t.tenantA, "DELETE FROM pgboss.job WHERE name LIKE 'volunteers.%'");
+  await asApi.destroy();
+  await worker.destroy();
+  await t.close();
+  vi.useRealTimers();
+});
+
+describe('setting volunteering up', () => {
+  it('shows what Fairfold suggests before it is set up, and needs it set up before a role is made', async () => {
+    const tenant = await createTestTenant();
+    const own = await signedMember(tenant, 'volunteer_coordinator');
+    await switchModule(tenant, 'volunteers');
+    const before = await get<Settings>('/settings', own);
+    expect(before.setUp).toBe(false);
+    expect(before.stages.map(({ name }) => name)).toEqual(
+      suggestedSettings.stages.map(({ name }) => name),
+    );
+    await refused(send('POST', '/roles', roleBody(), own), 'notSetUp');
+    expect((await get<Overview>('/overview', own)).setUp).toBe(false);
+
+    const after = await answer<Settings>(send('POST', '/settings', undefined, own));
+    expect(after.setUp).toBe(true);
+    await refused(send('POST', '/settings', undefined, own), 'alreadySetUp');
+  });
+
+  it('renames a stage and keeps its history, and refuses to take out one people are at', async () => {
+    const tenant = await createTestTenant();
+    const own = await signedMember(tenant, 'volunteer_coordinator');
+    await switchModule(tenant, 'volunteers');
+    const start = await answer<Settings>(send('POST', '/settings', undefined, own));
+    const input = (stages: Settings['stages']) => ({
+      rules: { ...start.rules, remindDays: 14 },
+      stages: stages.map(({ people: _people, ...rest }) => rest),
+      requirements: start.requirements.map(({ roles: _roles, ...rest }) => rest),
+      lists: start.lists,
+    });
+    const renamed = start.stages.map((row, index) =>
+      index === 0 ? { ...row, name: 'Said hello' } : row,
+    );
+    const saved = await answer<Settings>(send('PUT', '/settings', input(renamed), own));
+    expect(saved.stages[0]).toMatchObject({ id: start.stages[0]?.id, name: 'Said hello' });
+    expect(saved.rules.remindDays).toBe(14);
+
+    const role = await answer<Role>(send('POST', '/roles', roleBody(), own), 201);
+    const personId = await aPerson(tenant);
+    await answer(
+      send(
+        'POST',
+        '/volunteers',
+        { personId, sinceOn: TODAY, roleId: role.id, stageId: saved.stages[0]?.id },
+        own,
+      ),
+      201,
+    );
+    await refused(send('PUT', '/settings', input(saved.stages.slice(1)), own), 'stageInUse');
+    const noEnd = saved.stages.filter(({ kind }) => kind !== 'ended');
+    expect((await send('PUT', '/settings', input(noEnd), own)).statusCode).toBe(400);
+    const versions = await rowsOf(
+      tenant,
+      "SELECT 1 FROM app.config_version WHERE entity_type LIKE 'volunteers.%'",
+    );
+    expect(versions.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('who may use it', () => {
+  it('lets only the roles that hold each permission in, and no one while the tool is off', async () => {
+    const reviewer = await signedMember(t.tenantA, 'reviewer');
+    const applicant = await anAccount();
+    for (const path of ['/overview', '/figures', '/roles', '/volunteers', '/hours', '/claims']) {
+      expect((await send('GET', path, undefined, reviewer)).statusCode, path).toBe(403);
+      const inPortal = await t.send(applicant, 'GET', `${BASE}${path}`, undefined, 'portal');
+      expect(inPortal.statusCode, path).toBe(403);
+      expect((await t.send(undefined, 'GET', `${BASE}${path}`)).statusCode, path).toBe(401);
+    }
+    expect((await send('POST', '/roles', roleBody(), reviewer)).statusCode).toBe(403);
+
+    const off = await createTestTenant();
+    const outside = await signedMember(off, 'volunteer_coordinator');
+    expect((await send('GET', '/roles', undefined, outside)).statusCode).toBe(404);
+  });
+
+  it('answers another organisation as if nothing were there', async () => {
+    const outside = await signedMember(t.tenantB, 'volunteer_coordinator');
+    const theirs = await answer<Settings>(send('POST', '/settings', undefined, outside));
+    const role = await aRole();
+    const volunteer = await aVolunteer(role);
+    const shift = await aShift(role);
+    for (const [method, path, id, body] of [
+      ['GET', '/roles/:id', role.id, undefined],
+      ['PUT', '/roles/:id', role.id, roleBody()],
+      ['GET', '/volunteers/:id', volunteer.id, undefined],
+      ['GET', '/volunteers/:id/history', volunteer.id, undefined],
+      [
+        'POST',
+        '/involvements/:id/move',
+        volunteer.involvements[0]?.id ?? '',
+        { stageId: theirs.stages[0]?.id, note: '', goAhead: true },
+      ],
+      ['GET', '/shifts/:id', shift.id, undefined],
+      ['POST', '/shifts/:id/cancel', shift.id, { series: false }],
+    ] as const) {
+      expectLooksMissing(
+        await send(method, path.replace(':id', id), body, outside),
+        await send(method, path.replace(':id', randomUUID()), body, outside),
+      );
+    }
+    expect((await get<RoleList>('/roles', outside)).roles).toEqual([]);
+    expect((await get<VolunteerPage>('/volunteers', outside)).items).toEqual([]);
+  });
+});
+
+describe('roles', () => {
+  it('opens with a summary, shows on the public page, and closes again', async () => {
+    const draft = await aRole({ summary: '' }, false);
+    await refused(send('POST', `/roles/${draft.id}/status`, { status: 'open' }), 'roleNotReady');
+    await answer(send('PUT', `/roles/${draft.id}`, roleBody({ title: draft.title })));
+
+    const [tenant] = await rowsOf<{ slug: string }>(
+      t.tenantA,
+      'SELECT slug FROM app.tenant WHERE id = $1',
+      [t.tenantA.id],
+    );
+    const slug = tenant?.slug ?? '';
+    const publicTitles = async () =>
+      (
+        await answer<{ roles: { id: string }[] }>(
+          t.send(undefined, 'GET', `/public/tenants/${slug}/volunteering`),
+        )
+      ).roles.map(({ id }) => id);
+    expect(await publicTitles()).not.toContain(draft.id);
+    await answer(send('POST', `/roles/${draft.id}/status`, { status: 'open' }));
+    expect(await publicTitles()).toContain(draft.id);
+    const one = await answer<object>(
+      t.send(undefined, 'GET', `/public/tenants/${slug}/volunteering/${draft.id}`),
+    );
+    expect(one).toMatchObject({ title: draft.title, commitment: 'Two hours a week' });
+    expect(one).not.toHaveProperty('leadId');
+
+    await answer(send('POST', `/roles/${draft.id}/status`, { status: 'closed' }));
+    expectLooksMissing(
+      await t.send(undefined, 'GET', `/public/tenants/${slug}/volunteering/${draft.id}`),
+      await t.send(undefined, 'GET', `/public/tenants/${slug}/volunteering/${randomUUID()}`),
+    );
+    expect((await events(t.tenantA, 'volunteers.role.opened')).map((e) => e.entity_id)).toContain(
+      draft.id,
+    );
+  });
+
+  it('is removed while nobody has been in it, and kept once someone has', async () => {
+    const empty = await aRole({}, false);
+    expect(empty.removable).toBe(true);
+    expect((await send('DELETE', `/roles/${empty.id}`)).statusCode).toBe(204);
+    expect((await send('GET', `/roles/${empty.id}`)).statusCode).toBe(404);
+    const used = await aRole();
+    await aVolunteer(used);
+    await refused(send('DELETE', `/roles/${used.id}`), 'roleUsed');
+  });
+
+  it('refuses a form nobody can answer and a lead who is not a member', async () => {
+    await refused(
+      send('POST', '/roles', roleBody({ applicationFormId: randomUUID() })),
+      'noForm',
+      400,
+    );
+    await refused(send('POST', '/roles', roleBody({ leadId: randomUUID() })), 'noLead', 400);
+  });
+});
+
+describe('applying on the portal', () => {
+  it('takes a message for a role with no form, once, and shows where they stand in the organisation’s words', async () => {
+    const role = await aRole();
+    const applicant = await anAccount();
+    expect(await get<MyVolunteering>('', applicant)).toMatchObject({ roles: [], shifts: [] });
+    const applied = await answer<MyVolunteering>(
+      send('POST', `/roles/${role.id}/application`, { message: 'I like gardens.' }, applicant),
+    );
+    expect(applied.roles).toEqual([
+      expect.objectContaining({
+        kind: 'applying',
+        standing: 'We have your application and will be in touch.',
+        startedOn: null,
+      }),
+    ]);
+    await refused(
+      send('POST', `/roles/${role.id}/application`, { message: '' }, applicant),
+      'alreadyApplied',
+    );
+    const list = await get<ApplicationPage>(`/applications?role=${role.id}`);
+    expect(list.items).toEqual([
+      expect.objectContaining({
+        source: 'portal',
+        stage: expect.objectContaining({ name: 'Applied' }),
+      }),
+    ]);
+    expect(list.stages.find(({ name }) => name === 'Applied')?.people).toBe(1);
+
+    // Withdrawing ends it, and they may ask again.
+    const own = applied.roles[0]?.id ?? '';
+    const gone = await answer<MyVolunteering>(
+      send('POST', `/involvements/${own}/withdraw`, undefined, applicant),
+    );
+    expect(gone.roles[0]).toMatchObject({ kind: 'ended', endedOn: TODAY });
+    await answer(send('POST', `/roles/${role.id}/application`, { message: '' }, applicant));
+
+    const other = await anAccount();
+    expectLooksMissing(
+      await send('POST', `/involvements/${own}/withdraw`, undefined, other),
+      await send('POST', `/involvements/${randomUUID()}/withdraw`, undefined, other),
+    );
+  });
+
+  it('asks for the form’s answers first, and uses each set of answers once', async () => {
+    await switchModule(t.tenantA, 'forms');
+    const applicant = await anAccount();
+    const parts = await asMigratorIn(t.tenantA.id, async (client) => {
+      const form = await insertRow(
+        client,
+        'forms.form',
+        formRow(t.tenantA, coordinator.membershipId, { respondents: 'signed_in' }),
+      );
+      const version = await publishVersion(client, t.tenantA, form, coordinator.membershipId);
+      return { member: applicant.membershipId, form, version };
+    });
+    const role = await aRole({ applicationFormId: parts.form });
+    expect(role.applicationForm).toBe('Synthetic event feedback');
+    const path = `/roles/${role.id}/application`;
+    expect(await get<ApplyState>(path, applicant)).toEqual({
+      id: role.id,
+      title: role.title,
+      formId: parts.form,
+      answered: false,
+      already: false,
+    });
+    await refused(send('POST', path, { message: 'Hello' }, applicant), 'answerFirst');
+
+    const response = await asMigratorIn(t.tenantA.id, async (client) => {
+      const person = await addPerson(client, t.tenantA, {
+        user_id: applicant.userId,
+        email: applicant.email,
+      });
+      return insertRow(client, 'forms.response', responseRow(t.tenantA, { ...parts, person }));
+    });
+    expect((await get<ApplyState>(path, applicant)).answered).toBe(true);
+    const mine = await answer<MyVolunteering>(send('POST', path, { message: 'Hello' }, applicant));
+    const { items } = await get<ApplicationPage>(`/applications?role=${role.id}`);
+    const volunteer = await get<Volunteer>(`/volunteers/${items[0]?.volunteerId ?? ''}`);
+    expect(volunteer.involvements[0]).toMatchObject({
+      responseId: response,
+      formId: parts.form,
+      message: '',
+    });
+    await answer(
+      send('POST', `/involvements/${mine.roles[0]?.id ?? ''}/withdraw`, undefined, applicant),
+    );
+    await refused(send('POST', path, { message: '' }, applicant), 'answerFirst');
+  });
+
+  it('reads a role that is not open as a missing one', async () => {
+    const applicant = await anAccount();
+    for (const role of [await aRole({}, false), await aRole({ closesOn: '2026-11-17' })]) {
+      expectLooksMissing(
+        await send('GET', `/roles/${role.id}/application`, undefined, applicant),
+        await send('GET', `/roles/${randomUUID()}/application`, undefined, applicant),
+      );
+    }
+  });
+});
+
+describe('from first contact to active', () => {
+  it('warns about what is missing, keeps how much was, and records checks as seen and no more', async () => {
+    const role = await aRole({
+      requirementIds: [requirement('Criminal record check'), requirement('Reference')],
+    });
+    const volunteer = await aVolunteer(role, 'Applied', TODAY);
+    const [part] = volunteer.involvements;
+    const move = (to: string, goAhead = false, note = '') =>
+      send('POST', `/involvements/${part?.id ?? ''}/move`, { stageId: stage(to), note, goAhead });
+    expect(part?.readiness.map(({ met, needed }) => [met, needed])).toEqual(
+      expect.arrayContaining([
+        [false, 1],
+        [false, 2],
+      ]),
+    );
+    await answer(move('References and checks'));
+    await refused(move('References and checks'), 'sameStage', 400);
+    await refused(move('Active'), 'missing');
+
+    const check = (change: object = {}) => ({
+      requirementId: requirement('Criminal record check'),
+      status: 'seen',
+      level: 'Enhanced',
+      detail: '',
+      seenOn: '2026-11-10',
+      expiresOn: null,
+      ...change,
+    });
+    const evidence = `/volunteers/${volunteer.id}/evidence`;
+    await refused(send('POST', evidence, check({ level: 'Made up' })), 'levelGone', 400);
+    await refused(send('POST', evidence, check({ seenOn: '2026-11-19' })), 'futureDay', 400);
+    const seen = await answer<Volunteer>(send('POST', evidence, check()));
+    // Three years on, as the check says it stays good for.
+    expect(seen.evidence).toEqual([
+      expect.objectContaining({ state: 'good', level: 'Enhanced', expiresOn: '2029-11-10' }),
+    ]);
+
+    const active = await answer<Volunteer>(move('Active', true, 'References to follow this week.'));
+    expect(active.involvements[0]).toMatchObject({ startedOn: TODAY });
+    expect(active.involvements[0]?.moves[0]).toMatchObject({
+      from: 'References and checks',
+      to: 'Active',
+      missing: 1,
+      note: 'References to follow this week.',
+    });
+    const log = JSON.stringify(await events(t.tenantA, 'volunteers.involvement.moved'));
+    expect(log).not.toContain('References to follow');
+  });
+
+  it('stops a move when the settings say so', async () => {
+    const tenant = await createTestTenant();
+    const own = await signedMember(tenant, 'volunteer_coordinator');
+    await switchModule(tenant, 'volunteers');
+    const start = await answer<Settings>(send('POST', '/settings', undefined, own));
+    const strict = await answer<Settings>(
+      send(
+        'PUT',
+        '/settings',
+        {
+          rules: start.rules,
+          stages: start.stages.map(({ people: _people, ...row }) =>
+            row.kind === 'active' ? { ...row, gate: 'block' } : row,
+          ),
+          requirements: start.requirements.map(({ roles: _roles, ...row }) => row),
+          lists: start.lists,
+        },
+        own,
+      ),
+    );
+    const [first] = strict.stages;
+    const activeStage = strict.stages.find(({ kind }) => kind === 'active');
+    const role = await answer<Role>(
+      send('POST', '/roles', roleBody({ requirementIds: [strict.requirements[1]?.id] }), own),
+      201,
+    );
+    const volunteer = await answer<Volunteer>(
+      send(
+        'POST',
+        '/volunteers',
+        {
+          personId: await aPerson(tenant),
+          sinceOn: TODAY,
+          roleId: role.id,
+          stageId: first?.id,
+        },
+        own,
+      ),
+      201,
+    );
+    await refused(
+      send(
+        'POST',
+        `/involvements/${volunteer.involvements[0]?.id ?? ''}/move`,
+        { stageId: activeStage?.id, note: '', goAhead: true },
+        own,
+      ),
+      'blocked',
+    );
+  });
+
+  it('records thanks, leaving with a reason, and coming back', async () => {
+    const role = await aRole();
+    const volunteer = await aVolunteer(role);
+    const path = `/volunteers/${volunteer.id}`;
+    const thanked = await answer<Volunteer>(
+      send('POST', `${path}/thanks`, {
+        kindId: item('Message'),
+        givenOn: TODAY,
+        message: 'Thank you for the roses.',
+        shown: true,
+      }),
+    );
+    expect(thanked.thanks).toHaveLength(1);
+    const shift = await aShift(role);
+    await answer(
+      send('POST', `/shifts/${shift.id}/bookings`, { volunteerId: volunteer.id, goAhead: false }),
+    );
+
+    const left = await answer<Volunteer>(
+      send('POST', `${path}/leave`, {
+        leftOn: TODAY,
+        reasonId: item('Moved away'),
+        stageId: stage('Finished'),
+      }),
+    );
+    expect(left).toMatchObject({ leftOn: TODAY, leavingReason: 'Moved away' });
+    expect(left.involvements[0]?.endedOn).toBe(TODAY);
+    expect((await get<Shift>(`/shifts/${shift.id}`)).taken).toBe(0);
+    await refused(
+      send('POST', `${path}/roles`, { roleId: role.id, stageId: stage('Active') }),
+      'left',
+    );
+    const back = await answer<Volunteer>(send('POST', `${path}/return`));
+    expect(back.leftOn).toBeNull();
+    await refused(send('POST', `${path}/return`), 'notLeft');
+
+    const history = await get<{ events: unknown[] }>(`${path}/history`);
+    expect(history.events.length).toBeGreaterThan(3);
+  });
+
+  it('pages and searches the list, and finds a person’s volunteering from their record', async () => {
+    const role = await aRole();
+    const personId = await aPerson(t.tenantA, 'Wilhelmina', 'Thistlewood');
+    await answer(
+      send('POST', '/volunteers', {
+        personId,
+        sinceOn: TODAY,
+        roleId: role.id,
+        stageId: stage('Active'),
+      }),
+      201,
+    );
+    const found = await get<VolunteerPage>('/volunteers?search=thistlew&state=active');
+    expect(found.items.map(({ person }) => person.name)).toEqual(['Wilhelmina Thistlewood']);
+    expect((await get<VolunteerPage>('/volunteers?search=thistlew&state=left')).items).toEqual([]);
+    expect(await get(`/person?person=${personId}`)).toMatchObject({
+      volunteer: { person: { name: 'Wilhelmina Thistlewood' } },
+    });
+    expect(await get(`/person?person=${await aPerson(t.tenantA)}`)).toEqual({ volunteer: null });
+  });
+});
+
+describe('evidence across everyone', () => {
+  it('lists what is missing, asked for, lapsing and lapsed, and emails members once for each', async () => {
+    const training = requirement('Safeguarding training');
+    const role = await aRole({ requirementIds: [training] });
+    const seen = (volunteer: Volunteer, seenOn: string, expiresOn: string | null) =>
+      answer<Volunteer>(
+        send('POST', `/volunteers/${volunteer.id}/evidence`, {
+          requirementId: training,
+          status: 'seen',
+          level: '',
+          detail: '',
+          seenOn,
+          expiresOn,
+        }),
+      );
+    const [lapsed, soon, missing] = [
+      await aVolunteer(role),
+      await aVolunteer(role),
+      await aVolunteer(role),
+    ];
+    await seen(lapsed, '2024-01-01', null);
+    await seen(soon, '2025-01-01', '2026-12-01');
+
+    const page = await get<EvidencePage>(`/evidence?requirement=${training}`);
+    expect(page.counts).toMatchObject({ lapsed: 1, soon: 1, missing: 1 });
+    const ids = async (state: string) =>
+      (await get<EvidencePage>(`/evidence?requirement=${training}&state=${state}`)).items.map(
+        ({ volunteerId }) => volunteerId,
+      );
+    expect(await ids('lapsed')).toEqual([lapsed.id]);
+    expect(await ids('soon')).toEqual([soon.id]);
+    expect(await ids('missing')).toEqual([missing.id]);
+
+    const queued: string[] = [];
+    const scan = () =>
+      withTenant(worker, trustedTenantId(t.tenantA.id), (tx) =>
+        scanVolunteerReminders(
+          tx,
+          { now: NOW, recipients: [coordinator.membershipId] },
+          (_tx, id) => {
+            queued.push(id);
+            return Promise.resolve();
+          },
+        ),
+      );
+    expect(await scan()).toBe(1);
+    expect(await scan()).toBe(0);
+    const emails: Email[] = [];
+    const deliver = sendVolunteerReminder({
+      recipient: () => Promise.resolve({ email: 'member@example.org', givenName: 'Ada' }),
+      listLink: (_tx, state) => Promise.resolve(`https://console.example.org/${state}`),
+      send: (email) => {
+        emails.push(email as Email);
+        return Promise.resolve({ sent: true });
+      },
+      transient: () => false,
+    });
+    const run = () =>
+      withTenant(worker, trustedTenantId(t.tenantA.id), (tx) =>
+        deliver(tx, { reminderId: queued[0] ?? '', requestId: randomUUID() }),
+      );
+    await run();
+    await run();
+    expect(emails).toHaveLength(1);
+    expect(emails[0]?.text).toContain('https://console.example.org/lapsed');
+    expect(emails[0]?.text).not.toContain('Synthetic');
+  });
+});
+
+describe('shifts', () => {
+  it('repeats at the same local time each week, across a clock change', async () => {
+    const role = await aRole();
+    const made = await answer<{ id: string; made: number }>(
+      send(
+        'POST',
+        '/shifts',
+        shiftBody(role, {
+          startsAt: '2027-03-23T10:00:00.000Z',
+          endsAt: '2027-03-23T12:00:00.000Z',
+          weeks: 2,
+        }),
+      ),
+      201,
+    );
+    expect(made.made).toBe(2);
+    const { items } = await get<ShiftPage>(`/shifts?from=2027-03-01&to=2027-04-30&role=${role.id}`);
+    expect(items.map(({ startsAt }) => startsAt)).toEqual([
+      '2027-03-23T10:00:00.000Z',
+      '2027-03-30T09:00:00.000Z',
+    ]);
+    const cancelled = await answer<Shift>(
+      send('POST', `/shifts/${made.id}/cancel`, { series: true }),
+    );
+    expect(cancelled.status).toBe('cancelled');
+    const after = await get<ShiftPage>(`/shifts?from=2027-03-01&to=2027-04-30&role=${role.id}`);
+    expect(after.items.every(({ status }) => status === 'cancelled')).toBe(true);
+  });
+
+  it('warns about a clash, fills up, and records who came with their hours', async () => {
+    const role = await aRole();
+    const [ann, ben, cat] = [
+      await aVolunteer(role),
+      await aVolunteer(role),
+      await aVolunteer(role),
+    ];
+    const past = {
+      startsAt: '2026-11-17T10:00:00.000Z',
+      endsAt: '2026-11-17T12:00:00.000Z',
+    };
+    const first = await aShift(role, past);
+    const overlap = await aShift(role, {
+      startsAt: '2026-11-17T11:00:00.000Z',
+      endsAt: '2026-11-17T13:00:00.000Z',
+    });
+    const book = (shift: Shift, volunteer: Volunteer, goAhead = false) =>
+      send('POST', `/shifts/${shift.id}/bookings`, { volunteerId: volunteer.id, goAhead });
+    await answer(book(first, ann));
+    await refused(book(overlap, ann), 'clash');
+    const over = await answer<Shift>(book(overlap, ann, true));
+    expect(over.bookings[0]?.clash).toBe(true);
+    await answer(book(first, ben));
+    await refused(book(first, cat), 'shiftFull');
+    await refused(
+      send('PUT', `/shifts/${first.id}`, {
+        ...past,
+        place: '',
+        note: '',
+        places: 1,
+        selfBooking: true,
+      }),
+      'tooFewPlaces',
+      400,
+    );
+
+    const shift = await get<Shift>(`/shifts/${first.id}`);
+    const booking = (of: Volunteer) =>
+      shift.bookings.find(({ volunteerId }) => volunteerId === of.id)?.id ?? '';
+    const recorded = await answer<Shift>(
+      send('POST', `/shifts/${first.id}/attendance`, {
+        people: [
+          { bookingId: booking(ann), status: 'attended', minutes: 120 },
+          { bookingId: booking(ben), status: 'missed', minutes: null },
+        ],
+      }),
+    );
+    expect(recorded.bookings.find(({ volunteerId }) => volunteerId === ann.id)).toMatchObject({
+      status: 'attended',
+      minutes: 120,
+    });
+    const volunteer = await get<Volunteer>(`/volunteers/${ann.id}`);
+    expect(volunteer.figures).toMatchObject({ minutes: 120, shiftsAttended: 1 });
+    expect((await get<Volunteer>(`/volunteers/${ben.id}`)).figures.shiftsMissed).toBe(1);
+
+    const later = await aShift(role);
+    await answer(book(later, cat));
+    const place = (await get<Shift>(`/shifts/${later.id}`)).bookings[0]?.id;
+    await refused(
+      send('POST', `/shifts/${later.id}/attendance`, {
+        people: [{ bookingId: place, status: 'attended', minutes: 60 }],
+      }),
+      'shiftNotStarted',
+    );
+  });
+
+  it('lets volunteers take and give up places themselves, within the rules', async () => {
+    const role = await aRole();
+    const account = await anAccount();
+    const applied = await answer<MyVolunteering>(
+      send('POST', `/roles/${role.id}/application`, { message: '' }, account),
+    );
+    const open = await aShift(role, { places: 1 });
+    const staffOnly = await aShift(role, {
+      selfBooking: false,
+      startsAt: '2026-11-26T10:00:00.000Z',
+      endsAt: '2026-11-26T12:00:00.000Z',
+    });
+    const near = await aShift(role, {
+      startsAt: '2026-11-18T20:00:00.000Z',
+      endsAt: '2026-11-18T21:00:00.000Z',
+    });
+    const take = (shift: Shift, method: 'POST' | 'DELETE' = 'POST') =>
+      send(
+        method,
+        `/shifts/${shift.id}/place`,
+        method === 'POST' ? { goAhead: false } : undefined,
+        account,
+      );
+    await refused(take(open), 'notInRole');
+    await answer(
+      send('POST', `/involvements/${applied.roles[0]?.id ?? ''}/move`, {
+        stageId: stage('Active'),
+        note: '',
+        goAhead: false,
+      }),
+    );
+    const list = await get<MyShiftList>('/shifts', account);
+    expect(list.shifts.map(({ id }) => id).sort()).toEqual([near.id, open.id].sort());
+    const taken = await answer<MyShiftList>(take(open));
+    expect(taken.shifts.find(({ id }) => id === open.id)).toMatchObject({
+      mine: true,
+      placesLeft: 0,
+      canGiveUp: true,
+    });
+    await refused(take(staffOnly), 'notHere');
+    await answer(take(near));
+    await refused(take(near, 'DELETE'), 'noticeOver');
+    const given = await answer<MyShiftList>(take(open, 'DELETE'));
+    expect(given.shifts.find(({ id }) => id === open.id)?.mine).toBe(false);
+  });
+});
+
+describe('hours', () => {
+  it('are logged on the portal, confirmed or sent back by staff, and never confirmed by the person who gave them', async () => {
+    const role = await aRole();
+    const account = await anAccount();
+    const applied = await answer<MyVolunteering>(
+      send('POST', `/roles/${role.id}/application`, { message: '' }, account),
+    );
+    await answer(
+      send('POST', `/involvements/${applied.roles[0]?.id ?? ''}/move`, {
+        stageId: stage('Active'),
+        note: '',
+        goAhead: false,
+      }),
+    );
+    const body = { roleId: role.id, workedOn: TODAY, minutes: 90, note: 'Raked leaves' };
+    await refused(
+      send('POST', '/hours', { ...body, workedOn: '2026-11-19' }, account),
+      'futureDay',
+      400,
+    );
+    const mine = await answer<MyHours>(send('POST', '/hours', body, account));
+    expect(mine).toMatchObject({ minutes: 0, minutesWaiting: 90 });
+    const entry = mine.entries[0]?.id ?? '';
+    const settle = (outcome: string, note = '', member: Member = coordinator) =>
+      send('POST', '/hours/settle', { ids: [entry], outcome, note }, member);
+    expect((await settle('return')).statusCode).toBe(400);
+    await answer(settle('return', 'Which day was this?'));
+    const returned = await get<MyHours>('/hours', account);
+    expect(returned.entries[0]).toMatchObject({
+      status: 'returned',
+      returnNote: 'Which day was this?',
+    });
+    await answer(send('PUT', `/hours/${entry}`, { ...body, workedOn: '2026-11-17' }, account));
+    expect(await answer(settle('confirm'))).toEqual({ settled: 1 });
+    await refused(send('PUT', `/hours/${entry}`, body, account), 'hoursSettled');
+    const page = await get<HoursPage>(`/hours?role=${role.id}&status=confirmed`);
+    expect(page).toMatchObject({ minutes: 90 });
+
+    // A member who also volunteers.
+    const personId = await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { user_id: second.userId, given_name: 'Synthetic' }),
+    );
+    const own = await answer<Volunteer>(
+      send('POST', '/volunteers', {
+        personId,
+        sinceOn: TODAY,
+        roleId: role.id,
+        stageId: stage('Active'),
+      }),
+      201,
+    );
+    const logged = await answer<HoursEntry>(
+      send('POST', '/hours', { volunteerId: own.id, ...body }, second),
+      201,
+    );
+    expect(logged.status).toBe('logged');
+    await refused(
+      send('POST', '/hours/settle', { ids: [logged.id], outcome: 'confirm', note: '' }, second),
+      'hoursOwn',
+    );
+    await answer(send('POST', '/hours/settle', { ids: [logged.id], outcome: 'confirm', note: '' }));
+  });
+});
+
+describe('expenses', () => {
+  const claimBody = (change: object = {}) => ({
+    note: 'Trip to the garden centre',
+    items: [
+      {
+        kindId: item('Mileage'),
+        spentOn: '2026-11-16',
+        detail: '',
+        quantity: 12,
+        amountMinor: null,
+      },
+      {
+        kindId: item('Parking'),
+        spentOn: '2026-11-16',
+        detail: '',
+        quantity: null,
+        amountMinor: 350,
+      },
+    ],
+    ...change,
+  });
+
+  it('works out a rate, needs a second person to approve, and records the payment', async () => {
+    const role = await aRole();
+    const volunteer = await aVolunteer(role);
+    const claim = await answer<Claim>(
+      send('POST', '/claims', { volunteerId: volunteer.id, ...claimBody() }),
+      201,
+    );
+    expect(claim).toMatchObject({ status: 'claimed', totalMinor: 12 * 45 + 350, currency: 'GBP' });
+    const path = `/claims/${claim.id}`;
+    await refused(send('POST', `${path}/pay`, { paidOn: TODAY, reference: '' }), 'claimNotReady');
+    const receiptsSeen = claim.lines.map(({ id }) => id);
+    const asked = await answer<Claim>(send('POST', `${path}/check`, { receiptsSeen }));
+    expect(asked).toMatchObject({
+      status: 'asked',
+      approval: { status: 'pending', requiredApprovals: 1, own: true, canDecide: false },
+    });
+    // Whoever checked it asked for the approval, so the engine never lets them give it.
+    expect((await send('POST', `${path}/decide`, { outcome: 'approve' })).statusCode).toBe(403);
+    // Approving needs a sign-in in the last few minutes.
+    const stale = await send('POST', `${path}/decide`, { outcome: 'approve' }, second, null);
+    expect(stale.statusCode).toBe(403);
+    const approved = await answer<Claim>(
+      send('POST', `${path}/decide`, { outcome: 'approve' }, second),
+    );
+    expect(approved.status).toBe('approved');
+    const paid = await answer<Claim>(
+      send('POST', `${path}/pay`, { paidOn: TODAY, reference: 'BACS 12' }),
+    );
+    expect(paid).toMatchObject({ status: 'paid', paidOn: TODAY, paidReference: 'BACS 12' });
+    await refused(send('PUT', path, claimBody()), 'claimAsked');
+    const list = await get<ClaimPage>(`/claims?volunteer=${volunteer.id}`);
+    expect(list.items.map(({ status }) => status)).toEqual(['paid']);
+    expect(JSON.stringify(await events(t.tenantA, 'volunteers.claim.paid'))).not.toContain('890');
+  });
+
+  it('is taken back, sent back with what needs changing, claimed again and withdrawn on the portal', async () => {
+    const role = await aRole();
+    const account = await anAccount();
+    const applied = await answer<MyVolunteering>(
+      send('POST', `/roles/${role.id}/application`, { message: '' }, account),
+    );
+    await answer(
+      send('POST', `/involvements/${applied.roles[0]?.id ?? ''}/move`, {
+        stageId: stage('Active'),
+        note: '',
+        goAhead: false,
+      }),
+    );
+    const mine = await answer<MyClaims>(send('POST', '/claims', claimBody(), account));
+    const id = mine.claims[0]?.id ?? '';
+    await answer(send('POST', `/claims/${id}/check`, { receiptsSeen: [] }));
+    await refused(send('PUT', `/claims/${id}`, claimBody(), account), 'claimAsked');
+    await answer(send('POST', `/claims/${id}/take-back`));
+    await answer(send('POST', `/claims/${id}/return`, { note: 'Add the car park receipt.' }));
+    const returned = await get<MyClaims>('/claims', account);
+    expect(returned.claims[0]).toMatchObject({
+      status: 'returned',
+      returnNote: 'Add the car park receipt.',
+    });
+    const again = await answer<MyClaims>(
+      send('PUT', `/claims/${id}`, claimBody({ items: [claimBody().items[0]] }), account),
+    );
+    expect(again.claims[0]).toMatchObject({ status: 'claimed', totalMinor: 540 });
+    const gone = await answer<MyClaims>(send('POST', `/claims/${id}/withdraw`, undefined, account));
+    expect(gone.claims[0]?.status).toBe('withdrawn');
+    const other = await anAccount();
+    expectLooksMissing(
+      await send('POST', `/claims/${id}/withdraw`, undefined, other),
+      await send('POST', `/claims/${randomUUID()}/withdraw`, undefined, other),
+    );
+  });
+});
+
+describe('the landing page and the figures', () => {
+  it('counts what is waiting and each month’s hours, places and people', async () => {
+    const tenant = await createTestTenant();
+    const own = await signedMember(tenant, 'volunteer_coordinator');
+    await switchModule(tenant, 'volunteers');
+    const start = await answer<Settings>(send('POST', '/settings', undefined, own));
+    const at = (kind: string) => start.stages.find((row) => row.kind === kind)?.id;
+    const role = await answer<Role>(send('POST', '/roles', roleBody(), own), 201);
+    await answer(send('POST', `/roles/${role.id}/status`, { status: 'open' }, own));
+    const add = async (kind: string, sinceOn: string) =>
+      answer<Volunteer>(
+        send(
+          'POST',
+          '/volunteers',
+          { personId: await aPerson(tenant), sinceOn, roleId: role.id, stageId: at(kind) },
+          own,
+        ),
+        201,
+      );
+    const stays = await add('active', '2025-06-01');
+    const leaves = await add('active', '2025-06-01');
+    await add('applying', TODAY);
+    await answer(
+      send(
+        'POST',
+        `/volunteers/${leaves.id}/leave`,
+        { leftOn: '2026-10-01', reasonId: null, stageId: at('ended') },
+        own,
+      ),
+    );
+    const entry = await answer<HoursEntry>(
+      send(
+        'POST',
+        '/hours',
+        { volunteerId: stays.id, roleId: role.id, workedOn: '2026-10-10', minutes: 60, note: '' },
+        own,
+      ),
+      201,
+    );
+    // A member's own entry counts at once: there is nobody left to confirm it for.
+    expect(entry.status).toBe('confirmed');
+    const landing = await get<Overview>('/overview', own);
+    expect(landing).toMatchObject({
+      setUp: true,
+      now: { active: 1, applying: 1, openRoles: 1 },
+      waiting: { applications: 1, hours: 0 },
+    });
+    expect(landing.applications).toHaveLength(1);
+    const figures = await get<Figures>('/figures', own);
+    expect(figures.months).toHaveLength(12);
+    expect(figures.months.find(({ month }) => month === '2026-10')).toMatchObject({
+      minutes: 60,
+      gaveTime: 1,
+      left: 1,
+    });
+    expect(figures.retention).toEqual({ then: 2, still: 1 });
+    expect(figures.roles).toEqual([{ id: role.id, title: role.title, minutes: 60, active: 1 }]);
+  });
+});
+
+describe('the person behind it', () => {
+  const full = async () => {
+    const role = await aRole({ requirementIds: [requirement('Reference')] });
+    const volunteer = await aVolunteer(role);
+    const path = `/volunteers/${volunteer.id}`;
+    await answer(send('PUT', path, { sinceOn: volunteer.sinceOn, note: 'Synthetic private note' }));
+    await answer(
+      send('POST', `${path}/evidence`, {
+        requirementId: requirement('Reference'),
+        status: 'seen',
+        level: '',
+        detail: 'Synthetic former manager',
+        seenOn: '2026-11-10',
+        expiresOn: null,
+      }),
+    );
+    await answer(
+      send('POST', '/hours', {
+        volunteerId: volunteer.id,
+        roleId: role.id,
+        workedOn: TODAY,
+        minutes: 30,
+        note: 'Synthetic hours note',
+      }),
+      201,
+    );
+    const shift = await aShift(role);
+    await answer(
+      send('POST', `/shifts/${shift.id}/bookings`, { volunteerId: volunteer.id, goAhead: false }),
+    );
+    await answer(
+      send('POST', '/claims', {
+        volunteerId: volunteer.id,
+        note: 'Synthetic claim note',
+        items: [
+          {
+            kindId: item('Parking'),
+            spentOn: TODAY,
+            detail: 'Synthetic car park',
+            quantity: null,
+            amountMinor: 200,
+          },
+        ],
+      }),
+      201,
+    );
+    return { role, volunteer, shift };
+  };
+
+  it('is erased: their words go, their parts end, and the hours still count', async () => {
+    const { volunteer, shift } = await full();
+    const party = volunteer.person.personId;
+    const request = await asMigratorIn(t.tenantA.id, (client) =>
+      addErasureRequest(client, t.tenantA, coordinator.membershipId, party),
+    );
+    // The platform erases the shared record first, then asks each tool.
+    expect(await erase(t.tenantA, party, request)).toHaveProperty('row');
+    await withTenant(worker, trustedTenantId(t.tenantA.id), (tx) =>
+      volunteersErasure.erase(tx, [
+        { partyId: party, givenName: null, familyName: null, email: null, accountId: null },
+      ]),
+    );
+    const after = await get<Volunteer>(`/volunteers/${volunteer.id}`);
+    expect(JSON.stringify(after)).not.toContain('Synthetic');
+    expect(after.person).toMatchObject({ name: null, current: false });
+    expect(after.leftOn).not.toBeNull();
+    expect(after.involvements[0]?.endedOn).not.toBeNull();
+    expect(after.figures.minutes).toBe(30);
+    expect((await get<Shift>(`/shifts/${shift.id}`)).taken).toBe(0);
+  });
+
+  it('is merged: one volunteer is left with both histories', async () => {
+    const [kept, lost] = [await full(), await full()];
+    const merge = (tenant: TestTenant) =>
+      withTenant(asApi, trustedTenantId(tenant.id), (tx) =>
+        volunteersRepoint.repoint(tx, {
+          loserId: lost.volunteer.person.personId,
+          survivorId: kept.volunteer.person.personId,
+          kind: 'person',
+        }),
+      );
+    expect(await merge(t.tenantB)).toEqual({ ok: true, rows: [] });
+    expect(await merge(t.tenantA)).toMatchObject({ ok: true });
+    const after = await get<Volunteer>(`/volunteers/${kept.volunteer.id}`);
+    expect(after.involvements).toHaveLength(2);
+    expect(after.figures.minutes).toBe(60);
+    expect(await get(`/person?person=${lost.volunteer.person.personId}`)).toEqual({
+      volunteer: null,
+    });
+  });
+
+  it('is handed over whole in a subject access request, and leaves the notes out of the warehouse', async () => {
+    const { volunteer } = await full();
+    const collected = await withTenant(worker, trustedTenantId(t.tenantA.id), (tx) =>
+      collectModuleData(tx, [volunteersSubjectData], [volunteer.person.personId]),
+    );
+    const tables = collected.volunteers ?? {};
+    expect(
+      Object.fromEntries(Object.entries(tables).map(([key, rows]) => [key, rows.length])),
+    ).toEqual({
+      'volunteers.volunteer': 1,
+      'volunteers.involvement': 1,
+      'volunteers.stage_move': 1,
+      'volunteers.evidence': 1,
+      'volunteers.thanks': 0,
+      'volunteers.booking': 1,
+      'volunteers.hours': 1,
+      'volunteers.expense_claim': 1,
+      'volunteers.expense_item': 1,
+    });
+
+    const rows = await withTenant(worker, trustedTenantId(t.tenantA.id), async (tx) => {
+      const read = Object.entries(volunteersWarehouse.tables);
+      const found: Record<string, readonly unknown[]> = {};
+      for (const [name, table] of read)
+        found[name] = await table(tx, { timezone: 'Europe/London', fiscalYearStartMonth: 4 });
+      return found;
+    });
+    expect(rows['volunteer']).toContainEqual(expect.objectContaining({ id: volunteer.id }));
+    expect(JSON.stringify(rows)).not.toContain('Synthetic');
+  });
+});

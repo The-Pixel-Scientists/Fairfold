@@ -116,7 +116,6 @@ export const volunteersRefusals = {
   claimAsked: 'This claim is waiting for approval or is finished, so it cannot be changed.',
   claimNotReady: 'This claim is not at that step any more. Read it again to see where it stands.',
   claimOwn: 'Someone else must check and approve a claim of your own.',
-  claimMine: 'You asked for this approval, so someone else must decide it.',
   noExpenses: 'This organisation does not take expense claims here.',
   rateNeeds: 'Say how many for each thing claimed at a rate.',
 } as const;

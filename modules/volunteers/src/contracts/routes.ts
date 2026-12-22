@@ -209,7 +209,7 @@ export const listVolunteers = defineRoute({
   ...read,
   method: 'GET',
   path: '/console/volunteering/volunteers',
-  summary: 'List volunteers by name, with their roles and hours',
+  summary: 'List volunteers, newest first, with their roles and hours',
   query: volunteerQuerySchema,
   responses: { 200: volunteerPageSchema },
 });

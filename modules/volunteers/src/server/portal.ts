@@ -185,6 +185,7 @@ export function portalHandlers(deps: VolunteersDependencies) {
         'i.role_id',
         'r.title',
         's.kind',
+        's.name as stage_name',
         's.portal_words',
         eb.cast<string>(eb.cast('i.created_at', 'date'), 'text').as('applied_on'),
         eb.cast<string | null>('i.started_on', 'text').as('started_on'),
@@ -235,7 +236,8 @@ export function portalHandlers(deps: VolunteersDependencies) {
         id: row.id,
         role: { id: row.role_id, title: row.title },
         kind: row.kind as StageKind,
-        standing: row.portal_words,
+        // A stage with no words for volunteers shows its name.
+        standing: row.portal_words === '' ? row.stage_name : row.portal_words,
         appliedOn: row.applied_on,
         startedOn: row.started_on,
         endedOn: row.ended_on,

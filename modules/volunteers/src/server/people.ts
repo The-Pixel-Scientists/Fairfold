@@ -718,6 +718,8 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     context: VolunteersContext,
     volunteerId: string,
     { roleId, stageId }: InvolvementInput,
+    /** The day they started, when a member adds someone who already volunteers. */
+    startedOn: string,
   ): Promise<void> {
     const stage = await stageFor(tx, stageId);
     const role = await volunteersDb(tx)
@@ -731,7 +733,6 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     if ((await openInvolvement(tx, volunteerId, roleId)) !== undefined) {
       throw field('roleId', 'alreadyIn');
     }
-    const today = await funderToday(tx, now());
     await addInvolvement(tx, context, {
       volunteerId,
       roleId,
@@ -739,7 +740,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
       source: 'staff',
       responseId: null,
       message: '',
-      today,
+      today: startedOn,
     });
   }
 
@@ -756,7 +757,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     if (body.sinceOn > (await funderToday(tx, now()))) throw field('sinceOn', 'futureDay');
     const { id, left } = await ensureVolunteer(tx, context, body.personId, body.sinceOn);
     if (left) throw refuse('left');
-    await join(tx, context, id, body);
+    await join(tx, context, id, body, body.sinceOn);
     return toVolunteer(tx, id);
   }
 
@@ -797,7 +798,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     const { volunteerId } = input.params;
     const row = await readVolunteer(tx, volunteerId, true);
     if (row.left_on !== null) throw refuse('left');
-    await join(tx, context, volunteerId, input.body);
+    await join(tx, context, volunteerId, input.body, await funderToday(tx, now()));
     return toVolunteer(tx, volunteerId);
   }
 
