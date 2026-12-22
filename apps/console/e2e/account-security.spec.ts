@@ -220,6 +220,7 @@ test('a member chooses their own formats from the account controls', async ({ pa
     },
   });
   await page.goto('/northfield/settings');
+  await page.getByRole('button', { name: /, your account$/ }).click();
   await page.getByRole('link', { name: 'Your preferences' }).click();
   await expect(h1(page, 'Your preferences')).toBeFocused();
   await page.getByLabel('Number and date formats').selectOption('Germany');
