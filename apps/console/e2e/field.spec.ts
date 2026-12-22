@@ -8,6 +8,8 @@
 // on the production build, in Chromium, whose driver can cut the signal
 // under a service worker.
 
+import type { Route } from '@playwright/test';
+
 import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 
 import { expectNoHorizontalScroll } from './auth-axe.ts';
@@ -38,7 +40,11 @@ test.describe('the phone', () => {
     await expect(page.getByText('This phone is ready to work without a signal')).toBeVisible();
     await openVisit(page);
 
+    // The stub answers for the server even with the signal cut, and a page opened under a
+    // service worker may first be told it has one. No signal means no answer either way.
+    const noAnswer = (route: Route) => route.abort('internetdisconnected');
     await context.setOffline(true);
+    await page.route('**/api/**', noAnswer);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Work phone is locked' })).toBeVisible();
     await expect(page.getByText('1 record is on this phone')).toBeVisible();
@@ -60,8 +66,10 @@ test.describe('the phone', () => {
     await expect(page.getByText('Waiting to send')).toBeVisible();
     expect(field.sent.filter(({ key }) => key.endsWith('/submission'))).toEqual([]);
 
+    await page.unroute('**/api/**', noAnswer);
     await context.setOffline(false);
-    await expect(page.getByText('Nothing is waiting to be sent')).toBeVisible();
+    // Told of the signal, the phone sends at once; not told, it tries again every 20 seconds.
+    await expect(page.getByText('Nothing is waiting to be sent')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(`${GROUP}: on the record.`)).toBeVisible();
     const [sent] = field.sent.filter(({ key }) => key.endsWith('/submission'));
     // Only what was changed goes back.
