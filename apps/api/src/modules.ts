@@ -169,6 +169,7 @@ import { connectComposition } from './modules/connect.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
 import { engageComposition } from './modules/engage.ts';
+import { fieldComposition } from './modules/field.ts';
 import { formsComposition } from './modules/forms.ts';
 import { insightComposition } from './modules/insight.ts';
 import { privacyComposition } from './modules/privacy.ts';
@@ -417,6 +418,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     platform,
     log: inputs.log,
     repoints: () => [],
+    fieldSources: () => [],
     routes: () => [],
     agents: inputs.agents ?? noAgents,
   };
@@ -433,6 +435,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   financeComposition,
   engageComposition,
   connectComposition,
+  fieldComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */
@@ -509,6 +512,11 @@ export function mergeCompositions(
       ({ kind }) => kind,
       'task owner',
     ),
+    fieldSources: uniqueBy(
+      all.flatMap(({ fieldSources = [] }) => fieldSources),
+      ({ kind }) => kind,
+      'Field App record kind',
+    ),
   };
 }
 
@@ -522,6 +530,7 @@ export const composedFor = (
   const deps = {
     ...moduleDependencies(inputs),
     repoints: () => composed.repoints,
+    fieldSources: () => composed.fieldSources,
     routes: routes ?? (() => composed.routes),
   };
   const composed: Composed = mergeCompositions(factories.map((factory) => factory(deps)));

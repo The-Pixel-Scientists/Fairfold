@@ -374,6 +374,19 @@ const governanceContract = defineDataContract('governance', 1, {
   },
 });
 
+const fieldContract = defineDataContract('field', 1, {
+  field_submission: {
+    id: 'internal',
+    record_kind: 'internal',
+    status: 'internal',
+    clash_count: 'internal',
+    photo_count: 'internal',
+    captured_at: 'internal',
+    created_at: 'internal',
+    settled_at: 'internal',
+  },
+});
+
 /** Null until the module's contribution is built (crm in S12-51, for example). */
 export const dataContracts = {
   party: partyContract,
@@ -388,6 +401,7 @@ export const dataContracts = {
   governance: governanceContract,
   engage: null,
   connect: null,
+  field: fieldContract,
 } as const satisfies Partial<Record<ModuleId, DataContract | null>>;
 
 export type DataContractModule = keyof typeof dataContracts;

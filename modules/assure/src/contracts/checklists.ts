@@ -104,6 +104,38 @@ const answerInputSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('file'), fileIds }),
 ]);
 
+/**
+ * A visit's answers to a checklist by item id: every kind but a file, which
+ * is one of the visit's evidence files with the item's id.
+ */
+export const visitAnswersInputSchema = z
+  .record(
+    idSchema,
+    z.discriminatedUnion('kind', [
+      z.strictObject({ kind: z.literal('yes_no'), value: choice(yesNoValues, assureMessages.yesNo) }),
+      z.strictObject({ kind: z.literal('date'), value: dateSchema }),
+      z.strictObject({
+        kind: z.literal('short_text'),
+        value: line(500, assureMessages.answerText),
+      }),
+    ]),
+  )
+  .refine(
+    (answers) => Object.keys(answers).length <= MAX_CHECKLIST_ITEMS,
+    says(assureMessages.tooManyAnswers),
+  );
+
+export const visitAnswersSchema = z.record(
+  idSchema,
+  z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('yes_no'), value: z.enum(yesNoValues) }),
+    z.strictObject({ kind: z.literal('date'), value: dateSchema }),
+    z.strictObject({ kind: z.literal('short_text'), value: z.string() }),
+  ]),
+);
+
+export type VisitAnswers = z.infer<typeof visitAnswersSchema>;
+
 /** Answers by item id, against one version of the checklist. */
 export const checklistResponseInputSchema = z.strictObject({
   versionId: idSchema,

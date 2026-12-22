@@ -19,6 +19,7 @@ import {
   visitInputSchema,
   visitQuerySchema,
   visitUpdateSchema,
+  type Visitor,
   type VisitUpdate,
 } from '../../contracts/index.ts';
 import {
@@ -27,12 +28,28 @@ import {
   isRefusedByRule,
   type Args,
   type AssureDb,
+  type ChecklistContext,
   type ChecklistDependencies,
   type Tx,
 } from '../checklists/context.ts';
 import { FILES_NOT_READY, filesReady } from '../checklists/files.ts';
-import { lockVisit, readVisit, visitPage } from './store.ts';
+import { currentVersions, toVersion } from '../checklists/templates.ts';
+import { lockVisit, readVisit, visitPage, type StoredVisit } from './store.ts';
 
+/** What the platform tells the visit handlers about staff (ADR 0016). */
+export interface VisitDependencies extends ChecklistDependencies {
+  /** Members' names by membership id, null for one with none on record. */
+  readonly memberNames: (
+    tx: Tx,
+    membershipIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string | null>>;
+  /** The active members who may record visits. */
+  readonly visitors: (tx: Tx) => Promise<readonly string[]>;
+}
+
+const CHOOSE_MEMBERS = 'Choose staff who may record visits.';
+const CHOOSE_CHECKLIST = 'Choose a checklist from the list that is not archived.';
+const CHECK_ANSWERS = 'Check the checklist answers and try again.';
 const CHECK_VISIT = 'Check the visit and try again.';
 const BAD_PAGE = 'That page link is not valid. Start again from the first page.';
 /** What a visit shows for an organisation the party module no longer names. */
@@ -52,7 +69,7 @@ function decodeCursor(cursor: string): { visitedOn: string; id: string } | null 
     : null;
 }
 
-export function visitHandlers(deps: ChecklistDependencies) {
+export function visitHandlers(deps: VisitDependencies) {
   const idOrNotFound = (value: unknown): string => {
     const parsed = idSchema.safeParse(value);
     if (!parsed.success) throw deps.notFound();
@@ -63,8 +80,14 @@ export function visitHandlers(deps: ChecklistDependencies) {
     const visit = await readVisit(tx, visitId);
     if (visit === null) throw deps.notFound();
     const people = await peopleByIds(tx, visit.attendeePersonIds);
+    const { memberIds, ...stored } = visit;
+    const staff = await deps.memberNames(tx, memberIds);
     return {
-      ...visit,
+      ...stored,
+      members: memberIds.map((membershipId) => ({
+        membershipId,
+        name: staff.get(membershipId) ?? null,
+      })),
       organisationName: (await organisationName(tx, visit.organisationId)) ?? NO_NAME,
       attendees: visit.attendeePersonIds.map((id) => {
         const person = people.get(id);
@@ -82,6 +105,80 @@ export function visitHandlers(deps: ChecklistDependencies) {
       if (isRefusedByRule(error)) throw deps.refuse(409, ERASED);
       throw error;
     }
+  }
+
+  /** Makes the staff going on a visit match `wanted`. Only an addition must be someone who may record visits. */
+  async function settleMembers(
+    tx: Tx,
+    visitId: string,
+    wanted: readonly string[],
+  ): Promise<void> {
+    const db = assureDb(tx);
+    const held = (
+      await db
+        .selectFrom('assure.visit_member')
+        .select('membership_id')
+        .where('visit_id', '=', visitId)
+        .execute()
+    ).map(({ membership_id: id }) => id);
+    const gone = held.filter((id) => !wanted.includes(id));
+    if (gone.length > 0) {
+      await db
+        .deleteFrom('assure.visit_member')
+        .where('visit_id', '=', visitId)
+        .where('membership_id', 'in', gone)
+        .execute();
+    }
+    const arriving = wanted.filter((id) => !held.includes(id));
+    if (arriving.length === 0) return;
+    const may = new Set(await deps.visitors(tx));
+    if (!arriving.every((id) => may.has(id))) throw deps.refuse(400, CHOOSE_MEMBERS);
+    await db
+      .insertInto('assure.visit_member')
+      .values((eb) =>
+        arriving.map((membershipId) => ({
+          tenant_id: eb.fn<string>('app.current_tenant_id', []),
+          visit_id: visitId,
+          membership_id: membershipId,
+        })),
+      )
+      .execute();
+  }
+
+  /**
+   * The checklist version, answers and file items a visit is to have. The
+   * version stays while the checklist does; another checklist starts at its
+   * newest version. Every answer and file must be for an item of its kind.
+   */
+  async function checklistOf(
+    db: AssureDb,
+    held: Pick<StoredVisit, 'checklist' | 'checklistAnswers'> | null,
+    body: VisitUpdate,
+  ) {
+    const before = held?.checklist ?? null;
+    const id = body.checklistId === undefined ? (before?.id ?? null) : body.checklistId;
+    let version = before?.id === id ? (before?.version ?? null) : null;
+    if (id !== null && version === null) {
+      const newest = await currentVersions(db)
+        .where('c.id', '=', id)
+        .where('c.archived_at', 'is', null)
+        .executeTakeFirst();
+      if (newest === undefined) throw deps.refuse(400, CHOOSE_CHECKLIST);
+      version = toVersion(newest);
+    }
+    const answers =
+      body.checklistAnswers ?? (before?.id === id ? (held?.checklistAnswers ?? {}) : {});
+    const kinds = new Map(version?.items.map((item) => [item.id, item.kind]) ?? []);
+    if (
+      Object.entries(answers).some(([itemId, { kind }]) => kinds.get(itemId) !== kind) ||
+      body.evidence.some(({ itemId }) => itemId !== null && kinds.get(itemId) !== 'file')
+    ) {
+      throw deps.refuse(400, CHECK_ANSWERS);
+    }
+    return {
+      checklist_version_id: version?.id ?? null,
+      checklist_answers: JSON.stringify(answers),
+    };
   }
 
   /** Makes the attendees and evidence of a visit match `wanted`, keeping what is already there. */
@@ -125,11 +222,11 @@ export function visitHandlers(deps: ChecklistDependencies) {
 
     const held = await db
       .selectFrom('assure.visit_evidence')
-      .select(['id', 'file_id', 'caption'])
+      .select(['id', 'file_id', 'caption', 'item_id'])
       .where('visit_id', '=', visitId)
       .execute();
     const captions = new Map(wanted.evidence.map(({ fileId, caption }) => [fileId, caption]));
-    const have = new Map(held.map(({ file_id: fileId, caption }) => [fileId, caption]));
+    const have = new Map(held.map((row) => [row.file_id, row]));
     const added = wanted.evidence.filter(({ fileId }) => !have.has(fileId));
     if (
       !(await filesReady(
@@ -150,11 +247,12 @@ export function visitHandlers(deps: ChecklistDependencies) {
         )
         .execute();
     }
-    for (const { fileId, caption } of wanted.evidence) {
-      if (have.has(fileId) && have.get(fileId) !== caption) {
+    for (const { fileId, caption, itemId } of wanted.evidence) {
+      const row = have.get(fileId);
+      if (row !== undefined && (row.caption !== caption || row.item_id !== itemId)) {
         await db
           .updateTable('assure.visit_evidence')
-          .set({ caption })
+          .set({ caption, item_id: itemId })
           .where('visit_id', '=', visitId)
           .where('file_id', '=', fileId)
           .execute();
@@ -164,11 +262,12 @@ export function visitHandlers(deps: ChecklistDependencies) {
       await db
         .insertInto('assure.visit_evidence')
         .values((eb) =>
-          added.map(({ fileId, caption }) => ({
+          added.map(({ fileId, caption, itemId }) => ({
             tenant_id: eb.fn<string>('app.current_tenant_id', []),
             visit_id: visitId,
             file_id: fileId,
             caption,
+            item_id: itemId,
             added_by: actor,
           })),
         )
@@ -224,6 +323,7 @@ export function visitHandlers(deps: ChecklistDependencies) {
     }
     const db = assureDb(tx);
     const actor = context.membership.id;
+    const checklist = await checklistOf(db, null, body);
     const id = await guarded(async () => {
       const { id: created } = await db
         .insertInto('assure.monitoring_visit')
@@ -232,12 +332,14 @@ export function visitHandlers(deps: ChecklistDependencies) {
           organisation_id: body.organisationId,
           application_id: body.applicationId,
           ...shape(body),
+          ...checklist,
           recorded_by: actor,
           updated_by: actor,
         }))
         .returning('id')
         .executeTakeFirstOrThrow();
       await settle(db, created, body, actor);
+      await settleMembers(tx, created, body.memberIds ?? []);
       return created;
     });
     await context.audit.record({
@@ -270,18 +372,29 @@ export function visitHandlers(deps: ChecklistDependencies) {
     const visitId = idOrNotFound(input.params.visitId);
     const parsed = visitUpdateSchema.safeParse(input.body);
     if (!parsed.success) throw deps.refuse(400, CHECK_VISIT);
-    const body = parsed.data;
+    return changeVisit(tx, context, visitId, parsed.data);
+  }
+
+  /** Saves a visit's whole record: from the console's form, or from what a phone sent back. */
+  async function changeVisit(
+    tx: Tx,
+    context: ChecklistContext,
+    visitId: string,
+    body: VisitUpdate,
+  ) {
     const organisationId = await lockVisit(tx, visitId);
     if (organisationId === null) throw deps.notFound();
     const db = assureDb(tx);
+    const checklist = await checklistOf(db, await readVisit(tx, visitId), body);
     const actor = context.membership.id;
     await guarded(async () => {
       await db
         .updateTable('assure.monitoring_visit')
-        .set({ ...shape(body), updated_by: actor })
+        .set({ ...shape(body), ...checklist, updated_by: actor })
         .where('id', '=', visitId)
         .execute();
       await settle(db, visitId, body, actor);
+      if (body.memberIds !== undefined) await settleMembers(tx, visitId, body.memberIds);
     });
     await context.audit.record({
       action: 'assure.visit.updated',
@@ -292,5 +405,33 @@ export function visitHandlers(deps: ChecklistDependencies) {
     return found(tx, visitId);
   }
 
-  return { listVisits, createVisit, replayVisit, getVisit, updateVisit };
+  /** Whom and what a visit may be given. */
+  async function getVisitChoices({ tx }: Args<unknown>) {
+    const ids = await deps.visitors(tx);
+    const names = await deps.memberNames(tx, ids);
+    const members: Visitor[] = ids
+      .map((membershipId) => ({ membershipId, name: names.get(membershipId) ?? null }))
+      .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'en-GB'));
+    const checklists = await currentVersions(assureDb(tx))
+      .where('c.archived_at', 'is', null)
+      .orderBy('v.name')
+      .orderBy('c.id')
+      .execute();
+    return {
+      members,
+      checklists: checklists.map((row) => ({ id: row.checklist_id, name: row.name })),
+    };
+  }
+
+  return {
+    listVisits,
+    createVisit,
+    replayVisit,
+    getVisit,
+    getVisitChoices,
+    updateVisit,
+    /** For what a phone sent back (./fieldwork.ts), in the same transaction. */
+    readVisitRecord: found,
+    changeVisit,
+  };
 }

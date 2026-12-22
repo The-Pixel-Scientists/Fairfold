@@ -175,6 +175,7 @@ export const starTables = {
     entity: 'delegation_rule',
     refs: { holder_board_id: 'governance_board' },
   },
+  field_submission: { kind: 'fct', entity: 'field_submission', at: 'created_at' },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

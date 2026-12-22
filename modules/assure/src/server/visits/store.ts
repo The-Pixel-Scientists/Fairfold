@@ -8,6 +8,7 @@
 import type { Visit } from '../../contracts/index.ts';
 import { assureDb, iso, type AssureDb, type Tx } from '../checklists/context.ts';
 import { fileViews } from '../checklists/files.ts';
+import { toVersion, versionColumns } from '../checklists/templates.ts';
 
 type FollowUps = Visit['followUps'];
 
@@ -87,7 +88,9 @@ export async function visitPage(
 }
 
 /** A visit as its own tables hold it: the organisation's name is the party module's to give. */
-export type StoredVisit = Omit<Visit, 'organisationName' | 'attendees'>;
+export type StoredVisit = Omit<Visit, 'organisationName' | 'attendees' | 'members'> & {
+  readonly memberIds: readonly string[];
+};
 
 /** A visit with its attendees and evidence, or null when this tenant has none. */
 export async function readVisit(tx: Tx, visitId: string): Promise<StoredVisit | null> {
@@ -103,6 +106,8 @@ export async function readVisit(tx: Tx, visitId: string): Promise<StoredVisit | 
       'v.visit_type',
       'v.findings',
       'v.follow_ups',
+      'v.checklist_version_id',
+      'v.checklist_answers',
       'v.created_at',
       'v.updated_at',
     ])
@@ -118,11 +123,26 @@ export async function readVisit(tx: Tx, visitId: string): Promise<StoredVisit | 
     .execute();
   const evidence = await db
     .selectFrom('assure.visit_evidence')
-    .select(['file_id', 'caption'])
+    .select(['file_id', 'caption', 'item_id'])
     .where('visit_id', '=', visitId)
     .orderBy('created_at')
     .orderBy('id')
     .execute();
+  const members = await db
+    .selectFrom('assure.visit_member')
+    .select('membership_id')
+    .where('visit_id', '=', visitId)
+    .orderBy('created_at')
+    .orderBy('id')
+    .execute();
+  const version =
+    row.checklist_version_id === null
+      ? undefined
+      : await db
+          .selectFrom('assure.checklist_version as v')
+          .select(['v.checklist_id', ...versionColumns])
+          .where('v.id', '=', row.checklist_version_id)
+          .executeTakeFirstOrThrow();
   const names = await fileViews(
     db,
     evidence.map(({ file_id: id }) => id),
@@ -137,11 +157,16 @@ export async function readVisit(tx: Tx, visitId: string): Promise<StoredVisit | 
     attendeePersonIds: attendees.map(({ person_id: id }) => id),
     findings: row.findings,
     followUps: row.follow_ups as FollowUps,
-    evidence: evidence.map(({ file_id: fileId, caption }) => ({
+    evidence: evidence.map(({ file_id: fileId, caption, item_id: itemId }) => ({
       fileId,
       caption,
+      itemId,
       name: names.get(fileId)?.name ?? null,
     })),
+    memberIds: members.map(({ membership_id: id }) => id),
+    checklist:
+      version === undefined ? null : { id: version.checklist_id, version: toVersion(version) },
+    checklistAnswers: row.checklist_answers as Visit['checklistAnswers'],
     recordedAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
   };
@@ -156,4 +181,40 @@ export async function lockVisit(tx: Tx, visitId: string): Promise<string | null>
     .forUpdate()
     .executeTakeFirst();
   return row?.organisation_id ?? null;
+}
+
+/** A visit's organisation, day, kind and whether it is still planned, for a list of visits by id. */
+export async function visitsByIds(tx: Tx, visitIds: readonly string[]) {
+  if (visitIds.length === 0) return [];
+  const rows = await summary(assureDb(tx))
+    .where('v.id', 'in', [...visitIds])
+    .execute();
+  return rows.map(toPlanned);
+}
+
+const toPlanned = (row: Awaited<ReturnType<ReturnType<typeof summary>['execute']>>[number]) => ({
+  id: row.id,
+  organisationId: row.organisation_id,
+  visitedOn: row.visited_on,
+  type: row.visit_type as Visit['type'],
+});
+
+/** The visits still planned that a member is going on, soonest first. */
+export async function plannedFor(tx: Tx, membershipId: string, limit: number) {
+  const rows = await summary(assureDb(tx))
+    .where('v.planned', '=', true)
+    .where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom('assure.visit_member as m')
+          .select('m.id')
+          .whereRef('m.visit_id', '=', 'v.id')
+          .where('m.membership_id', '=', membershipId),
+      ),
+    )
+    .orderBy('v.visited_on')
+    .orderBy('v.id')
+    .limit(limit)
+    .execute();
+  return rows.map(toPlanned);
 }

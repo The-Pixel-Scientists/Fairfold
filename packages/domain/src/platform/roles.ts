@@ -56,6 +56,7 @@ export const roles = {
       'connect.clients.read',
       'connect.clients.manage',
       'connect.agents.authorise',
+      'field.settings.manage',
     ],
   },
   programme_manager: {
@@ -111,6 +112,8 @@ export const roles = {
       'engage.stories.manage',
       'engage.events.manage',
       'connect.agents.authorise',
+      'field.work.use',
+      'field.sends.oversee',
     ],
   },
   reviewer: {
@@ -138,6 +141,8 @@ export const roles = {
       'assure.checklists.complete',
       'assure.visits.manage',
       'connect.agents.authorise',
+      'field.work.use',
+      'field.sends.oversee',
     ],
   },
   /**

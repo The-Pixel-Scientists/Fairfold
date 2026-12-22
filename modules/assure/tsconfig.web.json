@@ -20,6 +20,9 @@
     },
     {
       "path": "../party/tsconfig.web.json"
+    },
+    {
+      "path": "../field/tsconfig.web.json"
     }
   ]
 }

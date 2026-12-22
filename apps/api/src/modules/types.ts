@@ -10,6 +10,7 @@ import type { TaskOwner, TasksPlatform } from '../platform/tasks/index.ts';
 import type { Kysely } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { FieldSource } from '@pixel-scientists/field/server';
 import type { GrantHandlers } from '@pixel-scientists/connect/server';
 import type { MailSender } from '@pixel-scientists/grants/server';
 import type { RepointParty } from '@pixel-scientists/party/contracts';
@@ -17,6 +18,7 @@ import type { SubjectRule } from '@pixel-scientists/party/server';
 
 import type { ModuleSettings } from '../config.ts';
 import type { CatalogueTool } from './connect-mcp.ts';
+import type { MemberContext } from '../context.ts';
 import type { InTenant, PublicTenants, TenantTransaction } from '../database.ts';
 import type { CounterStore, UploadCounters } from '../limits/store.ts';
 import type { insertConfigVersion, readConfigHistory } from '../platform/config-versions.ts';
@@ -116,6 +118,8 @@ export interface ModuleDependencies {
   readonly log: PublicLog | undefined;
   /** Every module's party re-points, read when a merge runs: a module's own composition is built before the others'. */
   readonly repoints: () => readonly RepointParty<TenantTransaction>[];
+  /** Every kind of record a tool lets go on a phone, read when a request runs, for the Field App. */
+  readonly fieldSources: () => readonly FieldSource<TenantTransaction, MemberContext>[];
   /** Every route of the process, read when a request runs, for the tools an agent may be offered. */
   readonly routes: () => readonly Route[];
   readonly agents: AgentPlatform;
@@ -140,6 +144,8 @@ export interface ModuleComposition {
   readonly agents?: AgentEndpoint;
   /** What the module answers about the tasks on its records (issue 179), for My tasks. */
   readonly taskOwners?: readonly TaskOwner[];
+  /** The kinds of record the module lets go on a phone (ADR 0080), for the Field App. */
+  readonly fieldSources?: readonly FieldSource<TenantTransaction, MemberContext>[];
 }
 
 export type ModuleFactory = (deps: ModuleDependencies) => ModuleComposition;
