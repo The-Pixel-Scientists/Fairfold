@@ -116,7 +116,13 @@
     "receivedId": "@absent",
     "funderId": "@absent",
     "gapId": "@absent",
-    "themeId": "@absent"
+    "themeId": "@absent",
+    "contactId": "@absent",
+    "fundId": "@absent",
+    "answerId": "@absent",
+    "bidId": "@absent",
+    "fitQuestionId": "@absent",
+    "choiceId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -133,7 +139,8 @@
       "engage": "/communications",
       "connect": "/integrations",
       "passport": "/organisation-profile",
-      "atlas": "/funding-map"
+      "atlas": "/funding-map",
+      "finder": "/bid-manager"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }
