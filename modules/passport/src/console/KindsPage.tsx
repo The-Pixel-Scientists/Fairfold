@@ -227,8 +227,9 @@ function Page() {
             </Button>
           )
         }
-      />
-      <SectionNav current="kinds" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Said notice={notice} problem="" />
       <WhenLoaded state={state} label="Loading kinds of document" retry={retry}>
         {({ kinds }) => (

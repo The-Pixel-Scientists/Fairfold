@@ -114,8 +114,9 @@ function Page() {
         title="Shares"
         description="What funders asked you for, and what you gave them. Each share is a fixed copy: changing your profile later never changes it."
         breadcrumbs={[{ label: 'Organisation Profile', to: PASSPORT_PATH }, { label: 'Shares' }]}
-      />
-      <SectionNav current="shares" />
+      >
+        <SectionNav />
+      </PageHeader>
       {manage && <CodeForm />}
       <FormField id="status" label="Status">
         <Select

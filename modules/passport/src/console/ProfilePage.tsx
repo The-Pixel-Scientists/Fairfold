@@ -439,8 +439,9 @@ function Page() {
           { label: 'Organisation Profile', to: PASSPORT_PATH },
           { label: 'Our profile' },
         ]}
-      />
-      <SectionNav current="profile" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Said notice={notice} problem="" />
       <WhenLoaded state={state} label="Loading your profile" retry={retry}>
         {(profile) => (

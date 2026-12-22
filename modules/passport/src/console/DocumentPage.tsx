@@ -25,7 +25,6 @@ import { EditDocumentDialog, NewVersionDialog } from './DocumentDialogs.tsx';
 import { loadDocument } from './loaders.ts';
 import { ConfirmDialog, Gate, None, Said, useParam } from './Page.tsx';
 import { DOCUMENTS_PATH, PASSPORT_PATH, sharePath, versionFileHref } from './paths.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { documentStateWords, formatDay } from './words.ts';
 
 type Going = ProfileDocument['sharedWith'][number];
@@ -246,7 +245,6 @@ function Page() {
           { label: title },
         ]}
       />
-      <SectionNav />
       <Said notice={notice} problem="" />
       <WhenLoaded state={state} label="Loading the document" retry={retry}>
         {({ document, kinds }) => (

@@ -253,8 +253,9 @@ export default function OverviewPage() {
         title="Organisation Profile"
         description="Your organisation's details, given once and shared by choice, and the profiles other organisations have shared with you."
         actions={own && <LinkButton to={PROFILE_PATH}>Open our profile</LinkButton>}
-      />
-      <SectionNav current="overview" />
+      >
+        <SectionNav />
+      </PageHeader>
       {own && <Own />}
       {received && <Asked />}
     </div>

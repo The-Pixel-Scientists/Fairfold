@@ -213,8 +213,9 @@ function Page() {
         title="Documents"
         description="Your policies, accounts and certificates, with when each runs out. A funder gets one only when you put it in a share."
         breadcrumbs={[{ label: 'Organisation Profile', to: PASSPORT_PATH }, { label: 'Documents' }]}
-      />
-      <SectionNav current="documents" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading documents" retry={retry}>
         {({ profile, kinds }) =>
           profile.details === null ? (
