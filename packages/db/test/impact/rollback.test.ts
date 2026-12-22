@@ -3,7 +3,7 @@
 // Migration 0067's down.sql refuses, changing nothing, while any impact
 // table holds a row, even one that row-level security hides from migrator.
 // Migration 0150's refuses while any result names an application, and
-// otherwise leaves every result as it was, and 0409's while one names a
+// otherwise leaves every result as it was, and 0413's while one names a
 // project. Each runs in a transaction that
 // is always rolled back.
 
@@ -55,10 +55,10 @@ describe('migration 0150 down', { timeout: 30_000 }, () => {
   });
 });
 
-describe('migration 0409 down', { timeout: 30_000 }, () => {
+describe('migration 0413 down', { timeout: 30_000 }, () => {
   it("refuses while a result names a project, even another tenant's", async () => {
     const down = await readFile(
-      join(MIGRATIONS_FOLDER, '0409_impact_result_project', 'down.sql'),
+      join(MIGRATIONS_FOLDER, '0413_impact_result_project', 'down.sql'),
       'utf8',
     );
     const [tenant, other] = [await createTestTenant(), await createTestTenant()];
@@ -75,7 +75,7 @@ describe('migration 0409 down', { timeout: 30_000 }, () => {
     });
     await asRoleIn('migrator', other.id, async (client) => {
       await expect(client.query(down)).rejects.toThrow(
-        'Migration 0409 cannot be rolled back while a result names the project',
+        'Migration 0413 cannot be rolled back while a result names the project',
       );
     });
   });

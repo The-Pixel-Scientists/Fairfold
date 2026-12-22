@@ -179,7 +179,7 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE funds.settings, funds.period, funds.fund, funds.fund_programme,
                          funds.budget, funds.allocation, funds.budget_move,
                          funds.fund_task`.execute(trx);
-      // And 0408's down refuses while any dca table holds a row, which the
+      // And 0412's down refuses while any dca table holds a row, which the
       // dca tests leave behind.
       await sql`TRUNCATE dca.settings, dca.project, dca.milestone, dca.team_member, dca.partner,
                          dca.budget_line, dca.cost, dca.purchase, dca.quote,
