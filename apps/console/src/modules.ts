@@ -49,13 +49,13 @@ export const consoleModules: readonly ConsoleModule[] = [
     load: () => import('@pixel-scientists/connect/console'),
   },
   {
-    id: 'passport',
-    path: '/organisation-profile',
-    load: () => import('@pixel-scientists/passport/console'),
-  },
-  {
     id: 'atlas',
     path: '/funding-map',
     load: () => import('@pixel-scientists/atlas/console'),
+  },
+  {
+    id: 'passport',
+    path: '/organisation-profile',
+    load: () => import('@pixel-scientists/passport/console'),
   },
 ];
