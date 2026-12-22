@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Field classification for the governance schema (migrations 0163, 0164,
-// 0219 and 0409, ADR 0016).
+// 0219 and 0410, ADR 0016).
 // governance holds a tenant's boards and the other groups that decide, their
 // meetings and agendas, the decisions they record, and the rules for who may
 // approve what. Ids, codes, counts, amounts, dates and times are internal,
@@ -31,7 +31,7 @@
 // organisations name a party, so that table's subject path is the
 // organisation, which a merge moves.
 //
-// The registers (migration 0409) follow the same lines. The names of risks and
+// The registers (migration 0410) follow the same lines. The names of risks and
 // policies are the tenant's own words and internal; what is written about a
 // risk, a policy's wording and everything written about an incident, its
 // title and who was told included, are personal, since they may name

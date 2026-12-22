@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The Scottish and Northern Irish registers end to end (ADR 0031, migration
-// 0410): the daily download, the lookups that read it, and what the routes
+// 0411): the daily download, the lookups that read it, and what the routes
 // say is set up. A current register is shared by every tenant, so each test
 // works in one transaction that is rolled back, and no other test sees it.
 

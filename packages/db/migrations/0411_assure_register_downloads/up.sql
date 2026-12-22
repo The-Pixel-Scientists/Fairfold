@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0410, up: the Scottish and Northern Irish charity registers
+-- Migration 0411, up: the Scottish and Northern Irish charity registers
 -- (ADR 0031, "Reference lists"). Each is a file its regulator publishes,
 -- the same for every tenant, so it is held once per deployment as the
 -- sanctions list is, and a lookup copies one row into the tenant's snapshot.
