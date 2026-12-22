@@ -134,8 +134,8 @@ async function work(job: ModuleJob) {
     [job.queue.name, tenant],
   );
   for (const { id, data } of waiting) {
-    const { tenantId: _tenant, requestId, causingUserId, ...rest } = data;
-    await withTenant(t.worker, trustedTenantId(tenant), (trx) =>
+    const { tenantId, requestId, causingUserId, ...rest } = data;
+    await withTenant(t.worker, trustedTenantId(tenantId as string), (trx) =>
       job.handler(trx, {
         id,
         data: rest,
