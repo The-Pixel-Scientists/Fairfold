@@ -22,14 +22,17 @@ import {
   financeSubjectData,
   financeSubjectRules,
   financeWarehouse,
+  owedTasks,
   paymentTasks,
 } from '@pixel-scientists/finance/server';
 
 import type { ModuleSettings } from '../config.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
+import { memberNames } from '../platform/members/names.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
 import { financeRepoint } from './finance-repoint.ts';
+import { organisationName, owedEmailJob, owedGrants, owedPeople } from './finance-owed.ts';
 import { grantsLedgerSources } from './grants-payments.ts';
 import { bankDetailsVault, sha256, type BankDetailKeys } from './finance-seal.ts';
 import { partyLabels } from './party-labels.ts';
@@ -45,9 +48,11 @@ function keysOf(settings: ModuleSettings['finance']): BankDetailKeys | undefined
   };
 }
 
-export const financeComposition: ModuleFactory = ({ platform, settings }) => {
+export const financeComposition: ModuleFactory = (deps) => {
+  const { platform, settings, jobs } = deps;
   const keys = keysOf(settings.finance);
   const payments = paymentTasks(partyLabels);
+  const owed = owedTasks(partyLabels);
   const handlers = financeHandlers({
     notFound: platform.notFound,
     refuse: platform.refuse,
@@ -56,7 +61,22 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
     newId: randomUUID,
     payeeNames: partyLabels,
     ledger: grantsLedgerSources,
+    grants: owedGrants,
+    people: owedPeople(jobs),
+    memberNames,
+    organisationName,
   });
+
+  /** A change to money owed asked for twice answers with it as it stands. */
+  const owedReplay = {
+    replay: ({
+      tx,
+      context,
+      input,
+    }: Omit<Parameters<typeof handlers.getOwed>[0], 'input'> & {
+      input: { params: { owedId: string } };
+    }) => handlers.getOwed({ tx, context, input: { params: { owedId: input.params.owedId } } }),
+  };
 
   return {
     routes: [
@@ -116,9 +136,39 @@ export const financeComposition: ModuleFactory = ({ platform, settings }) => {
         'requestId',
         payments,
       ),
+      route(financeRoutes.getOwedOverview, handlers.getOwedOverview),
+      route(financeRoutes.getOwedSettings, handlers.getOwedSettings),
+      route(financeRoutes.setOwedSettings, handlers.setOwedSettings),
+      route(financeRoutes.listOwedGrants, handlers.listOwedGrants),
+      route(financeRoutes.listOwed, handlers.listOwed),
+      route(financeRoutes.createOwed, handlers.createOwed, {
+        replay: ({ tx, context, id }) =>
+          handlers.getOwed({ tx, context, input: { params: { owedId: platform.created(id) } } }),
+      }),
+      route(financeRoutes.getOwed, handlers.getOwed),
+      route(financeRoutes.changeOwed, handlers.changeOwed),
+      route(financeRoutes.getOwedHistory, recordHistory('finance.owed', 'owedId')),
+      route(financeRoutes.planOwed, handlers.planOwed, owedReplay),
+      route(financeRoutes.receiveOwed, handlers.receiveOwed, owedReplay),
+      route(financeRoutes.voidOwedReceipt, handlers.voidOwedReceipt),
+      route(financeRoutes.noteOwedChase, handlers.noteOwedChase, owedReplay),
+      route(financeRoutes.getOwedReminderChoices, handlers.getOwedReminderChoices),
+      route(financeRoutes.sendOwedReminder, handlers.sendOwedReminder, owedReplay),
+      route(financeRoutes.requestOwedWriteOff, handlers.requestOwedWriteOff, owedReplay),
+      route(financeRoutes.approveOwedWriteOff, handlers.approveOwedWriteOff),
+      route(financeRoutes.rejectOwedWriteOff, handlers.rejectOwedWriteOff),
+      route(financeRoutes.withdrawOwedWriteOff, handlers.withdrawOwedWriteOff),
+      route(financeRoutes.cancelOwed, handlers.cancelOwed),
+      route(financeRoutes.reopenOwed, handlers.reopenOwed),
+      ...recordTaskRouteList(
+        { list: financeRoutes.listOwedTasks, add: financeRoutes.addOwedTask },
+        'owedId',
+        owed,
+      ),
     ],
+    jobs: [owedEmailJob(deps)],
     subjectRules: financeSubjectRules,
-    taskOwners: [payments],
+    taskOwners: [payments, owed],
     repoints: [financeRepoint],
     warehouse: [financeWarehouse],
     erasure: [financeErasure],

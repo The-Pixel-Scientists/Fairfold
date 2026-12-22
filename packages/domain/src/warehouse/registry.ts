@@ -298,6 +298,35 @@ const financeContract = defineDataContract('finance', 1, {
     amount_minor: 'internal',
     currency: 'internal',
   },
+  finance_owed: {
+    id: 'internal',
+    payer_party_id: 'internal',
+    kind: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+    agreed_on: 'internal',
+    source_module: 'internal',
+    source_kind: 'internal',
+    source_id: 'internal',
+    status: 'internal',
+    closed_at: 'internal',
+    created_at: 'internal',
+  },
+  finance_owed_due: {
+    id: 'internal',
+    owed_id: 'internal',
+    due_on: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+  },
+  finance_owed_receipt: {
+    id: 'internal',
+    owed_id: 'internal',
+    received_on: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+    created_at: 'internal',
+  },
 });
 
 const governanceContract = defineDataContract('governance', 1, {

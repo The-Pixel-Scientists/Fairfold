@@ -12,6 +12,7 @@
 import { bankDetailsHandlers } from './bank-details.ts';
 import type { FinanceDependencies } from './context.ts';
 import { ledgerHandlers } from './ledger.ts';
+import { owedHandlers } from './owed.ts';
 import { requestHandlers } from './requests.ts';
 import { runHandlers } from './runs.ts';
 
@@ -24,10 +25,13 @@ export type {
   BankDetailsVault,
   FinanceContext,
   FinanceDependencies,
+  GrantsOwed,
   LedgerCommitment,
   LedgerGrant,
   LedgerRepayment,
   LedgerSources,
+  OwedGrantFacts,
+  OwedPeople,
   PaymentSource,
   SealedPlace,
 } from './context.ts';
@@ -45,6 +49,9 @@ export function financeHandlers(deps: FinanceDependencies) {
     ...requestHandlers(deps),
     ...runHandlers(deps),
     ...ledgerHandlers(deps),
+    ...owedHandlers(deps),
   };
 }
-export { paymentTasks } from './tasks.ts';
+export { owedTasks, paymentTasks } from './tasks.ts';
+export { financeOwed } from './owed-read.ts';
+export { sendOwedEmail, type ReminderJobDependencies } from './owed-reminders.ts';

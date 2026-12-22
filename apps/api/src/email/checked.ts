@@ -32,9 +32,10 @@ export interface CheckedDependencies {
   readonly sender: Sender;
   /** Codes and the request id only. */
   readonly logger: Pick<FastifyBaseLogger, 'info' | 'warn'>;
-  readonly keys: UnsubscribeKeys;
+  /** Signs the unsubscribe token. Without it no marketing message is sent. */
+  readonly keys?: UnsubscribeKeys;
   /** Hash the recipient's address into the unsubscribe token; the secret is the lead's setting. */
-  readonly suppressionKeys: SuppressionKeys;
+  readonly suppressionKeys?: SuppressionKeys;
   /** The applicant portal's origin, which an unsubscribe link goes to. */
   readonly portalOrigin: string;
   /** Party's server contract: the check, and the address with its tenant. */
@@ -120,16 +121,18 @@ export function createCheckedSender(deps: CheckedDependencies) {
       text += `\n\n${input.link.words}: ${deps.portalOrigin}/${input.portalSlug}${input.link.path}`;
     }
     if (input.message.kind === 'marketing') {
+      const { keys, suppressionKeys } = deps;
+      if (keys === undefined || suppressionKeys === undefined) return failed();
       if (input.portalSlug === undefined || !SLUG.test(input.portalSlug)) return failed();
       try {
         unsubscribe = {
           origin: deps.portalOrigin,
-          token: signUnsubscribeToken(deps.keys, {
+          token: signUnsubscribeToken(keys, {
             tenantId: recipient.tenantId,
             personId: input.personId,
             purpose: input.message.purpose,
             channel: 'email',
-            address: addressHash(deps.suppressionKeys, recipient.tenantId, recipient.address),
+            address: addressHash(suppressionKeys, recipient.tenantId, recipient.address),
           }),
         };
       } catch {

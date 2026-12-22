@@ -15,6 +15,9 @@
 //   Members who approve runs approve or reject. Members who release runs
 //   download the payment file and record that the bank has paid.
 //
+// Money owed back is in owed-routes.ts and the link to the accounts package
+// in accounts-link-routes.ts.
+//
 // Entering bank details, seeing them whole and releasing a run each need the
 // member to have signed in again in the last few minutes, and so does every
 // approval.
@@ -53,7 +56,9 @@ import {
   rejectRunSchema,
   returnInputSchema,
 } from './schemas.ts';
+import { accountsLinkRoutes } from './accounts-link-routes.ts';
 import { ledgerRoutes } from './ledger.ts';
+import { owedRoutes } from './owed-routes.ts';
 
 const base = { audience: 'console', module: 'finance', scope: 'tenant' } as const;
 const readPayees = { ...base, permission: 'finance.payees.read' } as const;
@@ -345,4 +350,6 @@ export const financeRoutes = {
   cancelPaymentRun,
   ...ledgerRoutes,
   ...paymentTaskRoutes,
+  ...owedRoutes,
+  ...accountsLinkRoutes,
 } as const;

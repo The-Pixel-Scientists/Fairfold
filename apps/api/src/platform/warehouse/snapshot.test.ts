@@ -62,7 +62,14 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
     },
     {
       module: 'finance',
-      tables: feed(['finance_payment', 'finance_payment_run', 'finance_payment_run_item']),
+      tables: feed([
+        'finance_payment',
+        'finance_payment_run',
+        'finance_payment_run_item',
+        'finance_owed',
+        'finance_owed_due',
+        'finance_owed_receipt',
+      ]),
     },
     {
       module: 'governance',

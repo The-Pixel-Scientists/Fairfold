@@ -25,6 +25,7 @@ const PLATFORM = [
   'crm.mail_log_fan_out',
   'platform.report_fan_out',
   'platform.privacy_fan_out',
+  'platform.finance_fan_out',
 ];
 const TENANT = [
   'platform.file_scan',
@@ -52,6 +53,9 @@ const TENANT = [
   'insight.report_schedule_scan',
   'insight.report_email_send',
   'engage.mailing_send',
+  'finance.owed_email',
+  'finance.accounts_scan',
+  'finance.accounts_work',
   'platform.outbox_tenant',
   'outbox.probe',
   'outbox.webhooks',

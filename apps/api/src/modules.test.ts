@@ -487,6 +487,7 @@ describe('the module compositions', () => {
       'insight.publication_prepare',
       'insight.report_schedule_scan',
       'insight.report_email_send',
+      'finance.owed_email',
       'engage.mailing_send',
       'outbox.webhooks',
       'connect.webhook_send',

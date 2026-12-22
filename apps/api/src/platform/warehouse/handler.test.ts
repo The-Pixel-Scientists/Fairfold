@@ -119,10 +119,14 @@ describe('warehouseSnapshotHandler', () => {
     {
       module: 'finance',
       tables: Object.fromEntries(
-        ['finance_payment', 'finance_payment_run', 'finance_payment_run_item'].map((name) => [
-          name,
-          () => Promise.resolve([]),
-        ]),
+        [
+          'finance_payment',
+          'finance_payment_run',
+          'finance_payment_run_item',
+          'finance_owed',
+          'finance_owed_due',
+          'finance_owed_receipt',
+        ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
     {

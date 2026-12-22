@@ -68,6 +68,9 @@ describe('the warehouse model', () => {
       'finance_payment',
       'finance_payment_run',
       'finance_payment_run_item',
+      'finance_owed',
+      'finance_owed_due',
+      'finance_owed_receipt',
       'governance_board',
       'governance_seat',
       'governance_meeting',
@@ -221,7 +224,12 @@ describe('the warehouse model', () => {
       | 'grants_closeout'
     >();
     expectTypeOf<WarehouseTableOf<'finance'>>().toEqualTypeOf<
-      'finance_payment' | 'finance_payment_run' | 'finance_payment_run_item'
+      | 'finance_payment'
+      | 'finance_payment_run'
+      | 'finance_payment_run_item'
+      | 'finance_owed'
+      | 'finance_owed_due'
+      | 'finance_owed_receipt'
     >();
     expectTypeOf<WarehouseTableOf<'governance'>>().toEqualTypeOf<
       | 'governance_board'

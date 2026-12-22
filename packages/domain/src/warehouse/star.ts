@@ -135,6 +135,19 @@ export const starTables = {
   finance_payment: { kind: 'fct', entity: 'payment', at: 'requested_at' },
   finance_payment_run: { kind: 'fct', entity: 'payment_run', at: 'created_at' },
   finance_payment_run_item: { kind: 'brg', entity: 'payment_run_item' },
+  finance_owed: { kind: 'dim', entity: 'owed' },
+  finance_owed_due: {
+    kind: 'fct',
+    entity: 'owed_due',
+    refs: { owed_id: 'finance_owed' },
+    at: 'due_on',
+  },
+  finance_owed_receipt: {
+    kind: 'fct',
+    entity: 'owed_receipt',
+    refs: { owed_id: 'finance_owed' },
+    at: 'received_on',
+  },
   governance_board: { kind: 'dim', entity: 'board' },
   governance_seat: {
     kind: 'brg',
