@@ -34,6 +34,8 @@ export const myShiftSchema = z.object({
   note: z.string(),
   placesLeft: countSchema,
   mine: z.boolean(),
+  /** Whether the organisation has cancelled it. Only one of the caller's own is shown then. */
+  cancelled: z.boolean(),
   /** Whether it overlaps another shift they have a place on. */
   clash: z.boolean(),
   /** Whether there is still time to give the place up here. */

@@ -20,6 +20,7 @@ const named: Readonly<Record<string, readonly [table: WarehouseTableName, name: 
   board_id: ['governance_board', 'name'],
   holder_board_id: ['governance_board', 'name'],
   meeting_id: ['governance_meeting', 'title'],
+  role_id: ['volunteer_role', 'title'],
 };
 
 /** Whether a group column holds ids that this file can name. */

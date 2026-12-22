@@ -285,7 +285,6 @@ export {
   bookingSchema,
   bookingStatuses,
   cancelShiftSchema,
-  MAX_SHIFTS_AT_ONCE,
   shiftChangeSchema,
   shiftInputSchema,
   shiftPageSchema,

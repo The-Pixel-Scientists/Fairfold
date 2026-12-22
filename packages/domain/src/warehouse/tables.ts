@@ -12,9 +12,10 @@ import { impactTables } from './impact.ts';
 import type { WarehouseColumn } from './model.ts';
 import type { DataContractVersion } from './registry.ts';
 import { sharedTables } from './shared.ts';
+import { volunteersTables } from './volunteers.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 10;
+export const warehouseModelVersion = 11;
 
 export const warehouseTables = {
   ...sharedTables,
@@ -23,6 +24,7 @@ export const warehouseTables = {
   ...impactTables,
   ...financeTables,
   ...governanceTables,
+  ...volunteersTables,
 } as const;
 
 export type WarehouseTableName = keyof typeof warehouseTables;

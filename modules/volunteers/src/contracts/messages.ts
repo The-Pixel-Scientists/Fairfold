@@ -93,7 +93,6 @@ export const volunteersRefusals = {
     'Something this role asks for is missing or has lapsed, and your settings stop people moving to this stage without it.',
   left: 'This person has left. Record that they are back first.',
   notLeft: 'This person has not left.',
-  stillActive: 'End their part in each role first, or choose the stage to end them at.',
   levelGone: 'Choose a level from the list for this check.',
   evidenceDates: 'Enter the day it was seen. A lapse date must be later than that.',
   futureDay: 'Enter a day that is not in the future.',
@@ -110,6 +109,8 @@ export const volunteersRefusals = {
   noticeOver:
     'It is too close to the shift to give up your place here. Contact the organisation instead.',
   notBooked: 'There is no place to change on this shift.',
+  notHere: 'The organisation fills the places on this shift itself. Contact them to ask for one.',
+  amountNeeded: 'Enter what each thing cost.',
   hoursSettled: 'These hours have been confirmed, so they cannot be changed.',
   hoursOwn: 'Someone else must confirm hours you gave yourself.',
   claimAsked: 'This claim is waiting for approval or is finished, so it cannot be changed.',
@@ -117,9 +118,7 @@ export const volunteersRefusals = {
   claimOwn: 'Someone else must check and approve a claim of your own.',
   claimMine: 'You asked for this approval, so someone else must decide it.',
   noExpenses: 'This organisation does not take expense claims here.',
-  oneCurrency: 'Everything in a claim must be in the same currency.',
   rateNeeds: 'Say how many for each thing claimed at a rate.',
-  tooManyShifts: 'That would make more than 200 shifts at once. Repeat for fewer weeks.',
 } as const;
 
 export type VolunteersRefusal = keyof typeof volunteersRefusals;

@@ -20,7 +20,6 @@ import {
   timestampSchema,
 } from './schemas.ts';
 
-export const MAX_SHIFTS_AT_ONCE = 200;
 const MAX_SHIFT_MS = 72 * 60 * 60 * 1000;
 
 const shiftFields = {
@@ -130,7 +129,8 @@ export const shiftSchema = z.object({
 
 export type Shift = z.infer<typeof shiftSchema>;
 
-export const shiftsMadeSchema = z.object({ made: countSchema, first: shiftSchema });
+/** The first shift made, under its own id, and how many there are with it. */
+export const shiftsMadeSchema = z.object({ id: idSchema, made: countSchema, first: shiftSchema });
 
 export const cancelShiftSchema = z.strictObject({
   /** Cancel every shift to come that was made with it, too. */

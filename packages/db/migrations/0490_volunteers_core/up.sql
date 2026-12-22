@@ -309,7 +309,9 @@ CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF person_id ON volun
 
 -- Once a row's person is erased, the row changes only to the erased values
 -- given as the first argument, as governance.keep_erased() does. The row
--- names its volunteer in the column given as the second.
+-- names its volunteer in the column given as the second. Erasure also ends
+-- what was still open, so a third argument may name the column that takes
+-- its day once.
 CREATE FUNCTION volunteers.keep_erased()
   RETURNS trigger
   LANGUAGE plpgsql
@@ -325,7 +327,8 @@ BEGIN
   IF NOT EXISTS (
        SELECT FROM pg_catalog.jsonb_each(new_row) AS n
         WHERE n.value IS DISTINCT FROM old_row -> n.key
-          AND (NOT erased ? n.key OR n.value IS DISTINCT FROM erased -> n.key)) THEN
+          AND (NOT erased ? n.key OR n.value IS DISTINCT FROM erased -> n.key)
+          AND NOT (TG_NARGS > 2 AND n.key = TG_ARGV[2] AND old_row -> n.key = 'null')) THEN
     RETURN NEW;
   END IF;
   SELECT v.person_id INTO person
@@ -340,13 +343,15 @@ END
 $function$;
 
 CREATE TRIGGER keep_erased BEFORE UPDATE ON volunteers.volunteer
-  FOR EACH ROW EXECUTE FUNCTION volunteers.keep_erased('{"note": ""}', 'id');
-SELECT app.deny_command('volunteers.volunteer', 'DELETE');
-GRANT SELECT,
+  FOR EACH ROW EXECUTE FUNCTION volunteers.keep_erased('{"note": ""}', 'id', 'left_on');
+-- A merge of two people's records moves everything the second one did to the
+-- first, then removes the empty row. Nothing else can go: every row that
+-- names a volunteer refuses their removal.
+GRANT SELECT, DELETE,
       INSERT (tenant_id, person_id, since_on, note, created_by, updated_by),
       UPDATE (person_id, since_on, left_on, leaving_reason_id, note, updated_by)
    ON volunteers.volunteer TO app_api;
-GRANT SELECT, UPDATE (note) ON volunteers.volunteer TO app_worker;
+GRANT SELECT, UPDATE (note, left_on) ON volunteers.volunteer TO app_worker;
 
 -- One person's volunteering in one role, from asking to join to the end.
 -- They may have one open at a time in a role, and come back to it later.
@@ -396,14 +401,14 @@ CREATE UNIQUE INDEX involvement_response ON volunteers.involvement (tenant_id, r
   WHERE response_id IS NOT NULL;
 CREATE TRIGGER keep_erased BEFORE UPDATE ON volunteers.involvement
   FOR EACH ROW EXECUTE FUNCTION
-    volunteers.keep_erased('{"message": "", "response_id": null}', 'volunteer_id');
+    volunteers.keep_erased('{"message": "", "response_id": null}', 'volunteer_id', 'ended_on');
 GRANT SELECT,
       INSERT (tenant_id, volunteer_id, role_id, stage_id, source, response_id, message, started_on,
               created_by, updated_by),
       UPDATE (volunteer_id, stage_id, started_on, ended_on, updated_by)
    ON volunteers.involvement TO app_api;
 SELECT app.deny_command('volunteers.involvement', 'DELETE');
-GRANT SELECT, UPDATE (message) ON volunteers.involvement TO app_worker;
+GRANT SELECT, UPDATE (message, ended_on) ON volunteers.involvement TO app_worker;
 
 -- Each move from stage to stage: who made it, when, and how much of what the
 -- role asks for was missing at the time.

@@ -172,6 +172,7 @@ import { engageComposition } from './modules/engage.ts';
 import { formsComposition } from './modules/forms.ts';
 import { insightComposition } from './modules/insight.ts';
 import { privacyComposition } from './modules/privacy.ts';
+import { volunteersComposition } from './modules/volunteers.ts';
 import type {
   AgentEndpoint,
   AgentPlatform,
@@ -433,6 +434,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   financeComposition,
   engageComposition,
   connectComposition,
+  volunteersComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */

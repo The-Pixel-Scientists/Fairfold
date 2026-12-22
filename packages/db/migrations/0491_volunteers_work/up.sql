@@ -90,7 +90,7 @@ GRANT SELECT,
       INSERT (tenant_id, shift_id, volunteer_id, source, created_by, updated_by),
       UPDATE (volunteer_id, status, source, updated_by)
    ON volunteers.booking TO app_api;
-GRANT SELECT ON volunteers.booking TO app_worker;
+GRANT SELECT, UPDATE (status) ON volunteers.booking TO app_worker;
 
 CREATE TABLE volunteers.hours (
   tenant_id uuid NOT NULL,
@@ -146,8 +146,8 @@ CREATE TRIGGER keep_erased BEFORE UPDATE ON volunteers.hours
 GRANT SELECT, DELETE,
       INSERT (tenant_id, volunteer_id, role_id, booking_id, worked_on, minutes, note, status,
               decided_at, decided_by, created_by, updated_by),
-      UPDATE (volunteer_id, worked_on, minutes, note, status, return_note, decided_at, decided_by,
-              updated_by)
+      UPDATE (volunteer_id, role_id, worked_on, minutes, note, status, return_note, decided_at,
+              decided_by, updated_by)
    ON volunteers.hours TO app_api;
 GRANT SELECT, UPDATE (note, return_note) ON volunteers.hours TO app_worker;
 

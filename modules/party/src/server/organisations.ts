@@ -508,18 +508,29 @@ export async function applicantsMatching(tx: Tx, search: string): Promise<readon
     .orderBy('o.id')
     .limit(MAX_NAMED_APPLICANTS)
     .execute();
-  const people = await db
+  return [...organisations.map((row) => row.id), ...(await peopleMatching(tx, words))];
+}
+
+/** People whose name holds the words, for another tool's list to filter on. */
+export async function peopleMatching(tx: Tx, search: string): Promise<readonly string[]> {
+  const words = search.trim();
+  if (words === '') return [];
+  const people = await partyDb(tx)
     .selectFrom('party.person as r')
     .innerJoin('party.party as p', 'p.id', 'r.id')
     .select('r.id')
     .where('p.status', 'not in', ['merged', 'erased'])
     .where((eb) =>
-      eb(eb.fn('concat_ws', [eb.val(' '), 'r.given_name', 'r.family_name']), 'ilike', pattern),
+      eb(
+        eb.fn('concat_ws', [eb.val(' '), 'r.given_name', 'r.family_name']),
+        'ilike',
+        `%${escapeLike(words)}%`,
+      ),
     )
     .orderBy('r.id')
     .limit(MAX_NAMED_APPLICANTS)
     .execute();
-  return [...organisations, ...people].map((row) => row.id);
+  return people.map((row) => row.id);
 }
 
 /**

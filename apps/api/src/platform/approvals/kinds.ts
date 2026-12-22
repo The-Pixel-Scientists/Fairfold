@@ -9,6 +9,7 @@
 import type { WorkflowDefinition } from '@pixel-scientists/domain/workflow';
 import { financeApprovalKinds } from '@pixel-scientists/finance/server';
 import { grantsApprovalKinds } from '@pixel-scientists/grants/server';
+import { volunteersApprovalKinds } from '@pixel-scientists/volunteers/server';
 
 import type { TenantTransaction } from '../../database.ts';
 
@@ -51,4 +52,5 @@ export interface ApprovalKind {
 export const approvalKinds: readonly ApprovalKind[] = [
   ...grantsApprovalKinds,
   ...financeApprovalKinds,
+  ...volunteersApprovalKinds,
 ];

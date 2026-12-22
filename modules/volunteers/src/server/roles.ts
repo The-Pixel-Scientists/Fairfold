@@ -352,7 +352,7 @@ export function roleHandlers(deps: VolunteersDependencies) {
     return toRole(tx, await readRow(tx, roleId));
   }
 
-  async function removeVolunteerRole({ tx, context, input }: Args<RoleParams>): Promise<null> {
+  async function removeVolunteerRole({ tx, context, input }: Args<RoleParams>): Promise<undefined> {
     const { roleId } = input.params;
     await readRow(tx, roleId);
     await context.audit.record({ action: 'volunteers.role.removed', entityId: roleId });
@@ -362,7 +362,7 @@ export function roleHandlers(deps: VolunteersDependencies) {
       if (constraintOf(error)?.endsWith('_fkey') === true) throw refuse('roleUsed');
       throw error;
     }
-    return null;
+    return undefined;
   }
 
   return {

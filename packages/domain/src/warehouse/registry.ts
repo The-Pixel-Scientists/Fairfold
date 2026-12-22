@@ -2,7 +2,7 @@
 //
 // The data contract registry (ADR 0016): one slot for each module that
 // feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
-// governance since December 2026, and finance (Payments) since v0.5.0; each
+// governance since December 2026, and finance (Payments) since v0.5.0; Volunteers joined with v1.1. Each
 // other module's slot stays empty until its contribution task fills it. Every
 // class here matches the classification map (packages/db/classification.ts),
 // which the insight contracts' tests check.
@@ -374,6 +374,65 @@ const governanceContract = defineDataContract('governance', 1, {
   },
 });
 
+const volunteersContract = defineDataContract('volunteers', 1, {
+  volunteer_role: {
+    id: 'internal',
+    title: 'internal',
+    status: 'internal',
+    places: 'internal',
+    closes_on: 'internal',
+    created_at: 'internal',
+  },
+  volunteer: {
+    id: 'internal',
+    person_id: 'internal',
+    since_on: 'internal',
+    left_on: 'internal',
+  },
+  volunteer_involvement: {
+    id: 'internal',
+    volunteer_id: 'internal',
+    role_id: 'internal',
+    stage: 'internal',
+    stage_kind: 'internal',
+    source: 'internal',
+    started_on: 'internal',
+    ended_on: 'internal',
+    created_at: 'internal',
+  },
+  volunteer_shift: {
+    id: 'internal',
+    role_id: 'internal',
+    starts_at: 'internal',
+    ends_at: 'internal',
+    places: 'internal',
+    status: 'internal',
+  },
+  volunteer_booking: {
+    id: 'internal',
+    shift_id: 'internal',
+    volunteer_id: 'internal',
+    status: 'internal',
+  },
+  volunteer_hours: {
+    id: 'internal',
+    volunteer_id: 'internal',
+    role_id: 'internal',
+    worked_on: 'internal',
+    minutes: 'internal',
+    status: 'internal',
+  },
+  volunteer_expense: {
+    id: 'internal',
+    volunteer_id: 'internal',
+    status: 'internal',
+    currency: 'internal',
+    total_minor: 'internal',
+    paid_on: 'internal',
+    created_at: 'internal',
+  },
+});
+
 /** Null until the module's contribution is built (crm in S12-51, for example). */
 export const dataContracts = {
   party: partyContract,
@@ -391,7 +450,7 @@ export const dataContracts = {
   dca: null,
   funds: null,
   people: null,
-  volunteers: null,
+  volunteers: volunteersContract,
   field: null,
   finder: null,
   fundraising: null,

@@ -53,6 +53,7 @@ import {
   stateOf,
   type EvidenceRow,
 } from './readiness.ts';
+import { giveUpShifts } from './shifts.ts';
 import { readLists, readRequirements, readRules, readStages, type StageRow } from './settings.ts';
 
 export interface VolunteerParams {
@@ -837,6 +838,9 @@ export function peopleHandlers(deps: VolunteersDependencies) {
       stage,
       { today, missing, note },
     );
+    if (stage.kind === 'ended') {
+      await giveUpShifts(tx, context, row.volunteer_id, row.role_id, now());
+    }
     await context.audit.record({
       action: 'volunteers.involvement.moved',
       entityId: involvementId,
@@ -896,15 +900,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
       );
     }
     // A place on a shift to come is given up, so it shows as one to fill.
-    await db
-      .updateTable('volunteers.booking')
-      .set({ status: 'cancelled', updated_by: context.membership.id })
-      .where('volunteer_id', '=', volunteerId)
-      .where('status', '=', 'booked')
-      .where('shift_id', 'in', (eb) =>
-        eb.selectFrom('volunteers.shift').select('id').where('starts_at', '>', now()),
-      )
-      .execute();
+    await giveUpShifts(tx, context, volunteerId, null, now());
     await db
       .updateTable('volunteers.volunteer')
       .set({ left_on: leftOn, leaving_reason_id: reasonId, updated_by: context.membership.id })
