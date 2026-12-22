@@ -56,7 +56,10 @@ export function overviewHandlers<Context extends FieldContext>(deps: FieldDepend
     const counted = await recent
       .select((eb) => [
         eb
-          .fn<string>('to_char', [eb.fn('timezone', [eb.val(zone), 'created_at']), eb.val('YYYY-MM')])
+          .fn<string>('to_char', [
+            eb.fn('timezone', [eb.val(zone), 'created_at']),
+            eb.val('YYYY-MM'),
+          ])
           .as('month'),
         eb.cast<number>(eb.fn.countAll(), 'integer').as('sent'),
         eb

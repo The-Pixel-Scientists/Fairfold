@@ -58,10 +58,7 @@ export interface FieldSource<Tx = Transaction<unknown>, Context = never> {
   readonly path: (recordId: string) => string;
   /** The records this member may want to take out: theirs, and still to do. */
   readonly offered: (tx: Tx, membershipId: string) => Promise<readonly OfferedRecord[]>;
-  readonly titles: (
-    tx: Tx,
-    recordIds: readonly string[],
-  ) => Promise<ReadonlyMap<string, string>>;
+  readonly titles: (tx: Tx, recordIds: readonly string[]) => Promise<ReadonlyMap<string, string>>;
   /** Null when the tenant has no such record. */
   readonly read: (tx: Tx, recordId: string) => Promise<FieldRecord | null>;
   /** Writes the tool's own audit event for a read of the record. */

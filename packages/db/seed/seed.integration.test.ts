@@ -200,6 +200,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
           'connect',
           'crm',
           'engage',
+          'field',
           'finance',
           'forms',
           'governance',

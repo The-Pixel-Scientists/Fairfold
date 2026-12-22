@@ -59,7 +59,11 @@ export interface FieldDependencies<Context extends FieldContext> {
     membershipIds: readonly string[],
   ) => Promise<ReadonlyMap<string, string | null>>;
   /** Whether each file is the member's own upload, clean and not used anywhere yet. */
-  readonly filesReady: (tx: Tx, fileIds: readonly string[], membershipId: string) => Promise<boolean>;
+  readonly filesReady: (
+    tx: Tx,
+    fileIds: readonly string[],
+    membershipId: string,
+  ) => Promise<boolean>;
 }
 
 export interface Args<Context, I> {

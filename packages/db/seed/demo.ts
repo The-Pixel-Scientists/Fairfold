@@ -31,6 +31,7 @@ import { writeTenant } from './scenario.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { writeArchive } from './scenarios/demo/archive.ts';
 import { writeAudits } from './scenarios/demo/audits.ts';
+import { writeField } from './scenarios/demo/field.ts';
 import { writeOwnFields } from './scenarios/demo/fields.ts';
 import { writeDemoFlow } from './scenarios/demo/flow.ts';
 import { writeDepth } from './scenarios/demo/depth.ts';
@@ -106,6 +107,7 @@ export async function writeDemo(
     await writeApprovals(writer);
     await writeDocumentImport(writer);
     await writeColleagues(writer);
+    await writeField(writer);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

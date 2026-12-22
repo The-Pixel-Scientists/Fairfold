@@ -52,10 +52,7 @@ export const fieldErasure: ErasureContribution<'field', Tx> = {
         }))
         .where('subject_party_id', '=', partyId)
         .where((eb) =>
-          eb.or([
-            eb('closed_at', 'is', null),
-            eb(eb.cast<string>('base', 'text'), '<>', '{}'),
-          ]),
+          eb.or([eb('closed_at', 'is', null), eb(eb.cast<string>('base', 'text'), '<>', '{}')]),
         )
         .returning('id')
         .execute();

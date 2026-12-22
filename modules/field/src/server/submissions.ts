@@ -54,9 +54,7 @@ type Row = Awaited<ReturnType<ReturnType<typeof select>['execute']>>[number];
 export const oversees = (context: FieldContext): boolean =>
   context.membership.permissions.has('field.sends.oversee');
 
-export function submissionHandlers<Context extends FieldContext>(
-  deps: FieldDependencies<Context>,
-) {
+export function submissionHandlers<Context extends FieldContext>(deps: FieldDependencies<Context>) {
   async function summaries(
     tx: Tx,
     reach: Reach<Context>,
@@ -223,7 +221,9 @@ export function submissionHandlers<Context extends FieldContext>(
         throw deps.refuse(409, fieldRefusals.unknownAnswer);
       }
     }
-    if (body.photos.some(({ fieldId }) => fieldId !== null && fields.get(fieldId)?.kind !== 'photos')) {
+    if (
+      body.photos.some(({ fieldId }) => fieldId !== null && fields.get(fieldId)?.kind !== 'photos')
+    ) {
       throw deps.refuse(409, fieldRefusals.unknownAnswer);
     }
     if (body.photos.length > record.photoRoom) throw deps.refuse(409, fieldRefusals.tooManyPhotos);
@@ -398,11 +398,16 @@ export function submissionHandlers<Context extends FieldContext>(
     return detail(tx, context, await reachable(tx, context, input.params.submissionId));
   }
 
-  async function listSubmissions({ tx, context, input }: Args<Context, { query: SubmissionQuery }>) {
+  async function listSubmissions({
+    tx,
+    context,
+    input,
+  }: Args<Context, { query: SubmissionQuery }>) {
     const { status, kind, whose, from, to, cursor } = input.query;
     const reach = await reachOf(deps, tx, context);
-    const kinds = [...reach.sources.keys()].filter((known) => kind === undefined || known === kind);
-    if (kinds.length === 0) return { submissions: [], nextCursor: null };
+    const kinds = [...reach.sources.keys()].filter((one) => kind === undefined || one === kind);
+    const known = [...reach.sources].map(([of, { label }]) => ({ kind: of, label }));
+    if (kinds.length === 0) return { submissions: [], kinds: known, nextCursor: null };
     const zone = await deps.timeZone(tx);
     let rows = select(tx)
       .where('s.record_kind', 'in', kinds)
@@ -433,7 +438,7 @@ export function submissionHandlers<Context extends FieldContext>(
         .select('id')
         .where((eb) => eb(eb.cast<string>('id', 'text'), '=', cursor))
         .executeTakeFirst();
-      if (after === undefined) return { submissions: [], nextCursor: null };
+      if (after === undefined) return { submissions: [], kinds: known, nextCursor: null };
       rows = rows.where((eb) =>
         eb(
           eb.refTuple('s.created_at', 's.id'),
@@ -450,6 +455,7 @@ export function submissionHandlers<Context extends FieldContext>(
     const page = found.slice(0, PAGE_SIZE);
     return {
       submissions: await summaries(tx, reach, page),
+      kinds: known,
       nextCursor: found.length > PAGE_SIZE ? (page.at(-1)?.id ?? null) : null,
     };
   }

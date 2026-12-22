@@ -28,9 +28,11 @@ describe('merge', () => {
     merge({ packetId: PACKET, fields, base, now, sent });
 
   it("applies the phone's answer when nobody else touched it", () => {
-    expect(
-      run({ findings: 'Quiet', day: '2026-12-02' }, { findings: 'Busy' }),
-    ).toEqual({ clean: { findings: 'Busy' }, additions: {}, clashed: [] });
+    expect(run({ findings: 'Quiet', day: '2026-12-02' }, { findings: 'Busy' })).toEqual({
+      clean: { findings: 'Busy' },
+      additions: {},
+      clashed: [],
+    });
   });
 
   it('holds an answer that changed on both sides, and only when they differ', () => {

@@ -40,14 +40,7 @@ export const fieldIdSchema = z
   .regex(/^(?!tenant|actor|user|created|updated)[a-zA-Z0-9_.-]{1,80}$/);
 
 /** `additions` only ever adds lines to the record, and `photos` only ever adds photos, so neither can clash. */
-export const fieldKinds = [
-  'line',
-  'paragraphs',
-  'date',
-  'choice',
-  'additions',
-  'photos',
-] as const;
+export const fieldKinds = ['line', 'paragraphs', 'date', 'choice', 'additions', 'photos'] as const;
 
 export type FieldKind = (typeof fieldKinds)[number];
 
@@ -187,6 +180,8 @@ export type SubmissionSummary = z.infer<typeof submissionSummarySchema>;
 
 export const submissionPageSchema = z.strictObject({
   submissions: z.array(submissionSummarySchema),
+  /** The kinds of record the member may see sends of, to narrow the list by. */
+  kinds: z.array(z.strictObject({ kind: kindSchema, label: z.string() })),
   nextCursor: cursorSchema.nullable(),
 });
 
@@ -246,10 +241,7 @@ export type Submission = z.infer<typeof submissionSchema>;
  */
 export const settleInputSchema = z.strictObject({
   choices: z
-    .record(
-      fieldIdSchema,
-      z.strictObject({ seen: answerInputSchema, keep: answerInputSchema }),
-    )
+    .record(fieldIdSchema, z.strictObject({ seen: answerInputSchema, keep: answerInputSchema }))
     .refine((choices) => Object.keys(choices).length <= MAX_FIELDS),
 });
 
