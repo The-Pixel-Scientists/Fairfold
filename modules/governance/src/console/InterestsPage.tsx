@@ -28,7 +28,7 @@ import {
 import type { Interest } from '../contracts/index.ts';
 import { refuse } from './forms.ts';
 import { loadInterests } from './loaders.ts';
-import { FormDialog, Gate, RemoveDialog, RowButton } from './Page.tsx';
+import { FormDialog, Gate, RemoveDialog, RowButton, GovernanceSections } from './Page.tsx';
 import { GOVERNANCE_PATH } from './paths.ts';
 import { OrganisationField, PersonField } from './PersonPicker.tsx';
 import type { FoundPerson } from './PersonPicker.tsx';
@@ -267,7 +267,9 @@ function Register({ initial, manage }: { initial: readonly Interest[]; manage: b
             </Button>
           )
         }
-      />
+      >
+        <GovernanceSections />
+      </PageHeader>
       {interests.length === 0 ? (
         <EmptyState title="No interests declared yet">
           <p>

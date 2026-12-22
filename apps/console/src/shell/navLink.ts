@@ -24,9 +24,11 @@ export const tabLinkClassName = cx(
   'aria-[current]:after:bg-accent',
 );
 
-/** A page in a section's own list down the side, such as the settings pages. The current one is on a tint, and heavier. */
+/** A page in a section's own list down the side, such as the settings pages. The current one is on a tint, heavier, and has a bar at its start. */
 export const sideLinkClassName = cx(
-  'flex min-h-control items-center rounded-md px-3 py-1.5 text-body text-muted no-underline',
+  'relative flex min-h-control items-center rounded-md px-3 py-1.5 text-body text-muted no-underline',
   'transition-colors duration-(--motion-fast) ease-standard hover:bg-sunken hover:text-ink',
   'aria-[current]:bg-sunken aria-[current]:font-semibold aria-[current]:text-ink',
+  'aria-[current]:before:absolute aria-[current]:before:inset-y-2 aria-[current]:before:left-0',
+  "aria-[current]:before:w-[3px] aria-[current]:before:rounded-full aria-[current]:before:bg-accent aria-[current]:before:content-['']",
 );

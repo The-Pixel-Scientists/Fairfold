@@ -22,16 +22,10 @@ import type { Column } from '@pixel-scientists/ui';
 import { formKinds, listForms } from '../../contracts/index.ts';
 import type { Form, FormKind } from '../../contracts/index.ts';
 import { formatMoment } from '../format.ts';
-import { FormsPage, LinkButton } from '../Page.tsx';
+import { FormsPage, LinkButton, FormsSections } from '../Page.tsx';
 import { usePages, useRemembered } from '../pages.ts';
 import { ShowMore } from '../ShowMore.tsx';
-import {
-  formPath,
-  NEW_FORM_PATH,
-  responsesPath,
-  RETENTION_PATH,
-  TEMPLATES_PATH,
-} from '../paths.ts';
+import { formPath, NEW_FORM_PATH, responsesPath, TEMPLATES_PATH } from '../paths.ts';
 import { RetentionList } from '../retention/RetentionListPage.tsx';
 import { kindKeys, respondentWords, statusWords } from '../words.ts';
 
@@ -186,19 +180,19 @@ function FormsList() {
   const [status, setStatus] = useRemembered<Filter>('forms:filter', '');
   const [kind, setKind] = useRemembered<KindFilter>('forms:kind', '');
   const word = useWording();
-  const setsRetention = useCan('forms.retention.manage');
   return (
     <FormsPage>
       <PageHeader
         title="Forms"
         description="Surveys, feedback, sign-ups and enquiries that stand on their own. Build one, publish it and read the responses. Application and progress report forms are made with their round, in Programmes."
         actions={
-          <>
-            {create}
-            {setsRetention && <LinkButton to={RETENTION_PATH}>Retention</LinkButton>}
-          </>
+          <LinkButton to={NEW_FORM_PATH} variant="primary">
+            Create form
+          </LinkButton>
         }
-      />
+      >
+        <FormsSections />
+      </PageHeader>
       <div className="flex flex-wrap gap-4">
         <FormField label="Show" className="max-w-56">
           <Select

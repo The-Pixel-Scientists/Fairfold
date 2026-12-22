@@ -26,6 +26,7 @@ import { ADD_ORGANISATION_PATH, ADD_PERSON_PATH, organisationPath, personPath } 
 import { buildRequest, forget, noFilters, recall, remember } from './search.ts';
 import type { Filters } from './search.ts';
 import { kindWords, statusWords, verificationWords } from './words.ts';
+import { SectionNav } from './SectionNav.tsx';
 
 type Result = PartySearchPage['results'][number];
 
@@ -159,7 +160,9 @@ export default function SearchPage() {
             </>
           ) : undefined
         }
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <form
         role="search"
         aria-label="Search organisations and people"
