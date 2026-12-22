@@ -246,7 +246,7 @@ export async function readAccounts(tx: Tx): Promise<BankEvidence[]> {
 
 export function profileHandlers(
   deps: PassportDependencies,
-  waitingShares: (tx: Tx) => Promise<readonly WaitingShare[]>,
+  waitingShares: (tx: Tx, today: string) => Promise<readonly WaitingShare[]>,
 ) {
   const field = fieldProblem(deps);
 
@@ -295,7 +295,7 @@ export function profileHandlers(
       bankAccounts: await readAccounts(tx),
     };
     const kinds = await readKinds(tx);
-    const waiting = await waitingShares(tx);
+    const waiting = await waitingShares(tx, today);
     return { ...held, ...whatIsNeeded({ ...held, kinds, waiting }, today) };
   }
 

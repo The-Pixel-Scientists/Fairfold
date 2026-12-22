@@ -152,6 +152,8 @@ export const roles = {
       'assure.checklists.complete',
       'assure.visits.manage',
       'connect.agents.authorise',
+      'passport.requests.manage',
+      'passport.received.read',
     ],
   },
   /**

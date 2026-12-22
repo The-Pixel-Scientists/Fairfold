@@ -180,6 +180,9 @@ export async function versionFile(
   return row?.file_id ?? null;
 }
 
+/** The most funders a document's page names. */
+const MOST_SHARED = 100;
+
 export interface DocumentParams {
   readonly params: { readonly documentId: string };
 }
@@ -217,6 +220,17 @@ export function documentHandlers(deps: PassportDependencies) {
       .where('document_id', '=', documentId)
       .orderBy('number', 'desc')
       .execute();
+    const shared = await db
+      .selectFrom('passport.share_document as d')
+      .innerJoin('passport.share as s', 's.id', 'd.share_id')
+      .innerJoin('passport.funder_connection as c', 'c.id', 's.connection_id')
+      .innerJoin('passport.document_version as v', 'v.id', 'd.version_id')
+      .select(['s.id', 'c.funder_name', 'v.number', 's.decided_at', 's.opened_at'])
+      .where('d.document_id', '=', documentId)
+      .where('s.status', '=', 'approved')
+      .orderBy('s.decided_at', 'desc')
+      .limit(MOST_SHARED)
+      .execute();
     const files = await fileViews(
       tx,
       versions.map(({ file_id }) => file_id),
@@ -236,7 +250,12 @@ export function documentHandlers(deps: PassportDependencies) {
         addedBy: members.get(row.created_by) ?? null,
         addedAt: iso(row.created_at),
       })),
-      sharedWith: [],
+      sharedWith: shared.map((row) => ({
+        shareId: row.id,
+        funder: row.funder_name,
+        number: row.number,
+        at: iso(row.decided_at ?? row.opened_at),
+      })),
     };
   }
 

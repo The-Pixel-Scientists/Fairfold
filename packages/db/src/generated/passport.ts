@@ -11,6 +11,18 @@ export type Generated<T> =
 
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
 
+export type Json = JsonValue;
+
+export type JsonArray = JsonValue[];
+
+export type JsonObject = {
+  [x: string]: JsonValue | undefined;
+};
+
+export type JsonPrimitive = boolean | number | string | null;
+
+export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface PassportBankEvidence {
@@ -96,6 +108,19 @@ export interface PassportExtraDetail {
   updated_by: string;
 }
 
+export interface PassportFunderConnection {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  funder_name: string;
+  funder_tenant_id: string;
+  id: Generated<string>;
+  stopped_at: Timestamp | null;
+  stopped_by: string | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface PassportProfile {
   activities: string | null;
   address_country_code: Generated<string>;
@@ -141,6 +166,27 @@ export interface PassportProfilePerson {
   updated_by: string;
 }
 
+export interface PassportProfileRequest {
+  answered_at: Timestamp | null;
+  application_id: string | null;
+  asked_from: string | null;
+  closes_on: Timestamp;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  documents: Json;
+  id: Generated<string>;
+  opened_at: Timestamp | null;
+  organisation_id: string;
+  purpose: string;
+  sections: string[];
+  status: Generated<string>;
+  tenant_id: string;
+  token_expires_at: Timestamp | null;
+  token_hash: Buffer | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface PassportProfileYear {
   accounts_checked: Generated<string>;
   created_at: Generated<Timestamp>;
@@ -159,6 +205,104 @@ export interface PassportProfileYear {
   volunteers: number | null;
 }
 
+export interface PassportReceivedDocument {
+  approved_on: Timestamp | null;
+  expires_on: Timestamp | null;
+  file_id: string | null;
+  id: Generated<string>;
+  not_held: boolean;
+  position: number;
+  received_id: string;
+  source_document_id: string;
+  tenant_id: string;
+  title: string | null;
+}
+
+export interface PassportReceivedPerson {
+  id: Generated<string>;
+  is_main_contact: boolean;
+  is_signatory: boolean;
+  is_trustee: boolean;
+  matched_by: string | null;
+  name: string | null;
+  person_id: string | null;
+  position: number;
+  received_id: string;
+  role: string;
+  started_on: Timestamp | null;
+  tenant_id: string;
+}
+
+export interface PassportReceivedProfile {
+  content: Json;
+  id: Generated<string>;
+  received_at: Generated<Timestamp>;
+  request_id: string;
+  sections: string[];
+  source_tenant_id: string;
+  tenant_id: string;
+}
+
+export interface PassportRequestTemplate {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  documents: Json;
+  id: Generated<string>;
+  name: string;
+  sections: string[];
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface PassportShare {
+  asked_documents: Json;
+  asked_sections: string[];
+  closes_on: Timestamp;
+  connection_id: string;
+  content: Json | null;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: Generated<string>;
+  opened_at: Generated<Timestamp>;
+  opened_by: string | null;
+  purpose: string;
+  reason: string | null;
+  request_id: string;
+  sections: string[];
+  status: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
+export interface PassportShareDocument {
+  delivered_at: Timestamp | null;
+  document_id: string | null;
+  expires_on: Timestamp | null;
+  id: Generated<string>;
+  not_held: Generated<boolean>;
+  position: number;
+  share_id: string;
+  tenant_id: string;
+  title: string | null;
+  version_id: string | null;
+}
+
+export interface PassportSharePerson {
+  id: Generated<string>;
+  is_main_contact: boolean;
+  is_signatory: boolean;
+  is_trustee: boolean;
+  name: string | null;
+  person_id: string;
+  position: number;
+  role: string;
+  share_id: string;
+  started_on: Timestamp | null;
+  tenant_id: string;
+}
+
 export interface DB {
   'passport.bank_evidence': PassportBankEvidence;
   'passport.document': PassportDocument;
@@ -166,7 +310,16 @@ export interface DB {
   'passport.document_reminder': PassportDocumentReminder;
   'passport.document_version': PassportDocumentVersion;
   'passport.extra_detail': PassportExtraDetail;
+  'passport.funder_connection': PassportFunderConnection;
   'passport.profile': PassportProfile;
   'passport.profile_person': PassportProfilePerson;
+  'passport.profile_request': PassportProfileRequest;
   'passport.profile_year': PassportProfileYear;
+  'passport.received_document': PassportReceivedDocument;
+  'passport.received_person': PassportReceivedPerson;
+  'passport.received_profile': PassportReceivedProfile;
+  'passport.request_template': PassportRequestTemplate;
+  'passport.share': PassportShare;
+  'passport.share_document': PassportShareDocument;
+  'passport.share_person': PassportSharePerson;
 }

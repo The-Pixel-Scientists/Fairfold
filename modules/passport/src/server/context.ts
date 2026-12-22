@@ -40,6 +40,7 @@ export interface PassportContext {
     }): Promise<void>;
   };
   readonly membership: { readonly id: string };
+  readonly requestId: string;
 }
 
 /** A person as the shared record names them. */
@@ -74,6 +75,21 @@ export interface PassportDependencies {
     tx: Tx,
     membershipIds: readonly string[],
   ) => Promise<ReadonlyMap<string, string | null>>;
+  /** Organisations' names by id from the shared record. An id with no organisation is left out. */
+  readonly organisations: (
+    tx: Tx,
+    organisationIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string>>;
+  /** The organisation that made an application, or null for one that is a draft or not there. */
+  readonly applicationOrganisation: (tx: Tx, applicationId: string) => Promise<string | null>;
+  /** Counts one try at a code by a member, and refuses when there have been too many. */
+  readonly countCode: (membershipId: string) => Promise<void>;
+  /** Queues the copy of one shared document's file into the funder's workspace. */
+  readonly queueCopy: (
+    tx: Tx,
+    documentId: string,
+    by: { readonly membershipId: string; readonly requestId: string },
+  ) => Promise<void>;
   /** Today's date, `YYYY-MM-DD`, in the tenant's time zone. */
   readonly today: (tx: Tx) => Promise<string>;
   /** The currency the tenant gives its totals in. */

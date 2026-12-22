@@ -206,7 +206,11 @@ describe("an organisation's profile", () => {
 
   it('takes new details, naming the fields that changed in the audit log and never their words', async () => {
     const changed = await ok<OrganisationProfile['details']>('PUT', AT, details);
-    expect(changed).toMatchObject({ purpose: details.purpose, otherName: null, town: 'Exampleton' });
+    expect(changed).toMatchObject({
+      purpose: details.purpose,
+      otherName: null,
+      town: 'Exampleton',
+    });
     const recorded = JSON.stringify(await events(tenant, 'passport.profile.changed'));
     expect(recorded).toContain('passport.profile.purpose');
     expect(recorded).not.toContain('village');
@@ -251,7 +255,11 @@ describe("an organisation's profile", () => {
       isMainContact: false,
     });
     expect(twice.statusCode).toBe(409);
-    const both = await send(admin, 'POST', `${AT}/people`, { ...seat, personId: person, newPerson });
+    const both = await send(admin, 'POST', `${AT}/people`, {
+      ...seat,
+      personId: person,
+      newPerson,
+    });
     expect(both.statusCode).toBe(400);
 
     const { newPerson: _new, personId: _id, ...update } = seat;
@@ -354,11 +362,9 @@ describe("a profile's documents", () => {
     expect(download.rawPayload.equals(PDF)).toBe(true);
     expect(await events(tenant, 'platform.file.downloaded')).toHaveLength(1);
 
-    const fixed = await ok<ProfileDocument>(
-      'PUT',
-      `${path}/versions/${second?.id ?? ''}/expiry`,
-      { expiresOn: day(200) },
-    );
+    const fixed = await ok<ProfileDocument>('PUT', `${path}/versions/${second?.id ?? ''}/expiry`, {
+      expiresOn: day(200),
+    });
     expect(fixed.state).toBe('current');
     await ok('PUT', path, { kindId: kind, title: 'Safeguarding policy', archived: true });
     const archived = await send(admin, 'POST', `${path}/versions`, version(await upload()));

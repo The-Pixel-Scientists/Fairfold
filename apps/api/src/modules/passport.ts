@@ -7,21 +7,32 @@
 // platform has checked the module switch, the permission and the step-up
 // window before it runs. Job payloads hold ids only (ADR 0009).
 
+import { createHash } from 'node:crypto';
+
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import { fileRefusalMessages, fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { passportMessages, passportRoutes as routes } from '@pixel-scientists/passport/contracts';
 import {
+  copySharedDocument,
+  passportErasure,
   passportHandlers,
   passportRepoint,
   passportSubjectData,
   passportSubjectRules,
+  receivedFile,
   scanDocumentReminders,
   sendDocumentReminder,
   uploadedProfileFile,
   versionFile,
 } from '@pixel-scientists/passport/server';
-import { partiesGone, partyNewRecords, peopleByIds } from '@pixel-scientists/party/server';
+import { readApplicantContact } from '@pixel-scientists/grants/server';
+import {
+  organisationNames,
+  partiesGone,
+  partyNewRecords,
+  peopleByIds,
+} from '@pixel-scientists/party/server';
 import { z } from 'zod';
 
 import type { MemberContext } from '../context.ts';
@@ -46,6 +57,17 @@ export const documentReminderSendQueue = defineQueue(
   'tenant',
   z.strictObject({ reminderId: idSchema }),
 );
+
+/** Migration 0554's queue: one shared document's row, whose file goes to the funder. */
+export const documentCopyQueue = defineQueue(
+  'passport.document_copy',
+  'tenant',
+  z.strictObject({ documentId: idSchema }),
+);
+
+/** The most codes one member may try in an hour, far above what anybody types by hand. */
+const CODES_AN_HOUR = 20;
+const HOUR_SECONDS = 3_600;
 
 /** Mail server failures worth another try. */
 const TRANSIENT = new Set(['connection_failed', 'timeout']);
@@ -83,7 +105,14 @@ const toolOn = async (tx: TenantTransaction): Promise<boolean> =>
       .executeTakeFirst()
   )?.enabled === true;
 
-export const passportComposition: ModuleFactory = ({ platform, jobs, mail }) => {
+export const passportComposition: ModuleFactory = ({
+  database,
+  jobCopies,
+  jobFiles,
+  jobs,
+  mail,
+  platform,
+}) => {
   const records = partyNewRecords({
     forbidden: platform.forbidden,
     invalid: () =>
@@ -111,6 +140,27 @@ export const passportComposition: ModuleFactory = ({ platform, jobs, mail }) => 
       } as const;
       if ((await records.duplicates(tx, person)).length > 0) return null;
       return records.create(tx, person, { membershipId, permission: MANAGE });
+    },
+    organisations: organisationNames,
+    applicationOrganisation: async (tx, applicationId) =>
+      (await readApplicantContact(tx, applicationId))?.organisationId ?? null,
+    // Counted outside the request's transaction, so a wrong code still counts.
+    countCode: async (membershipId) => {
+      const { count, retryAfter } = await database.requestLimits.count(
+        'public',
+        createHash('sha256').update(`passport.open_code\0${membershipId}`).digest(),
+        HOUR_SECONDS,
+      );
+      if (count > CODES_AN_HOUR) throw platform.slowDown(retryAfter);
+    },
+    queueCopy: async (tx, documentId, by) => {
+      await sendJob(
+        tx,
+        documentCopyQueue,
+        { documentId },
+        { sender: jobs, requestId: by.requestId, causingUserId: by.membershipId },
+        { singletonOn: ['documentId'] },
+      );
     },
     members: memberNames,
     today,
@@ -187,8 +237,24 @@ export const passportComposition: ModuleFactory = ({ platform, jobs, mail }) => 
     },
   };
 
+  const copyDocument = copySharedDocument({
+    open: (tx, fileId) => jobFiles.open(tx, fileId),
+    put: (key, bytes) => jobCopies.keep(key, bytes),
+  });
+  const documentCopyJob: ModuleJob = {
+    queue: documentCopyQueue,
+    handler: async (trx, job) => {
+      const payload = documentCopyQueue.data.safeParse(job.data);
+      if (!payload.success) throw new JobError('invalid_payload');
+      if ((await copyDocument(trx, payload.data.documentId)) === 'unavailable') {
+        throw new JobError('internal');
+      }
+    },
+  };
+
   return {
-    jobs: [reminderScanJob, reminderSendJob],
+    jobs: [reminderScanJob, reminderSendJob, documentCopyJob],
+    erasure: [passportErasure],
     repoints: [passportRepoint],
     subjectData: [passportSubjectData],
     subjectRules: passportSubjectRules,
@@ -247,6 +313,40 @@ export const passportComposition: ModuleFactory = ({ platform, jobs, mail }) => 
         replay: ({ tx, id }) => handlers.readKind(tx, created(id)),
       }),
       route(routes.updateDocumentKind, handlers.updateDocumentKind),
+      route(routes.openShare, handlers.openShare, {
+        replay: ({ tx, id }) => handlers.readShare(tx, created(id)),
+      }),
+      route(routes.listShares, handlers.listShares),
+      route(routes.getShare, handlers.getShare),
+      route(routes.chooseShare, handlers.chooseShare),
+      route(routes.approveShare, handlers.approveShare),
+      route(routes.refuseShare, handlers.refuseShare),
+      route(routes.listConnections, handlers.listConnections),
+      route(routes.stopConnection, handlers.stopConnection),
+      route(routes.allowConnection, handlers.allowConnection),
+      route(routes.makeRequest, handlers.makeRequest, {
+        replay: ({ tx, id }) => handlers.readRequest(tx, created(id)),
+      }),
+      route(routes.listRequests, handlers.listRequests),
+      route(routes.getRequest, handlers.getRequest),
+      route(routes.makeCode, handlers.makeCode),
+      route(routes.cancelRequest, handlers.cancelRequest),
+      route(routes.getReceivedProfile, handlers.getReceivedProfile),
+      route(routes.downloadReceivedDocument, async ({ tx, context, input }) => {
+        const fileId = await receivedFile(tx, input.params.receivedId, input.params.documentId);
+        if (fileId === null) throw platform.notFound();
+        return context.files.send(fileId, { audit: true });
+      }),
+      route(routes.askAgain, handlers.askAgain, {
+        replay: ({ tx, id }) => handlers.readRequest(tx, created(id)),
+      }),
+      route(routes.linkReceivedPerson, handlers.linkReceivedPerson),
+      route(routes.listRequestTemplates, handlers.listRequestTemplates),
+      route(routes.addRequestTemplate, handlers.addRequestTemplate, {
+        replay: ({ tx, id }) => handlers.readTemplate(tx, created(id)),
+      }),
+      route(routes.updateRequestTemplate, handlers.updateRequestTemplate),
+      route(routes.removeRequestTemplate, handlers.removeRequestTemplate),
     ],
   };
 };

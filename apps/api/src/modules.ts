@@ -141,6 +141,7 @@ import {
   downloadJobFileHandler,
   type FileService,
   type JobFiles,
+  type JobCopies,
   type JobOutputs,
 } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
@@ -354,6 +355,10 @@ const noJobOutputs: JobOutputs = {
   store: () => Promise.reject(new Error('This process was built without the job output store.')),
 };
 
+const noJobCopies: JobCopies = {
+  keep: () => Promise.reject(new Error('This process was built without the job copy store.')),
+};
+
 /** For callers with no module settings: every feature that needs one stays off. */
 const noSettings: ModuleSettings = {
   crm: undefined,
@@ -399,6 +404,7 @@ export interface ModuleInputs {
   /** A clean file's bytes for a job: the worker's only. */
   jobFiles?: JobFiles;
   jobOutputs?: JobOutputs;
+  jobCopies?: JobCopies;
   mail?: Mail;
   settings?: ModuleSettings;
   log?: PublicLog;
@@ -414,6 +420,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     files: inputs.files ?? noFiles,
     jobFiles: inputs.jobFiles ?? noJobFiles,
     jobOutputs: inputs.jobOutputs ?? noJobOutputs,
+    jobCopies: inputs.jobCopies ?? noJobCopies,
     mail: inputs.mail ?? noMail,
     outbound,
     settings: inputs.settings ?? noSettings,

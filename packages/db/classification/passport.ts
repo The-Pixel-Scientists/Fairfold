@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the passport schema (migration 0553, ADR 0016,
-// ADR 0084). A profile describes an organisation, so its name, numbers,
+// Field classification for the passport schema (migrations 0553 and 0554,
+// ADR 0016, ADR 0084). A profile describes an organisation, so its name, numbers,
 // words about its work, figures and dates are internal, as an organisation's
 // are in the shared record. How to reach it is personal: for a small group
 // the address, the email and the phone are often somebody's own, and so is
@@ -13,6 +13,11 @@
 //
 // Every row is kept for the tenant's lifetime: a version of a policy is the
 // record of what was in force, and of what a funder was given.
+//
+// What crosses in a share is personal on both sides, since it holds the
+// words and contact details above. A name in one goes when that person is
+// erased; the rest is the record of what an organisation approved and of
+// what a funder decided on.
 
 import type {
   ClassificationRegistry,
@@ -144,6 +149,111 @@ export const passport = {
     created_at: internal,
     updated_at: internal,
   },
+  'passport.request_template': {
+    ...key,
+    name: internal,
+    sections: internal,
+    documents: internal,
+    ...changed,
+  },
+  'passport.profile_request': {
+    ...key,
+    organisation_id: internal,
+    application_id: internal,
+    purpose: internal,
+    sections: internal,
+    documents: internal,
+    closes_on: internal,
+    token_hash: internal,
+    token_expires_at: internal,
+    asked_from: internal,
+    status: internal,
+    opened_at: internal,
+    answered_at: internal,
+    ...changed,
+  },
+  'passport.received_profile': {
+    ...key,
+    request_id: internal,
+    source_tenant_id: internal,
+    sections: internal,
+    content: personal,
+    received_at: internal,
+  },
+  'passport.received_person': {
+    ...key,
+    received_id: internal,
+    position: internal,
+    name: personal,
+    role: internal,
+    is_trustee: internal,
+    is_main_contact: internal,
+    is_signatory: internal,
+    started_on: internal,
+    person_id: internal,
+    matched_by: internal,
+  },
+  'passport.received_document': {
+    ...key,
+    received_id: internal,
+    position: internal,
+    title: internal,
+    approved_on: internal,
+    expires_on: internal,
+    not_held: internal,
+    source_document_id: internal,
+    file_id: internal,
+  },
+  'passport.funder_connection': {
+    ...key,
+    funder_tenant_id: internal,
+    funder_name: internal,
+    stopped_at: internal,
+    stopped_by: internal,
+    ...changed,
+  },
+  'passport.share': {
+    ...key,
+    connection_id: internal,
+    request_id: internal,
+    purpose: internal,
+    asked_sections: internal,
+    asked_documents: internal,
+    closes_on: internal,
+    sections: internal,
+    status: internal,
+    content: personal,
+    reason: personal,
+    opened_at: internal,
+    opened_by: internal,
+    decided_at: internal,
+    decided_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'passport.share_person': {
+    ...key,
+    share_id: internal,
+    position: internal,
+    person_id: internal,
+    name: personal,
+    role: internal,
+    is_trustee: internal,
+    is_main_contact: internal,
+    is_signatory: internal,
+    started_on: internal,
+  },
+  'passport.share_document': {
+    ...key,
+    share_id: internal,
+    position: internal,
+    document_id: internal,
+    version_id: internal,
+    title: internal,
+    expires_on: internal,
+    not_held: internal,
+    delivered_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const organisation = {
@@ -158,6 +268,15 @@ export const passportSubjects: SubjectPathRegistry = {
   'passport.document_version': organisation,
   'passport.bank_evidence': organisation,
   'passport.profile_person': { kind: 'party', column: 'person_id' },
+  'passport.profile_request': { kind: 'party', column: 'organisation_id' },
+  'passport.received_profile': {
+    kind: 'join',
+    column: 'request_id',
+    table: 'passport.profile_request',
+  },
+  'passport.received_person': { kind: 'party', column: 'person_id' },
+  'passport.share': organisation,
+  'passport.share_person': { kind: 'party', column: 'person_id' },
 };
 
 /** `staff_member` stands for the organisation's own people, trustees included. */
@@ -169,6 +288,15 @@ const record = (named: boolean): ProcessingEntry => ({
   dataCategories: named ? ['identity', 'contact', 'other'] : [],
 });
 
+/** A funder's copy of another organisation's profile, kept for its grant decisions. */
+const given: ProcessingEntry = {
+  purpose: 'grant_applications',
+  legalBasis: 'legitimate_interests',
+  processors: ['hosting', 'backup'],
+  dataSubjects: ['applicant_contact'],
+  dataCategories: ['identity', 'contact', 'other'],
+};
+
 export const passportProcessing: ProcessingRegistry<typeof passport> = {
   'passport.document_kind': record(false),
   'passport.profile': record(true),
@@ -179,4 +307,13 @@ export const passportProcessing: ProcessingRegistry<typeof passport> = {
   'passport.profile_year': record(false),
   'passport.bank_evidence': record(true),
   'passport.document_reminder': record(false),
+  'passport.request_template': record(false),
+  'passport.profile_request': record(false),
+  'passport.received_profile': given,
+  'passport.received_person': given,
+  'passport.received_document': { ...given, dataSubjects: [], dataCategories: [] },
+  'passport.funder_connection': record(false),
+  'passport.share': record(true),
+  'passport.share_person': record(true),
+  'passport.share_document': record(false),
 };

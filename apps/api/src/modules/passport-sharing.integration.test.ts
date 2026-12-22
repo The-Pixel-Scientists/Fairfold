@@ -1,0 +1,629 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Sharing a profile between two workspaces through the whole API, against
+// the test database as app_api, the job as app_worker, and the development
+// SeaweedFS and clamd: a funder asks and gives a code, the organisation
+// opens it, chooses and approves, the funder reads a copy that later
+// changes never reach, the organisation can stop, and nobody else sees any
+// of it. Every name is invented.
+
+import { randomUUID } from 'node:crypto';
+
+import { encodeFileNameHeader } from '@pixel-scientists/domain/files';
+import type {
+  FunderConnection,
+  OrganisationProfile,
+  ProfileDocument,
+  ProfileRequest,
+  ReceivedProfile,
+  RequestCode,
+  RequestList,
+  Share,
+  ShareList,
+} from '@pixel-scientists/passport/contracts';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { z } from 'zod';
+
+import { createDatabase } from '../../../../packages/db/src/database.ts';
+import { defineHandler, runJob } from '../../../../packages/db/src/jobs/handler.ts';
+import {
+  startJobSender,
+  stopJobSender,
+  type JobSender,
+} from '../../../../packages/db/src/jobs/send.ts';
+import { databaseSettings, withClient } from '../../../../packages/db/test/connect.ts';
+import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
+import {
+  asMigratorIn,
+  createTestTenant,
+  type TestTenant,
+} from '../../../../packages/db/test/tenants.ts';
+import { switchModule } from '../../test/modules-on.ts';
+import { addMember, events, type Member } from '../../test/settings-api.ts';
+import { smtpTestSettings, testAuth, testSession } from '../../test/support.ts';
+import { buildApp } from '../app.ts';
+import { loadConfig } from '../config.ts';
+import { openDatabase, type ApiDatabase } from '../database.ts';
+import { createLogger } from '../logger.ts';
+import { composeModules, moduleDependencies } from '../modules.ts';
+import {
+  createFileService,
+  createJobCopies,
+  createJobFiles,
+  loadFileSettings,
+} from '../platform/files/index.ts';
+import { passportComposition } from './passport.ts';
+
+vi.setConfig({ testTimeout: 60_000 });
+
+const settings = {
+  crm: undefined,
+  marketing: undefined,
+  forms: undefined,
+  assure: { registryKeys: {}, sanctionsListUrl: undefined },
+};
+const auth = testAuth();
+const files = loadFileSettings(process.env);
+const PDF = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n', 'latin1');
+const AT = '/console/organisation-profile';
+const COPY = 'passport.document_copy';
+
+let api: FastifyInstance;
+let database: ApiDatabase;
+let sender: JobSender;
+/** The funder, and somebody there. */
+let funder: TestTenant;
+let asker: Member;
+let organisation: string;
+/** The charity, and who runs its profile. */
+let charity: TestTenant;
+let keeper: Member;
+let kinds: { id: string; code: string | null }[];
+let chair: string;
+let policy: ProfileDocument;
+
+const { host, port, database: name, password } = databaseSettings('app_worker', 2);
+const worker = createDatabase<unknown>({
+  host,
+  port,
+  database: name,
+  password,
+  role: 'app_worker',
+  maxConnections: 2,
+  applicationName: 'tps-api-tests',
+});
+
+const headersOf = (member: Member) =>
+  auth.as({
+    app: 'console',
+    session: testSession({
+      app: 'console',
+      userId: member.userId,
+      tenant: member.tenant.id,
+      recentAuthAt: new Date(),
+    }),
+  });
+
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+const send = (member: Member, method: Method, path: string, body?: object) =>
+  api.inject({
+    method,
+    url: `/api${path}`,
+    headers: {
+      ...headersOf(member),
+      ...(method === 'POST' ? { 'idempotency-key': randomUUID() } : {}),
+    },
+    ...(body === undefined ? {} : { payload: body }),
+  });
+
+async function ok<T>(member: Member, method: Method, path: string, body?: object): Promise<T> {
+  const response = await send(member, method, path, body);
+  expect([200, 201, 204], `${method} ${path}: ${response.body}`).toContain(response.statusCode);
+  return (response.body === '' ? undefined : response.json()) as T;
+}
+
+async function refused(member: Member, method: Method, path: string, body?: object) {
+  const response = await send(member, method, path, body);
+  expect(response.statusCode, response.body).toBe(409);
+  return response.json<{ detail: string }>().detail;
+}
+
+async function upload(name: string): Promise<string> {
+  const response = await api.inject({
+    method: 'POST',
+    url: `/api${AT}/files`,
+    headers: {
+      ...headersOf(keeper),
+      'content-type': 'application/octet-stream',
+      'file-name': encodeFileNameHeader(name),
+      'idempotency-key': randomUUID(),
+    },
+    payload: PDF,
+  });
+  expect(response.statusCode, response.body).toBe(201);
+  return response.json<{ id: string }>().id;
+}
+
+/** Runs every copy job waiting for the charity, as the worker does. */
+async function copyFiles(): Promise<void> {
+  const job = passportComposition(
+    moduleDependencies({
+      jobs: sender,
+      jobFiles: createJobFiles(files),
+      jobCopies: createJobCopies(files),
+    }),
+  ).jobs?.find(({ queue }) => queue.name === COPY);
+  if (job === undefined) throw new Error('No copy job.');
+  const { rows } = await withClient('migrator', (client) =>
+    client.query<{ data: Record<string, unknown> }>(
+      `DELETE FROM pgboss.job WHERE name = $1 AND data ->> 'tenantId' = $2 RETURNING data`,
+      [COPY, charity.id],
+    ),
+  );
+  for (const { data } of rows) {
+    const result = await runJob(
+      { db: worker, sender, logger: { error: () => undefined } },
+      defineHandler<unknown, z.ZodObject, 'tenant'>(job.queue, job.handler),
+      { id: randomUUID(), data },
+    );
+    expect(result.status).toBe('completed');
+  }
+}
+
+const day = (offset: number) =>
+  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+const asked = {
+  sections: ['details', 'people', 'bank'],
+  documents: [
+    { code: 'safeguarding_policy', name: 'Safeguarding policy', needed: true },
+    { code: null, name: 'Travel plan', needed: true },
+  ],
+};
+
+const newRequest = (change: object = {}) => ({
+  organisationId: organisation,
+  applicationId: null,
+  purpose: `Hall repairs ${randomUUID()}`,
+  ...asked,
+  closesOn: null,
+  ...change,
+});
+
+/** A request with a code, opened by the charity. */
+async function openedShare(
+  change: object = {},
+): Promise<{ request: ProfileRequest; share: Share }> {
+  const request = await ok<ProfileRequest>(
+    asker,
+    'POST',
+    '/console/profile-requests',
+    newRequest(change),
+  );
+  const { code } = await ok<RequestCode>(
+    asker,
+    'POST',
+    `/console/profile-requests/${request.id}/code`,
+  );
+  const share = await ok<Share>(keeper, 'POST', '/console/profile-shares/open', { code });
+  return { request, share };
+}
+
+/** Answers the document the charity does not hold, and approves. */
+async function approve(share: Share): Promise<Share> {
+  await ok(keeper, 'PUT', `/console/profile-shares/${share.id}`, {
+    sections: share.sections,
+    documents: share.documents.map(({ position, documentId }) => ({
+      position,
+      documentId,
+      notHeld: documentId === null,
+    })),
+  });
+  return ok<Share>(keeper, 'POST', `/console/profile-shares/${share.id}/approve`);
+}
+
+const readRequest = (id: string) =>
+  ok<ProfileRequest>(asker, 'GET', `/console/profile-requests/${id}`);
+
+beforeAll(async () => {
+  const { database: databaseSettings } = loadConfig({
+    ...process.env,
+    ...smtpTestSettings,
+    TPS_API_PORT: '41137',
+    TPS_DB_NAME: process.env['TPS_TEST_DB_NAME'],
+  });
+  const logger = createLogger({ level: 'silent' });
+  database = openDatabase(databaseSettings, logger);
+  const jobs = await database.startJobs(() => undefined);
+  sender = await startJobSender(worker, () => undefined);
+  api = await buildApp({
+    logger,
+    checkDatabase: () => database.check(),
+    inTenant: database.inTenant,
+    files: createFileService(files),
+    auth: auth.module,
+    ...composeModules({
+      database,
+      publicTenants: database.publicTenants,
+      jobs,
+      settings,
+    }),
+  });
+  [funder, charity] = await Promise.all([createTestTenant(), createTestTenant()]);
+  asker = await addMember(funder, 'console', 'programme_manager');
+  keeper = await addMember(charity, 'console', 'tenant_admin');
+  await switchModule(funder, 'passport');
+  await switchModule(charity, 'passport');
+  organisation = await asMigratorIn(funder.id, (client) => addOrganisation(client, funder));
+
+  await ok(keeper, 'POST', AT, { name: 'Quillfeather Community Trust' });
+  chair = await asMigratorIn(charity.id, (client) =>
+    addPerson(client, charity, { given_name: 'Wilf', family_name: 'Tansley' }),
+  );
+  await ok(keeper, 'POST', `${AT}/people`, {
+    personId: chair,
+    newPerson: null,
+    role: 'Chair',
+    isTrustee: true,
+    isMainContact: true,
+    isSignatory: true,
+    startedOn: '2020-01-01',
+    endedOn: null,
+  });
+  await ok(keeper, 'POST', `${AT}/bank-evidence`, {
+    accountName: 'Quillfeather Community Trust',
+    bankName: 'Example Bank',
+    lastFour: '0042',
+    documentId: null,
+  });
+  ({ kinds } = await ok<{ kinds: typeof kinds }>(keeper, 'GET', `${AT}/document-kinds`));
+  policy = await ok<ProfileDocument>(keeper, 'POST', `${AT}/documents`, {
+    kindId: kinds.find(({ code }) => code === 'safeguarding_policy')?.id,
+    title: 'Keeping people safe',
+    fileId: await upload('Safeguarding.pdf'),
+    approvedOn: null,
+    expiresOn: day(200),
+    neverExpires: false,
+    note: 'Not for the funder.',
+  });
+}, 120_000);
+
+afterAll(async () => {
+  await withClient('migrator', (client) =>
+    client.query(`DELETE FROM pgboss.job WHERE name = $1 AND data ->> 'tenantId' = $2`, [
+      COPY,
+      charity.id,
+    ]),
+  );
+  await stopJobSender(sender);
+  await worker.destroy();
+  await api.close();
+  await database.close();
+});
+
+describe('a share, from asking to the copy', () => {
+  let request: ProfileRequest;
+  let share: Share;
+  let received: ReceivedProfile;
+
+  it('starts with a request and a code that is shown once and works once', async () => {
+    const input = newRequest({ purpose: 'Hall repairs' });
+    request = await ok<ProfileRequest>(asker, 'POST', '/console/profile-requests', input);
+    expect(request).toMatchObject({ status: 'open', opened: false, receivedId: null });
+    expect(await refused(asker, 'POST', '/console/profile-requests', input)).toBe(
+      'There is already an open request to this organisation for this purpose.',
+    );
+    const at = `/console/profile-requests/${request.id}/code`;
+    const first = await ok<RequestCode>(asker, 'POST', at);
+    const { code } = await ok<RequestCode>(asker, 'POST', at);
+    expect(code).toMatch(/^([0-9A-Z]{5}-){3}[0-9A-Z]{5}$/);
+
+    // The new code takes the first one's place, and its own maker cannot use it.
+    expect(
+      await refused(keeper, 'POST', '/console/profile-shares/open', { code: first.code }),
+    ).toContain('We could not find an open request with this code.');
+    const admin = await addMember(funder, 'console', 'tenant_admin');
+    expect(await refused(admin, 'POST', '/console/profile-shares/open', { code })).toContain(
+      'This code was made by your own organisation.',
+    );
+    share = await ok<Share>(keeper, 'POST', '/console/profile-shares/open', {
+      code: code.toLowerCase().replaceAll('-', ' '),
+    });
+    expect(share).toMatchObject({
+      status: 'waiting',
+      purpose: 'Hall repairs',
+      asked: asked.sections,
+      sections: asked.sections,
+      people: [{ name: 'Wilf Tansley', role: 'Chair' }],
+      content: {
+        name: 'Quillfeather Community Trust',
+        bank: [{ lastFour: '0042' }],
+        figures: null,
+      },
+    });
+    // The organisation's own document is offered for the kind asked for.
+    expect(share.documents).toMatchObject([
+      { documentId: policy.id, title: 'Keeping people safe', number: 1, notHeld: false },
+      { documentId: null, notHeld: false },
+    ]);
+    await refused(keeper, 'POST', '/console/profile-shares/open', { code });
+    expect((await readRequest(request.id)).opened).toBe(true);
+    await refused(asker, 'POST', at);
+    const logged = JSON.stringify([
+      await events(funder, 'passport.profile_request.code_made'),
+      await events(charity, 'passport.share.opened'),
+    ]);
+    expect(logged).not.toContain(code);
+  });
+
+  it('waits in the to-do list, and goes only when every needed document is answered', async () => {
+    const { todo } = await ok<OrganisationProfile>(keeper, 'GET', AT);
+    expect(JSON.stringify(todo)).toContain(share.id);
+    const at = `/console/profile-shares/${share.id}`;
+    expect(await refused(keeper, 'POST', `${at}/approve`)).toContain('each one the funder needs');
+    const extra = await send(keeper, 'PUT', at, { sections: ['figures'], documents: [] });
+    expect(extra.statusCode).toBe(400);
+    const elsewhere = await send(keeper, 'PUT', at, {
+      sections: [],
+      documents: [{ position: 0, documentId: randomUUID(), notHeld: false }],
+    });
+    expect(elsewhere.statusCode).toBe(400);
+    const chosen = await ok<Share>(keeper, 'PUT', at, {
+      sections: ['details', 'people'],
+      documents: [{ position: 1, documentId: null, notHeld: true }],
+    });
+    // Nothing chosen for the first one yet, so it is still the suggestion.
+    expect(chosen.documents.map(({ documentId }) => documentId)).toEqual([policy.id, null]);
+    expect(chosen.content?.bank).toBeNull();
+  });
+
+  it('gives the funder a copy of exactly what was approved, and then its files', async () => {
+    share = await ok<Share>(keeper, 'POST', `/console/profile-shares/${share.id}/approve`);
+    expect(share).toMatchObject({ status: 'approved', sections: ['details', 'people'] });
+    expect(share.documents[0]?.delivered).toBe(false);
+    await refused(keeper, 'POST', `/console/profile-shares/${share.id}/approve`);
+
+    const answered = await readRequest(request.id);
+    expect(answered.status).toBe('received');
+    const at = `/console/received-profiles/${answered.receivedId ?? ''}`;
+    received = await ok<ReceivedProfile>(asker, 'GET', at);
+    expect(received).toMatchObject({
+      organisationId: organisation,
+      sections: ['details', 'people'],
+      content: { name: 'Quillfeather Community Trust', bank: null, contact: null },
+      people: [{ name: 'Wilf Tansley', role: 'Chair', personId: null }],
+      documents: [
+        { title: 'Keeping people safe', expiresOn: day(200), file: null },
+        { title: null, notHeld: true, file: null },
+      ],
+      newerId: null,
+    });
+    expect(JSON.stringify(received)).not.toContain('Not for the funder');
+
+    await copyFiles();
+    received = await ok<ReceivedProfile>(asker, 'GET', at);
+    expect(received.documents[0]?.file?.name).toBe('Safeguarding.pdf');
+    const download = await send(asker, 'GET', `${at}/documents/${received.documents[0]?.id ?? ''}`);
+    expect(download.rawPayload.equals(PDF)).toBe(true);
+    const mine = await ok<Share>(keeper, 'GET', `/console/profile-shares/${share.id}`);
+    expect(mine.documents[0]?.delivered).toBe(true);
+    const document = await ok<ProfileDocument>(keeper, 'GET', `${AT}/documents/${policy.id}`);
+    expect(document.sharedWith).toMatchObject([{ shareId: share.id, number: 1 }]);
+    expect(await events(funder, 'passport.received_profile.viewed')).toHaveLength(2);
+  });
+
+  it('keeps the copy as it was when the profile changes', async () => {
+    await ok(keeper, 'POST', `${AT}/documents/${policy.id}/versions`, {
+      fileId: await upload('Safeguarding 2.pdf'),
+      approvedOn: null,
+      expiresOn: day(400),
+      neverExpires: false,
+      note: '',
+    });
+    await ok(keeper, 'PUT', `${AT}/documents/${policy.id}`, {
+      kindId: policy.kindId,
+      title: 'Safeguarding, renamed',
+      archived: false,
+    });
+    expect(
+      await ok<ReceivedProfile>(asker, 'GET', `/console/received-profiles/${received.id}`),
+    ).toEqual(received);
+    const mine = await ok<Share>(keeper, 'GET', `/console/profile-shares/${share.id}`);
+    expect(mine.documents[0]).toMatchObject({ title: 'Keeping people safe', number: 1 });
+  });
+
+  it('lets the funder match a name to a person on its records', async () => {
+    const person = await asMigratorIn(funder.id, (client) => addPerson(client, funder));
+    const entry = received.people[0]?.id ?? '';
+    const at = `/console/received-profiles/${received.id}/people/${entry}`;
+    expect(await ok(asker, 'PUT', at, { personId: person })).toMatchObject({ personId: person });
+    expect((await send(asker, 'PUT', at, { personId: chair })).statusCode).toBe(400);
+    const [linked] = await events(funder, 'passport.received_person.linked');
+    expect(linked?.entity_id).toBe(entry);
+  });
+
+  it('can be asked for again without a code, until the organisation stops the funder', async () => {
+    const at = `/console/received-profiles/${received.id}/ask-again`;
+    const again = await ok<ProfileRequest>(asker, 'POST', at, {
+      purpose: 'Second year',
+      closesOn: null,
+    });
+    expect(again).toMatchObject({ askedAgain: true, opened: true, status: 'open' });
+    const { shares } = await ok<ShareList>(keeper, 'GET', '/console/profile-shares?status=waiting');
+    const waiting = shares.find(({ purpose }) => purpose === 'Second year');
+    const opened = await ok<Share>(keeper, 'GET', `/console/profile-shares/${waiting?.id ?? ''}`);
+    const answered = await approve(opened);
+    expect(answered.documents[0]).toMatchObject({ number: 2, title: 'Safeguarding, renamed' });
+    const older = await ok<ReceivedProfile>(
+      asker,
+      'GET',
+      `/console/received-profiles/${received.id}`,
+    );
+    expect(older.newerId).toBe((await readRequest(again.id)).receivedId);
+
+    const pending = await ok<ProfileRequest>(asker, 'POST', at, {
+      purpose: 'Third year',
+      closesOn: null,
+    });
+    const { connections } = await ok<{ connections: FunderConnection[] }>(
+      keeper,
+      'GET',
+      '/console/profile-connections',
+    );
+    expect(connections).toMatchObject([{ allowed: true, shares: 2 }]);
+    const connection = `/console/profile-connections/${connections[0]?.id ?? ''}`;
+    expect(await ok(keeper, 'POST', `${connection}/stop`)).toMatchObject({ allowed: false });
+    // What waited is refused, and the funder is told so and no more.
+    expect((await readRequest(pending.id)).status).toBe('refused');
+    expect(await refused(asker, 'POST', at, { purpose: 'Fourth year', closesOn: null })).toContain(
+      'not taking new requests from you',
+    );
+    const { requests } = await ok<RequestList>(asker, 'GET', '/console/profile-requests');
+    expect(requests.map(({ purpose }) => purpose)).not.toContain('Fourth year');
+
+    // A code from a stopped funder is not spent by trying it.
+    const fresh = await ok<ProfileRequest>(
+      asker,
+      'POST',
+      '/console/profile-requests',
+      newRequest(),
+    );
+    const { code } = await ok<RequestCode>(
+      asker,
+      'POST',
+      `/console/profile-requests/${fresh.id}/code`,
+    );
+    expect(await refused(keeper, 'POST', '/console/profile-shares/open', { code })).toContain(
+      'You have stopped sharing with this funder.',
+    );
+    await ok(keeper, 'POST', `${connection}/allow`);
+    await ok(keeper, 'POST', '/console/profile-shares/open', { code });
+    // Stopping never takes back what was given.
+    await ok(asker, 'GET', `/console/received-profiles/${received.id}`);
+  });
+});
+
+describe('a share that does not go', () => {
+  it('is refused with a reason the funder never sees', async () => {
+    const { request, share } = await openedShare();
+    const reason = 'We are not applying after all.';
+    expect(
+      await ok(keeper, 'POST', `/console/profile-shares/${share.id}/refuse`, { reason }),
+    ).toMatchObject({ status: 'refused', reason, content: null, people: [] });
+    const answered = await send(asker, 'GET', `/console/profile-requests/${request.id}`);
+    expect(answered.json()).toMatchObject({ status: 'refused', receivedId: null });
+    expect(answered.body).not.toContain(reason);
+  });
+
+  it('cannot be approved once the funder has cancelled, and leaves nothing behind', async () => {
+    const { request, share } = await openedShare({
+      sections: ['details'],
+      documents: [],
+    });
+    await ok(asker, 'POST', `/console/profile-requests/${request.id}/cancel`);
+    expect(await refused(keeper, 'POST', `/console/profile-shares/${share.id}/approve`)).toContain(
+      'The funder has closed this request',
+    );
+    const still = await ok<Share>(keeper, 'GET', `/console/profile-shares/${share.id}`);
+    expect(still.status).toBe('waiting');
+    await refused(asker, 'POST', `/console/profile-requests/${request.id}/cancel`);
+  });
+
+  it('is closed after its last day', async () => {
+    const { request, share } = await openedShare();
+    await asMigratorIn(funder.id, (client) =>
+      client.query('UPDATE passport.profile_request SET closes_on = $2 WHERE id = $1', [
+        request.id,
+        day(-2),
+      ]),
+    );
+    await asMigratorIn(charity.id, (client) =>
+      client.query('UPDATE passport.share SET closes_on = $2 WHERE id = $1', [share.id, day(-2)]),
+    );
+    expect((await readRequest(request.id)).status).toBe('closed');
+    const { shares } = await ok<ShareList>(keeper, 'GET', '/console/profile-shares?status=closed');
+    expect(shares.map(({ id }) => id)).toEqual([share.id]);
+    await refused(keeper, 'POST', `/console/profile-shares/${share.id}/approve`);
+    const { counts } = await ok<RequestList>(asker, 'GET', '/console/profile-requests');
+    expect(counts.find(({ status }) => status === 'closed')?.count).toBe(1);
+  });
+});
+
+describe('who may do what', () => {
+  it('leaves choosing to the keepers of a profile, and asking to the funder’s programme staff', async () => {
+    const manager = await addMember(charity, 'console', 'programme_manager');
+    const analyst = await addMember(funder, 'console', 'analyst');
+    expect((await send(analyst, 'GET', '/console/profile-requests')).statusCode).toBe(403);
+    const { share } = await openedShare();
+    const at = `/console/profile-shares/${share.id}`;
+    expect((await send(manager, 'POST', `${at}/approve`)).statusCode).toBe(403);
+    expect((await send(manager, 'POST', `${at}/refuse`, { reason: '' })).statusCode).toBe(403);
+  });
+
+  it('keeps each side, and everybody else, out of the other’s records', async () => {
+    const { request, share } = await openedShare();
+    const approved = await approve(share);
+    const { receivedId } = await readRequest(request.id);
+    const third = await createTestTenant();
+    await switchModule(third, 'passport');
+    const stranger = await addMember(third, 'console', 'tenant_admin');
+    const admin = await addMember(funder, 'console', 'tenant_admin');
+    const missing = async (member: Member, path: string) => {
+      expect((await send(member, 'GET', path)).statusCode, path).toBe(404);
+    };
+    await missing(admin, `/console/profile-shares/${approved.id}`);
+    await missing(keeper, `/console/profile-requests/${request.id}`);
+    await missing(keeper, `/console/received-profiles/${receivedId ?? ''}`);
+    await missing(stranger, `/console/profile-shares/${approved.id}`);
+    await missing(stranger, `/console/profile-requests/${request.id}`);
+    await missing(stranger, `/console/received-profiles/${receivedId ?? ''}`);
+    const document = approved.documents[0]?.documentId ?? '';
+    await missing(admin, `${AT}/documents/${document}`);
+  });
+
+  it('refuses a request for an application that is not the organisation’s', async () => {
+    expect(
+      await refused(
+        asker,
+        'POST',
+        '/console/profile-requests',
+        newRequest({ applicationId: randomUUID() }),
+      ),
+    ).toBe('This application is not from the organisation you chose.');
+  });
+
+  it('slows down somebody trying codes', async () => {
+    const guesser = await addMember(charity, 'console', 'tenant_admin');
+    const statuses: number[] = [];
+    for (let tries = 0; tries < 21; tries += 1) {
+      const response = await send(guesser, 'POST', '/console/profile-shares/open', {
+        code: '0'.repeat(20),
+      });
+      statuses.push(response.statusCode);
+    }
+    expect(statuses.slice(0, 20).every((status) => status === 409)).toBe(true);
+    expect(statuses[20]).toBe(429);
+  });
+});
+
+describe('sets of questions', () => {
+  it('are kept, renamed and removed by the funder', async () => {
+    const at = '/console/profile-request-templates';
+    const added = await ok<{ id: string }>(asker, 'POST', at, { name: 'Small grants', ...asked });
+    await refused(asker, 'POST', at, { name: 'small GRANTS', ...asked });
+    await ok(asker, 'PUT', `${at}/${added.id}`, {
+      name: 'Small grants 2027',
+      ...asked,
+      documents: [],
+    });
+    expect(await ok(asker, 'GET', at)).toEqual({
+      templates: [
+        { id: added.id, name: 'Small grants 2027', sections: asked.sections, documents: [] },
+      ],
+    });
+    await ok(asker, 'DELETE', `${at}/${added.id}`);
+    expect(await ok(asker, 'GET', at)).toEqual({ templates: [] });
+  });
+});

@@ -8,18 +8,25 @@
 import type { PassportDependencies } from './context.ts';
 import { documentHandlers } from './documents.ts';
 import { profileHandlers } from './profile.ts';
+import { requestHandlers } from './requests.ts';
+import { shareHandlers, waitingShares } from './shares.ts';
 
 export type { NewPerson, PassportContext, PassportDependencies, PersonLabel } from './context.ts';
 export { passportSubjectRules } from './audit.ts';
 export { versionFile } from './documents.ts';
 export { uploadedProfileFile } from './files.ts';
 export { scanDocumentReminders, sendDocumentReminder } from './reminders.ts';
+export { passportErasure } from './erasure.ts';
 export { passportRepoint } from './repoint.ts';
+export { receivedFile } from './requests.ts';
+export { copySharedDocument, type CopyOutcome } from './copies.ts';
 export { passportSubjectData } from './subject-data.ts';
 
 export function passportHandlers(deps: PassportDependencies) {
   return {
-    ...profileHandlers(deps, () => Promise.resolve([])),
+    ...profileHandlers(deps, waitingShares),
     ...documentHandlers(deps),
+    ...shareHandlers(deps),
+    ...requestHandlers(deps),
   };
 }

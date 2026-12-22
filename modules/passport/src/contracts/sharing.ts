@@ -219,7 +219,10 @@ export const openCodeSchema = z.strictObject({
     .string()
     .trim()
     .max(60)
-    .transform((value) => value.replace(/[\s-]/g, '').toUpperCase())
+    // Typed as it was read out: spaces, hyphens and small letters are fine, and so is O for 0.
+    .transform((value) =>
+      value.replace(/[\s-]/g, '').toUpperCase().replaceAll('O', '0').replaceAll(/[IL]/g, '1'),
+    )
     .pipe(z.string().regex(/^[0-9A-HJKMNP-TV-Z]{20}$/, says(passportMessages.code))),
 });
 

@@ -1,0 +1,692 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The funder's side of sharing (ADR 0084): it asks an organisation on its
+// records for a profile, gives it a code, and reads the copy it is given.
+// Nothing here can change a copy. Its people are names until a member
+// matches one to a person on record; from then on subject access and
+// erasure reach that row.
+
+import {
+  passportMessages,
+  passportRefusals,
+  requestStatuses,
+  type AskAgain,
+  type AskedDocument,
+  type ProfileRequest,
+  type ProfileRequestInput,
+  type ProfileRequestSummary,
+  type ReceivedPerson,
+  type ReceivedProfile,
+  type RequestCode,
+  type RequestList,
+  type RequestQuery,
+  type RequestStatus,
+  type RequestTemplate,
+  type RequestTemplateInput,
+} from '../contracts/index.ts';
+import { CODE_DAYS, newCode } from './codes.ts';
+import { askedDocuments, knownSections, storedContent } from './content.ts';
+import {
+  addDays,
+  changesBetween,
+  fieldProblem,
+  iso,
+  isoOrNull,
+  passportDb,
+  type Args,
+  type PassportDependencies,
+  type Tx,
+} from './context.ts';
+import { fileViews } from './files.ts';
+import { decodeCursor, PAGE_SIZE, toPage } from './page.ts';
+
+/** The furthest off a request may close. */
+const LONGEST_DAYS = 366;
+
+const selectRequests = (tx: Tx) =>
+  passportDb(tx)
+    .selectFrom('passport.profile_request as r')
+    .leftJoin('passport.received_profile as p', 'p.request_id', 'r.id')
+    .select((eb) => [
+      'r.id',
+      'r.organisation_id',
+      'r.application_id',
+      'r.purpose',
+      'r.status',
+      eb.cast<string>('r.closes_on', 'text').as('closes_on'),
+      'r.created_at',
+      'p.id as received_id',
+    ]);
+
+type SummaryRow = Awaited<ReturnType<ReturnType<typeof selectRequests>['executeTakeFirstOrThrow']>>;
+
+/** An open request past its last day is closed, which is worked out and never stored. */
+const statusOn = (row: { status: string; closes_on: string }, today: string): RequestStatus =>
+  row.status === 'open' && row.closes_on < today
+    ? 'closed'
+    : (requestStatuses.find((status) => status === row.status) ?? 'closed');
+
+const toSummary = (
+  row: SummaryRow,
+  today: string,
+  names: ReadonlyMap<string, string>,
+): ProfileRequestSummary => ({
+  id: row.id,
+  organisationId: row.organisation_id,
+  organisationName: names.get(row.organisation_id) ?? null,
+  applicationId: row.application_id,
+  purpose: row.purpose,
+  status: statusOn(row, today),
+  closesOn: row.closes_on,
+  madeAt: iso(row.created_at),
+  receivedId: row.received_id,
+});
+
+export interface RequestParams {
+  readonly params: { readonly requestId: string };
+}
+
+export interface ReceivedParams {
+  readonly params: { readonly receivedId: string };
+}
+
+export interface TemplateParams {
+  readonly params: { readonly templateId: string };
+}
+
+/** The file behind a received document, or null when there is none. */
+export async function receivedFile(
+  tx: Tx,
+  receivedId: string,
+  documentId: string,
+): Promise<string | null> {
+  const row = await passportDb(tx)
+    .selectFrom('passport.received_document')
+    .select('file_id')
+    .where('id', '=', documentId)
+    .where('received_id', '=', receivedId)
+    .executeTakeFirst();
+  return row?.file_id ?? null;
+}
+
+export function requestHandlers(deps: PassportDependencies) {
+  const field = fieldProblem(deps);
+
+  async function readRequest(tx: Tx, requestId: string): Promise<ProfileRequest> {
+    const row = await selectRequests(tx)
+      .select(['r.sections', 'r.documents', 'r.opened_at', 'r.asked_from', 'r.answered_at'])
+      .where('r.id', '=', requestId)
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    const names = await deps.organisations(tx, [row.organisation_id]);
+    return {
+      ...toSummary(row, await deps.today(tx), names),
+      sections: knownSections(row.sections),
+      documents: askedDocuments(row.documents),
+      opened: row.opened_at !== null,
+      askedAgain: row.asked_from !== null,
+      answeredAt: isoOrNull(row.answered_at),
+    };
+  }
+
+  async function closing(tx: Tx, closesOn: string | null): Promise<string> {
+    const today = await deps.today(tx);
+    if (closesOn === null) return addDays(today, CODE_DAYS);
+    if (closesOn < today || closesOn > addDays(today, LONGEST_DAYS)) {
+      throw field('closesOn', passportMessages.closes);
+    }
+    return closesOn;
+  }
+
+  async function refuseOpenAlready(tx: Tx, organisationId: string, purpose: string): Promise<void> {
+    const today = await deps.today(tx);
+    const same = await passportDb(tx)
+      .selectFrom('passport.profile_request')
+      .select('id')
+      .where('organisation_id', '=', organisationId)
+      .where('status', '=', 'open')
+      .where((eb) => eb(eb.cast<string>('closes_on', 'text'), '>=', today))
+      .where((eb) =>
+        eb(eb.fn<string>('lower', ['purpose']), '=', eb.fn<string>('lower', [eb.val(purpose)])),
+      )
+      .executeTakeFirst();
+    if (same !== undefined) throw deps.refuse(409, passportRefusals.requestOpen);
+  }
+
+  async function insertRequest(
+    tx: Tx,
+    by: string,
+    row: {
+      readonly organisationId: string;
+      readonly applicationId: string | null;
+      readonly purpose: string;
+      readonly sections: readonly string[];
+      readonly documents: readonly AskedDocument[];
+      readonly closesOn: string;
+      readonly askedFrom: string | null;
+    },
+  ): Promise<string> {
+    await refuseOpenAlready(tx, row.organisationId, row.purpose);
+    const { id } = await passportDb(tx)
+      .insertInto('passport.profile_request')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        organisation_id: row.organisationId,
+        application_id: row.applicationId,
+        purpose: row.purpose,
+        sections: [...row.sections],
+        documents: JSON.stringify(row.documents),
+        closes_on: row.closesOn,
+        asked_from: row.askedFrom,
+        created_by: by,
+        updated_by: by,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    return id;
+  }
+
+  async function makeRequest({
+    tx,
+    context,
+    input,
+  }: Args<{ body: ProfileRequestInput }>): Promise<ProfileRequest> {
+    const { organisationId, applicationId, purpose, sections, documents } = input.body;
+    if (!(await deps.organisations(tx, [organisationId])).has(organisationId)) {
+      throw field('organisationId', passportMessages.organisation);
+    }
+    if (
+      applicationId !== null &&
+      (await deps.applicationOrganisation(tx, applicationId)) !== organisationId
+    ) {
+      throw deps.refuse(409, passportRefusals.otherApplication);
+    }
+    const id = await insertRequest(tx, context.membership.id, {
+      organisationId,
+      applicationId,
+      purpose,
+      sections,
+      documents,
+      closesOn: await closing(tx, input.body.closesOn),
+      askedFrom: null,
+    });
+    await context.audit.record({
+      action: 'passport.profile_request.made',
+      entityId: id,
+      changes: { 'passport.profile_request.organisation_id': { after: organisationId } },
+    });
+    return readRequest(tx, id);
+  }
+
+  async function listRequests({ tx, input }: Args<{ query: RequestQuery }>): Promise<RequestList> {
+    const { status, organisation, application, cursor } = input.query;
+    const offset = decodeCursor(cursor);
+    if (offset === null) throw deps.refuse(400, passportRefusals.page);
+    const today = await deps.today(tx);
+    const db = passportDb(tx);
+    let query = selectRequests(tx);
+    let counting = db
+      .selectFrom('passport.profile_request as r')
+      .select((eb) => [
+        'r.status',
+        eb(eb.cast<string>('r.closes_on', 'text'), '<', today).as('past'),
+        eb.fn.countAll<string>().as('count'),
+      ])
+      .groupBy(['r.status', 'past']);
+    if (organisation !== undefined) {
+      query = query.where('r.organisation_id', '=', organisation);
+      counting = counting.where('r.organisation_id', '=', organisation);
+    }
+    if (application !== undefined) {
+      query = query.where('r.application_id', '=', application);
+      counting = counting.where('r.application_id', '=', application);
+    }
+    if (status === 'open' || status === 'closed') {
+      query = query
+        .where('r.status', '=', 'open')
+        .where((eb) =>
+          eb(eb.cast<string>('r.closes_on', 'text'), status === 'open' ? '>=' : '<', today),
+        );
+    } else if (status !== undefined) {
+      query = query.where('r.status', '=', status);
+    }
+    const rows = await query
+      .orderBy('r.created_at', 'desc')
+      .orderBy('r.id')
+      .offset(offset)
+      .limit(PAGE_SIZE + 1)
+      .execute();
+    const counts = new Map<RequestStatus, number>(requestStatuses.map((known) => [known, 0]));
+    for (const row of await counting.execute()) {
+      const known =
+        row.status === 'open' && row.past === true
+          ? 'closed'
+          : requestStatuses.find((candidate) => candidate === row.status);
+      if (known !== undefined) counts.set(known, (counts.get(known) ?? 0) + Number(row.count));
+    }
+    const { items, nextCursor } = toPage(rows, offset);
+    const names = await deps.organisations(tx, [
+      ...new Set(items.map(({ organisation_id }) => organisation_id)),
+    ]);
+    return {
+      requests: items.map((row) => toSummary(row, today, names)),
+      nextCursor,
+      counts: [...counts].map(([known, count]) => ({ status: known, count })),
+    };
+  }
+
+  const getRequest = ({ tx, input }: Args<RequestParams>): Promise<ProfileRequest> =>
+    readRequest(tx, input.params.requestId);
+
+  /** Locks a request nobody has opened or answered, and that has not closed. */
+  async function lockOpen(tx: Tx, requestId: string) {
+    const row = await passportDb(tx)
+      .selectFrom('passport.profile_request')
+      .select((eb) => [
+        'status',
+        'opened_at',
+        'asked_from',
+        eb.cast<string>('closes_on', 'text').as('closes_on'),
+      ])
+      .where('id', '=', requestId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    if (row.status !== 'open') throw deps.refuse(409, passportRefusals.requestDone);
+    return row;
+  }
+
+  async function makeCode({ tx, context, input }: Args<RequestParams>): Promise<RequestCode> {
+    const { requestId } = input.params;
+    const row = await lockOpen(tx, requestId);
+    if (row.opened_at !== null || row.closes_on < (await deps.today(tx))) {
+      throw deps.refuse(409, passportRefusals.requestDone);
+    }
+    const { shown, hash } = newCode();
+    await passportDb(tx)
+      .updateTable('passport.profile_request')
+      .set({
+        token_hash: hash,
+        // The request's own last day is checked as well when the code is used.
+        token_expires_at: new Date(Date.now() + CODE_DAYS * 86_400_000),
+        updated_by: context.membership.id,
+      })
+      .where('id', '=', requestId)
+      .execute();
+    await context.audit.record({
+      action: 'passport.profile_request.code_made',
+      entityId: requestId,
+    });
+    return { request: await readRequest(tx, requestId), code: shown };
+  }
+
+  async function cancelRequest({
+    tx,
+    context,
+    input,
+  }: Args<RequestParams>): Promise<ProfileRequest> {
+    const { requestId } = input.params;
+    await lockOpen(tx, requestId);
+    await passportDb(tx)
+      .updateTable('passport.profile_request')
+      .set({
+        status: 'cancelled',
+        token_hash: null,
+        token_expires_at: null,
+        updated_by: context.membership.id,
+      })
+      .where('id', '=', requestId)
+      .execute();
+    await context.audit.record({
+      action: 'passport.profile_request.cancelled',
+      entityId: requestId,
+    });
+    return readRequest(tx, requestId);
+  }
+
+  const selectReceived = (tx: Tx) =>
+    passportDb(tx)
+      .selectFrom('passport.received_profile as p')
+      .innerJoin('passport.profile_request as r', 'r.id', 'p.request_id')
+      .select([
+        'p.id',
+        'p.request_id',
+        'p.sections',
+        'p.content',
+        'p.received_at',
+        'r.organisation_id',
+        'r.application_id',
+        'r.purpose',
+        'r.sections as asked_sections',
+        'r.documents',
+      ]);
+
+  const selectReceivedPeople = (tx: Tx) =>
+    passportDb(tx)
+      .selectFrom('passport.received_person')
+      .select((eb) => [
+        'id',
+        'name',
+        'role',
+        'is_trustee',
+        'is_main_contact',
+        'is_signatory',
+        eb.cast<string | null>('started_on', 'text').as('started_on'),
+        'person_id',
+      ]);
+
+  type PersonRow = Awaited<
+    ReturnType<ReturnType<typeof selectReceivedPeople>['executeTakeFirstOrThrow']>
+  >;
+
+  const toReceivedPerson = (row: PersonRow): ReceivedPerson => ({
+    id: row.id,
+    name: row.name,
+    role: row.role,
+    isTrustee: row.is_trustee,
+    isMainContact: row.is_main_contact,
+    isSignatory: row.is_signatory,
+    startedOn: row.started_on,
+    personId: row.person_id,
+  });
+
+  async function getReceivedProfile({
+    tx,
+    context,
+    input,
+  }: Args<ReceivedParams>): Promise<ReceivedProfile> {
+    const { receivedId } = input.params;
+    const db = passportDb(tx);
+    const row = await selectReceived(tx).where('p.id', '=', receivedId).executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    const newer = await selectReceived(tx)
+      .where('r.organisation_id', '=', row.organisation_id)
+      // Compared in the database, whose clock keeps more digits than a Date.
+      .where('p.received_at', '>', (eb) =>
+        eb
+          .selectFrom('passport.received_profile as this')
+          .select('this.received_at')
+          .where('this.id', '=', receivedId),
+      )
+      .orderBy('p.received_at', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    const documents = await db
+      .selectFrom('passport.received_document')
+      .select((eb) => [
+        'id',
+        'position',
+        'title',
+        eb.cast<string | null>('approved_on', 'text').as('approved_on'),
+        eb.cast<string | null>('expires_on', 'text').as('expires_on'),
+        'not_held',
+        'file_id',
+      ])
+      .where('received_id', '=', receivedId)
+      .orderBy('position')
+      .execute();
+    const files = await fileViews(
+      tx,
+      documents.flatMap(({ file_id }) => (file_id === null ? [] : [file_id])),
+    );
+    const asked = askedDocuments(row.documents);
+    const people = await selectReceivedPeople(tx)
+      .where('received_id', '=', receivedId)
+      .orderBy('position')
+      .execute();
+    const names = await deps.organisations(tx, [row.organisation_id]);
+    await context.audit.read({
+      action: 'passport.received_profile.viewed',
+      entityId: receivedId,
+    });
+    return {
+      id: row.id,
+      requestId: row.request_id,
+      organisationId: row.organisation_id,
+      organisationName: names.get(row.organisation_id) ?? null,
+      applicationId: row.application_id,
+      purpose: row.purpose,
+      receivedAt: iso(row.received_at),
+      asked: knownSections(row.asked_sections),
+      sections: knownSections(row.sections),
+      content: storedContent(row.content),
+      people: people.map(toReceivedPerson),
+      documents: documents.flatMap((document) => {
+        const wanted = asked[document.position];
+        return wanted === undefined
+          ? []
+          : [
+              {
+                id: document.id,
+                asked: wanted,
+                title: document.title,
+                approvedOn: document.approved_on,
+                expiresOn: document.expires_on,
+                notHeld: document.not_held,
+                file: files.get(document.file_id ?? '') ?? null,
+              },
+            ];
+      }),
+      newerId: newer?.id ?? null,
+    };
+  }
+
+  async function askAgain({
+    tx,
+    context,
+    input,
+  }: Args<ReceivedParams & { body: AskAgain }>): Promise<ProfileRequest> {
+    const { receivedId } = input.params;
+    const row = await selectReceived(tx).where('p.id', '=', receivedId).executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    const id = await insertRequest(tx, context.membership.id, {
+      organisationId: row.organisation_id,
+      applicationId: null,
+      purpose: input.body.purpose,
+      sections: knownSections(row.asked_sections),
+      documents: askedDocuments(row.documents),
+      closesOn: await closing(tx, input.body.closesOn),
+      askedFrom: receivedId,
+    });
+    const { asked } = await tx
+      .selectNoFrom((eb) =>
+        eb.fn<boolean>('passport.ask_again', [eb.cast<string>(eb.val(id), 'uuid')]).as('asked'),
+      )
+      .executeTakeFirstOrThrow();
+    // The request goes back with the rest of the transaction.
+    if (!asked) throw deps.refuse(409, passportRefusals.notAllowed);
+    await context.audit.record({ action: 'passport.profile_request.asked_again', entityId: id });
+    return readRequest(tx, id);
+  }
+
+  async function linkReceivedPerson({
+    tx,
+    context,
+    input,
+  }: Args<{
+    params: { receivedId: string; entryId: string };
+    body: { personId: string | null };
+  }>): Promise<ReceivedPerson> {
+    const { receivedId, entryId } = input.params;
+    const { personId } = input.body;
+    const db = passportDb(tx);
+    const found = await selectReceivedPeople(tx)
+      .where('id', '=', entryId)
+      .where('received_id', '=', receivedId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (found === undefined) throw deps.notFound();
+    // A name erased here was erased for the person it is matched to, so the match stays as the record of it.
+    if (found.name === null) throw deps.refuse(409, passportRefusals.personGone);
+    if (personId !== null) {
+      const person = (await deps.people(tx, [personId])).get(personId);
+      if (person === undefined) throw field('personId', passportMessages.person);
+      if (!person.current) throw deps.refuse(409, passportRefusals.personGone);
+    }
+    if (found.person_id !== personId) {
+      await db
+        .updateTable('passport.received_person')
+        .set({
+          person_id: personId,
+          matched_by: personId === null ? null : context.membership.id,
+        })
+        .where('id', '=', entryId)
+        .execute();
+      const subject = personId ?? found.person_id;
+      await context.audit.record({
+        action: 'passport.received_person.linked',
+        entityId: entryId,
+        changes: {
+          'passport.received_person.person_id': { before: found.person_id, after: personId },
+        },
+        ...(subject === null ? {} : { subjectPartyId: subject }),
+      });
+    }
+    return toReceivedPerson(
+      await selectReceivedPeople(tx).where('id', '=', entryId).executeTakeFirstOrThrow(),
+    );
+  }
+
+  const selectTemplates = (tx: Tx) =>
+    passportDb(tx)
+      .selectFrom('passport.request_template')
+      .select(['id', 'name', 'sections', 'documents']);
+
+  type TemplateRow = Awaited<
+    ReturnType<ReturnType<typeof selectTemplates>['executeTakeFirstOrThrow']>
+  >;
+
+  const toTemplate = (row: TemplateRow): RequestTemplate => ({
+    id: row.id,
+    name: row.name,
+    sections: knownSections(row.sections),
+    documents: askedDocuments(row.documents),
+  });
+
+  const listRequestTemplates = async ({ tx }: { tx: Tx }) => ({
+    templates: (await selectTemplates(tx).orderBy('name').execute()).map(toTemplate),
+  });
+
+  async function readTemplate(tx: Tx, templateId: string): Promise<RequestTemplate> {
+    const row = await selectTemplates(tx).where('id', '=', templateId).executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    return toTemplate(row);
+  }
+
+  async function refuseTemplateTaken(tx: Tx, name: string, except?: string): Promise<void> {
+    let query = passportDb(tx)
+      .selectFrom('passport.request_template')
+      .select('id')
+      .where((eb) =>
+        eb(eb.fn<string>('lower', ['name']), '=', eb.fn<string>('lower', [eb.val(name)])),
+      );
+    if (except !== undefined) query = query.where('id', '<>', except);
+    if ((await query.executeTakeFirst()) !== undefined) {
+      throw deps.refuse(409, passportRefusals.templateTaken);
+    }
+  }
+
+  const templateValues = (body: RequestTemplateInput) => ({
+    name: body.name,
+    sections: [...body.sections],
+    documents: JSON.stringify(body.documents),
+  });
+
+  async function addRequestTemplate({
+    tx,
+    context,
+    input,
+  }: Args<{ body: RequestTemplateInput }>): Promise<RequestTemplate> {
+    await refuseTemplateTaken(tx, input.body.name);
+    const by = context.membership.id;
+    const { id } = await passportDb(tx)
+      .insertInto('passport.request_template')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        ...templateValues(input.body),
+        created_by: by,
+        updated_by: by,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await context.audit.record({
+      action: 'passport.request_template.added',
+      entityId: id,
+      changes: { 'passport.request_template.name': { after: input.body.name } },
+    });
+    return readTemplate(tx, id);
+  }
+
+  async function updateRequestTemplate({
+    tx,
+    context,
+    input,
+  }: Args<TemplateParams & { body: RequestTemplateInput }>): Promise<RequestTemplate> {
+    const { templateId } = input.params;
+    const found = await selectTemplates(tx)
+      .where('id', '=', templateId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (found === undefined) throw deps.notFound();
+    await refuseTemplateTaken(tx, input.body.name, templateId);
+    const comparable = (template: RequestTemplate | RequestTemplateInput) => ({
+      name: template.name,
+      sections: knownSections(template.sections).join(' '),
+      documents: JSON.stringify(askedDocuments(template.documents)),
+    });
+    const changes = changesBetween(
+      'passport.request_template',
+      comparable(toTemplate(found)),
+      comparable(input.body),
+      ['name'],
+    );
+    if (Object.keys(changes).length > 0) {
+      await passportDb(tx)
+        .updateTable('passport.request_template')
+        .set({ ...templateValues(input.body), updated_by: context.membership.id })
+        .where('id', '=', templateId)
+        .execute();
+      await context.audit.record({
+        action: 'passport.request_template.changed',
+        entityId: templateId,
+        changes,
+      });
+    }
+    return readTemplate(tx, templateId);
+  }
+
+  async function removeRequestTemplate({
+    tx,
+    context,
+    input,
+  }: Args<TemplateParams>): Promise<undefined> {
+    const { templateId } = input.params;
+    const gone = await passportDb(tx)
+      .deleteFrom('passport.request_template')
+      .where('id', '=', templateId)
+      .returning('id')
+      .executeTakeFirst();
+    if (gone === undefined) throw deps.notFound();
+    await context.audit.record({
+      action: 'passport.request_template.removed',
+      entityId: templateId,
+    });
+  }
+
+  return {
+    makeRequest,
+    listRequests,
+    getRequest,
+    makeCode,
+    cancelRequest,
+    getReceivedProfile,
+    askAgain,
+    linkReceivedPerson,
+    listRequestTemplates,
+    addRequestTemplate,
+    updateRequestTemplate,
+    removeRequestTemplate,
+    readRequest,
+    readTemplate,
+  };
+}

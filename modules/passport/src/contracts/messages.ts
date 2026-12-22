@@ -44,6 +44,7 @@ export const passportMessages = {
   asked: 'Ask for at least one section or document.',
   askedName: 'Enter the name of the document.',
   sections: 'List each section once.',
+  notAsked: 'Choose only from the sections the funder asked for.',
   closes: 'Choose a day from today to a year from now, or leave it empty.',
   code: 'Enter the code the funder gave you. It is 20 letters and numbers.',
   templateName: 'Enter a name for this set of questions.',
@@ -78,7 +79,7 @@ export const passportRefusals = {
     'This file has not finished its virus check, or is already used somewhere else. Add it again.',
   codeWrong:
     'We could not find an open request with this code. Check it, or ask the funder for a new one.',
-  codeUsed: 'You have already opened this request. It is in your list of shares.',
+  notStarted: "Start your organisation's profile first. The code still works.",
   codeSelf: 'This code was made by your own organisation. It is for another one to use.',
   decided: 'This request has already been answered.',
   requestClosed: 'The funder has closed this request, or its last day has passed.',
@@ -87,6 +88,7 @@ export const passportRefusals = {
   neededMissing:
     'Choose a document for each one the funder needs, or answer that you do not have it.',
   filesNotReady: 'One of these files is not ready to share. Add it to your profile again.',
+  otherApplication: 'This application is not from the organisation you chose.',
   requestOpen: 'There is already an open request to this organisation for this purpose.',
   requestDone: 'This request has been answered or closed, so it can no longer change.',
   notAllowed:

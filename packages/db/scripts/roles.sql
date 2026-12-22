@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Fairfold Grants database roles, version 9 (ADR 0003), part 1 of 2: the roles.
+-- Fairfold Grants database roles, version 10 (ADR 0003), part 1 of 2: the roles.
 --
 -- Creates the login roles and the function-owner roles, and resets their
 -- attributes, memberships, settings and passwords. Roles belong to the
@@ -74,7 +74,7 @@ SET LOCAL lock_timeout = '30s';
 
 DO $roles$
 DECLARE
-  roles_version CONSTANT text := '9';
+  roles_version CONSTANT text := '10';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
@@ -112,7 +112,11 @@ DECLARE
     'owner_forms_public_form',                 -- S12-44, forms.public_form() (ADR 0036)
     'owner_app_expire_job_request',            -- app.expire_job_request()
     'owner_assure_load_reference_list',        -- assure.load_reference_list() (ADR 0031)
-    'owner_crm_receive_logged_email'           -- crm.receive_logged_email() (ADR 0062)
+    'owner_crm_receive_logged_email',          -- crm.receive_logged_email() (ADR 0062)
+    'owner_passport_open_request',             -- passport.open_request() (ADR 0084)
+    'owner_passport_deliver_share',            -- passport.deliver_share() (ADR 0084)
+    'owner_passport_copy_shared_file',         -- passport.copy_shared_file() (ADR 0084)
+    'owner_passport_ask_again'                 -- passport.ask_again() (ADR 0084)
   ];
   all_roles CONSTANT text[] := login_roles || worker_set_roles || owner_roles;
   admin record;
