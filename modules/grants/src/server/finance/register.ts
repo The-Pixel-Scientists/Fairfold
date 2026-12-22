@@ -21,13 +21,14 @@ import type {
   GrantQuery,
   GrantRegister,
   GrantRow,
+  GrantSort,
   GrantOverview,
   GrantStatus,
   GrantTotals,
   GrantYears,
   ProgrammeFigures,
 } from '../../contracts/index.ts';
-import { GRANT_PAGE_SIZE } from '../../contracts/index.ts';
+import { GRANT_PAGE_SIZE, grantSorts, grantStatuses } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
 import { tenantFields } from '../award/fields.ts';
 import { baseConverter } from '../currency.ts';
@@ -142,16 +143,38 @@ interface Built {
   }[];
 }
 
-const byNextPayment = (a: Built, b: Built) =>
-  (a.row.nextPayment?.dueOn ?? '9999').localeCompare(b.row.nextPayment?.dueOn ?? '9999');
+const STATUS_ORDER = Object.keys(grantStatuses);
 
-const sorts: Record<NonNullable<GrantQuery['sort']>, (a: Built, b: Built) => number> = {
-  next_payment: byNextPayment,
-  awarded: (a, b) => b.row.awardMinor - a.row.awardMinor,
-  remaining: (a, b) => b.row.remainingMinor - a.row.remainingMinor,
-  organisation: (a, b) => a.row.organisation.name.localeCompare(b.row.organisation.name, 'en-GB'),
-  decided: (a, b) => b.row.decidedAt.localeCompare(a.row.decidedAt),
+/** What a grant sorts by, or null when it has nothing to sort by. */
+const sortValues: Record<GrantSort, (row: GrantRow) => string | number | null> = {
+  organisation: (row) => row.organisation.name,
+  status: (row) => STATUS_ORDER.indexOf(row.status),
+  decided: (row) => row.decidedAt,
+  awarded: (row) => row.awardMinor,
+  paid: (row) => row.paidMinor,
+  remaining: (row) => row.remainingMinor,
+  next_payment: (row) => row.nextPayment?.dueOn ?? null,
+  next_report: (row) => row.nextReport?.dueOn ?? null,
+  officer: (row) => row.officer?.name ?? null,
 };
+
+/** Grants in the order asked for, those with nothing to sort by last, and equal ones by id. */
+export function inOrder({ sort = 'next_payment', dir }: Pick<GrantQuery, 'sort' | 'dir'>) {
+  const value = sortValues[sort];
+  const direction = (dir ?? grantSorts[sort]) === 'asc' ? 1 : -1;
+  return (a: { readonly row: GrantRow }, b: { readonly row: GrantRow }): number => {
+    const [left, right] = [value(a.row), value(b.row)];
+    if (left === null || right === null) {
+      if (left !== right) return left === null ? 1 : -1;
+      return a.row.id.localeCompare(b.row.id);
+    }
+    const compared =
+      typeof left === 'number' && typeof right === 'number'
+        ? left - right
+        : String(left).localeCompare(String(right), 'en-GB');
+    return direction * compared || a.row.id.localeCompare(b.row.id);
+  };
+}
 
 /**
  * Whether a grant's values pass the own-field filter: a list field holding
@@ -448,9 +471,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           (query.late === undefined || grant.row.reportsLate > 0) &&
           holds(grant.row.custom),
       )
-      .sort(
-        (a, b) => sorts[query.sort ?? 'next_payment'](a, b) || a.row.id.localeCompare(b.row.id),
-      );
+      .sort(inOrder(query));
     const size = query.all === 'yes' ? Math.max(1, shown.length) : GRANT_PAGE_SIZE;
     const pages = Math.max(1, Math.ceil(shown.length / size));
     const page = Math.min(Number(query.page ?? '1'), pages);

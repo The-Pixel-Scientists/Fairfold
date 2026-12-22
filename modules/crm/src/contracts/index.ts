@@ -242,6 +242,7 @@ export {
   partySearchPageSchema,
   partySearchRequestSchema,
   partySearchResultSchema,
+  partySearchSorts,
   partyStatuses,
   personSearchProvider,
   SEARCH_PAGE_LIMIT,
@@ -250,6 +251,7 @@ export {
   verificationStates,
   type PartySearchPage,
   type PartySearchRequest,
+  type PartySearchSort,
   type PartyStatus,
   type VerificationState,
 } from './search.ts';

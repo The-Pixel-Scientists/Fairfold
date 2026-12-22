@@ -13,6 +13,11 @@ import { outcomeSchema } from '../programme/lists.ts';
 import { programmeMessages, says } from '../programme/messages.ts';
 import { submissionCursorSchema } from './answers.ts';
 
+/** What the list can be ordered by: the columns with a sortable heading. */
+export const submissionSorts = ['organisation', 'round', 'stage', 'submitted'] as const;
+
+export type SubmissionSort = (typeof submissionSorts)[number];
+
 /** Every filter is optional, and these are the only keys. `eligibility` is the latest recorded check. */
 export const submissionQuerySchema = z.strictObject({
   programmeId: idSchema.optional(),
@@ -32,6 +37,10 @@ export const submissionQuerySchema = z.strictObject({
   organisationId: idSchema.optional(),
   /** The submissions one person made as the applicant, for their record in CRM. */
   applicantPersonId: idSchema.optional(),
+  /** The order, the latest submitted first when left out. */
+  sort: z.enum(submissionSorts).optional(),
+  /** Ascending when left out and a `sort` is given. */
+  dir: z.enum(['asc', 'desc']).optional(),
   cursor: submissionCursorSchema.optional(),
 });
 
