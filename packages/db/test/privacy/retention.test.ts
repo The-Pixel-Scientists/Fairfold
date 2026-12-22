@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Retention of privacy records (migration 0412, ADR 0070): app.apply_retention
+// Retention of privacy records (migration 0416, ADR 0070): app.apply_retention
 // deletes a rights request with all that hangs on it once it has been closed
 // for the period, a lifted legal hold, and a breach nobody has touched for
 // the period, six years unless the tenant has set its own. It keeps open

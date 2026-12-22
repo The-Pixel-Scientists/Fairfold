@@ -846,7 +846,7 @@ export const grants = {
     created_by: internal,
     created_at: internal,
   },
-  // Community votes (0404, ADR 0068). A voter is an address or a printed
+  // Community votes (0408, ADR 0068). A voter is an address or a printed
   // code, and nobody this organisation holds as a party. The register goes
   // keep_voters_days after voting closes and a year after a voter joined at
   // the latest, and its marks with it. A ballot says nothing about who cast it.

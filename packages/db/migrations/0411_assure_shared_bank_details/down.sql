@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0407, down: no flags for shared bank details. The rollback stops
+-- Migration 0411, down: no flags for shared bank details. The rollback stops
 -- while any exist, because a flag and its dismissal are a member's record of
 -- a check, and no app role may remove one.
 

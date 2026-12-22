@@ -19,7 +19,7 @@ import {
   type Tx,
 } from '../context.ts';
 
-/** The index that keeps one open request of a kind for each sender (migration 0410). */
+/** The index that keeps one open request of a kind for each sender (migration 0414). */
 export const SENT_ONCE = 'rights_request_sent_once';
 
 /** What the clock is judged against, read once for a request. */

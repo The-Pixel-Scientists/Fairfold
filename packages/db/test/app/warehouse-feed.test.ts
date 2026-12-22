@@ -211,7 +211,7 @@ describe('app_warehouse', () => {
         expect(await outcome(client, 'SELECT count(*) FROM governance.declared_interest')).toBe(
           '42501',
         );
-        // The registers' dates and numbers (migration 0405), never what an incident was.
+        // The registers' dates and numbers (migration 0409), never what an incident was.
         expect(await outcome(client, 'SELECT id, severity FROM governance.incident')).toBe('ok');
         expect(await outcome(client, 'SELECT title FROM governance.incident')).toBe('42501');
         expect(await outcome(client, 'SELECT count(*) FROM governance.trustee_access')).toBe(

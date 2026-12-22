@@ -9,7 +9,7 @@
 // the request, the kind, the due date and the member, so a repeat scan adds
 // nothing and a request whose due date moves is reminded about the new one.
 //
-// Two more kinds are written as they happen (migration 0410, notices.ts):
+// Two more kinds are written as they happen (migration 0414, notices.ts):
 // `received` when a request arrives from the portal, and `message` when one
 // side has written to the other or the request's dates have changed.
 //

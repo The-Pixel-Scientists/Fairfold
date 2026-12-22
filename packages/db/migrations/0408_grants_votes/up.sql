@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0404, up: community votes (#119, ADR 0068). A round's shortlist
+-- Migration 0408, up: community votes (#119, ADR 0068). A round's shortlist
 -- goes to a vote; each voter on its register has one key and one ballot;
 -- the ballot says nothing about who cast it; staff count, confirm and then
 -- publish. A vote never makes, records or releases a decision (rule 9).
@@ -16,7 +16,7 @@ BEGIN
   FOREACH role_name IN ARRAY ARRAY['owner_grants_public_vote', 'owner_grants_join_vote',
                                    'owner_grants_cast_vote'] LOOP
     IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
-      RAISE EXCEPTION 'Role % does not exist. Run roles script version 10 or later before migration 0404.', role_name;
+      RAISE EXCEPTION 'Role % does not exist. Run roles script version 10 or later before migration 0408.', role_name;
     END IF;
   END LOOP;
 END

@@ -49,7 +49,7 @@ const personal = asPersonal(internal);
 const list = kept('internal', { kind: 'tenant_lifetime' });
 const entry = kept('public', { kind: 'fixed', days: 90, from: 'superseded_at' });
 const listed = asPersonal(entry);
-/** A charity register's row goes when the next download replaces it (migration 0406). */
+/** A charity register's row goes when the next download replaces it (migration 0410). */
 const charity = kept('public', { kind: 'tenant_lifetime' });
 
 const looked = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'fetched_at' });
