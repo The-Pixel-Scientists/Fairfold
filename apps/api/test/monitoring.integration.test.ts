@@ -293,7 +293,7 @@ describe('what staff and the exports show', () => {
     ];
     for (const path of reads) {
       const response = await t.send(
-        path.includes('warehouse') || path.includes('360') ? t.adminA : t.managerA,
+        /^\/console\/(exports|warehouse)\//.test(path) ? t.adminA : t.managerA,
         'GET',
         path,
       );

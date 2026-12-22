@@ -6,7 +6,7 @@
 // recorded goes to the top of the list at once.
 
 import { call } from '@pixel-scientists/domain/api';
-import { moduleOn } from '@pixel-scientists/domain/platform';
+import { wallClock, moduleOn } from '@pixel-scientists/domain/platform';
 import {
   asProblem,
   Button,
@@ -73,56 +73,15 @@ export function instantIn(local: string, timeZone: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
   const wall = Date.parse(`${local}:00Z`);
   if (Number.isNaN(wall)) return null;
-  const offset = (at: number): number => {
-    const parts = new Map(
-      new Intl.DateTimeFormat('en-GB', {
-        timeZone,
-        hourCycle: 'h23',
-        year: 'numeric',
-        month: 'numeric',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: 'numeric',
-        second: 'numeric',
-      })
-        .formatToParts(new Date(at))
-        .map(({ type, value }) => [type, Number(value)]),
-    );
-    const get = (type: Intl.DateTimeFormatPartTypes) => parts.get(type) ?? 0;
-    return (
-      Date.UTC(
-        get('year'),
-        get('month') - 1,
-        get('day'),
-        get('hour'),
-        get('minute'),
-        get('second'),
-      ) -
-      Math.floor(at / 1000) * 1000
-    );
-  };
+  const offset = (at: number): number =>
+    Date.parse(`${wallClock(at, timeZone)}Z`) - Math.floor(at / 1000) * 1000;
   const first = wall - offset(wall);
   return new Date(wall - offset(first)).toISOString();
 }
 
 /** Now as a `datetime-local` value in the zone. */
-export function localNow(timeZone: string, now = new Date()): string {
-  const parts = new Map(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-      .formatToParts(now)
-      .map(({ type, value }) => [type, value]),
-  );
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.get(type) ?? '';
-  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
-}
+export const localNow = (timeZone: string, now = new Date()): string =>
+  wallClock(now, timeZone).slice(0, 16);
 
 /** The form that writes down a note, call, meeting or email. */
 function RecordForm({

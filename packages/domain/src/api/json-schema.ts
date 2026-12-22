@@ -9,6 +9,7 @@
 // the response rules (ADR 0004).
 
 import { z } from 'zod';
+import { formatNumber } from '../platform/formats.ts';
 
 import { isProjectedAnswersSchema } from './answers/projection.ts';
 
@@ -133,7 +134,7 @@ export function rawUploadRequestBody(body: {
   const schema = { type: 'string', 'x-max-bytes': body.maxBytes };
   return {
     required: true,
-    description: `The file's bytes, at most ${body.maxBytes.toLocaleString('en-GB')} bytes, with its name percent-encoded in the File-Name header.`,
+    description: `The file's bytes, at most ${formatNumber(body.maxBytes)} bytes, with its name percent-encoded in the File-Name header.`,
     content: Object.fromEntries(
       body.raw.map((type) => [type, { schema: { ...schema, contentMediaType: type } }]),
     ),

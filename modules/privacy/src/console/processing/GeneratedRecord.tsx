@@ -6,7 +6,7 @@
 // personal or special category data, and in which tools) and keeps each
 // tool's tables folded away until asked for.
 
-import { modules } from '@pixel-scientists/domain/platform';
+import { LANGUAGE, modules } from '@pixel-scientists/domain/platform';
 import { DataTable } from '@pixel-scientists/ui';
 
 import type { ProcessingRecord } from '../../contracts/index.ts';
@@ -42,7 +42,7 @@ export function groupByTool(tables: readonly Row[]): readonly Group[] {
       personal: rows.filter(isPersonal).length,
       special: rows.filter((row) => row.sensitivity === 'special_category').length,
     }))
-    .toSorted((a, b) => a.label.localeCompare(b.label, 'en-GB'));
+    .toSorted((a, b) => a.label.localeCompare(b.label, LANGUAGE));
 }
 
 /** What a tool's folded section says about it before it is opened. */

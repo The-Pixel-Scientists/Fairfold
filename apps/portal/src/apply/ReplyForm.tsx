@@ -11,17 +11,19 @@ import type { ApplicantMessage } from '@pixel-scientists/domain/notes';
 import { sendApplicantMessage } from '@pixel-scientists/grants/contracts';
 import { Button, ErrorSummary, FormField, Textarea, useLeaveGuard } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { callApi } from '../api.ts';
 
 const FIELD = 'message-body';
-const limit = MAX_MESSAGE_LENGTH.toLocaleString('en-GB');
-const tooLong = `Your message must be ${limit} characters or fewer. Shorten it, then send it again.`;
+const limit = () => formatNumber(MAX_MESSAGE_LENGTH);
+const tooLong = () =>
+  `Your message must be ${limit()} characters or fewer. Shorten it, then send it again.`;
 const notSent = 'Your message was not sent. Check your connection and select Send message again.';
 
 /** What is wrong with a message, in words, or null when it can be sent. Only a first check: the server decides. */
 function checkBody(text: string): string | null {
-  if (text.trim().length > MAX_MESSAGE_LENGTH) return tooLong;
+  if (text.trim().length > MAX_MESSAGE_LENGTH) return tooLong();
   const result = messageBodySchema.safeParse(text);
   return result.success ? null : (result.error.issues[0]?.message ?? notSent);
 }
@@ -101,7 +103,7 @@ export function ReplyForm({
       <FormField
         id={FIELD}
         label="Send a message to the funder"
-        hint={`Write up to ${limit} characters. We do not save your message until you send it.`}
+        hint={`Write up to ${limit()} characters. We do not save your message until you send it.`}
         error={problem}
       >
         <Textarea
@@ -115,7 +117,7 @@ export function ReplyForm({
         />
       </FormField>
       <p className="text-sm text-muted">
-        {text.length.toLocaleString('en-GB')} of {limit} characters
+        {formatNumber(text.length)} of {limit()} characters
       </p>
       <p role="status" className="sr-only">
         {lengthNote(text.length)}

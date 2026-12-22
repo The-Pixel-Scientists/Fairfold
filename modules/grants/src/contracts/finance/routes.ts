@@ -34,7 +34,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
-import { catalogueParams, currencySchema } from '@pixel-scientists/domain/platform';
+import { LANGUAGE, catalogueParams, currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import {
@@ -108,7 +108,7 @@ function linesOnce(
   const seen = new Set<string>();
   lines.forEach((budgetLine, index) => {
     const key = [
-      budgetLine.category.toLocaleLowerCase('en-GB'),
+      budgetLine.category.toLocaleLowerCase(LANGUAGE),
       budgetLine.year,
       budgetLine.quarter ?? 0,
     ].join('|');

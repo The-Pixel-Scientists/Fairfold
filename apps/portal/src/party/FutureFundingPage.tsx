@@ -11,6 +11,7 @@ import {
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { momentWords } from '@pixel-scientists/domain/platform';
 
 import { callApi } from '../api.ts';
 import { SubmitButton } from '../auth/fields.tsx';
@@ -36,16 +37,7 @@ const options = [
 const readProfile = () => callApi(getProfile, {});
 
 /** The day in words, on the funder's calendar. A zone this browser does not know is read as UK time. */
-function dayIn(timeZone: string, moment: Date): string {
-  const options = { day: 'numeric', month: 'long', year: 'numeric' } as const;
-  try {
-    return new Intl.DateTimeFormat('en-GB', { ...options, timeZone }).format(moment);
-  } catch {
-    return new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'Europe/London' }).format(
-      moment,
-    );
-  }
-}
+const dayIn = (timeZone: string, moment: Date): string => momentWords(moment, timeZone).day;
 
 function Current({ consent }: { consent: Consent | undefined }) {
   const timeZone = useTenantTimeZone();

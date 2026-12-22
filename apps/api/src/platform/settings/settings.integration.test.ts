@@ -112,17 +112,20 @@ describe('general settings', () => {
       name: 'Test tenant',
       timeZone: 'Europe/London',
       fiscalYearStartMonth: 4,
+      formats: 'en-GB',
     });
 
     const changed = {
       name: '  Larkspur Fund ',
       timeZone: 'America/New_York',
       fiscalYearStartMonth: 1,
+      formats: 'en-US',
     };
     expect(await ok(call(adminA, 'PUT', '', changed))).toEqual({
       name: 'Larkspur Fund',
       timeZone: 'America/New_York',
       fiscalYearStartMonth: 1,
+      formats: 'en-US',
     });
     expect(await ok(call(adminA, 'GET', ''))).toMatchObject({ name: 'Larkspur Fund' });
 
@@ -136,6 +139,7 @@ describe('general settings', () => {
           { field: 'name', from: 'Test tenant', to: 'Larkspur Fund' },
           { field: 'timeZone', from: 'Europe/London', to: 'America/New_York' },
           { field: 'fiscalYearStartMonth', from: 4, to: 1 },
+          { field: 'formats', from: 'en-GB', to: 'en-US' },
         ],
       },
     });
@@ -147,6 +151,7 @@ describe('general settings', () => {
         'app.tenant.name': { before: 'Test tenant', after: 'Larkspur Fund' },
         'app.tenant.timezone': { before: 'Europe/London', after: 'America/New_York' },
         'app.tenant.fiscal_year_start_month': { before: 4, after: 1 },
+        'app.tenant.formats': { before: 'en-GB', after: 'en-US' },
       },
     });
   });
@@ -167,6 +172,7 @@ describe('general settings', () => {
     const valid = { name: 'Fund', timeZone: 'Europe/London', fiscalYearStartMonth: 4 };
     const bad: object[] = [
       { ...valid, timeZone: 'Mars/Olympus' },
+      { ...valid, formats: 'en-XX' },
       { ...valid, fiscalYearStartMonth: 13 },
       { ...valid, fiscalYearStartMonth: 0 },
       { ...valid, name: 'Fund\u202eevil' },
@@ -187,7 +193,7 @@ describe('general settings', () => {
     await ok(call(adminB, 'PUT', '', change));
 
     expect(await ok(call(adminA, 'GET', ''))).toMatchObject({ name: 'Larkspur Fund' });
-    expect(await ok(call(adminB, 'GET', ''))).toEqual(change);
+    expect(await ok(call(adminB, 'GET', ''))).toEqual({ ...change, formats: 'en-GB' });
     expect(await versions(tenantB, 'platform.tenant')).toHaveLength(1);
     expect(
       (await versions(tenantA, 'platform.tenant')).every((row) => row.entity_id === tenantA.id),

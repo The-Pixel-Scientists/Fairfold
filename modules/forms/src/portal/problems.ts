@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What a refused request means to a page. The two problems this module adds
-// reach the browser as a plain 409 and a plain 400, so they are told apart by
-// their status: a key problem is typed, and a refused answer lists its fields.
+// What a refused request means to a page. The problems this module adds each
+// have a type of their own, and anything else is worded by the API.
 
 import { idempotencyProblems, ProblemError } from '@pixel-scientists/domain/api';
 
@@ -16,8 +15,8 @@ export interface FieldProblem {
 export type SubmitFailure = 'form_changed' | 'proof_invalid' | 'other';
 
 export function failureOf(error: ProblemError): SubmitFailure {
-  if (error.status === 409 && error.type === 'about:blank') return 'form_changed';
-  if (error.status === 400 && error.errors.length === 0) return 'proof_invalid';
+  if (error.type === publicFormProblems.formChanged.type) return 'form_changed';
+  if (error.type === publicFormProblems.proofInvalid.type) return 'proof_invalid';
   return 'other';
 }
 

@@ -13,6 +13,7 @@
 // The audit records the report id, never its answers; draft saves are the
 // grantee's own unsent work and are not audited, as an application's are not.
 
+import { funderFormats } from '@pixel-scientists/db';
 import {
   cleanAnswers,
   projectAnswers,
@@ -20,7 +21,7 @@ import {
   type Answers,
   type FormDefinition,
 } from '@pixel-scientists/domain/forms';
-import { messages } from '@pixel-scientists/domain/platform';
+import { formatDay, messages } from '@pixel-scientists/domain/platform';
 import { personIdForUser } from '@pixel-scientists/party/server';
 
 import { requireMaySubmit } from '../colleagues/standing.ts';
@@ -170,18 +171,8 @@ function selectRows(tx: Tx) {
     ]);
 }
 
-const longDate = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
 /** "one section" or "3 sections". */
 const sectionsWords = (count: number) => (count === 1 ? 'one section' : `${count} sections`);
-
-/** `2027-06-30` as "30 June 2027". */
-const dateWords = (date: string) => longDate.format(new Date(`${date}T00:00:00Z`));
 
 /** The notes it was last sent back with, each with its section's title; a section since gone is left out. */
 function returnNotesOf(row: Pick<Row, 'definition' | 'return_notes'>): ReturnNote[] {
@@ -518,7 +509,7 @@ export function reportHandlers(
       throw deps.refuse(409, reportMessages.nothingToChase);
     }
     const day = await today(tx);
-    const due = dateWords(row.due_on);
+    const due = formatDay(row.due_on, undefined, await funderFormats(tx));
     const when = daysBetween(row.due_on, day) > 0 ? `was due on ${due}` : `is due on ${due}`;
     const messageId = await writeMessage(args, application.id, {
       side: 'staff',
