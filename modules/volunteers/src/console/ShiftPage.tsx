@@ -576,9 +576,7 @@ function ShiftView({ initial }: { initial: Shift }) {
           ]}
         />
       </Panel>
-      <Panel title="History">
-        <History key={shift.updatedAt} shiftId={shift.id} />
-      </Panel>
+      <History key={shift.updatedAt} shiftId={shift.id} />
       {asking === 'book' && <BookDialog {...dialog} onSaved={saved('They have a place.')} />}
       {asking === 'change' && <ChangeDialog {...dialog} onSaved={saved('The shift is changed.')} />}
       {asking === 'cancel' && <CancelDialog {...dialog} onSaved={saved('It is cancelled.')} />}

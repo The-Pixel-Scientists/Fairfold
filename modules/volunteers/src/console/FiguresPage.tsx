@@ -57,7 +57,11 @@ function Charts({ figures }: { figures: Figures }) {
         label={`Between ${formatDay(figures.from)} and ${formatDay(figures.to)}`}
         items={[
           { label: 'Time given', value: wholeHours(minutes), detail: 'Confirmed' },
-          { label: 'Active at the end', value: count(last?.active ?? 0) },
+          {
+            label: 'In a role at the end',
+            value: count(last?.active ?? 0),
+            detail: 'Counting anyone taking a break',
+          },
           { label: 'Started', value: count(started) },
           { label: 'Left', value: count(left) },
           {
@@ -239,7 +243,7 @@ function Charts({ figures }: { figures: Figures }) {
         <Panel title="Who stays">
           <div className="flex flex-col gap-4">
             <Meter
-              label="Active a year before, and still active"
+              label="In a role a year before, and still in one"
               value={retention.still}
               max={Math.max(retention.then, 1)}
               valueText={`${count(retention.still)} of ${count(retention.then)}`}
@@ -273,11 +277,11 @@ function Charts({ figures }: { figures: Figures }) {
           <HorizontalBars
             series={[{ name: 'Time given', fill: 'fill-accent' }]}
             max={longest}
-            noteHeading="Active now"
+            noteHeading="In the role at the end"
             rows={roles.map((role) => ({
               key: role.id,
               label: role.title,
-              note: `${count(role.active)} active`,
+              note: counted(role.active, 'person', 'people'),
               values: [{ value: role.minutes, text: wholeHours(role.minutes) }],
             }))}
           />

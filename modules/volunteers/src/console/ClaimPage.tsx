@@ -381,9 +381,7 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
           ]}
         />
       </Panel>
-      <Panel title="History">
-        <History key={claim.updatedAt} claimId={claim.id} />
-      </Panel>
+      <History key={claim.updatedAt} claimId={claim.id} />
       {asking === 'check' && (
         <CheckDialog {...dialog} onSaved={saved('Checked. Someone else can approve it now.')} />
       )}

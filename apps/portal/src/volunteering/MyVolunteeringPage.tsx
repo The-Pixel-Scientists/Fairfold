@@ -218,6 +218,9 @@ function Mine({ first }: { first: MyVolunteering }) {
   const mine = change.data;
   const open = mine.roles.filter(({ endedOn }) => endedOn === null);
   const helping = open.some(({ kind }) => kind === 'active' || kind === 'paused');
+  const asks = open.length > 0 && mine.asked.length > 0;
+  // Anything they still have to do comes first. Once it is all done, their shifts do.
+  const missing = mine.asked.some(({ met }) => !met);
   const past = mine.minutes + mine.minutesWaiting > 0;
   return (
     <>
@@ -238,9 +241,10 @@ function Mine({ first }: { first: MyVolunteering }) {
         </EmptyState>
       ) : (
         <>
-          {open.length > 0 && mine.asked.length > 0 && <WhatWeNeed asked={mine.asked} />}
+          {asks && missing && <WhatWeNeed asked={mine.asked} />}
           {(helping || mine.shifts.length > 0) && <NextShifts mine={mine} />}
           {(helping || past) && <Time mine={mine} />}
+          {asks && !missing && <WhatWeNeed asked={mine.asked} />}
           <Block title="Your roles">
             <ul role="list" className="flex flex-col gap-4">
               {mine.roles.map((role) => (

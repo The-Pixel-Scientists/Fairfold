@@ -17,7 +17,6 @@ import { AreaField, ChoiceField, named, TextField } from './fields.tsx';
 import { LinkButton } from './Page.tsx';
 import { rolePath, VOLUNTEER_ROLES_PATH } from './paths.ts';
 import { naming, refuseFields, topField } from './problems.ts';
-import { requirementKindWords } from './words.ts';
 
 const FIELDS = [
   'title',
@@ -172,9 +171,9 @@ export function RoleForm({ role, choices }: { role?: Role; choices: RoleChoices 
           onValuesChange={(requirementIds) => {
             setDraft({ ...draft, requirementIds });
           }}
-          options={choices.requirements.map(({ id, name, kind }) => ({
+          options={choices.requirements.map(({ id, name }) => ({
             value: id,
-            label: `${name} (${requirementKindWords[kind].toLowerCase()})`,
+            label: name,
           }))}
           error={form.errorFor('requirementIds')}
         />

@@ -163,7 +163,7 @@ function Claim({
     <Card>
       <div className="flex flex-col items-start gap-1">
         <h3 className="text-body font-semibold text-ink tabular-nums">
-          {`${total}, claimed ${formatInstantDay(claim.claimedAt, timeZone)}`}
+          {`${total}, claimed on ${formatInstantDay(claim.claimedAt, timeZone)}`}
         </h3>
         <Tag tone={tone}>
           {claim.paidOn === null ? words : `${words} on ${formatDay(claim.paidOn)}`}
@@ -179,7 +179,7 @@ function Claim({
               {[
                 line.quantity === null
                   ? line.kind.name
-                  : `${line.kind.name}, ${String(line.quantity)} at a rate for each ${line.kind.unit}`,
+                  : `${line.kind.name}, ${String(line.quantity)} ${line.kind.unit}${line.quantity === 1 ? '' : 's'}`,
                 line.detail,
                 formatDay(line.spentOn),
               ]

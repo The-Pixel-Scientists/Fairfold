@@ -14,12 +14,12 @@ import {
   FormField,
   PageHeader,
   Panel,
-  Tag,
   useLeaveGuard,
   useLoad,
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import type { UseSubmit } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -46,6 +46,11 @@ const gateWords = {
   none: 'Nothing: people can move here at any time',
   warn: 'Warn whoever moves them, and let them go ahead',
   block: 'Stop them moving here until everything is in place',
+} as const;
+
+const gateSaid = {
+  warn: 'Warns if something is missing',
+  block: 'Stops anyone with something missing',
 } as const;
 
 const kindHelp = {
@@ -92,12 +97,18 @@ function moved<T>(items: readonly T[], from: number, to: number): T[] {
   return next;
 }
 
-/** One entry of a list: its boxes, and buttons to move it or take it out. */
+/**
+ * One entry of a list, with buttons to move it or take it out. An entry of
+ * several boxes says what it holds on one line, `summary`, until someone
+ * asks to change it; one box or two show at once, beside the buttons.
+ */
 function Entry({
   name,
   index,
   last,
-  warning,
+  summary,
+  startOpen = false,
+  wrong = false,
   onMove,
   onRemove,
   children,
@@ -106,42 +117,80 @@ function Entry({
   name: string;
   index: number;
   last: boolean;
-  warning?: string;
+  summary?: string;
+  /** Open from the start, as one just added is. */
+  startOpen?: boolean;
+  /** One of its boxes has an error, so it is open whatever anyone pressed. */
+  wrong?: boolean;
   onMove: (to: number) => void;
   onRemove: () => void;
   children: ReactNode;
 }) {
+  const [asked, setAsked] = useState(startOpen);
   const said = name.trim() === '' ? `entry ${String(index + 1)}` : name;
-  return (
-    <li className="flex flex-col gap-4 rounded-lg border border-divider p-4">
-      {children}
-      <div className="flex flex-wrap items-center gap-2">
-        {index > 0 && (
-          <Button
-            onClick={() => {
-              onMove(index - 1);
-            }}
-          >
-            Move up <span className="sr-only">{said}</span>
-          </Button>
-        )}
-        {!last && (
-          <Button
-            onClick={() => {
-              onMove(index + 1);
-            }}
-          >
-            Move down <span className="sr-only">{said}</span>
-          </Button>
-        )}
-        <Button onClick={onRemove}>
-          Take out <span className="sr-only">{said}</span>
+  const open = summary === undefined || asked || wrong;
+  const buttons = (
+    <div className="flex flex-wrap items-center gap-2">
+      {summary !== undefined && (
+        <Button
+          aria-expanded={open}
+          onClick={() => {
+            setAsked(!open);
+          }}
+        >
+          {open ? 'Done' : 'Change'} <span className="sr-only">{said}</span>
         </Button>
-        {warning !== undefined && <Tag tone="info">{warning}</Tag>}
+      )}
+      {index > 0 && (
+        <Button
+          onClick={() => {
+            onMove(index - 1);
+          }}
+        >
+          Move up <span className="sr-only">{said}</span>
+        </Button>
+      )}
+      {!last && (
+        <Button
+          onClick={() => {
+            onMove(index + 1);
+          }}
+        >
+          Move down <span className="sr-only">{said}</span>
+        </Button>
+      )}
+      <Button onClick={onRemove}>
+        Take out <span className="sr-only">{said}</span>
+      </Button>
+    </div>
+  );
+  if (summary === undefined) {
+    return (
+      <li className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 py-4">
+        {children}
+        {buttons}
+      </li>
+    );
+  }
+  return (
+    <li className="flex flex-col gap-4 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <span className="flex min-w-0 flex-col">
+          <span className="text-body font-semibold text-ink [overflow-wrap:anywhere]">
+            {name.trim() === '' ? 'New, with no name yet' : name}
+          </span>
+          <span className="text-sm text-muted">{summary}</span>
+        </span>
+        {buttons}
       </div>
+      {open && <div className="flex flex-col gap-4 rounded-lg bg-sunken/60 p-4">{children}</div>}
     </li>
   );
 }
+
+/** Whether a box in the entry whose boxes start with `prefix` was refused. */
+const wrongIn = (form: Pick<UseSubmit, 'errors'>, prefix: string): boolean =>
+  form.errors.some(({ fieldId }) => fieldId.startsWith(prefix));
 
 type StageDraft = Kept<SettingsInput['stages'][number]> & { readonly people: number };
 type RequirementDraft = Kept<
@@ -168,6 +217,25 @@ interface Draft {
   requirements: readonly RequirementDraft[];
   lists: readonly ItemDraft[];
 }
+
+/** "Active: volunteering now. Warns if something is missing. 42 people here now." */
+const stageSummary = ({ kind, gate, people }: StageDraft): string =>
+  [
+    kindHelp[kind],
+    ...(gate === 'none' ? [] : [gateSaid[gate]]),
+    ...(people === 0 ? [] : [`${counted(people, 'person', 'people')} here now`]),
+  ].join('. ') + '.';
+
+/** "Check. Good for 36 months. 2 roles ask for it." */
+const requirementSummary = ({ kind, quantity, validMonths, roles }: RequirementDraft): string =>
+  [
+    requirementKindWords[kind],
+    ...(quantity.trim() === '1' || quantity.trim() === '' ? [] : [`${quantity} needed`]),
+    ...(validMonths.trim() === '' ? [] : [`Good for ${validMonths} months`]),
+    ...(roles === 0
+      ? ['No role asks for it']
+      : [`${counted(roles, 'role asks', 'roles ask')} for it`]),
+  ].join('. ') + '.';
 
 const draftOf = (settings: Settings): Draft => ({
   rules: {
@@ -303,20 +371,22 @@ function Form({
               rule({ intro });
             }}
           />
-          <Checkbox
-            label="A member of staff confirms the hours volunteers log"
-            checked={draft.rules.hoursNeedConfirming}
-            onCheckedChange={(hoursNeedConfirming) => {
-              rule({ hoursNeedConfirming });
-            }}
-          />
-          <Checkbox
-            label="Volunteers can claim expenses"
-            checked={draft.rules.takesExpenses}
-            onCheckedChange={(takesExpenses) => {
-              rule({ takesExpenses });
-            }}
-          />
+          <div className="flex flex-col gap-2">
+            <Checkbox
+              label="A member of staff confirms the hours volunteers log"
+              checked={draft.rules.hoursNeedConfirming}
+              onCheckedChange={(hoursNeedConfirming) => {
+                rule({ hoursNeedConfirming });
+              }}
+            />
+            <Checkbox
+              label="Volunteers can claim expenses"
+              checked={draft.rules.takesExpenses}
+              onCheckedChange={(takesExpenses) => {
+                rule({ takesExpenses });
+              }}
+            />
+          </div>
           <TextField
             form={form}
             id="rules-cancelNoticeHours"
@@ -346,7 +416,11 @@ function Form({
             In the order people usually go through them. You need at least one for applying, one for
             active and one for ended. Someone new starts at the first applying stage.
           </p>
-          <ol id="stages" tabIndex={-1} className="flex flex-col gap-4">
+          <ol
+            id="stages"
+            tabIndex={-1}
+            className="flex flex-col divide-y divide-divider border-y border-divider"
+          >
             {draft.stages.map((each, index) => {
               const box = (name: string) => `stages-${String(index)}-${name}`;
               return (
@@ -355,9 +429,9 @@ function Form({
                   name={each.name}
                   index={index}
                   last={index === draft.stages.length - 1}
-                  {...(each.people === 0
-                    ? {}
-                    : { warning: `${counted(each.people, 'person', 'people')} here now` })}
+                  summary={stageSummary(each)}
+                  startOpen={each.id === null}
+                  wrong={wrongIn(form, box(''))}
                   onMove={(to) => {
                     setDraft({ ...draft, stages: moved(draft.stages, index, to) });
                   }}
@@ -447,7 +521,7 @@ function Form({
             whom, its date and level. It does not carry out checks, and it never keeps a certificate
             or what it says.
           </p>
-          <ol className="flex flex-col gap-4">
+          <ol className="flex flex-col divide-y divide-divider border-y border-divider empty:hidden">
             {draft.requirements.map((each, index) => {
               const box = (name: string) => `requirements-${String(index)}-${name}`;
               return (
@@ -456,9 +530,9 @@ function Form({
                   name={each.name}
                   index={index}
                   last={index === draft.requirements.length - 1}
-                  {...(each.roles === 0
-                    ? {}
-                    : { warning: `${counted(each.roles, 'role asks', 'roles ask')} for it` })}
+                  summary={requirementSummary(each)}
+                  startOpen={each.id === null}
+                  wrong={wrongIn(form, box(''))}
                   onMove={(to) => {
                     setDraft({ ...draft, requirements: moved(draft.requirements, index, to) });
                   }}
@@ -576,7 +650,7 @@ function Form({
           <Panel key={list} title={words.title}>
             <div className="flex flex-col gap-4">
               <p className="max-w-prose text-body text-muted">{words.about}</p>
-              <ol className="flex flex-col gap-4">
+              <ol className="flex flex-col divide-y divide-divider border-y border-divider empty:hidden">
                 {own.map(({ each, index }, place) => {
                   const box = (name: string) => `lists-${String(index)}-${name}`;
                   return (
@@ -595,7 +669,7 @@ function Form({
                         setDraft({ ...draft, lists: without(draft.lists, index) });
                       }}
                     >
-                      <div className="grid gap-4 sm:grid-cols-3">
+                      <div className="flex min-w-0 flex-wrap gap-4">
                         <TextField
                           form={form}
                           id={box('name')}

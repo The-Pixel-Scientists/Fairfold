@@ -238,7 +238,7 @@ function Table({
       key: 'role',
       header: 'Role',
       cell: (row) => (
-        <span className="block max-w-80 whitespace-normal">
+        <span className="block max-w-80 min-w-44 whitespace-normal">
           {row.role.title}
           {row.fromShift && <span className="text-sm text-muted"> (from a shift)</span>}
           {row.note !== '' && <span className="block text-sm text-muted">{row.note}</span>}
@@ -266,7 +266,7 @@ function Table({
             header: 'Actions',
             cell: (row: HoursEntry) =>
               row.status !== 'confirmed' && (
-                <span className="flex flex-wrap gap-2">
+                <span className="flex gap-2">
                   <Button
                     onClick={() => {
                       ask({ kind: 'change', entry: row });
@@ -301,20 +301,10 @@ function Table({
         ? {
             selection: {
               selected,
-              onSelectedChange: (next: ReadonlySet<string>) => {
-                // Only hours waiting to be confirmed can be chosen.
-                setSelected(
-                  new Set(
-                    paged.items.flatMap(({ id, status }) =>
-                      status === 'logged' && next.has(id) ? [id] : [],
-                    ),
-                  ),
-                );
-              },
+              onSelectedChange: setSelected,
+              selectable: (row: HoursEntry) => row.status === 'logged',
               label: (row: HoursEntry) =>
-                row.status === 'logged'
-                  ? `Select ${nameOf(row.person)}, ${formatDay(row.workedOn)}`
-                  : `${nameOf(row.person)}, ${formatDay(row.workedOn)}: nothing to confirm`,
+                `Select ${nameOf(row.person)}, ${formatDay(row.workedOn)}`,
             },
           }
         : {})}

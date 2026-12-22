@@ -73,15 +73,17 @@ function List({ roles }: { roles: readonly RoleSummary[] }) {
   const stages = paged.first?.stages ?? [];
   return (
     <div className="flex flex-col gap-4">
-      <FilterSelect
-        label="Role"
-        all="Every role"
-        value={filters.role}
-        options={roles.map(({ id, title }) => ({ value: id, label: title }))}
-        onChange={(role) => {
-          change({ role });
-        }}
-      />
+      <div className="flex">
+        <FilterSelect
+          label="Role"
+          all="Every role"
+          value={filters.role}
+          options={roles.map(({ id, title }) => ({ value: id, label: title }))}
+          onChange={(role) => {
+            change({ role });
+          }}
+        />
+      </div>
       {stages.length > 0 && (
         <Stages
           stages={stages}

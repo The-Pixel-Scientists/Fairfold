@@ -196,29 +196,44 @@ function Entry({
           <p className="max-w-prose whitespace-pre-line text-body text-ink">{entry.returnNote}</p>
         )}
       </div>
-      {entry.status !== 'confirmed' && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Button className="w-full sm:w-auto" onClick={onChange}>
-            Change <span className="sr-only">{what}</span>
-          </Button>
-          <AskFirst
-            label="Remove"
-            about={what}
-            title="Remove these hours?"
-            description={`We will no longer have a record of ${what}.`}
-            confirm="Remove hours"
-            keep="Keep them"
-            pending={change.pending}
-            action={() =>
-              change.run(
-                () => callApi(removeMyHours, { params: { hoursId: entry.id } }),
-                `${what} removed.`,
-              )
-            }
-          />
-        </div>
-      )}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <Button className="w-full sm:w-auto" onClick={onChange}>
+          Change <span className="sr-only">{what}</span>
+        </Button>
+        <AskFirst
+          label="Remove"
+          about={what}
+          title="Remove these hours?"
+          description={`We will no longer have a record of ${what}.`}
+          confirm="Remove hours"
+          keep="Keep them"
+          pending={change.pending}
+          action={() =>
+            change.run(
+              () => callApi(removeMyHours, { params: { hoursId: entry.id } }),
+              `${what} removed.`,
+            )
+          }
+        />
+      </div>
     </Card>
+  );
+}
+
+function Confirmed({ entry }: { entry: MyHoursEntry }) {
+  return (
+    <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3">
+      <div className="flex min-w-0 flex-col">
+        <p className="text-body text-ink [overflow-wrap:anywhere]">
+          <span className="font-semibold">{formatDay(entry.workedOn)}</span>
+          {`, ${entry.role.title}`}
+        </p>
+        {entry.note !== '' && (
+          <p className="max-w-prose whitespace-pre-line text-sm text-muted">{entry.note}</p>
+        )}
+      </div>
+      <p className="text-body text-ink tabular-nums">{hoursText(entry.minutes)}</p>
+    </li>
   );
 }
 
@@ -229,6 +244,9 @@ function Hours({ first }: { first: MyHours }) {
   const [round, setRound] = useState(0);
   const [limit, setLimit] = useState(STEP);
   const { roles, entries, minutes, minutesWaiting } = change.data;
+  // Hours still to be confirmed can be changed. The rest are only to read.
+  const toDo = entries.filter(({ status }) => status !== 'confirmed');
+  const confirmed = entries.filter(({ status }) => status === 'confirmed');
   if (roles.length === 0 && entries.length === 0) {
     return (
       <p className="max-w-prose text-body text-ink">
@@ -263,24 +281,38 @@ function Hours({ first }: { first: MyHours }) {
             : `${hoursText(minutes)} confirmed.`}
         </p>
         {entries.length > 0 && (
-          <ul role="list" className="flex flex-col gap-4">
-            {entries.slice(0, limit).map((entry) => (
-              <Entry
-                key={entry.id}
-                entry={entry}
-                change={change}
-                onChange={() => {
-                  setChanging(entry);
-                  window.scrollTo({ top: 0 });
-                }}
-              />
-            ))}
-          </ul>
+          <>
+            {toDo.length > 0 && (
+              <ul role="list" className="flex flex-col gap-4">
+                {toDo.map((entry) => (
+                  <Entry
+                    key={entry.id}
+                    entry={entry}
+                    change={change}
+                    onChange={() => {
+                      setChanging(entry);
+                      window.scrollTo({ top: 0 });
+                    }}
+                  />
+                ))}
+              </ul>
+            )}
+            {confirmed.length > 0 && (
+              <ul
+                role="list"
+                className="flex flex-col divide-y divide-divider border-y border-divider"
+              >
+                {confirmed.slice(0, limit).map((entry) => (
+                  <Confirmed key={entry.id} entry={entry} />
+                ))}
+              </ul>
+            )}
+          </>
         )}
-        {entries.length > limit && (
+        {confirmed.length > limit && (
           <div className="flex flex-col items-start gap-3">
             <p role="status" className="text-body text-muted">
-              {`Showing ${String(limit)} of ${String(entries.length)}`}
+              {`Showing ${String(limit)} of ${String(confirmed.length)} confirmed`}
             </p>
             <Button
               className="w-full sm:w-auto"

@@ -49,7 +49,7 @@ import {
 } from './paths.ts';
 import { VolunteerLink } from './PersonName.tsx';
 import { shiftColumns } from './tables.tsx';
-import { count, requirementKindWords, roleStatusWords } from './words.ts';
+import { count, roleStatusWords } from './words.ts';
 
 function History({ roleId }: { roleId: string }) {
   const load = useCallback(
@@ -266,11 +266,7 @@ function RoleView({ initial }: { initial: Role }) {
               value:
                 role.requirements.length === 0
                   ? 'Nothing'
-                  : role.requirements
-                      .map(
-                        ({ name, kind }) => `${name} (${requirementKindWords[kind].toLowerCase()})`,
-                      )
-                      .join(', '),
+                  : role.requirements.map(({ name }) => name).join(', '),
             },
             ...(role.openedAt === null
               ? []

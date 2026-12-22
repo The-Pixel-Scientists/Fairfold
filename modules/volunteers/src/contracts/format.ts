@@ -15,8 +15,12 @@ export const formatDay = (day: string): string =>
     year: 'numeric',
   });
 
-/** "Wed 3 Mar 2027". */
+/** The day a moment fell on: "3 March 2027". */
 export const formatInstantDay = (instant: string, timeZone: string): string =>
+  formatDay(localAt(timeZone, new Date(instant)).slice(0, 10));
+
+/** "Wed 3 Mar 2027". A shift says its weekday, since that is how people remember it. */
+const shiftDay = (instant: string, timeZone: string): string =>
   new Date(instant)
     .toLocaleDateString('en-GB', {
       timeZone,
@@ -39,8 +43,8 @@ export function formatShift(
   const last =
     starts?.slice(0, 10) === ends?.slice(0, 10)
       ? time(ends)
-      : `${formatInstantDay(shift.endsAt, timeZone)}, ${time(ends)}`;
-  return `${formatInstantDay(shift.startsAt, timeZone)}, ${time(starts)} to ${last}`;
+      : `${shiftDay(shift.endsAt, timeZone)}, ${time(ends)}`;
+  return `${shiftDay(shift.startsAt, timeZone)}, ${time(starts)} to ${last}`;
 }
 
 const counted = (n: number, one: string): string =>

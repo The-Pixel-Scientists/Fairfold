@@ -60,15 +60,7 @@ import {
   MoveDialog,
   ThanksDialog,
 } from './VolunteerDialogs.tsx';
-import {
-  count,
-  counted,
-  evidenceStateWords,
-  longMonth,
-  requirementKindWords,
-  shortMonth,
-  stageTones,
-} from './words.ts';
+import { count, counted, evidenceStateWords, longMonth, shortMonth, stageTones } from './words.ts';
 
 type Asking =
   | { kind: 'move'; involvement: Involvement }
@@ -101,7 +93,7 @@ function Needs({
           <span className="flex min-w-0 flex-col">
             <span className="text-body text-ink">{item.name}</span>
             <span className="text-sm text-muted">
-              {`${requirementKindWords[item.kind]}. ${count(item.good)} of ${count(item.needed)} seen`}
+              {`${count(item.good)} of ${count(item.needed)} seen`}
               {item.lapsesOn !== null && `, good until ${formatDay(item.lapsesOn)}`}
             </span>
           </span>
@@ -495,8 +487,9 @@ function VolunteerView({ initial, choices }: { initial: Volunteer; choices: Choi
           left ? (
             <Tag tone="neutral">{`Left ${formatDay(volunteer.leftOn ?? '')}`}</Tag>
           ) : (
-            now.map(({ id, stage }) => (
-              <Tag key={id} tone={stageTones[stage.kind]}>
+            // One tag for a stage, however many of their roles are at it.
+            [...new Map(now.map(({ stage }) => [stage.id, stage])).values()].map((stage) => (
+              <Tag key={stage.id} tone={stageTones[stage.kind]}>
                 {stage.name}
               </Tag>
             ))

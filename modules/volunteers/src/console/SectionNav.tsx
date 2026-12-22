@@ -27,6 +27,10 @@ const pages = [
   [FIGURES_PATH, 'Figures'],
 ] as const;
 
+/** The page someone is on stands out from the ones they can go to. */
+const link =
+  'aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:no-underline';
+
 /** The section's pages. Settings shows to members who may change them. */
 export function SectionNav() {
   const configure = useCan('volunteers.settings.manage');
@@ -35,12 +39,16 @@ export function SectionNav() {
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-body">
         {pages.map(([to, label]) => (
           <li key={to}>
-            <Link to={to}>{label}</Link>
+            <Link to={to} className={link}>
+              {label}
+            </Link>
           </li>
         ))}
         {configure && (
           <li>
-            <Link to={VOLUNTEER_SETTINGS_PATH}>Settings</Link>
+            <Link to={VOLUNTEER_SETTINGS_PATH} className={link}>
+              Settings
+            </Link>
           </li>
         )}
       </ul>
