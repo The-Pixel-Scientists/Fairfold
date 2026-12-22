@@ -57,9 +57,11 @@ and most of them are for whoever runs the install:
   money went, and nothing yet deletes them once that record's time is up.
 - **Impact.** A result links to the application but not to the monitoring
   report it came from, and indicators are not yet a question type in Forms.
-- **Governance.** Declared interests are not checked against the
-  applications a reviewer is asked to score. There is no trustees' view in
-  the portal, and no register of risks, policies or incidents.
+- **Governance.** Trustees read their papers in the portal and cannot vote or
+  comment there. An interest somebody declares in their own words is checked
+  against applications only once staff link it to the organisation's record.
+  Safeguarding concerns have no register yet: they wait for records that only
+  named people may open.
 - **Communications.** A mailing's purposes are the shared record's own list,
   not the funder's. There is no public page of what a funder funds, and
   stories take no pictures.

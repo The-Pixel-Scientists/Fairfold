@@ -63,6 +63,8 @@ looks after your servers.
     hosts, supervisors, reviews, pauses and a stipend.
 18. [Community votes](community-votes.md): rounds where local people or
     members say what they would fund, from the register to the results.
+19. [Risks, policies, incidents and trustees' access](governance-registers.md):
+    the registers your board answers for, and the trustees' own pages.
 
 ## What is not available yet
 

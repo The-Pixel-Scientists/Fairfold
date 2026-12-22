@@ -111,14 +111,18 @@ the model later is empty in versions kept before it existed.
 | `fct_vote`                    | Each named vote on a decision                                                                                              | `decision_id`, `board_id`, `decided_on`, `person_id`, `choice` (`for`, `against`, `abstained` or `recused`)                                                                                                |
 | `brg_decision_organisation`   | Each organisation a decision was about                                                                                     | `decision_id`, `organisation_id`                                                                                                                                                                           |
 | `dim_delegation_rule`         | Every rule for who may approve what, without its note                                                                      | `delegation_rule_id`, `duty`, `action`, `ceiling_minor`, `approvers`, `holder_kind`, `holder_role`, `holder_team_id`, `holder_board_id`, `ends_on`                                                         |
+| `dim_risk`                    | Every risk on the register, closed ones included                                                                           | `risk_id`, `title`, `category`, `board_id`, `response`, `likelihood`, `impact` (both 1 to 5), `target_likelihood`, `target_impact`, `identified_on`, `next_review_on`, `closed_on`                         |
+| `fct_risk_rating`             | Each time a risk was judged                                                                                                | `risk_id`, `rated_on`, `likelihood`, `impact`                                                                                                                                                              |
+| `dim_policy`                  | Every policy, retired ones included, without its wording                                                                   | `policy_id`, `title`, `category`, `board_id`, `next_review_on`, `staff_read`, `trustees_read`, `retired_on`                                                                                                |
+| `fct_incident`                | Each incident, without its title or what happened                                                                          | `incident_id`, `kind`, `severity` (1 to 4), `happened_on`, `reported_on`, `risk_id`, `closed_on`                                                                                                           |
 
 The impact tables (`dim_framework`, `dim_outcome`, `dim_indicator`,
 `fct_target`, `fct_result`) are empty unless the funder uses Impact,
 the payment tables (`fct_payment`, `fct_payment_run`,
 `brg_payment_run_item`) unless it uses Payments, and the governance tables
-(`dim_board` to `dim_delegation_rule`) unless it uses Governance. They hold
-no minutes, agenda notes, decision wording or anything from the register of
-interests.
+(`dim_board` to `fct_incident`) unless it uses Governance. They hold no
+minutes, agenda notes, decision wording, account of an incident or anything
+from the register of interests.
 
 ### Joining your own data
 
