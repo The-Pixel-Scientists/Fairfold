@@ -18,6 +18,8 @@
 
 import { randomUUID } from 'node:crypto';
 
+import { formatDay, formatMoney } from '@pixel-scientists/domain/platform';
+
 import { insertRows } from '../../bulk.ts';
 import { fictionalPostcode } from '../../synthetic.ts';
 import { generator } from '../../volume.ts';
@@ -67,16 +69,9 @@ function monthsAfter(day: string, months: number): string {
 const yearEnd = (day: string) =>
   `${String(Number(day.slice(0, 4)) + (Number(day.slice(5, 7)) >= 4 ? 1 : 0))}-03-31`;
 
-const money = (minor: number) =>
-  new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(minor / 100);
+const money = (minor: number) => formatMoney({ amountMinor: minor, currency: 'GBP' });
 
-const longDate = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+const longDate = (day: string) => formatDay(day);
 
 interface Supporter {
   readonly id: string;

@@ -4,7 +4,7 @@
 // from its gifts by the database each time it is read, and a campaign
 // counts its appeals' gifts with its own.
 
-import { currencyOf } from '@pixel-scientists/domain/platform';
+import { currencyOf, LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   CAMPAIGNS_PAGE_SIZE,
@@ -110,7 +110,7 @@ export async function readCampaigns(
     .toSorted(
       (a, b) =>
         (b.starts_on ?? iso(b.created_at)).localeCompare(a.starts_on ?? iso(a.created_at)) ||
-        a.name.localeCompare(b.name, 'en-GB'),
+        a.name.localeCompare(b.name, LANGUAGE),
     )
     .map((row) => {
       const parent = row.parent_id === null ? undefined : byId.get(row.parent_id);

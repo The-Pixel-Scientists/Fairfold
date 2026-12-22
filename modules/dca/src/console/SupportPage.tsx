@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   Button,
   ConfirmButton,
@@ -104,8 +105,8 @@ export default function SupportPage() {
             <Stats
               label="Help given, for what is shown"
               items={[
-                { label: 'Times help was given', value: found.total.toLocaleString('en-GB') },
-                { label: 'Grantees helped', value: found.grantees.toLocaleString('en-GB') },
+                { label: 'Times help was given', value: formatNumber(found.total) },
+                { label: 'Grantees helped', value: formatNumber(found.grantees) },
                 {
                   label: 'Staff time recorded',
                   value: found.minutes === 0 ? 'None' : timeWords(found.minutes),

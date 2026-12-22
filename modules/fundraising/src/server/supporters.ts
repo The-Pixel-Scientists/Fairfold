@@ -5,6 +5,7 @@
 // the shared record, and what they agreed to be asked from its consent.
 // Totals are in the organisation's own currency.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   financialYearOf,
   basicRateOn,
@@ -190,7 +191,7 @@ export function supporterHandlers(deps: FundraisingDependencies) {
         return show === 'all' || name.kind === 'person';
       })
       .toSorted((a, b) => {
-        const byName = a.name.name.localeCompare(b.name.name, 'en-GB') || a.id.localeCompare(b.id);
+        const byName = a.name.name.localeCompare(b.name.name, LANGUAGE) || a.id.localeCompare(b.id);
         if (sort === 'name') return byName;
         return sort === 'recent'
           ? (b.given?.lastOn ?? '').localeCompare(a.given?.lastOn ?? '') || byName

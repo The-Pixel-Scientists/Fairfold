@@ -3,6 +3,7 @@
 // How gifts, promises, asks, legacies, campaigns and thank-yous show in a
 // list, on their own pages and on a supporter's or a campaign's.
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import { Link, None, Tag } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
@@ -373,13 +374,13 @@ export const campaignColumns: readonly Column<CampaignRow>[] = [
     key: 'gifts',
     header: 'Gifts',
     align: 'end',
-    cell: (campaign) => campaign.gifts.toLocaleString('en-GB'),
+    cell: (campaign) => formatNumber(campaign.gifts),
   },
   {
     key: 'donors',
     header: 'Donors',
     align: 'end',
-    cell: (campaign) => campaign.donors.toLocaleString('en-GB'),
+    cell: (campaign) => formatNumber(campaign.donors),
   },
 ];
 

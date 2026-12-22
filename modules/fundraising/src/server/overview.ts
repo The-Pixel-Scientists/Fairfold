@@ -4,6 +4,7 @@
 // last year, and what someone should look at. Each count is the length of a
 // list the member can open, worked out by the same function as that list.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   daysAfter,
   financialYearOf,
@@ -144,7 +145,7 @@ export function overviewHandlers(deps: FundraisingDependencies) {
           ? []
           : [{ ...entry, on, late: on < today, currency: currency as Coming['currency'] }],
       )
-      .toSorted((a, b) => a.on.localeCompare(b.on) || a.title.localeCompare(b.title, 'en-GB'))
+      .toSorted((a, b) => a.on.localeCompare(b.on) || a.title.localeCompare(b.title, LANGUAGE))
       .slice(0, COMING_SHOWN);
 
     return {

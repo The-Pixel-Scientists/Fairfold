@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { currencyOf, minorDigitsOf } from '@pixel-scientists/domain/platform';
+import { currencyOf, momentWords, minorDigitsOf } from '@pixel-scientists/domain/platform';
 import {
   Button,
   Checkbox,
@@ -269,7 +269,10 @@ function ChooseFile({
   );
 }
 
-const importedAt = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short' });
+const importedAt = (at: string): string => {
+  const { day, time } = momentWords(new Date(at));
+  return `${day}, ${time}`;
+};
 
 function Imports({ imports }: { imports: readonly GiftImported[] }) {
   if (imports.length === 0) return null;
@@ -286,7 +289,7 @@ function Imports({ imports }: { imports: readonly GiftImported[] }) {
             cell: (row) => <span className="break-all whitespace-normal">{row.fileName}</span>,
           },
           { key: 'gifts', header: 'Gifts', align: 'end', cell: (row) => String(row.gifts) },
-          { key: 'at', header: 'Imported', cell: (row) => importedAt.format(new Date(row.at)) },
+          { key: 'at', header: 'Imported', cell: (row) => importedAt(row.at) },
         ]}
         rows={imports}
         rowKey={(row) => row.id}

@@ -4,7 +4,7 @@
 // what is missing are worked out from the rows each time, by the pure
 // functions in the contracts. Nothing is stored as paid or late.
 
-import { currencyOf } from '@pixel-scientists/domain/platform';
+import { currencyOf, LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   dueDates,
@@ -248,7 +248,7 @@ export function promiseHandlers(deps: FundraisingDependencies) {
           (a.standing.next?.dueOn ?? '9999').localeCompare(b.standing.next?.dueOn ?? '9999') ||
           supporterOf(names, a.donorId).name.localeCompare(
             supporterOf(names, b.donorId).name,
-            'en-GB',
+            LANGUAGE,
           ) ||
           a.id.localeCompare(b.id),
       );

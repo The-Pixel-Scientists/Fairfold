@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   Button,
   DataTable,
@@ -96,12 +97,12 @@ const heldColumns: readonly Column<Held>[] = [
       </span>
     ),
   },
-  { key: 'gifts', header: 'Gifts', align: 'end', cell: (row) => row.gifts.toLocaleString('en-GB') },
+  { key: 'gifts', header: 'Gifts', align: 'end', cell: (row) => formatNumber(row.gifts) },
   {
     key: 'donors',
     header: 'Donors',
     align: 'end',
-    cell: (row) => row.donors.toLocaleString('en-GB'),
+    cell: (row) => formatNumber(row.donors),
   },
   { key: 'given', header: 'Given', align: 'end', cell: (row) => pounds(row.donationsMinor) },
   { key: 'tax', header: 'Tax on them', align: 'end', cell: (row) => pounds(row.taxMinor) },
@@ -126,7 +127,7 @@ const claimColumns: readonly Column<ClaimRow>[] = [
     header: 'State',
     cell: (row) => <Tag tone={claimTones[row.status]}>{claimStatusLabels[row.status]}</Tag>,
   },
-  { key: 'gifts', header: 'Gifts', align: 'end', cell: (row) => row.gifts.toLocaleString('en-GB') },
+  { key: 'gifts', header: 'Gifts', align: 'end', cell: (row) => formatNumber(row.gifts) },
   { key: 'given', header: 'Given', align: 'end', cell: (row) => pounds(row.donationsMinor) },
   { key: 'tax', header: 'Claimed', align: 'end', cell: (row) => pounds(row.taxMinor) },
   {

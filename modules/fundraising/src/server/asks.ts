@@ -5,7 +5,7 @@
 // organisation's own currency; an ask in another is on the list and in no
 // total, because nothing here changes one currency into another.
 
-import { currencyOf } from '@pixel-scientists/domain/platform';
+import { currencyOf, LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   ASKS_PAGE_SIZE,
@@ -193,7 +193,7 @@ export function askHandlers(deps: FundraisingDependencies) {
           (a.closedOn === null || b.closedOn === null
             ? nextDay(a).localeCompare(nextDay(b))
             : b.closedOn.localeCompare(a.closedOn)) ||
-          a.row.name.localeCompare(b.row.name, 'en-GB') ||
+          a.row.name.localeCompare(b.row.name, LANGUAGE) ||
           a.row.id.localeCompare(b.row.id),
       );
     const { rows, page: shown } = pageOf(found, page, ASKS_PAGE_SIZE);

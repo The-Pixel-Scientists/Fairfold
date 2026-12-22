@@ -108,6 +108,12 @@ export function setFormats(chosen: {
 export const currentFormats = (): FormatCountry =>
   ambient.member ?? ambient.funder ?? DEFAULT_FORMATS;
 
+/**
+ * The funder's own formats, whatever the member reading the screen chose: for
+ * a letter or a document written in a browser and sent to somebody else.
+ */
+export const organisationFormats = (): FormatCountry => ambient.funder ?? DEFAULT_FORMATS;
+
 const conventionsOf = (country: FormatCountry): Conventions => formatCountries[country];
 
 const made = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();

@@ -8,6 +8,7 @@
 // kept where it always was. Funds come from Fund Accounting while it is
 // switched on.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { funderToday } from '@pixel-scientists/db';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
@@ -108,7 +109,7 @@ async function contactPeople(
       // A supporter who is a person is written to directly.
       [id, ...(contacts.get(id) ?? [])]
         .flatMap((personId) => known.get(personId) ?? [])
-        .toSorted((a, b) => a.name.localeCompare(b.name, 'en-GB')),
+        .toSorted((a, b) => a.name.localeCompare(b.name, LANGUAGE)),
     ]),
   );
 }

@@ -4,7 +4,7 @@
 // taken out and stays on the record, and one that is on a Gift Aid claim
 // keeps what HMRC was told. Lists are narrowed and paged by the database.
 
-import { currencyOf } from '@pixel-scientists/domain/platform';
+import { currencyOf, LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   basicRateOn,
@@ -301,7 +301,7 @@ export function giftHandlers(deps: FundraisingDependencies) {
       ),
       staff: members
         .map((id) => staffOf(names, id))
-        .toSorted((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'en-GB')),
+        .toSorted((a, b) => (a.name ?? '').localeCompare(b.name ?? '', LANGUAGE)),
       currencies: tenant.currencies.map(currencyOf),
       base: tenant.base,
       today: await deps.today(tx),

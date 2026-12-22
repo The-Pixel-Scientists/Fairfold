@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   ChartPanel,
   DataTable,
@@ -272,7 +273,7 @@ function Methods({ overview: { methods, currency } }: { overview: FundraisingOve
               key: 'gifts',
               header: 'Gifts',
               align: 'end',
-              cell: (row) => row.gifts.toLocaleString('en-GB'),
+              cell: (row) => formatNumber(row.gifts),
             },
           ]}
           rows={methods}
@@ -436,7 +437,7 @@ function Overview({ overview }: { overview: FundraisingOverview }) {
               <>
                 {count(overview.donors, 'donor')},{' '}
                 <Link to={`${SUPPORTERS_PATH}?show=new`}>
-                  {overview.newDonors.toLocaleString('en-GB')} of them new
+                  {formatNumber(overview.newDonors)} of them new
                 </Link>
               </>
             ),

@@ -2,7 +2,15 @@
 //
 // Amounts, dates and states in the words the screens use.
 
-import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
+import {
+  dateFormatOf,
+  formatDay,
+  formatMoney,
+  formatNumber,
+  isCurrency,
+  LANGUAGE,
+  type FormatCountry,
+} from '@pixel-scientists/domain/platform';
 import type { TagTone } from '@pixel-scientists/ui';
 
 import type {
@@ -19,33 +27,27 @@ import type {
 import { promiseName } from '../contracts/index.ts';
 
 /** £2,500, in the record's own currency. */
-export const money = (amountMinor: number, currency: string): string =>
-  formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
+export const money = (amountMinor: number, currency: string, formats?: FormatCountry): string =>
+  formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' }, formats);
 
 /** "£2,500 and €40", or null for nothing. */
-export const sums = (all: readonly Sum[]): string | null =>
+export const sums = (all: readonly Sum[], formats?: FormatCountry): string | null =>
   all.length === 0
     ? null
-    : new Intl.ListFormat('en-GB').format(
-        all.map(({ amountMinor, currency }) => money(amountMinor, currency)),
+    : new Intl.ListFormat(LANGUAGE).format(
+        all.map(({ amountMinor, currency }) => money(amountMinor, currency, formats)),
       );
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
 /** `2027-02-26` as "26 February 2027", wherever the browser is. */
-export const formatDate = (date: string): string => dateFormat.format(new Date(`${date}T00:00Z`));
+export const formatDate = (date: string, formats?: FormatCountry): string =>
+  formatDay(date, undefined, formats);
 
-const monthFormat = new Intl.DateTimeFormat('en-GB', {
+const monthFormat = dateFormatOf({
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
 });
-const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+const shortMonth = dateFormatOf({ month: 'short', timeZone: 'UTC' });
 
 export const monthName = (month: string): string =>
   monthFormat.format(new Date(`${month}-01T00:00Z`));
@@ -64,7 +66,7 @@ export function today(now = new Date()): string {
 
 /** "1 gift", "1,204 gifts". */
 export const count = (n: number, one: string, other = `${one}s`): string =>
-  `${n.toLocaleString('en-GB')} ${n === 1 ? one : other}`;
+  `${formatNumber(n)} ${n === 1 ? one : other}`;
 
 /** From one day to another, where either may not be known. */
 export function span(from: string | null, to: string | null): string {

@@ -5,6 +5,7 @@
 import {
   dateFormatOf,
   formatMoney,
+  formatNumber,
   isCurrency,
   minorDigitsOf,
 } from '@pixel-scientists/domain/platform';
@@ -43,12 +44,12 @@ const dateFormat = dateFormatOf({
 /** A date with no time, `2027-02-26`, as "26 February 2027" wherever the browser is. */
 export const formatDate = (date: string): string => dateFormat.format(new Date(`${date}T00:00Z`));
 
-const monthFormat = new Intl.DateTimeFormat('en-GB', {
+const monthFormat = dateFormatOf({
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
 });
-const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+const shortMonth = dateFormatOf({ month: 'short', timeZone: 'UTC' });
 
 /** `2027-04` as "April 2027". */
 export const monthName = (month: string): string =>
@@ -62,7 +63,7 @@ export const monthTick = (month: string): string => {
 
 /** "1 record", "1,204 records". */
 export const count = (n: number, one: string, other = `${one}s`): string =>
-  `${n.toLocaleString('en-GB')} ${n === 1 ? one : other}`;
+  `${formatNumber(n)} ${n === 1 ? one : other}`;
 
 export const owedTones = {
   late: 'danger',

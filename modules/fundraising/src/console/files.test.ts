@@ -2,7 +2,8 @@
 //
 // What a page reads from a file, writes to one, and puts in a letter.
 
-import { describe, expect, it } from 'vitest';
+import { setFormats } from '@pixel-scientists/domain/platform';
+import { describe, expect, it, vi } from 'vitest';
 
 import { shippedFundraisingSettings, type ToThank } from '../contracts/index.ts';
 import { scheduleFiles } from './claims/schedule-csv.ts';
@@ -202,5 +203,16 @@ describe('a thank-you letter', () => {
     expect(body).toContain('£50 on 1 December 2026, Warm Winter\n£25.50 on 2 December 2026\n');
     expect(body).toContain('Northfield Foundation');
     expect(body).not.toContain('{{');
+  });
+
+  it("follows the organisation's formats, whatever the person writing it chose", () => {
+    const [template] = shippedFundraisingSettings.letters;
+    if (template === undefined) throw new Error('No letter ships.');
+    vi.stubGlobal('document', {});
+    setFormats({ funder: 'en-US', member: 'en-GB' });
+    const { body } = writeLetter(template, donor, 'Northfield Foundation');
+    setFormats({ funder: null, member: null });
+    vi.unstubAllGlobals();
+    expect(body).toContain('on December 1, 2026, Warm Winter');
   });
 });
