@@ -29,6 +29,7 @@ export {
 export {
   applicantsMatching,
   organisationDetails,
+  organisationIds,
   organisationName,
   organisationNames,
   organisationSummaries,
