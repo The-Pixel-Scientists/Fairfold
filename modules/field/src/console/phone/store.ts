@@ -2,8 +2,10 @@
 //
 // Where a phone keeps its records: the browser's IndexedDB, one database for
 // each organisation. In the clear are the phone's own id, name and rules,
-// which record is not sent, and the day each runs out; everything else is
-// sealed (./vault.ts). `memoryStore` keeps the same in memory, for tests.
+// the member's number and date formats, which record is not sent, and the day
+// each runs out; everything else is sealed (./vault.ts). `memoryStore` keeps the same in memory, for tests.
+
+import type { FormatCountry } from '@pixel-scientists/domain/platform';
 
 import type { PhoneRules } from '../../contracts/index.ts';
 import type { Sealed, VaultParts } from './vault.ts';
@@ -13,6 +15,8 @@ export interface Setup extends VaultParts {
   readonly name: string;
   readonly membershipId: string;
   readonly rules: PhoneRules;
+  /** Whose number and date formats the member last used, absent until the phone first checks in. */
+  readonly formats?: FormatCountry | undefined;
   /** Wrong passcodes in a row, written before each is tried. */
   readonly wrongTries: number;
 }

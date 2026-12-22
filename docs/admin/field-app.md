@@ -35,9 +35,10 @@ Your data protection impact assessment has to cover phones. Say:
   chooses. The page locks by itself, and erases everything after too many
   wrong passcodes.
 - **What can be read without the passcode.** The phone's name, which of your
-  members it belongs to by number and not by name, the rules it keeps, how
-  many records are on it, how many are not sent, and when each runs out. It
-  never shows whose records they are.
+  members it belongs to by number and not by name, the rules it keeps, which
+  country's number and date formats it uses, how many records are on it, how
+  many are not sent, and when each runs out. It never shows whose records they
+  are.
 - **What it cannot do.** You cannot erase a phone that has no signal. Someone
   with the skill to copy the browser's files could try passcodes without
   limit, so a long passcode matters.

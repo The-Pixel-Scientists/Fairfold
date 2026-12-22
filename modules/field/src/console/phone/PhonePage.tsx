@@ -6,7 +6,15 @@
 // server. Everything it needs is in this one chunk, because a chunk loaded
 // later could not be fetched without a signal.
 
-import { Button, Dialog, LoadingState, Notice, useLocation } from '@pixel-scientists/ui';
+import { setFormats, type FormatCountry } from '@pixel-scientists/domain/platform';
+import {
+  Button,
+  Dialog,
+  LoadingState,
+  Notice,
+  useLocation,
+  useSession,
+} from '@pixel-scientists/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { useConnection } from './connection.ts';
@@ -57,15 +65,22 @@ function useCare(phone: Phone): number {
   return now;
 }
 
+/** With no session to say, numbers and dates are written the way the member last chose (ADR 0064). */
+function useKeptFormats(kept: FormatCountry | undefined): void {
+  const { state } = useSession();
+  if (state.status !== 'ready') setFormats({ member: kept ?? null });
+}
+
 /** Checks in and sends what is ready each time the server can be reached. */
 function useSending(phone: Phone, state: PhoneState, connection: Connection, tries: number): void {
   const ready = connection.kind === 'ready';
+  const formats = connection.kind === 'ready' ? connection.formats : undefined;
   const { status } = state;
   const stuck = state.status === 'open' && state.held === 'offline';
   useEffect(() => {
     if (!ready || (status !== 'open' && status !== 'locked')) return;
-    void phone.checkIn().then(() => phone.send());
-  }, [phone, ready, status, tries]);
+    void phone.checkIn(formats).then(() => phone.send());
+  }, [phone, ready, status, tries, formats]);
   useEffect(() => {
     if (!ready || !stuck) return undefined;
     const timer = setInterval(() => {
@@ -156,6 +171,7 @@ export function PhoneScreens({ phone, slug, path }: { phone: Phone; slug: string
   const state = useSyncExternalStore(phone.subscribe, phone.snapshot);
   const owner = state.status === 'open' || state.status === 'locked' ? state.setup : null;
   const { connection, tries } = useConnection(slug, owner?.membershipId ?? null);
+  useKeptFormats(owner?.formats);
   const now = useCare(phone);
   const { search } = useLocation();
   const [kept, setKept] = useState<Kept | 'checking'>('checking');

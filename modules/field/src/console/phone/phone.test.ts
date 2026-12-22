@@ -108,6 +108,20 @@ const write = (phone: Phone, text: string, id = ONE) => {
   });
 };
 
+describe('checking in', () => {
+  it("keeps the member's formats for when there is no session, and leaves them alone when none are said", async () => {
+    const { phone, store, make } = await setUp();
+    await phone.checkIn('en-US');
+    expect((await store.readSetup())?.formats).toBe('en-US');
+    await phone.checkIn();
+    expect(open(phone).setup.formats).toBe('en-US');
+    await phone.lock();
+    const later = make();
+    await later.start();
+    expect(later.state).toMatchObject({ status: 'locked', setup: { formats: 'en-US' } });
+  });
+});
+
 describe('locking', () => {
   it('keeps nothing readable, and opens again with the passcode alone', async () => {
     const { phone, store, make } = await setUp();

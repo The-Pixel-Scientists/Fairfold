@@ -4,6 +4,7 @@
 // server. The filters are in the address, so a list can be bookmarked.
 
 import { call } from '@pixel-scientists/domain/api';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   Button,
   DataTable,
@@ -93,7 +94,7 @@ function Rows({ first, filters }: { first: SubmissionPage; filters: Filters }) {
       <p role="status" className="text-body text-muted">
         {all
           ? `Showing all ${counted(rows.length, 'one', 'of them')}, newest first.`
-          : `Showing the newest ${rows.length.toLocaleString('en-GB')}.`}
+          : `Showing the newest ${formatNumber(rows.length)}.`}
       </p>
       <DataTable
         caption="Sent from phones, newest first"

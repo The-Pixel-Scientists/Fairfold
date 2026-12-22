@@ -9,6 +9,8 @@
 // the visit's findings, its checklist and the names of whom to meet, and
 // never another visit, the organisation's record or a file already kept.
 
+import { funderFormats } from '@pixel-scientists/db';
+import { formatDay, type FormatCountry } from '@pixel-scientists/domain/platform';
 import {
   MAX_ADDITION,
   MAX_ANSWER,
@@ -127,12 +129,8 @@ function answersOf(visit: Visit): Record<string, FieldAnswer> {
   return answers;
 }
 
-const shortDay = (day: string) =>
-  new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(`${day}T00:00:00Z`),
-  );
-
-const toRecord = (visit: Visit): FieldRecord => ({
+/** `country` is whose date formats it is written in. */
+const toRecord = (visit: Visit, country: FormatCountry): FieldRecord => ({
   title: visit.organisationName,
   detail: typeWords[visit.type],
   on: visit.visitedOn,
@@ -150,7 +148,9 @@ const toRecord = (visit: Visit): FieldRecord => ({
       label: 'Actions still open',
       value: visit.followUps
         .filter(({ done }) => !done)
-        .map(({ action, dueOn }) => (dueOn === null ? action : `${action} (${shortDay(dueOn)})`))
+        .map(({ action, dueOn }) =>
+          dueOn === null ? action : `${action} (${formatDay(dueOn, undefined, country)})`,
+        )
         .join('\n'),
     },
   ].filter(({ value }) => value !== ''),
@@ -241,7 +241,7 @@ export function visitFieldSource(
       ),
     async read(tx, recordId) {
       if ((await visitsByIds(tx, [recordId])).length === 0) return null;
-      return toRecord(await visits.readVisitRecord(tx, recordId));
+      return toRecord(await visits.readVisitRecord(tx, recordId), await funderFormats(tx));
     },
     async recordRead(_tx, context, recordId, subjectPartyId) {
       if (subjectPartyId === null) throw notFound();

@@ -9,6 +9,7 @@
 // findings. A replay of a recording answers as the first answer did.
 
 import { idSchema } from '@pixel-scientists/domain';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   organisationName,
   organisationSummaries,
@@ -408,7 +409,7 @@ export function visitHandlers(deps: VisitDependencies) {
     const names = await deps.memberNames(tx, ids);
     const members: Visitor[] = ids
       .map((membershipId) => ({ membershipId, name: names.get(membershipId) ?? null }))
-      .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'en-GB'));
+      .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', LANGUAGE));
     const checklists = await currentVersions(assureDb(tx))
       .where('c.archived_at', 'is', null)
       .orderBy('v.name')

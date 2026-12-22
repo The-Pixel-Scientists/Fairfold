@@ -6,13 +6,9 @@
 // `state`; every action leaves the store and the state saying the same.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
+import { LANGUAGE, type FormatCountry } from '@pixel-scientists/domain/platform';
 
-import type {
-  PhoneRules,
-  SubmissionStatus,
-  TakeOutInput,
-  WorkItem,
-} from '../../contracts/index.ts';
+import type { SubmissionStatus, TakeOutInput, WorkItem } from '../../contracts/index.ts';
 import { failureOf } from './api.ts';
 import type { Failure, PhoneApi } from './api.ts';
 import { hasWork, newHeld, sendBody, statusOf, withPhotos } from './held.ts';
@@ -249,8 +245,12 @@ export class Phone {
     if (setup !== null) await this.api.stop(setup.deviceId).catch(() => undefined);
   }
 
-  /** Learns whether the phone was stopped, and the rules as they are now. Works while locked. */
-  async checkIn(): Promise<Failure | null> {
+  /**
+   * Learns whether the phone was stopped, and the rules as they are now. Works
+   * while locked. `formats` are the member's now, kept for when there is no
+   * session to ask.
+   */
+  async checkIn(formats?: FormatCountry): Promise<Failure | null> {
     const setup = await this.store.readSetup();
     if (setup === null) return null;
     let told;
@@ -266,7 +266,12 @@ export class Phone {
     // Read again: the passcode may have been tried while the server answered.
     const latest = await this.store.readSetup();
     if (latest === null) return null;
-    const next = { ...latest, name: told.name, rules: told.rules };
+    const next = {
+      ...latest,
+      name: told.name,
+      rules: told.rules,
+      formats: formats ?? latest.formats,
+    };
     if (JSON.stringify(rulesOf(latest)) !== JSON.stringify(rulesOf(next))) {
       await this.store.writeSetup(next);
       if (this.state.status === 'open' || this.state.status === 'locked') {
@@ -494,8 +499,9 @@ export class Phone {
   }
 }
 
-const rulesOf = ({ name, rules }: { name: string; rules: PhoneRules }) => ({
+const rulesOf = ({ name, rules, formats }: Pick<Setup, 'name' | 'rules' | 'formats'>) => ({
   name,
+  formats,
   rules: [rules.holdDays, rules.lockMinutes, rules.passcodeTries, rules.photos],
 });
 
@@ -504,5 +510,5 @@ const sorted = (records: readonly Held[]): Held[] =>
   [...records].sort(
     (a, b) =>
       (a.packet.on ?? '9999').localeCompare(b.packet.on ?? '9999') ||
-      a.packet.title.localeCompare(b.packet.title, 'en-GB'),
+      a.packet.title.localeCompare(b.packet.title, LANGUAGE),
   );

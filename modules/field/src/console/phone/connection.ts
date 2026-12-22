@@ -4,6 +4,7 @@
 // if not, why not. Read from the console's own session, which the phone
 // never extends (ADR 0080).
 
+import type { FormatCountry } from '@pixel-scientists/domain/platform';
 import { useCan, useSession } from '@pixel-scientists/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
@@ -16,7 +17,7 @@ export type Connection =
   /** Signed in as someone other than the member who set the phone up. */
   | { readonly kind: 'someone-else' }
   | { readonly kind: 'no-access' }
-  | { readonly kind: 'ready'; readonly membershipId: string };
+  | { readonly kind: 'ready'; readonly membershipId: string; readonly formats?: FormatCountry };
 
 function watchSignal(changed: () => void) {
   window.addEventListener('online', changed);
@@ -70,11 +71,17 @@ export function useConnection(
     if (!signal || state.status === 'failed') return { kind: 'offline' };
     if (state.status === 'loading') return { kind: 'checking' };
     if (state.status === 'signed-out') return { kind: 'signed-out' };
-    const { mfa, activeMembership } = state.session;
+    const { mfa, activeMembership, formats } = state.session;
     if (mfa === 'enrol' || mfa === 'verify') return { kind: 'signed-out' };
     if (activeMembership?.tenant.slug !== slug) return { kind: 'elsewhere' };
     if (owner !== null && activeMembership.id !== owner) return { kind: 'someone-else' };
-    return allowed ? { kind: 'ready', membershipId: activeMembership.id } : { kind: 'no-access' };
+    if (!allowed) return { kind: 'no-access' };
+    const chosen = formats?.own ?? formats?.organisation;
+    return {
+      kind: 'ready',
+      membershipId: activeMembership.id,
+      ...(chosen === undefined ? {} : { formats: chosen }),
+    };
   };
   return { connection: decide(), tries };
 }

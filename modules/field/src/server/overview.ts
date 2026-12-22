@@ -5,6 +5,8 @@
 // everyone's sends for a member who oversees them and their own otherwise,
 // and only kinds the member may read.
 
+import { wallClock } from '@pixel-scientists/domain/platform';
+
 import type { FieldOverview } from '../contracts/index.ts';
 import {
   fieldDb,
@@ -22,14 +24,7 @@ const SHOWN = 5;
 
 /** The last 12 months as `YYYY-MM`, oldest first, ending with the one `now` is in. */
 export function lastMonths(zone: string, now: Date): string[] {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: zone,
-    year: 'numeric',
-    month: '2-digit',
-  }).formatToParts(now);
-  const part = (type: string) => Number(parts.find((entry) => entry.type === type)?.value);
-  const year = part('year');
-  const month = part('month');
+  const [year = 0, month = 0] = wallClock(now, zone).split('-').map(Number);
   return Array.from({ length: MONTHS }, (_, index) => {
     const at = new Date(Date.UTC(year, month - MONTHS + index, 1));
     return at.toISOString().slice(0, 7);

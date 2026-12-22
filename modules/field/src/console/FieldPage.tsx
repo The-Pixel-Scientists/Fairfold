@@ -4,6 +4,7 @@
 // taken out, the member's own phones, and 12 months of what was sent.
 
 import { call } from '@pixel-scientists/domain/api';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   Button,
   buttonClassName,
@@ -144,22 +145,22 @@ type Month = FieldOverview['months'][number];
 
 const monthColumns: readonly Column<Month>[] = [
   { key: 'month', header: 'Month', rowHeader: true, cell: (row) => formatMonth(row.month, true) },
-  { key: 'sent', header: 'Sent', align: 'end', cell: (row) => row.sent.toLocaleString('en-GB') },
+  { key: 'sent', header: 'Sent', align: 'end', cell: (row) => formatNumber(row.sent) },
   {
     key: 'clashed',
     header: 'Needed a choice',
     align: 'end',
-    cell: (row) => row.clashed.toLocaleString('en-GB'),
+    cell: (row) => formatNumber(row.clashed),
   },
   {
     key: 'photos',
     header: 'Photos',
     align: 'end',
-    cell: (row) => row.photos.toLocaleString('en-GB'),
+    cell: (row) => formatNumber(row.photos),
   },
 ];
 
-const whole = (value: number) => (Number.isInteger(value) ? value.toLocaleString('en-GB') : '');
+const whole = (value: number) => (Number.isInteger(value) ? formatNumber(value) : '');
 
 function Year({ overview }: { overview: FieldOverview }) {
   const { months, whose } = overview;
