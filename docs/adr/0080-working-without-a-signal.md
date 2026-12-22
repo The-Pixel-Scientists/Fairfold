@@ -82,8 +82,12 @@ Option 3.
   organisation chooses otherwise, from 1 to 30.
 - After 10 wrong passcodes in a row the phone wipes itself. The organisation
   can choose from 5 to 10.
-- What is in the clear on the phone: that Field App is set up there, how many
-  items are waiting to be sent, and the days on which records run out.
+- What is in the clear on the phone, because it is needed before the passcode
+  is typed: that Field App is set up there, the phone's id and the name its
+  member gave it, the id of their membership, the rules it keeps, how many
+  wrong passcodes were tried, how many records it holds and how many are not
+  sent, and the days on which they run out. None of it says who a record is
+  about.
 
 **What this does not do.** Someone who copies the browser's files off an
 unlocked phone and has the skill to read them can try passcodes with no

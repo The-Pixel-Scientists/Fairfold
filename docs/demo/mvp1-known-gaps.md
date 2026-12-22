@@ -36,8 +36,9 @@ and most of them are for whoever runs the install:
 - **CRM.** It links to no other system, such as Twenty or Salesforce, and
   sends none of its own tables to the warehouse.
 - **Due Diligence.** No lookups from OSCR or CCNI, no check for bank details
-  reused between applications, no politically exposed person or
-  adverse-media checks, and no offline app for visits. Screening reads the
+  reused between applications, and no politically exposed person or
+  adverse-media checks. Filling in a visit with no signal comes with Field App
+  in v1.1. Screening reads the
   UK sanctions list only where the operator has set
   `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key
   is set. Do not rely on screening alone to clear anyone.

@@ -59,6 +59,8 @@ looks after your servers.
     on a schedule.
 16. [Home](home.md): what each person sees first, and why a part may be
     missing.
+17. [Field App](field-app.md): visits on a phone with no signal, what a phone
+    may hold, and a lost phone.
 
 ## What is not available yet
 

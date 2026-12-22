@@ -83,7 +83,9 @@ work it is:
 ## After v1.0
 
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)
-cover what is planned but not in v1.0: the wave 3 and wave 4 tools for
+cover what is planned but not in v1.0. The first of it is built for v1.1:
+[Field App](../modules/field), which takes monitoring visits out on a phone and
+works with no signal. Still to come are the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
 folder in [`modules/`](../modules) says what it will do), fellowships and
 participatory voting as kinds of programme, SAML sign-in, number and date
