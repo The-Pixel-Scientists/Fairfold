@@ -3,6 +3,7 @@
 import { listTeams } from '@pixel-scientists/domain/platform/team';
 import type { TeamSummary } from '@pixel-scientists/domain/platform/team';
 import {
+  AccessAdvice,
   Button,
   Checkbox,
   DataTable,
@@ -184,7 +185,7 @@ function Cannot() {
     <>
       <PageHeading>Teams</PageHeading>
       <EmptyState title="You cannot manage teams">
-        <p>Ask an administrator at your funder to give you access.</p>
+        <AccessAdvice />
       </EmptyState>
     </>
   );

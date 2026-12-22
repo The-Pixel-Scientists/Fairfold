@@ -55,6 +55,18 @@ const opensNoPage: ReadonlySet<Permission> = new Set<Permission>([
   'forms.responses.export',
 ]);
 
+/**
+ * Console permissions that open only a setting of their tool: where sent
+ * email is logged, how long a form keeps its responses, the rule that hides
+ * small numbers. A member who holds nothing else in the tool sees its link
+ * named for what it opens, "CRM settings", not for a tool they cannot use.
+ */
+const opensOnlySettings: ReadonlySet<Permission> = new Set<Permission>([
+  'crm.mail_log.manage',
+  'forms.retention.manage',
+  'insight.disclosure_rules.manage',
+]);
+
 /** The menu page each tool's one link is. */
 const modulePages: Readonly<Record<SwitchableModuleId, NavigationPage>> = {
   grants: 'programmes',
@@ -129,16 +141,20 @@ export function visibleItems(
   session: NavigationSession,
   items: readonly NavigationItem[] = navigationItems,
 ): NavigationItem[] {
-  return items.filter((item) => {
+  return items.flatMap((item) => {
     if (
       item.module !== undefined &&
       !moduleOn(item.module, session.modules?.includes(item.module))
     ) {
-      return false;
+      return [];
     }
-    return [item.permission, ...[item.or ?? []].flat()].some((name) =>
+    const held = [item.permission, ...[item.or ?? []].flat()].filter((name) =>
       hasPermission(session, name),
     );
+    if (held.length === 0) return [];
+    const settingsOnly =
+      item.module !== undefined && held.every((name) => opensOnlySettings.has(name));
+    return [settingsOnly ? { ...item, label: `${item.label} settings` } : item];
   });
 }
 

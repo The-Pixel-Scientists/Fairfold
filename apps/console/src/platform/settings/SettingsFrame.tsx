@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, EmptyState, Link, LoadingState, PageHeading, useCan } from '@pixel-scientists/ui';
+import {
+  AccessAdvice,
+  Button,
+  EmptyState,
+  Link,
+  LoadingState,
+  PageHeading,
+  useCan,
+} from '@pixel-scientists/ui';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
@@ -62,7 +70,9 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
       <div className="flex flex-col gap-stack">
         <PageHeading>Settings</PageHeading>
         <EmptyState title="You cannot change this funder's settings">
-          <p>Ask an administrator at your funder to change them, or to give you access.</p>
+          <AccessAdvice>
+            Ask an administrator at your funder to change them, or to give you access.
+          </AccessAdvice>
         </EmptyState>
       </div>
     );

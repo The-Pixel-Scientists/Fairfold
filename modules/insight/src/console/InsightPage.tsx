@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AccessAdvice,
   EmptyState,
   Link,
   LoadingState,
@@ -143,7 +144,9 @@ export default function InsightPage() {
   if (shown.length === 0) {
     return (
       <EmptyState title="You cannot open insight">
-        <p>Ask an administrator at your funder to give you a role that can read reports.</p>
+        <AccessAdvice>
+          Ask an administrator at your funder to give you a role that can read reports.
+        </AccessAdvice>
       </EmptyState>
     );
   }
@@ -179,7 +182,9 @@ export default function InsightPage() {
         />
       ) : (
         <EmptyState title="You cannot open this page">
-          <p>Ask an administrator at your funder to give you a role that can.</p>
+          <AccessAdvice>
+            Ask an administrator at your funder to give you a role that can.
+          </AccessAdvice>
         </EmptyState>
       )}
     </div>

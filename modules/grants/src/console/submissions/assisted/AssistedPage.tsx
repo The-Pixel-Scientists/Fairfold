@@ -10,6 +10,7 @@ import { ProblemError } from '@pixel-scientists/domain/api';
 import { visibleFields } from '@pixel-scientists/domain/forms';
 import type { Answers } from '@pixel-scientists/domain/forms';
 import {
+  AccessAdvice,
   Button,
   EmptyState,
   FormSection,
@@ -238,7 +239,7 @@ export default function AssistedPage() {
     <div className="flex flex-col gap-stack">
       <PageHeading>Application</PageHeading>
       <EmptyState title="You cannot submit for applicants">
-        <p>Ask an administrator at your funder to give you access.</p>
+        <AccessAdvice />
       </EmptyState>
     </div>
   );
