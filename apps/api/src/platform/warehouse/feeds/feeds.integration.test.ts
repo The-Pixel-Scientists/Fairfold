@@ -336,9 +336,8 @@ describe('warehouse feeds', () => {
 
     // Events are dated by the database's own clock, so the mark is put back behind them.
     const rewind = () =>
-      asMigrator(async (client) => {
+      asMigratorIn(t.tenantA.id, async (client) => {
         await client.query('ALTER TABLE app.warehouse_run DISABLE TRIGGER keep_warehouse_run');
-        await client.query(`SELECT set_config('app.tenant_id', '${t.tenantA.id}', false)`);
         await client.query(
           `UPDATE app.warehouse_run SET read_through = statement_timestamp()
            WHERE tenant_id = '${t.tenantA.id}' AND read_through IS NOT NULL`,
