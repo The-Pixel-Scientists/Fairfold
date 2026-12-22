@@ -209,6 +209,49 @@ const contributions: Contribution[] = [
     }),
   },
   {
+    module: 'crm',
+    tables: fed({
+      crm_list: [],
+      crm_list_member: [],
+      crm_interaction: [],
+      crm_relationship: [],
+      crm_merge: [],
+    }),
+  },
+  {
+    module: 'assure',
+    tables: fed({
+      assure_register_check: [],
+      assure_screening: [],
+      assure_screening_match: [],
+      assure_checklist: [],
+      assure_checklist_response: [],
+      assure_visit: [],
+      assure_rating: [],
+      assure_income: [],
+    }),
+  },
+  {
+    module: 'privacy',
+    tables: fed({
+      privacy_rights_request: [],
+      privacy_breach: [],
+      privacy_dpia: [],
+      privacy_activity: [],
+      privacy_processor: [],
+    }),
+  },
+  {
+    module: 'engage',
+    tables: fed({
+      engage_mailing: [],
+      engage_delivery: [],
+      engage_story: [],
+      engage_event: [],
+      engage_event_attendee: [],
+    }),
+  },
+  {
     module: 'volunteers',
     tables: fed({
       volunteer: [],

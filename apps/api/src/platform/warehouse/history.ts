@@ -11,6 +11,7 @@
 
 import { createHash } from 'node:crypto';
 
+import type { ModuleId } from '@pixel-scientists/domain/platform';
 import {
   keepsHistory,
   warehouseColumns,
@@ -111,16 +112,20 @@ const hashOf = (values: Readonly<Record<string, Value>>): Buffer =>
     .update(JSON.stringify(Object.entries(values)))
     .digest();
 
-/** Reads every module-fed table through its contribution, in the model's order. */
+/**
+ * Reads every module-fed table through its contribution, in the model's
+ * order, or only the tables `only` feeds.
+ */
 export async function readTables(
   tx: TenantTransaction,
   contributions: readonly Contribution[],
   tenant: WarehouseTenant,
+  only?: ReadonlySet<ModuleId>,
 ): Promise<Map<WarehouseTableName, Rows>> {
   const fed = new Map<WarehouseTableName, Rows>();
   for (const name of warehouseTableNames) {
     const { module } = warehouseTables[name];
-    if (module === 'platform') continue;
+    if (module === 'platform' || only?.has(module) === false) continue;
     const read = contributions.find(
       (contribution) => contribution.module === module && Object.hasOwn(contribution.tables, name),
     )?.tables[name];
@@ -155,8 +160,9 @@ export interface CaptureCounts {
 
 /**
  * Keeps a version of every row whose published values changed since its
- * open version, at `now`. Call it after lockWarehouse() in the same
- * transaction.
+ * open version, at `now`. A table missing from `tables` was not read, so its
+ * versions stay as they are; one read as empty has all of its closed. Call
+ * it after lockWarehouse() in the same transaction.
  */
 export async function capture(
   tx: TenantTransaction,
@@ -172,7 +178,8 @@ export async function capture(
   let closed = 0;
   for (const name of warehouseTableNames) {
     if (!keepsHistory(name)) continue;
-    const rows = input.tables.get(name) ?? [];
+    const rows = input.tables.get(name);
+    if (rows === undefined) continue;
     const allowed = warehouseColumns(name, input.classification);
     const { key } = warehouseTables[name];
 

@@ -9,7 +9,7 @@
 //
 // It runs as the erasure job, after the party module's contribution. The
 // worker holds the right to write those columns and no other (migrations
-// 0405 and 0406), and the database refuses any other change to a row about
+// 0410 and 0411), and the database refuses any other change to a row about
 // an erased person. A party that party.is_erased() does not call erased in
 // this transaction's tenant is skipped. It runs whether or not the tool is
 // switched on, and a repeat clears nothing further.

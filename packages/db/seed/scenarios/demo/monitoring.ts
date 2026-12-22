@@ -7,9 +7,10 @@
 // grants.monitoring_response only, under consent, and are never printed,
 // logged or copied. They are special category data even though synthetic.
 //
-// Two saved reports count them for the latest of those rounds. Its age
-// question has cells under the threshold, so the report shows suppression
-// at work. A third report counts the Early 2026 round of the Digital
+// Four saved reports count them for the latest of those rounds, one by
+// outcome and one by the furthest stage reached. Its age question has cells
+// under the threshold, so the report shows suppression at work. A fifth
+// report counts the Early 2026 round of the Digital
 // Inclusion Fund, which asked no questions: with no answers under the
 // minimum group, it is withheld whole.
 //
@@ -83,6 +84,7 @@ interface MonitoringReport {
   readonly name: string;
   readonly description: string;
   readonly question: string;
+  readonly breakdown?: 'outcome' | 'stage_reached';
   readonly roundId: string;
 }
 
@@ -169,6 +171,22 @@ export async function writeMonitoring(writer: PartWriter): Promise<void> {
       roundId: latest.id,
     },
     {
+      name: `Awards by sex, Neighbourhood Fund ${latest.title}`,
+      description:
+        'Who was awarded a grant, by the sex they gave. In a round this size only the largest group can be shown.',
+      question: 'f_sex',
+      breakdown: 'outcome',
+      roundId: latest.id,
+    },
+    {
+      name: `How far applicants got, by sex, Neighbourhood Fund ${latest.title}`,
+      description:
+        'The furthest stage each application reached. Small stages are joined, and small groups are hidden.',
+      question: 'f_sex',
+      breakdown: 'stage_reached',
+      roundId: latest.id,
+    },
+    {
       name: 'Applicants’ sex, Digital Inclusion Fund Early 2026',
       description:
         'A round of four applications, too few to show any figure: the report is withheld whole.',
@@ -187,6 +205,7 @@ export async function writeMonitoring(writer: PartWriter): Promise<void> {
       for (const [index, report] of reports.entries()) {
         const saved = new Date(Date.now() - (60 - index * 5) * DAY);
         const filter = randomUUID();
+        const group = randomUUID();
         const id = await insert('insight.report_definition', {
           tenant_id: tenantId,
           kind: 'monitoring',
@@ -194,7 +213,7 @@ export async function writeMonitoring(writer: PartWriter): Promise<void> {
           definition: JSON.stringify({
             description: report.description,
             source: report.question,
-            groupBy: {},
+            groupBy: report.breakdown === undefined ? {} : { [group]: report.breakdown },
             filters: { [filter]: { field: 'round', operator: 'eq', value: report.roundId } },
           }),
           created_by: analyst,
@@ -206,6 +225,9 @@ export async function writeMonitoring(writer: PartWriter): Promise<void> {
           { path: 'name', from: null, to: report.name },
           { path: 'description', from: null, to: report.description },
           { path: 'source', from: null, to: report.question },
+          ...(report.breakdown === undefined
+            ? []
+            : [{ path: `groupBy.${group}`, from: null, to: report.breakdown }]),
           // A filter's value is never in a diff, only its field and operator.
           { path: `filters.${filter}.field`, from: null, to: 'round' },
           { path: `filters.${filter}.operator`, from: null, to: 'eq' },

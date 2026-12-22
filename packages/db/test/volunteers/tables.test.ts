@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The volunteers tables' own rules (migrations 0405 and 0406): one open part
+// The volunteers tables' own rules (migrations 0410 and 0411): one open part
 // in a role at a time, evidence with its day and who saw it, a move that
 // never changes, a claim fixed once approval is asked for, and an erased
 // person's rows, which only lose words and end.

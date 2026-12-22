@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migrations 0405 and 0406 copy lists and caps from the
+// The checks in migrations 0410 and 0411 copy lists and caps from the
 // volunteers contracts. This reads each check back from the database and
 // compares it with what it copies, so neither can change alone. packages/db
 // has no dependency on a module, so the contracts are loaded by path at run
@@ -50,7 +50,7 @@ function literals(name: string): string[] {
   return [...definition.matchAll(/'((?:[^']|'')*)'::text/g)].map((match) => match[1] ?? '');
 }
 
-describe('the volunteers checks in migrations 0405 and 0406', () => {
+describe('the volunteers checks in migrations 0410 and 0411', () => {
   it('copy every list the contracts name', () => {
     expect(literals('stage_kind_check')).toEqual(volunteers.stageKinds);
     expect(literals('stage_gate_check')).toEqual(volunteers.stageGates);

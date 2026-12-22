@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0408, up: Volunteers feeds the warehouse. app_warehouse reads
+-- Migration 0413, up: Volunteers feeds the warehouse. app_warehouse reads
 -- the columns the volunteers data contract sends, and the tenant id each
 -- table's row-level security checks: never a note, a message, a reason for
 -- leaving, or anything about the references, checks and training seen.

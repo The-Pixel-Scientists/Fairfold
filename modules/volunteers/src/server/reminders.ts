@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Emailed reminders that a check, training or anything else a role asks for
-// lapses soon or has lapsed (migration 0406). Each morning the worker's scan
+// lapses soon or has lapsed (migration 0411). Each morning the worker's scan
 // counts what nobody has been told about yet, writes one row for each member
 // who works with volunteers, marks what it counted, and queues the send for
 // each row in the same transaction. So a member gets one email a morning at

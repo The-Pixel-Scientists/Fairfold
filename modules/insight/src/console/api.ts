@@ -10,6 +10,7 @@ import {
   archiveReportDefinition,
   createDashboard,
   createReportDefinition,
+  downloadMonitoringReport,
   getDashboard,
   getReportSchedule,
   getDisclosureRule,
@@ -56,6 +57,9 @@ export const archiveReport = (reportId: string) =>
 export const runWarehouseReport = (reportId: string) => call(runReport, { params: { reportId } });
 export const runEqualityReport = (reportId: string) =>
   call(runMonitoringReport, { params: { reportId } });
+
+export const takeEqualityReport = (reportId: string) =>
+  call(downloadMonitoringReport, { params: { reportId } });
 
 export const prepareRun = (body: PublicationRunInput, idempotencyKey?: string) =>
   call(preparePublicationRun, { body }, idempotencyKey === undefined ? {} : { idempotencyKey });

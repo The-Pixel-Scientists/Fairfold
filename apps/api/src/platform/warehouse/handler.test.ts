@@ -142,6 +142,53 @@ describe('warehouseSnapshotHandler', () => {
       ),
     },
     {
+      module: 'crm',
+      tables: Object.fromEntries(
+        ['crm_list', 'crm_list_member', 'crm_interaction', 'crm_relationship', 'crm_merge'].map(
+          (name) => [name, () => Promise.resolve([])],
+        ),
+      ),
+    },
+    {
+      module: 'assure',
+      tables: Object.fromEntries(
+        [
+          'assure_register_check',
+          'assure_screening',
+          'assure_screening_match',
+          'assure_checklist',
+          'assure_checklist_response',
+          'assure_visit',
+          'assure_rating',
+          'assure_income',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
+    {
+      module: 'privacy',
+      tables: Object.fromEntries(
+        [
+          'privacy_rights_request',
+          'privacy_breach',
+          'privacy_dpia',
+          'privacy_activity',
+          'privacy_processor',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
+    {
+      module: 'engage',
+      tables: Object.fromEntries(
+        [
+          'engage_mailing',
+          'engage_delivery',
+          'engage_story',
+          'engage_event',
+          'engage_event_attendee',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
+    {
       module: 'volunteers',
       tables: Object.fromEntries(
         [

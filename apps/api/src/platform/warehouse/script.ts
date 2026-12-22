@@ -39,6 +39,8 @@ export function writeScript(input: {
   readonly tenantId: string;
   readonly at: Date;
   readonly tables: readonly PublishedTable[];
+  /** Whether any of them holds personal data, which the header says. */
+  readonly personal?: boolean;
   readonly maxBytes: number;
 }): { script: string; counts: Record<string, number> } {
   const parts: string[] = [];
@@ -51,7 +53,11 @@ export function writeScript(input: {
 
   add(
     `-- Warehouse snapshot\n-- Tenant: ${idSchema.parse(input.tenantId)}\n` +
-      `-- Created: ${input.at.toISOString()}\n-- Model version: ${warehouseModelVersion}\n\n` +
+      `-- Created: ${input.at.toISOString()}\n-- Model version: ${warehouseModelVersion}\n` +
+      (input.personal === true
+        ? '-- This file holds personal data: names, contact details and addresses. Keep it as you would keep those.\n'
+        : '') +
+      '\n' +
       // The file is UTF-8, whatever locale the loading machine's psql runs in.
       "SET client_encoding = 'UTF8';\nBEGIN;\n\n",
   );

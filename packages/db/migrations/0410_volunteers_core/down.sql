@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0405, down: remove the volunteers schema, in reverse order. It
+-- Migration 0410, down: remove the volunteers schema, in reverse order. It
 -- refuses, before it changes anything, while any of its tables holds a row,
 -- as migration 0163's does and for its reasons.
 
@@ -15,7 +15,7 @@ BEGIN
                               volunteers_table);
   END LOOP;
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0405 cannot be rolled back while volunteers holds rows: they would be lost with their tables.'
+  RAISE EXCEPTION 'Migration 0410 cannot be rolled back while volunteers holds rows: they would be lost with their tables.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

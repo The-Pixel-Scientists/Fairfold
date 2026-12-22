@@ -22,6 +22,7 @@ function report(overrides: Partial<MonitoringReport> = {}): MonitoringReport {
     breakdown: 'outcome',
     filter: { field: 'round', operator: 'eq', value: id },
     disclosureRule: { version: null, threshold: 10, minimumGroup: 20 },
+    columnNames: [],
     result: {
       status: 'shown',
       table: {

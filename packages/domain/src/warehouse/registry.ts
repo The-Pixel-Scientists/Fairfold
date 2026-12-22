@@ -2,10 +2,11 @@
 //
 // The data contract registry (ADR 0016): one slot for each module that
 // feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
-// governance since December 2026, and finance (Payments) since v0.5.0; Volunteers joined with v1.1. Each
-// other module's slot stays empty until its contribution task fills it. Every
-// class here matches the classification map (packages/db/classification.ts),
-// which the insight contracts' tests check.
+// governance since December 2026, finance (Payments) since v0.5.0, and crm,
+// assure, privacy, engage and volunteers since v1.1.0; each other module's
+// slot stays empty until its contribution fills it. Every class here matches the
+// classification map (packages/db/classification.ts), which the insight
+// contracts' tests check.
 
 import type { ModuleId } from '../platform/modules.ts';
 import { defineDataContract, type DataContract } from './contract.ts';
@@ -384,6 +385,218 @@ const governanceContract = defineDataContract('governance', 1, {
   },
 });
 
+const crmContract = defineDataContract('crm', 1, {
+  crm_list: {
+    id: 'internal',
+    archived_at: 'internal',
+    created_at: 'internal',
+  },
+  crm_list_member: {
+    id: 'internal',
+    list_id: 'internal',
+    party_kind: 'internal',
+    organisation_id: 'internal',
+    added_at: 'internal',
+  },
+  crm_interaction: {
+    id: 'internal',
+    party_kind: 'internal',
+    organisation_id: 'internal',
+    kind: 'internal',
+    recorded_in: 'internal',
+    occurred_at: 'internal',
+  },
+  crm_relationship: {
+    id: 'internal',
+    kind: 'internal',
+    kind_label: 'internal',
+    from_kind: 'internal',
+    from_organisation_id: 'internal',
+    to_kind: 'internal',
+    to_organisation_id: 'internal',
+    starts_on: 'internal',
+    ends_on: 'internal',
+  },
+  crm_merge: {
+    id: 'internal',
+    party_kind: 'internal',
+    action: 'internal',
+    merged_at: 'internal',
+  },
+});
+
+const assureContract = defineDataContract('assure', 1, {
+  assure_register_check: {
+    id: 'internal',
+    organisation_id: 'internal',
+    registry: 'internal',
+    outcome: 'internal',
+    registry_status: 'internal',
+    accounts_period_end: 'internal',
+    income_minor: 'internal',
+    income_currency: 'internal',
+    expenditure_minor: 'internal',
+    expenditure_currency: 'internal',
+    accounts_overdue: 'internal',
+    fetched_at: 'internal',
+    latest: 'internal',
+  },
+  assure_screening: {
+    id: 'internal',
+    party_kind: 'internal',
+    organisation_id: 'internal',
+    trigger: 'internal',
+    status: 'internal',
+    names_screened: 'internal',
+    matches_raised: 'internal',
+    created_at: 'internal',
+    completed_at: 'internal',
+  },
+  assure_screening_match: {
+    id: 'internal',
+    screening_id: 'internal',
+    raised_at: 'internal',
+    outcome: 'internal',
+    reason: 'internal',
+    decided_at: 'internal',
+  },
+  assure_checklist: {
+    id: 'internal',
+    name: 'internal',
+    programme_id: 'internal',
+    archived_at: 'internal',
+    created_at: 'internal',
+  },
+  assure_checklist_response: {
+    id: 'internal',
+    checklist_id: 'internal',
+    application_id: 'internal',
+    started_at: 'internal',
+    completed_at: 'internal',
+  },
+  assure_visit: {
+    id: 'internal',
+    organisation_id: 'internal',
+    application_id: 'internal',
+    visited_on: 'internal',
+    visit_type: 'internal',
+    planned: 'internal',
+  },
+  assure_rating: {
+    id: 'internal',
+    organisation_id: 'internal',
+    rating: 'internal',
+    rated_at: 'internal',
+    latest: 'internal',
+  },
+  assure_income: {
+    id: 'internal',
+    organisation_id: 'internal',
+    year_end: 'internal',
+    income_minor: 'internal',
+    currency: 'internal',
+    source: 'internal',
+    entered_at: 'internal',
+  },
+});
+
+const privacyContract = defineDataContract('privacy', 1, {
+  privacy_rights_request: {
+    id: 'internal',
+    kind: 'internal',
+    channel: 'internal',
+    identity_check: 'internal',
+    status: 'internal',
+    received_on: 'internal',
+    due_on: 'internal',
+    closed_on: 'internal',
+    outcome: 'internal',
+    on_time: 'internal',
+  },
+  privacy_breach: {
+    id: 'internal',
+    became_aware_at: 'internal',
+    approx_people: 'internal',
+    approx_records: 'internal',
+    risk_level: 'internal',
+    ico_needed: 'internal',
+    people_needed: 'internal',
+    ico_told_at: 'internal',
+    ico_on_time: 'internal',
+    people_told_at: 'internal',
+  },
+  privacy_dpia: {
+    id: 'internal',
+    title: 'internal',
+    status: 'internal',
+    created_at: 'internal',
+    signed_off_at: 'internal',
+    review_on: 'internal',
+  },
+  privacy_activity: {
+    id: 'internal',
+    name: 'internal',
+    legal_basis: 'internal',
+    special_category_condition: 'internal',
+    archived_at: 'internal',
+    created_at: 'internal',
+  },
+  privacy_processor: {
+    id: 'internal',
+    name: 'internal',
+    service: 'internal',
+    country_code: 'internal',
+    contract_signed_on: 'internal',
+    transfer_safeguard: 'internal',
+    archived_at: 'internal',
+  },
+});
+
+const engageContract = defineDataContract('engage', 1, {
+  engage_mailing: {
+    id: 'internal',
+    name: 'internal',
+    purpose: 'internal',
+    audience_kind: 'internal',
+    status: 'internal',
+    created_at: 'internal',
+    queued_at: 'internal',
+    completed_at: 'internal',
+  },
+  engage_delivery: {
+    id: 'internal',
+    mailing_id: 'internal',
+    status: 'internal',
+    reason: 'internal',
+    attempted_at: 'internal',
+  },
+  engage_story: {
+    id: 'internal',
+    status: 'internal',
+    created_at: 'internal',
+    published_at: 'internal',
+    withdrawn_at: 'internal',
+  },
+  engage_event: {
+    id: 'internal',
+    title: 'internal',
+    kind: 'internal',
+    programme_id: 'internal',
+    starts_on: 'internal',
+    ends_on: 'internal',
+    capacity: 'internal',
+    cancelled_at: 'internal',
+  },
+  engage_event_attendee: {
+    id: 'internal',
+    event_id: 'internal',
+    starts_on: 'internal',
+    organisation_id: 'internal',
+    status: 'internal',
+    source: 'internal',
+  },
+});
+
 const volunteersContract = defineDataContract('volunteers', 1, {
   volunteer_role: {
     id: 'internal',
@@ -443,19 +656,19 @@ const volunteersContract = defineDataContract('volunteers', 1, {
   },
 });
 
-/** Null until the module's contribution is built (crm in S12-51, for example). */
+/** Null until the module's contribution is built. */
 export const dataContracts = {
   party: partyContract,
   grants: grantsContract,
-  crm: null,
-  assure: null,
+  crm: crmContract,
+  assure: assureContract,
   forms: formsContract,
-  privacy: null,
+  privacy: privacyContract,
   insight: null,
   impact: impactContract,
   finance: financeContract,
   governance: governanceContract,
-  engage: null,
+  engage: engageContract,
   connect: null,
   dca: null,
   funds: null,
