@@ -16,6 +16,7 @@ import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/gran
 import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts';
 import { listDashboards } from '@pixel-scientists/insight/contracts';
 import { getAtlasTodo } from '@pixel-scientists/atlas/contracts';
+import { getFinderTodo } from '@pixel-scientists/finder/contracts';
 import { getProfile } from '@pixel-scientists/passport/contracts';
 import type { TodoKind } from '@pixel-scientists/passport/contracts';
 import {
@@ -99,6 +100,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     governance,
     profile,
     fundingMap,
+    bids,
     dashboards,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
@@ -130,6 +132,8 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     // Only a member who looks after the organisation's own profile is asked to mend it.
     on('passport') && can('passport.profile.manage') ? settle(callApi(getProfile, {})) : null,
     on('atlas') && can('atlas.map.read') ? settle(callApi(getAtlasTodo, {})) : null,
+    // Bids waiting to be signed off are already among the approvals above.
+    on('finder') && can('finder.bids.manage') ? settle(callApi(getFinderTodo, {})) : null,
     on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
   ]);
 
@@ -379,6 +383,39 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         action: 'See why',
       });
     }
+  }
+  if (bids !== null) {
+    const { counts } = bids;
+    add({
+      key: 'bids_late',
+      tone: 'danger',
+      count: counts.bid_late + counts.report_late,
+      one: 'bid or report to a funder is late',
+      other: 'bids or reports to funders are late',
+      detail: 'Past the day the funder asked for. Send it, or put the date right.',
+      to: '/bid-manager',
+      action: 'See which',
+    });
+    add({
+      key: 'bids_due',
+      tone: 'warning',
+      count: counts.bid_due + counts.report_due,
+      one: 'bid or report to a funder is due soon',
+      other: 'bids or reports to funders are due soon',
+      detail: 'Finish it and send it before the funder’s deadline.',
+      to: '/bid-manager',
+      action: 'See which',
+    });
+    add({
+      key: 'funds_closing',
+      tone: 'info',
+      count: counts.fund_closing,
+      one: 'fund you meant to bid for closes soon',
+      other: 'funds you meant to bid for close soon',
+      detail: 'The fit check said to bid, and nobody has started.',
+      to: '/bid-manager',
+      action: 'See which',
+    });
   }
   if (ladder !== null) {
     const late = ladder.counts.overdue + ladder.counts.escalate;

@@ -30,6 +30,7 @@ const about: Record<ReadyModuleId, string> = {
   passport:
     "Your organisation's details, people and policies, given once and shared with each funder you choose.",
   atlas: 'Who funds what, and where, from open grants data, beside your own grants.',
+  finder: 'The funders you might ask, the bids you write, who signs them off, and how they went.',
 };
 
 function ModuleList({ initial }: { initial: readonly ModuleState[] }) {

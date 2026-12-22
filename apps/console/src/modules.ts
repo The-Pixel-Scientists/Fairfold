@@ -58,4 +58,9 @@ export const consoleModules: readonly ConsoleModule[] = [
     path: '/funding-map',
     load: () => import('@pixel-scientists/atlas/console'),
   },
+  {
+    id: 'finder',
+    path: '/bid-manager',
+    load: () => import('@pixel-scientists/finder/console'),
+  },
 ];
