@@ -1,13 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, Checkbox, DataTable, FormDialog, Panel, useSubmit } from '@pixel-scientists/ui';
+import {
+  AmountField,
+  amountOf,
+  Button,
+  Checkbox,
+  ConfirmButton,
+  DataTable,
+  FormDialog,
+  minorOf,
+  Panel,
+  refuse,
+  TextField,
+  useSubmit,
+  wholeOf,
+} from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { dcaMessages, MAX_RULES } from '../../contracts/index.ts';
 import type { BuyingRule, DcaSettings } from '../../contracts/index.ts';
-import { ConfirmButton } from '../ConfirmButton.tsx';
-import { AmountField, amountOf, minorOf, refuse, TextField, wholeOf } from '../fields.tsx';
 import { saveSettings } from '../loaders.ts';
 import { money } from '../words.ts';
 import type { SettingsPartProps } from './shared.ts';

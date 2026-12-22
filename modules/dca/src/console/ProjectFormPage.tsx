@@ -2,21 +2,25 @@
 
 import {
   CheckboxGroup,
+  ChoiceField,
+  DateField,
   ErrorSummary,
+  FormButtons,
   Link,
   PageHeader,
   Panel,
+  TextField,
   useCan,
   useLoad,
   useNavigate,
   useSubmit,
   WhenLoaded,
+  wordChoices,
 } from '@pixel-scientists/ui';
 import { currencyName } from '@pixel-scientists/domain/platform';
 import { useState } from 'react';
 
 import type { ProjectInput } from '../contracts/index.ts';
-import { ChoiceField, DateField, FormButtons, TextField, wordChoices } from './fields.tsx';
 import { loadProjectForm, saveProject } from './loaders.ts';
 import { ActivitiesScreen, ReadOnly, useParam } from './parts.tsx';
 import { ACTIVITIES_PATH, projectPath, SETTINGS_PATH } from './paths.ts';

@@ -3,12 +3,11 @@
 // How purchases, contracts and help given show in a list, on their own
 // pages and on a project's.
 
-import { Link, Tag } from '@pixel-scientists/ui';
+import { Link, None, Tag } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import { contractStateLabels, purchaseStateLabels } from '../contracts/index.ts';
 import type { ContractRow, PurchaseRow, Support } from '../contracts/index.ts';
-import { None } from './parts.tsx';
 import { contractPath, projectPath, purchasePath } from './paths.ts';
 import { contractTones, formatDate, money, personName, purchaseTones, timeWords } from './words.ts';
 

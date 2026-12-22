@@ -3,12 +3,14 @@
 import {
   Button,
   Checkbox,
+  ChoiceField,
   DataTable,
   FormDialog,
   FormField,
   Panel,
   Select,
   Tag,
+  TextField,
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -30,7 +32,6 @@ import type {
   Word,
   WordList,
 } from '../../contracts/index.ts';
-import { ChoiceField, TextField } from '../fields.tsx';
 import { saveSettings } from '../loaders.ts';
 import { phaseTones } from '../words.ts';
 import { keyFor } from './shared.ts';

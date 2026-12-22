@@ -1,19 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AmountField,
+  amountOf,
   Checkbox,
+  ChoiceField,
+  DateField,
   ErrorSummary,
+  FormButtons,
   Link,
+  minorOf,
   Notice,
   PageHeader,
   Panel,
   PartyField,
+  refuse,
+  TextField,
   useCan,
   useLoad,
   useLocation,
   useNavigate,
   useSubmit,
   WhenLoaded,
+  wholeOf,
+  wordChoices,
 } from '@pixel-scientists/ui';
 import type { FoundParty } from '@pixel-scientists/ui';
 import { idSchema } from '@pixel-scientists/domain';
@@ -21,18 +31,6 @@ import { useState } from 'react';
 
 import { contractWarningLabels, dcaMessages } from '../contracts/index.ts';
 import type { ContractChange } from '../contracts/index.ts';
-import {
-  AmountField,
-  amountOf,
-  ChoiceField,
-  DateField,
-  FormButtons,
-  minorOf,
-  refuse,
-  TextField,
-  wholeOf,
-  wordChoices,
-} from './fields.tsx';
 import { changeContract, createContract, loadContractForm } from './loaders.ts';
 import { ActivitiesScreen, ReadOnly, useParam } from './parts.tsx';
 import { ACTIVITIES_PATH, contractPath, CONTRACTS_PATH, purchasePath } from './paths.ts';

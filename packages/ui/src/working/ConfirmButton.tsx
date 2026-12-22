@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, FormDialog, useSubmit } from '@pixel-scientists/ui';
 import { useState } from 'react';
+
+import { useSubmit } from '../auth/useSubmit.ts';
+import { Button } from '../Button.tsx';
+import { FormDialog } from './FormDialog.tsx';
+import type { StepUp } from './useStepUp.tsx';
 
 /** A button that asks before it does something hard to put back. */
 export function ConfirmButton<T>({
@@ -13,6 +17,7 @@ export function ConfirmButton<T>({
   tone = 'danger',
   variant = 'quiet',
   action,
+  stepUp,
   onDone,
 }: {
   label: string;
@@ -25,6 +30,8 @@ export function ConfirmButton<T>({
   tone?: 'primary' | 'danger';
   variant?: 'quiet' | 'secondary';
   action: () => Promise<T>;
+  /** Give this where the API asks the person to confirm it is them. Nothing is done if they cancel. */
+  stepUp?: StepUp;
   onDone: (value: T) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -46,6 +53,7 @@ export function ConfirmButton<T>({
           submit={submit}
           tone={tone}
           action={action}
+          stepUp={stepUp}
           onClose={() => {
             setOpen(false);
           }}
@@ -65,6 +73,7 @@ function Question<T>({
   submit,
   tone,
   action,
+  stepUp,
   onClose,
   onDone,
 }: {
@@ -73,11 +82,13 @@ function Question<T>({
   submit: string;
   tone: 'primary' | 'danger';
   action: () => Promise<T>;
+  stepUp: StepUp | undefined;
   onClose: () => void;
   onDone: (value: T) => void;
 }) {
   const form = useSubmit([], async () => {
-    onDone(await action());
+    const value = stepUp === undefined ? await action() : await stepUp.run(action);
+    if (value !== null) onDone(value);
   });
   return (
     <FormDialog
@@ -87,6 +98,7 @@ function Question<T>({
       tone={tone}
       form={form}
       onClose={onClose}
+      paused={stepUp?.asking ?? false}
     />
   );
 }

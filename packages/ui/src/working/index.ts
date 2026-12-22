@@ -1,15 +1,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What a tool's staff pages are built from beyond the components: buttons
-// that say what they did, forms in dialogs, people from the shared record
+// that say what they did, fields and forms, people from the shared record
 // and lists the server pages.
 
+export { ConfirmButton } from './ConfirmButton.tsx';
+export {
+  AmountField,
+  amountOf,
+  ChoiceField,
+  DateField,
+  FormButtons,
+  minorOf,
+  orNull,
+  refuse,
+  TextField,
+  wholeOf,
+  wordChoices,
+} from './fields.tsx';
+export type { ChosenWord, FieldChoice } from './fields.tsx';
 export { FormDialog } from './FormDialog.tsx';
 export type { FormDialogProps } from './FormDialog.tsx';
 export { PagedToolbar, Pager, usePagedList } from './paged.tsx';
 export type { PagedFilter, PagedList, PagedToolbarProps } from './paged.tsx';
 export { PartyField } from './PartyField.tsx';
 export type { FoundParty, PartyFieldProps, PartyKind } from './PartyField.tsx';
+export { LinkButton, None, Nothing } from './small.tsx';
 export { useAction } from './useAction.tsx';
 export type { Action } from './useAction.tsx';
 export { useStepUp } from './useStepUp.tsx';

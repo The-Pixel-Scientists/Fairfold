@@ -4,6 +4,9 @@ import {
   DataTable,
   EmptyState,
   Link,
+  LinkButton,
+  None,
+  Nothing,
   Notice,
   PagedToolbar,
   PageHeader,
@@ -20,15 +23,7 @@ import type { Column, NoticeTone, PagedList } from '@pixel-scientists/ui';
 import { comingKindLabels, projectShowLabels, projectShows } from '../contracts/index.ts';
 import type { Coming, DcaOverview, ProjectRow } from '../contracts/index.ts';
 import { loadLanding } from './loaders.ts';
-import {
-  ActivitiesScreen,
-  Amount,
-  FigureStats,
-  Left,
-  LinkButton,
-  None,
-  Nothing,
-} from './parts.tsx';
+import { ActivitiesScreen, Amount, FigureStats, Left } from './parts.tsx';
 import {
   ACTIVITIES_PATH,
   BUYING_PATH,

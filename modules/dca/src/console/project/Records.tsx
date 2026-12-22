@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DataTable, Link, Panel, useCan, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  DataTable,
+  Link,
+  LinkButton,
+  Nothing,
+  Panel,
+  useCan,
+  useLoad,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 
 import type { Project } from '../../contracts/index.ts';
 import { loadProjectRecords } from '../loaders.ts';
-import { LinkButton, Nothing } from '../parts.tsx';
 import {
   BUYING_PATH,
   CONTRACTS_PATH,

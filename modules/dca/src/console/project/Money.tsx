@@ -1,38 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AmountField,
+  amountOf,
   Button,
+  ChoiceField,
+  ConfirmButton,
   DataTable,
+  DateField,
   FormDialog,
+  minorOf,
+  Nothing,
+  orNull,
   PagedToolbar,
   Pager,
   Panel,
+  refuse,
   Tag,
+  TextField,
   useLoad,
   usePagedList,
   useSubmit,
   WhenLoaded,
+  wordChoices,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { dcaMessages, MAX_BUDGET_LINES } from '../../contracts/index.ts';
 import type { CategoryFigures, Cost, Project } from '../../contracts/index.ts';
-import { ConfirmButton } from '../ConfirmButton.tsx';
-import {
-  AmountField,
-  amountOf,
-  ChoiceField,
-  DateField,
-  minorOf,
-  orNull,
-  refuse,
-  TextField,
-  wordChoices,
-} from '../fields.tsx';
 import type { FormChoices } from '../loaders.ts';
 import { addCost, loadCosts, setBudget, voidCost } from '../loaders.ts';
-import { Amount, BudgetBar, Left, Nothing } from '../parts.tsx';
+import { Amount, BudgetBar, Left } from '../parts.tsx';
 import { count, formatDate, money, today } from '../words.ts';
 import type { PartProps } from './shared.ts';
 

@@ -1,16 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, DataTable, FormDialog, Panel, PartyField, useSubmit } from '@pixel-scientists/ui';
+import {
+  Button,
+  ChoiceField,
+  ConfirmButton,
+  DataTable,
+  DateField,
+  FormDialog,
+  Nothing,
+  Panel,
+  PartyField,
+  refuse,
+  TextField,
+  useSubmit,
+  wordChoices,
+} from '@pixel-scientists/ui';
 import type { Column, FoundParty } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { dcaMessages } from '../../contracts/index.ts';
 import type { Partner, Project, TeamMember } from '../../contracts/index.ts';
-import { ConfirmButton } from '../ConfirmButton.tsx';
-import { ChoiceField, DateField, refuse, TextField, wordChoices } from '../fields.tsx';
 import type { FormChoices } from '../loaders.ts';
 import { addPartner, addTeamMember, removePartner, removeTeamMember } from '../loaders.ts';
-import { Nothing } from '../parts.tsx';
 import { personName, span } from '../words.ts';
 import type { PartProps } from './shared.ts';
 

@@ -1,18 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AmountField,
+  amountOf,
   Button,
   ChartPanel,
+  ChoiceField,
+  ConfirmButton,
   DataTable,
   FormDialog,
   FormField,
   HorizontalBars,
   Link,
+  minorOf,
+  Nothing,
   Notice,
   PageHeader,
   Panel,
+  refuse,
   Select,
   Stats,
+  TextField,
   useAction,
   useCan,
   useLoad,
@@ -25,10 +33,8 @@ import { useState } from 'react';
 
 import { dcaMessages, sharedBases, sharedBasisLabels } from '../contracts/index.ts';
 import type { ActivityReport, ReportFigures, SharedBasis, SharedCost } from '../contracts/index.ts';
-import { ConfirmButton } from './ConfirmButton.tsx';
-import { AmountField, amountOf, ChoiceField, minorOf, refuse, TextField } from './fields.tsx';
 import { addSharedCost, changeSharedCost, loadReport, removeSharedCost } from './loaders.ts';
-import { ActivitiesScreen, Nothing } from './parts.tsx';
+import { ActivitiesScreen } from './parts.tsx';
 import { ACTIVITIES_PATH, SETTINGS_PATH, SUPPORT_PATH } from './paths.ts';
 import { reportCsv } from './report-csv.ts';
 import { count, formatDate, money, timeWords } from './words.ts';

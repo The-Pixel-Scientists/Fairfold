@@ -1,9 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, ErrorSummary, Panel, SummaryList, useSubmit } from '@pixel-scientists/ui';
+import {
+  Button,
+  ChoiceField,
+  ErrorSummary,
+  Panel,
+  SummaryList,
+  useSubmit,
+  wordChoices,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { ChoiceField, wordChoices } from '../fields.tsx';
 import { saveSettings } from '../loaders.ts';
 import type { SettingsPartProps } from './shared.ts';
 

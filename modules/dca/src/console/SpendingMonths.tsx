@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ChartPanel, DataTable, MonthColumns, Panel } from '@pixel-scientists/ui';
+import { ChartPanel, DataTable, MonthColumns, Nothing, Panel } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import type { ProjectMonth } from '../contracts/index.ts';
-import { Nothing } from './parts.tsx';
 import { money, monthName, monthsTakeaway, monthTick, today } from './words.ts';
 
 const columns = (currency: string): readonly Column<ProjectMonth>[] => [

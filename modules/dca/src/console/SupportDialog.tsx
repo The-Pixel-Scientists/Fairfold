@@ -1,20 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  ChoiceField,
+  DateField,
   FormDialog,
   LoadingState,
   PartyField,
+  refuse,
+  TextField,
   useLoad,
   useSession,
   useSubmit,
   WhenLoaded,
+  wholeOf,
+  wordChoices,
 } from '@pixel-scientists/ui';
 import type { FoundParty } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { dcaMessages } from '../contracts/index.ts';
 import type { Support } from '../contracts/index.ts';
-import { ChoiceField, DateField, refuse, TextField, wholeOf, wordChoices } from './fields.tsx';
 import { loadGranteeGrants, loadSupportForm, saveSupport } from './loaders.ts';
 import { personName, today } from './words.ts';
 

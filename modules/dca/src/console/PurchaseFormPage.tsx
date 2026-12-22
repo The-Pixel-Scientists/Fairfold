@@ -1,31 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AmountField,
+  amountOf,
+  ChoiceField,
+  DateField,
   ErrorSummary,
+  FormButtons,
+  minorOf,
   PageHeader,
   Panel,
+  refuse,
+  TextField,
   useCan,
   useLoad,
   useLocation,
   useNavigate,
   useSubmit,
   WhenLoaded,
+  wordChoices,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { dcaMessages } from '../contracts/index.ts';
 import type { BuyingRule } from '../contracts/index.ts';
-import {
-  AmountField,
-  amountOf,
-  ChoiceField,
-  DateField,
-  FormButtons,
-  minorOf,
-  refuse,
-  TextField,
-  wordChoices,
-} from './fields.tsx';
 import { changePurchase, createPurchase, loadPurchaseForm } from './loaders.ts';
 import { ActivitiesScreen, ReadOnly, useParam } from './parts.tsx';
 import { ACTIVITIES_PATH, BUYING_PATH, purchasePath } from './paths.ts';

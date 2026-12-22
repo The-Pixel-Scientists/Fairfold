@@ -2,7 +2,10 @@
 
 import {
   Button,
+  ConfirmButton,
   DataTable,
+  LinkButton,
+  Nothing,
   PagedToolbar,
   PageHeader,
   Pager,
@@ -18,9 +21,8 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import type { Support } from '../contracts/index.ts';
-import { ConfirmButton } from './ConfirmButton.tsx';
 import { loadSupport, removeSupport } from './loaders.ts';
-import { ActivitiesScreen, LinkButton, Nothing } from './parts.tsx';
+import { ActivitiesScreen } from './parts.tsx';
 import { ACTIVITIES_PATH, SUPPORT_PATH } from './paths.ts';
 import { SupportDialog } from './SupportDialog.tsx';
 import { supportColumns } from './tables.tsx';

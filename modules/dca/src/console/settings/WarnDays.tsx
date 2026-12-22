@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, ErrorSummary, Panel, useSubmit } from '@pixel-scientists/ui';
+import {
+  Button,
+  ErrorSummary,
+  Panel,
+  refuse,
+  TextField,
+  useSubmit,
+  wholeOf,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { dcaMessages } from '../../contracts/index.ts';
-import { refuse, TextField, wholeOf } from '../fields.tsx';
 import { saveSettings } from '../loaders.ts';
 import { count } from '../words.ts';
 import type { SettingsPartProps } from './shared.ts';

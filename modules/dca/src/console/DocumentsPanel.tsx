@@ -2,11 +2,15 @@
 
 import {
   Button,
+  ConfirmButton,
   DataTable,
+  formatTime,
   FormDialog,
   FormField,
-  formatTime,
+  Nothing,
   Panel,
+  refuse,
+  TextField,
   useAction,
   useCan,
   useSubmit,
@@ -17,10 +21,7 @@ import { useState } from 'react';
 
 import { dcaMessages } from '../contracts/index.ts';
 import type { ProjectDocument } from '../contracts/index.ts';
-import { ConfirmButton } from './ConfirmButton.tsx';
-import { refuse, TextField } from './fields.tsx';
 import { addDocument, documentHref, removeDocument, uploadFile } from './loaders.ts';
-import { Nothing } from './parts.tsx';
 
 /** The picker offers the types the server keeps; it checks each file again by its bytes. */
 const accept = fileTypes.flatMap((type) => fileTypeExtensions[type]).join(',');

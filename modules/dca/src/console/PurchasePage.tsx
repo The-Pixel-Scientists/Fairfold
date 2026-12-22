@@ -1,20 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AmountField,
   ApprovalDecisionDialog,
   Button,
+  ConfirmButton,
   DataTable,
-  FormDialog,
+  DateField,
   formatTime,
+  FormDialog,
   Link,
+  LinkButton,
   LongText,
+  minorOf,
+  None,
+  Nothing,
   Notice,
   PageHeader,
   Panel,
   PartyField,
   RecordHistory,
+  refuse,
   SummaryList,
   Tag,
+  TextField,
   useAction,
   useCan,
   useLoad,
@@ -34,9 +43,7 @@ import {
   purchaseWarningLabels,
 } from '../contracts/index.ts';
 import type { Purchase, PurchaseApproval, PurchaseWarning, Quote } from '../contracts/index.ts';
-import { ConfirmButton } from './ConfirmButton.tsx';
 import { DocumentsPanel } from './DocumentsPanel.tsx';
-import { AmountField, DateField, minorOf, refuse, TextField } from './fields.tsx';
 import {
   addQuote,
   approvePurchase,
@@ -48,7 +55,7 @@ import {
   removeQuote,
   withdrawPurchase,
 } from './loaders.ts';
-import { ActivitiesScreen, LinkButton, None, Nothing, useParam } from './parts.tsx';
+import { ActivitiesScreen, useParam } from './parts.tsx';
 import {
   ACTIVITIES_PATH,
   BUYING_PATH,

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-  FormDialog,
   Button,
+  FormDialog,
+  LinkButton,
   LongText,
   Notice,
   PageHeader,
@@ -11,6 +12,7 @@ import {
   RecordTasksPanel,
   SummaryList,
   Tag,
+  TextField,
   useAction,
   useCan,
   useLoad,
@@ -25,9 +27,8 @@ import { dcaRoutes } from '../contracts/index.ts';
 import type { Project } from '../contracts/index.ts';
 import { DocumentsPanel } from './DocumentsPanel.tsx';
 import { useProjectExtensions } from './extensions.tsx';
-import { TextField } from './fields.tsx';
 import { closeProject, loadProject, loadProjectHistory, reopenProject } from './loaders.ts';
-import { ActivitiesScreen, FigureStats, LinkButton, useParam } from './parts.tsx';
+import { ActivitiesScreen, FigureStats, useParam } from './parts.tsx';
 import { ACTIVITIES_PATH, changeProjectPath } from './paths.ts';
 import { Budget, Costs } from './project/Money.tsx';
 import { Partners, Team } from './project/People.tsx';

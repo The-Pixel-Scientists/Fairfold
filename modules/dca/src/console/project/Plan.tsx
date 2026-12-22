@@ -1,14 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, DataTable, FormDialog, Panel, Tag, useSubmit } from '@pixel-scientists/ui';
+import {
+  Button,
+  ConfirmButton,
+  DataTable,
+  DateField,
+  FormDialog,
+  Nothing,
+  Panel,
+  Tag,
+  TextField,
+  useSubmit,
+} from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import type { Milestone, Project } from '../../contracts/index.ts';
-import { ConfirmButton } from '../ConfirmButton.tsx';
-import { DateField, TextField } from '../fields.tsx';
 import { removeMilestone, saveMilestone } from '../loaders.ts';
-import { Nothing } from '../parts.tsx';
 import { formatDate, today } from '../words.ts';
 import type { PartProps } from './shared.ts';
 

@@ -1,23 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The fields these forms are made of. Each shows its own problem beside it,
-// from the form it is in.
+// The fields a tool's own forms are made of. Each shows its own problem
+// beside it, from the form it is in.
 
-import {
-  Button,
-  CurrencyInput,
-  DateInput,
-  FormField,
-  Input,
-  Link,
-  Select,
-  Textarea,
-} from '@pixel-scientists/ui';
-import type { UseSubmit } from '@pixel-scientists/ui';
 import { ProblemError } from '@pixel-scientists/domain/api';
 import type { ReactNode } from 'react';
 
-import type { Keyed, Word } from '../contracts/index.ts';
+import type { UseSubmit } from '../auth/useSubmit.ts';
+import { Button } from '../Button.tsx';
+import { FormField, Input, Select, Textarea } from '../FormField.tsx';
+import { CurrencyInput } from '../forms/NumberInput.tsx';
+import { DateInput } from '../forms/DateInput.tsx';
+import { Link } from '../router/index.ts';
 
 interface FieldProps {
   form: Pick<UseSubmit, 'errorFor'>;
@@ -72,7 +66,8 @@ export function TextField({
   );
 }
 
-export interface Choice {
+/** One entry of a list to choose from. */
+export interface FieldChoice {
   value: string;
   label: string;
 }
@@ -91,7 +86,7 @@ export function ChoiceField({
 }: FieldProps & {
   value: string;
   onChange: (value: string) => void;
-  options: readonly Choice[];
+  options: readonly FieldChoice[];
   none?: string;
 }) {
   return (
@@ -180,8 +175,17 @@ export function wholeOf(field: string, typed: string, message: string): number |
 /** Null for a box left empty. */
 export const orNull = (typed: string): string | null => (typed.trim() === '' ? null : typed);
 
+/** A word an organisation chose for itself, which it archives and never removes. */
+export interface ChosenWord {
+  readonly key: string;
+  readonly label: string;
+}
+
 /** The words to choose from: those in use, and the one a record already has even once it is archived. */
-export function wordChoices(words: readonly Word[], current: Keyed | null = null): Choice[] {
+export function wordChoices(
+  words: readonly (ChosenWord & { readonly archived: boolean })[],
+  current: ChosenWord | null = null,
+): FieldChoice[] {
   const open = words
     .filter((word) => !word.archived)
     .map((word) => ({ value: word.key, label: word.label }));

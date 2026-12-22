@@ -1,19 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AmountField,
+  amountOf,
   Button,
+  ConfirmButton,
   DataTable,
+  DateField,
   FormDialog,
   Link,
+  LinkButton,
   LongText,
   Meter,
+  minorOf,
+  Nothing,
   Notice,
+  orNull,
   PageHeader,
   Panel,
   RecordHistory,
+  refuse,
   Stats,
   SummaryList,
   Tag,
+  TextField,
   useAction,
   useCan,
   useLoad,
@@ -32,9 +42,7 @@ import {
   dcaMessages,
 } from '../contracts/index.ts';
 import type { Contract, ContractPayment } from '../contracts/index.ts';
-import { ConfirmButton } from './ConfirmButton.tsx';
 import { DocumentsPanel } from './DocumentsPanel.tsx';
-import { AmountField, amountOf, DateField, minorOf, orNull, refuse, TextField } from './fields.tsx';
 import {
   askPayment,
   endContract,
@@ -45,7 +53,7 @@ import {
   removePayment,
   savePayment,
 } from './loaders.ts';
-import { ActivitiesScreen, LinkButton, Nothing, useParam } from './parts.tsx';
+import { ActivitiesScreen, useParam } from './parts.tsx';
 import {
   ACTIVITIES_PATH,
   changeContractPath,

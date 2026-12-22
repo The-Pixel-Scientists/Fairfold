@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-  buttonClassName,
   EmptyState,
-  Link,
   Meter,
+  None,
   PageHeading,
   Stats,
   useCan,
   useParams,
 } from '@pixel-scientists/ui';
-import type { ButtonVariant } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import type { ProjectFigures } from '../contracts/index.ts';
@@ -46,33 +44,6 @@ export function ReadOnly({ what }: { what: string }) {
     <p className="text-body text-muted">
       You can view {what} and not change them. Ask an administrator if you need to.
     </p>
-  );
-}
-
-/** A link that looks like a button, for going to another page. */
-export function LinkButton({
-  to,
-  variant = 'secondary',
-  children,
-}: {
-  to: string;
-  variant?: ButtonVariant;
-  children: ReactNode;
-}) {
-  return (
-    <Link to={to} className={buttonClassName(variant)}>
-      {children}
-    </Link>
-  );
-}
-
-/** For a value there is none of. A screen reader hears the words, not a dash. */
-export function None({ words = 'None' }: { words?: string }) {
-  return (
-    <>
-      <span aria-hidden="true">–</span>
-      <span className="sr-only">{words}</span>
-    </>
   );
 }
 
@@ -149,9 +120,4 @@ export function FigureStats({
       ]}
     />
   );
-}
-
-/** What a page says for a list with nothing in it. */
-export function Nothing({ children }: { children: ReactNode }) {
-  return <p className="text-body text-muted">{children}</p>;
 }

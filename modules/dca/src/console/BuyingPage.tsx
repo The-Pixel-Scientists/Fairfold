@@ -2,6 +2,8 @@
 
 import {
   DataTable,
+  LinkButton,
+  Nothing,
   PagedToolbar,
   PageHeader,
   Pager,
@@ -14,7 +16,7 @@ import {
 
 import { purchaseShowLabels, purchaseShows } from '../contracts/index.ts';
 import { loadPurchases } from './loaders.ts';
-import { ActivitiesScreen, LinkButton, Nothing } from './parts.tsx';
+import { ActivitiesScreen } from './parts.tsx';
 import { ACTIVITIES_PATH, BUYING_PATH, CONTRACTS_PATH, NEW_PURCHASE_PATH } from './paths.ts';
 import { purchaseColumns } from './tables.tsx';
 import { count } from './words.ts';
