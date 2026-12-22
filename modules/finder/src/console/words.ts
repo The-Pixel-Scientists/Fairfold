@@ -5,7 +5,9 @@
 import { countCharacters, countWords } from '@pixel-scientists/domain/forms';
 import {
   currencyOf,
+  formatDay,
   formatMoney,
+  formatNumber,
   isCurrency,
   minorDigitsOf,
 } from '@pixel-scientists/domain/platform';
@@ -26,16 +28,8 @@ import type {
   TodoKind,
 } from '../contracts/index.ts';
 
-const days = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-/** `2026-04-01`, or a time on that day, as "1 April 2026". */
-export const formatDay = (date: string): string =>
-  days.format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
+/** `2026-04-01`, or a time on that day, as "1 April 2026", in the country's way of writing it. */
+export { formatDay };
 
 const known = (currency: string) => (isCurrency(currency) ? currency : 'GBP');
 
@@ -44,16 +38,14 @@ export const money = (amountMinor: number, currency: string): string =>
 
 /** "£1.2m", for a tile or a bar with no room for every digit. */
 export const shortMoney = (amountMinor: number, currency: string): string =>
-  new Intl.NumberFormat('en-GB', {
+  formatNumber(amountMinor / 10 ** minorDigitsOf(currencyOf(known(currency))), {
     style: 'currency',
     currency: known(currency),
     notation: 'compact',
     maximumSignificantDigits: 3,
-  })
-    .format(amountMinor / 10 ** minorDigitsOf(currencyOf(known(currency))))
-    .replace(/K$/, 'k');
+  }).replace(/K$/, 'k');
 
-export const number = (value: number): string => value.toLocaleString('en-GB');
+export const number = (value: number): string => formatNumber(value);
 
 export const count = (value: number, one: string, other = `${one}s`): string =>
   `${number(value)} ${value === 1 ? one : other}`;

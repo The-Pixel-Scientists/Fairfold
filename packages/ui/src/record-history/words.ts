@@ -3,7 +3,7 @@
 // The log's facts in the content style's words: dates as 14 October 2026,
 // 2:05pm, codes as plain names, and values as text.
 
-import { momentWords, modules } from '@pixel-scientists/domain/platform';
+import { formatDay, momentWords, modules } from '@pixel-scientists/domain/platform';
 import type { AuditEvent } from '@pixel-scientists/domain/platform/audit-log';
 
 const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -56,12 +56,6 @@ export function fieldLabel(fieldId: string): string {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const days = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
 
 type Kept = Exclude<AuditEvent['changes'][string]['before'], undefined>;
 
@@ -70,10 +64,7 @@ export function valueText(value: Kept): string {
   if (Array.isArray(value)) return value.length === 0 ? 'None' : value.map(valueText).join(', ');
   if (value === null) return 'Empty';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (typeof value === 'string' && DAY.test(value)) {
-    const day = new Date(`${value}T00:00:00Z`);
-    if (!Number.isNaN(day.getTime())) return days.format(day);
-  }
+  if (typeof value === 'string' && DAY.test(value)) return formatDay(value);
   return String(value);
 }
 
