@@ -249,7 +249,11 @@ function GapView({ gap, onChanged }: { gap: Gap; onChanged: (words: string) => v
           onChanged('Note added.');
         }}
       />
-      <RecordHistory key={gap.notes.length + gap.stage.id} load={history} what="this gap" />
+      <RecordHistory
+        key={`${String(gap.notes.length)} ${gap.stage.id}`}
+        load={history}
+        what="this gap"
+      />
       {editing && (
         <EditGapDialog
           gap={gap}

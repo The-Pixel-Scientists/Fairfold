@@ -9,7 +9,8 @@ import { dimensionWords, money, number } from './words.ts';
 
 /** A row's own choice, added to the ones already made, for the grants behind its figures. */
 export function narrowed(choices: MapView, by: Dimension, key: string): MapView {
-  const { by: _, ...rest } = choices;
+  const rest = { ...choices };
+  delete rest.by;
   switch (by) {
     case 'place':
       return { ...rest, place: key as MapView['place'] };

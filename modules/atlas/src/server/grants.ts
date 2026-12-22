@@ -295,7 +295,7 @@ export function grantHandlers(deps: AtlasDependencies) {
               .offset(Math.floor((num(middle.grants) - 1) / 2))
               .limit(1)
               .executeTakeFirst();
-      const years = new Map((await byYear(tx, view)).map((row) => [Number(row.key), row]));
+      const years = new Map((await byYear(tx, view)).map((row) => [row.key, row]));
       const places = (await byPlace(tx, view)).sort((a, b) => num(b.grants) - num(a.grants));
       const sizes = await bySize(tx, view);
       const themes: Funder['themes'] = [];

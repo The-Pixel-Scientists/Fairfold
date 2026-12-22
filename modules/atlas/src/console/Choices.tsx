@@ -85,7 +85,8 @@ export function YearChoices({
         label="First year"
         value={from.year}
         onChange={(value) => {
-          change({ from: Number(value), to: to.year });
+          // One year set past the other takes the other with it.
+          change({ from: Number(value), to: Math.max(Number(value), to.year) });
         }}
       >
         {options(from)}
@@ -95,7 +96,7 @@ export function YearChoices({
         label="Last year"
         value={to.year}
         onChange={(value) => {
-          change({ from: from.year, to: Number(value) });
+          change({ from: Math.min(from.year, Number(value)), to: Number(value) });
         }}
       >
         {options(to)}

@@ -15,7 +15,7 @@ import {
 import { useState } from 'react';
 
 import { mapPlaceCodes, mapPlaces } from '../contracts/index.ts';
-import type { GapCell, GapGrid } from '../contracts/index.ts';
+import type { GapCell, GapGrid, MapPlace } from '../contracts/index.ts';
 import { YearChoices } from './Choices.tsx';
 import { Credits } from './Credits.tsx';
 import { NoteGapDialog } from './GapDialogs.tsx';
@@ -49,7 +49,7 @@ function Cell({
       ) : (
         <Link
           to={withChoices(GRANTS_PATH, {
-            place: cell.place as GapGrid['cells'][number]['place'] & keyof typeof mapPlaces,
+            place: cell.place as MapPlace,
             theme: cell.themeId,
             from: grid.from.year,
             to: grid.to.year,

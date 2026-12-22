@@ -52,7 +52,8 @@ function line(value: unknown, max: number): string | null {
     .replace(/\p{Cs}/gu, '')
     .trim();
   if (text === '') return null;
-  return [...text].slice(0, max).join('').trimEnd();
+  // Whole characters, so that a cut never leaves half of one.
+  return Array.from(text).slice(0, max).join('').trimEnd();
 }
 
 const given = (value: unknown, max = 200) => line(value, max) ?? undefined;

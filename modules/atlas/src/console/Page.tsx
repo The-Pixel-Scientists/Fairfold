@@ -10,7 +10,6 @@ import {
   PageHeading,
   useCan,
   useParams,
-  useSubmit,
 } from '@pixel-scientists/ui';
 import type { ButtonVariant, UseSubmit } from '@pixel-scientists/ui';
 import { useId } from 'react';

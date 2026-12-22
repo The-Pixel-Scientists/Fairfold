@@ -13,7 +13,7 @@ const readAll = (reader: GrantReader, pieces: readonly string[]) => [
 /** The file read whole, in single characters and cut in two at every place, which must all agree. */
 function everyWay(make: () => GrantReader, file: string): unknown[] {
   const whole = readAll(make(), [file]);
-  expect(readAll(make(), [...file])).toEqual(whole);
+  expect(readAll(make(), Array.from(file))).toEqual(whole);
   for (let cut = 1; cut < file.length; cut += 1) {
     expect(readAll(make(), [file.slice(0, cut), file.slice(cut)]), `cut at ${String(cut)}`).toEqual(
       whole,

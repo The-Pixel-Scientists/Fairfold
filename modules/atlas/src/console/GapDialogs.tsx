@@ -17,7 +17,7 @@ import type { UseSubmit } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { noteGap, regionCodes, regionName, updateGap } from '../contracts/index.ts';
-import type { Gap, GapInput } from '../contracts/index.ts';
+import type { Gap } from '../contracts/index.ts';
 import { yearsToChoose, type NamedYear } from './Choices.tsx';
 import { loadOwners, loadStages, loadThemes } from './loaders.ts';
 import { FormDialog } from './Page.tsx';
@@ -136,7 +136,7 @@ export function NoteGapDialog({
         await call(noteGap, {
           body: {
             ...draft,
-            place: orNull(draft.place) as GapInput['place'],
+            place: orNull(draft.place),
             themeId: orNull(draft.themeId),
             ownerId: orNull(draft.ownerId),
           },

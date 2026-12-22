@@ -18,13 +18,7 @@ export function useChoices() {
     /** The choices as they load, in one order and without anything that is not one. */
     search: withChoices('', choices).slice(1),
     change: (change: Partial<MapView>) => {
-      const next = { ...choices, ...change };
-      // A first year after the last moves the last with it, and the other way round.
-      if (next.from !== undefined && next.to !== undefined && next.to < next.from) {
-        if (change.from === undefined) next.from = next.to;
-        else next.to = next.from;
-      }
-      navigate(withChoices(pathname, next), { replace: true });
+      navigate(withChoices(pathname, { ...choices, ...change }), { replace: true });
     },
   };
 }

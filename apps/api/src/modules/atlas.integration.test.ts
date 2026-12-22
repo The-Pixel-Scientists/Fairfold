@@ -708,7 +708,7 @@ describe('who may do what', () => {
         tenant.id,
         async (client) =>
           (
-            await client.query(
+            await client.query<Record<string, string>>(
               `SELECT (SELECT string_agg(g::text, '' ORDER BY g.id) FROM atlas.gap g) AS gaps,
                       (SELECT string_agg(t::text, '' ORDER BY t.id) FROM atlas.theme t) AS themes,
                       (SELECT count(*) FROM atlas.gap_note) AS notes,

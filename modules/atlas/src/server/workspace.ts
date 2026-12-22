@@ -124,7 +124,7 @@ export function workspaceHandlers(deps: AtlasDependencies) {
       .selectFrom(table)
       .select((eb) => eb.fn.max('position').as('last'))
       .executeTakeFirstOrThrow();
-    return Math.min(Number(last ?? 0) + 1, 999);
+    return Math.min(num(last) + 1, 999);
   };
 
   const readSettingsView = async (tx: Tx): Promise<AtlasSettings> => {

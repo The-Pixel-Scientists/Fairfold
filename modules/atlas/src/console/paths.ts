@@ -21,9 +21,9 @@ export const grantPath = (grantId: string) => `${GRANTS_PATH}/${grantId}`;
 /** An address with a page's choices in it, leaving out the ones nobody made. */
 export function withChoices(path: string, choices: MapQuery | MapView): string {
   const search = new URLSearchParams(
-    Object.entries(choices)
-      .filter(([, value]) => value !== undefined)
-      .map(([name, value]) => [name, String(value)]),
+    Object.entries(choices).flatMap(([name, value]: [string, string | number | undefined]) =>
+      value === undefined ? [] : [[name, String(value)]],
+    ),
   ).toString();
   return search === '' ? path : `${path}?${search}`;
 }

@@ -96,10 +96,9 @@ export function TileMap({
       }}
       className={cx(
         'relative flex h-full w-full min-w-0 flex-col items-start justify-between gap-1 rounded-sm p-1.5 text-left sm:p-2',
-        'hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+        'hover:ring-1 hover:ring-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
         look,
         chosen === place && 'ring-2 ring-ink ring-offset-2 ring-offset-surface',
-        chosen !== undefined && chosen !== place && 'opacity-60',
       )}
     >
       {letters !== null && (
@@ -167,9 +166,7 @@ export function TileMap({
           return (
             <li key={to} className="flex items-center gap-2">
               <span aria-hidden="true" className={cx('size-4 rounded-sm', tile)} />
-              {index === 0
-                ? 'None'
-                : `${index === 1 ? 'Up' : `${short(from)}`} to ${short(to * max)}`}
+              {index === 0 ? 'None' : `${index === 1 ? 'Up' : short(from)} to ${short(to * max)}`}
             </li>
           );
         })}

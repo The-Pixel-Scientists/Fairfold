@@ -6,46 +6,16 @@
 // this use is caught before anything is fetched.
 
 import { type Env } from '@pixel-scientists/db';
-import { z } from 'zod';
+
+import { sourceSettingSchema, type SourceSetting } from '../contracts/index.ts';
 
 export const SOURCES = 'TPS_OPEN_GRANTS_SOURCES';
-
-const words = (max: number) =>
-  z
-    .string()
-    .trim()
-    .min(1)
-    .max(max)
-    .refine((value) => !/\p{Cc}/u.test(value));
 
 /** Creative Commons marks a licence that forbids sale (nc) or changed copies (nd) in its address. */
 const FORBIDS = /\/(?:[a-z]+-)*(?:nc|nd)(?:-[a-z]+)*\//i;
 
-const address = z
-  .string()
-  .max(500)
-  .refine((value) => {
-    const url = URL.parse(value);
-    return url?.protocol === 'https:' && url.username === '' && url.password === '';
-  });
-
-const sourceSchema = z.strictObject({
-  key: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/),
-  title: words(200),
-  url: address,
-  format: z.enum(['json', 'csv']),
-  licence: words(200),
-  licenceUrl: z
-    .string()
-    .max(500)
-    .regex(/^https?:\/\/\S+$/),
-  credit: words(500),
-  /** The first award date to keep. */
-  since: z.iso.date().optional(),
-});
-
 /** One place open grants data comes from. */
-export interface GrantsSource extends Omit<z.infer<typeof sourceSchema>, 'url'> {
+export interface GrantsSource extends Omit<SourceSetting, 'url'> {
   readonly url: URL;
 }
 
@@ -67,7 +37,7 @@ export function readSources(env: Env): readonly GrantsSource[] {
   const keys = new Set<string>();
   return list.map((item: unknown, index) => {
     const which = `${SOURCES}: source ${String(index + 1)}`;
-    const parsed = sourceSchema.safeParse(item);
+    const parsed = sourceSettingSchema.safeParse(item);
     if (!parsed.success) {
       const field = parsed.error.issues[0]?.path[0];
       throw new Error(
