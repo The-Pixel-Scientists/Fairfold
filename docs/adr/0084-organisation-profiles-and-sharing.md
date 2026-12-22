@@ -111,12 +111,12 @@ Each has its own `NOLOGIN` owner (ADR 0023), with rights on the columns named
 and policies that serve no other role. Each checks that both tenants are
 active and have the tool on. None takes a tenant id from its caller.
 
-| Function | Runs in | Does |
-| --- | --- | --- |
-| `passport.open_request(token_hash)` | The charity's tenant, as `app_api` | Returns the open request the hash names: the funder's name, what it is for, what it asks and when it closes. Nothing for a closed, used or unknown code. |
-| `passport.deliver_share(share_id)` | The charity's tenant, as `app_api` | For an approved share of the calling tenant, adds the received profile, its people and its documents to the tenant whose request it answers, and closes the request. Once only. |
-| `passport.copy_shared_file(shared_document_id)` | The charity's tenant, as `app_worker` | Adds the file row for one document of a delivered share to the funder's tenant, with the hash and size of the clean original, and returns the key to store it under. |
-| `passport.ask_again(received_profile_id, …)` | The funder's tenant, as `app_api` | Adds a share waiting for a decision to the charity's tenant, where the charity still allows that funder to ask. Says when it does not. |
+| Function                                        | Runs in                               | Does                                                                                                                                                                            |
+| ----------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `passport.open_request(token_hash)`             | The charity's tenant, as `app_api`    | Returns the open request the hash names: the funder's name, what it is for, what it asks and when it closes. Nothing for a closed, used or unknown code.                        |
+| `passport.deliver_share(share_id)`              | The charity's tenant, as `app_api`    | For an approved share of the calling tenant, adds the received profile, its people and its documents to the tenant whose request it answers, and closes the request. Once only. |
+| `passport.copy_shared_file(shared_document_id)` | The charity's tenant, as `app_worker` | Adds the file row for one document of a delivered share to the funder's tenant, with the hash and size of the clean original, and returns the key to store it under.            |
+| `passport.ask_again(received_profile_id, …)`    | The funder's tenant, as `app_api`     | Adds a share waiting for a decision to the charity's tenant, where the charity still allows that funder to ask. Says when it does not.                                          |
 
 A code has 100 bits of randomness, works for 14 days unless the funder sets a
 shorter time, and is used once. Guessing is limited per member, as sign-in
