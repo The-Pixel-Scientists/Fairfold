@@ -126,7 +126,7 @@ function Shifts({ role }: { role: Role }) {
       <PagedTable
         paged={paged}
         label="Loading shifts"
-        caption="Shifts in the next four weeks"
+        caption="Shifts coming up for this role"
         columns={shiftColumns(timeZone).filter(({ key }) => key !== 'role')}
         rowKey={(row) => row.id}
         empty={<p className="text-body text-muted">No shifts are planned.</p>}
@@ -283,9 +283,7 @@ function RoleView({ initial }: { initial: Role }) {
       </Panel>
       <People role={role} />
       <Shifts role={role} />
-      <Panel title="History">
-        <History key={role.updatedAt} roleId={role.id} />
-      </Panel>
+      <History key={role.updatedAt} roleId={role.id} />
       {asking === 'open' && (
         <ConfirmDialog
           title={`Open ${role.title}?`}

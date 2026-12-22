@@ -18,6 +18,7 @@ import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { grantsWarehouse } from '@pixel-scientists/grants/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
+import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 import { warehouseModelVersion } from '@pixel-scientists/domain/warehouse';
 import type { FeedRun, WarehouseFeed, WarehouseFeeds } from '@pixel-scientists/domain/warehouse';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -112,6 +113,7 @@ const deps = {
     impactWarehouse,
     financeWarehouse,
     governanceWarehouse,
+    volunteersWarehouse,
   ],
   keys: settings.warehouse?.secret === undefined ? undefined : feedKeys(settings.warehouse.secret),
   hostingIdentity: false,

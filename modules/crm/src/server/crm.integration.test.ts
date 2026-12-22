@@ -68,7 +68,15 @@ const refusal = (status: number) => (detail: string) =>
 /** A stand-in for another module's re-point. */
 function stub(
   module:
-    'grants' | 'assure' | 'forms' | 'privacy' | 'insight' | 'finance' | 'governance' | 'engage',
+    | 'grants'
+    | 'assure'
+    | 'forms'
+    | 'privacy'
+    | 'insight'
+    | 'finance'
+    | 'governance'
+    | 'engage'
+    | 'volunteers',
   repoint: RepointParty<Tx>['repoint'] = () => Promise.resolve({ ok: true, rows: [] }),
 ): RepointParty<Tx> {
   return {
@@ -81,7 +89,17 @@ function stub(
 function handlersWith(extra: RepointParty<Tx>[] = [], now = NOW) {
   const others = extra.map(({ module }) => module);
   const fillers = (
-    ['grants', 'assure', 'forms', 'privacy', 'insight', 'finance', 'governance', 'engage'] as const
+    [
+      'grants',
+      'assure',
+      'forms',
+      'privacy',
+      'insight',
+      'finance',
+      'governance',
+      'engage',
+      'volunteers',
+    ] as const
   )
     .filter((module) => !others.includes(module as never))
     .map((module) => stub(module));

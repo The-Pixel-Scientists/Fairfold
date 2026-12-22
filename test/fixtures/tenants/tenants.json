@@ -104,7 +104,14 @@
     "repaymentId": "@absent",
     "kindId": "@absent",
     "colleagueId": "@absent",
-    "handoverId": "@absent"
+    "handoverId": "@absent",
+    "claimId": "@absent",
+    "evidenceId": "@absent",
+    "hoursId": "@absent",
+    "involvementId": "@absent",
+    "shiftId": "@absent",
+    "thanksId": "@absent",
+    "volunteerId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -119,7 +126,8 @@
       "finance": "/payments",
       "governance": "/governance",
       "engage": "/communications",
-      "connect": "/integrations"
+      "connect": "/integrations",
+      "volunteers": "/volunteers"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

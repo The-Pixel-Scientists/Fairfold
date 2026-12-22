@@ -131,6 +131,7 @@ beforeAll(async () => {
     inTenant: database.inTenant,
     ...composeModules({
       publicTenants: publicTenantsOn(recording),
+      database: { ...database, pool: recording },
       log: { warn: ({ code }) => logged.push(code) },
     }),
   });
@@ -160,6 +161,7 @@ describe('a tenant’s name and theme', () => {
     expect(response.json()).toEqual({
       name: 'Test tenant',
       theme: { brandColour: defaultTheme.brandColour, preset: 'standard', hasLogo: false },
+      open: [],
     });
   });
 
@@ -169,6 +171,7 @@ describe('a tenant’s name and theme', () => {
     expect(response.json()).toEqual({
       name: 'Test tenant',
       theme: { brandColour: '#0b5394', preset: 'rounded', hasLogo: true },
+      open: [],
     });
     expect(response.body).not.toContain(themed.id);
     expect(response.headers['content-type']).toContain('application/json');
@@ -238,6 +241,7 @@ describe('the stylesheet of a tenant with its own tokens', () => {
     expect(response.json()).toEqual({
       name: 'Test tenant',
       theme: { brandColour: '#0b5394', preset: 'rounded', hasLogo: false },
+      open: [],
     });
   });
 });
@@ -338,16 +342,17 @@ describe('a tenant that cannot be shown', () => {
 });
 
 describe('the connection', () => {
-  it('has no tenant set for any public request, and runs one statement for each', async () => {
+  it('has no tenant set for any public request, and runs one statement for each thing it reads', async () => {
     statements.length = 0;
     await get(themed.slug);
     await get(`${themed.slug}/theme.css`);
     await get(`${themed.slug}/logo`);
     await get(suspended.slug);
 
-    expect(statements).toHaveLength(4);
+    // The name, then what each public tool has open: Grants and Volunteers.
+    expect(statements).toHaveLength(6);
     for (const statement of statements) {
-      expect(statement).toMatch(/app\.public_tenant(?:_logo)?\(/);
+      expect(statement).toMatch(/app\.public_tenant(?:_logo)?\(|public_open_rounds|public_roles/);
       expect(statement).not.toMatch(/set_config|current_setting|app\.tenant_id|BEGIN|SET /i);
     }
   });
