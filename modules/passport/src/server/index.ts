@@ -21,6 +21,7 @@ export { passportRepoint } from './repoint.ts';
 export { receivedFile } from './requests.ts';
 export { copySharedDocument, type CopyOutcome } from './copies.ts';
 export { passportSubjectData } from './subject-data.ts';
+export { passportWarehouse } from './warehouse.ts';
 
 export function passportHandlers(deps: PassportDependencies) {
   return {

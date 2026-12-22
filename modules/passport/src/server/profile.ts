@@ -293,6 +293,7 @@ export function profileHandlers(
       documents: await readDocuments(tx, today),
       years: await readYears(tx),
       bankAccounts: await readAccounts(tx),
+      currency: await deps.currency(tx),
     };
     const kinds = await readKinds(tx);
     const waiting = await waitingShares(tx, today);

@@ -16,6 +16,7 @@ import { passportMessages, passportRoutes as routes } from '@pixel-scientists/pa
 import {
   copySharedDocument,
   passportErasure,
+  passportWarehouse,
   passportHandlers,
   passportRepoint,
   passportSubjectData,
@@ -218,7 +219,7 @@ export const passportComposition: ModuleFactory = ({
       consoleLink(
         tx,
         mail.consoleAddress ?? null,
-        `/organisation-profile?view=document&id=${documentId}`,
+        `/organisation-profile/documents/${documentId}`,
       ),
     send: (email) => mail.sender.send(email),
     transient: (code) => TRANSIENT.has(code),
@@ -255,6 +256,7 @@ export const passportComposition: ModuleFactory = ({
   return {
     jobs: [reminderScanJob, reminderSendJob, documentCopyJob],
     erasure: [passportErasure],
+    warehouse: [passportWarehouse],
     repoints: [passportRepoint],
     subjectData: [passportSubjectData],
     subjectRules: passportSubjectRules,

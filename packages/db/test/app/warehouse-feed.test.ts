@@ -274,13 +274,14 @@ describe('app_warehouse', () => {
         expect(await outcome(client, 'SELECT count(*) FROM governance.declared_interest')).toBe(
           '42501',
         );
-        // CRM's, Due Diligence's, Data Protection's and Communications' contract columns
-        // (migration 0550), never who a row is about or what was written.
+        // CRM's, Due Diligence's, Data Protection's, Communications' and Organisation Profile's
+        // contract columns (migrations 0550 and 0555), never who a row is about or what was written.
         for (const allowed of [
           'SELECT id, party_id, kind FROM crm.interaction',
           'SELECT id, status, matches_raised FROM assure.screening_run',
           'SELECT id, kind, clock_state, due_on FROM privacy.rights_request',
           'SELECT id, mailing_id, state FROM engage.delivery',
+          'SELECT id, status, purpose FROM passport.share',
         ]) {
           expect(await outcome(client, allowed), allowed).toBe('ok');
         }
@@ -300,6 +301,11 @@ describe('app_warehouse', () => {
           'SELECT person_id FROM engage.event_attendee',
           'SELECT title FROM engage.story',
           'SELECT count(*) FROM engage.story_consent',
+          'SELECT count(*) FROM passport.profile',
+          'SELECT title FROM passport.document',
+          'SELECT shared_content FROM passport.share',
+          'SELECT count(*) FROM passport.share_person',
+          'SELECT count(*) FROM passport.received_profile',
         ]) {
           expect(await outcome(client, refused), refused).toBe('42501');
         }

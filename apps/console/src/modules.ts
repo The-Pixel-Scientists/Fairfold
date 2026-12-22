@@ -48,4 +48,9 @@ export const consoleModules: readonly ConsoleModule[] = [
     path: '/integrations',
     load: () => import('@pixel-scientists/connect/console'),
   },
+  {
+    id: 'passport',
+    path: '/organisation-profile',
+    load: () => import('@pixel-scientists/passport/console'),
+  },
 ];

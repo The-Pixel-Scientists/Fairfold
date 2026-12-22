@@ -7225,6 +7225,9 @@
                         "engage.stories.manage",
                         "engage.events.manage",
                         "connect.agents.authorise",
+                        "passport.profile.read",
+                        "passport.requests.manage",
+                        "passport.received.read",
                         "grants.reviews.score",
                         "assure.lookup.run",
                         "assure.lookup.link",
@@ -7627,6 +7630,9 @@
                         "engage.stories.manage",
                         "engage.events.manage",
                         "connect.agents.authorise",
+                        "passport.profile.read",
+                        "passport.requests.manage",
+                        "passport.received.read",
                         "grants.reviews.score",
                         "assure.lookup.run",
                         "assure.lookup.link",
@@ -7965,6 +7971,9 @@
                         "engage.stories.manage",
                         "engage.events.manage",
                         "connect.agents.authorise",
+                        "passport.profile.read",
+                        "passport.requests.manage",
+                        "passport.received.read",
                         "grants.reviews.score",
                         "assure.lookup.run",
                         "assure.lookup.link",
@@ -14566,6 +14575,7 @@
                               "assure",
                               "engage",
                               "forms",
+                              "passport",
                               "insight",
                               "impact",
                               "governance",
@@ -14807,7 +14817,7 @@
                     }
                   },
                   "pages": {
-                    "maxItems": 28,
+                    "maxItems": 29,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -14830,6 +14840,7 @@
                             "assure",
                             "engage",
                             "forms",
+                            "passport",
                             "insight",
                             "impact",
                             "governance",
@@ -14901,6 +14912,7 @@
                               "assure",
                               "engage",
                               "forms",
+                              "passport",
                               "insight",
                               "impact",
                               "governance",
@@ -19321,7 +19333,8 @@
                               "finance",
                               "governance",
                               "engage",
-                              "connect"
+                              "connect",
+                              "passport"
                             ]
                           },
                           "enabled": { "type": "boolean" }
@@ -19538,7 +19551,8 @@
                       "finance",
                       "governance",
                       "engage",
-                      "connect"
+                      "connect",
+                      "passport"
                     ]
                   },
                   "enabled": { "type": "boolean" }
@@ -19575,7 +19589,8 @@
                               "finance",
                               "governance",
                               "engage",
-                              "connect"
+                              "connect",
+                              "passport"
                             ]
                           },
                           "enabled": { "type": "boolean" }
@@ -339031,7 +339046,11 @@
                           "engage_delivery",
                           "engage_story",
                           "engage_event",
-                          "engage_event_attendee"
+                          "engage_event_attendee",
+                          "passport_document",
+                          "passport_year",
+                          "passport_share",
+                          "passport_request"
                         ]
                       },
                       "measures": {
@@ -339263,7 +339282,11 @@
                             "engage_delivery",
                             "engage_story",
                             "engage_event",
-                            "engage_event_attendee"
+                            "engage_event_attendee",
+                            "passport_document",
+                            "passport_year",
+                            "passport_share",
+                            "passport_request"
                           ]
                         },
                         "measures": {
@@ -339800,7 +339823,11 @@
                             "engage_delivery",
                             "engage_story",
                             "engage_event",
-                            "engage_event_attendee"
+                            "engage_event_attendee",
+                            "passport_document",
+                            "passport_year",
+                            "passport_share",
+                            "passport_request"
                           ]
                         },
                         "measures": {
@@ -340278,7 +340305,11 @@
                           "engage_delivery",
                           "engage_story",
                           "engage_event",
-                          "engage_event_attendee"
+                          "engage_event_attendee",
+                          "passport_document",
+                          "passport_year",
+                          "passport_share",
+                          "passport_request"
                         ]
                       },
                       "measures": {
@@ -340510,7 +340541,11 @@
                             "engage_delivery",
                             "engage_story",
                             "engage_event",
-                            "engage_event_attendee"
+                            "engage_event_attendee",
+                            "passport_document",
+                            "passport_year",
+                            "passport_share",
+                            "passport_request"
                           ]
                         },
                         "measures": {
@@ -341003,7 +341038,11 @@
                             "engage_delivery",
                             "engage_story",
                             "engage_event",
-                            "engage_event_attendee"
+                            "engage_event_attendee",
+                            "passport_document",
+                            "passport_year",
+                            "passport_share",
+                            "passport_request"
                           ]
                         },
                         "measures": {
@@ -385260,6 +385299,7 @@
                         "additionalProperties": false
                       }
                     },
+                    "currency": { "type": "string" },
                     "ready": {
                       "type": "object",
                       "properties": { "done": { "type": "number" }, "of": { "type": "number" } },
@@ -385275,6 +385315,7 @@
                     "years",
                     "bankAccounts",
                     "todo",
+                    "currency",
                     "ready"
                   ],
                   "additionalProperties": false

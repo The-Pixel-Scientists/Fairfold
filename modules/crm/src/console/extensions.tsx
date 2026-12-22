@@ -11,6 +11,7 @@ import type { ComponentType } from 'react';
 
 export interface RecordPartProps {
   organisationId: string;
+  organisationName: string;
 }
 
 export interface OrganisationExtension {

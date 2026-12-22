@@ -275,6 +275,8 @@ export const organisationProfileSchema = z.strictObject({
   years: z.array(profileYearSchema),
   bankAccounts: z.array(bankEvidenceSchema),
   todo: z.array(todoSchema),
+  /** The currency new figures are in. */
+  currency: z.string(),
   /** Of the parts a funder usually asks for, how many are done. */
   ready: z.strictObject({ done: z.number(), of: z.number() }),
 });
