@@ -45,6 +45,9 @@
       "path": "modules/finance"
     },
     {
+      "path": "modules/funds"
+    },
+    {
       "path": "modules/governance"
     },
     {

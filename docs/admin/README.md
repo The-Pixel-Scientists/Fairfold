@@ -61,6 +61,8 @@ looks after your servers.
     missing.
 17. [Fellowships](fellowships.md): awards to people for a set time, with
     hosts, supervisors, reviews, pauses and a stipend.
+18. [Funds and budgets](funds.md): what each fund has to spend, and which
+    funds each award draws on.
 
 ## What is not available yet
 

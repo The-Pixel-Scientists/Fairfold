@@ -5,26 +5,17 @@
 // instalment and Payments the request; neither reads the other's tables,
 // and both change in the request's one transaction.
 
-import { moduleOn } from '@pixel-scientists/domain/platform';
 import { financePayments, type LedgerSources } from '@pixel-scientists/finance/server';
 import { grantsLedger, type GrantsPayments } from '@pixel-scientists/grants/server';
+
+import { switchedOn } from './switched-on.ts';
 
 const SOURCE = { module: 'grants', kind: 'award_payment' } as const;
 
 type Caller = Parameters<typeof financePayments.request>[1];
 
-type SwitchTables = { 'app.tenant_module': { module: string; enabled: boolean } };
-
 export const grantsPayments: GrantsPayments = {
-  async on(tx) {
-    const stored = await tx
-      .$extendTables<SwitchTables>()
-      .selectFrom('app.tenant_module')
-      .select('enabled')
-      .where('module', '=', 'finance')
-      .executeTakeFirst();
-    return moduleOn('finance', stored?.enabled);
-  },
+  on: (tx) => switchedOn(tx, 'finance'),
 
   // The context is the request's own, whose audit takes any module's
   // actions; each module sees it narrowed to its own.
