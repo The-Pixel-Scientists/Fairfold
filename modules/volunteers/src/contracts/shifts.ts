@@ -68,6 +68,8 @@ export const shiftQuerySchema = z
     role: idSchema.optional(),
     /** Only shifts with places still to fill. */
     unfilled: z.literal('yes').optional(),
+    /** Only shifts that have ended with someone's attendance still to record. */
+    unrecorded: z.literal('yes').optional(),
     cursor: cursorSchema.optional(),
   })
   .refine(({ from, to }) => to >= from, { ...says(volunteersMessages.range), path: ['to'] });
@@ -87,7 +89,11 @@ const shiftShape = {
   status: z.enum(shiftStatuses),
 };
 
-export const shiftSummarySchema = z.object(shiftShape);
+export const shiftSummarySchema = z.object({
+  ...shiftShape,
+  /** Who has a place, in the order they took it. */
+  people: z.array(z.object({ volunteerId: idSchema, name: z.string().nullable() })),
+});
 
 export type ShiftSummary = z.infer<typeof shiftSummarySchema>;
 

@@ -172,12 +172,7 @@ export const volunteersCompositionAt =
       ensurePerson: ensurePersonForUser,
       memberNames,
       leads,
-      forms: {
-        options: formInvitations.options,
-        takes: formInvitations.takes,
-        title: formInvitations.title,
-        latestResponse,
-      },
+      forms: { ...formInvitations, latestResponse },
       recordConfig: async (tx, authorId, entityType, entityId, changes) => {
         await platform.recordConfig(tx, authorId, entityType, entityId, changes);
       },
@@ -215,7 +210,7 @@ export const volunteersCompositionAt =
     const sendReminder = sendVolunteerReminder({
       recipient: (tx, membershipId) => memberContact(tx, membershipId, MANAGE),
       listLink: (tx, state) =>
-        consoleLink(tx, mail.consoleAddress ?? null, `/volunteers?view=checks&state=${state}`),
+        consoleLink(tx, mail.consoleAddress ?? null, `/volunteers/checks?state=${state}`),
       send: (email) => mail.sender.send(email),
       transient: (code) => TRANSIENT.has(code),
     });
@@ -364,6 +359,12 @@ export const volunteersCompositionAt =
       subjectData: [volunteersSubjectData],
       repoints: [volunteersRepoint],
       subjectRules: volunteersSubjectRules,
+      openToAll: [
+        {
+          module: 'volunteers',
+          open: async (slug) => (await publicRoles(database.pool, slug)) !== null,
+        },
+      ],
     };
   };
 

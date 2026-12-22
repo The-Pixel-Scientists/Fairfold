@@ -205,12 +205,13 @@ export const removeVolunteerRole = defineRoute({
   responses: { 204: null },
 });
 
+/** A POST so a name searched for stays out of URLs; it changes nothing, so it is not idempotent. */
 export const listVolunteers = defineRoute({
   ...read,
-  method: 'GET',
-  path: '/console/volunteering/volunteers',
-  summary: 'List volunteers, newest first, with their roles and hours',
-  query: volunteerQuerySchema,
+  method: 'POST',
+  path: '/console/volunteering/volunteers/search',
+  summary: 'List volunteers, newest first, with their roles and hours, the search in the body',
+  body: volunteerQuerySchema,
   responses: { 200: volunteerPageSchema },
 });
 

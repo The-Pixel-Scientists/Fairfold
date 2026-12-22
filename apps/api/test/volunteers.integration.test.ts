@@ -33,6 +33,7 @@ import {
   type ShiftPage,
   type Volunteer,
   type VolunteerPage,
+  type VolunteerQuery,
 } from '@pixel-scientists/volunteers/contracts';
 import {
   scanVolunteerReminders,
@@ -75,6 +76,11 @@ vi.setConfig({ testTimeout: 30_000 });
 const BASE = '/console/volunteering';
 const MINE = '/portal/volunteering';
 /** A date far from a clock change, in an organisation on London time. */
+/** What the settings routes answer with and do not take back. */
+function without<T extends object, K extends keyof T>(item: T, field: K): Omit<T, K> {
+  return Object.fromEntries(Object.entries(item).filter(([key]) => key !== field)) as Omit<T, K>;
+}
+
 const TODAY = '2026-11-18';
 const NOW = new Date(`${TODAY}T10:00:00.000Z`);
 
@@ -117,6 +123,9 @@ const send = (
   );
 
 const get = <T>(path: string, member?: Member) => answer<T>(send('GET', path, undefined, member));
+
+const search = (body: VolunteerQuery, member?: Member) =>
+  answer<VolunteerPage>(send('POST', '/volunteers/search', body, member));
 
 const refused = async (
   response: ReturnType<typeof send>,
@@ -245,8 +254,8 @@ describe('setting volunteering up', () => {
     const start = await answer<Settings>(send('POST', '/settings', undefined, own));
     const input = (stages: Settings['stages']) => ({
       rules: { ...start.rules, remindDays: 14 },
-      stages: stages.map(({ people: _people, ...rest }) => rest),
-      requirements: start.requirements.map(({ roles: _roles, ...rest }) => rest),
+      stages: stages.map((stage) => without(stage, 'people')),
+      requirements: start.requirements.map((item) => without(item, 'roles')),
       lists: start.lists,
     });
     const renamed = start.stages.map((row, index) =>
@@ -282,13 +291,14 @@ describe('who may use it', () => {
   it('lets only the roles that hold each permission in, and no one while the tool is off', async () => {
     const reviewer = await signedMember(t.tenantA, 'reviewer');
     const applicant = await anAccount();
-    for (const path of ['/overview', '/figures', '/roles', '/volunteers', '/hours', '/claims']) {
+    for (const path of ['/overview', '/figures', '/roles', '/applications', '/hours', '/claims']) {
       expect((await send('GET', path, undefined, reviewer)).statusCode, path).toBe(403);
       const inPortal = await t.send(applicant, 'GET', `${BASE}${path}`, undefined, 'portal');
       expect(inPortal.statusCode, path).toBe(403);
       expect((await t.send(undefined, 'GET', `${BASE}${path}`)).statusCode, path).toBe(401);
     }
     expect((await send('POST', '/roles', roleBody(), reviewer)).statusCode).toBe(403);
+    expect((await send('POST', '/volunteers/search', {}, reviewer)).statusCode).toBe(403);
 
     const off = await createTestTenant();
     const outside = await signedMember(off, 'volunteer_coordinator');
@@ -321,7 +331,7 @@ describe('who may use it', () => {
       );
     }
     expect((await get<RoleList>('/roles', outside)).roles).toEqual([]);
-    expect((await get<VolunteerPage>('/volunteers', outside)).items).toEqual([]);
+    expect((await search({}, outside)).items).toEqual([]);
   });
 });
 
@@ -405,7 +415,7 @@ describe('applying on the portal', () => {
     expect(list.items).toEqual([
       expect.objectContaining({
         source: 'portal',
-        stage: expect.objectContaining({ name: 'Applied' }),
+        stage: expect.objectContaining({ name: 'Applied' }) as unknown,
       }),
     ]);
     expect(list.stages.find(({ name }) => name === 'Applied')?.people).toBe(1);
@@ -542,10 +552,11 @@ describe('from first contact to active', () => {
         '/settings',
         {
           rules: start.rules,
-          stages: start.stages.map(({ people: _people, ...row }) =>
-            row.kind === 'active' ? { ...row, gate: 'block' } : row,
-          ),
-          requirements: start.requirements.map(({ roles: _roles, ...row }) => row),
+          stages: start.stages.map((stage) => ({
+            ...without(stage, 'people'),
+            ...(stage.kind === 'active' ? { gate: 'block' } : {}),
+          })),
+          requirements: start.requirements.map((item) => without(item, 'roles')),
           lists: start.lists,
         },
         own,
@@ -634,9 +645,9 @@ describe('from first contact to active', () => {
       }),
       201,
     );
-    const found = await get<VolunteerPage>('/volunteers?search=thistlew&state=active');
+    const found = await search({ search: 'thistlew', state: 'active' });
     expect(found.items.map(({ person }) => person.name)).toEqual(['Wilhelmina Thistlewood']);
-    expect((await get<VolunteerPage>('/volunteers?search=thistlew&state=left')).items).toEqual([]);
+    expect((await search({ search: 'thistlew', state: 'left' })).items).toEqual([]);
     expect(await get(`/person?person=${personId}`)).toMatchObject({
       volunteer: { person: { name: 'Wilhelmina Thistlewood' } },
     });
@@ -696,7 +707,7 @@ describe('evidence across everyone', () => {
       recipient: () => Promise.resolve({ email: 'member@example.org', givenName: 'Ada' }),
       listLink: (_tx, state) => Promise.resolve(`https://console.example.org/${state}`),
       send: (email) => {
-        emails.push(email as Email);
+        emails.push(email);
         return Promise.resolve({ sent: true });
       },
       transient: () => false,

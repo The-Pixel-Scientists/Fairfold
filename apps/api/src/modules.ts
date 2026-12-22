@@ -511,6 +511,10 @@ export function mergeCompositions(
       ({ kind }) => kind,
       'task owner',
     ),
+    openToAll: byModule(
+      all.flatMap(({ openToAll = [] }) => openToAll),
+      'public page of',
+    ),
   };
 }
 
@@ -630,7 +634,7 @@ export function composeModules(
       ...questionBankRoutes,
       ...currencyRoutes,
       ...daysOffRoutes,
-      ...publicRoutes(inputs.publicTenants, inputs.log),
+      ...publicRoutes(inputs.publicTenants, inputs.log, composed.openToAll),
       route(partyRoutes.getProfile, party.getProfile),
       route(partyRoutes.updateProfile, party.updateProfile),
       route(partyRoutes.recordConsent, party.recordConsent, {

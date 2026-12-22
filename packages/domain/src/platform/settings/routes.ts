@@ -200,7 +200,7 @@ const publicTenant = {
 export const getPublicTenant = defineRoute({
   ...publicTenant,
   path: '/public/tenants/:slug',
-  summary: "Read an active tenant's name and theme tokens",
+  summary: "Read an active tenant's name, theme tokens and what it has open to anyone",
   responses: { 200: publicTenantSchema },
 });
 

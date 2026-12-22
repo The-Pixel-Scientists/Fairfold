@@ -307,11 +307,12 @@ CREATE INDEX volunteer_leaving_reason ON volunteers.volunteer (tenant_id, leavin
 CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF person_id ON volunteers.volunteer
   FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('person_id');
 
--- Once a row's person is erased, the row changes only to the erased values
--- given as the first argument, as governance.keep_erased() does. The row
--- names its volunteer in the column given as the second. Erasure also ends
--- what was still open, so a third argument may name the column that takes
--- its day once.
+-- Once a row's person is erased, no row about them is added, and one that is
+-- there changes only to the erased values given as the first argument, as
+-- governance.keep_erased() does. The row names its volunteer in the column
+-- given as the second. Erasure also ends what was still open, so a third
+-- argument may name the column that takes its day once. A volunteer the
+-- caller cannot see is left to row-level security and the foreign key.
 CREATE FUNCTION volunteers.keep_erased()
   RETURNS trigger
   LANGUAGE plpgsql
@@ -324,7 +325,7 @@ DECLARE
   old_row CONSTANT jsonb := pg_catalog.to_jsonb(OLD) - 'updated_at';
   person uuid;
 BEGIN
-  IF NOT EXISTS (
+  IF TG_OP = 'UPDATE' AND NOT EXISTS (
        SELECT FROM pg_catalog.jsonb_each(new_row) AS n
         WHERE n.value IS DISTINCT FROM old_row -> n.key
           AND (NOT erased ? n.key OR n.value IS DISTINCT FROM erased -> n.key)
@@ -333,8 +334,9 @@ BEGIN
   END IF;
   SELECT v.person_id INTO person
     FROM volunteers.volunteer AS v
-   WHERE v.tenant_id = OLD.tenant_id AND v.id = (old_row ->> TG_ARGV[1])::uuid;
-  IF person IS NOT NULL AND party.is_erased(OLD.tenant_id, person) THEN
+   WHERE v.tenant_id = NEW.tenant_id
+     AND v.id = (COALESCE(old_row, new_row) ->> TG_ARGV[1])::uuid;
+  IF person IS NOT NULL AND party.is_erased(NEW.tenant_id, person) THEN
     RAISE EXCEPTION 'An erased party''s data never changes.'
       USING ERRCODE = 'object_not_in_prerequisite_state';
   END IF;
@@ -399,7 +401,7 @@ CREATE INDEX involvement_role ON volunteers.involvement (tenant_id, role_id, sta
 CREATE INDEX involvement_stage ON volunteers.involvement (tenant_id, stage_id);
 CREATE UNIQUE INDEX involvement_response ON volunteers.involvement (tenant_id, response_id)
   WHERE response_id IS NOT NULL;
-CREATE TRIGGER keep_erased BEFORE UPDATE ON volunteers.involvement
+CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON volunteers.involvement
   FOR EACH ROW EXECUTE FUNCTION
     volunteers.keep_erased('{"message": "", "response_id": null}', 'volunteer_id', 'ended_on');
 GRANT SELECT,
@@ -441,22 +443,37 @@ SELECT app.enable_tenant_rls('volunteers.stage_move');
 SELECT app.deny_command('volunteers.stage_move', 'DELETE');
 CREATE TRIGGER set_created_at BEFORE INSERT ON volunteers.stage_move
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
--- A move is history: only its note is ever cleared, for erasure.
+-- A move is history: only its note is ever cleared, for erasure, and none is
+-- added about someone who has been erased.
 CREATE FUNCTION volunteers.keep_move()
   RETURNS trigger
   LANGUAGE plpgsql
   SECURITY INVOKER
   SET search_path = pg_catalog, pg_temp
 AS $function$
+DECLARE
+  person uuid;
 BEGIN
-  IF NEW.note <> '' OR pg_catalog.to_jsonb(NEW) - 'note' IS DISTINCT FROM pg_catalog.to_jsonb(OLD) - 'note' THEN
-    RAISE EXCEPTION 'A move between stages is kept as it was made.'
+  IF TG_OP = 'UPDATE' THEN
+    IF NEW.note <> ''
+       OR pg_catalog.to_jsonb(NEW) - 'note' IS DISTINCT FROM pg_catalog.to_jsonb(OLD) - 'note' THEN
+      RAISE EXCEPTION 'A move between stages is kept as it was made.'
+        USING ERRCODE = 'object_not_in_prerequisite_state';
+    END IF;
+    RETURN NEW;
+  END IF;
+  SELECT v.person_id INTO person
+    FROM volunteers.involvement AS i
+    JOIN volunteers.volunteer AS v ON v.tenant_id = i.tenant_id AND v.id = i.volunteer_id
+   WHERE i.tenant_id = NEW.tenant_id AND i.id = NEW.involvement_id;
+  IF person IS NOT NULL AND party.is_erased(NEW.tenant_id, person) THEN
+    RAISE EXCEPTION 'An erased party''s data never changes.'
       USING ERRCODE = 'object_not_in_prerequisite_state';
   END IF;
   RETURN NEW;
 END
 $function$;
-CREATE TRIGGER keep_move BEFORE UPDATE ON volunteers.stage_move
+CREATE TRIGGER keep_move BEFORE INSERT OR UPDATE ON volunteers.stage_move
   FOR EACH ROW EXECUTE FUNCTION volunteers.keep_move();
 GRANT SELECT,
       INSERT (tenant_id, involvement_id, from_stage_id, to_stage_id, missing, note, created_by)
@@ -513,7 +530,7 @@ CREATE INDEX evidence_expires ON volunteers.evidence (tenant_id, expires_on)
   WHERE expires_on IS NOT NULL;
 CREATE INDEX evidence_seen_by ON volunteers.evidence (tenant_id, seen_by)
   WHERE seen_by IS NOT NULL;
-CREATE TRIGGER keep_erased BEFORE UPDATE ON volunteers.evidence
+CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON volunteers.evidence
   FOR EACH ROW EXECUTE FUNCTION volunteers.keep_erased('{"detail": ""}', 'volunteer_id');
 GRANT SELECT, DELETE,
       INSERT (tenant_id, volunteer_id, requirement_id, status, level, detail, seen_on, seen_by,
@@ -554,7 +571,7 @@ CREATE TRIGGER set_updated_at BEFORE INSERT OR UPDATE ON volunteers.thanks
   FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE INDEX thanks_volunteer ON volunteers.thanks (tenant_id, volunteer_id, given_on DESC);
 CREATE INDEX thanks_kind ON volunteers.thanks (tenant_id, kind_id);
-CREATE TRIGGER keep_erased BEFORE UPDATE ON volunteers.thanks
+CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON volunteers.thanks
   FOR EACH ROW EXECUTE FUNCTION volunteers.keep_erased('{"message": ""}', 'volunteer_id');
 GRANT SELECT, DELETE,
       INSERT (tenant_id, volunteer_id, kind_id, given_on, message, shown, created_by, updated_by),

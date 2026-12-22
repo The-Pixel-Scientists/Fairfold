@@ -27,6 +27,8 @@ const about: Record<ReadyModuleId, string> = {
   governance: 'Boards, meetings, decisions and who may approve what.',
   engage: 'Mailings and stories, sent and published only with consent.',
   connect: 'API clients and signed webhooks for your own systems.',
+  volunteers:
+    'Roles, applications, checks, shifts, hours and expenses for people who give their time.',
 };
 
 function ModuleList({ initial }: { initial: readonly ModuleState[] }) {

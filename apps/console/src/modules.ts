@@ -48,4 +48,9 @@ export const consoleModules: readonly ConsoleModule[] = [
     path: '/integrations',
     load: () => import('@pixel-scientists/connect/console'),
   },
+  {
+    id: 'volunteers',
+    path: '/volunteers',
+    load: () => import('@pixel-scientists/volunteers/console'),
+  },
 ];

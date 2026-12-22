@@ -1,8 +1,27 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0491, down: no shifts, hours, expenses or reminders. All of them
--- are lost. Waiting jobs are lost with their queues, so the rollback stops
--- while any are queued; stop the worker first.
+-- Migration 0491, down: remove shifts, hours, expenses and reminders. It
+-- refuses, before it changes anything, while any of those tables holds a
+-- row, as migration 0163's does. Waiting jobs go with their queues, so it
+-- stops while any are queued too; stop the worker first.
+
+DO $refuse$
+DECLARE
+  volunteers_table regclass;
+BEGIN
+  FOR volunteers_table IN SELECT c.oid FROM pg_catalog.pg_class c
+                           WHERE c.relnamespace = 'volunteers'::regnamespace
+                             AND c.relkind = 'r'
+                             AND c.relname IN ('shift', 'booking', 'hours', 'expense_claim',
+                                               'expense_item', 'reminder') LOOP
+    EXECUTE pg_catalog.format('ALTER TABLE %s ADD CONSTRAINT rollback_empty CHECK (false)',
+                              volunteers_table);
+  END LOOP;
+EXCEPTION WHEN check_violation THEN
+  RAISE EXCEPTION 'Migration 0491 cannot be rolled back while volunteers holds work: they would be lost with their tables.'
+    USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
+END
+$refuse$;
 
 DO $check$
 BEGIN

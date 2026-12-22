@@ -100,6 +100,15 @@ export const moduleStateSchema = z.strictObject({
 
 export const moduleListSchema = z.object({ modules: z.array(moduleStateSchema) });
 
-export const publicTenantSchema = z.object({ name: z.string(), theme: themeTokensSchema });
+export const publicTenantSchema = z.object({
+  name: z.string(),
+  theme: themeTokensSchema,
+  /**
+   * The tools with something anyone can read now, such as an open round or a
+   * volunteering role. A tool that is off and one with nothing open are left
+   * out alike.
+   */
+  open: z.array(z.enum(readyModuleIds)).default([]),
+});
 
 export type PublicTenant = z.infer<typeof publicTenantSchema>;

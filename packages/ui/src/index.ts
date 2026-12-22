@@ -66,3 +66,4 @@ export {
   valueText,
 } from './record-history/words.ts';
 export * from './tasks/index.ts';
+export * from './expenses/index.ts';

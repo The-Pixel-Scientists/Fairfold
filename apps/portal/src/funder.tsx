@@ -5,6 +5,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { getPublicTenant } from '@pixel-scientists/domain/platform/settings';
+import type { PublicTenant } from '@pixel-scientists/domain/platform/settings';
 import { TenantTheme } from '@pixel-scientists/ui';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -18,7 +19,14 @@ export type Funder =
   | { status: 'missing' }
   /** The funder could not be read. The portal still works, in the standard look and without the name. */
   | { status: 'unavailable' }
-  | { status: 'ready'; slug: string; name: string; hasLogo: boolean; preset: string };
+  | {
+      status: 'ready';
+      slug: string;
+      name: string;
+      hasLogo: boolean;
+      preset: string;
+      open: PublicTenant['open'];
+    };
 
 const FunderContext = createContext<Funder | null>(null);
 
@@ -32,8 +40,9 @@ export function FunderProvider({ children }: { children: ReactNode }) {
     callApi(getPublicTenant, { params: { slug } }, { anonymous: true }).then(
       (tenant) => {
         if (!current) return;
-        const { name, theme } = tenant;
-        setFunder({ status: 'ready', slug, name, hasLogo: theme.hasLogo, preset: theme.preset });
+        const { name, theme, open } = tenant;
+        const { hasLogo, preset } = theme;
+        setFunder({ status: 'ready', slug, name, hasLogo, preset, open });
       },
       (error: unknown) => {
         if (current) {

@@ -36,6 +36,14 @@ export {
   type PayClaim,
 } from './expenses.ts';
 export {
+  formatDay,
+  formatInstantDay,
+  formatShift,
+  hoursText,
+  minutesOf,
+  wholeHours,
+} from './format.ts';
+export {
   hoursEntrySchema,
   hoursInputSchema,
   hoursPageSchema,

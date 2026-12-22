@@ -248,7 +248,7 @@ export function shiftHandlers(deps: VolunteersDependencies) {
 
   type SummaryRow = Awaited<ReturnType<ReturnType<typeof summaries>['executeTakeFirstOrThrow']>>;
 
-  const toSummary = (row: SummaryRow): ShiftSummary => ({
+  const toSummary = (row: SummaryRow): Omit<ShiftSummary, 'people'> => ({
     id: row.id,
     role: { id: row.role_id, title: row.title },
     startsAt: iso(row.starts_at),
@@ -260,11 +260,34 @@ export function shiftHandlers(deps: VolunteersDependencies) {
     status: row.status as ShiftSummary['status'],
   });
 
+  /** Who has a place on each shift, by its id. */
+  async function peopleOn(tx: Tx, shiftIds: readonly string[]) {
+    const on = new Map<string, ShiftSummary['people']>(shiftIds.map((id) => [id, []]));
+    if (shiftIds.length === 0) return on;
+    const rows = await volunteersDb(tx)
+      .selectFrom('volunteers.booking as b')
+      .innerJoin('volunteers.volunteer as v', 'v.id', 'b.volunteer_id')
+      .select(['b.shift_id', 'b.volunteer_id', 'v.person_id'])
+      .where('b.shift_id', 'in', [...shiftIds])
+      .where('b.status', '!=', 'cancelled')
+      .orderBy('b.created_at')
+      .orderBy('b.id')
+      .execute();
+    const names = await deps.people(tx, unique(rows.map((row) => row.person_id)));
+    for (const row of rows) {
+      on.get(row.shift_id)?.push({
+        volunteerId: row.volunteer_id,
+        name: names.get(row.person_id)?.name ?? null,
+      });
+    }
+    return on;
+  }
+
   /** Shifts that start in a span, soonest first. */
   async function between(
     tx: Tx,
     span: { readonly from: Date; readonly to: Date },
-    filters: Pick<ShiftQuery, 'role' | 'unfilled' | 'cursor'>,
+    filters: Pick<ShiftQuery, 'role' | 'unfilled' | 'unrecorded' | 'cursor'>,
     limit: number,
   ): Promise<ShiftPage> {
     const after = place(filters.cursor);
@@ -284,6 +307,20 @@ export function shiftHandlers(deps: VolunteersDependencies) {
             eb.ref('s.places'),
           ),
         ),
+      )
+      .$if(filters.unrecorded === 'yes', (query) =>
+        query
+          .where('s.status', '=', 'planned')
+          .where('s.ends_at', '<', now())
+          .where((eb) =>
+            eb.exists(
+              eb
+                .selectFrom('volunteers.booking as b')
+                .select('b.id')
+                .whereRef('b.shift_id', '=', 's.id')
+                .where('b.status', '=', 'booked'),
+            ),
+          ),
       );
     const { n } = await volunteersDb(tx)
       .selectFrom(matching.as('found'))
@@ -301,8 +338,12 @@ export function shiftHandlers(deps: VolunteersDependencies) {
       .execute();
     const page = rows.slice(0, limit);
     const last = page.at(-1);
+    const on = await peopleOn(
+      tx,
+      page.map(({ id }) => id),
+    );
     return {
-      items: page.map(toSummary),
+      items: page.map((row) => ({ ...toSummary(row), people: on.get(row.id) ?? [] })),
       total: Number(n),
       nextCursor:
         rows.length > limit && last !== undefined

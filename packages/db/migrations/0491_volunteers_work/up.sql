@@ -140,7 +140,7 @@ CREATE UNIQUE INDEX hours_booking ON volunteers.hours (tenant_id, booking_id)
   WHERE booking_id IS NOT NULL;
 CREATE INDEX hours_decided_by ON volunteers.hours (tenant_id, decided_by)
   WHERE decided_by IS NOT NULL;
-CREATE TRIGGER keep_erased BEFORE UPDATE ON volunteers.hours
+CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON volunteers.hours
   FOR EACH ROW EXECUTE FUNCTION
     volunteers.keep_erased('{"note": "", "return_note": ""}', 'volunteer_id');
 GRANT SELECT, DELETE,
@@ -230,7 +230,7 @@ END
 $function$;
 CREATE TRIGGER check_claim_change BEFORE UPDATE ON volunteers.expense_claim
   FOR EACH ROW EXECUTE FUNCTION volunteers.check_claim_change();
-CREATE TRIGGER keep_erased BEFORE UPDATE ON volunteers.expense_claim
+CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON volunteers.expense_claim
   FOR EACH ROW EXECUTE FUNCTION
     volunteers.keep_erased('{"note": "", "return_note": ""}', 'volunteer_id');
 GRANT SELECT,
@@ -270,7 +270,9 @@ SELECT app.enable_tenant_rls('volunteers.expense_item');
 CREATE TRIGGER set_created_at BEFORE INSERT ON volunteers.expense_item
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
 -- A claim's lines change only while it is with the volunteer or being
--- checked. The worker may clear a line's detail at any time, for erasure.
+-- checked, and never once its person is erased. The worker may clear a
+-- line's detail at any time, for erasure. A claim the caller cannot see is
+-- left to row-level security and the foreign key.
 CREATE FUNCTION volunteers.check_item_change()
   RETURNS trigger
   LANGUAGE plpgsql
@@ -279,17 +281,25 @@ CREATE FUNCTION volunteers.check_item_change()
 AS $function$
 DECLARE
   item volunteers.expense_item;
+  claim_status text;
+  person uuid;
 BEGIN
   item := CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
   IF TG_OP = 'UPDATE' AND NEW.detail = ''
      AND pg_catalog.to_jsonb(NEW) - 'detail' = pg_catalog.to_jsonb(OLD) - 'detail' THEN
     RETURN NEW;
   END IF;
-  IF NOT EXISTS (SELECT FROM volunteers.expense_claim AS c
-                  WHERE c.tenant_id = item.tenant_id AND c.id = item.claim_id
-                    AND c.status IN ('claimed', 'returned')) THEN
+  SELECT c.status, v.person_id INTO claim_status, person
+    FROM volunteers.expense_claim AS c
+    JOIN volunteers.volunteer AS v ON v.tenant_id = c.tenant_id AND v.id = c.volunteer_id
+   WHERE c.tenant_id = item.tenant_id AND c.id = item.claim_id;
+  IF claim_status NOT IN ('claimed', 'returned') THEN
     RAISE EXCEPTION 'A claim that was asked for keeps its lines.'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'expense_item_fixed';
+  END IF;
+  IF person IS NOT NULL AND party.is_erased(item.tenant_id, person) THEN
+    RAISE EXCEPTION 'An erased party''s data never changes.'
+      USING ERRCODE = 'object_not_in_prerequisite_state';
   END IF;
   RETURN item;
 END

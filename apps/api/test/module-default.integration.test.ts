@@ -31,6 +31,7 @@ const permissions = {
   governance: 'governance.records.read',
   engage: 'engage.mailings.read',
   connect: 'connect.clients.read',
+  volunteers: 'volunteers.records.read',
 } as const;
 
 const contracts = readyModuleIds.map((module) =>

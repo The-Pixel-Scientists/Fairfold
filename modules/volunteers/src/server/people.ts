@@ -307,8 +307,8 @@ export function peopleHandlers(deps: VolunteersDependencies) {
   async function listVolunteers({
     tx,
     input,
-  }: Args<{ query: VolunteerQuery }>): Promise<VolunteerPage> {
-    const { search, state, role, cursor } = input.query;
+  }: Args<{ body: VolunteerQuery }>): Promise<VolunteerPage> {
+    const { search, state, role, cursor } = input.body;
     const after = place(cursor);
     let query = volunteersDb(tx).selectFrom('volunteers.volunteer as v');
     if (search !== undefined && search !== '') {
@@ -961,9 +961,6 @@ export function peopleHandlers(deps: VolunteersDependencies) {
       seen_on: input.seenOn,
       seen_by: seenBy,
       expires_on: lapses,
-      // A new lapse date is reminded about afresh.
-      soon_told_at: null,
-      lapsed_told_at: null,
     };
   }
 
@@ -975,11 +972,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     const { volunteerId } = input.params;
     await readVolunteer(tx, volunteerId);
     const by = context.membership.id;
-    const {
-      soon_told_at: _soon,
-      lapsed_told_at: _lapsed,
-      ...values
-    } = await evidenceValues(tx, input.body, by);
+    const values = await evidenceValues(tx, input.body, by);
     const db = volunteersDb(tx);
     // Something asked for and now seen is the same row, so nothing waits twice.
     const waiting =
@@ -1010,7 +1003,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
             .executeTakeFirstOrThrow()
         : await db
             .updateTable('volunteers.evidence')
-            .set({ ...values, updated_by: by })
+            .set({ ...values, soon_told_at: null, lapsed_told_at: null, updated_by: by })
             .where('id', '=', waiting.id)
             .returning('id')
             .executeTakeFirstOrThrow();
@@ -1045,7 +1038,13 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     const values = await evidenceValues(tx, input.body, context.membership.id, row);
     await volunteersDb(tx)
       .updateTable('volunteers.evidence')
-      .set({ ...values, updated_by: context.membership.id })
+      // A new lapse date is reminded about afresh.
+      .set({
+        ...values,
+        soon_told_at: null,
+        lapsed_told_at: null,
+        updated_by: context.membership.id,
+      })
       .where('id', '=', evidenceId)
       .execute();
     await context.audit.record({

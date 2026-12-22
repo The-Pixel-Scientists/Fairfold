@@ -72,6 +72,13 @@ describe('the star schema', () => {
       'fct_vote',
       'brg_decision_organisation',
       'dim_delegation_rule',
+      'dim_volunteer_role',
+      'dim_volunteer',
+      'fct_volunteer_involvement',
+      'fct_volunteer_shift',
+      'brg_volunteer_booking',
+      'fct_volunteer_hours',
+      'fct_volunteer_expense',
     ]);
   });
 
