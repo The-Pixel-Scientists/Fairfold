@@ -257,7 +257,7 @@ describe('the console home', () => {
     const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
     const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
     expect(titles[0]).toContain('1 document in your profile has run out');
-    expect(titles[1]).toContain('1 funder is waiting for your profile');
+    expect(titles[1]).toContain('1 request for your profile is waiting');
     expect(waiting.getByRole('link', { name: 'Answer them' }).getAttribute('href')).toBe(
       `/northfield/organisation-profile/shares/${ids.round}`,
     );

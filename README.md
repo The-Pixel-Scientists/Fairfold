@@ -24,9 +24,9 @@ and the [demo guide](docs/demo/mvp1-demo.md) walks through it.
 
 **Try it:** [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) is a live
 demo at an invented funder, the Hollinsea Community Foundation. Sign in with
-one click as one of seven people: two applicants (one funded, one turned
+one click as one of eight people: two applicants (one funded, one turned
 down), a grant manager, an assessor, a funder administrator, a due
-diligence officer or an analyst. Everything in it is made up, and it is wiped every night.
+diligence officer, an analyst, or the manager of a charity it funds. Everything in it is made up, and it is wiped every night.
 
 The latest release is
 [v0.10.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.10.0),
@@ -98,7 +98,7 @@ Every screen of a funding round, built and still in design, is in the
 | [Membership](modules/membership)         | Members, subscriptions, events and CPD                                                          | Planned for December 2027                                                         |
 | [Assistant](modules/assist)              | A governed assistant that leaves every decision to people                                       | Planned for December 2027                                                         |
 | [Funding Map](modules/atlas)             | Who funds what, and where                                                                       | Planned for December 2027                                                         |
-| [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | Planned for December 2027                                                         |
+| [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | First version built; planned for v1.1                                             |
 
 The tools are listed in launch order. Dates are plans, and can move: the
 [roadmap](docs/ROADMAP.md) has the latest.

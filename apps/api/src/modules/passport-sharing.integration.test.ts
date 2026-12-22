@@ -23,6 +23,7 @@ import type {
   Share,
   ShareList,
 } from '@pixel-scientists/passport/contracts';
+import { passportRoutes } from '@pixel-scientists/passport/contracts';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
@@ -137,18 +138,21 @@ async function refused(member: Member, method: Method, path: string, body?: obje
   return response.json<{ detail: string }>().detail;
 }
 
-async function upload(name: string): Promise<string> {
-  const response = await api.inject({
+const uploadAs = (member: Member, name: string) =>
+  api.inject({
     method: 'POST',
     url: `/api${AT}/files`,
     headers: {
-      ...headersOf(keeper),
+      ...headersOf(member),
       'content-type': 'application/octet-stream',
       'file-name': encodeFileNameHeader(name),
       'idempotency-key': randomUUID(),
     },
     payload: PDF,
   });
+
+async function upload(name: string): Promise<string> {
+  const response = await uploadAs(keeper, name);
   expect(response.statusCode, response.body).toBe(201);
   return response.json<{ id: string }>().id;
 }
@@ -768,5 +772,203 @@ describe('an applicant asking for a code', () => {
       offered: false,
     });
     await refused(alone.member, 'POST', at(alone.id));
+  });
+});
+
+const nobody = randomUUID();
+const seat = {
+  role: 'Trustee',
+  isTrustee: true,
+  isMainContact: false,
+  isSignatory: false,
+  startedOn: null,
+  endedOn: null,
+};
+const year = {
+  endedOn: '2025-03-31',
+  incomeMinor: 100_00,
+  spendingMinor: 90_00,
+  reservesMinor: null,
+  employees: null,
+  volunteers: null,
+  accountsChecked: 'not_checked',
+  documentId: null,
+};
+const account = {
+  accountName: 'Somebody Else',
+  bankName: 'Example Bank',
+  lastFour: '9999',
+  documentId: null,
+};
+const version = {
+  fileId: nobody,
+  approvedOn: null,
+  expiresOn: null,
+  neverExpires: true,
+  note: '',
+};
+const kind = { name: 'Taken over', guidance: '', needed: true, lastsMonths: 12, remindDays: 30 };
+const template = { name: 'Taken over', ...asked, forApplicants: false };
+
+/** A valid body for each route that takes one, by its name in `passportRoutes`. */
+const bodies: Readonly<Record<string, object>> = {
+  startProfile: { name: 'Taken over' },
+  updateProfile: {
+    name: 'Taken over',
+    otherName: '',
+    legalForm: '',
+    charityNumber: '',
+    companyNumber: '',
+    foundedOn: null,
+    purpose: '',
+    activities: '',
+    beneficiaries: '',
+    worksIn: '',
+    email: '',
+    phone: '',
+    website: '',
+    addressLine1: '',
+    addressLine2: '',
+    town: '',
+    postcode: '',
+    country: 'GB',
+  },
+  addExtraDetail: { label: 'Taken over', answer: '' },
+  updateExtraDetail: { label: 'Taken over', answer: '' },
+  addProfilePerson: { personId: nobody, newPerson: null, ...seat },
+  updateProfilePerson: seat,
+  addProfileYear: year,
+  updateProfileYear: year,
+  addBankEvidence: account,
+  updateBankEvidence: account,
+  addDocument: { kindId: nobody, title: 'Taken over', ...version },
+  updateDocument: { kindId: nobody, title: 'Taken over', archived: true },
+  addDocumentVersion: version,
+  setVersionExpiry: { expiresOn: day(5) },
+  addDocumentKind: kind,
+  updateDocumentKind: { ...kind, archived: true },
+  openShare: { code: '0'.repeat(20) },
+  chooseShare: { sections: [], documents: [] },
+  refuseShare: { reason: 'No.' },
+  makeRequest: {
+    organisationId: nobody,
+    applicationId: null,
+    purpose: 'Taken over',
+    ...asked,
+    closesOn: null,
+  },
+  askAgain: { purpose: 'Taken over', closesOn: null },
+  linkReceivedPerson: { personId: null },
+  addRequestTemplate: template,
+  updateRequestTemplate: template,
+};
+
+describe('every route that names a record', () => {
+  it('finds nothing of another workspace’s, and turns away a reviewer and anyone signed out', async () => {
+    // Something of every kind, on both sides.
+    await ok(keeper, 'POST', `${AT}/extra-details`, { label: 'Step-free', answer: 'Yes' });
+    await ok(keeper, 'POST', `${AT}/years`, year);
+    const questions = await ok<{ id: string }>(
+      asker,
+      'POST',
+      '/console/profile-request-templates',
+      { ...template, name: `Walk ${randomUUID()}` },
+    );
+    const { request, share } = await openedShare();
+    await approve(share);
+    const { receivedId } = await readRequest(request.id);
+    const received = await ok<ReceivedProfile>(
+      asker,
+      'GET',
+      `/console/received-profiles/${receivedId ?? ''}`,
+    );
+    const profile = await ok<OrganisationProfile>(keeper, 'GET', AT);
+    const application = randomUUID();
+    const real: Readonly<Record<string, string | undefined>> = {
+      profileId: profile.details?.id,
+      detailId: profile.extraDetails[0]?.id,
+      yearId: profile.years[0]?.id,
+      accountId: profile.bankAccounts[0]?.id,
+      kindId: kinds[0]?.id,
+      versionId: policy.versions[0]?.id,
+      shareId: share.id,
+      connectionId: share.connectionId,
+      requestId: request.id,
+      receivedId: received.id,
+      templateId: questions.id,
+      applicationId: application,
+    };
+    const idFor = (path: string, name: string): string => {
+      const theirs = path.startsWith('/console/received-profiles');
+      const id =
+        name === 'documentId'
+          ? theirs
+            ? received.documents[0]?.id
+            : policy.id
+          : name === 'entryId'
+            ? theirs
+              ? received.people[0]?.id
+              : profile.people[0]?.id
+            : real[name];
+      if (id === undefined) throw new Error(`No ${name} for ${path}.`);
+      return id;
+    };
+
+    const outside = await createTestTenant();
+    const stranger = await addMember(outside, 'console', 'tenant_admin');
+    await switchModule(outside, 'passport');
+    const elsewhere = await addMember(outside, 'portal', 'applicant');
+    const reviewer = await addMember(charity, 'console', 'reviewer');
+
+    const statement = `SELECT
+      (SELECT count(*) FROM app.audit_event WHERE action LIKE 'passport.%')::int AS events,
+      (SELECT string_agg(d::text, '' ORDER BY d.id) FROM passport.profile d) AS profile`;
+    const state = () =>
+      Promise.all(
+        [charity, funder].map((tenant) =>
+          asMigratorIn(
+            tenant.id,
+            async (client) =>
+              (await client.query<{ events: number; profile: string | null }>(statement)).rows,
+          ),
+        ),
+      );
+    const before = await state();
+
+    let named = 0;
+    for (const [name, route] of Object.entries(passportRoutes)) {
+      const portal = route.audience === 'portal';
+      const path = route.path.replace(/:(\w+)/g, (_, param: string) => idFor(route.path, param));
+      const missing = route.path.replace(/:\w+/g, () => randomUUID());
+      const body = 'body' in route && !('raw' in route.body) ? bodies[name] : undefined;
+      const about = `${route.method} ${route.path}`;
+
+      if ('body' in route && !('raw' in route.body))
+        expect(body, `a body for ${name}`).toBeDefined();
+      const signedOut = await api.inject({
+        method: route.method,
+        url: `/api${path}`,
+        headers: { host: portal ? 'apply.example.org' : 'console.example.org' },
+        ...(body === undefined ? {} : { payload: body }),
+      });
+      expect(signedOut.statusCode, `${about}, signed out`).toBe(401);
+      if (!portal) {
+        const refusedTo =
+          name === 'uploadProfileFile'
+            ? await uploadAs(reviewer, 'Taken over.pdf')
+            : await send(reviewer, route.method, path, body);
+        expect(refusedTo.statusCode, `${about}, as a reviewer`).toBe(403);
+      }
+      if (path === route.path) continue;
+      named += 1;
+      const caller = portal ? elsewhere : stranger;
+      const theirs = await send(caller, route.method, path, body);
+      const none = await send(caller, route.method, missing, body);
+      expect(theirs.statusCode, `${about}: ${theirs.body}`).toBe(404);
+      const plain = (text: string) => ({ ...(JSON.parse(text) as object), requestId: '' });
+      expect(plain(theirs.body), about).toEqual(plain(none.body));
+    }
+    expect(named).toBeGreaterThan(30);
+    expect(await state()).toEqual(before);
   });
 });

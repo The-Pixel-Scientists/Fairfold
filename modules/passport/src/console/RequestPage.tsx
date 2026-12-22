@@ -31,9 +31,6 @@ import {
 import { SectionNav } from './SectionNav.tsx';
 import { formatDay, requestStatusWords } from './words.ts';
 
-/** A code in groups of 5, easier to read out. The organisation may type it with or without the gaps. */
-const grouped = (code: string) => code.replace(/(.{5})(?=.)/g, '$1 ');
-
 function CodePanel({ request }: { request: ProfileRequest }) {
   const [code, setCode] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -63,7 +60,7 @@ function CodePanel({ request }: { request: ProfileRequest }) {
         </>
       ) : (
         <Notice tone="success" title="Copy this code now. It is not shown again.">
-          <p className="font-mono text-lg tracking-wider break-words text-ink">{grouped(code)}</p>
+          <p className="font-mono text-lg tracking-wider break-words text-ink">{code}</p>
           <p>
             Give it only to someone you know works for the organisation. If it is lost, come back
             here and make another.

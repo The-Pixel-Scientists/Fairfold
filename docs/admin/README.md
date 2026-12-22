@@ -59,6 +59,8 @@ looks after your servers.
     on a schedule.
 16. [Home](home.md): what each person sees first, and why a part may be
     missing.
+17. [Organisation Profile](organisation-profile.md): keep your details once and
+    share them by choice, or ask organisations for theirs.
 
 ## What is not available yet
 

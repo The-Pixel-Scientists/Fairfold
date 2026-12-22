@@ -144,7 +144,7 @@ const states: readonly { name: string; open: (page: Page) => Promise<unknown> }[
       await go(page, `/requests/${ids.request}`, 'Code for the organisation');
       await page.getByRole('button', { name: 'Make a code' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Make a code' }).click();
-      await expect(page.getByText('01234 56789 ABCDE FGHJK')).toBeVisible();
+      await expect(page.getByText('01234-56789-ABCDE-FGHJK')).toBeVisible();
       await expect(page.getByRole('dialog')).toBeHidden();
     },
   },

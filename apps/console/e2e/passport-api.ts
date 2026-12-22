@@ -468,7 +468,7 @@ export function stubPassport(
     [`GET /console/profile-requests/${ids.request}`]: ok(request),
     [`POST /console/profile-requests/${ids.request}/code`]: ok({
       request,
-      code: '0123456789ABCDEFGHJK',
+      code: '01234-56789-ABCDE-FGHJK',
     }),
     [`GET /console/received-profiles/${ids.received}`]: ok(received),
     'GET /console/profile-request-templates': ok({ templates }),

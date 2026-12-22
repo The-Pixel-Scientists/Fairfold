@@ -34,7 +34,7 @@ export const requestColumns: readonly Column<ProfileRequestSummary>[] = [
   { key: 'closes', header: 'Closes', cell: (row) => formatDay(row.closesOn) },
   {
     key: 'received',
-    header: 'Their profile',
+    header: 'Profile',
     cell: (row) =>
       row.receivedId === null ? (
         <None words="Not received" />

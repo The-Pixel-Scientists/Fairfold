@@ -344,7 +344,7 @@ describe('a share', () => {
       await screen.findByRole('heading', { level: 1, name: 'Share with Eastmere Trust' }),
     ).toBeTruthy();
     expect(bodyOf(sent, 'POST /console/profile-shares/open')).toEqual({
-      code: '0123456789ABCDEFGHJK',
+      code: '01234-56789-ABCDE-FGHJK',
     });
   });
 
@@ -501,7 +501,7 @@ describe('asking for a profile', () => {
       [`GET /console/profile-requests/${REQUEST}`]: ok(request),
       [`POST /console/profile-requests/${REQUEST}/code`]: ok({
         request,
-        code: '0123456789ABCDEFGHJK',
+        code: '01234-56789-ABCDE-FGHJK',
       }),
     });
     openConsole(`${AT}/requests/${REQUEST}`);
@@ -509,7 +509,7 @@ describe('asking for a profile', () => {
     await user.click(await screen.findByRole('button', { name: 'Make a code' }));
     const dialog = await screen.findByRole('dialog', { name: 'Make a code?' });
     await user.click(within(dialog).getByRole('button', { name: 'Make a code' }));
-    expect(await screen.findByText('01234 56789 ABCDE FGHJK')).toBeTruthy();
+    expect(await screen.findByText('01234-56789-ABCDE-FGHJK')).toBeTruthy();
     expect(screen.getByText('Copy this code now. It is not shown again.')).toBeTruthy();
   });
 });

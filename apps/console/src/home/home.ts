@@ -321,8 +321,8 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         key: 'profile_shares',
         tone: 'warning',
         count: waiting.length,
-        one: 'funder is waiting for your profile',
-        other: 'funders are waiting for your profile',
+        one: 'request for your profile is waiting',
+        other: 'requests for your profile are waiting',
         detail: 'Choose what goes, then approve it or say no. Nothing is sent before that.',
         to:
           waiting.length === 1
