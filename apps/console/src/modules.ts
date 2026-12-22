@@ -49,6 +49,11 @@ export const consoleModules: readonly ConsoleModule[] = [
     load: () => import('@pixel-scientists/connect/console'),
   },
   {
+    id: 'finder',
+    path: '/bid-manager',
+    load: () => import('@pixel-scientists/finder/console'),
+  },
+  {
     id: 'atlas',
     path: '/funding-map',
     load: () => import('@pixel-scientists/atlas/console'),

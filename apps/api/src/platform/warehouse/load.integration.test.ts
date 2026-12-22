@@ -241,6 +241,7 @@ const contributions: Contribution[] = [
     }),
   },
   { module: 'atlas', tables: fed({ atlas_gap: [] }) },
+  { module: 'finder', tables: fed({ finder_opportunity: [], finder_bid: [], finder_report: [] }) },
   {
     module: 'passport',
     tables: fed({

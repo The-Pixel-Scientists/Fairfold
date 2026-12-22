@@ -117,7 +117,7 @@ export const demoPersonas = [
     name: 'Priya Ramsden',
     title: 'Charity manager',
     summary:
-      'Keeps the records of Brantmoor Digital Den, the charity Jordan applies for. Hollinsea has asked for its profile, and one policy is about to run out.',
+      'Runs Brantmoor Digital Den, the charity Jordan applies for. Hollinsea has asked for its profile, and a bid is waiting for her to sign off.',
   },
 ] as const satisfies readonly DemoPersona[];
 

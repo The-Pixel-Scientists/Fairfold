@@ -12,6 +12,7 @@ import { atlas } from './atlas.ts';
 import { auth } from './auth.ts';
 import { crm } from './crm.ts';
 import { finance } from './finance.ts';
+import { finder } from './finder.ts';
 import { forms } from './forms.ts';
 import { grants } from './grants.ts';
 import { migrations } from './migrations.ts';
@@ -68,6 +69,7 @@ const SCHEMAS: Readonly<Record<string, SchemaCatalogue>> = {
   forms,
   privacy,
   finance,
+  finder,
   atlas,
   passport,
 };

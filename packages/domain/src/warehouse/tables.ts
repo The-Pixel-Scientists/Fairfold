@@ -9,6 +9,7 @@ import { atlasTables } from './atlas.ts';
 import { crmTables } from './crm.ts';
 import { engageTables } from './engage.ts';
 import { financeTables } from './finance.ts';
+import { finderTables } from './finder.ts';
 import { formsTables } from './forms.ts';
 import { governanceTables } from './governance.ts';
 import { grantsTables } from './grants.ts';
@@ -20,7 +21,7 @@ import type { DataContractVersion } from './registry.ts';
 import { sharedTables } from './shared.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 13;
+export const warehouseModelVersion = 14;
 
 export const warehouseTables = {
   ...sharedTables,
@@ -35,6 +36,7 @@ export const warehouseTables = {
   ...engageTables,
   ...passportTables,
   ...atlasTables,
+  ...finderTables,
 } as const;
 
 export type WarehouseTableName = keyof typeof warehouseTables;

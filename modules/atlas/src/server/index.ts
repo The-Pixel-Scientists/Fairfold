@@ -15,7 +15,7 @@ import { workspaceHandlers } from './workspace.ts';
 
 export type { AtlasContext, AtlasDependencies, OwnGrant } from './context.ts';
 export { atlasSubjectRules } from './audit.ts';
-export { suggestFunders } from './grants.ts';
+export { openFunderKnown, suggestFunders } from './grants.ts';
 export {
   keepOpenGrants,
   openGrantsRefresh,

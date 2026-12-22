@@ -63,6 +63,8 @@ looks after your servers.
     share them by choice, or ask organisations for theirs.
 18. [Funding Map](funding-map.md): who funds what and where, and the places and
     causes few others reach.
+19. [Bid Manager](bid-manager.md): for organisations that apply for grants. Find
+    funders, write bids, have them signed off, and see how they go.
 
 ## What is not available yet
 

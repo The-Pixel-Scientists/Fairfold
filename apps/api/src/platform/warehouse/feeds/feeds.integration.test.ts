@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto';
 import { asWarehouseReader, createDatabase, withTenant } from '@pixel-scientists/db';
 import { connectOutside, type OutsideClient } from '@pixel-scientists/db/outside';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
+import { finderWarehouse } from '@pixel-scientists/finder/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { crmWarehouse } from '@pixel-scientists/crm/server';
 import { assureWarehouse } from '@pixel-scientists/assure/server';
@@ -133,6 +134,7 @@ const deps = {
     engageWarehouse,
     passportWarehouse,
     atlasWarehouse,
+    finderWarehouse,
   ],
   personal: partyPersonalData,
   keys: settings.warehouse?.secret === undefined ? undefined : feedKeys(settings.warehouse.secret),

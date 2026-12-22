@@ -284,11 +284,11 @@ describe('where notes are never returned', () => {
         embedOrigins: () => Promise.resolve([]),
       },
     });
-    // The Funding Map keeps notes of its own, on gaps.
+    // The Funding Map and Bid Manager keep notes of their own, on gaps and bids.
     const noteRoutes = routes.filter(
       ({ contract }) =>
         /\/(notes|mentionable-members)/.test(contract.path) &&
-        !/^\/console\/funding-map\//.test(contract.path),
+        !/^\/console\/(funding-map|bid-manager)\//.test(contract.path),
     );
 
     expect(noteRoutes).toHaveLength(3);

@@ -70,6 +70,9 @@ export const roles = {
       'atlas.map.read',
       'atlas.gaps.manage',
       'atlas.settings.manage',
+      'finder.bids.read',
+      'finder.bids.manage',
+      'finder.settings.manage',
     ],
   },
   programme_manager: {
@@ -241,6 +244,42 @@ export const roles = {
       'finance.payment_runs.release',
     ],
   },
+  /**
+   * Writes bids. Bid Manager's settings say which bids must be signed off, so
+   * whoever writes them does not hold those.
+   */
+  bid_manager: {
+    label: 'Bid manager',
+    app: 'console',
+    tool: 'finder',
+    permissions: [
+      'platform.files.download',
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'platform.approvals.read',
+      'finder.bids.read',
+      'finder.bids.manage',
+      'passport.profile.read',
+      'atlas.map.read',
+    ],
+  },
+  /** Signs bids off and does not write them: whoever asked can never sign off their own. */
+  bid_signatory: {
+    label: 'Sign off bids',
+    app: 'console',
+    tool: 'finder',
+    permissions: [
+      'platform.files.download',
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.approvals.read',
+      'platform.approvals.decide',
+      'finder.bids.read',
+      'finder.bids.sign_off',
+      'passport.profile.read',
+    ],
+  },
   // No role holds platform.break_glass.use yet. ADR 0037's "Safeguarding
   // lead" role joins here in the same change that adds it to the database's
   // membership and invitation role checks; tenant_admin never holds it.
@@ -282,8 +321,6 @@ export const plannedRoles: Readonly<Record<string, App>> = {
   case_worker: 'console',
   case_manager: 'console',
   safeguarding_lead: 'console',
-  bid_manager: 'console',
-  bid_signatory: 'console',
   trustee: 'portal',
 };
 

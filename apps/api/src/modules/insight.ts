@@ -53,6 +53,7 @@ import {
   publicationThreeSixtyGiving,
 } from '@pixel-scientists/grants/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
+import { finderWarehouse } from '@pixel-scientists/finder/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { crmWarehouse } from '@pixel-scientists/crm/server';
 import { assureWarehouse } from '@pixel-scientists/assure/server';
@@ -92,6 +93,7 @@ const contributions: readonly Contribution[] = [
   engageWarehouse,
   passportWarehouse,
   atlasWarehouse,
+  finderWarehouse,
 ];
 
 /** The publication preparation queue (migration 0118): a run's id and nothing else. */

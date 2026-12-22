@@ -104,6 +104,9 @@ describe('the warehouse model', () => {
       'passport_share',
       'passport_request',
       'atlas_gap',
+      'finder_opportunity',
+      'finder_bid',
+      'finder_report',
     ]);
   });
 
@@ -124,7 +127,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|passport|atlas)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|passport|atlas|finder)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }
@@ -311,6 +314,9 @@ describe('the warehouse model', () => {
       'passport_document' | 'passport_year' | 'passport_share' | 'passport_request'
     >();
     expectTypeOf<WarehouseTableOf<'atlas'>>().toEqualTypeOf<'atlas_gap'>();
+    expectTypeOf<WarehouseTableOf<'finder'>>().toEqualTypeOf<
+      'finder_opportunity' | 'finder_bid' | 'finder_report'
+    >();
     expectTypeOf<WarehouseRow<'governance_decision'>['votes_for']>().toEqualTypeOf<number | null>();
     expectTypeOf<WarehouseRow<'grants_budget_line'>['contracted_minor']>().toEqualTypeOf<
       number | null

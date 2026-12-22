@@ -76,7 +76,7 @@ export const modules = {
     ready: false,
   },
   field: { label: toolNames.field, schemas: ['field'], switchable: true, ready: false },
-  finder: { label: toolNames.finder, schemas: ['finder'], switchable: true, ready: false },
+  finder: { label: toolNames.finder, schemas: ['finder'], switchable: true, ready: true },
   fundraising: {
     label: toolNames.fundraising,
     schemas: ['fundraising'],

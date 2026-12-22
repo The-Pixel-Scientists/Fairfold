@@ -100,6 +100,9 @@ describe('the star schema', () => {
       'fct_share',
       'fct_profile_request',
       'fct_funding_gap',
+      'dim_opportunity',
+      'fct_bid',
+      'fct_bid_report',
     ]);
   });
 

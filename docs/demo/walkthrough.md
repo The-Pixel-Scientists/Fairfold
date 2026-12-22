@@ -276,6 +276,24 @@ signs in to the charity's own workspace, not the funder's.
 - Callum's copy from the Autumn 2026 application has last year's safeguarding
   policy, because it went before Priya renewed it. A copy never changes.
 
+### Asking for money
+
+![What needs doing in Bid Manager, with a bid to sign off](walkthrough/priya-bids.webp)
+
+- Back as Priya, open **Bid Manager**. **What needs doing** starts with a bid
+  that Connor Brough, who writes most of them, has put forward to be signed
+  off. One is late, and a report to a funder is overdue.
+- Open the bid. **Questions** shows each answer against the funder's limit and
+  the kept answer it started from. Choose **Sign off**. If anybody changes the
+  bid afterwards, it needs signing off again.
+- **Find funders** lists funders whose published grants went to work like the
+  Den's, from the same data as the Funding Map.
+
+![Win rate and money won over four years](walkthrough/priya-figures.webp)
+
+- **Figures** has four years of bids: the win rate, the money won, and which
+  funders say yes.
+
 ## Questions funders ask
 
 - **Can we change the words?** Yes: menu sections, roles, stages, statuses and
