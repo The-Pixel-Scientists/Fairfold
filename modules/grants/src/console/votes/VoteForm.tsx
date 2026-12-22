@@ -219,7 +219,7 @@ export function VoteForm({
               id={id('postcodeAreas')}
               label="Postcode areas"
               optional
-              hint="The first part of each one, such as EX4 or EX, with commas between them. People are asked for their postcode, and only the first part of it is kept."
+              hint="The first part of each one, such as EX4 or EX, with commas between them. People are asked for their postcode, which is checked and not kept."
               error={error('postcodeAreas')}
             >
               <Input

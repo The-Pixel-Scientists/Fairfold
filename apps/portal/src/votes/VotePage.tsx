@@ -67,7 +67,7 @@ function Step({ heading, children }: { heading: string; children: ReactNode }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     title.current?.focus();
-  }, []);
+  }, [heading]);
   return (
     <section className="flex flex-col gap-5">
       <h2 ref={title} tabIndex={-1} className="text-2xl font-semibold tracking-tight text-ink">

@@ -5,7 +5,7 @@
 
 import type { PublicVote } from '@pixel-scientists/grants/contracts';
 import { Button, FieldGroup, RadioGroup } from '@pixel-scientists/ui';
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 import { costOf, money, moved } from './choices.ts';
 
@@ -77,10 +77,20 @@ function Ranked({ vote, choices, onChange, legend, error }: BallotProps) {
   const titles = new Map(vote.options.map(({ id, title }) => [id, title]));
   const full = choices.length >= (vote.maxChoices ?? vote.options.length);
   const rest = vote.options.filter(({ id }) => !choices.includes(id));
+  const order = useRef<HTMLParagraphElement>(null);
+  const before = useRef(choices);
+  // The button somebody pressed often goes with the choice it made, so the
+  // keyboard goes to the line that says where their order stands.
+  useEffect(() => {
+    if (before.current !== choices && document.activeElement === document.body) {
+      order.current?.focus();
+    }
+    before.current = choices;
+  }, [choices]);
   return (
     <FieldGroup legend={legend} error={error} id={BALLOT_ID}>
       <section aria-label="Your order" className="flex flex-col gap-2 rounded-lg bg-sunken p-4">
-        <p role="status" className="text-body font-medium text-ink">
+        <p ref={order} tabIndex={-1} role="status" className="text-body font-medium text-ink">
           {choices.length === 0
             ? 'You have not chosen any yet.'
             : `Your order, with ${String(choices.length)} of up to ${String(vote.maxChoices ?? 0)} chosen.`}
@@ -145,7 +155,7 @@ function Ranked({ vote, choices, onChange, legend, error }: BallotProps) {
                 }}
               >
                 Make it number {String(choices.length + 1)}
-                <span className="sr-only">: {option.title}</span>
+                <span className="sr-only"> ({option.title})</span>
               </Button>
             )}
           </li>

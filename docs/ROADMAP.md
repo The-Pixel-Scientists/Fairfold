@@ -88,14 +88,16 @@ comes out in v1.1:
 - **Fellowships** as a kind of programme: the host, dates, supervisors and
   mentors, reviews, extensions and pauses, the stipend, and each year's cohort
   ([guide](admin/fellowships.md)).
+- **Community votes** on a round: who may vote, one secret ballot each, four
+  ways of voting, the count and its checks, and results published once every
+  applicant has heard ([guide](admin/community-votes.md)).
 
 ## After v1.0
 
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)
 cover what is planned but not in v1.0: the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
-folder in [`modules/`](../modules) says what it will do), participatory
-voting, SAML sign-in, number and date formats other than British ones, and
+folder in [`modules/`](../modules) says what it will do), SAML sign-in, number and date formats other than British ones, and
 larger uploads.
 
 Real personal data waits for an independent penetration test, Cyber

@@ -475,7 +475,7 @@ export function ResultPanel({ vote, run, busy, onSaved, open, setOpen }: PartPro
         )}
       </Panel>
       <Checks vote={vote} count={latest} />
-      {mayDecide && open && <div>{again('Count again')}</div>}
+      {mayDecide && canChange && <div>{again('Count again')}</div>}
     </div>
   );
 }
