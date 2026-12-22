@@ -111,6 +111,7 @@ const monitoring = {
   breakdown: null,
   filter: null,
   disclosureRule: { version: 3, threshold: 10, minimumGroup: 20 },
+  columnNames: [],
   result: {
     status: 'shown',
     table: {
@@ -121,6 +122,32 @@ const monitoring = {
         { option: 'prefer_not_to_say', cells: [], total: { suppressed: true } },
       ],
       totals: { cells: [], total: shown(45) },
+    },
+  },
+};
+
+/** The same question by outcome: one small group hidden, with another beside it. */
+const byOutcome = {
+  ...monitoring,
+  breakdown: 'outcome',
+  result: {
+    status: 'shown',
+    table: {
+      columns: ['accepted', 'declined'],
+      rows: [
+        { option: 'yes', cells: [shown(30), shown(90)], total: shown(120) },
+        {
+          option: 'no',
+          cells: [{ suppressed: true }, { suppressed: true }],
+          total: shown(60),
+        },
+        {
+          option: 'prefer_not_to_say',
+          cells: [{ suppressed: true }, { suppressed: true }],
+          total: shown(24),
+        },
+      ],
+      totals: { cells: [shown(50), shown(154)], total: shown(204) },
     },
   },
 };
@@ -239,11 +266,35 @@ test.describe('insight reports', () => {
 
     const table = page.getByRole('table', { name: /Disability monitoring: Disability/ });
     await expect(table).toBeVisible();
-    await expect(table.getByText('Fewer than 10')).toHaveCount(2);
-    await expect(table.getByRole('row', { name: /^No Fewer than 10$/ })).toBeVisible();
+    await expect(table.getByText('Hidden')).toHaveCount(2);
+    await expect(table.getByRole('row', { name: /^No Hidden$/ })).toBeVisible();
     await expect(page.getByText(/To keep people anonymous/)).toBeVisible();
     expect(sent.filter(({ key }) => key.endsWith('monitoring-runs'))).toHaveLength(1);
     expect(sent.some(({ key }) => key.startsWith('POST /console/report-runs'))).toBe(false);
+  });
+
+  test('shows a breakdown with shares beside the figures shown, and saves it as a file', async ({
+    page,
+  }) => {
+    const { sent } = await stub(page, {
+      [`POST /console/reports/${REPORT}/monitoring-runs`]: ok(byOutcome),
+      [`POST /console/reports/${REPORT}/monitoring-downloads`]: ok({
+        filename: 'disability-monitoring.csv',
+        csv: 'Answer,Total',
+      }),
+    });
+    await open(page, `?view=report&id=${REPORT}`);
+    await page.getByRole('button', { name: 'Run report' }).click();
+
+    const table = page.getByRole('table', { name: /by outcome/ });
+    await expect(table.getByRole('row', { name: /^Yes 30 \(25%\) 90 \(75%\) 120$/ })).toBeVisible();
+    await expect(table.getByText('Hidden')).toHaveCount(4);
+
+    const saving = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download CSV' }).click();
+    expect((await saving).suggestedFilename()).toBe('disability-monitoring.csv');
+    await expect(page.getByText('Downloaded disability-monitoring.csv.')).toBeVisible();
+    expect(sent.filter(({ key }) => key.endsWith('monitoring-downloads'))).toHaveLength(1);
   });
 
   test('shows the server words when a run is refused', async ({ page }) => {

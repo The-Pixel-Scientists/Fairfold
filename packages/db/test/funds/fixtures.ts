@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the funds tests (migration 0405), with plainly synthetic
+// Fixtures for the funds tests (migration 0409), with plainly synthetic
 // values. Funds, periods and budgets are added as migrator with the tenant
 // set; a move is asked for through a member's session, because its approval
 // link takes the member from the session.
 
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 import type pg from 'pg';
 
@@ -33,9 +33,11 @@ export const fundRow = (tenant: TestTenant, member: string, change: Row = {}): R
   ...change,
 });
 
-/** A year's period, at random so two in a tenant seldom meet; name the dates where it matters. */
+let lastYear = 1999;
+
+/** A year's period, the one after the last, so no two in a tenant meet; name the dates where it matters. */
 export function periodRow(tenant: TestTenant, member: string, change: Row = {}): Row {
-  const year = randomInt(2000, 2100);
+  const year = (lastYear += 1);
   return {
     tenant_id: tenant.id,
     name: `Synthetic year ${randomUUID()}`,

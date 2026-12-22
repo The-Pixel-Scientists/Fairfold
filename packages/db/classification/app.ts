@@ -581,6 +581,19 @@ export const app = {
     generation: internal,
     model_version: internal,
     problem: internal,
+    read_through: internal,
+    read_all: internal,
+    read_tools: internal,
+    // A digest of every row sent at once, which gives nobody's details back.
+    personal_digest: internal,
+  },
+  // Whether the funder sends personal data to its own warehouse, and who chose so (#368).
+  'app.warehouse_personal_choice': {
+    tenant_id: internal,
+    id: internal,
+    allowed: internal,
+    chosen_by: internal,
+    chosen_at: internal,
   },
   'app.team': {
     tenant_id: internal,
@@ -878,6 +891,7 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
   'app.warehouse_version': setUp,
   'app.warehouse_feed': setUp,
   'app.warehouse_run': setUp,
+  'app.warehouse_personal_choice': setUp,
   'app.team': setUp,
   'app.team_member': setUp,
   'app.break_glass': {

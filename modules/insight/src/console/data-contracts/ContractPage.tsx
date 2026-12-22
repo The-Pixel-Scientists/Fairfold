@@ -12,7 +12,7 @@ import {
 
 import type { DataContractList } from '../../contracts/index.ts';
 import { loadDataContracts } from '../api.ts';
-import { classLabels, moduleName, plainName } from '../format.ts';
+import { classLabels, moduleName, tableWords } from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { Section } from '../parts.tsx';
 
@@ -75,12 +75,12 @@ export default function ContractPage({ module }: { module: string }) {
                   : `Contract version ${String(contract.version)}, ${String(contract.tables.length)} tables.`}
               </p>
               {contract.tables.map((table) => (
-                <Section key={table.name} title={plainName(table.name)}>
+                <Section key={table.name} title={tableWords(table.name)}>
                   <p className="text-body text-muted">
                     {table.rows} Its key is <code>{table.key}</code>.{published(table.name)}
                   </p>
                   <DataTable
-                    caption={`Columns of ${plainName(table.name)}`}
+                    caption={`Columns of ${tableWords(table.name)}`}
                     captionHidden
                     columns={columns}
                     rows={table.columns}

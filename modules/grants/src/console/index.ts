@@ -12,6 +12,7 @@ import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui
 import { lazy } from 'react';
 
 import { REVIEW_WORKLOAD_PATH, REVIEWS_PATH } from './assessment/paths.ts';
+import { FELLOWSHIPS_PATH } from './fellowships/words.ts';
 import { COMMITMENTS_PATH, GRANTS_PATH } from './finance/paths.ts';
 import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
 import { AUDITS_PATH } from './audits/words.ts';
@@ -166,6 +167,17 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./finance/GrantPage.tsx'),
   },
   {
+    path: FELLOWSHIPS_PATH,
+    title: 'Fellowships',
+    load: () => import('./fellowships/FellowshipsPage.tsx'),
+  },
+  {
+    path: `${FELLOWSHIPS_PATH}/:submissionId`,
+    title: 'Fellowship',
+    params: ids,
+    load: () => import('./fellowships/FellowshipPage.tsx'),
+  },
+  {
     path: COMMITMENTS_PATH,
     title: 'Commitments',
     load: () => import('./finance/CommitmentsPage.tsx'),
@@ -284,6 +296,12 @@ export const grantsNavigation = [
     page: 'grants',
     to: GRANTS_PATH,
     label: 'Grants',
+    permission: 'grants.applications.read',
+  },
+  {
+    page: 'fellowships',
+    to: FELLOWSHIPS_PATH,
+    label: 'Fellowships',
     permission: 'grants.applications.read',
   },
   {

@@ -1,8 +1,9 @@
 # Exports
 
 Choose **Data** in the main navigation to download your data in open formats.
-The page offers two downloads. Neither holds personal details, and only awards
-you have released are included. Lists and board packs download from their
+The page offers two downloads. Only awards you have released are included, and
+neither holds personal details unless you turn
+[personal data](#personal-data-in-your-warehouse) on for your warehouse. Lists and board packs download from their
 own pages: see [Lists as CSV](#lists-as-csv) and [Board packs](#board-packs).
 
 ## Who can download
@@ -93,7 +94,8 @@ things and `agg_` for totals worked out in advance.
 
 ### What is left out
 
-- personal details of any kind;
+- names, contact details and addresses, unless personal data is on;
+- equality monitoring answers and other special category data, always;
 - anything an applicant wrote;
 - decisions that have not been released.
 
@@ -102,6 +104,24 @@ the operator for a copy.
 
 How to load the file is in
 [Load the warehouse snapshot into PostgreSQL](../self-hosting/warehouse-snapshot.md).
+
+## Personal data in your warehouse
+
+Off unless you turn it on. You need the **Set up feeds to your own warehouse**
+permission.
+
+1. Under **Personal data in your warehouse**, choose **Turn on personal data**.
+2. Read the warning, tick the box and choose **Turn on personal data** again.
+   Fairfold may ask you to confirm it is you.
+
+Your feeds and the snapshot then also hold people's names, email addresses and
+phone numbers, and organisations' addresses. Everybody who can read your
+warehouse can read them, so update your privacy notice first.
+
+**Turn off personal data** stops it, and every feed runs once to empty those
+tables. Files already downloaded and copies made in your warehouse are yours to
+delete. The panel lists who turned it on or off, and when, and so does the
+[audit log](audit-log.md).
 
 ## Lists as CSV
 

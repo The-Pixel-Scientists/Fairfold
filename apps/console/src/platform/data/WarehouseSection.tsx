@@ -23,7 +23,8 @@ const included = [
 ];
 
 const leftOut = [
-  'Personal details of any kind',
+  'Names, contact details and addresses, unless your organisation has turned personal data on',
+  'Equality monitoring answers and anything else of a special category, always',
   'Anything an applicant wrote',
   'Decisions that have not been released',
 ];

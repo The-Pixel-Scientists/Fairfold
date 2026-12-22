@@ -152,6 +152,7 @@ const envelope = (result: Disclosed, breakdown: 'outcome' | 'stage_reached' | nu
   breakdown,
   filter: null,
   disclosureRule: { version: null, ...rule },
+  columnNames: [],
   result,
 });
 
@@ -320,6 +321,7 @@ describe('random tables', () => {
         const parsed = monitoringReportSchema.safeParse({
           ...envelope(result, breakdown),
           disclosureRule: { version: null, ...roll },
+          columnNames: [],
         });
         expect(parsed.success, JSON.stringify(counted)).toBe(true);
       } else if (Math.min(everything, counted.respondents) >= roll.minimumGroup) {

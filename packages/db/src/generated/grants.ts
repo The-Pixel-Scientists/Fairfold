@@ -376,6 +376,67 @@ export interface GrantsEmailTemplateVersion {
   version: number;
 }
 
+export interface GrantsFellowship {
+  application_id: string;
+  cohort: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  ends_on: Timestamp;
+  first_ends_on: Timestamp;
+  host_organisation_id: string | null;
+  id: Generated<string>;
+  starts_on: Timestamp;
+  tenant_id: string;
+  time_percent: Generated<number>;
+  title: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsFellowshipChange {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  effective_on: Timestamp;
+  ends_on_after: Timestamp;
+  ends_on_before: Timestamp;
+  expected_back_on: Timestamp | null;
+  fellowship_id: string;
+  id: Generated<string>;
+  kind: string;
+  position: number;
+  reason: string;
+  tenant_id: string;
+}
+
+export interface GrantsFellowshipPerson {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  ends_on: Timestamp | null;
+  fellowship_id: string;
+  id: Generated<string>;
+  person_id: string;
+  role: string;
+  starts_on: Timestamp;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsFellowshipReview {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  due_on: Timestamp;
+  fellowship_id: string;
+  held_on: Timestamp | null;
+  id: Generated<string>;
+  note: Generated<string>;
+  outcome: string | null;
+  recorded_at: Timestamp | null;
+  recorded_by: string | null;
+  tenant_id: string;
+  title: string;
+}
+
 export interface GrantsFinanceReference {
   application_id: string;
   created_at: Generated<Timestamp>;
@@ -998,6 +1059,10 @@ export interface DB {
   'grants.document_link': GrantsDocumentLink;
   'grants.eligibility_result': GrantsEligibilityResult;
   'grants.email_template_version': GrantsEmailTemplateVersion;
+  'grants.fellowship': GrantsFellowship;
+  'grants.fellowship_change': GrantsFellowshipChange;
+  'grants.fellowship_person': GrantsFellowshipPerson;
+  'grants.fellowship_review': GrantsFellowshipReview;
   'grants.finance_reference': GrantsFinanceReference;
   'grants.form_version': GrantsFormVersion;
   'grants.grant_role': GrantsGrantRole;

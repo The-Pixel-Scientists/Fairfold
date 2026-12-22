@@ -27,6 +27,8 @@ const kindHints = {
   prize: 'Entrants apply, a panel judges, and the programme names and pays its winners.',
   challenge:
     'Entrants apply, panels score them at each stage, and they move on or out until the winners are named.',
+  fellowship:
+    'People apply as themselves. Each fellow has a host, dates, people who support them, reviews and a stipend.',
 } as const satisfies Record<ProgrammeKind, string>;
 
 const kinds = Object.keys(kindHints) as ProgrammeKind[];

@@ -41,7 +41,8 @@ export async function writeLifecycle(writer: PartWriter): Promise<void> {
   });
   // Every released award has its agreement (#244): accepted a few days after
   // release and before the first payment, or still offered where the award
-  // went out in the last ten days and nothing has been paid yet.
+  // went out in the last ten days and nothing has been paid yet. A fellowship
+  // nobody has set up has none.
   await client.query(
     `WITH awards AS (
        SELECT d.tenant_id, d.application_id, d.released_at,
@@ -53,6 +54,12 @@ export async function writeLifecycle(writer: PartWriter): Promise<void> {
         WHERE d.tenant_id = $1 AND d.outcome = 'accepted' AND d.released_at IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM grants.agreement a
                            WHERE a.tenant_id = d.tenant_id AND a.application_id = d.application_id)
+          AND NOT EXISTS (SELECT 1 FROM grants.application a
+                            JOIN grants.round r ON r.id = a.round_id
+                            JOIN grants.programme p ON p.id = r.programme_id
+                           WHERE a.id = d.application_id AND p.kind = 'fellowship'
+                             AND NOT EXISTS (SELECT 1 FROM grants.fellowship f
+                                              WHERE f.application_id = a.id))
      ), timed AS (
        SELECT *, released_at + interval '2 hours' AS offered_at,
               first_paid IS NULL AND released_at > now() - interval '10 days' AS waiting

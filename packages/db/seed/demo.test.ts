@@ -69,7 +69,7 @@ describe('the demo applications', () => {
 
   it('include a prize and a staged challenge, each with one winner', () => {
     const kinds = (hollinsea.programmes ?? []).filter(
-      ({ kind }) => kind !== undefined && kind !== 'grant',
+      ({ kind }) => kind === 'prize' || kind === 'challenge',
     );
     expect(kinds.map(({ kind }) => kind)).toEqual(['prize', 'challenge']);
     for (const programme of kinds) {
