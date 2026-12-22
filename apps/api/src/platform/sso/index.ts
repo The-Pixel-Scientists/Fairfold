@@ -83,9 +83,12 @@ export function ssoAdminRoutes(auth: SsoAuth): readonly Route[] {
       await context.audit.record({
         action: 'platform.sso.provider_changed',
         entityId: done.value.id,
+        // Each changed column by name alone, whatever it holds; the name always, to say which one.
         changes: {
+          ...Object.fromEntries(
+            done.changed.map((column) => [`auth.sso_provider.${column}`, {}] as const),
+          ),
           'auth.sso_provider.name': { after: done.name },
-          'auth.sso_provider.fields': { after: [...done.changed] },
         },
       });
       return done.value;
