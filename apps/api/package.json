@@ -32,6 +32,7 @@
     "@pixel-scientists/impact": "workspace:*",
     "@pixel-scientists/insight": "workspace:*",
     "@pixel-scientists/party": "workspace:*",
+    "@pixel-scientists/passport": "workspace:*",
     "@pixel-scientists/privacy": "workspace:*",
     "@smithy/signature-v4": "5.7.5",
     "better-auth": "1.7.28",

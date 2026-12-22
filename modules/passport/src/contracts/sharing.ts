@@ -1,0 +1,372 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Sharing a profile (ADR 0084). A funder asks: its request says what for,
+// which sections and documents, and until when, and gives a code to use
+// once. The organisation enters the code, chooses what goes, sees exactly
+// what the funder will get and approves it. What it approved is fixed on
+// both sides: the funder's copy never changes.
+
+import { idSchema } from '@pixel-scientists/domain';
+import { fileViewSchema } from '@pixel-scientists/domain/files';
+import { z } from 'zod';
+
+import { documentCodes } from './documents.ts';
+import { passportMessages, says } from './messages.ts';
+import { accountsChecks } from './profile.ts';
+import { choice, cursorSchema, dateSchema, line, paragraphs, timestampSchema } from './schemas.ts';
+
+/** The parts of a profile that go or stay as one. Documents are asked for one by one. */
+export const profileSections = [
+  'details',
+  'contact',
+  'people',
+  'figures',
+  'bank',
+  'extra_details',
+] as const;
+
+export type ProfileSection = (typeof profileSections)[number];
+
+const sections = z
+  .array(choice(profileSections, passportMessages.status))
+  .max(profileSections.length)
+  .refine((list) => new Set(list).size === list.length, says(passportMessages.sections));
+
+export const askedDocumentSchema = z.strictObject({
+  /** One of the kinds Fairfold knows, or null for one the funder names itself. */
+  code: z.enum(documentCodes).nullable(),
+  name: line(100, passportMessages.askedName),
+  needed: z.boolean(),
+});
+
+export type AskedDocument = z.infer<typeof askedDocumentSchema>;
+
+const asked = {
+  sections,
+  documents: z.array(askedDocumentSchema).max(30),
+};
+
+const asksSomething = (value: { sections: readonly unknown[]; documents: readonly unknown[] }) =>
+  value.sections.length + value.documents.length > 0;
+const asksNothing = { ...says(passportMessages.asked), path: ['sections'] };
+
+export const profileRequestInputSchema = z
+  .strictObject({
+    organisationId: idSchema,
+    /** The application it is for, or null for a request about the organisation itself. */
+    applicationId: idSchema.nullable(),
+    purpose: line(200, passportMessages.purpose),
+    ...asked,
+    /** The last day it can be answered, or null for the 14 days a code works. */
+    closesOn: dateSchema.nullable(),
+  })
+  .refine(asksSomething, asksNothing);
+
+export type ProfileRequestInput = z.infer<typeof profileRequestInputSchema>;
+
+export const requestStatuses = ['open', 'received', 'refused', 'cancelled', 'closed'] as const;
+export type RequestStatus = (typeof requestStatuses)[number];
+
+const requestFields = {
+  id: idSchema,
+  organisationId: idSchema,
+  organisationName: z.string().nullable(),
+  applicationId: idSchema.nullable(),
+  purpose: z.string(),
+  status: z.enum(requestStatuses),
+  closesOn: dateSchema,
+  madeAt: timestampSchema,
+  /** What came back, once something has. */
+  receivedId: idSchema.nullable(),
+};
+
+export const profileRequestSummarySchema = z.strictObject(requestFields);
+
+export type ProfileRequestSummary = z.infer<typeof profileRequestSummarySchema>;
+
+export const profileRequestSchema = z.strictObject({
+  ...requestFields,
+  sections: z.array(z.enum(profileSections)),
+  documents: z.array(askedDocumentSchema),
+  /** Whether the organisation has opened it, so its code is spent. */
+  opened: z.boolean(),
+  /** Asked for without a code, through a connection made before. */
+  askedAgain: z.boolean(),
+  answeredAt: timestampSchema.nullable(),
+});
+
+export type ProfileRequest = z.infer<typeof profileRequestSchema>;
+
+/** The one time a code is shown. Only its hash is kept. */
+export const requestCodeSchema = z.strictObject({
+  request: profileRequestSchema,
+  code: z.string(),
+});
+
+export type RequestCode = z.infer<typeof requestCodeSchema>;
+
+export const requestQuerySchema = z.strictObject({
+  status: choice(requestStatuses, passportMessages.status).optional(),
+  organisation: idSchema.optional(),
+  application: idSchema.optional(),
+  cursor: cursorSchema.optional(),
+});
+
+export type RequestQuery = z.infer<typeof requestQuerySchema>;
+
+export const requestListSchema = z.strictObject({
+  requests: z.array(profileRequestSummarySchema),
+  nextCursor: cursorSchema.nullable(),
+  /** How many stand at each status, over the whole list. */
+  counts: z.array(z.strictObject({ status: z.enum(requestStatuses), count: z.number() })),
+});
+
+export type RequestList = z.infer<typeof requestListSchema>;
+
+export const requestTemplateInputSchema = z
+  .strictObject({ name: line(100, passportMessages.templateName), ...asked })
+  .refine(asksSomething, asksNothing);
+
+export type RequestTemplateInput = z.infer<typeof requestTemplateInputSchema>;
+
+export const requestTemplateSchema = z.strictObject({
+  id: idSchema,
+  name: z.string(),
+  sections: z.array(z.enum(profileSections)),
+  documents: z.array(askedDocumentSchema),
+});
+
+export type RequestTemplate = z.infer<typeof requestTemplateSchema>;
+
+export const requestTemplateListSchema = z.strictObject({
+  templates: z.array(requestTemplateSchema),
+});
+
+// What crosses.
+
+const text = z.string().nullable();
+
+/** Somebody in a shared profile: a name and what they do, never an address or a number. */
+export const sharedPersonSchema = z.strictObject({
+  name: text,
+  role: z.string(),
+  isTrustee: z.boolean(),
+  isMainContact: z.boolean(),
+  isSignatory: z.boolean(),
+  startedOn: dateSchema.nullable(),
+});
+
+export type SharedPerson = z.infer<typeof sharedPersonSchema>;
+
+/** The words and figures of a share, fixed when it is approved. People and documents travel beside it. */
+export const sharedContentSchema = z.strictObject({
+  name: z.string(),
+  details: z
+    .strictObject({
+      otherName: text,
+      legalForm: text,
+      charityNumber: text,
+      companyNumber: text,
+      foundedOn: dateSchema.nullable(),
+      purpose: text,
+      activities: text,
+      beneficiaries: text,
+      worksIn: text,
+    })
+    .nullable(),
+  contact: z
+    .strictObject({
+      email: text,
+      phone: text,
+      website: text,
+      addressLine1: text,
+      addressLine2: text,
+      town: text,
+      postcode: text,
+      country: z.string(),
+    })
+    .nullable(),
+  figures: z
+    .array(
+      z.strictObject({
+        endedOn: dateSchema,
+        currency: z.string(),
+        incomeMinor: z.number(),
+        spendingMinor: z.number(),
+        reservesMinor: z.number().nullable(),
+        employees: z.number().nullable(),
+        volunteers: z.number().nullable(),
+        accountsChecked: z.enum(accountsChecks),
+      }),
+    )
+    .nullable(),
+  bank: z
+    .array(z.strictObject({ accountName: z.string(), bankName: z.string(), lastFour: z.string() }))
+    .nullable(),
+  extraDetails: z.array(z.strictObject({ label: z.string(), answer: text })).nullable(),
+});
+
+export type SharedContent = z.infer<typeof sharedContentSchema>;
+
+/** How many years of figures go in a share, newest first. */
+export const SHARED_YEARS = 3;
+
+export const shareStatuses = ['waiting', 'approved', 'refused', 'closed'] as const;
+export type ShareStatus = (typeof shareStatuses)[number];
+
+export const openCodeSchema = z.strictObject({
+  code: z
+    .string()
+    .trim()
+    .max(60)
+    .transform((value) => value.replace(/[\s-]/g, '').toUpperCase())
+    .pipe(z.string().regex(/^[0-9A-HJKMNP-TV-Z]{20}$/, says(passportMessages.code))),
+});
+
+const shareFields = {
+  id: idSchema,
+  connectionId: idSchema,
+  funder: z.string(),
+  purpose: z.string(),
+  status: z.enum(shareStatuses),
+  closesOn: dateSchema,
+  openedAt: timestampSchema,
+  decidedAt: timestampSchema.nullable(),
+};
+
+export const shareSummarySchema = z.strictObject(shareFields);
+export type ShareSummary = z.infer<typeof shareSummarySchema>;
+
+/** What answers one asked document: a version of one of ours, or that we do not have it. */
+export const shareDocumentSchema = z.strictObject({
+  position: z.number(),
+  asked: askedDocumentSchema,
+  documentId: idSchema.nullable(),
+  versionId: idSchema.nullable(),
+  title: text,
+  number: z.number().nullable(),
+  approvedOn: dateSchema.nullable(),
+  expiresOn: dateSchema.nullable(),
+  /** Said when there is nothing to give. */
+  notHeld: z.boolean(),
+  /** Whether the funder has its own copy of the file yet. */
+  delivered: z.boolean(),
+});
+
+export type ShareDocument = z.infer<typeof shareDocumentSchema>;
+
+export const shareSchema = z.strictObject({
+  ...shareFields,
+  asked: z.array(z.enum(profileSections)),
+  /** The sections that go, of those asked for. */
+  sections: z.array(z.enum(profileSections)),
+  documents: z.array(shareDocumentSchema),
+  /** Before a decision, what would go today. After one, what went. */
+  content: sharedContentSchema.nullable(),
+  people: z.array(sharedPersonSchema),
+  decidedBy: text,
+  reason: text,
+});
+
+export type Share = z.infer<typeof shareSchema>;
+
+export const shareChoicesSchema = z.strictObject({
+  sections,
+  documents: z
+    .array(
+      z.strictObject({
+        position: z.number().int().min(0).max(29),
+        documentId: idSchema.nullable(),
+        notHeld: z.boolean(),
+      }),
+    )
+    .max(30),
+});
+
+export type ShareChoices = z.infer<typeof shareChoicesSchema>;
+
+export const refuseShareSchema = z.strictObject({
+  /** Kept here, and never sent to the funder. */
+  reason: paragraphs(500),
+});
+
+export const shareListSchema = z.strictObject({
+  shares: z.array(shareSummarySchema),
+  nextCursor: cursorSchema.nullable(),
+});
+
+export type ShareList = z.infer<typeof shareListSchema>;
+
+export const shareQuerySchema = z.strictObject({
+  status: choice(shareStatuses, passportMessages.status).optional(),
+  connection: idSchema.optional(),
+  cursor: cursorSchema.optional(),
+});
+
+export type ShareQuery = z.infer<typeof shareQuerySchema>;
+
+export const connectionSchema = z.strictObject({
+  id: idSchema,
+  funder: z.string(),
+  /** Whether the funder may ask again without a code. */
+  allowed: z.boolean(),
+  firstOpenedAt: timestampSchema,
+  shares: z.number(),
+  lastSharedAt: timestampSchema.nullable(),
+});
+
+export type FunderConnection = z.infer<typeof connectionSchema>;
+
+export const connectionListSchema = z.strictObject({ connections: z.array(connectionSchema) });
+
+// The funder's copy.
+
+export const receivedDocumentSchema = z.strictObject({
+  id: idSchema,
+  asked: askedDocumentSchema,
+  title: text,
+  approvedOn: dateSchema.nullable(),
+  expiresOn: dateSchema.nullable(),
+  notHeld: z.boolean(),
+  /** Null until its copy has arrived, or once it has been erased. */
+  file: fileViewSchema.nullable(),
+});
+
+export type ReceivedDocument = z.infer<typeof receivedDocumentSchema>;
+
+export const receivedPersonSchema = z.strictObject({
+  id: idSchema,
+  ...sharedPersonSchema.shape,
+  /** The person on record here a member has matched them to. */
+  personId: idSchema.nullable(),
+});
+
+export type ReceivedPerson = z.infer<typeof receivedPersonSchema>;
+
+export const receivedProfileSchema = z.strictObject({
+  id: idSchema,
+  requestId: idSchema,
+  organisationId: idSchema,
+  organisationName: text,
+  applicationId: idSchema.nullable(),
+  purpose: z.string(),
+  receivedAt: timestampSchema,
+  asked: z.array(z.enum(profileSections)),
+  sections: z.array(z.enum(profileSections)),
+  content: sharedContentSchema,
+  people: z.array(receivedPersonSchema),
+  documents: z.array(receivedDocumentSchema),
+  /** A later copy from the same organisation, or null when this is the newest. */
+  newerId: idSchema.nullable(),
+});
+
+export type ReceivedProfile = z.infer<typeof receivedProfileSchema>;
+
+export const linkPersonSchema = z.strictObject({ personId: idSchema.nullable() });
+
+export const askAgainSchema = z.strictObject({
+  purpose: line(200, passportMessages.purpose),
+  closesOn: dateSchema.nullable(),
+});
+
+export type AskAgain = z.infer<typeof askAgainSchema>;

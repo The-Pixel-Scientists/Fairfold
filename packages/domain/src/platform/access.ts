@@ -552,6 +552,37 @@ export const permissions = {
     label: 'Record, change and remove declared interests',
     scopes: ['tenant'],
   },
+  'passport.profile.read': {
+    app: 'console',
+    label: "View your organisation's profile, its documents and what was shared",
+    scopes: ['tenant'],
+  },
+  'passport.profile.manage': {
+    app: 'console',
+    label: "Keep your organisation's profile up to date and prepare what to share",
+    scopes: ['tenant'],
+  },
+  // Approving a share asks for a recent sign-in (its route says so); refusing one does not.
+  'passport.shares.approve': {
+    app: 'console',
+    label: "Approve sharing your organisation's profile, and stop sharing with a funder",
+    scopes: ['tenant'],
+  },
+  'passport.settings.manage': {
+    app: 'console',
+    label: 'Set up the kinds of document a profile keeps',
+    scopes: ['tenant'],
+  },
+  'passport.requests.manage': {
+    app: 'console',
+    label: 'Ask organisations for their profiles',
+    scopes: ['tenant'],
+  },
+  'passport.received.read': {
+    app: 'console',
+    label: 'View the profiles organisations have shared with you',
+    scopes: ['tenant'],
+  },
   'engage.mailings.read': {
     app: 'console',
     label: 'View mailings, who they went to, stories and events',

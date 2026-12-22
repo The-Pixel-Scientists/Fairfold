@@ -24,6 +24,7 @@ import {
   mailLogFanOutQueue,
   warehouseFanOutQueue,
   reportFanOutQueue,
+  passportFanOutQueue,
   privacyFanOutQueue,
 } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
@@ -43,4 +44,6 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(mailLogFanOutQueue, '*/15 * * * *', { target: 'crm.mail_log' }),
   defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
   defineSchedule(privacyFanOutQueue, '45 7 * * *', { target: 'privacy.request_reminder_scan' }),
+  // Documents running out are reminded about just after.
+  defineSchedule(passportFanOutQueue, '50 7 * * *', { target: 'passport.document_reminder_scan' }),
 ];
