@@ -77,8 +77,10 @@ Versions, each released on or before 20 September 2026:
 
 - Node.js 24.21.0, pinned in `devEngines.runtime`, `.node-version` and the
   base image tag, following 24.x releases.
-- pnpm 12.5.1 in `packageManager` with its integrity hash, run through the
-  Corepack bundled with Node.js 24 (`corepack enable`).
+- pnpm 12.10.1 in `packageManager` with its integrity hash, run through the
+  Corepack bundled with Node.js 24 (`corepack enable`). It was 12.5.1 until
+  22 December 2026; versions from 12.0.0 to before 12.10.0 have the critical
+  advisory GHSA-jg5c-8mvg-5wph.
 - TypeScript 6.0.3, not 7.0.2, until typescript-eslint supports 7.
 - Vitest 5.0.1, one root config with `test.projects`: `node` projects for the
   packages and API, a jsdom project for UI components, and a `db` project
@@ -120,7 +122,7 @@ Rules that keep it the same everywhere:
 ## Consequences
 
 - Development machines need Node.js 24.21.0 with `corepack enable`. The
-  pinned pnpm 12.5.1 runs whichever pnpm starts: Corepack fetches it, and a
+  pinned pnpm 12.10.1 runs whichever pnpm starts: Corepack fetches it, and a
   globally installed pnpm switches to it. CI sets `pmOnFail: error`.
 - The move to Node.js 26 means installing Corepack separately
   (`npm install -g corepack`, 0.36.0 today) or letting pnpm manage its own
@@ -150,7 +152,7 @@ Rules that keep it the same everywhere:
 | Package | Version | Licence | Released | Notes |
 | --- | --- | --- | --- | --- |
 | Node.js | 24.21.0 | MIT | 2026-09-07 | LTS; maintenance from 2026-10-20 |
-| pnpm | 12.5.1 | MIT | 2026-09-18 | Active daily; 12.6.0 is too new |
+| pnpm | 12.10.1 | MIT | 2026-10-06 | Active daily; 12.10.0 fixes GHSA-jg5c-8mvg-5wph |
 | corepack | 0.36.0 | MIT | 2026-08-28 | Bundled with Node.js 24; separate from 25+ |
 | typescript | 6.0.3 | Apache-2.0 | 2026-04-16 | 7.0.2 (2026-07-08) is latest |
 | vitest | 5.0.1 | MIT | 2026-09-15 | Needs Node.js 22.12+, 24 or 26+ |
