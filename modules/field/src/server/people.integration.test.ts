@@ -75,7 +75,6 @@ const stored = (table: string, id: string) =>
   });
 
 beforeAll(async () => {
-  const shared = { maxConnections: 4, applicationName: 'tps-db-tests' };
   const { host, port, database, password } = databaseSettings('app_worker', 4);
   worker = createDatabase<unknown>({
     host,
@@ -83,7 +82,8 @@ beforeAll(async () => {
     database,
     password,
     role: 'app_worker',
-    ...shared,
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
   });
   const asApi = databaseSettings('app_api', 4);
   api = createDatabase<unknown>({
@@ -92,7 +92,8 @@ beforeAll(async () => {
     database: asApi.database,
     password: asApi.password,
     role: 'app_api',
-    ...shared,
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
   });
   tenant = await createTestTenant();
   [parts, person, bystander] = await asMigratorIn(tenant.id, async (client) => [
