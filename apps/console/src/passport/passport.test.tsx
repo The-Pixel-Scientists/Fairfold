@@ -344,7 +344,7 @@ describe('a share', () => {
       await screen.findByRole('heading', { level: 1, name: 'Share with Eastmere Trust' }),
     ).toBeTruthy();
     expect(bodyOf(sent, 'POST /console/profile-shares/open')).toEqual({
-      code: '01234-56789-ABCDE-FGHJK',
+      code: '0123456789ABCDEFGHJK',
     });
   });
 
