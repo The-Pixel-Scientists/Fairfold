@@ -25,6 +25,7 @@ import {
   type UnplacedList,
 } from '@pixel-scientists/atlas/contracts';
 import {
+  keepOpenGrants,
   openGrantsRefresh,
   readSources,
   type GrantsSource,
@@ -752,6 +753,19 @@ describe('who may do what', () => {
     expect((await read<Overview>('', stranger)).grants).toBe(6);
     expect((await read<GapList>('/gaps', stranger)).gaps).toEqual([]);
     expect((await read<{ views: SavedView[] }>('/views', stranger)).views).toEqual([]);
+  });
+
+  it('can be marked as checked without fetching anything, as a demo is', async () => {
+    const checks = async () =>
+      (await read<SourceList>('/sources')).sources.map(({ lastCheckedAt }) => lastCheckedAt ?? '');
+    const before = await checks();
+    await worker.transaction().execute(keepOpenGrants);
+    const after = await checks();
+    expect(after).toHaveLength(2);
+    after.forEach((checked, at) => {
+      expect(checked > (before[at] ?? '')).toBe(true);
+    });
+    expect(await read<Overview>()).toMatchObject({ hasSources: true, grants: 6 });
   });
 
   it('shows nothing once the operator withdraws the sources', async () => {
