@@ -6,12 +6,14 @@
 
 import type { AuditChanges } from '@pixel-scientists/db';
 import type { EventDefinition } from '@pixel-scientists/domain/events';
+import type { MeasuredAnswer } from '@pixel-scientists/domain/forms';
 import type { Currency, FieldProblem, Wording } from '@pixel-scientists/domain/platform';
 
 import type {
   ConfigDiff,
   GrantsAuditAction,
   GrantsConfigEntityType,
+  ReportPeriod,
 } from '../../contracts/index.ts';
 import type { GrantsTasks } from '../tasks/context.ts';
 import type { Tx } from './tables.ts';
@@ -52,6 +54,16 @@ export interface SentPaymentState {
   readonly cameBackOn?: string | null;
 }
 
+/** A sent progress report's figures, for the tool that keeps the funder's outcomes (#397). */
+export interface ReportFigures {
+  readonly applicationId: string;
+  readonly programmeId: string;
+  readonly reportId: string;
+  readonly covers: ReportPeriod;
+  /** One figure for each indicator the report asks for and the grantee answered. */
+  readonly figures: readonly MeasuredAnswer[];
+}
+
 /**
  * Payments, as grants reaches it: through Payments' own contract, in the
  * request's transaction, never through its tables (ADR 0052). Each source is
@@ -87,6 +99,12 @@ export interface GrantsPayments {
 export interface GrantsDependencies {
   /** Payments' contract, where the server has Payments. */
   readonly payments?: GrantsPayments | undefined;
+  /**
+   * Hands a sent report's figures to the funder's outcomes, in the request's transaction. Called
+   * when a report that asks for any is sent, and again when it is sent back and sent again.
+   */
+  readonly takeReportFigures?:
+    ((tx: Tx, context: object, report: ReportFigures) => Promise<void>) | undefined;
   /** The platform's tasks (issue 179). Left out, rounds make no tasks. */
   readonly tasks?: GrantsTasks | undefined;
   /** A failure that reads exactly as a missing record does. */

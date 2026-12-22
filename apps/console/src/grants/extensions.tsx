@@ -7,15 +7,21 @@
 
 import { moduleOn } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
-import { GrantExtensions } from '@pixel-scientists/grants/console';
-import type { GrantExtension, GrantPartProps } from '@pixel-scientists/grants/console';
-import { GrantFiguresPanel } from '@pixel-scientists/impact/console';
+import { GrantExtensions, ReportIndicators } from '@pixel-scientists/grants/console';
+import type {
+  GrantExtension,
+  GrantPartProps,
+  LoadIndicators,
+} from '@pixel-scientists/grants/console';
+import { GrantFiguresPanel, loadAskableIndicators } from '@pixel-scientists/impact/console';
 import { hasPermission, useSession } from '@pixel-scientists/ui';
 import type { RouteDefinition } from '@pixel-scientists/ui';
 import { lazy } from 'react';
 import type { ComponentType } from 'react';
 
 import type { NavigationSession } from '../shell/navigation.ts';
+
+const noIndicators: LoadIndicators = () => Promise.resolve([]);
 
 function onlyWhen(
   module: SwitchableModuleId,
@@ -42,15 +48,28 @@ export const grantExtensions: readonly GrantExtension[] = [
   },
 ];
 
+/** The indicators a progress report form can ask for, for a member who may read them while Impact is on. */
+function useIndicatorsWhenOn(): LoadIndicators {
+  const { state } = useSession();
+  const may =
+    state.status === 'ready' &&
+    moduleOn('impact', (state.session as NavigationSession).modules?.includes('impact')) &&
+    hasPermission(state.session, 'impact.frameworks.read');
+  return may ? loadAskableIndicators : noIndicators;
+}
+
 /** Grants' pages, each given what the other tools add to a grant. */
 export function withGrantExtensions(routes: readonly RouteDefinition[]): RouteDefinition[] {
   return routes.map(({ component, load, ...route }) => {
     // Made once for each page, as toolRoutes makes its pages.
     const Page = load === undefined ? component : lazy(load);
     function ExtendedPage() {
+      const indicators = useIndicatorsWhenOn();
       return (
         <GrantExtensions value={grantExtensions}>
-          <Page />
+          <ReportIndicators value={indicators}>
+            <Page />
+          </ReportIndicators>
         </GrantExtensions>
       );
     }

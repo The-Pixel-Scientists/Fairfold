@@ -10,6 +10,8 @@ export const reportMessages = {
   titleTooLong: 'Enter a title of 120 characters or fewer.',
   hiddenCharacters: 'Remove line breaks and hidden characters.',
   dueOn: 'Enter the date the report is due.',
+  coversBoth: 'Enter both the first and last day the report covers, or neither.',
+  coversOrder: 'Enter a last day the same as or after the first day.',
   reason: 'Say what the applicant needs to change.',
   reasonTooLong: 'Keep the reason to 1,500 characters or fewer.',
   sectionNote: 'Say what to change in this section, or leave its box empty.',

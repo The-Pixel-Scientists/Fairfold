@@ -24,6 +24,8 @@ Planned as `grants-v0.1.0`, the first release, for the wave 1 launch in March
   has a Reminders screen for the switches, the timing and the words. Staff
   with no person record in the CRM get no reminder; the history shows it as
   not sent, with no address.
+- The period a progress report covers, and indicators from Impact as
+  questions in a round's report form.
 - Notes for staff, and messages between an applicant and the funder about an
   application.
 - Owners, labels and saved views for the submissions list.

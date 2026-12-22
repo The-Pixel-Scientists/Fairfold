@@ -35,6 +35,7 @@ const report = (n: number, change: object = {}) => ({
   opensOn: `2027-0${String(n * 3)}-14`,
   writable: false,
   returnNotes: [],
+  covers: null,
   ...change,
 });
 
@@ -121,6 +122,8 @@ const figures = {
       indicatorId: '00000000-0000-4000-8000-000000000b01',
       applicationId: APPLICATION_ID,
       programmeId: '00000000-0000-4000-8000-000000000d01',
+      reportId: null,
+      report: null,
       periodStart: '2026-10-01',
       periodEnd: '2026-11-30',
       value: 42,

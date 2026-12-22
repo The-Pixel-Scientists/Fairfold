@@ -75,6 +75,7 @@ const selectFigures = (db: ImpactDb) =>
       'f.indicator_id',
       'f.application_id',
       'f.programme_id',
+      'f.report_id',
       eb.cast<string>('f.period_start', 'text').as('period_start'),
       eb.cast<string>('f.period_end', 'text').as('period_end'),
       'f.value',
@@ -88,12 +89,18 @@ const selectFigures = (db: ImpactDb) =>
 
 type FigureRow = Awaited<ReturnType<ReturnType<typeof selectFigures>['executeTakeFirstOrThrow']>>;
 
-const toFigure = (row: FigureRow, evidence: readonly FileView[]): ReportedFigure => ({
+const toFigure = (
+  row: FigureRow,
+  evidence: readonly FileView[],
+  reports: ReadonlyMap<string, string>,
+): ReportedFigure => ({
   id: row.id,
   frameworkId: row.framework_id,
   indicatorId: row.indicator_id,
   applicationId: row.application_id,
   programmeId: row.programme_id,
+  reportId: row.report_id,
+  report: row.report_id === null ? null : (reports.get(row.report_id) ?? null),
   periodStart: row.period_start,
   periodEnd: row.period_end,
   value: figure(row.value),
@@ -146,6 +153,12 @@ async function evidenceOf(
 
 export function reportedHandlers(deps: ImpactDependencies) {
   const checks = writeChecks(deps);
+
+  /** What the progress reports these figures came from are called. */
+  const reportsOf = (tx: Tx, rows: readonly { report_id: string | null }[]) =>
+    deps.reportTitles(tx, [
+      ...new Set(rows.flatMap((row) => (row.report_id === null ? [] : [row.report_id]))),
+    ]);
 
   /** The caller's own funded grant, or no record at all. */
   async function grantOf(
@@ -212,10 +225,47 @@ export function reportedHandlers(deps: ImpactDependencies) {
     return [...indicators.values()];
   }
 
+  /**
+   * With the indicators a progress report asked for that the programme has no
+   * target for, so each figure given shows under its name. They have no
+   * targets, and take no figure outside a report.
+   */
+  async function withReported(
+    tx: Tx,
+    offered: ReportableIndicator[],
+    rows: readonly { indicator_id: string }[],
+  ): Promise<ReportableIndicator[]> {
+    const listed = new Set(offered.map(({ id }) => id));
+    const missing = [...new Set(rows.map((row) => row.indicator_id))].filter(
+      (id) => !listed.has(id),
+    );
+    if (missing.length === 0) return offered;
+    const found = await impactDb(tx)
+      .selectFrom('impact.indicator as i')
+      .innerJoin('impact.outcome as o', 'o.id', 'i.outcome_id')
+      .select(['i.framework_id', 'i.id', 'i.name', 'i.unit', 'i.unit_label', 'o.name as outcome'])
+      .where('i.id', 'in', missing)
+      .orderBy('i.name')
+      .execute();
+    return [
+      ...offered,
+      ...found.map((row) => ({
+        frameworkId: row.framework_id,
+        id: row.id,
+        name: row.name,
+        outcome: row.outcome,
+        unit: row.unit as IndicatorUnit,
+        unitLabel: row.unit_label,
+        targets: [],
+      })),
+    ];
+  }
+
   async function readFigure(tx: Tx, figureId: string): Promise<ReportedFigure> {
     const db = impactDb(tx);
     const row = await selectFigures(db).where('f.id', '=', figureId).executeTakeFirstOrThrow();
-    return toFigure(row, (await evidenceOf(db, [row.id])).get(row.id) ?? []);
+    const evidence = await evidenceOf(db, [row.id]);
+    return toFigure(row, evidence.get(row.id) ?? [], await reportsOf(tx, [row]));
   }
 
   /** One of the grant's figures, locked, or no record at all. */
@@ -253,9 +303,10 @@ export function reportedHandlers(deps: ImpactDependencies) {
       db,
       rows.map((row) => row.id),
     );
+    const reports = await reportsOf(tx, rows);
     return {
-      indicators: await reportable(tx, grant.programmeId),
-      figures: rows.map((row) => toFigure(row, evidence.get(row.id) ?? [])),
+      indicators: await withReported(tx, await reportable(tx, grant.programmeId), rows),
+      figures: rows.map((row) => toFigure(row, evidence.get(row.id) ?? [], reports)),
       closed: grant.closed,
     };
   }
@@ -480,12 +531,13 @@ export function reportedHandlers(deps: ImpactDependencies) {
       db,
       page.map((row) => row.id),
     );
+    const reports = await reportsOf(tx, page);
     const grants = await deps.grantLabels(tx, [...new Set(page.map((row) => row.application_id))]);
     const count = (of: ReportedState) =>
       Number(counted.find((row) => row.state === of)?.count ?? 0);
     return {
       figures: page.map((row) => ({
-        ...toFigure(row, evidence.get(row.id) ?? []),
+        ...toFigure(row, evidence.get(row.id) ?? [], reports),
         grant: grants.get(row.application_id) ?? '',
       })),
       counts: {
@@ -536,9 +588,10 @@ export function reportedHandlers(deps: ImpactDependencies) {
       db,
       rows.map((row) => row.id),
     );
+    const reports = await reportsOf(tx, rows);
     return {
       figures: rows.map((row) => {
-        const { evidence: files, ...shown } = toFigure(row, evidence.get(row.id) ?? []);
+        const { evidence: files, ...shown } = toFigure(row, evidence.get(row.id) ?? [], reports);
         const indicator = indicators.get(`${row.framework_id}:${row.indicator_id}`);
         return {
           ...shown,
@@ -579,6 +632,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
         indicator_id: row.indicator_id,
         programme_id: row.programme_id,
         application_id: row.application_id,
+        report_id: row.report_id,
         source: 'monitoring_report',
         period_start: row.period_start,
         period_end: row.period_end,
@@ -606,6 +660,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
         'impact.result.indicator_id': { after: row.indicator_id },
         'impact.result.programme_id': { after: row.programme_id },
         'impact.result.application_id': { after: row.application_id },
+        ...(row.report_id === null ? {} : { 'impact.result.report_id': { after: row.report_id } }),
         'impact.result.period_start': { after: row.period_start },
         'impact.result.period_end': { after: row.period_end },
         'impact.result.value': { after: figure(row.value) },

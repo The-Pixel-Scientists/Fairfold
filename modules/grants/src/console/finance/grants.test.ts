@@ -75,6 +75,7 @@ const report = (n: number, change: Partial<Report> = {}): Report => ({
   opensOn: '2027-09-16',
   writable: false,
   returnNotes: [],
+  covers: null,
   daysLate: 0,
   reminders: 0,
   remindedAt: null,

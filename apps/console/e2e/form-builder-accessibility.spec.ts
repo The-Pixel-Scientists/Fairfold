@@ -9,7 +9,7 @@
 import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 import type { Page } from '@playwright/test';
 
-import { problem } from './auth-api.ts';
+import { consoleSession, problem, programmeManager } from './auth-api.ts';
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
 import { ids, richForm, stubForms, version, withDraft } from './form-builder-api.ts';
 import type { FormStub } from './form-builder-api.ts';
@@ -61,7 +61,49 @@ interface State {
   open: (page: Page) => Promise<void>;
 }
 
+/** A round's progress report form, at a funder whose Impact has one indicator to ask for. */
+const stubReportForm = (page: Page) => {
+  const round = `/console/rounds/${ids.round}`;
+  const ok = (body: unknown) => ({ status: 200, body });
+  return stubForms(page, withDraft(), {
+    'GET /auth/session': ok(
+      consoleSession({
+        permissions: [...programmeManager, 'impact.frameworks.read'],
+        modules: ['grants', 'impact'],
+      }),
+    ),
+    [`GET ${round}/stages`]: ok({ stages: [] }),
+    [`GET ${round}/report-form`]: ok({ definition: null, defaultDefinition: richForm }),
+    'GET /console/outcome-indicators': ok({
+      indicators: [
+        {
+          frameworkId: ids.round,
+          framework: 'Community outcomes',
+          indicatorId: ids.versions[0],
+          name: 'Walks led',
+          unit: 'count',
+          unitLabel: 'walks',
+        },
+      ],
+    }),
+  });
+};
+
 const states: State[] = [
+  {
+    name: 'an indicator to add to a progress report form, then its question',
+    stub: stubReportForm,
+    open: async (page) => {
+      await page.goto(`/northfield/rounds/${ids.round}/report-form`);
+      await page.getByRole('button', { name: 'Add an indicator' }).click();
+      await page.getByLabel('Which indicator should this form ask for?').selectOption('Walks led');
+      await expectNoViolations(page);
+      await page.getByRole('button', { name: 'Add this indicator' }).click();
+      await expect(
+        page.getByRole('button', { name: 'Stop sending answers to Impact' }),
+      ).toBeVisible();
+    },
+  },
   {
     name: 'the versions of a form',
     stub: (page) => stubForms(page, withDraft()),

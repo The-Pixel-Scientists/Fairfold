@@ -400,5 +400,5 @@ export {
   PersonPartnershipsPanel,
 } from './partners/OrganisationPartnerships.tsx';
 
-export { GrantExtensions } from './extensions.tsx';
-export type { GrantExtension, GrantPartProps } from './extensions.tsx';
+export { GrantExtensions, ReportIndicators } from './extensions.tsx';
+export type { GrantExtension, GrantPartProps, LoadIndicators } from './extensions.tsx';

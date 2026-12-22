@@ -8,7 +8,7 @@
 // however often it is repeated.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { visibleFields } from '@pixel-scientists/domain/forms';
+import { asksForFigures, visibleFields } from '@pixel-scientists/domain/forms';
 import type { Answers } from '@pixel-scientists/domain/forms';
 import {
   getApplicantReport,
@@ -300,6 +300,13 @@ function ReportBody({ application, report: first }: Loaded) {
         <span>Due {reportDate(report.dueOn)}</span>
         <Tag tone={tone}>{words}</Tag>
       </p>
+      {report.covers !== null && (
+        <p className="max-w-prose text-body text-ink">
+          This report covers {reportDate(report.covers.from)} to {reportDate(report.covers.to)}.
+          {asksForFigures(report.definition) &&
+            ' Give each figure for that time alone, and not for the grant so far.'}
+        </p>
+      )}
       {sent && (
         <p role="status" className="max-w-prose text-body font-medium text-ink">
           {report.title} sent to the funder. We will let you know if they need anything else.

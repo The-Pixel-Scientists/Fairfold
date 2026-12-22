@@ -37,6 +37,7 @@ const columns: readonly Column<Figure>[] = [
         {figure.indicator.name}
         <span className="block text-sm text-muted">
           {formatPeriod(figure.periodStart, figure.periodEnd)}
+          {figure.report !== null && `, in ${figure.report}`}
         </span>
         <span className="block text-sm">
           <Link to={frameworkPath(figure.framework.id)}>{figure.framework.name}</Link>

@@ -244,6 +244,7 @@ function SentFigure({
       <h3 className="text-body font-semibold text-ink">{periodWords(figure)}</h3>
       <p className="text-body text-ink">
         {formatFigure(indicator, figure.value)}. {stateWords[figure.state]}.
+        {figure.report !== null && ` From your progress report, ${figure.report}.`}
       </p>
       {figure.note !== '' && (
         <p className="max-w-prose whitespace-pre-line text-body text-muted">{figure.note}</p>
@@ -540,6 +541,10 @@ function Figures({ application, figures: first }: Loaded) {
               {closed ? (
                 <p className="max-w-prose text-body text-ink">
                   This grant is closed, so it takes no more figures.
+                </p>
+              ) : indicator.targets.length === 0 ? (
+                <p className="max-w-prose text-body text-muted">
+                  Your progress reports ask for this figure when it is needed.
                 </p>
               ) : (
                 <NewFigure

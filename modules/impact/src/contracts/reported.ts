@@ -8,6 +8,10 @@
 // changing the figure and sending it again. An accepted figure never
 // changes; staff correct its result instead.
 //
+// A figure also arrives when a progress report asks for an indicator and the
+// grantee sends it (#397): it names the report, and covers the period the
+// report does. From then on it is reviewed as any other.
+//
 // Like a result, a figure is a total about the funded work and names no
 // party; its note and the question must not name a person either.
 
@@ -61,6 +65,9 @@ export const reportedFigureSchema = z.object({
   indicatorId: itemIdSchema,
   applicationId: idSchema,
   programmeId: idSchema,
+  /** The progress report whose question it answers, and what that report is called; null for a figure sent on its own. */
+  reportId: idSchema.nullable(),
+  report: z.string().nullable(),
   ...periodShape,
   value: z.number(),
   note: z.string(),

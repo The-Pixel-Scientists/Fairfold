@@ -80,15 +80,31 @@ const reportText = (body: string) => body.replace(/^Progress report: [^\n]*\n\n/
 function ScheduleForm({ submissionId, onDone }: { submissionId: string; onDone: Change }) {
   const [title, setTitle] = useState('');
   const [dueOn, setDueOn] = useState('');
-  const form = useSubmit(['title', 'dueOn'], async () => {
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const form = useSubmit(['title', 'dueOn', 'covers-from', 'covers-to'], async () => {
     const problems = [
       ...(title.trim() === '' ? [{ field: 'title', message: reportMessages.title }] : []),
       ...(dueOn === '' ? [{ field: 'dueOn', message: reportMessages.dueOn }] : []),
+      ...((from === '') === (to === '')
+        ? []
+        : [
+            {
+              field: from === '' ? 'covers-from' : 'covers-to',
+              message: reportMessages.coversBoth,
+            },
+          ]),
+      ...(from !== '' && to !== '' && to < from
+        ? [{ field: 'covers-to', message: reportMessages.coversOrder }]
+        : []),
     ];
     if (problems.length > 0) throw new ProblemError(400, 'Check the report.', { errors: problems });
-    onDone(await addReport(submissionId, { title, dueOn }));
+    const covers = from === '' ? null : { from, to };
+    onDone(await addReport(submissionId, { title, dueOn, covers }));
     setTitle('');
     setDueOn('');
+    setFrom('');
+    setTo('');
   });
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
@@ -120,6 +136,35 @@ function ScheduleForm({ submissionId, onDone }: { submissionId: string; onDone: 
           }}
         />
       </div>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="text-body font-semibold text-ink">
+          Period it covers <span className="font-normal text-muted">(optional)</span>
+        </legend>
+        <p className="max-w-prose text-body text-muted">
+          Figures given in the report are for this period. If you leave it empty, they are for the
+          time since the report before it.
+        </p>
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          <DateInput
+            legend="First day"
+            id="covers-from"
+            value={from}
+            error={form.errorFor('covers-from')}
+            onChange={(answer) => {
+              setFrom(answer ?? '');
+            }}
+          />
+          <DateInput
+            legend="Last day"
+            id="covers-to"
+            value={to}
+            error={form.errorFor('covers-to')}
+            onChange={(answer) => {
+              setTo(answer ?? '');
+            }}
+          />
+        </div>
+      </fieldset>
       <div>
         <Button type="submit" aria-disabled={form.pending || undefined}>
           Add the report
@@ -264,6 +309,8 @@ function ReportItem({
         {report.state !== 'accepted' && report.state !== 'submitted'
           ? `. ${lateness(report.daysLate)}.`
           : '.'}
+        {report.covers !== null &&
+          ` Covers ${formatDate(report.covers.from)} to ${formatDate(report.covers.to)}.`}
       </p>
       {report.body !== null && (
         <blockquote className="whitespace-pre-line border-l-4 border-divider pl-4 text-body text-ink">

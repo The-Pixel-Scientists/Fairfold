@@ -78,6 +78,8 @@ import {
   programmeExists,
   programmeTitles,
   grantLabels,
+  reportTitles,
+  sentReports,
   ownGrant,
   submissionProgramme,
 } from '@pixel-scientists/grants/server';
@@ -174,6 +176,7 @@ import {
   reviewerInterests,
 } from './modules/governance-platform.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
+import { takeReportFigures } from './modules/grants-outcomes.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
 import { connectComposition } from './modules/connect.ts';
@@ -584,6 +587,7 @@ export function composeModules(
     tasks: tasksPlatform,
     publish: publishGrantsEvent(deps.jobs),
     payments: grantsPayments,
+    takeReportFigures,
     ...deps.mail,
   });
   const impact = impactHandlers({
@@ -594,6 +598,8 @@ export function composeModules(
     submissionProgramme,
     ownGrant,
     grantLabels,
+    sentReports,
+    reportTitles,
   });
   const governance = governanceHandlers({
     notFound,
@@ -1125,6 +1131,8 @@ export function composeModules(
       route(impactRoutes.getFrameworkRollup, impact.getFrameworkRollup),
       route(impactRoutes.listIndicatorGrants, impact.listIndicatorGrants),
       route(impactRoutes.listProgrammeChoices, impact.listProgrammeChoices),
+      route(impactRoutes.listReportChoices, impact.listReportChoices),
+      route(impactRoutes.listAskableIndicators, impact.listAskableIndicators),
       route(impactRoutes.listTargets, impact.listTargets),
       route(impactRoutes.createTarget, impact.createTarget, {
         replay: ({ tx, context, id }) =>

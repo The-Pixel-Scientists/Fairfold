@@ -20,6 +20,7 @@ import {
   asRoleIn,
   createTestTenant,
   insertRow,
+  insertStatement,
   outcome,
   type TestTenant,
 } from '../tenants.ts';
@@ -370,6 +371,12 @@ describe('impact.result and its evidence', { timeout: 60_000 }, () => {
     expect(await row({ source: 'monitoring_report' })).toBe('23514');
     expect(await row({ source: 'manual', application_id: application })).toBe('23514');
     expect(await row({ application_id: application })).toBe('23514');
+    // The report it came in belongs to the grant, so it needs one (migration 0436).
+    const report = randomUUID();
+    expect(
+      await row({ source: 'monitoring_report', application_id: application, report_id: report }),
+    ).toBe('ok');
+    expect(await row({ report_id: report })).toBe('23514');
 
     const reported = await asMigratorIn(tenant.id, (client) =>
       insertRow(
@@ -383,6 +390,9 @@ describe('impact.result and its evidence', { timeout: 60_000 }, () => {
     ).toBe('42501');
     expect(
       await asApi('UPDATE impact.result SET application_id = NULL WHERE id = $1', [reported]),
+    ).toBe('42501');
+    expect(
+      await asApi('UPDATE impact.result SET report_id = $2 WHERE id = $1', [reported, report]),
     ).toBe('42501');
   });
 
@@ -463,6 +473,20 @@ describe('impact.reported_figure and its evidence', { timeout: 60_000 }, () => {
     expect(
       await update("state = 'submitted', value = 14, reviewed_by = NULL, reviewed_at = NULL"),
     ).toBe('ok');
+  });
+
+  it('is made once for each indicator a report asks for (migration 0436)', async () => {
+    const own = await moreParts();
+    const reported = { report_id: randomUUID() };
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const insertion = insertStatement(
+        client,
+        'impact.reported_figure',
+        figureRow(tenant, own, reported),
+      );
+      await client.query(insertion.text, insertion.values);
+      expect(await outcome(client, insertion.text, insertion.values)).toBe('23505');
+    });
   });
 
   it('never changes once accepted, but lets its result go', async () => {

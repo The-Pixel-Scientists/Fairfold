@@ -54,8 +54,8 @@ and most of them are for whoever runs the install:
   to the funder. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, and nothing yet deletes them once that record's time is up.
-- **Impact.** A result links to the application but not to the monitoring
-  report it came from, and indicators are not yet a question type in Forms.
+- **Impact.** A progress report's form can ask for indicators; a survey or a
+  public form in Forms cannot yet.
 - **Governance.** Trustees read their papers in the portal and cannot vote or
   comment there. An interest somebody declares in their own words is checked
   against applications only once staff link it to the organisation's record.

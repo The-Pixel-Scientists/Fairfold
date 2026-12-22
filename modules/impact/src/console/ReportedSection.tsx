@@ -11,11 +11,13 @@ import {
   Button,
   EmptyState,
   FormField,
+  Link,
   LoadingState,
   LongText,
   Select,
   Tag,
   Textarea,
+  useCan,
   useSubmit,
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
@@ -33,6 +35,7 @@ import type {
   ReportedState,
 } from '../contracts/index.ts';
 import { FormDialog, Section } from './Page.tsx';
+import { submissionPath } from './paths.ts';
 import { topField } from './problems.ts';
 import { formatFigure, formatPeriod } from './words.ts';
 
@@ -135,6 +138,7 @@ export function ReportedSection({
   const [asking, setAsking] = useState<Figure | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [reads, setReads] = useState(0);
+  const canReadGrants = useCan('grants.applications.read');
   const words = (error: unknown) =>
     error instanceof ProblemError ? error.detail : 'Something went wrong. Try again.';
 
@@ -246,8 +250,8 @@ export function ReportedSection({
       ) : figures.length === 0 ? (
         <EmptyState title="No figures from grantees yet">
           <p>
-            Grantees report figures from the portal for the indicators their programme has a target
-            for, once their award is released.
+            Grantees report figures from the portal once their award is released: for the indicators
+            their programme has a target for, and wherever a progress report asks for one.
           </p>
         </EmptyState>
       ) : (
@@ -262,7 +266,19 @@ export function ReportedSection({
                   <h3 className="text-body font-semibold text-ink">{label}</h3>
                   <Tag tone={tag.tone}>{tag.words}</Tag>
                 </div>
-                <p className="text-sm text-muted">{figure.grant}</p>
+                <p className="text-sm text-muted">
+                  {figure.grant}
+                  {figure.report !== null && (
+                    <>
+                      {', in the progress report '}
+                      {canReadGrants ? (
+                        <Link to={submissionPath(figure.applicationId)}>{figure.report}</Link>
+                      ) : (
+                        figure.report
+                      )}
+                    </>
+                  )}
+                </p>
                 <p className="text-body text-ink">
                   {indicator === undefined
                     ? String(figure.value)

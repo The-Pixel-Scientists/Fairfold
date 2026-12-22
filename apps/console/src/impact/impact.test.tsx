@@ -66,6 +66,8 @@ const result = {
   indicatorId: WALKS,
   programmeId: null,
   applicationId: null,
+  reportId: null,
+  report: null,
   periodStart: '2026-04-01',
   periodEnd: '2026-06-30',
   value: 30,
@@ -137,6 +139,7 @@ const pageReads = () => ({
 
 const PROGRAMME = uuid(40);
 const APPLICATION = uuid(41);
+const REPORT = uuid(45);
 const programmes = { programmes: [{ id: PROGRAMME, title: 'Digital Inclusion' }] };
 const forProgramme = {
   summary: `${api.summary}?programmeId=${PROGRAMME}`,
@@ -443,6 +446,8 @@ describe('a framework', () => {
       indicatorId: WALKS,
       applicationId: uuid(60),
       programmeId: uuid(61),
+      reportId: null,
+      report: null,
       periodStart: '2026-04-01',
       periodEnd: '2026-09-30',
       value: 18,
@@ -707,6 +712,9 @@ describe('a framework at a funder with programmes', () => {
     const user = userEvent.setup();
     const sent = stubApi({
       ...reads(),
+      [`GET /console/outcome-reports?applicationId=${APPLICATION}`]: ok({
+        reports: [{ id: REPORT, title: 'Year 1 report', dueOn: '2026-07-31' }],
+      }),
       [api.createTarget]: { status: 201, body: { ...target, id: uuid(11) } },
       [api.createResult]: {
         status: 201,
@@ -751,6 +759,8 @@ describe('a framework at a funder with programmes', () => {
       name: 'Brantmoor Laptops, Spring 2026',
     });
     await user.selectOptions(within(dialog).getByLabelText('Application the report is for'), grant);
+    const report = await within(dialog).findByRole('option', { name: /^Year 1 report/ });
+    await user.selectOptions(within(dialog).getByLabelText(/^Progress report it was in/), report);
     await user.click(within(dialog).getByRole('button', { name: 'Record result' }));
 
     await waitFor(() => {
@@ -760,6 +770,7 @@ describe('a framework at a funder with programmes', () => {
       indicatorId: WALKS,
       programmeId: PROGRAMME,
       applicationId: APPLICATION,
+      reportId: REPORT,
       value: 30,
     });
   });
@@ -769,13 +780,15 @@ describe('a framework at a funder with programmes', () => {
       ...result,
       programmeId: PROGRAMME,
       applicationId: APPLICATION,
+      reportId: REPORT,
+      report: 'Year 1 report',
       source: 'monitoring_report',
     };
     stubApi({ ...reads(), [api.results]: ok({ results: [reported], nextCursor: null }) });
     openConsole(page);
 
     const results = await screen.findByRole('table', { name: 'Results by indicator' });
-    const link = await within(results).findByRole('link', { name: /A grantee's report/ });
+    const link = await within(results).findByRole('link', { name: /^Year 1 report/ });
     expect(link.getAttribute('href')).toBe(`/northfield/submissions/${APPLICATION}`);
   });
 

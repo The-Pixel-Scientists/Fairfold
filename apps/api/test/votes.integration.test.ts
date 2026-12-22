@@ -134,7 +134,9 @@ async function work(job: ModuleJob) {
     [job.queue.name, tenant],
   );
   for (const { id, data } of waiting) {
-    const { tenantId: _tenant, requestId, causingUserId, ...rest } = data;
+    const { requestId, causingUserId, ...rest } = Object.fromEntries(
+      Object.entries(data).filter(([key]) => key !== 'tenantId'),
+    );
     await withTenant(t.worker, trustedTenantId(tenant), (trx) =>
       job.handler(trx, {
         id,
