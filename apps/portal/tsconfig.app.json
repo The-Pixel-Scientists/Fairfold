@@ -30,6 +30,9 @@
     },
     {
       "path": "../../modules/impact/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/governance/tsconfig.web.json"
     }
   ]
 }

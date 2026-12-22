@@ -12,9 +12,12 @@ import { visibleSections } from './modules.ts';
 export function FrontDoor() {
   const { state } = useSession();
   const sections = visibleSections(state.status === 'ready' ? state.session : null);
+  const shown = new Set(sections.map(({ id }) => id));
+  // A trustee who applies for nothing is not asked to get ready to apply.
+  const trusteeOnly = shown.has('governance') && !shown.has('grants');
   return (
     <PageColumn>
-      <PageIntro title="Apply for a grant">
+      <PageIntro title={trusteeOnly ? 'Your home page' : 'Apply for a grant'}>
         <SavedNotice />
         <p>You are signed in. Choose where you want to go.</p>
       </PageIntro>
@@ -34,7 +37,7 @@ export function FrontDoor() {
           </li>
         ))}
       </ul>
-      <GetReady />
+      {!trusteeOnly && <GetReady />}
     </PageColumn>
   );
 }

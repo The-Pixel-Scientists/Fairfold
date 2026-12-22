@@ -91,7 +91,6 @@ const columns: readonly Column<PolicyRow>[] = [
     header: 'Owner',
     cell: (row) => row.owner?.name ?? <span className="text-muted">Nobody</span>,
   },
-  { key: 'board', header: 'Approved by', cell: (row) => row.board?.name ?? <None /> },
   {
     key: 'review',
     header: 'Next review',

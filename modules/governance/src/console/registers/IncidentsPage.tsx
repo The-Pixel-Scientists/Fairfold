@@ -79,11 +79,7 @@ const columns = (settings: RegisterSettings): readonly Column<IncidentRow>[] => 
     key: 'state',
     header: 'State',
     cell: (row) =>
-      row.closedOn === null ? (
-        <Tag tone="info">Open</Tag>
-      ) : (
-        <Tag tone="success">Closed {formatDay(row.closedOn)}</Tag>
-      ),
+      row.closedOn === null ? <Tag tone="info">Open</Tag> : <Tag tone="success">Closed</Tag>,
   },
 ];
 

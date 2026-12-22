@@ -197,27 +197,42 @@ function SettingsForm({ initial }: { initial: RegisterSettings }) {
           <TextBox
             {...box('mediumFrom')}
             label="Medium from a score of"
-            hint="A score is likelihood times impact, up to 25."
+            hint="Likelihood times impact."
           />
-          <TextBox {...box('highFrom')} label="High from a score of" hint="Above medium." />
+          <TextBox {...box('highFrom')} label="High from a score of" hint="Up to 25." />
           <TextBox
             {...box('riskReviewMonths')}
-            label="Months between reviews"
+            label="Months between risk reviews"
             hint="Each review can set its own date."
           />
         </div>
-        <TextArea {...box('riskCategories')} label="Categories" hint="One to a line." rows={8} />
+        <TextArea
+          {...box('riskCategories')}
+          label="Risk categories"
+          hint="One to a line."
+          rows={8}
+        />
       </Panel>
       <Panel title="Policies">
-        <TextArea {...box('policyCategories')} label="Categories" hint="One to a line." rows={7} />
+        <TextArea
+          {...box('policyCategories')}
+          label="Policy categories"
+          hint="One to a line."
+          rows={7}
+        />
         <TextBox
           {...box('policyReviewMonths')}
-          label="Months between reviews"
+          label="Months between policy reviews"
           hint="For a new policy. Each one can have its own."
         />
       </Panel>
       <Panel title="Incidents">
-        <TextArea {...box('incidentKinds')} label="Kinds" hint="One to a line." rows={7} />
+        <TextArea
+          {...box('incidentKinds')}
+          label="Kinds of incident"
+          hint="One to a line."
+          rows={7}
+        />
         {words('severityWords', 'How serious', 'The top two count as serious.')}
       </Panel>
       <Panel title="Interests">

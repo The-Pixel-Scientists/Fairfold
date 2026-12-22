@@ -35,7 +35,7 @@ function Tile({
     <Panel
       title={title}
       headingLevel="h3"
-      actions={<Link to={to}>Open {title.toLowerCase()}</Link>}
+      actions={<Link to={to}>See all {title.toLowerCase()}</Link>}
     >
       <p>
         <span className="block text-2xl font-semibold tracking-tight text-ink">{figure}</span>

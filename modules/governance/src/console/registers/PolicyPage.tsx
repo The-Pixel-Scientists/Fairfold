@@ -150,7 +150,10 @@ function PolicyView({ initial }: { initial: Policy }) {
         actions={
           !retired && (
             <>
-              <LinkButton to={draftPath(policy.id)} variant="primary">
+              <LinkButton
+                to={draftPath(policy.id)}
+                variant={draft === undefined ? 'primary' : 'secondary'}
+              >
                 {draft === undefined ? 'Write a new version' : 'Change the draft'}
               </LinkButton>
               <Button
@@ -185,8 +188,10 @@ function PolicyView({ initial }: { initial: Policy }) {
       )}
       {policy.reviewDue && (
         <Notice tone="warning" title="Its review is due">
-          The date is {formatDay(policy.nextReviewOn ?? '')}. If it still reads well, change the
-          date under Change details. If not, write a new version.
+          The date is {formatDay(policy.nextReviewOn ?? '')}.{' '}
+          {draft === undefined
+            ? 'If it still reads well, change the date under Change details. If not, write a new version.'
+            : 'Recording the approval of the draft below sets the next one.'}
         </Notice>
       )}
       {draft !== undefined && !retired && (

@@ -9,6 +9,9 @@ import type { ReactNode } from 'react';
 import { PREFERENCES_PATH, PreferencesPage } from '@pixel-scientists/party/portal';
 import { endSession, loadSession } from './api.ts';
 import { applyRoutes } from './apply/routes.ts';
+import JoinBoardPage from './board/JoinBoardPage.tsx';
+import { BOARD_JOIN_PATH } from './board/paths.ts';
+import { boardRoutes } from './board/routes.ts';
 import { PublicFormRouter, isPublicFormPath } from './embed/PublicFormRouter.tsx';
 import { formsRoutes } from './forms/routes.tsx';
 import AccountPage from './account/AccountPage.tsx';
@@ -58,7 +61,7 @@ import {
   SIGN_UP_PATH,
 } from './paths.ts';
 import { routesFor, toolRoutes } from './shell/gate.tsx';
-import { formsModule, grantsModule } from './shell/modules.ts';
+import { boardModule, formsModule, grantsModule } from './shell/modules.ts';
 import { PortalShell } from './shell/PortalShell.tsx';
 import { productName } from './product.ts';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
@@ -137,6 +140,7 @@ const ownRoutes: readonly RouteDefinition[] = [
   },
   { path: FUTURE_FUNDING_PATH, title: 'Future funding', component: FutureFundingPage },
   { path: PREFERENCES_PATH, title: 'How we contact you', component: PreferencesRoute },
+  { path: BOARD_JOIN_PATH, title: 'Join your board pages', component: JoinBoardPage },
 ];
 
 function PreferencesRoute() {
@@ -148,7 +152,11 @@ function PreferencesRoute() {
 }
 
 /** The tools whose pages come and go with the session. */
-const tools = [toolRoutes(grantsModule, applyRoutes), toolRoutes(formsModule, formsRoutes)];
+const tools = [
+  toolRoutes(grantsModule, applyRoutes),
+  toolRoutes(formsModule, formsRoutes),
+  toolRoutes(boardModule, boardRoutes),
+];
 
 function TenantNotFound() {
   return (

@@ -20,7 +20,7 @@ import { useState } from 'react';
 
 import { endTrusteeAccess, inviteTrustee, listTrusteeAccess } from '../../contracts/index.ts';
 import type { TrusteeAccessList, TrusteeAccessStatus } from '../../contracts/index.ts';
-import { FormDialog, Gate, None, RemoveDialog, RowButton } from '../Page.tsx';
+import { FormDialog, Gate, RemoveDialog, RowButton } from '../Page.tsx';
 import { GOVERNANCE_PATH } from '../paths.ts';
 import { naming, topField } from '../problems.ts';
 import { TextBox } from '../registers/parts.tsx';
@@ -128,17 +128,15 @@ function Access({ initial }: { initial: TrusteeAccessList }) {
     },
     {
       key: 'interests',
-      header: 'Interests declared',
-      align: 'end',
-      cell: (row) => row.interests,
-    },
-    {
-      key: 'confirmed',
-      header: 'Confirmed',
+      header: 'Interests',
       cell: (row) => (
-        <span className="flex flex-wrap items-baseline gap-2">
-          {row.confirmedOn === null ? <None /> : formatDay(row.confirmedOn)}
-          {row.confirmationDue && <Tag tone="warning">Due</Tag>}
+        <span className="flex flex-col items-start gap-1">
+          <span>{row.interests === 0 ? 'None declared' : `${String(row.interests)} declared`}</span>
+          {row.confirmationDue ? (
+            <Tag tone="warning">{row.confirmedOn === null ? 'Not confirmed' : 'Confirm again'}</Tag>
+          ) : (
+            <span className="text-sm text-muted">Confirmed {formatDay(row.confirmedOn ?? '')}</span>
+          )}
         </span>
       ),
     },
@@ -146,7 +144,7 @@ function Access({ initial }: { initial: TrusteeAccessList }) {
       key: 'actions',
       header: <span className="sr-only">Actions</span>,
       cell: (row) => (
-        <span className="flex gap-1">
+        <span className="flex flex-col items-start">
           {row.status !== 'active' && (
             <RowButton
               label={row.status === 'none' ? 'Invite' : 'Invite again'}

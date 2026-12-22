@@ -12,7 +12,9 @@ import { describe, expect, it } from 'vitest';
 
 import { reportForm } from './scenarios/demo/awards.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
+import { TRUSTEE } from './scenarios/demo/registers.ts';
 import { dueOneMonthAfter } from './scenarios/demo/privacy.ts';
+import { personEmail } from './scenarios/wave1/write.ts';
 import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
 
 /** Every account the demo seed writes, with the app its role belongs to, by address. */
@@ -26,6 +28,7 @@ const accounts = new Map<string, { tenant: string; app: string }>(
       ({ applicant }) =>
         [applicantEmailOf(tenant, applicant), { tenant: tenant.slug, app: 'portal' }] as const,
     ),
+    [personEmail(tenant, 'board', TRUSTEE), { tenant: tenant.slug, app: 'portal' }] as const,
   ]),
 );
 

@@ -48,6 +48,7 @@ import { writeImpact } from './scenarios/demo/impact.ts';
 import { writeLifecycle } from './scenarios/demo/lifecycle.ts';
 import { writeMonitoring } from './scenarios/demo/monitoring.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
+import { writeRegisters } from './scenarios/demo/registers.ts';
 import { writeReports } from './scenarios/demo/reports.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
@@ -106,6 +107,7 @@ export async function writeDemo(
     await writeAudits(writer);
     await writeFellowships(writer);
     await writeVotes(writer);
+    await writeRegisters(writer);
     await writeLifecycle(writer);
     await writeApprovals(writer);
     await writeDocumentImport(writer);
