@@ -4,7 +4,7 @@
 // (PATCH /console/settings/modules), with the step-up it may ask for, and
 // reading back what the switch left in the session and the audit log.
 
-import { switchableModuleIds } from '../../../packages/domain/src/platform/modules.ts';
+import { readyModuleIds } from '../../../packages/domain/src/platform/modules.ts';
 import { auditEvents } from '../../support/audit.ts';
 import { expect } from '../../support/test.ts';
 import { stepUp, type Api } from '../../support/api.ts';
@@ -64,7 +64,7 @@ export async function switchTo(
 
 /** Puts every switchable module back to the state the seed gave it. */
 export async function restoreSeeded(admin: Api, accountName: string): Promise<void> {
-  for (const module of switchableModuleIds) {
+  for (const module of readyModuleIds) {
     await switchTo(admin, accountName, module, fixture.modulesOnAtSeed.includes(module));
   }
 }

@@ -6,7 +6,7 @@
 import { sessionSchema } from '@pixel-scientists/domain/auth';
 import type { Session } from '@pixel-scientists/domain/auth';
 import { permissionsFor } from '@pixel-scientists/domain/platform';
-import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import type { ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { vi } from 'vitest';
 
 export const northfield = {
@@ -24,7 +24,7 @@ interface SessionOptions {
   active?: typeof northfield | typeof eastmere | null;
   email?: string;
   /** The tools switched on for the funder. Defaults to grants. */
-  modules?: SwitchableModuleId[];
+  modules?: ReadyModuleId[];
   /** Minutes until the session ends. */
   minutes?: number;
   /** `complete` once the applicant has an authenticator app; `verify` while sign-in waits for its code. */

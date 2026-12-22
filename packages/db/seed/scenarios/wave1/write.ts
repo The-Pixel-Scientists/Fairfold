@@ -6,19 +6,19 @@
 // index.ts has checked that the tenant set is still the one written. Every
 // row goes in through forced row-level security, as migrator.
 
-import type { Role, SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import type { Role, ReadyModuleId } from '@pixel-scientists/domain/platform';
 import type pg from 'pg';
 
 import type { SeededTenant, Tenant } from '../../scenario.ts';
 
 /** A wave 1 tenant: its tools are switched on and have its data. */
 export interface Wave1Tenant extends Tenant {
-  readonly tools: readonly SwitchableModuleId[];
+  readonly tools: readonly ReadyModuleId[];
 }
 
 /** Writes one tool's rows for a tenant whose list has that tool. */
 export interface Part {
-  readonly tool: SwitchableModuleId;
+  readonly tool: ReadyModuleId;
   readonly write: (writer: PartWriter) => Promise<void>;
 }
 

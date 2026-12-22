@@ -146,6 +146,18 @@ describe('modules and scope rules', () => {
       'governance',
       'engage',
       'connect',
+      'dca',
+      'funds',
+      'people',
+      'volunteers',
+      'field',
+      'finder',
+      'fundraising',
+      'cases',
+      'membership',
+      'assist',
+      'atlas',
+      'passport',
     ]);
     const schemas = moduleIds.flatMap((id) => modules[id].schemas);
     expect(new Set(schemas).size).toBe(schemas.length);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { roles } from '@pixel-scientists/domain/platform';
+import { offeredConsoleRoles, roles } from '@pixel-scientists/domain/platform';
 import type { Role } from '@pixel-scientists/domain/platform';
 import { useWording } from '@pixel-scientists/ui';
 import type { CheckboxOption } from '@pixel-scientists/ui';
@@ -26,9 +26,7 @@ const can: Partial<Record<Role, string>> = {
 };
 
 /** The shipped roles a team member can hold, in the order the domain package lists them. */
-export const consoleRoles = (Object.keys(roles) as Role[]).filter(
-  (role) => roles[role].app === 'console',
-);
+export const consoleRoles = offeredConsoleRoles;
 
 /** A role the funder made itself (issue 90), as the team answer names it. */
 export interface OwnRole {

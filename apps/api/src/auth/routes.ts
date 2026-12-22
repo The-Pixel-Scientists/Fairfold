@@ -21,12 +21,12 @@ import {
   permissionsFor,
   readNavigation,
   readWording,
-  switchableModuleIds,
+  readyModuleIds,
   wordingEntries,
   type App,
   type NavigationLayout,
   type Permission,
-  type SwitchableModuleId,
+  type ReadyModuleId,
   type WordingEntry,
 } from '@pixel-scientists/domain/platform';
 
@@ -76,7 +76,7 @@ interface Active {
     Extract<Session, { app: 'console'; mfa: 'complete' }>['activeMembership']
   >;
   readonly permissions: Permission[];
-  readonly modules: SwitchableModuleId[];
+  readonly modules: ReadyModuleId[];
   readonly timeZone: string;
   readonly wording: WordingEntry[];
   readonly navigation: NavigationLayout;
@@ -108,8 +108,8 @@ export function onModulePermissions(
  * The switchable modules on by moduleOn(), given the tenant's stored switches
  * by module: a module without a row is off (ADR 0024).
  */
-export function onModules(stored: ReadonlyMap<string, boolean>): SwitchableModuleId[] {
-  return switchableModuleIds.filter((module) => moduleOn(module, stored.get(module)));
+export function onModules(stored: ReadonlyMap<string, boolean>): ReadyModuleId[] {
+  return readyModuleIds.filter((module) => moduleOn(module, stored.get(module)));
 }
 
 /**

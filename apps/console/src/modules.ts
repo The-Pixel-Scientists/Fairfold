@@ -4,7 +4,7 @@
 // screens. Adding a tool means one entry here. A tool's screens live in its
 // own package and load only when one of its addresses is first opened.
 
-import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import type { ReadyModuleId } from '@pixel-scientists/domain/platform';
 import type { ComponentType } from 'react';
 
 /** What a tool's `console` entry may export: the page its landing path opens. */
@@ -13,7 +13,7 @@ export interface ConsoleEntry {
 }
 
 export interface ConsoleModule {
-  id: SwitchableModuleId;
+  id: ReadyModuleId;
   /** Where the tool's section opens, inside the funder's address. */
   path: string;
   /**

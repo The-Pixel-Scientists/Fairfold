@@ -3,11 +3,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { permissions, type Permission } from './access.ts';
+import { moduleReady, type ModuleId } from './modules.ts';
 import {
+  changeableRoles,
   funderRolesFrom,
   grantablePermissions,
   isRoleOf,
+  offeredConsoleRoles,
+  offeredRole,
   permissionsFor,
+  plannedRoles,
   roles,
   type Role,
 } from './roles.ts';
@@ -152,5 +157,21 @@ describe("a funder's own roles (issue 90)", () => {
 
   it('gives nothing for a role of the funder own that has no row', () => {
     expect(permissionsFor(['custom_gone'], 'console', funder)).toEqual([]);
+  });
+});
+
+describe('the roles of the tools being built', () => {
+  it('leave the planned list as they join the shipped one', () => {
+    for (const id of Object.keys(plannedRoles)) expect(roleIds, id).not.toContain(id);
+  });
+
+  it('are offered to nobody until their tool is finished', () => {
+    for (const id of roleIds) {
+      const { tool }: { readonly label: string; readonly tool?: ModuleId } = roles[id];
+      const offered = tool === undefined || moduleReady(tool);
+      expect(offeredRole(id), id).toBe(offered);
+      expect(offeredConsoleRoles.includes(id), id).toBe(offered && roles[id].app === 'console');
+      if (!offered) expect(changeableRoles, id).not.toContain(id);
+    }
   });
 });

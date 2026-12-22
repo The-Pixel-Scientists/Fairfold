@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { moduleIds, modules } from '@pixel-scientists/domain/platform';
+import { moduleIds, modules, shownModuleIds } from '@pixel-scientists/domain/platform';
 import {
   asProblem,
   Button,
@@ -169,9 +169,9 @@ export function TasksPanel({ requestId }: { requestId: string }) {
             <FormField label="Tool" id="moduleId" optional error={errorFor('moduleId')}>
               <Select name="moduleId" defaultValue="">
                 <option value="">Any tool</option>
-                {Object.entries(toolWords).map(([id, label]) => (
+                {shownModuleIds.map((id) => (
                   <option key={id} value={id}>
-                    {label}
+                    {modules[id].label}
                   </option>
                 ))}
               </Select>
