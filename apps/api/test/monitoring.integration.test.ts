@@ -301,7 +301,9 @@ describe('what staff and the exports show', () => {
       // The form lists the options, so the answer shows as its key and value together.
       expect(response.body, path).not.toMatch(/"f_group":/);
       expect(response.body, path).not.toContain(FREE_TEXT);
-      expect(response.body, path).not.toMatch(/monitoring|consent_given|answered/i);
+      // When an organisation answered a request for its profile is a column of its own.
+      const others = response.body.replaceAll('"answered_at"', '');
+      expect(others, path).not.toMatch(/monitoring|consent_given|answered/i);
     }
     const listed = await answer<SubmissionPage>(t.send(t.managerA, 'GET', '/console/submissions'));
     expect(listed.submissions.length).toBeGreaterThan(0);
