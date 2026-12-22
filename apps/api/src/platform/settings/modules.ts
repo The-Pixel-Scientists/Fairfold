@@ -5,7 +5,7 @@
 // `platform.module.switched_on` or `switched_off`; the policy then answers
 // 404 for the module's routes, and sessions drop its permissions.
 
-import { switchableModuleIds } from '@pixel-scientists/domain/platform';
+import { readyModuleIds } from '@pixel-scientists/domain/platform';
 import type { listModules, switchModule } from '@pixel-scientists/domain/platform/settings';
 
 import type { TenantTransaction } from '../../database.ts';
@@ -19,7 +19,7 @@ async function readModules(tx: TenantTransaction) {
     .execute();
   const stored = new Map(rows.map((row) => [row.module, row.enabled]));
   return {
-    modules: switchableModuleIds.map((module) => ({
+    modules: readyModuleIds.map((module) => ({
       module,
       enabled: stored.get(module) === true,
     })),

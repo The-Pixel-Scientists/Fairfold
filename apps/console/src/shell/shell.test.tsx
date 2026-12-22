@@ -2,7 +2,7 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { switchableModuleIds } from '@pixel-scientists/domain/platform';
+import { readyModuleIds } from '@pixel-scientists/domain/platform';
 import { describe, expect, it, vi } from 'vitest';
 
 import { eastmere, consoleSession, northfield, problem, stubApi } from '../testing/api.ts';
@@ -57,7 +57,7 @@ describe('visibleItems', () => {
 describe('groupedItems', () => {
   const all = {
     permissions: navigationItems.map((item) => item.permission),
-    modules: switchableModuleIds,
+    modules: readyModuleIds,
   };
 
   it('groups the menu into the shipped sections by job, leaving out empty ones', () => {

@@ -32,7 +32,8 @@ and shows no bank details and releases no payment file.
 
 - A link to the funder's accounting system, and money owed to the funder.
 - Confirmation of Payee, once a provider is connected.
-- Erasure and subject access for the tool's own records.
+- Deleting the bank details a payment used once the payment's record has
+  been kept long enough (at least 7 years).
 
 Like every Fairfold tool, Payments works on its own or alongside
 the others. It runs on the shared platform: accounts and permissions, an

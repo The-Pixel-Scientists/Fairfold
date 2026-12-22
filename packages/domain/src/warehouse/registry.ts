@@ -601,6 +601,18 @@ export const dataContracts = {
   governance: governanceContract,
   engage: engageContract,
   connect: null,
+  dca: null,
+  funds: null,
+  people: null,
+  volunteers: null,
+  field: null,
+  finder: null,
+  fundraising: null,
+  cases: null,
+  membership: null,
+  assist: null,
+  atlas: null,
+  passport: null,
 } as const satisfies Partial<Record<ModuleId, DataContract | null>>;
 
 export type DataContractModule = keyof typeof dataContracts;

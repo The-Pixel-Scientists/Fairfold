@@ -2,7 +2,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { monitoringQuestions } from '@pixel-scientists/domain/forms';
-import { warehouseTableNames, warehouseTables } from '@pixel-scientists/domain/warehouse';
+import { offeredWarehouseTableNames, warehouseTables } from '@pixel-scientists/domain/warehouse';
 import {
   Button,
   CheckboxGroup,
@@ -41,7 +41,9 @@ import type { Draft } from './reportDraft.ts';
 const FIELDS = ['name', 'description', 'kind', 'source', 'measures', 'groupBy', 'filters'] as const;
 
 /** The warehouse's tables under the tool each comes from, in the model's order. */
-const tablesByTool = [...Map.groupBy(warehouseTableNames, (name) => warehouseTables[name].module)];
+const tablesByTool = [
+  ...Map.groupBy(offeredWarehouseTableNames, (name) => warehouseTables[name].module),
+];
 
 function Form({ before }: { before: ReportDefinition | null }) {
   const initial = before === null ? emptyDraft('warehouse') : draftOf(before);

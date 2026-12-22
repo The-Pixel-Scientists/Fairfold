@@ -87,6 +87,7 @@ export {
 export {
   warehouseColumns,
   warehouseModelVersion,
+  offeredWarehouseTableNames,
   warehouseTableNames,
   warehouseTables,
   type ClassificationLookup,

@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Payments in subject access and erasure (migration 0391), against the test
+// database. Subject access, as app_worker, lists a payee's bank details
+// versions, approvals, checks, payments and run items, with every sealed
+// value shown only as held, and nobody else's. Erasure, as app_worker after
+// the party is erased, deletes the details of every version no run used and
+// keeps the details a run paid to; the database refuses any other change to
+// an erased payee's version.
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { partyErasure, partyErasureTarget } from '@pixel-scientists/party/server';
+
+import { createDatabase } from '../../../../packages/db/src/database.ts';
+import { trustedTenantId, withTenant } from '../../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../../packages/db/test/connect.ts';
+import { addErasureRequest } from '../../../../packages/db/test/erasure/fixtures.ts';
+import {
+  addApprovedVersion,
+  addRequest,
+  addRun,
+  addStaff,
+  addWorkflows,
+  proposeVersion,
+  type Member,
+} from '../../../../packages/db/test/finance/fixtures.ts';
+import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
+import {
+  asMigratorIn,
+  createTestTenant,
+  type TestTenant,
+} from '../../../../packages/db/test/tenants.ts';
+import type { Tx } from './context.ts';
+import { financeErasure } from './erasure.ts';
+import { financeSubjectData, SEALED } from './subject-data.ts';
+
+interface Fixture {
+  readonly tenant: TestTenant;
+  readonly maker: Member;
+  /** Paid once through a run, then gave new details still waiting. */
+  readonly person: string;
+  /** Has approved details nobody used, and is never erased. */
+  readonly bystander: string;
+  readonly paid: string;
+  readonly waiting: string;
+  readonly request: string;
+}
+
+let worker: ReturnType<typeof createDatabase<unknown>>;
+let a: Fixture;
+let b: Fixture;
+
+async function addFixture(): Promise<Fixture> {
+  const tenant = await createTestTenant();
+  const [maker, first, second] = [
+    await addStaff(tenant),
+    await addStaff(tenant),
+    await addStaff(tenant),
+  ];
+  const workflows = await addWorkflows(tenant, maker);
+  const [person, bystander] = await asMigratorIn(tenant.id, async (client) => [
+    await addPerson(client, tenant, { given_name: 'Ada' }),
+    await addPerson(client, tenant, { given_name: 'Grace' }),
+  ]);
+  const { version: paid } = await addApprovedVersion(tenant, workflows, maker, [first, second], {
+    payee: person,
+  });
+  await addApprovedVersion(tenant, workflows, maker, [first, second], { payee: bystander });
+  const request = await addRequest(tenant, person, maker);
+  await addRun(tenant, maker, [request]);
+  const { version: waiting } = await proposeVersion(tenant, workflows, maker, person);
+  return { tenant, maker, person, bystander, paid, waiting, request };
+}
+
+const inWorker = <T>(fixture: Fixture, work: (tx: Tx) => Promise<T>) =>
+  withTenant(worker, trustedTenantId(fixture.tenant.id), work);
+
+const versions = (fixture: Fixture) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{
+      id: string;
+      payee_party_id: string;
+      account_number: Buffer | null;
+      details_deleted_at: Date | null;
+      status: string;
+    }>(
+      'SELECT id, payee_party_id, account_number, details_deleted_at, status FROM finance.bank_account_version',
+    );
+    return rows;
+  });
+
+const subject = (partyId: string) => ({
+  partyId,
+  givenName: null,
+  familyName: null,
+  email: null,
+  accountId: null,
+});
+
+beforeAll(async () => {
+  const settings = databaseSettings('app_worker', 4);
+  worker = createDatabase<unknown>({
+    host: settings.host,
+    port: settings.port,
+    database: settings.database,
+    password: settings.password,
+    role: 'app_worker',
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
+  });
+  a = await addFixture();
+  b = await addFixture();
+}, 180_000);
+
+afterAll(async () => {
+  await worker.destroy();
+});
+
+describe('financeSubjectData', { timeout: 60_000 }, () => {
+  it("lists the payee's versions, checks, payments and run items, sealed values only as held", async () => {
+    const data = await inWorker(a, (tx) => financeSubjectData.subjectData(tx, a.person));
+
+    const ids = (table: string) =>
+      (data[table] ?? []).map((row) => row[`${table}.id`]?.value).sort();
+    expect(ids('finance.bank_account_version')).toEqual([a.paid, a.waiting].sort());
+    expect(data['finance.bank_account_version_approval']).toHaveLength(2);
+    expect(data['finance.bank_account_verification']).toHaveLength(2);
+    expect(ids('finance.payment_request')).toEqual([a.request]);
+    expect(data['finance.payment_run_item']).toHaveLength(1);
+
+    const paid = data['finance.bank_account_version']?.find(
+      (row) => row['finance.bank_account_version.id']?.value === a.paid,
+    );
+    expect(paid).toMatchObject({
+      'finance.bank_account_version.account_number': { value: SEALED, sensitivity: 'personal' },
+      'finance.bank_account_version.fingerprint': { value: SEALED, sensitivity: 'personal' },
+      'finance.bank_account_version.roll_number': { value: null, sensitivity: 'personal' },
+      'finance.bank_account_version.account_last4': { value: '4321', sensitivity: 'personal' },
+      'finance.bank_account_version.status': { value: 'approved', sensitivity: 'internal' },
+    });
+    expect(data['finance.payment_request']?.[0]).toMatchObject({
+      'finance.payment_request.due_on': { value: '2027-04-01' },
+    });
+    expect(JSON.stringify(data)).not.toContain(a.bystander);
+  });
+
+  it("answers nothing for another tenant's payee", async () => {
+    const data = await inWorker(a, (tx) => financeSubjectData.subjectData(tx, b.person));
+    expect(Object.values(data).every((rows) => rows.length === 0)).toBe(true);
+  });
+});
+
+describe('financeErasure', { timeout: 60_000 }, () => {
+  it('deletes nothing until the party is erased, and nothing for another tenant', async () => {
+    expect(await inWorker(a, (tx) => financeErasure.erase(tx, [subject(a.person)]))).toEqual({
+      'finance.bank_account_version': 0,
+    });
+    expect(await inWorker(b, (tx) => financeErasure.erase(tx, [subject(a.person)]))).toEqual({
+      'finance.bank_account_version': 0,
+    });
+    expect((await versions(a)).every((row) => row.details_deleted_at === null)).toBe(true);
+  });
+
+  it('deletes the details no run used, keeps the ones a run paid to, and a repeat deletes nothing', async () => {
+    await asMigratorIn(a.tenant.id, (client) =>
+      addErasureRequest(client, a.tenant, a.maker.id, a.person),
+    );
+    const counts = await inWorker(a, async (tx) => {
+      const target = await partyErasureTarget(tx, a.person);
+      const subjects = target?.subjects ?? [];
+      await partyErasure.erase(tx, subjects);
+      return financeErasure.erase(tx, subjects);
+    });
+
+    expect(counts).toEqual({ 'finance.bank_account_version': 1 });
+    const rows = await versions(a);
+    const waiting = rows.find((row) => row.id === a.waiting);
+    expect(waiting).toMatchObject({ account_number: null, status: 'proposed' });
+    expect(waiting?.details_deleted_at).not.toBeNull();
+    expect(rows.find((row) => row.id === a.paid)?.account_number).not.toBeNull();
+    expect(rows.find((row) => row.payee_party_id === a.bystander)?.account_number).not.toBeNull();
+
+    const again = await inWorker(a, (tx) => financeErasure.erase(tx, [subject(a.person)]));
+    expect(again).toEqual({ 'finance.bank_account_version': 0 });
+  });
+
+  it("refuses any other change to an erased payee's version, and keeps paid details", async () => {
+    const change = (sql: string, id: string) =>
+      asMigratorIn(a.tenant.id, (client) => client.query(sql, [id]));
+
+    await expect(
+      change(
+        "UPDATE finance.bank_account_version SET cop_result = 'unavailable' WHERE id = $1",
+        a.waiting,
+      ),
+    ).rejects.toThrow(/erased party/);
+    await expect(
+      change('UPDATE finance.bank_account_version SET account_number = NULL WHERE id = $1', a.paid),
+    ).rejects.toThrow(/keeps its details/);
+  });
+});
