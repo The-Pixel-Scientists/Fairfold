@@ -17,7 +17,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { useShowLabels, useShows, useStateLabels } from '../contracts/index.ts';
 import type { Use } from '../contracts/index.ts';
 import { loadAwards } from './loaders.ts';
-import { FundsScreen, None } from './parts.tsx';
+import { FundSections, FundsScreen, None } from './parts.tsx';
 import { awardFundsPath, AWARDS_PATH, FUNDS_PATH } from './paths.ts';
 import { count, money, useStateTones } from './words.ts';
 
@@ -82,7 +82,9 @@ export default function AwardsPage() {
         title="Awards and their funds"
         description="Which fund each award is paid from. One award can draw on several funds, and its payments are shared between them in the same proportions."
         breadcrumbs={[{ label: 'Fund Accounting', to: FUNDS_PATH }, { label: 'Awards' }]}
-      />
+      >
+        <FundSections />
+      </PageHeader>
       <Panel title="Awards">
         <WhenLoaded state={state} label="Loading awards" retry={retry}>
           {(found) => (

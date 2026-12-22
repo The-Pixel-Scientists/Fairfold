@@ -39,7 +39,7 @@ import {
   savePeriod,
   saveSettings,
 } from './loaders.ts';
-import { FundsScreen } from './parts.tsx';
+import { FundSections, FundsScreen } from './parts.tsx';
 import { FUNDS_PATH } from './paths.ts';
 import { formatDate, periodSpan, treatmentTones } from './words.ts';
 
@@ -543,7 +543,9 @@ export default function SettingsPage() {
         title="Types and periods"
         description="The periods you budget for and your own names for your kinds of fund. How many people approve a move is set under Settings, Approvals."
         breadcrumbs={[{ label: 'Fund Accounting', to: FUNDS_PATH }, { label: 'Types and periods' }]}
-      />
+      >
+        <FundSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading types and periods" retry={retry}>
         {(loaded) => <Settings loaded={loaded} />}
       </WhenLoaded>

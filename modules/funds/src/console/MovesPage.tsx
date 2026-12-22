@@ -19,7 +19,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { moveStatuses, moveStatusLabels } from '../contracts/index.ts';
 import type { Move } from '../contracts/index.ts';
 import { loadMoves } from './loaders.ts';
-import { FundsScreen, LinkButton } from './parts.tsx';
+import { FundSections, FundsScreen, LinkButton } from './parts.tsx';
 import { FUNDS_PATH, movePath, MOVES_PATH, NEW_MOVE_PATH } from './paths.ts';
 import { count, money, moveTones } from './words.ts';
 
@@ -92,7 +92,9 @@ export default function MovesPage() {
             </LinkButton>
           )
         }
-      />
+      >
+        <FundSections />
+      </PageHeader>
       <Panel title="Moves">
         <WhenLoaded state={state} label="Loading moves" retry={retry}>
           {(found) => (
