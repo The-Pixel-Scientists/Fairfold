@@ -3,7 +3,7 @@
 // The Fundraising module's own warehouse tables (ADR 0016, ADR 0075): what
 // came in, what was promised, left and asked for, the campaigns it counts
 // towards, and the Gift Aid claimed. A donor is their id on the shared
-// record. Notes, letters, what a donor said a gift is for, the name of an
+// record. Notes, letters, what an ask or a gift is for, the name of an
 // estate, and the name and address on a declaration never go.
 
 import { column, nullable, type WarehouseTable } from './model.ts';
@@ -35,7 +35,6 @@ export const fundraisingTables = {
     columns: {
       id: column('uuid', 'fundraising.ask.id'),
       party_id: column('uuid', 'fundraising.ask.party_id'),
-      name: column('text', 'fundraising.ask.name'),
       // The organisation's own words for the kind and the stage.
       ask_kind: column('text', 'fundraising.ask.kind_key', 'fundraising.settings.words'),
       stage: column('text', 'fundraising.ask.stage_key', 'fundraising.settings.words'),

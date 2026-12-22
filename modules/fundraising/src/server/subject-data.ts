@@ -45,10 +45,9 @@ export const subjectTables: Readonly<
         'id',
         'kind_key',
         'likelihood',
-        'name',
         'next_on',
       ),
-      ...personal('next_step', 'note'),
+      ...personal('name', 'next_step', 'note'),
       ...internal(
         'owner_id',
         'party_id',

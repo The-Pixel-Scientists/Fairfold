@@ -79,7 +79,7 @@ export const fundraising = {
     fund_id: internal,
     kind_key: internal,
     likelihood: internal,
-    name: internal,
+    name: personal,
     next_on: internal,
     next_step: personal,
     note: personal,

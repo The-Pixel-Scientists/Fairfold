@@ -34,14 +34,19 @@ async function isErased(tx: Tx, partyId: string): Promise<boolean> {
   return erased;
 }
 
+/** What an ask was for, once who was asked is erased. The table's own trigger knows it. */
+const REMOVED = 'Removed';
+
 /** Empties what is written about one erased supporter, and counts the rows in each table. */
 async function empty(tx: Tx, partyId: string) {
   const db = fundraisingDb(tx);
   const asks = await db
     .updateTable('fundraising.ask')
-    .set({ note: '', next_step: '' })
+    .set({ name: REMOVED, note: '', next_step: '' })
     .where('party_id', '=', partyId)
-    .where((eb) => eb.or([eb('note', '<>', ''), eb('next_step', '<>', '')]))
+    .where((eb) =>
+      eb.or([eb('name', '<>', REMOVED), eb('note', '<>', ''), eb('next_step', '<>', '')]),
+    )
     .returning('id')
     .execute();
   const promises = await db

@@ -280,7 +280,11 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
       restriction: '',
       amount_minor: '5000',
     });
-    expect(await row('fundraising.ask')).toMatchObject({ note: '', next_step: '' });
+    expect(await row('fundraising.ask')).toMatchObject({
+      name: 'Removed',
+      note: '',
+      next_step: '',
+    });
     expect(await row('fundraising.promise')).toMatchObject({ note: '' });
     expect(await row('fundraising.legacy')).toMatchObject({ estate_name: '' });
     expect(await row('fundraising.letter')).toMatchObject({ subject: null, body: null });

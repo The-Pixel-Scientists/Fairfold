@@ -412,7 +412,6 @@ describe('the warehouse columns the classification map lets through', () => {
       fundraising_ask: [
         'id',
         'party_id',
-        'name',
         'ask_kind',
         'stage',
         'outcome',

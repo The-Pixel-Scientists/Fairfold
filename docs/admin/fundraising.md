@@ -105,8 +105,8 @@ wait first. Tick them, then:
 
 One letter covers all of a donor's waiting gifts. An email that does not go puts
 the donor back on the list. A thank-you needs no consent to marketing, so do not
-use one to ask for more. Send appeals from Communications, which
-checks consent for each person.
+use one to ask for more. Send appeals from Communications,
+which checks consent for each person.
 
 ## Claim Gift Aid
 
@@ -149,8 +149,9 @@ yours to deal with.
 
 ## What is kept, and what leaves
 
-Every change is in the [audit log](audit-log.md), and so is every download. The [warehouse snapshot](exports.md) has gifts, promises, asks, legacies,
-campaigns and claims, without names, notes, letters or addresses.
+Every change is in the [audit log](audit-log.md), and so is every download.
+The [warehouse snapshot](exports.md) has gifts, promises, asks, legacies,
+campaigns and claims, without people's names, notes, letters or addresses.
 
 A supporter gets what is recorded about them in a [subject access
 export](retention-and-subject-access.md). Erasing them empties notes and letters

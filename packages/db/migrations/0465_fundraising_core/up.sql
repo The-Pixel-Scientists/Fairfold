@@ -227,9 +227,10 @@ CREATE TRIGGER set_updated_at BEFORE INSERT OR UPDATE ON fundraising.ask
   FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF party_id ON fundraising.ask
   FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('party_id');
--- An erasure empties the words about them, and nobody writes others.
-CREATE TRIGGER refuse_erased_words BEFORE UPDATE OF note, next_step ON fundraising.ask
-  FOR EACH ROW WHEN (NEW.note <> '' OR NEW.next_step <> '') EXECUTE FUNCTION party.refuse_erased_party('party_id');
+-- An erasure empties the words about them, and nobody writes others. What the
+-- ask is for has to say something, so it says Removed.
+CREATE TRIGGER refuse_erased_words BEFORE UPDATE OF name, note, next_step ON fundraising.ask
+  FOR EACH ROW WHEN (NEW.name <> 'Removed' OR NEW.note <> '' OR NEW.next_step <> '') EXECUTE FUNCTION party.refuse_erased_party('party_id');
 GRANT SELECT,
       INSERT (tenant_id, party_id, name, kind_key, stage_key, stage_since, amount_minor,
               currency, likelihood, decision_on, owner_id, next_step, next_on, campaign_id,
@@ -912,7 +913,7 @@ GRANT SELECT ON fundraising.ask, fundraising.promise, fundraising.promise_date, 
 GRANT UPDATE (status, outcome_code) ON fundraising.letter TO app_worker;
 -- An erasure, which the worker also runs, empties the words about them, and
 -- the declarations that nothing was claimed on.
-GRANT UPDATE (note, next_step) ON fundraising.ask TO app_worker;
+GRANT UPDATE (name, note, next_step) ON fundraising.ask TO app_worker;
 GRANT UPDATE (note, stop_reason) ON fundraising.promise TO app_worker;
 GRANT UPDATE (estate_name, note) ON fundraising.legacy TO app_worker;
 GRANT UPDATE (note, restriction) ON fundraising.gift TO app_worker;

@@ -549,7 +549,6 @@ const fundraisingContract = defineDataContract('fundraising', 1, {
   fundraising_ask: {
     id: 'internal',
     party_id: 'internal',
-    name: 'internal',
     ask_kind: 'internal',
     stage: 'internal',
     outcome: 'internal',

@@ -115,8 +115,8 @@ somebody who looks after it.
 ### Personal data
 
 - Subject access gives a supporter everything recorded about them.
-- Erasure empties notes, letters, estate names and a donor's words about a
-  gift, and takes them off a claim nobody has sent. Amounts and days stay, and
+- Erasure empties notes, letters, estate names, what an ask was for and a
+  donor's words about a gift, and takes them off a claim nobody has sent. Amounts and days stay, and
   name nobody.
 - HMRC asks for Gift Aid records to be kept for **six years** after the end of
   the financial year they relate to. A claim that is sent puts that day on its
@@ -126,7 +126,7 @@ somebody who looks after it.
 - The database refuses to write about an erased person. A merge moves
   everything to the record that stays.
 - The warehouse gets amounts, days and words from the lists, with ids and no
-  names, notes, letters or addresses.
+  notes, letters, addresses or names of people.
 
 ## Consequences
 

@@ -47,7 +47,7 @@ export interface AskParams {
   readonly params: { readonly askId: string };
 }
 
-const UNKEPT = ['note', 'next_step'];
+const UNKEPT = ['name', 'note', 'next_step'];
 
 export interface AskWork {
   readonly row: AskRow;

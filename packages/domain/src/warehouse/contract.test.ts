@@ -495,7 +495,6 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
         columns: {
           id: 'uuid internal fundraising.ask.id',
           party_id: 'uuid internal fundraising.ask.party_id',
-          name: 'text internal fundraising.ask.name',
           ask_kind: 'text internal fundraising.ask.kind_key,fundraising.settings.words',
           stage: 'text internal fundraising.ask.stage_key,fundraising.settings.words',
           outcome: 'text internal fundraising.ask.stage_key,fundraising.settings.words',

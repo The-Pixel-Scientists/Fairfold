@@ -51,7 +51,6 @@ export const fundraisingWarehouse: WarehouseContribution<'fundraising', Tx> = {
         .select((eb) => [
           'id',
           'party_id',
-          'name',
           'kind_key',
           'stage_key',
           eb.cast<string>('stage_since', 'text').as('stage_since'),
