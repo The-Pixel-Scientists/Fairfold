@@ -161,7 +161,14 @@ jobs:
           REVIEW: ${{ steps.review.outputs.structured_output }}
         run: |
           if [ -z "$REVIEW" ]; then
-            echo "::warning title=No Claude review::Claude did not finish. The step before says why: often a limit in this workflow, or no credit left."
+            # The action hides why a run failed. Print the kind of result, and
+            # its text only when that text is Claude Code's own error message.
+            why=$(jq -r '
+              map(select(.type == "result")) | last // {}
+              | [.subtype // "no result", (select(.is_error) | .result // empty)]
+              | join(": ") | gsub("\\s+"; " ") | .[:300]
+            ' "$RUNNER_TEMP/claude-execution-output.json" || echo "no result file")
+            echo "::warning title=No Claude review::Claude did not finish ($why)."
             exit 0
           fi
           jq -r --arg sha "${HEAD_SHA:0:8}" --arg model "$MODEL" '
