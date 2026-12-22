@@ -299,9 +299,13 @@ CREATE TRIGGER set_updated_at BEFORE INSERT OR UPDATE ON finance.accounts_record
 
 -- Erased is final (ADR 0027): a record made after its payee was erased names
 -- nobody, and one already made takes no more words about them.
-CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF party_id, problem_detail
+CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF party_id
   ON finance.accounts_record
   FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('party_id');
+CREATE TRIGGER refuse_erased_words BEFORE UPDATE OF problem_detail
+  ON finance.accounts_record
+  FOR EACH ROW WHEN (NEW.problem_detail IS NOT NULL)
+  EXECUTE FUNCTION party.refuse_erased_party('party_id');
 
 -- What was agreed is fixed once it is sent. Before that a failed record may
 -- be put right and tried again. Only a record the package never took goes.

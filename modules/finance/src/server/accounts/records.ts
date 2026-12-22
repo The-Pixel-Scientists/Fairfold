@@ -287,7 +287,7 @@ export function recordHandlers(
       .set({
         status: 'waiting',
         problem: null,
-        ...(record.problemDetail === null ? {} : { problem_detail: null }),
+        problem_detail: null,
         dated: entry.dated,
         due_on: entry.dueOn,
         amount_minor: entry.amountMinor,

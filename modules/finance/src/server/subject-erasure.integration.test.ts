@@ -8,6 +8,8 @@
 // keeps the details a run paid to; the database refuses any other change to
 // an erased payee's version.
 
+import { randomUUID } from 'node:crypto';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { partyErasure, partyErasureTarget } from '@pixel-scientists/party/server';
@@ -25,10 +27,12 @@ import {
   proposeVersion,
   type Member,
 } from '../../../../packages/db/test/finance/fixtures.ts';
+import { addOwed, linkRow, recordRow } from '../../../../packages/db/test/finance/owed-fixtures.ts';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
   createTestTenant,
+  insertRow,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
 import type { Tx } from './context.ts';
@@ -194,6 +198,66 @@ describe('financeErasure', { timeout: 60_000 }, () => {
       'finance.accounts_record': 0,
       'finance.bank_account_version': 0,
       'finance.owed_chase': 0,
+    });
+  });
+
+  it('clears the words about someone from their reminders and from what the accounts package said', async () => {
+    const { tenant, maker } = a;
+    const person = await asMigratorIn(tenant.id, async (client) => {
+      const owing = await addPerson(client, tenant, { given_name: 'Ida' });
+      const { owed } = await addOwed(client, tenant, maker.id);
+      const chase = {
+        tenant_id: tenant.id,
+        owed_id: owed,
+        payer_party_id: owing,
+        way: 'email',
+        chased_on: '2026-10-01',
+        person_id: owing,
+        subject: 'What you owe',
+        body: 'Dear Ida',
+        created_by: maker.id,
+      };
+      await insertRow(client, 'finance.owed_chase', { ...chase, status: 'waiting' });
+      await insertRow(client, 'finance.owed_chase', { ...chase, status: 'sent' });
+      const link = await insertRow(client, 'finance.accounts_link', linkRow(tenant, maker.id));
+      await insertRow(
+        client,
+        'finance.accounts_record',
+        recordRow(tenant, maker.id, link, randomUUID(), {
+          party_id: owing,
+          status: 'failed',
+          problem: 'refused',
+          problem_detail: 'Ida is not a contact.',
+        }),
+      );
+      await addErasureRequest(client, tenant, maker.id, owing);
+      return owing;
+    });
+    const counts = await inWorker(a, async (tx) => {
+      const subjects = (await partyErasureTarget(tx, person))?.subjects ?? [];
+      await partyErasure.erase(tx, subjects);
+      return financeErasure.erase(tx, subjects);
+    });
+    expect(counts).toEqual({
+      'finance.accounts_record': 1,
+      'finance.bank_account_version': 0,
+      'finance.owed_chase': 2,
+    });
+    await asMigratorIn(tenant.id, async (client) => {
+      const chases = await client.query(
+        'SELECT status, subject, body FROM finance.owed_chase ORDER BY status',
+      );
+      expect(chases.rows).toEqual([
+        { status: 'sent', subject: null, body: null },
+        { status: 'skipped', subject: null, body: null },
+      ]);
+      const records = await client.query(
+        'SELECT problem, problem_detail FROM finance.accounts_record',
+      );
+      expect(records.rows).toEqual([{ problem: 'refused', problem_detail: null }]);
+      await expect(
+        client.query("UPDATE finance.accounts_record SET problem_detail = 'Ida again'"),
+      ).rejects.toThrow(/erased party/);
     });
   });
 
