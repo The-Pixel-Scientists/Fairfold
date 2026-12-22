@@ -6,6 +6,7 @@
 // reach logs, history and referrers.
 
 import { call } from '@pixel-scientists/domain/api';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import {
   readBoardPack,
@@ -52,7 +53,7 @@ export const failureText = (code: string): string =>
 
 /** `2026-12-24T10:00:00.000Z` as "24 December 2026", on the funder's calendar; UK time where no zone is given. */
 export const formatDay = (iso: string, timeZone = 'Europe/London'): string =>
-  new Intl.DateTimeFormat('en-GB', { timeZone, dateStyle: 'long' }).format(new Date(iso));
+  dateFormatOf({ timeZone, dateStyle: 'long' }).format(new Date(iso));
 
 export const startJob = {
   csv: (viewId: string, idempotencyKey: string) =>

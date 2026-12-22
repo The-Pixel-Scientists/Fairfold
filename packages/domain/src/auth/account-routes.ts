@@ -11,7 +11,14 @@
 import { z } from 'zod';
 
 import { defineRoute } from '../api/route.ts';
-import { emailSchema, passwordSchema, tokenSchema, totpCodeSchema } from './schemas.ts';
+import { formatCountrySchema } from '../platform/formats.ts';
+import {
+  emailSchema,
+  passwordSchema,
+  sessionSchema,
+  tokenSchema,
+  totpCodeSchema,
+} from './schemas.ts';
 
 const common = { audience: 'auth', module: 'platform', permission: null, scope: null } as const;
 
@@ -74,6 +81,17 @@ export const completeEmailChange = defineRoute({
   session: 'none',
   body: z.strictObject({ token: tokenSchema }),
   responses: { 204: null },
+});
+
+/** The member's own number and date formats at the active funder. A display choice, so no step-up. */
+export const chooseFormats = defineRoute({
+  ...common,
+  session: 'complete',
+  method: 'POST',
+  path: '/auth/account/formats',
+  summary: 'Choose whose number and date formats you see, or follow the organisation',
+  body: z.strictObject({ formats: formatCountrySchema.nullable() }),
+  responses: { 200: sessionSchema },
 });
 
 export const changePassword = defineRoute({

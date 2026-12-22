@@ -14,6 +14,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { createMailing, MAX_BODY, updateMailing } from '../contracts/index.ts';
 import type {
@@ -203,7 +204,7 @@ export function MailingForm({
       <FormField
         id="message"
         label="Message"
-        hint={`Plain text, up to ${MAX_BODY.toLocaleString('en-GB')} characters. Leave a blank line between paragraphs. We add a link to unsubscribe at the end.`}
+        hint={`Plain text, up to ${formatNumber(MAX_BODY)} characters. Leave a blank line between paragraphs. We add a link to unsubscribe at the end.`}
         error={form.errorFor('message')}
       >
         <Textarea

@@ -28,6 +28,7 @@ import {
   type FormDefinition,
   type Question,
 } from '@pixel-scientists/domain/forms';
+import { LANGUAGE, wallClock } from '@pixel-scientists/domain/platform';
 
 import { applicantNames } from '../applicants.ts';
 import {
@@ -234,22 +235,8 @@ export function exportPlan(view: ExportView, rows: readonly ExportRow[]): Export
 }
 
 /** `2026-03-29 01:30` in the zone. */
-function localTime(at: Date, timeZone: string): string {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    })
-      .formatToParts(at)
-      .map(({ type, value }) => [type, value]),
-  ) as Record<string, string>;
-  return `${parts['year']}-${parts['month']}-${parts['day']} ${parts['hour']}:${parts['minute']}`;
-}
+const localTime = (at: Date, timeZone: string): string =>
+  wallClock(at, timeZone).slice(0, 16).replace('T', ' ');
 
 const label = (labels: Readonly<Record<string, string>>, value: string | null): string =>
   value !== null && Object.hasOwn(labels, value) ? (labels[value] ?? value) : '';
@@ -368,7 +355,7 @@ export async function exportCells(
   }
 }
 
-const collator = new Intl.Collator('en-GB', { sensitivity: 'base', numeric: true });
+const collator = new Intl.Collator(LANGUAGE, { sensitivity: 'base', numeric: true });
 
 /** The view's order, then the latest submitted first, then by id, so equal keys keep one order. */
 function order(sort: ViewSort, key: (row: ExportRow) => string) {

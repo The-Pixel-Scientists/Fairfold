@@ -5,7 +5,7 @@
 // moves past them as it moves past a weekend. Each change saves the whole
 // list at once, so there is no separate Save button to forget.
 
-import { getDaysOff, updateDaysOff } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, getDaysOff, updateDaysOff } from '@pixel-scientists/domain/platform';
 import { asProblem, Button, DataTable, DateInput } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -19,7 +19,7 @@ const UNEXPECTED = 'The days off were not saved. Try again.';
 export const dayWords = (date: string): string => {
   const at = new Date(`${date}T00:00:00Z`);
   const words = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(at);
+    dateFormatOf({ ...options, timeZone: 'UTC' }).format(at);
   return `${words({ weekday: 'long' })} ${words({ day: 'numeric', month: 'long', year: 'numeric' })}`;
 };
 

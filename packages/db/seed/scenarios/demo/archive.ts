@@ -21,6 +21,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { parseDefinition } from '@pixel-scientists/domain/forms';
+import { dateFormatOf, numberFormatOf } from '@pixel-scientists/domain/platform';
 
 import { insertRows } from '../../bulk.ts';
 import { costItems, projects } from '../../names.ts';
@@ -143,7 +144,7 @@ interface Decided {
 type Bulk = (table: string, rows: readonly Row[]) => Promise<void>;
 
 const money = (minor: number) =>
-  new Intl.NumberFormat('en-GB', {
+  numberFormatOf({
     style: 'currency',
     currency: 'GBP',
     maximumFractionDigits: 0,
@@ -301,7 +302,7 @@ async function writeMailings(
       tenant_id: tenantId,
       name: `Neighbourhood Fund ${round.title} open`,
       subject: `The Neighbourhood Fund is open: ${round.title}`,
-      body: `Hello,\n\nThe ${round.title} round of the Neighbourhood Fund is open until ${round.closesAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/London' })}. We are offering grants of £1,000 to £15,000 to community groups across the area.\n\nYou can read the guidance and start an application on our website, or reply to this message and one of the team will ring you.\n\nHollinsea Community Foundation`,
+      body: `Hello,\n\nThe ${round.title} round of the Neighbourhood Fund is open until ${dateFormatOf({ day: 'numeric', month: 'long', timeZone: 'Europe/London' }).format(round.closesAt)}. We are offering grants of £1,000 to £15,000 to community groups across the area.\n\nYou can read the guidance and start an application on our website, or reply to this message and one of the team will ring you.\n\nHollinsea Community Foundation`,
       audience_kind: 'everyone',
       purpose: 'future_funding',
       state: 'sent',

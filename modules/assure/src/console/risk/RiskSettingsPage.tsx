@@ -23,6 +23,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import { MAX_COUNTRY_SCORES } from '../../contracts/index.ts';
 import type { RiskSettings } from '../../contracts/index.ts';
@@ -43,7 +44,7 @@ const BOXES = [
 ];
 
 const byName = new Map(
-  countryCodes.map((code) => [countryName(code).toLocaleLowerCase('en-GB'), code as string]),
+  countryCodes.map((code) => [countryName(code).toLocaleLowerCase(LANGUAGE), code as string]),
 );
 const known = new Set<string>(countryCodes);
 
@@ -62,7 +63,7 @@ export function parseCountries(
     const value = Number((at < 0 ? '' : line.slice(at + 1)).trim());
     const code = known.has(place.toUpperCase())
       ? place.toUpperCase()
-      : byName.get(place.toLocaleLowerCase('en-GB'));
+      : byName.get(place.toLocaleLowerCase(LANGUAGE));
     const where = `Line ${String(index + 1)}`;
     if (code === undefined)
       return { problem: `${where}: name a country, or give its two-letter code.` };

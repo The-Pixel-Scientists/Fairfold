@@ -7,6 +7,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  dateFormatOf,
   currencies,
   currencyName,
   getCurrencySettings,
@@ -36,7 +37,7 @@ import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
 import { useLoad } from './useLoad.ts';
 
 const day = (date: string): string =>
-  new Intl.DateTimeFormat('en-GB', {
+  dateFormatOf({
     day: 'numeric',
     month: 'long',
     year: 'numeric',

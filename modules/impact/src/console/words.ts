@@ -2,6 +2,7 @@
 //
 // Figures, periods and choices in the words the screens use.
 
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 import {
   figureLabel,
   figureText,
@@ -69,7 +70,7 @@ export function progressPercent(
   return Math.max(0, Math.round(((baseline - value) / (baseline - target)) * 100));
 }
 
-const days = new Intl.DateTimeFormat('en-GB', {
+const days = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

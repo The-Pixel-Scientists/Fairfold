@@ -4,9 +4,10 @@
 // so every page of the funder's portal shows them.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
+import { DEFAULT_FORMATS, setFormats, type FormatCountry } from '@pixel-scientists/domain/platform';
 import { getPublicTenant } from '@pixel-scientists/domain/platform/settings';
 import { TenantTheme } from '@pixel-scientists/ui';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { Fragment, createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { callApi } from './api.ts';
@@ -18,7 +19,14 @@ export type Funder =
   | { status: 'missing' }
   /** The funder could not be read. The portal still works, in the standard look and without the name. */
   | { status: 'unavailable' }
-  | { status: 'ready'; slug: string; name: string; hasLogo: boolean; preset: string };
+  | {
+      status: 'ready';
+      slug: string;
+      name: string;
+      hasLogo: boolean;
+      preset: string;
+      formats: FormatCountry | null;
+    };
 
 const FunderContext = createContext<Funder | null>(null);
 
@@ -32,8 +40,15 @@ export function FunderProvider({ children }: { children: ReactNode }) {
     callApi(getPublicTenant, { params: { slug } }, { anonymous: true }).then(
       (tenant) => {
         if (!current) return;
-        const { name, theme } = tenant;
-        setFunder({ status: 'ready', slug, name, hasLogo: theme.hasLogo, preset: theme.preset });
+        const { name, theme, formats = null } = tenant;
+        setFunder({
+          status: 'ready',
+          slug,
+          name,
+          hasLogo: theme.hasLogo,
+          preset: theme.preset,
+          formats,
+        });
       },
       (error: unknown) => {
         if (current) {
@@ -49,10 +64,14 @@ export function FunderProvider({ children }: { children: ReactNode }) {
     };
   }, [slug]);
 
+  const formats = funder.status === 'ready' ? funder.formats : null;
+  // Set before the pages below are drawn, and they are drawn afresh when it changes (ADR 0064).
+  setFormats({ funder: formats });
+
   return (
     <FunderContext.Provider value={funder}>
       {funder.status === 'ready' && <TenantTheme slug={slug} preset={funder.preset} />}
-      {children}
+      <Fragment key={formats ?? DEFAULT_FORMATS}>{children}</Fragment>
     </FunderContext.Provider>
   );
 }

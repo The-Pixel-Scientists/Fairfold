@@ -14,6 +14,7 @@ import {
   useLoad,
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { callApi } from '../../api.ts';
 import { SettingsSections } from '../settings/SettingsFrame.tsx';
@@ -29,7 +30,7 @@ function Period({ days }: { days: number }) {
   const words = periodWords(days);
   return words.endsWith('year') || words.endsWith('years') ? (
     <>
-      {words} <span className="sr-only">({days.toLocaleString('en-GB')} days)</span>
+      {words} <span className="sr-only">({formatNumber(days)} days)</span>
     </>
   ) : (
     words

@@ -4,6 +4,8 @@
 // plus XK for Kosovo, which registers and payment systems use. Names come
 // from the browser's or server's own region names, so none is kept here.
 
+import { LANGUAGE } from './formats.ts';
+
 export const countryCodes = [
   'AD',
   'AE',
@@ -266,7 +268,7 @@ export const isCountryCode = (value: string): value is CountryCode => known.has(
 /** A country's English name for a two-letter code, or the code itself when it has none. */
 export function countryName(code: string): string {
   if (!/^[A-Z]{2}$/.test(code)) return code;
-  return new Intl.DisplayNames('en-GB', { type: 'region' }).of(code) ?? code;
+  return new Intl.DisplayNames(LANGUAGE, { type: 'region' }).of(code) ?? code;
 }
 
 /**
@@ -275,11 +277,11 @@ export function countryName(code: string): string {
  * record still shows what it holds.
  */
 export function countryChoices(current?: string): { code: string; name: string }[] {
-  const names = new Intl.DisplayNames('en-GB', { type: 'region' });
+  const names = new Intl.DisplayNames(LANGUAGE, { type: 'region' });
   const named = countryCodes
     .filter((code) => code !== 'GB')
     .map((code) => ({ code: code, name: names.of(code) ?? code }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
+    .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE));
   const choices = [{ code: 'GB', name: names.of('GB') ?? 'United Kingdom' }, ...named];
   if (current !== undefined && current !== '' && !known.has(current)) {
     choices.push({ code: current, name: names.of(current) ?? current });

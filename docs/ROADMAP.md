@@ -86,8 +86,7 @@ work it is:
 cover what is planned but not in v1.0: the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
 folder in [`modules/`](../modules) says what it will do), fellowships and
-participatory voting as kinds of programme, SAML sign-in, number and date
-formats other than British ones, and larger uploads.
+participatory voting as kinds of programme, SAML sign-in and larger uploads.
 
 Real personal data waits for an independent penetration test, Cyber
 Essentials Plus, an accessibility audit and a data protection impact

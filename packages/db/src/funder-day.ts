@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Today where the funder is (#239), for module servers that compare a date
+// The funder's own settings that a module's server code writes and works
+// dates with. Today where the funder is (#239), for module servers that compare a date
 // with today: due dates, overdue reviews, periods that have ended, the last
 // N days. Read in the request's transaction, where row-level security shows
-// the session's own tenant row and nothing else.
+// the session's own tenant row and nothing else. And the country whose number
+// and date formats its emails and documents use (ADR 0064).
 
-import { todayIn } from '@pixel-scientists/domain/platform';
+import { formatCountryOf, todayIn, type FormatCountry } from '@pixel-scientists/domain/platform';
 import type { Transaction } from 'kysely';
 
-type TenantZone = { 'app.tenant': { id: string; timezone: string } };
+type TenantSettings = { 'app.tenant': { id: string; timezone: string; formats: string } };
 
 /** Today's date, `YYYY-MM-DD`, in the time zone of the transaction's tenant. */
 export async function funderToday(
@@ -16,9 +18,23 @@ export async function funderToday(
   now: Date = new Date(),
 ): Promise<string> {
   const row = await tx
-    .$extendTables<TenantZone>()
+    .$extendTables<TenantSettings>()
     .selectFrom('app.tenant')
     .select('timezone')
     .executeTakeFirst();
   return todayIn(row?.timezone ?? 'Europe/London', now);
+}
+
+/**
+ * Whose formats an email, a document or a message to many people uses: the
+ * funder's, never the signed-in member's own. Pass it to formatMoney(),
+ * formatDay() and the rest, which on a server use the default without it.
+ */
+export async function funderFormats(tx: Transaction<unknown>): Promise<FormatCountry> {
+  const row = await tx
+    .$extendTables<TenantSettings>()
+    .selectFrom('app.tenant')
+    .select('formats')
+    .executeTakeFirst();
+  return formatCountryOf(row?.formats);
 }

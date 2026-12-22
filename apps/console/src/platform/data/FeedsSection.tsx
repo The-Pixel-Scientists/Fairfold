@@ -7,7 +7,7 @@
 // it is them first. A key or password is typed once and never shown again.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { messageForIssue } from '@pixel-scientists/domain/platform';
+import { formatNumber, messageForIssue } from '@pixel-scientists/domain/platform';
 import {
   archiveWarehouseFeed,
   changeFeedSchema,
@@ -80,7 +80,7 @@ export function runWords(run: FeedRun): string {
   if (run.status === 'waiting') return 'Waiting to send';
   if (run.status === 'failed') return feedProblemMessages[run.problem ?? 'internal'];
   if (run.rows === 0) return 'Nothing had changed';
-  const rows = `${(run.rows ?? 0).toLocaleString('en-GB')} ${run.rows === 1 ? 'row' : 'rows'}`;
+  const rows = `${formatNumber(run.rows ?? 0)} ${run.rows === 1 ? 'row' : 'rows'}`;
   return run.whole === true ? `Sent everything: ${rows}` : `Sent ${rows} that changed`;
 }
 
