@@ -18,6 +18,24 @@ EXCEPTION WHEN check_violation THEN
 END
 $refuse$;
 
+CREATE OR REPLACE FUNCTION app.set_audit_actor_member_kind()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+BEGIN
+  NEW.actor_member_kind := NULL;
+  IF NEW.actor_kind = 'user' THEN
+    SELECT CASE WHEN 'applicant' = ANY (m.roles) THEN 'applicant' ELSE 'staff' END
+      INTO NEW.actor_member_kind
+      FROM app.membership m
+     WHERE m.tenant_id = NEW.tenant_id AND m.id = NEW.actor_id;
+  END IF;
+  RETURN NEW;
+END
+$function$;
+
 DROP TABLE governance.trustee_access;
 DROP TABLE governance.interest_confirmation;
 DROP TABLE governance.incident_task;

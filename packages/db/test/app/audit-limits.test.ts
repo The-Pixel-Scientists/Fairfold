@@ -35,13 +35,20 @@ let tenant: TestTenant;
 let staff: string;
 let both: string;
 let applicant: string;
+let trustee: string;
+let staffTrustee: string;
 beforeAll(async () => {
   tenant = await createTestTenant();
-  [staff, both, applicant] = await asMigratorIn(tenant.id, async (client) => [
-    await addMember(client, tenant, ['programme_manager']),
-    await addMember(client, tenant, ['reviewer', 'applicant']),
-    await addMember(client, tenant, ['applicant']),
-  ]);
+  [staff, both, applicant, trustee, staffTrustee] = await asMigratorIn(
+    tenant.id,
+    async (client) => [
+      await addMember(client, tenant, ['programme_manager']),
+      await addMember(client, tenant, ['reviewer', 'applicant']),
+      await addMember(client, tenant, ['applicant']),
+      await addMember(client, tenant, ['trustee']),
+      await addMember(client, tenant, ['programme_manager', 'trustee']),
+    ],
+  );
 }, 30_000);
 
 function event(change: Row = {}): Row {
@@ -102,7 +109,8 @@ describe('app.audit_event limits', { timeout: 30_000 }, () => {
 
     it('is recorded as staff or applicant when the event is written, and stays so', async () => {
       const entities: string[] = [];
-      for (const actor of [staff, both, applicant, null]) entities.push(await write(actor));
+      for (const actor of [staff, both, applicant, trustee, staffTrustee, null])
+        entities.push(await write(actor));
       await asMigratorIn(tenant.id, (client) =>
         client.query("UPDATE app.membership SET roles = '{reviewer}' WHERE id = $1", [both]),
       );
@@ -118,6 +126,8 @@ describe('app.audit_event limits', { timeout: 30_000 }, () => {
         { actor_id: staff, actor_member_kind: 'staff' },
         { actor_id: both, actor_member_kind: 'applicant' },
         { actor_id: applicant, actor_member_kind: 'applicant' },
+        { actor_id: trustee, actor_member_kind: 'applicant' },
+        { actor_id: staffTrustee, actor_member_kind: 'staff' },
         { actor_id: null, actor_member_kind: null },
       ]);
     });
@@ -153,9 +163,9 @@ describe('app.audit_event limits', { timeout: 30_000 }, () => {
       expect(outcomes).toEqual(['23514', '23514', 'ok']);
     });
 
-    it("follows the trigger's rule: applicant is the one portal role", () => {
+    it("follows the trigger's rule: applicant and trustee are the portal roles", () => {
       const portal = Object.entries(roles).filter(([, role]) => role.app === 'portal');
-      expect(portal.map(([name]) => name)).toEqual(['applicant']);
+      expect(portal.map(([name]) => name)).toEqual(['applicant', 'trustee']);
     });
   });
 
