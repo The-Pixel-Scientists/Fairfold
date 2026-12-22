@@ -778,6 +778,66 @@ export const grants = {
     updated_by: internal,
     updated_at: internal,
   },
+  // Fellowships (0403): where someone works, when and who supports them. A
+  // review's note is staff's words about the fellow, so it is personal and
+  // erasure clears it. A change holds a reason key and no words of its own.
+  'grants.fellowship': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    host_organisation_id: internal,
+    title: internal,
+    starts_on: internal,
+    first_ends_on: internal,
+    ends_on: internal,
+    time_percent: internal,
+    cohort: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
+  'grants.fellowship_person': {
+    tenant_id: internal,
+    id: internal,
+    fellowship_id: internal,
+    person_id: internal,
+    role: internal,
+    starts_on: internal,
+    ends_on: internal,
+    created_by: internal,
+    created_at: internal,
+    updated_by: internal,
+    updated_at: internal,
+  },
+  'grants.fellowship_review': {
+    tenant_id: internal,
+    id: internal,
+    fellowship_id: internal,
+    title: internal,
+    due_on: internal,
+    held_on: internal,
+    outcome: internal,
+    note: personal,
+    recorded_by: internal,
+    recorded_at: internal,
+    created_by: internal,
+    created_at: internal,
+  },
+  'grants.fellowship_change': {
+    tenant_id: internal,
+    id: internal,
+    fellowship_id: internal,
+    position: internal,
+    kind: internal,
+    reason: internal,
+    effective_on: internal,
+    expected_back_on: internal,
+    ends_on_before: internal,
+    ends_on_after: internal,
+    created_by: internal,
+    created_at: internal,
+  },
   // A programme's case (#208): the funder's own planning, about no person.
   'grants.programme_case': {
     tenant_id: internal,
@@ -989,6 +1049,18 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.application_colleague': { kind: 'party', column: 'person_id' },
   'grants.application_handover': throughApplication,
   'grants.variation_request': throughApplication,
+  'grants.fellowship': throughApplication,
+  'grants.fellowship_person': { kind: 'party', column: 'person_id' },
+  'grants.fellowship_review': {
+    kind: 'join',
+    column: 'fellowship_id',
+    table: 'grants.fellowship',
+  },
+  'grants.fellowship_change': {
+    kind: 'join',
+    column: 'fellowship_id',
+    table: 'grants.fellowship',
+  },
   // grants.label, grants.saved_view, grants.reminder_setting,
   // grants.audit_sample, grants.programme_case, grants.round_entry and
   // grants.task_template are configuration, about no subject.
@@ -1128,6 +1200,12 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
     'applicant_contact',
   ]),
   'grants.variation_request': application('grant_monitoring', 'contract'),
+  'grants.fellowship': application('grant_monitoring', 'contract'),
+  'grants.fellowship_person': application('grant_monitoring', 'legitimate_interests', [
+    'applicant_contact',
+  ]),
+  'grants.fellowship_review': application('grant_monitoring', 'contract'),
+  'grants.fellowship_change': application('grant_monitoring', 'contract'),
   'grants.task_template': setUp,
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {

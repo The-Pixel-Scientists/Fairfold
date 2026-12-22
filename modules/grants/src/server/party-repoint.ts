@@ -8,7 +8,9 @@
 // (migration 0289) do, as do the individuals' applications it hosts
 // (migration 0290); either's places as a partner (migration
 // 0283) move too, and a person's places as a colleague on an application
-// (migration 0381), unless both people work on one application. Only the
+// (migration 0381), unless both people work on one application. A
+// fellowship's host and the people who support its fellow move (migration
+// 0403). Only the
 // party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
 // application was submitted with stay as they were (ADR 0017). Both refusals
@@ -110,6 +112,12 @@ async function repointPerson(
     .where('person_id', '=', loserId)
     .returning('id')
     .execute();
+  const supporting = await db
+    .updateTable('grants.fellowship_person')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
@@ -119,6 +127,7 @@ async function repointPerson(
       ...moved('grants.reminder_email', reminders),
       ...moved('grants.application_partner', partners),
       ...moved('grants.application_colleague', colleagues),
+      ...moved('grants.fellowship_person', supporting),
     ],
   };
 }
@@ -205,6 +214,12 @@ async function repointOrganisation(
     .where('host_organisation_id', '=', loserId)
     .returning('id')
     .execute();
+  const fellowships = await db
+    .updateTable('grants.fellowship')
+    .set({ host_organisation_id: survivorId })
+    .where('host_organisation_id', '=', loserId)
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
@@ -214,6 +229,7 @@ async function repointOrganisation(
       ...moved('grants.round_invitation', invitations),
       ...moved('grants.document_link', links),
       ...moved('grants.historic_file', historic),
+      ...moved('grants.fellowship', fellowships),
     ],
   };
 }
@@ -229,6 +245,7 @@ async function restorePerson(
     'grants.reminder_email',
     'grants.application_partner',
     'grants.application_colleague',
+    'grants.fellowship_person',
   ] as const);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
   const db = tx.$extendTables<Tables>();
@@ -276,6 +293,13 @@ async function restorePerson(
     .where('person_id', '=', survivorId)
     .returning('id')
     .execute();
+  const supporting = await db
+    .updateTable('grants.fellowship_person')
+    .set({ person_id: loserId })
+    .where('id', 'in', some(ids['grants.fellowship_person']))
+    .where('person_id', '=', survivorId)
+    .returning('id')
+    .execute();
   return restoreResult(
     rows,
     applications.length +
@@ -283,7 +307,8 @@ async function restorePerson(
       notifications.length +
       reminders.length +
       partners.length +
-      colleagues.length,
+      colleagues.length +
+      supporting.length,
   );
 }
 
@@ -304,6 +329,7 @@ async function restoreOrganisation(
     'grants.round_invitation',
     'grants.document_link',
     'grants.historic_file',
+    'grants.fellowship',
   ] as const);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
   const db = tx.$extendTables<Tables>();
@@ -344,6 +370,15 @@ async function restoreOrganisation(
     .returning('id')
     .execute();
   if (historic.length !== historicIds.length) return { ok: false, conflict: 'rows_changed' };
+  const fellowshipIds = ids['grants.fellowship'];
+  const fellowships = await db
+    .updateTable('grants.fellowship')
+    .set({ host_organisation_id: loserId })
+    .where('id', 'in', fellowshipIds.length > 0 ? fellowshipIds : [survivorId])
+    .where('host_organisation_id', '=', survivorId)
+    .returning('id')
+    .execute();
+  if (fellowships.length !== fellowshipIds.length) return { ok: false, conflict: 'rows_changed' };
   // The individuals' applications the organisation hosted (#209) go back on their own.
   const movedApplications = ids['grants.application'];
   const hostedIds =
@@ -369,7 +404,12 @@ async function restoreOrganisation(
           .execute();
   if (hosted.length !== hostedIds.length) return { ok: false, conflict: 'rows_changed' };
   const putBack =
-    partners.length + invitations.length + links.length + historic.length + hosted.length;
+    partners.length +
+    invitations.length +
+    links.length +
+    historic.length +
+    fellowships.length +
+    hosted.length;
   const hostedSet = new Set(hostedIds);
   const applications = movedApplications.filter((id) => !hostedSet.has(id));
   const adjustments = ids['grants.adjustment'];

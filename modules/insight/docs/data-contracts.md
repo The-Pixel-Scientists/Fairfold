@@ -69,6 +69,7 @@ identifier. All of these columns are internal.
 | `grants_award_condition` | Each condition on a released award                                           | `id`, `application_id`, `title`, `payment_id`, `state`, `decided_at`, `position`                                                                                 |
 | `grants_variation`       | Each variation asked for on a released award, without its reason             | `id`, `application_id`, `award_before_minor`, `award_after_minor`, `status`, `created_at`, `settled_at`                                                          |
 | `grants_closeout`        | Each closed award, without its note                                          | `id`, `application_id`, `award_minor`, `paid_minor`, `released_minor`, `underspend_minor`, `closed_at`                                                           |
+| `grants_fellowship`      | Each released award's fellowship, without its title or reviews               | `id`, `application_id`, `host_organisation_id`, `starts_on`, `first_ends_on`, `ends_on`, `time_percent`, `cohort`                                                |
 
 What the less obvious columns mean:
 
@@ -96,6 +97,9 @@ What the less obvious columns mean:
   variation, or the commitment's `amount_minor`. An agreement shows once
   offered: `state` is `offered` or `accepted`. A condition with an empty
   `payment_id` holds back every instalment.
+- A fellowship's `first_ends_on` is the last day it was set up with, and
+  `ends_on` the last day after any extension, return or early end. `cohort` is
+  the year it starts unless your team named it.
 - On `programme`, `title` and `summary` are public. On `grants_round`, `title`,
   `opens_at`, `closes_at`, `award_min_minor`, `award_max_minor` and `currency`
   are public. Every other column is internal.
