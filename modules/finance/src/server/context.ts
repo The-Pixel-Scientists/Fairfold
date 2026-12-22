@@ -10,7 +10,7 @@ import type { AuditChanges, Generated, Transaction } from '@pixel-scientists/db'
 import type { DB } from '@pixel-scientists/db/generated/finance';
 import type { ApprovalRequestDetail, Governed } from '@pixel-scientists/domain/workflow';
 
-import type { FinanceAuditAction, FinanceMessage, OwedGrants } from '../contracts/index.ts';
+import type { FinanceAuditAction, FinanceMessage, OwedChoices } from '../contracts/index.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
@@ -185,12 +185,14 @@ export interface LedgerSources {
 }
 
 /** A grant that money is owed back from, as the grant tool tells it. */
-export type OwedGrantFacts = OwedGrants['grants'][number];
+export type OwedGrantFacts = OwedChoices['grants'][number];
 
 /** The grant tool, as money owed back uses it. Each change is in the request's own transaction. */
 export interface GrantsOwed {
   /** The payer's released awards that something was paid on; none where the grant tool is off. */
   ofPayer(tx: Tx, payerPartyId: string): Promise<readonly OwedGrantFacts[]>;
+  /** One released award that something was paid on, with who it was paid to; null where there is none. */
+  one(tx: Tx, grantId: string): Promise<(OwedGrantFacts & { readonly payerId: string }) | null>;
   /** Each of `ids` that is a grant, whether or not the grant tool is on. */
   named(
     tx: Tx,

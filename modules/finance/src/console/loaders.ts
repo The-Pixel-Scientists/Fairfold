@@ -4,17 +4,36 @@
 // useLoad reads again only when the page asks it to.
 
 import { call } from '@pixel-scientists/domain/api';
+import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
 
-import { financeRoutes as routes } from '../contracts/index.ts';
+import {
+  accountsRecordQuerySchema,
+  financeRoutes as routes,
+  owedListQuerySchema,
+  readyQuerySchema,
+} from '../contracts/index.ts';
 import { shift } from './PaymentsOverview.tsx';
 import { today } from './words.ts';
 import type {
+  AccountsCredentials,
+  AccountsLinkInput,
+  AccountsLinkSettings,
+  AccountsMappingInput,
+  AccountsPick,
   BankDetailsInput,
   CloseReason,
   PaymentLedgerQuery,
   LedgerExportQuery,
   LedgerLayout,
+  OwedChange,
+  OwedChaseNote,
+  OwedChoicesQuery,
+  OwedInput,
+  OwedPlanInput,
+  OwedReceiptInput,
+  OwedReminder,
+  OwedSettingsInput,
   PaymentRunInput,
   PaymentRunQuery,
   ReferenceSubject,
@@ -90,3 +109,130 @@ export const saveReference = (
 export const loadLedgerLayout = () => call(routes.getLedgerLayout, {});
 export const saveLedgerLayout = (body: LedgerLayout) => call(routes.setLedgerLayout, { body });
 export const exportTheLedger = (query: LedgerExportQuery) => call(routes.exportLedger, { query });
+
+/** The address's search as a query, or none where someone edited it into something else. */
+function queryFrom<T>(
+  schema: { safeParse: (input: unknown) => { success: true; data: T } | { success: false } },
+  search: string,
+): T | Record<string, never> {
+  const parsed = schema.safeParse(Object.fromEntries(new URLSearchParams(search)));
+  return parsed.success ? parsed.data : {};
+}
+
+export const loadOwedSettings = () => call(routes.getOwedSettings, {});
+export const saveOwedSettings = (body: OwedSettingsInput) => call(routes.setOwedSettings, { body });
+
+export async function loadOwedList(search: string) {
+  const [overview, list, { kinds }] = await Promise.all([
+    call(routes.getOwedOverview, {}),
+    call(routes.listOwed, { query: queryFrom(owedListQuerySchema, search) }),
+    loadOwedSettings(),
+  ]);
+  return { overview, list, kinds };
+}
+
+/** All that is owed, or was, on one grant. */
+export const loadOwedOnGrant = (grant: string) =>
+  call(routes.listOwed, { query: { grant, show: 'all' } });
+
+export const loadOwedChoices = (query: OwedChoicesQuery) => call(routes.getOwedChoices, { query });
+
+/** The form to record money owed, opened from a grant or from nothing. */
+export async function loadOwedForm(grant: string) {
+  const [choices, { kinds }] = await Promise.all([
+    loadOwedChoices(grant === '' ? {} : { grant }),
+    loadOwedSettings(),
+  ]);
+  return { choices, kinds: kinds.filter((kind) => !kind.archived) };
+}
+
+const owed = (owedId: string) => ({ params: { owedId } });
+const writeOff = (owedId: string, writeOffId: string) => ({ params: { owedId, writeOffId } });
+
+export async function loadOwed(owedId: string) {
+  const [detail, { kinds }] = await Promise.all([
+    call(routes.getOwed, owed(owedId)),
+    loadOwedSettings(),
+  ]);
+  return { detail, kinds };
+}
+
+export const loadOwedHistory = (owedId: string, query: RecordHistoryQuery) =>
+  call(routes.getOwedHistory, { ...owed(owedId), query });
+export const addOwed = (body: OwedInput) => call(routes.createOwed, { body });
+export const changeOwed = (owedId: string, body: OwedChange) =>
+  call(routes.changeOwed, { ...owed(owedId), body });
+export const planOwed = (owedId: string, body: OwedPlanInput) =>
+  call(routes.planOwed, { ...owed(owedId), body });
+export const receiveOwed = (owedId: string, body: OwedReceiptInput) =>
+  call(routes.receiveOwed, { ...owed(owedId), body });
+export const voidReceipt = (owedId: string, receiptId: string) =>
+  call(routes.voidOwedReceipt, { params: { owedId, receiptId } });
+export const noteChase = (owedId: string, body: OwedChaseNote) =>
+  call(routes.noteOwedChase, { ...owed(owedId), body });
+export const loadReminderChoices = (owedId: string) =>
+  call(routes.getOwedReminderChoices, owed(owedId));
+export const sendReminder = (owedId: string, body: OwedReminder) =>
+  call(routes.sendOwedReminder, { ...owed(owedId), body });
+export const askWriteOff = (owedId: string, reason: string) =>
+  call(routes.requestOwedWriteOff, { ...owed(owedId), body: { reason } });
+export const approveWriteOff = (owedId: string, writeOffId: string) =>
+  call(routes.approveOwedWriteOff, writeOff(owedId, writeOffId));
+export const rejectWriteOff = (owedId: string, writeOffId: string, reasonCode: RunRejection) =>
+  call(routes.rejectOwedWriteOff, { ...writeOff(owedId, writeOffId), body: { reasonCode } });
+export const withdrawWriteOff = (owedId: string, writeOffId: string) =>
+  call(routes.withdrawOwedWriteOff, writeOff(owedId, writeOffId));
+export const cancelOwed = (owedId: string, reason: string) =>
+  call(routes.cancelOwed, { ...owed(owedId), body: { reason } });
+export const reopenOwed = (owedId: string) => call(routes.reopenOwed, owed(owedId));
+
+export const loadAccounts = () => call(routes.getAccountsOverview, {});
+export const linkAccounts = (body: AccountsLinkInput) => call(routes.createAccountsLink, { body });
+export const saveCredentials = (body: AccountsCredentials) =>
+  call(routes.setAccountsCredentials, { body });
+export const saveAccountsSettings = (body: AccountsLinkSettings) =>
+  call(routes.setAccountsSettings, { body });
+export const endAccounts = () => call(routes.endAccountsLink, {});
+export const refreshAccounts = () => call(routes.refreshAccountsLink, {});
+export const saveMapping = (body: AccountsMappingInput) =>
+  call(routes.setAccountsMapping, { body });
+
+/** The link and, once there is one, what it can be set to. */
+export async function loadAccountsSettings() {
+  const overview = await loadAccounts();
+  return {
+    overview,
+    choices: overview.link === null ? null : await call(routes.getAccountsChoices, {}),
+  };
+}
+
+export const loadReady = (search: string) =>
+  call(routes.listAccountsReady, { query: queryFrom(readyQuerySchema, search) });
+export const sendRecords = (records: AccountsPick[]) =>
+  call(routes.sendAccountsRecords, { body: { records } });
+export const leaveOutRecords = (records: AccountsPick[], reason: string) =>
+  call(routes.leaveOutAccountsRecords, { body: { records, reason } });
+
+/** The records sent. The page is asked for the link too, so it can say when there is none. */
+export async function loadAccountsRecords(search: string) {
+  const overview = await loadAccounts();
+  return {
+    overview,
+    list:
+      overview.link === null
+        ? null
+        : await call(routes.listAccountsRecords, {
+            query: queryFrom(accountsRecordQuerySchema, search),
+          }),
+  };
+}
+
+const accountsRecord = (recordId: string) => ({ params: { recordId } });
+export const loadAccountsRecord = (recordId: string) =>
+  call(routes.getAccountsRecord, accountsRecord(recordId));
+export const loadAccountsRecordHistory = (recordId: string, query: RecordHistoryQuery) =>
+  call(routes.getAccountsRecordHistory, { ...accountsRecord(recordId), query });
+export const retryRecord = (recordId: string) =>
+  call(routes.retryAccountsRecord, accountsRecord(recordId));
+export const putBackRecord = (recordId: string) =>
+  call(routes.putBackAccountsRecord, accountsRecord(recordId));

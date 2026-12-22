@@ -340,10 +340,20 @@ describe('money that comes in', () => {
   it('is on the grant it came from in the same step, and is taken out of both together', async () => {
     type Award = { repaidMinor: number; repayments: { id: string; status: string }[] };
     const award = () => ok<Award>(call(lead, 'GET', `/submissions/${grant}/award`));
-    const choices = await ok<{ grants: object[] }>(
-      call(clerk, 'GET', `/payments/owed-grants?payer=${trust}`),
-    );
-    expect(choices.grants).toMatchObject([{ id: grant, paidMinor: 100_000, repaidMinor: 0 }]);
+    // The form knows them by who owes the money, or by the grant.
+    for (const known of [`payer=${trust}`, `grant=${grant}`]) {
+      expect(await ok<object>(call(clerk, 'GET', `/payments/owed-choices?${known}`))).toMatchObject(
+        {
+          payer: { id: trust },
+          currencies: ['GBP'],
+          grants: [{ id: grant, paidMinor: 100_000, repaidMinor: 0 }],
+        },
+      );
+    }
+    expect(await ok<object>(call(clerk, 'GET', '/payments/owed-choices'))).toMatchObject({
+      payer: null,
+      grants: [],
+    });
     await refused(
       call(
         clerk,

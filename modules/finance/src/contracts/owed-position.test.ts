@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   agesOf,
   coverDates,
+  dueSoonMinor,
   evenDates,
   owedPosition,
   readyToChase,
@@ -66,6 +67,13 @@ describe('where money owed stands', () => {
     expect(owedPosition(due, '2027-06-14').state).toBe('open');
   });
 
+  it('counts what is due soon whatever else is late', () => {
+    // £100 on 1 July is within 30 days; the two dates before it are late.
+    expect(dueSoonMinor(facts(), TODAY)).toBe(10_000);
+    expect(dueSoonMinor(facts({ receivedMinor: 24_000 }), TODAY)).toBe(6_000);
+    expect(dueSoonMinor(facts({ status: 'cancelled' }), TODAY)).toBe(0);
+  });
+
   it('is settled once all of it came in, and owes nothing once closed', () => {
     expect(owedPosition(facts({ receivedMinor: 30_000 }), TODAY)).toMatchObject({
       state: 'settled',
@@ -113,6 +121,11 @@ describe('even dates', () => {
     expect(evenDates(100, 2, '2027-12-15').map((due) => due.dueOn)).toEqual([
       '2027-12-15',
       '2028-01-15',
+    ]);
+    expect(evenDates(100, 3, '2027-11-30', 3).map((due) => due.dueOn)).toEqual([
+      '2027-11-30',
+      '2028-02-29',
+      '2028-05-30',
     ]);
   });
 });

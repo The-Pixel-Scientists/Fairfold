@@ -19,8 +19,8 @@ import {
   owedChaseNoteSchema,
   owedCloseSchema,
   owedDetailSchema,
-  owedGrantsQuerySchema,
-  owedGrantsSchema,
+  owedChoicesQuerySchema,
+  owedChoicesSchema,
   owedInputSchema,
   owedListQuerySchema,
   owedListSchema,
@@ -69,13 +69,13 @@ const setOwedSettings = defineRoute({
   responses: { 200: owedSettingsSchema },
 });
 
-const listOwedGrants = defineRoute({
+const getOwedChoices = defineRoute({
   ...manage,
   method: 'GET',
-  path: '/console/payments/owed-grants',
-  summary: 'List the grants of one payer that money may be owed back from',
-  query: owedGrantsQuerySchema,
-  responses: { 200: owedGrantsSchema },
+  path: '/console/payments/owed-choices',
+  summary: 'Read what money owed may be recorded with: currencies, and one payer’s grants',
+  query: owedChoicesQuerySchema,
+  responses: { 200: owedChoicesSchema },
 });
 
 const listOwed = defineRoute({
@@ -250,7 +250,7 @@ export const owedRoutes = {
   getOwedOverview,
   getOwedSettings,
   setOwedSettings,
-  listOwedGrants,
+  getOwedChoices,
   listOwed,
   createOwed,
   getOwed,

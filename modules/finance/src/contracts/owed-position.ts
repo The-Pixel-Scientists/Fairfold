@@ -91,6 +91,14 @@ export function owedPosition(facts: OwedFacts, today: string): OwedPosition {
   };
 }
 
+/** What is due from today until `DUE_SOON_DAYS` ahead and has not come in, whatever else is late. */
+export const dueSoonMinor = (facts: OwedFacts, today: string): number =>
+  facts.status === 'open'
+    ? coverDates(facts.dues, facts.receivedMinor)
+        .filter(({ dueOn }) => dueOn >= today && daysFrom(today, dueOn) <= DUE_SOON_DAYS)
+        .reduce((sum, due) => sum + uncovered(due), 0)
+    : 0;
+
 /** Whether late money may be chased again: never chased, or long enough ago. */
 export function readyToChase(
   position: Pick<OwedPosition, 'state'>,
@@ -127,17 +135,23 @@ export function agesOf(
 }
 
 /**
- * Even monthly dates for an amount: `count` of them from `first`, on the
- * same day of each month, or its last day where it has no such day. The odd
- * pennies go on the first dates, so they always add up.
+ * Even dates for an amount: `count` of them from `first`, `everyMonths`
+ * apart, on the same day of the month, or its last day where it has no such
+ * day. The odd pennies go on the first dates, so they always add up.
  */
-export function evenDates(amountMinor: number, count: number, first: string): OwedDue[] {
+export function evenDates(
+  amountMinor: number,
+  count: number,
+  first: string,
+  everyMonths = 1,
+): OwedDue[] {
   const [year = 2000, month = 1, dayOfMonth = 1] = first.split('-').map(Number);
   const share = Math.floor(amountMinor / count);
   const odd = amountMinor - share * count;
   return Array.from({ length: count }, (_, index) => {
-    const lastDay = new Date(Date.UTC(year, month + index, 0)).getUTCDate();
-    const on = new Date(Date.UTC(year, month - 1 + index, Math.min(dayOfMonth, lastDay)));
+    const after = month + index * everyMonths;
+    const lastDay = new Date(Date.UTC(year, after, 0)).getUTCDate();
+    const on = new Date(Date.UTC(year, after - 1, Math.min(dayOfMonth, lastDay)));
     return { dueOn: on.toISOString().slice(0, 10), amountMinor: share + (index < odd ? 1 : 0) };
   });
 }

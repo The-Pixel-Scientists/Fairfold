@@ -141,7 +141,7 @@ export const financeComposition: ModuleFactory = (deps) => {
       route(financeRoutes.getOwedOverview, handlers.getOwedOverview),
       route(financeRoutes.getOwedSettings, handlers.getOwedSettings),
       route(financeRoutes.setOwedSettings, handlers.setOwedSettings),
-      route(financeRoutes.listOwedGrants, handlers.listOwedGrants),
+      route(financeRoutes.getOwedChoices, handlers.getOwedChoices),
       route(financeRoutes.listOwed, handlers.listOwed),
       route(financeRoutes.createOwed, handlers.createOwed, {
         replay: ({ tx, context, id }) =>

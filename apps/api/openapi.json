@@ -362175,9 +362175,9 @@
         }
       }
     },
-    "/console/payments/owed-grants": {
+    "/console/payments/owed-choices": {
       "get": {
-        "summary": "List the grants of one payer that money may be owed back from",
+        "summary": "Read what money owed may be recorded with: currencies, and one payer’s grants",
         "tags": ["Payments"],
         "parameters": [
           {
@@ -362188,7 +362188,17 @@
             },
             "in": "query",
             "name": "payer",
-            "required": true
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "grant",
+            "required": false
           }
         ],
         "responses": {
@@ -362199,6 +362209,87 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "payer": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": { "type": "string" }
+                          },
+                          "required": ["id", "name"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "currencies": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "GBP",
+                          "EUR",
+                          "USD",
+                          "CAD",
+                          "AUD",
+                          "NZD",
+                          "CHF",
+                          "SEK",
+                          "NOK",
+                          "DKK",
+                          "PLN",
+                          "CZK",
+                          "HUF",
+                          "RON",
+                          "JPY",
+                          "KRW",
+                          "CNY",
+                          "HKD",
+                          "SGD",
+                          "TWD",
+                          "INR",
+                          "PKR",
+                          "BDT",
+                          "LKR",
+                          "NPR",
+                          "MYR",
+                          "IDR",
+                          "PHP",
+                          "THB",
+                          "VND",
+                          "AED",
+                          "SAR",
+                          "QAR",
+                          "ILS",
+                          "TRY",
+                          "EGP",
+                          "MAD",
+                          "NGN",
+                          "GHS",
+                          "KES",
+                          "UGX",
+                          "TZS",
+                          "RWF",
+                          "ETB",
+                          "ZAR",
+                          "ZMW",
+                          "MWK",
+                          "XOF",
+                          "XAF",
+                          "BRL",
+                          "MXN",
+                          "ARS",
+                          "CLP",
+                          "COP",
+                          "PEN"
+                        ]
+                      }
+                    },
                     "grants": {
                       "type": "array",
                       "items": {
@@ -362305,7 +362396,7 @@
                       }
                     }
                   },
-                  "required": ["grants"],
+                  "required": ["payer", "currencies", "grants"],
                   "additionalProperties": false
                 }
               }
@@ -362499,7 +362590,7 @@
             "schema": {
               "default": "open",
               "type": "string",
-              "enum": ["open", "chase", "late", "due_soon", "settled", "closed", "all"]
+              "enum": ["open", "chase", "late", "due_soon", "write_off", "settled", "closed", "all"]
             },
             "in": "query",
             "name": "show",

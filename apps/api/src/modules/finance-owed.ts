@@ -58,6 +58,14 @@ export const owedGrants: GrantsOwed = {
     }));
   },
 
+  async one(tx, grantId) {
+    if (!(await switchedOn(tx, 'grants'))) return null;
+    const grant = await grantsOwed.one(tx, grantsPayments, grantId);
+    return grant === null
+      ? null
+      : { ...grant, currency: currencyOf(grant.currency), path: `/grants/${grant.id}` };
+  },
+
   async named(tx, ids) {
     const grants = await grantsOwed.named(tx, ids);
     return new Map([...grants].map(([id, grant]) => [id, { ...grant, path: `/grants/${id}` }]));

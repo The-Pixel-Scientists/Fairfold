@@ -8,7 +8,17 @@
 import { idSchema } from '@pixel-scientists/domain';
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
 
-import { LEDGER_EXPORT_PATH, LEDGER_PATH, PAYEES_PATH } from './paths.ts';
+import {
+  ACCOUNTS_PATH,
+  ACCOUNTS_RECORDS_PATH,
+  ACCOUNTS_SETTINGS_PATH,
+  LEDGER_EXPORT_PATH,
+  LEDGER_PATH,
+  NEW_OWED_PATH,
+  OWED_PATH,
+  OWED_SETTINGS_PATH,
+  PAYEES_PATH,
+} from './paths.ts';
 
 /** Only real ids are the addresses of runs and payees, so typing mistakes never reach the API. */
 const ids: SearchSchema<Params> = {
@@ -44,7 +54,38 @@ export const financeConsoleRoutes: readonly RouteDefinition[] = [
     params: ids,
     load: () => import('./RemittancePage.tsx'),
   },
+  { path: OWED_PATH, title: 'Money owed to you', load: () => import('./OwedPage.tsx') },
+  { path: NEW_OWED_PATH, title: 'Record money owed', load: () => import('./OwedFormPage.tsx') },
+  {
+    path: OWED_SETTINGS_PATH,
+    title: 'Kinds and reminders',
+    load: () => import('./OwedSettingsPage.tsx'),
+  },
+  {
+    path: `${OWED_PATH}/:owedId`,
+    title: 'Money owed to you',
+    params: ids,
+    load: () => import('./OwedRecordPage.tsx'),
+  },
+  { path: ACCOUNTS_PATH, title: 'Your accounts package', load: () => import('./AccountsPage.tsx') },
+  {
+    path: ACCOUNTS_SETTINGS_PATH,
+    title: 'Accounts link settings',
+    load: () => import('./AccountsSettingsPage.tsx'),
+  },
+  {
+    path: ACCOUNTS_RECORDS_PATH,
+    title: 'Records sent',
+    load: () => import('./AccountsRecordsPage.tsx'),
+  },
+  {
+    path: `${ACCOUNTS_RECORDS_PATH}/:recordId`,
+    title: 'Record in your accounts',
+    params: ids,
+    load: () => import('./AccountsRecordPage.tsx'),
+  },
 ];
 
 export { default } from './PaymentsPage.tsx';
+export { GrantOwedPanel } from './GrantOwedPanel.tsx';
 export { OrganisationPaymentsPanel } from './PaymentsMade.tsx';

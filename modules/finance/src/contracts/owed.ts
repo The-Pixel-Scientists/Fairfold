@@ -236,6 +236,7 @@ export const owedShows = {
   chase: 'Ready to chase',
   late: 'Late',
   due_soon: 'Due soon',
+  write_off: 'Write-off waiting for approval',
   settled: 'Paid in full',
   closed: 'Written off or cancelled',
   all: 'Everything',
@@ -523,10 +524,20 @@ export const owedReminderChoicesSchema = z.object({
 
 export type OwedReminderChoices = z.infer<typeof owedReminderChoicesSchema>;
 
-export const owedGrantsQuerySchema = z.strictObject({ payer: idSchema });
+/** By who owes the money, or by the grant it came from. */
+export const owedChoicesQuerySchema = z.strictObject({
+  payer: idSchema.optional(),
+  grant: idSchema.optional(),
+});
 
-/** The grants of one payer that money may be owed back from. */
-export const owedGrantsSchema = z.object({
+export type OwedChoicesQuery = z.infer<typeof owedChoicesQuerySchema>;
+
+/** What the form to record money owed offers, for one payer where it knows them. */
+export const owedChoicesSchema = z.object({
+  payer: z.object({ id: idSchema, name: z.string() }).nullable(),
+  /** The organisation's own currencies, its base currency first. */
+  currencies: z.array(currencySchema),
+  /** The payer's grants that something was paid on, so that money may be owed back from. */
   grants: z.array(
     grantSchema.extend({
       currency: currencySchema,
@@ -537,7 +548,7 @@ export const owedGrantsSchema = z.object({
   ),
 });
 
-export type OwedGrants = z.infer<typeof owedGrantsSchema>;
+export type OwedChoices = z.infer<typeof owedChoicesSchema>;
 
 /** How long late money has been late. */
 export const owedAges = {

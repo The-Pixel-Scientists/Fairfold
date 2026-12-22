@@ -60,6 +60,18 @@ export const grantsOwed = {
       .toReversed();
   },
 
+  /** One released award that something was paid on, with who it was paid to. */
+  async one(
+    tx: Tx,
+    payments: GrantsDependencies['payments'],
+    grantId: string,
+  ): Promise<(RepayableGrant & { readonly payerId: string }) | null> {
+    const [award] = await awardFunding(tx, payments, { id: grantId });
+    if (award === undefined) return null;
+    const grant = repayable(award);
+    return grant.paidMinor > 0 ? { ...grant, payerId: award.payeeId } : null;
+  },
+
   /** Each of `ids` that is a grant of the tenant. */
   async named(tx: Tx, ids: readonly string[]): Promise<ReadonlyMap<string, OwedGrant>> {
     if (ids.length === 0) return new Map();

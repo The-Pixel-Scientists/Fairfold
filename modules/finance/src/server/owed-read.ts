@@ -10,6 +10,7 @@ import { currencyOf } from '@pixel-scientists/domain/platform';
 import {
   agesOf,
   coverDates,
+  dueSoonMinor,
   OWED_PAGE_SIZE,
   owedAges,
   owedPosition,
@@ -197,6 +198,7 @@ function summaryOf(
 const shows: Readonly<Record<OwedShow, (owed: OwedSummary) => boolean>> = {
   open: (owed) => owed.leftMinor > 0,
   chase: (owed) => owed.readyToChase,
+  write_off: (owed) => owed.writeOffWaiting,
   late: (owed) => owed.state === 'late',
   due_soon: (owed) => owed.state === 'due_soon',
   settled: (owed) => owed.state === 'settled',
@@ -327,7 +329,7 @@ export function owedReads(deps: FinanceDependencies) {
           currency,
           leftMinor: add((owed) => owed.leftMinor),
           lateMinor: add((owed) => owed.lateMinor),
-          dueSoonMinor: add((owed) => (owed.state === 'due_soon' ? owed.nextDueMinor : 0)),
+          dueSoonMinor: own.reduce((sum, { one }) => sum + dueSoonMinor(one.facts, today), 0),
         };
       }),
       received: perCurrency(

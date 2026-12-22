@@ -4,7 +4,18 @@
 
 import { formatMoney, isCurrency, minorDigitsOf } from '@pixel-scientists/domain/platform';
 
-import type { PaymentRequest, ReleaseProblem } from '../contracts/index.ts';
+import type { TagTone } from '@pixel-scientists/ui';
+
+import type {
+  AccountsLinkStatus,
+  ChaseStatus,
+  LedgerStatus,
+  OwedState,
+  PaymentRequest,
+  RecordStatus,
+  ReleaseProblem,
+  WriteOffStatus,
+} from '../contracts/index.ts';
 import type { RunRejection } from './loaders.ts';
 
 /** £2,500.00, or the amount in its own currency where it is not pounds (#144). */
@@ -26,6 +37,75 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 
 /** A date with no time, `2027-02-26`, as "26 February 2027" wherever the browser is. */
 export const formatDate = (date: string): string => dateFormat.format(new Date(`${date}T00:00Z`));
+
+const monthFormat = new Intl.DateTimeFormat('en-GB', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+
+/** `2027-04` as "April 2027". */
+export const monthName = (month: string): string =>
+  monthFormat.format(new Date(`${month}-01T00:00Z`));
+
+/** "Apr", and "Jan 27" where the year turns. */
+export const monthTick = (month: string): string => {
+  const name = shortMonth.format(new Date(`${month}-01T00:00Z`));
+  return month.endsWith('-01') ? `${name} ${month.slice(2, 4)}` : name;
+};
+
+/** "1 record", "1,204 records". */
+export const count = (n: number, one: string, other = `${one}s`): string =>
+  `${n.toLocaleString('en-GB')} ${n === 1 ? one : other}`;
+
+export const owedTones = {
+  late: 'danger',
+  due_soon: 'warning',
+  open: 'info',
+  settled: 'success',
+  written_off: 'neutral',
+  cancelled: 'neutral',
+} as const satisfies Record<OwedState, TagTone>;
+
+export const writeOffTones = {
+  requested: 'warning',
+  applied: 'neutral',
+  rejected: 'neutral',
+  withdrawn: 'neutral',
+} as const satisfies Record<WriteOffStatus, TagTone>;
+
+export const chaseTones = {
+  noted: 'neutral',
+  waiting: 'info',
+  sent: 'success',
+  skipped: 'warning',
+  failed: 'danger',
+} as const satisfies Record<ChaseStatus, TagTone>;
+
+export const linkTones = {
+  new: 'info',
+  working: 'success',
+  stopped: 'danger',
+  ended: 'neutral',
+} as const satisfies Record<AccountsLinkStatus, TagTone>;
+
+export const recordTones = {
+  waiting: 'info',
+  sent: 'success',
+  failed: 'danger',
+  left_out: 'neutral',
+} as const satisfies Record<RecordStatus, TagTone>;
+
+export const ledgerTones = {
+  draft: 'neutral',
+  awaiting_approval: 'warning',
+  approved: 'info',
+  paid: 'success',
+  reconciled: 'success',
+  voided: 'warning',
+  missing: 'warning',
+} as const satisfies Record<LedgerStatus, TagTone>;
 
 /** Today on the browser's calendar, `2027-02-26`. */
 export function today(now = new Date()): string {

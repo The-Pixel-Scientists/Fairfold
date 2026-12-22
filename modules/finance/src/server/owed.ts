@@ -16,7 +16,8 @@ import {
   type OwedClose,
   type OwedDetail,
   type OwedDue,
-  type OwedGrants,
+  type OwedChoices,
+  type OwedChoicesQuery,
   type OwedInput,
   type OwedList,
   type OwedOverview,
@@ -38,6 +39,7 @@ import { GRANT_SOURCE, owedReads } from './owed-read.ts';
 import { owedReminderHandlers } from './owed-reminders.ts';
 import { owedSettingsHandlers, readOwedSettings } from './owed-settings.ts';
 import { writeOffHandlers } from './owed-write-offs.ts';
+import { currenciesOf } from './requests.ts';
 
 export interface OwedParams {
   readonly params: { readonly owedId: string };
@@ -170,12 +172,21 @@ export function owedHandlers(deps: FinanceDependencies) {
   const getOwed = ({ tx, context, input }: Args<OwedParams>): Promise<OwedDetail> =>
     answer(tx, context, input.params.owedId);
 
-  const listOwedGrants = async ({
+  async function getOwedChoices({
     tx,
-    input,
-  }: Args<{ query: { payer: string } }>): Promise<OwedGrants> => ({
-    grants: [...(await deps.grants.ofPayer(tx, input.query.payer))],
-  });
+    input: { query },
+  }: Args<{ query: OwedChoicesQuery }>): Promise<OwedChoices> {
+    const from = query.grant === undefined ? null : await deps.grants.one(tx, query.grant);
+    const payerId = query.payer ?? from?.payerId;
+    const name =
+      payerId === undefined ? undefined : (await deps.payeeNames(tx, [payerId])).get(payerId);
+    const known = payerId !== undefined && name !== undefined;
+    return {
+      payer: known ? { id: payerId, name } : null,
+      currencies: await currenciesOf(tx),
+      grants: known ? [...(await deps.grants.ofPayer(tx, payerId))] : [],
+    };
+  }
 
   /** A date the organisation has reached. */
   async function reached(tx: Tx, on: string, name: string, message: FinanceMessage) {
@@ -472,7 +483,7 @@ export function owedHandlers(deps: FinanceDependencies) {
     getOwedOverview,
     listOwed,
     getOwed,
-    listOwedGrants,
+    getOwedChoices,
     createOwed,
     changeOwed,
     planOwed,
