@@ -26,6 +26,7 @@ const PLATFORM = [
   'platform.report_fan_out',
   'platform.privacy_fan_out',
   'platform.volunteers_fan_out',
+  'platform.people_fan_out',
 ];
 const TENANT = [
   'platform.file_scan',
@@ -63,6 +64,8 @@ const TENANT = [
   'crm.mail_log',
   'volunteers.reminder_scan',
   'volunteers.reminder_send',
+  'people.clear_scan',
+  'people.notice_send',
 ];
 const EVENTS = ['crm', 'assure'] as const;
 

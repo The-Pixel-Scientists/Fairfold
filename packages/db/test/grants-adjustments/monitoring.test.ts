@@ -154,7 +154,9 @@ describe('grants.monitoring_response', { timeout: 30_000 }, () => {
            (SELECT count(*) FROM pg_catalog.pg_constraint c
              WHERE c.contype = 'f' AND c.confrelid = $1::regclass) AS foreign_keys,
            (SELECT coalesce(array_agg(p.proname::text), '{}') FROM pg_catalog.pg_proc p
-             WHERE p.prosrc ~ 'monitoring_response') AS functions`,
+             -- Recruitment holds its own answers, which its own test covers.
+             WHERE replace(p.prosrc, 'people.monitoring_response', '') ~ 'monitoring_response'
+           ) AS functions`,
         [TABLE],
       );
       expect(reached.rows[0]).toEqual({ views: '0', foreign_keys: '0', functions: [] });

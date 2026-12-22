@@ -795,6 +795,70 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  people: {
+    1: {
+      vacancy: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.vacancy.id',
+          title: 'text internal people.vacancy.title',
+          reference: 'text internal people.vacancy.reference',
+          status: 'text internal people.vacancy.status',
+          posts: 'integer internal people.vacancy.posts',
+          contract: 'text? internal people.list_item.name',
+          closes_at: 'timestamptz? internal people.vacancy.closes_at',
+          opened_at: 'timestamptz? internal people.vacancy.opened_at',
+          closed_at: 'timestamptz? internal people.vacancy.closed_at',
+          created_at: 'timestamptz internal people.vacancy.created_at',
+        },
+      },
+      job_application: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.candidate.id',
+          vacancy_id: 'uuid internal people.candidate.vacancy_id',
+          source: 'text internal people.candidate.source',
+          heard: 'text? internal people.list_item.name',
+          stage: 'text internal people.stage.name',
+          stage_kind: 'text internal people.stage.kind',
+          applied_at: 'timestamptz internal people.candidate.applied_at',
+          ended_at: 'timestamptz? internal people.candidate.ended_at',
+        },
+      },
+      job_application_move: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.stage_move.id',
+          application_id: 'uuid internal people.stage_move.candidate_id',
+          stage: 'text internal people.stage.name',
+          stage_kind: 'text internal people.stage.kind',
+          reason: 'text? internal people.list_item.name',
+          created_at: 'timestamptz internal people.stage_move.created_at',
+        },
+      },
+      job_interview: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.slot.id',
+          vacancy_id: 'uuid internal people.slot.vacancy_id',
+          application_id: 'uuid? internal people.slot.candidate_id',
+          starts_at: 'timestamptz internal people.slot.starts_at',
+          outcome: 'text? internal people.slot.outcome',
+        },
+      },
+      job_offer: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.offer.id',
+          application_id: 'uuid internal people.offer.candidate_id',
+          status: 'text internal people.offer.status',
+          starts_on: 'date? internal people.offer.starts_on',
+          replied_at: 'timestamptz? internal people.offer.answered_at',
+          created_at: 'timestamptz internal people.offer.created_at',
+        },
+      },
+    },
+  },
 };
 
 /** Tables and columns a version took after it was published, by module and version. */

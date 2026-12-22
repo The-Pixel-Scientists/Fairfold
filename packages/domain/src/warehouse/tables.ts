@@ -14,13 +14,14 @@ import { governanceTables } from './governance.ts';
 import { grantsTables } from './grants.ts';
 import { impactTables } from './impact.ts';
 import type { WarehouseColumn } from './model.ts';
+import { peopleTables } from './people.ts';
 import { privacyTables } from './privacy.ts';
 import type { DataContractVersion } from './registry.ts';
 import { sharedTables } from './shared.ts';
 import { volunteersTables } from './volunteers.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 14;
+export const warehouseModelVersion = 15;
 
 export const warehouseTables = {
   ...sharedTables,
@@ -35,6 +36,7 @@ export const warehouseTables = {
   ...engageTables,
   ...fundsTables,
   ...volunteersTables,
+  ...peopleTables,
 } as const;
 
 export type WarehouseTableName = keyof typeof warehouseTables;

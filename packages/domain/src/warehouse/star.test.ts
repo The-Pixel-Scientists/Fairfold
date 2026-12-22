@@ -108,6 +108,11 @@ describe('the star schema', () => {
       'brg_volunteer_booking',
       'fct_volunteer_hours',
       'fct_volunteer_expense',
+      'dim_vacancy',
+      'fct_job_application',
+      'fct_job_application_move',
+      'fct_job_interview',
+      'fct_job_offer',
     ]);
   });
 
