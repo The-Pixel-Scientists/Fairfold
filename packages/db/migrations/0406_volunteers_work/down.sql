@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0491, down: remove shifts, hours, expenses and reminders. It
+-- Migration 0406, down: remove shifts, hours, expenses and reminders. It
 -- refuses, before it changes anything, while any of those tables holds a
 -- row, as migration 0163's does. Waiting jobs go with their queues, so it
 -- stops while any are queued too; stop the worker first.
@@ -18,7 +18,7 @@ BEGIN
                               volunteers_table);
   END LOOP;
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0491 cannot be rolled back while volunteers holds work: they would be lost with their tables.'
+  RAISE EXCEPTION 'Migration 0406 cannot be rolled back while volunteers holds work: they would be lost with their tables.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

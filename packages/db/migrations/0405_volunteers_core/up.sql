@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0490, up: the volunteers schema (ADR 0016, ADR 0076): the
+-- Migration 0405, up: the volunteers schema (ADR 0016, ADR 0076): the
 -- organisation's own set-up, the roles it offers, the people who volunteer
 -- and where each stands in each role, and the references, checks and
 -- training it has seen.

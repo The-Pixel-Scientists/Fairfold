@@ -128,8 +128,8 @@ describe('migrations', { timeout: 300_000 }, () => {
       // any forms table holds a row, which the forms tests leave behind; form
       // versions refer to configuration versions, so they go in the same
       // TRUNCATE, with the events (0285) that name a form for sign-ups and
-      // every volunteers table: a role (0490) names a form, and 0490's and
-      // 0491's downs refuse while any of theirs holds a row.
+      // every volunteers table: a role (0405) names a form, and 0405's and
+      // 0406's downs refuse while any of theirs holds a row.
       await sql`TRUNCATE app.tenant_module, app.config_version, forms.form, forms.form_version,
                          forms.response, forms.respondent_token, engage.event,
                          engage.event_attendee,
@@ -139,7 +139,7 @@ describe('migrations', { timeout: 300_000 }, () => {
                          volunteers.evidence, volunteers.thanks, volunteers.shift,
                          volunteers.booking, volunteers.hours, volunteers.expense_claim,
                          volunteers.expense_item, volunteers.reminder`.execute(trx);
-      // And 0491's refuses while a reminder job waits, with no worker to run it.
+      // And 0406's refuses while a reminder job waits, with no worker to run it.
       await sql`DELETE FROM pgboss.job WHERE name LIKE '%volunteers%'`.execute(trx);
       // And 0021's while a membership holds a wave 1 role, which the wave 1
       // seed's tests leave behind. Empty the memberships and every table

@@ -49,7 +49,7 @@ export const privacyFanOutQueue = defineFanOut('platform.privacy_fan_out', [
   'privacy.request_reminder_scan',
 ]);
 
-/** Migration 0491's daily fan-out, which sends each tenant the scan for volunteers' checks and training that lapse. */
+/** Migration 0406's daily fan-out, which sends each tenant the scan for volunteers' checks and training that lapse. */
 export const volunteersFanOutQueue = defineFanOut('platform.volunteers_fan_out', [
   'volunteers.reminder_scan',
 ]);

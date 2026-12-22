@@ -6,7 +6,7 @@
 // so row-level security keeps each answer in the caller's organisation, and
 // the platform has checked the module switch, the permission and the step-up
 // window before it runs. The two public routes set no tenant: they read
-// through volunteers.public_roles() alone (migration 0492), and everything
+// through volunteers.public_roles() alone (migration 0407), and everything
 // that must read as not found gets the same 404.
 //
 // Names come through the party module's server and members' names from their
@@ -52,7 +52,7 @@ import type { ModuleJob } from '../worker/registry.ts';
 import { formInvitations, latestResponse } from './forms-invitations.ts';
 import type { ModuleFactory } from './types.ts';
 
-/** Migration 0491's queues: the morning scan holds a slot, the send one reminder row's id. */
+/** Migration 0406's queues: the morning scan holds a slot, the send one reminder row's id. */
 export const volunteerReminderScanQueue = defineQueue(
   'volunteers.reminder_scan',
   'tenant',

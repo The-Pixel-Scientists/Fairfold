@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The first version of Volunteers (migrations 0490 to 0493,
+- The first version of Volunteers (migrations 0405 to 0408,
   [ADR 0076](../../docs/adr/0076-volunteers.md)): roles published on the
   portal, applications through the organisation's own forms, its own stages,
   references, checks and training with reminders before they lapse, shifts

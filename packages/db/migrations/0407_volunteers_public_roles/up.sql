@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0492, up: volunteers.public_roles(slug), the approved definer
+-- Migration 0407, up: volunteers.public_roles(slug), the approved definer
 -- function behind reading a tenant's open volunteering roles before sign-in
 -- (ADR 0076, ADR 0035, ADR 0019). Like grants.public_open_rounds(), it sets
 -- no tenant and resolves the tenant from the slug inside itself. Its owner

@@ -6,7 +6,7 @@ import type { SchemaCatalogue } from './index.ts';
 
 export const volunteers: SchemaCatalogue = {
   executableBy: [
-    // An organisation's open roles by slug, with no tenant set (ADR 0035, migration 0492).
+    // An organisation's open roles by slug, with no tenant set (ADR 0035, migration 0407).
     ['volunteers.public_roles(text)', ['app_api']],
   ],
   definerFunctions: [

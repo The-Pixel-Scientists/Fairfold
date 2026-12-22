@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0492, down: remove volunteers.public_roles() and every right and
+-- Migration 0407, down: remove volunteers.public_roles() and every right and
 -- policy its owner was given. No row changes. The owner role stays: the
 -- roles script, not a migration, creates and removes roles.
 

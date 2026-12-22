@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0491, up: the work volunteers do (ADR 0076): shifts and who has
+-- Migration 0406, up: the work volunteers do (ADR 0076): shifts and who has
 -- a place on them, the hours given, the expenses claimed, and the emailed
 -- reminders about checks and training that lapse.
 --
