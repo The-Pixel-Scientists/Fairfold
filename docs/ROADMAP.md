@@ -28,7 +28,8 @@ Last updated 21 December 2026.
   finished, polished and tested, in a signed release that an organisation can
   install on its own servers and domain.
 - **After v1.0:** independent security and accessibility testing before any
-  real personal data, then waves 3 and 4.
+  real personal data. The tools of waves 3 and 4 are being built now, for v1.1
+  and the releases after it.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -96,6 +97,9 @@ comes out in v1.1:
   ([guide](../modules/forms/docs/embedding.md)).
 - **SAML sign-in** for members, beside OpenID Connect, off until whoever runs
   the install turns it on ([guide](admin/single-sign-on.md)).
+- **Fund Accounting** has its first version: restricted and unrestricted
+  funds, budgets, which funds each award draws on, and moves between budgets
+  with approval.
 
 ## After v1.0
 

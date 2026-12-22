@@ -168,5 +168,13 @@ export type SelectProps = ComponentProps<'select'>;
  */
 export function Select({ className, ...rest }: SelectProps) {
   const field = useFormFieldControl();
-  return <select {...withField(rest, field)} className={cx(controlClassName, className)} />;
+  // Safari counts the whole of a long choice in the width of the page, though
+  // it shows only what fits, so a phone could scroll sideways to nothing.
+  // Containing the paint stops it; hiding the overflow does not.
+  return (
+    <select
+      {...withField(rest, field)}
+      className={cx(controlClassName, 'contain-paint', className)}
+    />
+  );
 }
