@@ -93,6 +93,7 @@ describe('warehouseSnapshotHandler', () => {
           'grants_award_condition',
           'grants_variation',
           'grants_closeout',
+          'grants_fellowship',
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },

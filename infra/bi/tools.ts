@@ -169,6 +169,7 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
         grants_award_condition: [],
         grants_variation: [],
         grants_closeout: [],
+        grants_fellowship: [],
       }),
     },
     {

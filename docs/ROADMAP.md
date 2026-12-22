@@ -86,14 +86,23 @@ work it is:
 - `needs-Aaron` where the work waits on the maintainer, and `parked` for what
   comes after v1.0.
 
+## Built for v1.1
+
+v1.0 has its own branch, which takes fixes only. New work goes to `main` and
+comes out in v1.1:
+
+- **Fellowships** as a kind of programme: the host, dates, supervisors and
+  mentors, reviews, extensions and pauses, the stipend, and each year's cohort
+  ([guide](admin/fellowships.md)).
+
 ## After v1.0
 
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)
 cover what is planned but not in v1.0: the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
-folder in [`modules/`](../modules) says what it will do), fellowships and
-participatory voting as kinds of programme, SAML sign-in, number and date
-formats other than British ones, and larger uploads.
+folder in [`modules/`](../modules) says what it will do), participatory
+voting, SAML sign-in, number and date formats other than British ones, and
+larger uploads.
 
 Real personal data waits for an independent penetration test, Cyber
 Essentials Plus, an accessibility audit and a data protection impact

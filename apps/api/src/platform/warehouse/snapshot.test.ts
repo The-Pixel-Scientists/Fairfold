@@ -47,6 +47,7 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'grants_award_condition',
         'grants_variation',
         'grants_closeout',
+        'grants_fellowship',
       ]),
     },
     { module: 'forms', tables: feed(['forms_form', 'forms_response', 'forms_answer']) },

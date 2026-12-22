@@ -59,11 +59,13 @@ looks after your servers.
     on a schedule.
 16. [Home](home.md): what each person sees first, and why a part may be
     missing.
-17. [Organisation Profile](organisation-profile.md): keep your details once and
+17. [Fellowships](fellowships.md): awards to people for a set time, with
+    hosts, supervisors, reviews, pauses and a stipend.
+18. [Organisation Profile](organisation-profile.md): keep your details once and
     share them by choice, or ask organisations for theirs.
-18. [Funding Map](funding-map.md): who funds what and where, and the places and
+19. [Funding Map](funding-map.md): who funds what and where, and the places and
     causes few others reach.
-19. [Bid Manager](bid-manager.md): for organisations that apply for grants. Find
+20. [Bid Manager](bid-manager.md): for organisations that apply for grants. Find
     funders, write bids, have them signed off, and see how they go.
 
 ## What is not available yet
