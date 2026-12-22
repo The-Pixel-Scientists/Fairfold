@@ -75,7 +75,10 @@ Dependency policy, applied to everything we link or bundle:
 Services that run as separate containers (Postgres, ClamAV under GPL-2.0,
 object storage, the mail catcher) are not linked. They need an OSI-approved
 licence, are listed in the SBOM, and are not held to the table above. CI
-tools that never ship, such as Semgrep, are treated the same way.
+tools that never ship, such as Semgrep, are treated the same way. Claude Code
+is the one exception. It is proprietary, and the tech lead allowed it on 22
+December 2026 because it only reviews pull requests in CI, is not linked or
+shipped, and no check depends on it.
 
 Adding a dependency:
 
