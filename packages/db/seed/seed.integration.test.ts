@@ -199,6 +199,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
           'assure',
           'connect',
           'crm',
+          'dca',
           'engage',
           'finance',
           'forms',

@@ -185,7 +185,21 @@ export function writeChecks(deps: ImpactDependencies) {
     }
   }
 
-  return { field, openFramework, indicatorUnit, checkFigures, checkProgramme, checkApplication };
+  async function checkProject(tx: Tx, projectId: string | null): Promise<void> {
+    if (projectId !== null && !(await deps.projects(tx, [projectId])).has(projectId)) {
+      throw field('projectId', impactMessages.project);
+    }
+  }
+
+  return {
+    field,
+    openFramework,
+    indicatorUnit,
+    checkFigures,
+    checkProgramme,
+    checkApplication,
+    checkProject,
+  };
 }
 
 export type WriteChecks = ReturnType<typeof writeChecks>;

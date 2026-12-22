@@ -3,7 +3,8 @@
 // Migration 0067's down.sql refuses, changing nothing, while any impact
 // table holds a row, even one that row-level security hides from migrator.
 // Migration 0150's refuses while any result names an application, and
-// otherwise leaves every result as it was. Each runs in a transaction that
+// otherwise leaves every result as it was, and 0464's while one names a
+// project. Each runs in a transaction that
 // is always rolled back.
 
 import { readFile } from 'node:fs/promises';
@@ -49,6 +50,32 @@ describe('migration 0150 down', { timeout: 30_000 }, () => {
     await asRoleIn('migrator', other.id, async (client) => {
       await expect(client.query(down)).rejects.toThrow(
         'Migration 0150 cannot be rolled back while a result names the application',
+      );
+    });
+  });
+});
+
+describe('migration 0464 down', { timeout: 30_000 }, () => {
+  it("refuses while a result names a project, even another tenant's", async () => {
+    const down = await readFile(
+      join(MIGRATIONS_FOLDER, '0464_impact_result_project', 'down.sql'),
+      'utf8',
+    );
+    const [tenant, other] = [await createTestTenant(), await createTestTenant()];
+    await asMigratorIn(tenant.id, async (client) => {
+      const parts = await addImpactParts(client, tenant);
+      await insertRow(
+        client,
+        'impact.result',
+        resultRow(tenant, parts, {
+          source: 'project',
+          project_id: '00000000-0000-4000-8000-000000000464',
+        }),
+      );
+    });
+    await asRoleIn('migrator', other.id, async (client) => {
+      await expect(client.query(down)).rejects.toThrow(
+        'Migration 0464 cannot be rolled back while a result names the project',
       );
     });
   });

@@ -42,6 +42,7 @@ import { writeColleagues } from './scenarios/demo/colleagues.ts';
 import { writeDocumentImport } from './scenarios/demo/documents.ts';
 import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeAccountsLink } from './scenarios/demo/accounts.ts';
+import { writeActivities } from './scenarios/demo/activities.ts';
 import { writeFunds } from './scenarios/demo/funds.ts';
 import { writeMoneyOwed } from './scenarios/demo/owed.ts';
 import { writeDuplicateFlags, writeHistory } from './scenarios/demo/history.ts';
@@ -109,7 +110,7 @@ export async function writeDemo(
     await writeApprovals(writer);
     await writeDocumentImport(writer);
     await writeColleagues(writer);
-    await writeFunds(writer);
+    await writeFunds(writer, await writeActivities(writer));
     await writeMoneyOwed(writer);
     await writeAccountsLink(writer);
     await client.query('COMMIT');

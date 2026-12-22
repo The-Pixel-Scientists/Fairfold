@@ -46,3 +46,4 @@ export const impactConsoleRoutes: readonly RouteDefinition[] = [
 
 export { default } from './Landing.tsx';
 export { GrantFiguresPanel } from './GrantFigures.tsx';
+export { ProjectOutcomesPanel } from './ProjectOutcomes.tsx';

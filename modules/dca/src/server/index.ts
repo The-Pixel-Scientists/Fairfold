@@ -21,6 +21,7 @@ export { dcaErasure } from './erasure.ts';
 export { dcaRepoint } from './repoint.ts';
 export { dcaSubjectData } from './subject-data.ts';
 export { projectTasks } from './tasks.ts';
+export { projectFrameworks } from './outcomes.ts';
 export { projectUses, type ProjectUse } from './uses.ts';
 export { dcaWarehouse } from './warehouse.ts';
 

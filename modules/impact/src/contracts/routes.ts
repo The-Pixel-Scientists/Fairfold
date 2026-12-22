@@ -26,6 +26,7 @@ import { z } from 'zod';
 
 import { frameworkInputSchema, frameworkListSchema, frameworkSchema } from './frameworks.ts';
 import { programmeChoiceListSchema } from './programmes.ts';
+import { projectOutcomesQuerySchema, projectOutcomesSchema } from './project-outcomes.ts';
 import { learningNoteInputSchema, learningNoteListSchema, learningNoteSchema } from './notes.ts';
 import {
   resultExportQuerySchema,
@@ -415,6 +416,16 @@ export const listGrantFigures = defineRoute({
   responses: { 200: grantFiguresSchema },
 });
 
+export const getProjectOutcomes = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/project-outcomes',
+  outside: { carries: 'internal', tool: 'get_project_outcomes' },
+  summary: "Read what one of the charity's own projects achieved against its frameworks",
+  query: projectOutcomesQuerySchema,
+  responses: { 200: projectOutcomesSchema },
+});
+
 export const acceptFigure = defineRoute({
   ...record,
   ...figure,
@@ -478,6 +489,7 @@ export const impactRoutes = {
   downloadFigureEvidence,
   listReportedFigures,
   listGrantFigures,
+  getProjectOutcomes,
   acceptFigure,
   queryFigure,
   downloadReportedEvidence,

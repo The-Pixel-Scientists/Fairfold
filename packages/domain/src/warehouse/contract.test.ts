@@ -556,6 +556,7 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
           indicator_id: 'uuid internal impact.result.indicator_id',
           programme_id: 'uuid? internal impact.result.programme_id',
           application_id: 'uuid? internal impact.result.application_id',
+          project_id: 'uuid? internal impact.result.project_id',
           period_start: 'date internal impact.result.period_start',
           period_end: 'date internal impact.result.period_end',
           value: 'numeric internal impact.result.value',
@@ -583,6 +584,8 @@ const additions: Record<string, Record<number, string[]>> = {
       'grants_closeout',
     ],
   },
+  // The charity's own project a result is from (ADR 0074).
+  impact: { 1: ['impact_result.project_id'] },
   // Answers to questions classified public or internal, one row each.
   forms: { 1: ['forms_answer'] },
   // Verified identifiers as columns, and every identifier as a bridge (#214).

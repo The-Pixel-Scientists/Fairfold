@@ -876,6 +876,90 @@ describe('a result', () => {
     expect(page.results).toEqual([]);
   });
 
+  it("takes a figure from one of the charity's own projects, and shows what the project achieved", async () => {
+    const { id, ids } = await aFramework();
+    const other = await aFramework();
+    const aProject = (tenant: typeof t.tenantA, member: Member, frameworks: string[]) =>
+      asMigratorIn(tenant.id, async (client) => {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO dca.project
+             (tenant_id, reference, name, kind_key, stage_key, currency, framework_ids, created_by, updated_by)
+           VALUES ($1, $2, 'Harbour youth club', 'delivery', 'running', 'GBP', $3, $4, $4) RETURNING id`,
+          [tenant.id, `OUT-${randomUUID().slice(0, 8)}`, frameworks, member.membershipId],
+        );
+        return rows[0]?.id ?? '';
+      });
+    const project = await aProject(t.tenantA, t.managerA, [id]);
+    const theirs = await aProject(t.tenantB, t.managerB, []);
+    const outcomes = (projectId = project) =>
+      send('GET', `/console/project-outcomes?projectId=${projectId}`);
+
+    // Before any result, its framework shows with every indicator empty.
+    expect(await answer(outcomes())).toMatchObject({
+      name: 'Harbour youth club',
+      frameworks: [{ id, indicators: [{ value: null }, { value: null }, { value: null }] }],
+      results: [],
+      more: 0,
+    });
+
+    const made = await aResult(id, ids.people, { projectId: project, value: 30 });
+    expect(made).toMatchObject({ source: 'project', projectId: project, applicationId: null });
+    await aResult(id, ids.people, { projectId: project, value: 12, ...period(2027) });
+    await aResult(id, ids.people, { value: 5 });
+    // A framework it was not chosen for shows once it has a result there.
+    await aResult(other.id, other.ids.rate, { projectId: project, value: 62.5 });
+
+    const shown = await answer<{
+      frameworks: { id: string; indicators: { id: string; value: number | null }[] }[];
+      results: { value: number }[];
+    }>(outcomes());
+    expect(shown.frameworks.map((framework) => framework.id).sort()).toEqual([id, other.id].sort());
+    expect(
+      shown.frameworks
+        .flatMap(({ indicators }) =>
+          indicators.filter(({ value }) => value !== null).map(({ value }) => value),
+        )
+        .sort(),
+    ).toEqual([42, 62.5]);
+    expect(shown.results).toHaveLength(3);
+
+    const listed = await answer<Page>(
+      send('GET', `${RESULTS}?frameworkId=${id}&projectId=${project}`),
+    );
+    expect(listed.results).toHaveLength(2);
+    const behind = await answer<object>(
+      send('GET', `${FRAMEWORKS}/${id}/indicator-grants?indicatorId=${ids.people}`),
+    );
+    expect(behind).toMatchObject({
+      grants: [],
+      projects: [{ projectId: project, name: 'Harbour youth club', value: 42, resultCount: 2 }],
+      moreProjects: 0,
+      own: { value: 5, resultCount: 1 },
+    });
+    const { csv } = await answer<{ csv: string }>(
+      send('GET', `${RESULTS}-export?frameworkId=${id}`),
+    );
+    expect(csv).toContain(',All programmes,,Harbour youth club,2027-04-01,');
+
+    const problem = async (change: object) => {
+      const response = await send('POST', RESULTS, resultBody(id, ids.people, change));
+      expect(response.statusCode).toBe(400);
+      return response.json<Problem>().errors;
+    };
+    for (const projectId of [randomUUID(), theirs]) {
+      expect(await problem({ projectId })).toEqual([
+        { field: 'body.projectId', message: impactMessages.project },
+      ]);
+      expect((await outcomes(projectId)).statusCode).toBe(404);
+    }
+    expect(await problem({ projectId: project, applicationId: randomUUID() })).toEqual([
+      { field: 'body.projectId', message: impactMessages.oneSource },
+    ]);
+    expect(await problem({ projectId: project, programmeId: randomUUID() })).toEqual([
+      { field: 'body.programmeId', message: impactMessages.projectProgramme },
+    ]);
+  });
+
   it('lists by framework, indicator and programme, latest period first, a page at a time', async () => {
     const { id, ids } = await aFramework();
     const programme = await t.aProgramme();
@@ -952,7 +1036,7 @@ describe('a result', () => {
       .trimEnd()
       .split('\r\n');
     expect(lines[0]).toBe(
-      'Outcome,Indicator,Unit,Programme,Grant,Period start,Period end,Value,Source,Note,Evidence files,Recorded,Last changed',
+      'Outcome,Indicator,Unit,Programme,Grant,Project,Period start,Period end,Value,Source,Note,Evidence files,Recorded,Last changed',
     );
     expect(lines).toHaveLength(4);
     // Latest period first: the grantee's figure, then the two of 2026-27 by id.
@@ -963,7 +1047,7 @@ describe('a result', () => {
     expect(first).toContain(",A grantee's report,'=SUM(A1:A9) came from the register,1,");
     expect(first).toMatch(/,1,\d{4}-\d{2}-\d{2}T[\d:.]+Z,\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
     expect(lines.slice(2).join('\n')).toContain(
-      'New skills,Training hours,hours,All programmes,,2026-04-01,2027-03-31,7.5,Our own measurement,,0,',
+      'New skills,Training hours,hours,All programmes,,,2026-04-01,2027-03-31,7.5,Our own measurement,,0,',
     );
     expect(lines.slice(2).join('\n')).toContain('Completion rate,%,');
 

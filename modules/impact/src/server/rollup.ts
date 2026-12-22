@@ -28,6 +28,7 @@ interface ResultRow {
   readonly indicator_id: string;
   readonly programme_id: string | null;
   readonly application_id: string | null;
+  readonly project_id: string | null;
   readonly value: string;
   readonly period_end: string;
   readonly updated_at: Date;
@@ -74,6 +75,7 @@ async function readFigures(tx: Tx, frameworkId: string, query: SummaryQuery, ind
       'indicator_id',
       'programme_id',
       'application_id',
+      'project_id',
       'value',
       eb.cast<string>('period_end', 'text').as('period_end'),
       'updated_at',
@@ -213,40 +215,62 @@ export function rollupHandlers(deps: ImpactDependencies) {
     if (indicator === undefined) throw deps.notFound();
     const { resultRows } = await readFigures(tx, frameworkId, query, indicatorId);
 
-    const own = resultRows.filter((row) => row.application_id === null);
+    const own = resultRows.filter((row) => row.application_id === null && row.project_id === null);
     const byGrant = Map.groupBy(
       resultRows.filter((row) => row.application_id !== null),
       (row) => row.application_id ?? '',
     );
+    const byProject = Map.groupBy(
+      resultRows.filter((row) => row.project_id !== null),
+      (row) => row.project_id ?? '',
+    );
     const rising = indicator.direction === 'increase';
-    const grants = [...byGrant.entries()]
-      .map(([applicationId, rows]) => ({
-        applicationId,
-        programmeId: rows[0]?.programme_id ?? null,
-        value: combine(indicator.aggregation, rows.map(figureOf)),
-        resultCount: rows.length,
-        latestPeriodEnd: rows.reduce(
-          (latest, { period_end: end }) => (end > latest ? end : latest),
-          '',
-        ),
-      }))
-      .sort(
-        (a, b) =>
-          (rising ? (b.value ?? 0) - (a.value ?? 0) : (a.value ?? 0) - (b.value ?? 0)) ||
-          a.applicationId.localeCompare(b.applicationId),
-      );
+    /** Each one's figures combined, the best first. */
+    const ranked = (groups: ReadonlyMap<string, readonly ResultRow[]>) =>
+      [...groups.entries()]
+        .map(([id, rows]) => ({
+          id,
+          programmeId: rows[0]?.programme_id ?? null,
+          value: combine(indicator.aggregation, rows.map(figureOf)),
+          resultCount: rows.length,
+          latestPeriodEnd: rows.reduce(
+            (latest, { period_end: end }) => (end > latest ? end : latest),
+            '',
+          ),
+        }))
+        .sort(
+          (a, b) =>
+            (rising ? (b.value ?? 0) - (a.value ?? 0) : (a.value ?? 0) - (b.value ?? 0)) ||
+            a.id.localeCompare(b.id),
+        );
+    const grants = ranked(byGrant);
+    const projects = ranked(byProject);
+    const shownProjects = projects.slice(0, MAX_ROLLUP_GRANTS);
+    const names = await deps.projects(
+      tx,
+      shownProjects.map(({ id }) => id),
+    );
     const shown = grants.slice(0, MAX_ROLLUP_GRANTS);
     const labels = await deps.grantLabels(
       tx,
-      shown.map(({ applicationId }) => applicationId),
+      shown.map(({ id }) => id),
     );
     return {
       indicatorId,
-      grants: shown.map((grant) => ({
+      grants: shown.map(({ id, ...grant }) => ({
+        applicationId: id,
         ...grant,
-        label: labels.get(grant.applicationId) ?? null,
+        label: labels.get(id) ?? null,
       })),
       more: grants.length - shown.length,
+      projects: shownProjects.map(({ id, value, resultCount, latestPeriodEnd }) => ({
+        projectId: id,
+        name: names.get(id)?.name ?? null,
+        value,
+        resultCount,
+        latestPeriodEnd,
+      })),
+      moreProjects: projects.length - shownProjects.length,
       own: {
         value: combine(indicator.aggregation, own.map(figureOf)),
         resultCount: own.length,

@@ -103,6 +103,7 @@ export interface ImpactResult {
   period_end: Timestamp;
   period_start: Timestamp;
   programme_id: string | null;
+  project_id: string | null;
   recorded_by: string;
   source: Generated<string>;
   tenant_id: string;

@@ -59,6 +59,7 @@ const selectResults = (db: ImpactDb) =>
       'r.indicator_id',
       'r.programme_id',
       'r.application_id',
+      'r.project_id',
       eb.cast<string>('r.period_start', 'text').as('period_start'),
       eb.cast<string>('r.period_end', 'text').as('period_end'),
       'r.value',
@@ -76,6 +77,7 @@ const toSummary = (row: ResultRow) => ({
   indicatorId: row.indicator_id,
   programmeId: row.programme_id,
   applicationId: row.application_id,
+  projectId: row.project_id,
   periodStart: row.period_start,
   periodEnd: row.period_end,
   value: figure(row.value),
@@ -98,7 +100,7 @@ export function resultHandlers(deps: ImpactDependencies) {
 
   async function listResults({ tx, input }: Args<{ query: ResultQuery }>): Promise<ResultPage> {
     const db = impactDb(tx);
-    const { frameworkId, indicatorId, programmeId, applicationId, cursor } = input.query;
+    const { frameworkId, indicatorId, programmeId, applicationId, projectId, cursor } = input.query;
     if ((await readFrameworkRow(tx, frameworkId)) === undefined) throw deps.notFound();
     const after = cursor === undefined ? undefined : decodeCursor(cursor);
     if (after === null) throw deps.refuse(400, impactRefusals.page);
@@ -115,6 +117,7 @@ export function resultHandlers(deps: ImpactDependencies) {
     if (indicatorId !== undefined) query = query.where('r.indicator_id', '=', indicatorId);
     if (programmeId !== undefined) query = query.where('r.programme_id', '=', programmeId);
     if (applicationId !== undefined) query = query.where('r.application_id', '=', applicationId);
+    if (projectId !== undefined) query = query.where('r.project_id', '=', projectId);
     if (after !== undefined) {
       query = query.where((eb) =>
         eb.or([
@@ -209,20 +212,21 @@ export function resultHandlers(deps: ImpactDependencies) {
   }: Args<{ body: ResultInput }>): Promise<Result> {
     const db = impactDb(tx);
     const actor = context.membership.id;
-    const { frameworkId, indicatorId, programmeId, applicationId, periodStart, periodEnd } =
-      input.body;
-    const { value, note, evidence } = input.body;
+    const { frameworkId, indicatorId, programmeId, applicationId, projectId } = input.body;
+    const { periodStart, periodEnd, value, note, evidence } = input.body;
     await checks.openFramework(tx, frameworkId);
     const unit = await checks.indicatorUnit(tx, frameworkId, indicatorId);
     checks.checkFigures(unit, [value]);
     await checks.checkProgramme(tx, programmeId);
     await checks.checkApplication(tx, applicationId, programmeId);
+    await checks.checkProject(tx, projectId);
     await checkFiles(
       db,
       evidence,
       evidence.map(({ fileId }) => fileId),
     );
-    const source: ResultSource = applicationId === null ? 'manual' : 'monitoring_report';
+    const source: ResultSource =
+      applicationId !== null ? 'monitoring_report' : projectId !== null ? 'project' : 'manual';
 
     const { id } = await db
       .insertInto('impact.result')
@@ -232,6 +236,7 @@ export function resultHandlers(deps: ImpactDependencies) {
         indicator_id: indicatorId,
         programme_id: programmeId,
         application_id: applicationId,
+        project_id: projectId,
         source,
         period_start: periodStart,
         period_end: periodEnd,
@@ -250,6 +255,7 @@ export function resultHandlers(deps: ImpactDependencies) {
         'impact.result.indicator_id': { after: indicatorId },
         'impact.result.programme_id': { after: programmeId },
         'impact.result.application_id': { after: applicationId },
+        'impact.result.project_id': { after: projectId },
         'impact.result.period_start': { after: periodStart },
         'impact.result.period_end': { after: periodEnd },
         'impact.result.value': { after: value },
@@ -349,6 +355,7 @@ export function resultHandlers(deps: ImpactDependencies) {
         'impact.result.indicator_id': { before: found.indicator_id },
         'impact.result.programme_id': { before: found.programme_id },
         'impact.result.application_id': { before: found.application_id },
+        'impact.result.project_id': { before: found.project_id },
         'impact.result.period_start': { before: found.period_start },
         'impact.result.period_end': { before: found.period_end },
         'impact.result.value': { before: figure(found.value) },

@@ -7,6 +7,7 @@
 
 import { offlineDatabase } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
+import { projectFrameworks } from '@pixel-scientists/dca/server';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import { downloadJobFile } from '@pixel-scientists/domain/files';
 import {
@@ -581,6 +582,7 @@ export function composeModules(
     submissionProgramme,
     ownGrant,
     grantLabels,
+    projects: projectFrameworks,
   });
   const governance = governanceHandlers({
     notFound,
@@ -1118,6 +1120,7 @@ export function composeModules(
       route(impactRoutes.downloadFigureEvidence, impact.downloadFigureEvidence),
       route(impactRoutes.listReportedFigures, impact.listReportedFigures),
       route(impactRoutes.listGrantFigures, impact.listGrantFigures),
+      route(impactRoutes.getProjectOutcomes, impact.getProjectOutcomes),
       route(impactRoutes.acceptFigure, impact.acceptFigure),
       route(impactRoutes.queryFigure, impact.queryFigure),
       route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),

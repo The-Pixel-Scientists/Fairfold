@@ -86,6 +86,8 @@ export const impactTables = {
       programme_id: nullable('uuid', 'impact.result.programme_id'),
       // The application a grantee's report was for; null for the funder's own measurement.
       application_id: nullable('uuid', 'impact.result.application_id'),
+      // The charity's own project it is from; null for any other result.
+      project_id: nullable('uuid', 'impact.result.project_id'),
       period_start: column('date', 'impact.result.period_start'),
       period_end: column('date', 'impact.result.period_end'),
       value: column('numeric', 'impact.result.value'),

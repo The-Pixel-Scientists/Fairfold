@@ -73,6 +73,7 @@ describe('impact routes', () => {
         'GET /console/outcome-frameworks/:frameworkId/learning-notes',
         'GET /console/reported-figures',
         'GET /console/grant-figures',
+        'GET /console/project-outcomes',
         'GET /console/reported-figures/:figureId/evidence/:fileId',
       ],
       'impact.frameworks.manage': [

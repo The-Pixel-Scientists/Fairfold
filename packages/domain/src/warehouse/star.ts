@@ -129,6 +129,7 @@ export const starTables = {
       framework_id: 'impact_framework',
       indicator_id: 'impact_indicator',
       programme_id: 'programme',
+      project_id: 'dca_project',
     },
     at: 'recorded_at',
   },
