@@ -14888,7 +14888,7 @@
                     }
                   },
                   "pages": {
-                    "maxItems": 30,
+                    "maxItems": 31,
                     "type": "array",
                     "items": {
                       "type": "object",
