@@ -53,19 +53,6 @@ let api: Database;
 let a: Fixture;
 let b: Fixture;
 
-const connect = (role: 'app_worker' | 'app_api'): Database => {
-  const { host, port, database, password } = databaseSettings(role, 4);
-  return createDatabase<unknown>({
-    host,
-    port,
-    database,
-    password,
-    role,
-    maxConnections: 4,
-    applicationName: 'tps-db-tests',
-  });
-};
-
 async function addFixture(): Promise<Fixture> {
   const tenant = await createTestTenant();
   return asMigratorIn(tenant.id, async (client) => {
@@ -114,8 +101,26 @@ const subject = (partyId: string) => ({
 const NAMED = ['passport.share_person', 'passport.received_person'] as const;
 
 beforeAll(async () => {
-  worker = connect('app_worker');
-  api = connect('app_api');
+  const workerSettings = databaseSettings('app_worker', 4);
+  worker = createDatabase<unknown>({
+    host: workerSettings.host,
+    port: workerSettings.port,
+    database: workerSettings.database,
+    password: workerSettings.password,
+    role: 'app_worker',
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
+  });
+  const apiSettings = databaseSettings('app_api', 4);
+  api = createDatabase<unknown>({
+    host: apiSettings.host,
+    port: apiSettings.port,
+    database: apiSettings.database,
+    password: apiSettings.password,
+    role: 'app_api',
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
+  });
   a = await addFixture();
   b = await addFixture();
 }, 120_000);
