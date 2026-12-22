@@ -576,6 +576,7 @@ export async function writeVotes(writer: PartWriter): Promise<void> {
           });
         }
         await client.query(
+          // nosemgrep: tps-audit-insert-only-in-writer -- the demo's ballots each need the event that grants.cast_vote() writes, so that its counts agree
           `INSERT INTO app.audit_event
              (tenant_id, request_id, actor_kind, action, entity_type, entity_id, changes)
            SELECT $1, gen_random_uuid(), 'system', 'grants.vote.ballot_cast', 'grants.vote', $2, '{}'
