@@ -17,6 +17,7 @@ import {
   useSearch,
 } from '@pixel-scientists/ui';
 import type { SearchSchema } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import { useCallback } from 'react';
 
 import { Block } from '../apply/parts.tsx';
@@ -103,7 +104,7 @@ function Filters({ page, filters }: { page: Page; filters: FundingFilters }) {
             <option value="">Every programme</option>
             {page.programmes.map(({ id, title, awards }) => (
               <option key={id} value={id}>
-                {title} ({awards.toLocaleString('en-GB')})
+                {title} ({formatNumber(awards)})
               </option>
             ))}
           </Select>
@@ -113,7 +114,7 @@ function Filters({ page, filters }: { page: Page; filters: FundingFilters }) {
             <option value="">Every year</option>
             {page.years.map(({ year, awards }) => (
               <option key={year} value={String(year)}>
-                {yearWords(year, page.yearStartMonth)} ({awards.toLocaleString('en-GB')})
+                {yearWords(year, page.yearStartMonth)} ({formatNumber(awards)})
               </option>
             ))}
           </Select>
@@ -214,7 +215,7 @@ function LatestStories() {
       </ul>
       {found > STORIES && (
         <Link to={FUNDED_STORIES_PATH} className={standaloneLink}>
-          All {found.toLocaleString('en-GB')} stories
+          All {formatNumber(found)} stories
         </Link>
       )}
     </Block>

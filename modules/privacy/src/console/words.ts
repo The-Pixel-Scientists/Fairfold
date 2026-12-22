@@ -3,6 +3,7 @@
 // The words and formats the privacy screens use. Dates and times are shown in
 // the funder's time zone, never the browser's, and every status is text.
 
+import { momentWords, wallClock, dateFormatOf } from '@pixel-scientists/domain/platform';
 import type {
   Breach,
   DataCategory,
@@ -229,7 +230,7 @@ const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY;
 /** Whole days from one calendar date to another. */
 export const daysBetween = (from: string, to: string): number => dayNumber(to) - dayNumber(from);
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
+const dateFormat = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',
@@ -242,22 +243,8 @@ export const formatDate = (date: string): string =>
 
 /** An instant as "3:15pm on 9 December 2026" in the funder's time zone. */
 export function formatMoment(instant: string, timeZone: string): string {
-  const parts = new Map(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    })
-      .formatToParts(new Date(instant))
-      .map(({ type, value }) => [type, value]),
-  );
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.get(type) ?? '';
-  const period = get('dayPeriod').toLowerCase().replace(/\./g, '');
-  return `${get('hour')}:${get('minute')}${period} on ${get('day')} ${get('month')} ${get('year')}`;
+  const { day, time } = momentWords(new Date(instant), timeZone, undefined, true);
+  return `${time} on ${day}`;
 }
 
 /** The funder's calendar date for an instant. */
@@ -333,32 +320,8 @@ export function breachClockText(
 export const deadlinePassed = (becameAwareAt: string, now: string): boolean =>
   breachClock(becameAwareAt, null, now).late;
 
-function offsetMinutes(ms: number, timeZone: string): number {
-  const parts = new Map(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-    })
-      .formatToParts(new Date(ms))
-      .map(({ type, value }) => [type, Number(value)]),
-  );
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.get(type) ?? 0;
-  const wall = Date.UTC(
-    get('year'),
-    get('month') - 1,
-    get('day'),
-    get('hour'),
-    get('minute'),
-    get('second'),
-  );
-  return (wall - ms) / 60_000;
-}
+const offsetMinutes = (ms: number, timeZone: string): number =>
+  (Date.parse(`${wallClock(ms, timeZone)}Z`) - ms) / 60_000;
 
 /** A `datetime-local` value, such as 2026-12-07T09:30, read as a time in the funder's zone. Null if it is not a time. */
 export function instantFrom(local: string, timeZone: string): string | null {
@@ -369,23 +332,8 @@ export function instantFrom(local: string, timeZone: string): string | null {
 }
 
 /** An instant as a `datetime-local` value in the funder's zone. */
-export function localInput(instant: string, timeZone: string): string {
-  const parts = new Map(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-      .formatToParts(new Date(instant))
-      .map(({ type, value }) => [type, value]),
-  );
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.get(type) ?? '';
-  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
-}
+export const localInput = (instant: string, timeZone: string): string =>
+  wallClock(new Date(instant), timeZone).slice(0, 16);
 
 export const stateWords: Words<typeof clockStates> = {
   running: 'Running',

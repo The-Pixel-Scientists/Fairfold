@@ -5,6 +5,7 @@
 // soon. Names come through the party module and are never stored here.
 // Saving a meeting's attendance replaces it whole, as a decision's votes are.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   governanceMessages,
   MAX_REGISTER,
@@ -97,7 +98,7 @@ export function oversightHandlers(deps: GovernanceDependencies) {
     const names = await deps.organisations(tx, [
       ...new Set(subjects.map((subject) => subject.organisation_id)),
     ]);
-    const needle = (q ?? '').toLocaleLowerCase('en-GB');
+    const needle = (q ?? '').toLocaleLowerCase(LANGUAGE);
     const entries = rows
       .map((row) => ({
         id: row.id,
@@ -123,7 +124,7 @@ export function oversightHandlers(deps: GovernanceDependencies) {
           needle === '' ||
           [entry.title, entry.outcome, entry.boardName, ...entry.subjects.map((s) => s.name ?? '')]
             .join('\n')
-            .toLocaleLowerCase('en-GB')
+            .toLocaleLowerCase(LANGUAGE)
             .includes(needle),
       );
     return {

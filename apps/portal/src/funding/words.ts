@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
+import {
+  dateFormatOf,
+  formatNumber,
+  formatMoney,
+  isCurrency,
+} from '@pixel-scientists/domain/platform';
 
-const longDate = new Intl.DateTimeFormat('en-GB', {
+const longDate = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',
@@ -17,9 +22,7 @@ export const dayWords = (date: string): string =>
 export function yearWords(year: number, startMonth: number): string {
   if (startMonth === 1) return String(year);
   const month = (at: number) =>
-    new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' }).format(
-      Date.UTC(2000, at - 1, 1),
-    );
+    dateFormatOf({ month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, at - 1, 1));
   return `${month(startMonth)} ${String(year)} to ${month(startMonth - 1)} ${String(year + 1)}`;
 }
 
@@ -30,4 +33,4 @@ export const amountWords = (amountMinor: number | null, currency: string | null)
     : formatMoney({ amountMinor, currency });
 
 export const counted = (count: number, one: string, other: string): string =>
-  `${count.toLocaleString('en-GB')} ${count === 1 ? one : other}`;
+  `${formatNumber(count)} ${count === 1 ? one : other}`;

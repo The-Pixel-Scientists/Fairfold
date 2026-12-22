@@ -466,6 +466,50 @@ describe('switching tenant', { timeout: 120_000 }, () => {
     expect(copied).toEqual(['platform.auth.tenant_switched']);
     token = next;
   });
+
+  it("keeps a member's own formats at the active tenant alone, over the tenant's (ADR 0064)", async () => {
+    const formatsOf = async () =>
+      (await getSession(token)).json<{ formats: { organisation: string; own: string | null } }>()
+        .formats;
+    await asMigratorIn(other.id, (client) =>
+      client.query(`UPDATE app.tenant SET formats = 'de-DE'`),
+    );
+    expect(await formatsOf()).toEqual({ organisation: 'de-DE', own: null });
+
+    const chosen = await post('/auth/account/formats', token, { formats: 'en-US' });
+    expect(chosen.statusCode).toBe(200);
+    expect(chosen.json()).toMatchObject({ formats: { organisation: 'de-DE', own: 'en-US' } });
+    // The same choice again writes nothing more.
+    await post('/auth/account/formats', token, { formats: 'en-US' });
+    expect(await formatsOf()).toEqual({ organisation: 'de-DE', own: 'en-US' });
+    const elsewhere = await asMigratorIn(home.id, (client) =>
+      client.query<{ formats: string | null }>('SELECT formats FROM app.membership'),
+    );
+    expect(elsewhere.rows).toEqual([{ formats: null }]);
+
+    const back = await post('/auth/account/formats', token, { formats: null });
+    expect(back.json()).toMatchObject({ formats: { organisation: 'de-DE', own: null } });
+    const { rows } = await asMigratorIn(other.id, (client) =>
+      client.query<{ actor_id: string; entity_id: string; changes: object }>(
+        `SELECT actor_id, entity_id, changes FROM app.audit_event
+          WHERE action = 'platform.membership.formats_changed' ORDER BY occurred_at`,
+      ),
+    );
+    const mine = { actor_id: ids['other'], entity_id: ids['other'] };
+    expect(rows).toEqual([
+      { ...mine, changes: { 'app.membership.formats': { before: null, after: 'en-US' } } },
+      { ...mine, changes: { 'app.membership.formats': { before: 'en-US', after: null } } },
+    ]);
+  });
+
+  it('refuses formats that are not offered, and a caller who is not signed in', async () => {
+    for (const formats of ['xx-XX', 'de', '', 7]) {
+      expect((await post('/auth/account/formats', token, { formats })).statusCode).toBe(400);
+    }
+    expect((await post('/auth/account/formats', undefined, { formats: null })).statusCode).toBe(
+      401,
+    );
+  });
 });
 
 describe('every route', { timeout: 120_000 }, () => {

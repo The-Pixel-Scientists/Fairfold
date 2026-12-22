@@ -14,13 +14,14 @@ import {
   useCan,
   useLoad,
 } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { EngageOverview } from '../contracts/index.ts';
 import { loadOverview } from './loaders.ts';
 import { ENGAGE_PATH, EVENTS_PATH, PUBLIC_PAGE_PATH, STORIES_PATH } from './paths.ts';
 import { monthName, shortMonth } from './words.ts';
 
-const count = (value: number) => value.toLocaleString('en-GB');
+const count = (value: number) => formatNumber(value);
 const counted = (value: number, one: string, other: string) =>
   `${count(value)} ${value === 1 ? one : other}`;
 

@@ -2,25 +2,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import {
-  clock,
-  formatAwards,
-  formatLocal,
-  formatLocalDay,
-  formatMoment,
-  splitLocal,
-} from './format.ts';
+import { formatAwards, formatLocal, formatLocalDay, formatMoment, splitLocal } from './format.ts';
 
 const pounds = (amountMinor: number) => ({ amountMinor, currency: 'GBP' }) as const;
-
-describe('clock', () => {
-  it('writes times as the content style guide does', () => {
-    expect(clock(9, 0)).toBe('9am');
-    expect(clock(17, 30)).toBe('5:30pm');
-    expect(clock(0, 5)).toBe('12:05am');
-    expect(clock(12, 0)).toBe('12pm');
-  });
-});
 
 describe('a round time, local to its time zone', () => {
   it('reads the date and time from the text, without a time zone shifting them', () => {

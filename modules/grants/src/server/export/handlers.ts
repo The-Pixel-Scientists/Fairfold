@@ -8,6 +8,7 @@
 // answer or score. Each download is audited.
 
 import { organisationSummaries } from '@pixel-scientists/party/server';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   MAX_EXPORT_GRANTS,
@@ -23,7 +24,7 @@ import { publisherHandlers, readPublisher, type ExportDependencies } from './pub
 const refusals = {
   noPublisher:
     "Save the funder's 360Giving details before you export. They are printed in every file.",
-  tooMany: `This export has more than ${MAX_EXPORT_GRANTS.toLocaleString('en-GB')} grants. Choose one round to export fewer.`,
+  tooMany: `This export has more than ${formatNumber(MAX_EXPORT_GRANTS)} grants. Choose one round to export fewer.`,
 } as const;
 
 export function exportHandlers(deps: ExportDependencies) {

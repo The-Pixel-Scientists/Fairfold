@@ -8,7 +8,7 @@
 // shows only once the grantee has asked for something.
 
 import { call } from '@pixel-scientists/domain/api';
-import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import {
   Button,
   Dialog,
@@ -47,9 +47,7 @@ const tones: Record<VariationRequest['state'], TagTone> = {
 };
 
 const dayWords = (day: string) =>
-  new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(`${day}T00:00Z`),
-  );
+  dateFormatOf({ dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00Z`));
 
 function proposalOf(request: VariationRequest, currency: string): string | null {
   if (request.proposedEndOn !== null) return `To finish by ${dayWords(request.proposedEndOn)}`;

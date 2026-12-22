@@ -6,6 +6,7 @@
 import type { PublicVote } from '@pixel-scientists/grants/contracts';
 import { ChartPanel, DataTable, HorizontalBars, Tag } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 interface Row {
   id: string;
@@ -16,7 +17,7 @@ interface Row {
   goesForward: boolean;
 }
 
-const number = (value: number) => value.toLocaleString('en-GB');
+const number = (value: number) => formatNumber(value);
 const counted = (count: number, one: string) => `${number(count)} ${count === 1 ? one : `${one}s`}`;
 
 export function Results({

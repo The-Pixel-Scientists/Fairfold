@@ -2,13 +2,14 @@
 
 import { DataTable, Panel, RunningTotalChart, useLoad, WhenLoaded } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import { plannedSeries, spentSeries } from '../../contracts/index.ts';
 import type { Budget, SpendReport } from '../../contracts/index.ts';
 import { pounds } from './drafts.ts';
 import { loadSpendHistory } from './loaders.ts';
 
-const dates = new Intl.DateTimeFormat('en-GB', {
+const dates = dateFormatOf({
   day: 'numeric',
   month: 'short',
   year: 'numeric',

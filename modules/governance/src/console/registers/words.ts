@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-const short = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
-const full = new Intl.DateTimeFormat('en-GB', {
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
+
+const short = dateFormatOf({ month: 'short', timeZone: 'UTC' });
+const full = dateFormatOf({
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',

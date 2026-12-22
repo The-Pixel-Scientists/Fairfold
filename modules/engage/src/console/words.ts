@@ -5,6 +5,7 @@
 // words, never shown raw.
 
 import type { TagTone } from '@pixel-scientists/ui';
+import { dateFormatOf, momentWords, formatNumber } from '@pixel-scientists/domain/platform';
 
 import type {
   Audience,
@@ -72,7 +73,7 @@ export function reasonWords(state: DeliveryState, code: string | null): string {
 
 /** `2026-04` as "Apr" under a column, or "April 2026" in full. */
 const monthFormat = (month: 'short' | 'long', year?: 'numeric') => {
-  const format = new Intl.DateTimeFormat('en-GB', {
+  const format = dateFormatOf({
     month,
     ...(year === undefined ? {} : { year }),
     timeZone: 'UTC',
@@ -84,25 +85,12 @@ export const shortMonth = monthFormat('short');
 export const monthName = monthFormat('long', 'numeric');
 
 export const people = (count: number) =>
-  `${count.toLocaleString('en-GB')} ${count === 1 ? 'person' : 'people'}`;
-
-const moment = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-});
+  `${formatNumber(count)} ${count === 1 ? 'person' : 'people'}`;
 
 /** "4 March 2024 at 9am" in the browser's time zone, which is the member's own. */
 export function formatMoment(iso: string): string {
-  const parts = Object.fromEntries(
-    moment.formatToParts(new Date(iso)).map(({ type, value }) => [type, value]),
-  );
-  const minutes = parts['minute'] === '00' ? '' : `:${parts['minute'] ?? ''}`;
-  const period = (parts['dayPeriod'] ?? '').toLowerCase();
-  return `${parts['day'] ?? ''} ${parts['month'] ?? ''} ${parts['year'] ?? ''} at ${parts['hour'] ?? ''}${minutes}${period}`;
+  const { day, time } = momentWords(new Date(iso));
+  return `${day} at ${time}`;
 }
 
 export const storyStateWords: Readonly<Record<StoryState, { label: string; tone: TagTone }>> = {
@@ -136,7 +124,7 @@ export const storyEndingLabels: Readonly<Record<StoryEnding, string>> = {
   staff_decision: 'Taken down by a member of staff',
 };
 
-const days = new Intl.DateTimeFormat('en-GB', {
+const days = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

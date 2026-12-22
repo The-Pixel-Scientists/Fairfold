@@ -6,6 +6,7 @@
 
 import type { PortalRequest } from '@pixel-scientists/privacy/contracts';
 import type { TagTone } from '@pixel-scientists/ui';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import { ukTimeOf } from '../apply/format.ts';
 
@@ -62,7 +63,7 @@ export const rights: Readonly<Record<PortalRequest['kind'], Right>> = {
   },
 };
 
-const dates = new Intl.DateTimeFormat('en-GB', {
+const dates = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

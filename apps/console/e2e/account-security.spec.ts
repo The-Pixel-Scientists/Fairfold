@@ -194,7 +194,7 @@ test.describe('the account security page', () => {
     await page.goto('/northfield/email-change#token=tok_0123456789abcdefghijklmnopqrstuvwxyz');
 
     await expect(h1(page, 'Confirm your new email address')).toBeVisible();
-    expect(page.url()).not.toContain('token');
+    await expect(page).not.toHaveURL(/token/);
     expect(sent.some(({ key }) => key.includes('email-change'))).toBe(false);
 
     await page.getByRole('button', { name: 'Confirm new email address' }).click();
@@ -202,6 +202,32 @@ test.describe('the account security page', () => {
     expect(sent.find(({ key }) => key.includes('email-change'))?.body).toEqual({
       token: 'tok_0123456789abcdefghijklmnopqrstuvwxyz',
     });
+  });
+});
+
+test('a member chooses their own formats from the account controls', async ({ page }) => {
+  const formats = (own: string | null) => ({
+    ...consoleSession(),
+    formats: { organisation: 'en-GB', own },
+  });
+  let own: string | null = null;
+  const sent = await stubSecurity(page, {
+    'GET /auth/session': () => ok(formats(own)),
+    'POST /auth/account/formats': () => {
+      own = 'de-DE';
+      return ok(formats(own));
+    },
+  });
+  await page.goto('/northfield/settings');
+  await page.getByRole('link', { name: 'Your preferences' }).click();
+  await expect(h1(page, 'Your preferences')).toBeFocused();
+  await page.getByLabel('Number and date formats').selectOption('Germany');
+  await expect(page.getByText('25.000,50')).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Save formats' }).click();
+  await expect(page.getByText('Formats saved.')).toBeVisible();
+  expect(sent.find(({ key }) => key === 'POST /auth/account/formats')?.body).toEqual({
+    formats: 'de-DE',
   });
 });
 

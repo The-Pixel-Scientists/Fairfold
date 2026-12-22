@@ -12,6 +12,7 @@ import {
 import type { Column, FileDropItem, FileDropProps, SortState, TagTone } from '@pixel-scientists/ui';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { numberFormatOf } from '@pixel-scientists/domain/platform';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -107,7 +108,7 @@ const submissions: readonly Submission[] = [
   },
 ];
 
-const pounds = new Intl.NumberFormat('en-GB', {
+const pounds = numberFormatOf({
   style: 'currency',
   currency: 'GBP',
   maximumFractionDigits: 0,

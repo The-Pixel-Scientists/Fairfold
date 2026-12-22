@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { currentFormats } from '@pixel-scientists/domain/platform';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FormatsForm } from './formats.tsx';
 import { SessionProvider, useCan, useSession } from './SessionProvider.tsx';
 import type { SessionProviderProps } from './SessionProvider.tsx';
 import type { SessionData } from './types.ts';
@@ -338,5 +340,40 @@ describe('SessionProvider: the idle warning', () => {
     await flush(10);
 
     expect(state()).toBe('signed-out:timeout');
+  });
+});
+
+describe('number and date formats', () => {
+  const german = sessionEndingIn(30, { formats: { organisation: 'de-DE', own: null } });
+
+  it("follow the session: the member's own, or the funder's, and the default once signed out", async () => {
+    render(
+      <SessionProvider load={() => Promise.resolve(german)} signOut={() => Promise.resolve()}>
+        <Probe />
+        <FormatsForm
+          save={(own) =>
+            Promise.resolve(sessionEndingIn(30, { formats: { organisation: 'de-DE', own } }))
+          }
+        />
+      </SessionProvider>,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(currentFormats()).toBe('de-DE');
+    const choice = screen.getByRole<HTMLSelectElement>('combobox', {
+      name: 'Number and date formats',
+    });
+    expect(choice.selectedOptions[0]?.textContent).toBe(
+      'The same as Northfield Foundation (Germany)',
+    );
+
+    fireEvent.change(choice, { target: { value: 'en-US' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save formats' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(currentFormats()).toBe('en-US');
+    expect(screen.getByText('Formats saved.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'End session' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(currentFormats()).toBe('en-GB');
   });
 });

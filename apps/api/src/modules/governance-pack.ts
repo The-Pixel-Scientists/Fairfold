@@ -10,7 +10,8 @@
 // programme, and counts what Payments paid. Each download is recorded as a
 // read of the meeting.
 
-import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
+import { funderFormats } from '@pixel-scientists/db';
+import { formatMoney, formatDay, type FormatCountry } from '@pixel-scientists/domain/platform';
 import {
   organisationFigures,
   type GrantMakingYear,
@@ -26,18 +27,7 @@ import type { Handler } from '../routes/register.ts';
 
 type PackRoute = typeof governanceRoutes.downloadMeetingPack;
 
-const pounds = (amountMinor: number, currency: Currency) => formatMoney({ amountMinor, currency });
-
 type Tx = Parameters<Handler<PackRoute>>[0]['tx'];
-
-/** "1 April 2026", from an ISO date, with no time zone in it. */
-const day = (isoDate: string) =>
-  new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${isoDate}T00:00:00Z`));
 
 /** What grants lends the pack: where sent instalments stand, and the year's grant-making. */
 export interface PackGrants {
@@ -50,9 +40,14 @@ export interface PackGrants {
  * (#347): what was awarded, what has been paid, and what is still to pay
  * before and after the year end. Null when there is nothing to show.
  */
-export function grantMakingSection(year: GrantMakingYear | null): PackSection | null {
+export function grantMakingSection(
+  year: GrantMakingYear | null,
+  country?: FormatCountry,
+): PackSection | null {
   if (year === null || year.programmes.length === 0) return null;
-  const money = (amountMinor: number) => pounds(amountMinor, year.currency);
+  const money = (amountMinor: number) =>
+    formatMoney({ amountMinor, currency: year.currency }, country);
+  const day = (date: string) => formatDay(date, undefined, country);
   const total = (
     key:
       | 'awarded'
@@ -119,6 +114,7 @@ async function figuresSection(
   tx: Tx,
   organisationIds: readonly string[],
   states: PackGrants['states'],
+  country: FormatCountry,
 ): Promise<PackSection | null> {
   const figures = await organisationFigures(tx, organisationIds, states);
   if (figures.length === 0) return null;
@@ -137,8 +133,8 @@ async function figuresSection(
           names.get(row.organisationId) ?? 'Organisation not on record',
           String(row.applications),
           String(row.funded),
-          pounds(row.awardedMinor, row.currency),
-          pounds(row.paidMinor, row.currency),
+          formatMoney({ amountMinor: row.awardedMinor, currency: row.currency }, country),
+          formatMoney({ amountMinor: row.paidMinor, currency: row.currency }, country),
         ]),
       },
     ],
@@ -158,10 +154,11 @@ export function meetingPackHandler(
     const pack = await meetingPack(args);
     const sections = [...pack.sections];
     if ((context.membership.permissions as ReadonlySet<string>).has('grants.applications.read')) {
-      const year = grantMakingSection((await grants.year?.(tx)) ?? null);
+      const formats = await funderFormats(tx);
+      const year = grantMakingSection((await grants.year?.(tx)) ?? null, formats);
       if (year !== null) sections.push(year);
       if (pack.organisationIds.length > 0) {
-        const figures = await figuresSection(tx, pack.organisationIds, grants.states);
+        const figures = await figuresSection(tx, pack.organisationIds, grants.states, formats);
         if (figures !== null) sections.push(figures);
       }
     }

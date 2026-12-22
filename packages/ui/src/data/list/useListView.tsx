@@ -12,7 +12,13 @@
 // never sent: it may be a person's name.
 
 import { call } from '@pixel-scientists/domain/api';
-import { csvText, recordListDownload, type CsvCell } from '@pixel-scientists/domain/platform';
+import {
+  LANGUAGE,
+  formatNumber,
+  csvText,
+  recordListDownload,
+  type CsvCell,
+} from '@pixel-scientists/domain/platform';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -90,12 +96,12 @@ const DEFAULT_PAGE_SIZE = 50;
 
 /** Words that every search word must be found in, ignoring case and accents. */
 const fold = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('en-GB');
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(LANGUAGE);
 
 function compare(left: SortValue, right: SortValue): number {
   return typeof left === 'number' && typeof right === 'number'
     ? left - right
-    : String(left).localeCompare(String(right), 'en-GB', { numeric: true });
+    : String(left).localeCompare(String(right), LANGUAGE, { numeric: true });
 }
 
 /** Offers text to the browser to save as a file; the text goes nowhere else. */
@@ -117,7 +123,7 @@ const slug = (text: string) =>
     .replace(/^-|-$/g, '');
 
 const count = (n: number, noun: { one: string; other: string }) =>
-  `${n.toLocaleString('en-GB')} ${n === 1 ? noun.one : noun.other}`;
+  `${formatNumber(n)} ${n === 1 ? noun.one : noun.other}`;
 
 /**
  * Search, filter, sort, page and download a list the page has loaded. Put
@@ -197,9 +203,9 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
   const summary =
     ordered.length <= pageSize
       ? narrowed
-        ? `${count(ordered.length, noun)} of ${rows.length.toLocaleString('en-GB')} match`
+        ? `${count(ordered.length, noun)} of ${formatNumber(rows.length)} match`
         : count(ordered.length, noun)
-      : `${from.toLocaleString('en-GB')} to ${to.toLocaleString('en-GB')} of ${count(ordered.length, noun)}${narrowed ? ' that match' : ''}`;
+      : `${formatNumber(from)} to ${formatNumber(to)} of ${count(ordered.length, noun)}${narrowed ? ' that match' : ''}`;
 
   const toolbar = (
     <Toolbar
@@ -210,7 +216,7 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
       searchName={
         options.among === undefined
           ? undefined
-          : `Search ${noun.other}: ${options.among.title.toLocaleLowerCase('en-GB')}`
+          : `Search ${noun.other}: ${options.among.title.toLocaleLowerCase(LANGUAGE)}`
       }
       filters={filters}
       chosen={chosen}
@@ -239,7 +245,7 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
         aria-label={
           options.among === undefined
             ? `Pages of ${noun.other}`
-            : `Pages of ${noun.other}: ${options.among.title.toLocaleLowerCase('en-GB')}`
+            : `Pages of ${noun.other}: ${options.among.title.toLocaleLowerCase(LANGUAGE)}`
         }
         className="flex flex-wrap items-center gap-4 text-body"
       >
@@ -409,7 +415,7 @@ function Download<Row>({ list, fileName, csv, rows, filters, searched }: Downloa
       >
         Download CSV{' '}
         <span className="sr-only">
-          of {rows.length.toLocaleString('en-GB')} {rows.length === 1 ? 'row' : 'rows'}
+          of {formatNumber(rows.length)} {rows.length === 1 ? 'row' : 'rows'}
         </span>
       </Button>
     </div>

@@ -6,6 +6,7 @@
 import type { TrusteeDecision, TrusteeMeetingRow } from '@pixel-scientists/governance/contracts';
 import { Button, FormField, Input, Link, Select, Tag, useNavigate } from '@pixel-scientists/ui';
 import type { BreadcrumbItem, TagTone } from '@pixel-scientists/ui';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 import { Fragment, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -24,7 +25,7 @@ export function BoardScreen({ children, name }: { children: ReactNode; name?: st
   );
 }
 
-const days = new Intl.DateTimeFormat('en-GB', {
+const days = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

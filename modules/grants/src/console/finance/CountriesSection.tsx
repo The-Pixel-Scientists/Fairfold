@@ -13,6 +13,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import { useMemo, useState } from 'react';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import { MAX_COUNTRIES } from '../../contracts/index.ts';
 import type { SubmissionCountries } from '../../contracts/index.ts';
@@ -38,7 +39,7 @@ const ROLES: readonly { role: Role; title: string; hint: string; none: string }[
 /** A country's name in the reader's English, or its code where the browser has none. */
 function useCountryNames(): (code: string) => string {
   return useMemo(() => {
-    const names = new Intl.DisplayNames('en-GB', { type: 'region' });
+    const names = new Intl.DisplayNames(LANGUAGE, { type: 'region' });
     return (code: string) => names.of(code) ?? code;
   }, []);
 }

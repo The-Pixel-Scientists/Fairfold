@@ -4,6 +4,7 @@
 // wrong and how to fix it. Answer messages are for applicants; definition
 // messages are for staff building a form. None repeats an answer.
 
+import { formatNumber } from '../platform/formats.ts';
 import { fileTypeLabels, type FileType } from '../files/types.ts';
 import { formatMoney, type Money } from '../platform/money.ts';
 
@@ -11,7 +12,7 @@ import { formatMoney, type Money } from '../platform/money.ts';
 export const MAX_FIELDS = 300;
 
 function count(value: number): string {
-  return value.toLocaleString('en-GB');
+  return formatNumber(value);
 }
 
 function options(value: number): string {
@@ -41,7 +42,7 @@ function fileTypesInWords(types: readonly FileType[]): string {
 /** A size limit in MB (MiB), or KB below 1 MB, rounded down to a tenth so it never overstates. */
 function size(bytes: number): string {
   const [unit, per] = bytes >= 1024 * 1024 ? ['MB', 1024 * 1024] : ['KB', 1024];
-  return `${(Math.floor((bytes * 10) / per) / 10).toLocaleString('en-GB')} ${unit}`;
+  return `${formatNumber(Math.floor((bytes * 10) / per) / 10)} ${unit}`;
 }
 
 /**

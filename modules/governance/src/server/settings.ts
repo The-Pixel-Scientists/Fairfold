@@ -3,6 +3,7 @@
 // The registers' words, categories and rules (migration 0410). A tenant that
 // has set nothing reads the defaults, and its first change writes the row.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { registerDefaults } from '../contracts/index.ts';
 import type {
   RegisterChoices,
@@ -119,7 +120,7 @@ export function choiceHandlers(deps: GovernanceDependencies) {
       ]);
       const people = members
         .map(({ id, name }) => ({ id, name: name ?? UNNAMED }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
+        .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE));
       return { people, boards, risks };
     };
   return {

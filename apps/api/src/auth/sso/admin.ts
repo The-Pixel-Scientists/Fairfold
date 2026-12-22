@@ -58,6 +58,7 @@ export interface SsoTenant {
 export interface SsoChange<T> {
   readonly value: T;
   readonly name: string;
+  /** The columns whose values changed, by name. */
   readonly changed: readonly string[];
 }
 
@@ -134,6 +135,9 @@ const domainView = (row: {
   status: row.state,
   verifiedAt: row.verified_at?.toISOString() ?? null,
 });
+
+const sameList = (typed: readonly string[], stored: readonly string[] | null): boolean =>
+  JSON.stringify(typed) === JSON.stringify(stored ?? []);
 
 const PROVIDER_COLUMNS = [
   'id',
@@ -251,7 +255,7 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
         return {
           value: await view(db, tenant, id),
           name: body.name,
-          changed: ['name', 'issuer', 'clientId', 'clientSecret', 'mfa'],
+          changed: ['name', 'issuer', 'client_id', 'client_secret', 'mfa_amr', 'mfa_acr'],
         };
       });
     },
@@ -274,12 +278,10 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
       const changed = [
         ...(body.name === before.name ? [] : ['name']),
         ...(same ? [] : ['issuer']),
-        ...(body.clientId === before.client_id ? [] : ['clientId']),
-        ...(body.clientSecret === undefined ? [] : ['clientSecret']),
-        ...(JSON.stringify([body.mfa.amr, body.mfa.acr]) ===
-        JSON.stringify([before.mfa_amr ?? [], before.mfa_acr ?? []])
-          ? []
-          : ['mfa']),
+        ...(body.clientId === before.client_id ? [] : ['client_id']),
+        ...(body.clientSecret === undefined ? [] : ['client_secret']),
+        ...(sameList(body.mfa.amr, before.mfa_amr) ? [] : ['mfa_amr']),
+        ...(sameList(body.mfa.acr, before.mfa_acr) ? [] : ['mfa_acr']),
       ];
       return inTenant(tenant, async (db) => {
         const updated = await db
@@ -396,7 +398,7 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
             .returning(['id', 'domain', 'state', 'verified_at'])
             .executeTakeFirst();
           if (row === undefined) throw notFound();
-          return { value: domainView(row), name: row.domain, changed: ['status'] };
+          return { value: domainView(row), name: row.domain, changed: ['state', 'verified_at'] };
         });
       } catch (error) {
         if ((error as { code?: unknown }).code === '23505') {

@@ -111,7 +111,7 @@ export const grants: SchemaCatalogue = {
           'USAGE on schema app',
           'USAGE on schema grants',
           'EXECUTE on function app.current_tenant_id()',
-          ...columns('SELECT', 'app.tenant', ['id', 'slug', 'name', 'status']),
+          ...columns('SELECT', 'app.tenant', ['id', 'slug', 'name', 'status', 'formats']),
           ...columns('SELECT', 'app.tenant_module', ['tenant_id', 'module', 'enabled']),
           ...columns('SELECT', 'grants.vote', [
             'tenant_id',

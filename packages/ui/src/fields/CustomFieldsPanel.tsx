@@ -7,6 +7,11 @@
 // values in place; the server checks each against its field.
 
 import {
+  editableNumber,
+  formatDay,
+  formatNumber,
+  plainAmount,
+  plainNumber,
   customValueWords,
   formatMoney,
   type Currency,
@@ -40,21 +45,6 @@ export interface CustomFieldsPanelProps {
   readonly title?: string;
 }
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 /** A value as the record shows it: a date in words, a number with separators, choices by name. */
 export function shownValue(
   field: CustomField,
@@ -63,10 +53,9 @@ export function shownValue(
 ): string {
   if (value === undefined || value === null) return '';
   if (field.type === 'date' && typeof value === 'string') {
-    const [year, month, day] = value.split('-').map(Number);
-    return `${String(day)} ${MONTHS[(month ?? 1) - 1] ?? ''} ${String(year)}`;
+    return formatDay(value);
   }
-  if (field.type === 'number' && typeof value === 'number') return value.toLocaleString('en-GB');
+  if (field.type === 'number' && typeof value === 'number') return formatNumber(value);
   return customValueWords(field, value, currency);
 }
 
@@ -85,8 +74,12 @@ function draftOf(fields: readonly CustomField[], values: CustomValues): Draft {
         return [field.key, value === true ? 'yes' : value === false ? 'no' : ''];
       }
       if (field.type === 'money') {
-        return [field.key, typeof value === 'number' ? (value / 100).toFixed(2) : ''];
+        return [
+          field.key,
+          typeof value === 'number' ? editableNumber((value / 100).toFixed(2)) : '',
+        ];
       }
+      if (typeof value === 'number') return [field.key, editableNumber(value)];
       return [field.key, value === undefined || value === null ? '' : String(value)];
     }),
   );
@@ -106,21 +99,17 @@ function changeOf(
     } else if (field.type === 'yes_no') {
       values[field.key] = entry === 'yes' ? true : entry === 'no' ? false : null;
     } else if (field.type === 'number') {
-      const text = typeof entry === 'string' ? entry.replaceAll(',', '').trim() : '';
+      const text = typeof entry === 'string' ? entry.trim() : '';
+      const plain = plainNumber(text);
       if (text === '') values[field.key] = null;
-      else if (Number.isFinite(Number(text))) values[field.key] = Number(text);
+      else if (plain !== null) values[field.key] = Number(plain);
       else return { problem: `${field.label} must be a number, such as 1200` };
     } else if (field.type === 'money') {
-      const text =
-        // Any currency sign or code typed in front is the panel's own: dropped.
-        typeof entry === 'string'
-          ? entry
-              .replaceAll(',', '')
-              .replace(/^[^\d.]+/, '')
-              .trim()
-          : '';
+      const text = typeof entry === 'string' ? entry.trim() : '';
+      const plain = plainAmount(text);
       if (text === '') values[field.key] = null;
-      else if (/^\d+(?:\.\d{1,2})?$/.test(text)) values[field.key] = Math.round(Number(text) * 100);
+      else if (plain !== null && /^\d+(?:\.\d{1,2})?$/.test(plain))
+        values[field.key] = Math.round(Number(plain) * 100);
       else {
         return {
           problem: `${field.label} must be an amount, such as ${moneyExample(currency)}`,

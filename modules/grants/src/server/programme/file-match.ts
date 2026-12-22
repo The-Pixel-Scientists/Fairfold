@@ -14,6 +14,7 @@ import {
   type FormField,
 } from '@pixel-scientists/domain/forms';
 import type { CustomField } from '@pixel-scientists/domain/platform';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import type { Flow, FlowFile, ViewInput, ViewsFile } from '../../contracts/index.ts';
 import { flowProblems } from '../flow/store.ts';
@@ -28,7 +29,7 @@ export interface Here {
   readonly readers: ReadonlySet<string>;
 }
 
-export const nameKey = (name: string): string => name.trim().toLocaleLowerCase('en-GB');
+export const nameKey = (name: string): string => name.trim().toLocaleLowerCase(LANGUAGE);
 
 const listed = (words: readonly string[]): string =>
   words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1) ?? ''}`;

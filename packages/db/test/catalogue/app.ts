@@ -68,7 +68,7 @@ export const app: SchemaCatalogue = {
         owner: 'owner_app_public_tenant',
         rights: [
           'USAGE on schema app',
-          ...['id', 'slug', 'name', 'status'].map(
+          ...['id', 'slug', 'name', 'status', 'formats'].map(
             (column) => `SELECT on column app.tenant.${column}`,
           ),
           ...['tenant_id', 'brand_colour', 'preset', 'logo_type', 'tokens'].map(

@@ -5,7 +5,7 @@
 // lists with the ones kept off it, and its history.
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
-import { messages } from '@pixel-scientists/domain/platform';
+import { formatNumber, messages } from '@pixel-scientists/domain/platform';
 import {
   Button,
   Checkbox,
@@ -222,9 +222,9 @@ function View({ initial }: { initial: PublicPage }) {
       <Stats
         label={page.published ? 'On the page now' : 'What the page would show'}
         items={[
-          { label: 'Awards', value: figures.awards.toLocaleString('en-GB') },
-          { label: 'Stories', value: figures.stories.toLocaleString('en-GB') },
-          { label: 'Awards kept off it', value: figures.heldBack.toLocaleString('en-GB') },
+          { label: 'Awards', value: formatNumber(figures.awards) },
+          { label: 'Stories', value: formatNumber(figures.stories) },
+          { label: 'Awards kept off it', value: formatNumber(figures.heldBack) },
         ]}
       />
       <Panel title="Words and what it shows">

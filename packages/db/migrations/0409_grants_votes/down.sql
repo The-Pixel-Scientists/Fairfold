@@ -47,6 +47,7 @@ REVOKE SELECT (tenant_id, id, currency) ON grants.round FROM owner_grants_public
 REVOKE SELECT (tenant_id, module, enabled) ON app.tenant_module
   FROM owner_grants_public_vote, owner_grants_join_vote, owner_grants_cast_vote;
 REVOKE SELECT (id, slug, status) ON app.tenant FROM owner_grants_cast_vote;
+REVOKE SELECT (formats) ON app.tenant FROM owner_grants_join_vote;
 REVOKE SELECT (id, slug, name, status) ON app.tenant
   FROM owner_grants_public_vote, owner_grants_join_vote;
 REVOKE EXECUTE ON FUNCTION app.current_tenant_id()

@@ -8,6 +8,7 @@ import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/governance';
 import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import type { GovernanceAuditAction, GovernanceMessage } from '../contracts/index.ts';
 
@@ -258,9 +259,9 @@ export function pageOf<T>(rows: readonly T[], size: number, asked: string | unde
 /** Whether any of these holds every word of a search, whatever the case. */
 export function matches(search: string | undefined, ...texts: readonly (string | null)[]): boolean {
   if (search === undefined || search === '') return true;
-  const text = texts.join(' ').toLocaleLowerCase('en-GB');
+  const text = texts.join(' ').toLocaleLowerCase(LANGUAGE);
   return search
-    .toLocaleLowerCase('en-GB')
+    .toLocaleLowerCase(LANGUAGE)
     .split(/\s+/)
     .every((word) => text.includes(word));
 }

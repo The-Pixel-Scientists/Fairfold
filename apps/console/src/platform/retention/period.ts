@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { retentionPolicyLabels } from '@pixel-scientists/domain/platform/retention';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 const plural = (count: number, noun: string) =>
-  `${count.toLocaleString('en-GB')} ${noun}${count === 1 ? '' : 's'}`;
+  `${formatNumber(count)} ${noun}${count === 1 ? '' : 's'}`;
 
 /** A period in plain units: whole years when it is, otherwise days. */
 export function periodWords(days: number): string {

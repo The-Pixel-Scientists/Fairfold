@@ -9,6 +9,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 
 import { setLocalLockTimeout } from '@pixel-scientists/db';
+import { formatCountryOf } from '@pixel-scientists/domain/platform';
 import { publicVoteRoutes } from '@pixel-scientists/grants/contracts';
 import {
   publicVoteHandlers,
@@ -29,6 +30,7 @@ interface JoinRow {
   opens_at: Date | null;
   closes_at: Date | null;
   timezone: string | null;
+  formats: string | null;
 }
 
 export function votePublicRoutes(
@@ -71,7 +73,7 @@ export function votePublicRoutes(
         )
         .selectAll()
         .executeTakeFirstOrThrow();
-      const { funder, title, opens_at, closes_at, timezone } = row;
+      const { funder, title, opens_at, closes_at, timezone, formats } = row;
       return {
         code: row.code,
         vote:
@@ -81,7 +83,14 @@ export function votePublicRoutes(
           closes_at === null ||
           timezone === null
             ? null
-            : { funder, title, opensAt: opens_at, closesAt: closes_at, timeZone: timezone },
+            : {
+                funder,
+                title,
+                opensAt: opens_at,
+                closesAt: closes_at,
+                timeZone: timezone,
+                formats: formatCountryOf(formats),
+              },
       };
     },
 

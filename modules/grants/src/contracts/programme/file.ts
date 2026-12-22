@@ -11,7 +11,7 @@
 // is optional, so an old file still imports.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { LANGUAGE, catalogueParams } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { formDefinitionInputSchema } from '../forms/inputs.ts';
@@ -59,7 +59,7 @@ const roundFileSchema = z
       .superRefine((stages, context) => {
         const seen = new Set<string>();
         stages.forEach((stage, index) => {
-          const name = stage.name.toLocaleLowerCase('en-GB');
+          const name = stage.name.toLocaleLowerCase(LANGUAGE);
           if (seen.has(name)) {
             context.addIssue({
               code: 'custom',

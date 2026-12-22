@@ -6,6 +6,7 @@
 
 import { funderToday } from '@pixel-scientists/db';
 import type { Currency } from '@pixel-scientists/domain/platform';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import { VOTE_PAGE_SIZE, voteNeeds } from '../../contracts/index.ts';
 import type {
@@ -357,13 +358,13 @@ export async function voteList(tx: Tx, query: VoteQuery): Promise<VoteList> {
     return { row, closes: vote.closes_at };
   });
 
-  const words = query.q?.toLocaleLowerCase('en-GB') ?? '';
+  const words = query.q?.toLocaleLowerCase(LANGUAGE) ?? '';
   const matching = all
     .filter(
       ({ row }) =>
         (words === '' ||
           [row.title, row.round.title, row.programme.title].some((text) =>
-            text.toLocaleLowerCase('en-GB').includes(words),
+            text.toLocaleLowerCase(LANGUAGE).includes(words),
           )) &&
         (query.programme === undefined || row.programme.id === query.programme) &&
         (query.state === undefined || row.state === query.state) &&
@@ -374,7 +375,7 @@ export async function voteList(tx: Tx, query: VoteQuery): Promise<VoteList> {
         stateOrder[a.row.state] - stateOrder[b.row.state] ||
         (stateOrder[a.row.state] >= stateOrder.published ? -1 : 1) *
           (a.closes.getTime() - b.closes.getTime()) ||
-        a.row.title.localeCompare(b.row.title, 'en-GB'),
+        a.row.title.localeCompare(b.row.title, LANGUAGE),
     )
     .map(({ row }) => row);
   const pages = Math.max(1, Math.ceil(matching.length / VOTE_PAGE_SIZE));
@@ -405,7 +406,7 @@ export async function voteList(tx: Tx, query: VoteQuery): Promise<VoteList> {
         voters: row.voters,
         ballots: row.ballots,
       })),
-    programmes: [...programmes.values()].sort((a, b) => a.title.localeCompare(b.title, 'en-GB')),
+    programmes: [...programmes.values()].sort((a, b) => a.title.localeCompare(b.title, LANGUAGE)),
     votes: matching.slice((page - 1) * VOTE_PAGE_SIZE, page * VOTE_PAGE_SIZE),
     matching: matching.length,
     page,

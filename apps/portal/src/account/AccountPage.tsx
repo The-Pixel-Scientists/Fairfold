@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { listPasskeys } from '@pixel-scientists/domain/auth';
-import { PageHeading, SummaryList, buttonClassName, useSession } from '@pixel-scientists/ui';
+import { chooseFormats, listPasskeys } from '@pixel-scientists/domain/auth';
+import {
+  FormatsForm,
+  PageHeading,
+  SummaryList,
+  buttonClassName,
+  useSession,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { RefObject } from 'react';
 
@@ -27,10 +33,26 @@ function Passkeys({ onSignedOut }: { onSignedOut: () => void }) {
       {({ passkeys }) => (
         <>
           <Details passkeyCount={passkeys.length} />
+          <Formats />
           <Security onSignedOut={onSignedOut} />
         </>
       )}
     </ReadPage>
+  );
+}
+
+/** Whose number and date formats the applicant sees and types in. */
+function Formats() {
+  return (
+    <section aria-labelledby="formats-heading" className="flex flex-col gap-4">
+      <h2 id="formats-heading" className="text-2xl font-semibold text-ink">
+        Numbers, dates and times
+      </h2>
+      <p className="max-w-prose text-lg text-ink">
+        Choose the country whose way of writing them you want to see, and to type amounts in.
+      </p>
+      <FormatsForm save={(formats) => callApi(chooseFormats, { body: { formats } })} />
+    </section>
   );
 }
 

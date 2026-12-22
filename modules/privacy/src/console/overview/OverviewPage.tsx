@@ -18,6 +18,7 @@ import {
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import {
   breachSteps,
@@ -72,7 +73,7 @@ export function daysLeftWords(days: number): string {
     : `${plural(-days, 'day', 'days')} overdue`;
 }
 
-const monthWords = new Intl.DateTimeFormat('en-GB', {
+const monthWords = dateFormatOf({
   month: 'short',
   year: 'numeric',
   timeZone: 'UTC',

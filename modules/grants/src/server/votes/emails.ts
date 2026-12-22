@@ -5,6 +5,8 @@
 // it is about and what to do if it was not asked for. None says how anybody
 // voted.
 
+import type { FormatCountry } from '@pixel-scientists/domain/platform';
+
 import { closingTimeWords } from '../../contracts/index.ts';
 
 export interface VoteFacts {
@@ -13,6 +15,8 @@ export interface VoteFacts {
   readonly opensAt: Date;
   readonly closesAt: Date;
   readonly timeZone: string;
+  /** Whose way of writing dates it follows: the funder's. */
+  readonly formats: FormatCountry;
 }
 
 export interface VoteEmail {
@@ -34,8 +38,8 @@ export function linkEmail(
   key: string,
   { why, now }: { readonly why: 'listed' | 'asked' | 'reminder'; readonly now: Date },
 ): VoteEmail {
-  const opens = closingTimeWords(vote.opensAt, vote.timeZone);
-  const closes = closingTimeWords(vote.closesAt, vote.timeZone);
+  const opens = closingTimeWords(vote.opensAt, vote.timeZone, vote.formats);
+  const closes = closingTimeWords(vote.closesAt, vote.timeZone, vote.formats);
   const open = vote.opensAt <= now;
   const reasons = {
     listed: `${vote.funder} has asked you to vote in "${vote.title}".`,

@@ -17,6 +17,8 @@
 // never names the person the request is about or what they asked: a
 // mailbox is a poorer place for that than the request's own page.
 
+import { funderFormats } from '@pixel-scientists/db';
+import { formatDay, type FormatCountry } from '@pixel-scientists/domain/platform';
 import { privacyDb, type Tx } from '../context.ts';
 
 /** How many days before its due date a request is first reminded about. */
@@ -113,27 +115,7 @@ const kindNames: Readonly<Record<string, string>> = {
   complaint: 'complaint',
 };
 
-const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-/** `2026-12-19` as `Saturday 19 December 2026`, the same in every runtime. */
-function longDate(date: string): string {
-  const day = new Date(`${date}T00:00:00Z`);
-  return `${weekdays[day.getUTCDay()] ?? ''} ${String(day.getUTCDate())} ${months[day.getUTCMonth()] ?? ''} ${String(day.getUTCFullYear())}`;
-}
+const WEEKDAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
 
 /** The email, in the words of docs/CONTENT-STYLE.md. It names no person and nothing they asked. */
 export function requestReminderEmail(input: {
@@ -144,10 +126,12 @@ export function requestReminderEmail(input: {
   readonly givenName: string | null;
   /** The request's page, or null where the console's address is not set. */
   readonly link: string | null;
+  /** The country its date is written for: the funder's. */
+  readonly formats?: FormatCountry;
 }): { subject: string; text: string } {
   const what = `${kindNames[input.requestKind] ?? 'rights'} request`;
   const a = /^[aeiou]/.test(what) ? 'An' : 'A';
-  const day = input.dueOn === null ? null : longDate(input.dueOn);
+  const day = input.dueOn === null ? null : formatDay(input.dueOn, WEEKDAY, input.formats);
   const due = day === null ? '' : ` It is due on ${day}.`;
   const words: Readonly<Record<RequestEmailKind, { subject: string; lead: string }>> = {
     overdue: {
@@ -306,6 +290,7 @@ export function sendRequestReminder(deps: RequestReminderDependencies) {
       }
       to = recipient.email;
       email = requestReminderEmail({
+        formats: await funderFormats(tx),
         kind: row.kind as RequestEmailKind,
         requestKind: row.request_kind,
         dueOn: dated ? row.reminder_due_on : row.request_due_on,

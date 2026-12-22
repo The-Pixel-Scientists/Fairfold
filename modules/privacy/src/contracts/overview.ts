@@ -21,6 +21,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
+import { wallClock } from '@pixel-scientists/domain/platform';
 
 import { requestKinds } from './requests.ts';
 import { dateSchema, timestampSchema } from './schemas.ts';
@@ -237,28 +238,7 @@ export function nextMonth(month: string): string {
 /** The instant midnight starts `date` (`YYYY-MM-DD`) in `timeZone`. */
 export function startOfDayIn(date: string, timeZone: string): Date {
   const guess = Date.parse(`${date}T00:00:00Z`);
-  const offsetAt = (instant: number) => {
-    const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    }).formatToParts(new Date(instant));
-    const part = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-    const local = Date.UTC(
-      part('year'),
-      part('month') - 1,
-      part('day'),
-      part('hour'),
-      part('minute'),
-      part('second'),
-    );
-    return local - instant;
-  };
+  const offsetAt = (instant: number) => Date.parse(`${wallClock(instant, timeZone)}Z`) - instant;
   const first = guess - offsetAt(guess);
   return new Date(guess - offsetAt(first));
 }

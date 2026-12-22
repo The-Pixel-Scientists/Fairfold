@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent, ReactNode } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { buttonClassName } from '../Button.tsx';
 import { cx } from '../cx.ts';
@@ -57,7 +58,7 @@ function fileSize(bytes: number): string {
     unit += 1;
   }
   const digits = unit > 0 && value < 10 ? 1 : 0;
-  return `${value.toLocaleString('en-GB', { maximumFractionDigits: digits })} ${units[unit] ?? 'B'}`;
+  return `${formatNumber(value, { maximumFractionDigits: digits })} ${units[unit] ?? 'B'}`;
 }
 
 function statusWords({ status, progress, error }: FileDropItem): string {

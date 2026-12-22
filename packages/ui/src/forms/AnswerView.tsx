@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { countryName } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, countryName } from '@pixel-scientists/domain/platform';
 import type { ReactNode } from 'react';
 
 import { cx } from '../cx.ts';
@@ -50,7 +50,7 @@ export interface AnswerViewProps {
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ADDRESS_PARTS = ['line1', 'line2', 'town', 'county', 'postcode'];
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+const dateFormat = dateFormatOf({ dateStyle: 'long', timeZone: 'UTC' });
 
 function lines(items: readonly string[]): ReactNode {
   return items.map((item, index) => (

@@ -4,7 +4,7 @@
 // and the ones staff keep off it with the reason.
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
-import { formatMoney, isCurrency, messages } from '@pixel-scientists/domain/platform';
+import { formatNumber, formatMoney, isCurrency, messages } from '@pixel-scientists/domain/platform';
 import {
   Button,
   DataTable,
@@ -220,7 +220,7 @@ export function Awards({
         {({ awards, total, nextCursor }) => (
           <>
             <p role="status" className="text-body text-muted">
-              {total.toLocaleString('en-GB')} {total === 1 ? 'award' : 'awards'}
+              {formatNumber(total)} {total === 1 ? 'award' : 'awards'}
             </p>
             <DataTable
               caption={view === 'shown' ? 'Awards on the page' : 'Awards kept off the page'}

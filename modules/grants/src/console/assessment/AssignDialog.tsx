@@ -11,6 +11,7 @@ import {
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
@@ -38,7 +39,7 @@ interface FormProps {
   onAssigned: (result: Assigned) => void;
 }
 
-const names = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+const names = new Intl.ListFormat(LANGUAGE, { type: 'conjunction' });
 
 const interestedNames = (pool: ReviewerPool['reviewers'], ids: readonly string[]) =>
   names.format(

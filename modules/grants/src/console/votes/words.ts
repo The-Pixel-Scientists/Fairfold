@@ -5,6 +5,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import type { TagTone } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { getVote, listVotes } from '../../contracts/index.ts';
 import type { VoteDetail, VoteKind, VoteQuery, VoteState } from '../../contracts/index.ts';
@@ -63,7 +64,7 @@ export function kindWords(
 }
 
 /** "1,204", as every count here reads. */
-export const number = (value: number) => value.toLocaleString('en-GB');
+export const number = (value: number) => formatNumber(value);
 
 /** "35%", or a dash where nobody could vote. "Under 1%" rather than a nought that is not one. */
 export function share(part: number, whole: number): string {

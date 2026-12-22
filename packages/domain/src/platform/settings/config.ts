@@ -97,6 +97,7 @@ export const configDiffSchemas = {
         change('name', z.string()),
         change('timeZone', z.string()),
         change('fiscalYearStartMonth', z.int().min(1).max(12)),
+        change('formats', z.string().max(5)),
         wordChange,
         change('defaultStages', z.array(z.string().max(MAX_WORD_LENGTH)).max(10)),
         change('navigation', z.array(z.string().max(120)).max(40)),

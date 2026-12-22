@@ -12,6 +12,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { MailingSummary } from '../contracts/index.ts';
 import { loadMailings } from './loaders.ts';
@@ -74,11 +75,7 @@ const columns: readonly Column<MailingSummary>[] = [
     align: 'end',
     sortable: true,
     cell: (row) =>
-      row.state === 'draft' ? (
-        <None words="Not sent" />
-      ) : (
-        row.deliveries.sent.toLocaleString('en-GB')
-      ),
+      row.state === 'draft' ? <None words="Not sent" /> : formatNumber(row.deliveries.sent),
   },
   {
     key: 'skipped',
@@ -89,7 +86,7 @@ const columns: readonly Column<MailingSummary>[] = [
       row.state === 'draft' ? (
         <None words="Not sent" />
       ) : (
-        (row.deliveries.skipped + row.deliveries.failed).toLocaleString('en-GB')
+        formatNumber(row.deliveries.skipped + row.deliveries.failed)
       ),
   },
   {

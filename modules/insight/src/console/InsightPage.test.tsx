@@ -762,7 +762,7 @@ describe('emailing a report', () => {
 
     expect(
       await screen.findByText(
-        /Emailed to you every Wednesday at 08:00, London time\. Next on 7 April 2027\./,
+        /Emailed to you every Wednesday at 8am, London time\. Next on 7 April 2027\./,
       ),
     ).toBeTruthy();
     expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({

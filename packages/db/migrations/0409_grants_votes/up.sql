@@ -495,7 +495,7 @@ CREATE FUNCTION grants.join_vote(slug text, vote_id uuid, email text, email_key 
                                  outward_code text, key_hash bytea, request_id uuid,
                                  OUT code text, OUT funder text, OUT title text,
                                  OUT opens_at timestamptz, OUT closes_at timestamptz,
-                                 OUT timezone text)
+                                 OUT timezone text, OUT formats text)
   LANGUAGE plpgsql
   VOLATILE
   SECURITY DEFINER
@@ -506,7 +506,7 @@ DECLARE
   voter record;
   new_voter uuid;
 BEGIN
-  SELECT t.name AS funder, v.tenant_id, v.id, v.title, v.opens_at, v.closes_at, v.timezone,
+  SELECT t.name AS funder, t.formats, v.tenant_id, v.id, v.title, v.opens_at, v.closes_at, v.timezone,
          v.sign_up, v.postcode_areas INTO this
     FROM app.tenant t
     JOIN app.tenant_module m ON m.tenant_id = t.id AND m.module = 'grants' AND m.enabled
@@ -523,6 +523,7 @@ BEGIN
   opens_at := this.opens_at;
   closes_at := this.closes_at;
   timezone := this.timezone;
+  formats := this.formats;
   IF this.closes_at <= pg_catalog.now() THEN
     code := 'closed';
     RETURN;
@@ -678,6 +679,8 @@ GRANT EXECUTE ON FUNCTION app.current_tenant_id()
    TO owner_grants_public_vote, owner_grants_join_vote, owner_grants_cast_vote;
 GRANT SELECT (id, slug, name, status) ON app.tenant
    TO owner_grants_public_vote, owner_grants_join_vote;
+-- Whose way of writing dates the email that carries a link follows.
+GRANT SELECT (formats) ON app.tenant TO owner_grants_join_vote;
 GRANT SELECT (id, slug, status) ON app.tenant TO owner_grants_cast_vote;
 GRANT SELECT (tenant_id, module, enabled) ON app.tenant_module
    TO owner_grants_public_vote, owner_grants_join_vote, owner_grants_cast_vote;
