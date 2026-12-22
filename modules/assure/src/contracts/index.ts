@@ -43,7 +43,12 @@ export {
   flagDismissReasons,
   listApplicationDuplicateFlags,
   listPartyDuplicateFlags,
+  listSharedBankDetails,
+  MAX_SHARED,
+  reasonsFor,
+  sharedBankDetailsSchema,
   type DuplicateFlag,
+  type SharedBankDetailsList,
 } from './duplicates.ts';
 export { screeningMatchFound } from './events.ts';
 export {

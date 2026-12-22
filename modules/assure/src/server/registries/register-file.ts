@@ -77,7 +77,7 @@ export function penceOf(cell: string): number | null {
 
 /** The name on one line, or refuses a blank one. A register's stray control character becomes a space. */
 function nameOf(cell: string): string {
-  const name = [...cell]
+  const name = Array.from(cell)
     .map((character) => (HIDDEN.test(character) ? ' ' : character))
     .join('')
     .replace(/\s+/g, ' ')

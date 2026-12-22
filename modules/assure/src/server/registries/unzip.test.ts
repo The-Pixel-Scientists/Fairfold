@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { zipOf } from './fixtures/zip.ts';
+import { zipOf } from './fixtures/zip.test.ts';
 import { Refused } from './parse.ts';
 import { isZip, onlyFile } from './unzip.ts';
 

@@ -13,13 +13,13 @@ rejects, holds or pays an applicant.
   ([ADR 0031](../../docs/adr/0031-registry-lookups-and-sanctions-data.md)).
 - Sanctions screening against the UK sanctions list when an application is
   submitted. A named person reviews and decides every possible match.
-- Possible duplicate applications, shown as advisory flags.
+- Possible duplicate applications, and payees who share bank details, shown
+  as advisory flags.
 - Due diligence checklists, versioned, answered for each application.
 - Monitoring visit records, with follow-up and evidence.
 
 ## What comes later
 
-- Checking reused bank details between applications.
 - Politically exposed person and adverse-media checks.
 - An offline app for visits.
 

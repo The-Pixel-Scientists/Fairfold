@@ -85,6 +85,7 @@ export {
   duplicateHandlers,
   type DuplicateContext,
   type DuplicateDependencies,
+  type NamedParty,
 } from './duplicates/index.ts';
 export { visitHandlers } from './visits/index.ts';
 export {

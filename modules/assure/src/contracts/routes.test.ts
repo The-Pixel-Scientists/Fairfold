@@ -51,6 +51,7 @@ describe('assure routes', () => {
           "GET /console/applications/:applicationId/duplicate-flags assure.duplicates.review",
           "GET /console/parties/:partyId/duplicate-flags assure.duplicates.review",
           "POST /console/duplicate-flags/:flagId/dismissal assure.duplicates.review",
+          "GET /console/shared-bank-details assure.duplicates.review",
           "GET /console/checklists assure.checklists.manage",
           "GET /console/checklists/:checklistId assure.checklists.manage",
           "POST /console/checklists assure.checklists.manage",

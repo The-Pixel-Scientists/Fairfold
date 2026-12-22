@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Builds a small zip archive for the register download's tests.
+// Builds a small zip archive for the register download's tests. Not part of the
+// server.
 
 import { crc32, deflateRawSync } from 'node:zlib';
+
+import { describe, expect, it } from 'vitest';
 
 export function zipOf(
   files: readonly (readonly [name: string, text: string])[],
@@ -51,3 +54,11 @@ export function zipOf(
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...locals, entries, end]);
 }
+
+describe('zipOf', () => {
+  it('starts with a file and ends with the directory', () => {
+    const zip = zipOf([['register.csv', 'Charity Number']]);
+    expect(zip.readUInt32LE(0)).toBe(0x04034b50);
+    expect(zip.readUInt32LE(zip.length - 22)).toBe(0x06054b50);
+  });
+});

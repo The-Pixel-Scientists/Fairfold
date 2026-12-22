@@ -21,7 +21,7 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../../../packages/db/test/tenants.ts';
-import { zipOf } from './fixtures/zip.ts';
+import { zipOf } from './fixtures/zip.test.ts';
 import { registryHandlers } from './handlers.ts';
 import { registryRefresh, type RefreshAuditEvent } from './refresh.ts';
 import { registerRefresh, type RegisterUrls } from './register-download.ts';

@@ -18,4 +18,5 @@ export const visitPath = (visitId: string) => `/assure/visits/${visitId}`;
 export const applicationPath = (applicationId: string) => `/assure/applications/${applicationId}`;
 export const RISK_PATH = '/assure/risk';
 export const CHECKS_PATH = '/assure/checks';
+export const SHARED_DETAILS_PATH = '/assure/shared-bank-details';
 export const VISIT_CALENDAR_PATH = '/assure/visits/calendar';

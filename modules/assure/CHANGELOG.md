@@ -19,6 +19,8 @@ Planned as `assure-v0.1.0`, the first release, for the wave 1 launch in March
 - Sanctions screening against the UK sanctions list when an application is
   submitted, with every possible match decided by a named person.
 - Advisory flags for possible duplicate applications.
+- A list of payees who share bank details, and the same flag on each payee's
+  application, compared by fingerprint with nothing unsealed (#396).
 - Due diligence checklists, versioned and answered for each application.
 - Monitoring visit records, with follow-up and evidence.
 - Files for a visit's evidence and a checklist's file questions, added and

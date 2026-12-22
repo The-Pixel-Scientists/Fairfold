@@ -36,8 +36,7 @@ and most of them are for whoever runs the install:
   not offered.
 - **CRM.** It links to no other system, such as Twenty or Salesforce, and
   sends none of its own tables to the warehouse.
-- **Due Diligence.** No check for bank details reused between applications, no
-  politically exposed person or adverse-media checks, and no offline app for
+- **Due Diligence.** No politically exposed person or adverse-media checks, and no offline app for
   visits. Screening reads the
   UK sanctions list only where the operator has set
   `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key,

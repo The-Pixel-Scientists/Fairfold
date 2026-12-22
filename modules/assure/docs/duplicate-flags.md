@@ -12,9 +12,9 @@ never changes anything.
 - It is never shown to the applicant.
 
 A flag holds two record ids and the reason it was raised. It holds no names,
-emails or phone numbers.
+emails, phone numbers or bank details.
 
-## The three reasons
+## The four reasons
 
 The panel says why each flag was raised.
 
@@ -23,6 +23,7 @@ The panel says why each flag was raised.
 | Shares a verified identifier with another record    | Two records have the same identifier, and staff have verified it                 |
 | Has a similar name to another record                | Two records have names, and sometimes postcodes or organisations, that are alike |
 | Shares a contact email or phone with another record | Two records give the same contact email or phone                                 |
+| Has the same bank details as a named payee          | Payments holds the same account for both                                         |
 
 A number someone has only typed, such as a charity number nobody has
 verified, never raises a flag. Typing a number never links anyone.
@@ -65,6 +66,29 @@ record. It is recorded in the audit log under your name.
 Merging two records is done in the CRM, not here. Due Diligence only
 points to the records.
 
-## What is not checked
+## Payees who share bank details
 
-Reused bank details are not checked in this release.
+Where [Payments](../../finance/README.md) is on, Due Diligence says when the
+same account is on file for two payees. That can be ordinary: charities share
+a treasurer, and one can hold money for another. It can also mean someone has
+changed a payee's details to their own, so it is worth a phone call.
+
+1. In Due Diligence, open **Shared bank details**. The Overview also counts
+   the pairs nobody has looked into.
+2. Read the two names, and when the second of them came to have the account.
+3. Ask each payee whose account it is, using contact details you already hold.
+4. Choose **Dismiss** and give a reason: they share the account on purpose,
+   they are related but separate records, or it is a duplicate that is
+   allowed.
+
+The same pair shows on both organisations' **Possible duplicates** panels.
+Dismissing it in one place dismisses it everywhere.
+
+Nothing is held while you ask. To stop a payment, leave it out of the next
+run in Payments.
+
+The page never shows the account. Payments compares a fingerprint of the
+details, made when they were typed in, and opens nothing that is sealed
+([ADR 0043](../../../docs/adr/0043-payee-bank-details-and-payment-controls.md)).
+Details that were turned down or withdrawn before anyone approved them are
+left out. The comparison never crosses from one funder to another.
