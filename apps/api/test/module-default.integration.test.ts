@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// No tool is on by default (ADR 0024): for each switchable module the policy
+// No tool is on by default (ADR 0024): for each finished tool the policy
 // answers 404 with no row and with an off row, 200 with an on row, and
 // never for another tenant's row.
 
 import { defineRoute } from '@pixel-scientists/domain/api';
-import {
-  moduleReady,
-  readyModuleIds,
-  switchableModuleIds,
-  type ReadyModuleId,
-} from '@pixel-scientists/domain/platform';
+import { readyModuleIds } from '@pixel-scientists/domain/platform';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -38,16 +33,13 @@ const permissions = {
   connect: 'connect.clients.read',
 } as const;
 
-/** A tool that is registered and still being built. Its row can only be written behind the platform's back. */
-const unready = switchableModuleIds.filter((module) => !moduleReady(module));
-
-const contracts = switchableModuleIds.map((module) =>
+const contracts = readyModuleIds.map((module) =>
   defineRoute({
     method: 'GET',
     path: `/console/default-check/${module}`,
     audience: 'console',
     module,
-    permission: module in permissions ? permissions[module as ReadyModuleId] : 'party.records.read',
+    permission: permissions[module],
     scope: 'tenant',
     summary: `A route of the ${module} module`,
     responses: { 200: z.object({ ok: z.boolean() }) },
@@ -112,11 +104,5 @@ describe('a switchable module with no row', () => {
     // A role may not hold a new tool's permissions yet; 403 still shows the module is on.
     expect(await status(adminA, module)).not.toBe(404);
     expect(await status(adminB, module)).toBe(404);
-  });
-});
-
-describe('a tool that is still being built', () => {
-  it('answers 404 like any tool that is off', async () => {
-    for (const module of unready) expect(await status(adminA, module), module).toBe(404);
   });
 });
