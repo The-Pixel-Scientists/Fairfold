@@ -52,7 +52,8 @@ export function untilWords(iso: string, now: number): string {
   const left = Date.parse(iso) - now;
   if (left <= 0) return 'now';
   if (left < DAY_MS) return 'within a day';
-  return `in ${counted(Math.ceil(left / DAY_MS), 'day', 'days')}`;
+  // Two clocks never quite agree, so seven days and a moment is still seven days.
+  return `in ${counted(Math.ceil((left - DAY_MS / 24) / DAY_MS), 'day', 'days')}`;
 }
 
 export const heldWords: Readonly<Record<HeldStatus, { label: string; tone: TagTone }>> = {

@@ -82,7 +82,14 @@ const fieldsOf = (visit: Visit): FieldDefinition[] => [
       { value: 'no', label: 'Not yet' },
     ],
   }),
-  field({ id: 'visitedOn', label: 'Date', kind: 'date', required: true, maxLength: 10 }),
+  field({
+    id: 'visitedOn',
+    label: 'Date',
+    help: 'The day it took place, or the day it is booked for.',
+    kind: 'date',
+    required: true,
+    maxLength: 10,
+  }),
   field({
     id: 'type',
     label: 'How it took place',

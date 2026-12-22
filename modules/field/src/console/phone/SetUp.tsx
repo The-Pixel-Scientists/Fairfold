@@ -161,7 +161,9 @@ function Form({ phone, membershipId }: { phone: Phone; membershipId: string }) {
           }}
         />
       </FormField>
-      <Checkbox label="Show the passcode" checked={shown} onCheckedChange={setShown} />
+      <div>
+        <Checkbox label="Show the passcode" checked={shown} onCheckedChange={setShown} />
+      </div>
       <Notice tone="warning" title="Nobody can reset this passcode">
         <p>
           It locks what is on the phone, and only you know it. If you forget it, anything you have

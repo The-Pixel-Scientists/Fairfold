@@ -119,7 +119,9 @@ export function Unlock({
         <p role="status" className="sr-only">
           {trying ? 'Checking the passcode' : (problem ?? '')}
         </p>
-        <Checkbox label="Show the passcode" checked={shown} onCheckedChange={setShown} />
+        <div>
+          <Checkbox label="Show the passcode" checked={shown} onCheckedChange={setShown} />
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="primary" aria-disabled={trying || undefined}>
             {trying ? 'Unlocking' : 'Unlock'}

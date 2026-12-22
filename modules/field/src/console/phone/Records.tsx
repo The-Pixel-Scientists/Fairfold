@@ -88,7 +88,7 @@ function Unsent({
           ? 'Open each one and press Send when you have finished it.'
           : reachable
             ? `${counted(ready.length, 'is', 'are')} ready and will go in a moment. Keep this page open.`
-            : `${counted(ready.length, 'is', 'are')} ready. They go when this page is open, unlocked and has a signal.`}
+            : `${counted(ready.length, 'is ready. It goes', 'are ready. They go')} when this page is open, unlocked and has a signal.`}
       </p>
     </Notice>
   );
@@ -132,7 +132,16 @@ function RecordRow({ held, now }: { held: Held; now: number }) {
 const workOf = (phone: Phone) => phone.work();
 
 /** What the member may take out, which only the server knows. */
-function TakeOut({ phone, records }: { phone: Phone; records: readonly Held[] }) {
+function TakeOut({
+  phone,
+  name,
+  records,
+}: {
+  phone: Phone;
+  /** This phone's own name, which is no news in a list of the phones a record is on. */
+  name: string;
+  records: readonly Held[];
+}) {
   const { state, retry } = useLoad(workOf, phone);
   const [taking, setTaking] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -177,33 +186,36 @@ function TakeOut({ phone, records }: { phone: Phone; records: readonly Held[] })
         </p>
       )}
       <ul>
-        {items.map((item) => (
-          <li
-            key={`${item.kind}:${item.recordId}`}
-            className="flex flex-wrap items-center justify-between gap-3 border-t border-divider py-3 first:border-t-0 first:pt-0 last:pb-0"
-          >
-            <div className="flex min-w-0 flex-col">
-              <span className="font-medium wrap-break-word text-ink">{item.title}</span>
-              <span className="text-body text-muted">
-                {[item.kindLabel, item.on === null ? '' : formatDay(item.on)]
-                  .filter((part) => part !== '')
-                  .join(', ')}
-              </span>
-              {item.phones.length > 0 && (
-                <span className="text-body text-muted">Also on {item.phones.join(' and ')}</span>
-              )}
-            </div>
-            <Button
-              aria-disabled={taking !== null || undefined}
-              onClick={() => {
-                if (taking === null) void take(item);
-              }}
+        {items.map((item) => {
+          const others = item.phones.filter((other) => other !== name);
+          return (
+            <li
+              key={`${item.kind}:${item.recordId}`}
+              className="flex flex-wrap items-center justify-between gap-3 border-t border-divider py-3 first:border-t-0 first:pt-0 last:pb-0"
             >
-              {taking === item.recordId ? 'Taking out' : 'Take out'}{' '}
-              <span className="sr-only">{item.title}</span>
-            </Button>
-          </li>
-        ))}
+              <div className="flex min-w-0 flex-col">
+                <span className="font-medium wrap-break-word text-ink">{item.title}</span>
+                <span className="text-body text-muted">
+                  {[item.kindLabel, item.on === null ? '' : formatDay(item.on)]
+                    .filter((part) => part !== '')
+                    .join(', ')}
+                </span>
+                {others.length > 0 && (
+                  <span className="text-body text-muted">Also on {others.join(' and ')}</span>
+                )}
+              </div>
+              <Button
+                aria-disabled={taking !== null || undefined}
+                onClick={() => {
+                  if (taking === null) void take(item);
+                }}
+              >
+                {taking === item.recordId ? 'Taking out' : 'Take out'}{' '}
+                <span className="sr-only">{item.title}</span>
+              </Button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -277,7 +289,8 @@ export function Records({
       </Panel>
       <Panel title="Take out">
         {connection.kind === 'ready' ? (
-          <TakeOut phone={phone} records={records} />
+          // Asked for again once a record is sent, since one just visited has left the list.
+          <TakeOut key={sent.length} phone={phone} name={setup.name} records={records} />
         ) : (
           <p className="text-body text-muted">
             {connection.kind === 'offline'

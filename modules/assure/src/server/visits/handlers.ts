@@ -108,11 +108,7 @@ export function visitHandlers(deps: VisitDependencies) {
   }
 
   /** Makes the staff going on a visit match `wanted`. Only an addition must be someone who may record visits. */
-  async function settleMembers(
-    tx: Tx,
-    visitId: string,
-    wanted: readonly string[],
-  ): Promise<void> {
+  async function settleMembers(tx: Tx, visitId: string, wanted: readonly string[]): Promise<void> {
     const db = assureDb(tx);
     const held = (
       await db
