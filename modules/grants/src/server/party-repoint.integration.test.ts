@@ -132,6 +132,7 @@ describe('the grants re-point of a person', { timeout: 120_000 }, () => {
       'grants.application',
       'grants.application_partner',
       'grants.decision_email',
+      'grants.fellowship_person',
       'grants.message_notification',
       'grants.reminder_email',
     ]);
@@ -143,6 +144,7 @@ describe('the grants re-point of a person', { timeout: 120_000 }, () => {
       key(fixture, 'grants.message_notification', 'recipient_person_id'),
       key(fixture, 'grants.reminder_email', 'recipient_person_id'),
       key(fixture, 'grants.application_partner', 'person_id'),
+      key(fixture, 'grants.fellowship_person', 'person_id'),
     ]) {
       expect(await partyOf(fixture.tenant, moved), moved.table).toBe(fixture.rows.survivor.person);
     }
@@ -193,6 +195,7 @@ describe('the grants re-point of an organisation', { timeout: 120_000 }, () => {
       'grants.application',
       'grants.application_partner',
       'grants.document_link',
+      'grants.fellowship',
       'grants.historic_file',
       'grants.round_invitation',
     ]);
@@ -204,6 +207,9 @@ describe('the grants re-point of an organisation', { timeout: 120_000 }, () => {
     expect(await partyOf(fixture.tenant, adjustment)).toBe(survivor.organisation);
     expect(
       await partyOf(fixture.tenant, key(fixture, 'grants.application_partner', 'organisation_id')),
+    ).toBe(survivor.organisation);
+    expect(
+      await partyOf(fixture.tenant, key(fixture, 'grants.fellowship', 'host_organisation_id')),
     ).toBe(survivor.organisation);
     expect(
       await partyOf(fixture.tenant, key(fixture, 'grants.round_invitation', 'organisation_id')),

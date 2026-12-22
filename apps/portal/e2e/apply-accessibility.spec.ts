@@ -449,6 +449,49 @@ const states: State[] = [
       await expect(page.getByText(/: Withdrawn\.$/)).toBeVisible();
     },
   },
+  {
+    name: 'an award that is a fellowship',
+    options: {
+      applications: [
+        sent({
+          status: 'awarded',
+          outcome: { result: 'accepted', amount: { amountMinor: 2_400_000, currency: 'GBP' } },
+        }),
+      ],
+      more: {
+        [`GET /portal/applications/${SENT_APPLICATION_ID}/fellowship`]: {
+          status: 200,
+          body: {
+            fellowship: {
+              title: 'Charting the tidal pools',
+              host: LONG_NAME,
+              startsOn: '2026-01-05',
+              endsOn: '2027-03-31',
+              firstEndsOn: '2027-01-04',
+              timePercent: 60,
+              cohort: '2026',
+              standing: 'paused',
+              expectedBackOn: '2026-12-31',
+              people: [{ name: 'Caroline Herschel', role: 'supervisor' }],
+              reviews: [
+                { title: 'Second review', dueOn: '2027-01-04', heldOn: null, outcome: null },
+                {
+                  title: 'First review',
+                  dueOn: '2026-06-01',
+                  heldOn: '2026-06-03',
+                  outcome: 'on_track',
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+    open: async (page) => {
+      await page.goto(`/northfield/applications/${SENT_APPLICATION_ID}/grant`);
+      await expect(page.getByRole('heading', { level: 2, name: 'Your fellowship' })).toBeVisible();
+    },
+  },
 ];
 
 for (const variant of variants) {

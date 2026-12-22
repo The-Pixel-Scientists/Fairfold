@@ -10,9 +10,11 @@
 
 import {
   conditionStates,
+  fellowshipStandings,
   getApplicantAgreement,
   getApplicantSpend,
   getApplication,
+  getOwnFellowship,
   listApplicantReports,
   listApplicantVariationRequests,
 } from '@pixel-scientists/grants/contracts';
@@ -21,10 +23,13 @@ import type {
   ApplicantReport,
   ApplicantSpend,
   Application,
+  OwnFellowship,
   VariationRequestList,
 } from '@pixel-scientists/grants/contracts';
 import { formatFigure, getApplicantFigures } from '@pixel-scientists/impact/contracts';
 import type { ApplicantFigures } from '@pixel-scientists/impact/contracts';
+import { wordingCatalogue } from '@pixel-scientists/domain/platform';
+import type { WordingKey } from '@pixel-scientists/domain/platform';
 import { Link, Stats, Tag, buttonClassName, useParams, useWording } from '@pixel-scientists/ui';
 import type { StatItem, TagTone } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
@@ -59,6 +64,7 @@ interface Loaded {
   spend: ApplicantSpend | null;
   figures: ApplicantFigures | null;
   changes: VariationRequestList | null;
+  fellowship: OwnFellowship | null;
 }
 
 type Word = ReturnType<typeof useWording>;
@@ -366,6 +372,71 @@ function Payments({
   );
 }
 
+const standingTone: Record<OwnFellowship['standing'], TagTone> = {
+  upcoming: 'info',
+  active: 'success',
+  paused: 'warning',
+  finished: 'neutral',
+  ended_early: 'neutral',
+};
+
+/** A key's word in the funder's own wording, or the key where Fairfold no longer ships it. */
+const wordFor = (word: Word, kind: 'role' | 'outcome', key: string) => {
+  const wording = `fellowship_${kind}.${key}`;
+  return wording in wordingCatalogue ? word(wording as WordingKey) : key;
+};
+
+/** The fellow's own fellowship (#119): where and until when, who supports them, and their reviews. */
+function Fellowship({ fellowship, word }: { fellowship: OwnFellowship; word: Word }) {
+  const { standing, expectedBackOn, endsOn, firstEndsOn } = fellowship;
+  return (
+    <Block title="Your fellowship">
+      <Rows label="Your fellowship">
+        <Row
+          title={fellowship.title || 'Where it stands'}
+          detail={`${dateWords(fellowship.startsOn)} to ${dateWords(endsOn)}${
+            endsOn === firstEndsOn ? '' : `, first planned to end ${dateWords(firstEndsOn)}`
+          }${expectedBackOn === null ? '' : `. Expected back ${dateWords(expectedBackOn)}`}`}
+          tag={<Tag tone={standingTone[standing]}>{fellowshipStandings[standing]}</Tag>}
+        />
+        {fellowship.host !== null && (
+          <Row title={fellowship.host} detail={word('fellowship.host')} />
+        )}
+        {fellowship.people.map((person) => (
+          <Row
+            key={`${person.role} ${person.name}`}
+            title={person.name}
+            detail={wordFor(word, 'role', person.role)}
+          />
+        ))}
+      </Rows>
+      {fellowship.reviews.length > 0 && (
+        <>
+          <h3 className="text-lg font-semibold text-ink">Progress reviews</h3>
+          <Rows label="Progress reviews">
+            {fellowship.reviews.map((review, index) => (
+              <Row
+                key={index}
+                title={review.title}
+                detail={
+                  review.heldOn === null
+                    ? `Due ${dateWords(review.dueOn)}`
+                    : `Held ${dateWords(review.heldOn)}`
+                }
+                tag={
+                  <Tag tone={review.outcome === null ? 'neutral' : 'info'}>
+                    {review.outcome === null ? 'To come' : wordFor(word, 'outcome', review.outcome)}
+                  </Tag>
+                }
+              />
+            ))}
+          </Rows>
+        </>
+      )}
+    </Block>
+  );
+}
+
 function Figures({
   application,
   figures,
@@ -429,7 +500,7 @@ function Changes({
 }
 
 function grantView(loaded: Loaded, word: Word): View {
-  const { application, reports, agreement, spend, figures, changes } = loaded;
+  const { application, reports, agreement, spend, figures, changes, fellowship } = loaded;
   const title = word('award.overview');
   const stats = headline(loaded);
   const showFigures =
@@ -453,6 +524,7 @@ function grantView(loaded: Loaded, word: Word): View {
         <Block title="What to do next">
           <ToDo tasks={tasksOf(loaded, word)} />
         </Block>
+        {fellowship !== null && <Fellowship fellowship={fellowship} word={word} />}
         {reports !== null && reports.length > 0 && (
           <Reports application={application} reports={reports} />
         )}
@@ -521,15 +593,17 @@ function Grant() {
   const word = useWording();
   const read = useCallback(async (): Promise<Loaded> => {
     const params = { applicationId };
-    const [application, reports, agreement, spend, figures, changes] = await Promise.all([
-      callApi(getApplication, { params }),
-      maybe(async () => (await callApi(listApplicantReports, { params })).reports),
-      maybe(() => callApi(getApplicantAgreement, { params })),
-      maybe(() => callApi(getApplicantSpend, { params })),
-      maybe(() => callApi(getApplicantFigures, { params })),
-      maybe(() => callApi(listApplicantVariationRequests, { params })),
-    ]);
-    return { application, reports, agreement, spend, figures, changes };
+    const [application, reports, agreement, spend, figures, changes, fellowship] =
+      await Promise.all([
+        callApi(getApplication, { params }),
+        maybe(async () => (await callApi(listApplicantReports, { params })).reports),
+        maybe(() => callApi(getApplicantAgreement, { params })),
+        maybe(() => callApi(getApplicantSpend, { params })),
+        maybe(() => callApi(getApplicantFigures, { params })),
+        maybe(() => callApi(listApplicantVariationRequests, { params })),
+        maybe(async () => (await callApi(getOwnFellowship, { params })).fellowship),
+      ]);
+    return { application, reports, agreement, spend, figures, changes, fellowship };
   }, [applicationId]);
   const { read: loaded, retry } = useRead(read);
   const view = useCallback((data: Loaded) => grantView(data, word), [word]);

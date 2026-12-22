@@ -35,6 +35,7 @@ import { writeOwnFields } from './scenarios/demo/fields.ts';
 import { writeDemoFlow } from './scenarios/demo/flow.ts';
 import { writeDepth } from './scenarios/demo/depth.ts';
 import { writeAwards } from './scenarios/demo/awards.ts';
+import { writeFellowships } from './scenarios/demo/fellowships.ts';
 import { readBankDetailsSecret, writeBankDetails } from './scenarios/demo/bank.ts';
 import { writeApprovals } from './scenarios/demo/approvals.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
@@ -102,6 +103,7 @@ export async function writeDemo(
     await writeDemoFlow(writer);
     await writeDepth(writer);
     await writeAudits(writer);
+    await writeFellowships(writer);
     await writeLifecycle(writer);
     await writeApprovals(writer);
     await writeDocumentImport(writer);

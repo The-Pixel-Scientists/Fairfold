@@ -247,4 +247,13 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.application.variation_asked': application,
   'grants.application.variation_ask_withdrawn': application,
   'grants.application.variation_ask_answered': application,
+  // The subject is the fellow, who applied.
+  'grants.application.fellowship_set': application,
+  'grants.application.fellowship_person_added': application,
+  'grants.application.fellowship_person_changed': application,
+  'grants.application.fellowship_person_removed': application,
+  'grants.application.fellowship_reviews_planned': application,
+  'grants.application.fellowship_review_recorded': application,
+  'grants.application.fellowship_review_removed': application,
+  'grants.application.fellowship_changed': application,
 };

@@ -43,6 +43,7 @@ import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { GrantAuditsPanel } from '../audits/GrantAuditsPanel.tsx';
 import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
 import { EarlierPaymentsPanel } from '../history/EarlierPaymentsPanel.tsx';
+import { FellowshipPanel } from '../fellowships/FellowshipPanel.tsx';
 import { PartnersPanel } from '../partners/PartnersPanel.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { pounds } from './drafts.ts';
@@ -477,6 +478,7 @@ function GrantView({ grant }: { grant: Grant }) {
         </div>
         <div className="flex flex-col gap-6">
           <LifecyclePanel submissionId={grant.submission.id} />
+          <FellowshipPanel submissionId={grant.submission.id} />
           <GrantFields submissionId={grant.submission.id} />
           <RecordTasksPanel
             routes={applicationTaskRoutes}
