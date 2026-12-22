@@ -177,6 +177,44 @@ describe('the console home', () => {
     );
   });
 
+  it('tells whoever runs projects what is over budget, late or waiting for a contract', async () => {
+    const overview = {
+      openProjects: 4,
+      totals: [],
+      currency: 'GBP',
+      months: [],
+      todo: {
+        projectsLate: 2,
+        projectsOver: 1,
+        projectsUnbudgeted: 3,
+        projectsUnreported: 1,
+        purchasesQuoting: 5,
+        purchasesWaiting: 0,
+        purchasesApproved: 0,
+        contractsEnding: 0,
+        contractsOver: 1,
+        contractsLate: 0,
+      },
+      coming: [],
+      warnDays: 30,
+    };
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['activities_manager'], modules: ['dca'] })),
+      'GET /console/activities-overview': ok(overview),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles[0]).toContain('1 project is over its budget');
+    expect(titles[1]).toContain('1 contract is past its last day');
+    expect(titles[2]).toContain('2 projects have a late milestone');
+    expect(titles).toHaveLength(3);
+    expect(waiting.getByRole('link', { name: 'Open them' }).getAttribute('href')).toBe(
+      '/northfield/activities/contracts?show=over',
+    );
+  });
+
   it('shows a reviewer only their own reviews, and asks for nothing else', async () => {
     const sent = stubApi({
       [SESSION]: ok(consoleSession({ roles: ['reviewer'] })),

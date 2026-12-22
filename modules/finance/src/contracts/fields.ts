@@ -74,9 +74,14 @@ export const dateSchema = z.iso.date();
 
 /** A date a member enters, no earlier than 2000 and no later than 2100. */
 export const day = (message: FinanceMessage) =>
-  z.iso
-    .date(says(message))
-    .refine((value) => value >= '2000-01-01' && value < '2101-01-01', says(message));
+  z
+    .string()
+    .refine(
+      (value) =>
+        dateSchema.safeParse(value).success && value >= '2000-01-01' && value < '2101-01-01',
+      says(message),
+    )
+    .meta({ format: 'date' });
 
 export const timestampSchema = z.iso.datetime();
 
