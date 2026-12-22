@@ -39,6 +39,7 @@ import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { passportWarehouse } from '@pixel-scientists/passport/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
+import { membershipWarehouse } from '@pixel-scientists/membership/server';
 import { peopleWarehouse } from '@pixel-scientists/people/server';
 import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 
@@ -647,6 +648,7 @@ describe('the classification map', () => {
             fieldWarehouse,
             passportWarehouse,
             peopleWarehouse,
+            membershipWarehouse,
           ],
           classification: map,
           at: new Date(),

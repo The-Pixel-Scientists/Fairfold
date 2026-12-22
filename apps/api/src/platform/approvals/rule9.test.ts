@@ -86,6 +86,17 @@ const HANDLERS = [
   'modules/people/src/server/approvals.ts',
   'modules/people/src/server/context.ts',
   'modules/people/src/server/vacancies.ts',
+  // Membership (ADR 0078): a member of staff asks for an application to be
+  // approved or takes the request back, and another approves or refuses it.
+  'modules/membership/src/server/applications.ts',
+  // Whoever applied takes their application back, which withdraws the request.
+  'modules/membership/src/server/portal.ts',
+  // Reads alone: where an application's request stands, the types it is read
+  // with and the column subject access lists.
+  'modules/membership/src/server/application-rows.ts',
+  'modules/membership/src/server/approvals.ts',
+  'modules/membership/src/server/context.ts',
+  'modules/membership/src/server/subject-data.ts',
 ];
 
 describe('who can change an approval', () => {

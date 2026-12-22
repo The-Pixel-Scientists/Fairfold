@@ -1,6 +1,9 @@
 {
   "tenants": {
-    "a": { "slug": "northfield", "name": "Northfield Community Trust" },
+    "a": {
+      "slug": "northfield",
+      "name": "Northfield Community Trust"
+    },
     "b": {
       "slug": "eastmoor",
       "name": "Eastmoor Foundation",
@@ -141,7 +144,12 @@
     "candidateId": "@absent",
     "slotId": "@absent",
     "sheetId": "@absent",
-    "itemId": "@absent"
+    "itemId": "@absent",
+    "chargeId": "@absent",
+    "bookingId": "@absent",
+    "reviewId": "@absent",
+    "gradeId": "@absent",
+    "goalId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -161,8 +169,11 @@
       "people": "/recruitment",
       "volunteers": "/volunteers",
       "field": "/field",
-      "passport": "/organisation-profile"
+      "passport": "/organisation-profile",
+      "membership": "/membership"
     },
-    "extraLinks": { "grants": ["Programmes", "Submissions"] }
+    "extraLinks": {
+      "grants": ["Programmes", "Submissions"]
+    }
   }
 }

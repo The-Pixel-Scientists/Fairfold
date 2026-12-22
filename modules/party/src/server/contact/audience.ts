@@ -58,3 +58,20 @@ export async function currentContacts(
     .execute();
   return rows.map(({ subject_id: id }) => id);
 }
+
+/** Who is a current contact of which of the organisations, each pair once. */
+export async function contactLinks(
+  tx: Tx,
+  organisationIds: readonly string[],
+): Promise<readonly { readonly organisationId: string; readonly personId: string }[]> {
+  if (organisationIds.length === 0) return [];
+  const rows = await partyDb(tx)
+    .selectFrom('party.relationship')
+    .select(['object_id', 'subject_id'])
+    .distinct()
+    .where('type', '=', 'contact_for')
+    .where('ends_on', 'is', null)
+    .where('object_id', 'in', [...new Set(organisationIds)])
+    .execute();
+  return rows.map((row) => ({ organisationId: row.object_id, personId: row.subject_id }));
+}

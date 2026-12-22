@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The console and portal tests answer their pages from test/fixtures/people.
-// Each answer is checked here against the route it stands for, so a contract
-// cannot change and leave those tests passing on a shape the API no longer sends.
+// The console and portal tests answer some tools' pages from test/fixtures. Each
+// answer is checked here against the route it stands for, so a contract cannot
+// change and leave those tests passing on a shape the API no longer sends.
 
 import { readFileSync } from 'node:fs';
 
-import * as contracts from '@pixel-scientists/people/contracts';
+import * as membership from '@pixel-scientists/membership/contracts';
+import * as people from '@pixel-scientists/people/contracts';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -16,7 +17,7 @@ const routeSchema = z.object({
   responses: z.object({ 200: z.instanceof(z.ZodType) }),
 });
 
-const routes = Object.values(contracts).flatMap((value) => {
+const routes = Object.values({ ...membership, ...people }).flatMap((value) => {
   const route = routeSchema.safeParse(value);
   return route.success ? [route.data] : [];
 });
@@ -40,9 +41,14 @@ const schemaOf = (key: string): z.ZodType | undefined => {
   return matching[0]?.responses[200];
 };
 
-describe.each(['console', 'portal'])('the %s answers', (app) => {
+describe.each([
+  ['membership', 'console'],
+  ['membership', 'portal'],
+  ['people', 'console'],
+  ['people', 'portal'],
+])('the %s answers in the %s', (tool, app) => {
   const answers = JSON.parse(
-    readFileSync(new URL(`../../../../test/fixtures/people/${app}.json`, import.meta.url), 'utf8'),
+    readFileSync(new URL(`../../../../test/fixtures/${tool}/${app}.json`, import.meta.url), 'utf8'),
   ) as Record<string, unknown>;
 
   it.each(Object.keys(answers))('%s is what its route answers', (key) => {

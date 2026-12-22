@@ -1,0 +1,1361 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Membership's routes through the whole API against the test database, as
+// app_api: the module switch, the policy, row-level security, the approval
+// service with the shipped membership workflow, uploads and the audit log,
+// for two organisations. The database keeps its own clock, so days are
+// counted from today. The worker's jobs run as app_worker with a recorder
+// for a mail server, and every name and address is invented.
+
+import { randomUUID } from 'node:crypto';
+
+import { createDatabase, withTenant } from '@pixel-scientists/db';
+import { addDays, addMonths, todayIn } from '@pixel-scientists/domain/platform';
+import { sharedEvents } from '@pixel-scientists/engage/server';
+import {
+  membershipRefusals,
+  suggestedSettings,
+  type Application,
+  type ApplicationPage,
+  type Charge,
+  type ChargePage,
+  type DevelopmentPage,
+  type DevelopmentYear,
+  type DirectoryPage,
+  type Done,
+  type Figures,
+  type GradeInput,
+  type GradeState,
+  type JoinState,
+  type Member as Belongs,
+  type MemberEvent,
+  type MemberPage,
+  type MyDevelopment,
+  type MyEvents,
+  type MyMembership,
+  type MyMemberships,
+  type OrganisationContacts,
+  type Overview,
+  type PartyMembership,
+  type PublicDirectory,
+  type PublicMembership,
+  type Review,
+  type Rules,
+  type Settings,
+} from '@pixel-scientists/membership/contracts';
+import {
+  membershipErasure,
+  membershipRepoint,
+  membershipSubjectData,
+  membershipWarehouse,
+  scanMemberships,
+  sendMemberNotice,
+} from '@pixel-scientists/membership/server';
+import { isCurrentContact } from '@pixel-scientists/party/server';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../packages/db/test/connect.ts';
+import { addErasureRequest, erase } from '../../../packages/db/test/erasure/fixtures.ts';
+import { formRow, publishVersion, responseRow } from '../../../packages/db/test/forms/fixtures.ts';
+import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
+import {
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+  type TestTenant,
+} from '../../../packages/db/test/tenants.ts';
+import type { Email } from '../src/email/sender.ts';
+import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
+import { collectModuleData } from '../src/platform/subject-access/registry.ts';
+import { addActor } from './approvals-support.ts';
+import { switchModule } from './modules-on.ts';
+import {
+  answer,
+  rowsOf,
+  startProgrammeApi,
+  type Method,
+  type Problem,
+  type ProgrammeApi,
+} from './programme-api.ts';
+import { addMember, events, type Member } from './settings-api.ts';
+import { expectLooksMissing } from './support.ts';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+const BASE = '/console/membership';
+const MINE = '/portal/membership';
+const today = todayIn('Europe/London', new Date());
+const day = (days: number): string => addDays(today, days);
+
+const PDF = Buffer.from('%PDF-1.7\nA synthetic document.\n%%EOF\n');
+
+type Signed = Member & { readonly token: Buffer };
+type Applicant = Member & { readonly personId: string };
+
+let t: ProgrammeApi;
+let manager: Signed;
+let second: Signed;
+let settings: Settings;
+
+const connection = (role: 'app_api' | 'app_worker') => {
+  const { host, port, database, password } = databaseSettings(role, 2);
+  return { host, port, database, password };
+};
+const api = connection('app_api');
+const asApi = createDatabase<unknown>({
+  host: api.host,
+  port: api.port,
+  database: api.database,
+  password: api.password,
+  role: 'app_api',
+  applicationName: 'tps-api-tests',
+  maxConnections: 2,
+});
+const job = connection('app_worker');
+const worker = createDatabase<unknown>({
+  host: job.host,
+  port: job.port,
+  database: job.database,
+  password: job.password,
+  role: 'app_worker',
+  applicationName: 'tps-api-tests',
+  maxConnections: 2,
+});
+
+const signedMember = async (
+  tenant: TestTenant,
+  roles: readonly string[],
+  given?: string,
+): Promise<Signed & { personId?: string }> => {
+  const actor = await addActor(tenant, [...roles]);
+  const personId =
+    given === undefined
+      ? undefined
+      : await asMigratorIn(tenant.id, (client) =>
+          addPerson(client, tenant, {
+            user_id: actor.userId,
+            given_name: given,
+            family_name: 'Officer',
+          }),
+        );
+  return {
+    ...actor,
+    membershipId: actor.id,
+    app: 'console',
+    ...(personId === undefined ? {} : { personId }),
+  };
+};
+
+const send = (
+  method: Method,
+  path: string,
+  body?: unknown,
+  member: Member = manager,
+  recent: Date | null = new Date(),
+) =>
+  t.send(
+    member,
+    method,
+    `${member.app === 'portal' ? MINE : BASE}${path}`,
+    body,
+    member.app,
+    recent,
+  );
+
+const get = <T>(path: string, member?: Member) => answer<T>(send('GET', path, undefined, member));
+
+const refused = async (
+  response: ReturnType<typeof send>,
+  code: keyof typeof membershipRefusals,
+  /** 400 for a field that can be put right on the form it came from. */
+  status: 400 | 409 = 409,
+): Promise<void> => {
+  const answered = await response;
+  expect(answered.statusCode, answered.body).toBe(status);
+  expect(answered.json<Problem>().detail).toBe(membershipRefusals[code]);
+};
+
+const grade = (name: string) => {
+  const found = settings.grades.find((item) => item.name === name);
+  if (found === undefined) throw new Error(`No grade called ${name}.`);
+  return found.id;
+};
+const item = (name: string) => {
+  const found = settings.lists.find((entry) => entry.name === name);
+  if (found === undefined) throw new Error(`No list item called ${name}.`);
+  return found.id;
+};
+
+/** A grade as the settings send it back: without how many hold it. */
+const gradeInput = (held: Settings['grades'][number]): GradeInput => {
+  const { members, ...kept } = held;
+  expect(members).toBeGreaterThanOrEqual(0);
+  return kept;
+};
+
+/** Settings as they stand, with a change to the rules or the grades. */
+const save = async (
+  rules: Partial<Rules> = {},
+  grades: (grade: GradeInput) => GradeInput = (kept) => kept,
+): Promise<Settings> => {
+  const now = await get<Settings>('/settings');
+  settings = await answer<Settings>(
+    send('PUT', '/settings', {
+      rules: { ...now.rules, ...rules },
+      grades: now.grades.map((held) => grades(gradeInput(held))),
+      lists: now.lists,
+    }),
+  );
+  return settings;
+};
+
+const aPerson = (tenant: TestTenant, given = 'Synthetic', family = 'Member') =>
+  asMigratorIn(tenant.id, (client) =>
+    addPerson(client, tenant, { given_name: given, family_name: family }),
+  );
+
+/** An organisation, with a person who is its contact in the shared record. */
+const anOrganisation = (personId: string, name = `Synthetic Works ${randomUUID().slice(0, 6)}`) =>
+  asMigratorIn(t.tenantA.id, async (client) => {
+    const id = await addOrganisation(client, t.tenantA, { name });
+    await insertRow(client, 'party.relationship', {
+      tenant_id: t.tenantA.id,
+      subject_id: personId,
+      object_id: id,
+      type: 'contact_for',
+      subject_kind: 'person',
+      object_kind: 'organisation',
+    });
+    return id;
+  });
+
+/** Someone who has belonged for a while, brought in by staff. */
+const aMember = async (change: object = {}, given = 'Synthetic'): Promise<Belongs> =>
+  answer<Belongs>(
+    send('POST', '/members', {
+      kind: 'person',
+      partyId: 'partyId' in change ? '' : await aPerson(t.tenantA, given),
+      gradeId: grade('Member'),
+      contactIds: [],
+      number: null,
+      joinedOn: day(-400),
+      startsOn: day(-100),
+      endsOn: day(265),
+      note: '',
+      ...change,
+    }),
+    201,
+  );
+
+/** A portal account in tenant A with its own address and a person who has a name. */
+const anAccount = async (given = 'Portal'): Promise<Applicant> => {
+  const member = {
+    ...(await addMember(t.tenantA, 'portal', 'applicant')),
+    email: `synthetic-${randomUUID()}@example.org`,
+  };
+  const personId = await asMigratorIn(t.tenantA.id, (client) =>
+    addPerson(client, t.tenantA, {
+      user_id: member.userId,
+      email: member.email,
+      given_name: given,
+      family_name: 'Applicant',
+    }),
+  );
+  return { ...member, personId };
+};
+
+const applies = (member: Member, gradeName = 'Member', organisationId: string | null = null) =>
+  send(
+    'POST',
+    '/applications',
+    { gradeId: grade(gradeName), organisationId, message: 'I would like to belong.' },
+    member,
+  );
+
+const applicationOf = async (memberId: string): Promise<string> => {
+  const page = await answer<ApplicationPage>(
+    send('POST', '/applications/search', { status: 'open' }),
+  );
+  const found = page.items.find((row) => row.member.id === memberId);
+  if (found === undefined) throw new Error('No application is waiting.');
+  return found.id;
+};
+
+const decide = (id: string, outcome = 'accept', member: Member = manager) =>
+  send('POST', `/applications/${id}/decision`, { outcome, words: 'Welcome.' }, member);
+
+/** Someone who applied on the portal and was accepted. */
+const joined = async (given = 'Portal', gradeName = 'Member') => {
+  const account = await anAccount(given);
+  const mine = await answer<MyMemberships>(applies(account, gradeName));
+  const memberId = mine.memberships[0]?.id ?? '';
+  await answer(decide(await applicationOf(memberId)));
+  return { account, memberId, member: await get<Belongs>(`/members/${memberId}`) };
+};
+
+const chargesOf = async (memberId: string) =>
+  (await answer<ChargePage>(send('POST', '/charges/search', { member: memberId }))).items;
+
+const pay = (chargeId: string, amountMinor: number, paidOn = today) =>
+  send('POST', `/charges/${chargeId}/payments`, {
+    amountMinor,
+    paidOn,
+    methodId: item('Bank transfer'),
+    reference: 'STMT 12',
+  });
+
+const mineNow = async (account: Member): Promise<MyMembership> => {
+  const [first] = (await get<MyMemberships>('', account)).memberships;
+  if (first === undefined) throw new Error('No membership of their own.');
+  return first;
+};
+
+const asWorker = <T>(work: Parameters<typeof withTenant<unknown, T>>[2]) =>
+  withTenant(worker, trustedTenantId(t.tenantA.id), work);
+
+const scan = async (): Promise<string[]> => {
+  const queued: string[] = [];
+  await asWorker((tx) =>
+    scanMemberships(tx, {
+      now: new Date(),
+      isContact: isCurrentContact,
+      queue: (_tx, id) => {
+        queued.push(id);
+        return Promise.resolve();
+      },
+    }),
+  );
+  return queued;
+};
+
+const eventInput = (change: object = {}) => ({
+  title: `Winter lecture ${randomUUID().slice(0, 6)}`,
+  kind: 'briefing',
+  startsOn: day(20),
+  endsOn: null,
+  startsTime: '18:30',
+  endsTime: '20:00',
+  place: 'The hall',
+  description: 'A lecture and a talk after it.',
+  capacity: null,
+  open: true,
+  closesOn: null,
+  priceMinor: 1500,
+  prices: [{ gradeId: grade('Student member'), priceMinor: 0 }],
+  joiningWords: 'Bring your number.',
+  ...change,
+});
+
+/** The day an event started, moved back, as time passing would. */
+const held = (eventId: string, daysAgo: number) =>
+  rowsOf(
+    t.tenantA,
+    `UPDATE engage.event SET starts_on = $2, ends_on = NULL
+      WHERE id = (SELECT event_id FROM membership.event WHERE id = $1)`,
+    [eventId, day(-daysAgo)],
+  );
+
+beforeAll(async () => {
+  t = await startProgrammeApi(
+    '41492',
+    undefined,
+    createFileService(loadFileSettings(process.env)),
+    (database) => ({ database }),
+  );
+  await Promise.all(
+    [t.tenantA, t.tenantB].flatMap((tenant) => [
+      switchModule(tenant, 'membership'),
+      switchModule(tenant, 'forms'),
+    ]),
+  );
+  manager = await signedMember(t.tenantA, ['membership_manager'], 'Mira');
+  second = await signedMember(t.tenantA, ['membership_manager', 'tenant_admin'], 'Sam');
+  settings = await answer<Settings>(send('POST', '/settings'));
+  await save({}, (kept) => ({
+    ...kept,
+    open: kept.name !== 'Honorary member',
+    priceMinor: { Member: 6000, 'Student member': 0, Organisation: 25_000 }[kept.name] ?? 0,
+    joiningMinor: kept.name === 'Member' ? 1000 : 0,
+    postNominals: kept.name === 'Member' ? 'MSyn' : '',
+    developmentTarget: kept.name === 'Member' ? 10 : null,
+  }));
+}, 60_000);
+
+afterAll(async () => {
+  await rowsOf(t.tenantA, "DELETE FROM pgboss.job WHERE name LIKE 'membership.%'");
+  await asApi.destroy();
+  await worker.destroy();
+  await t.close();
+});
+
+describe('setting membership up', () => {
+  it('shows what Fairfold suggests first, and needs it set up before anyone is added', async () => {
+    const tenant = await createTestTenant();
+    const own = await signedMember(tenant, ['membership_manager']);
+    await switchModule(tenant, 'membership');
+    const before = await get<Settings>('/settings', own);
+    expect(before.setUp).toBe(false);
+    expect(before.grades.map(({ name }) => name)).toEqual(
+      suggestedSettings.grades.map(({ name }) => name),
+    );
+    expect((await get<Overview>('/overview', own)).setUp).toBe(false);
+    await refused(
+      send(
+        'POST',
+        '/applications',
+        {
+          kind: 'person',
+          partyId: await aPerson(tenant),
+          gradeId: randomUUID(),
+          contactIds: [],
+          message: '',
+        },
+        own,
+      ),
+      'notSetUp',
+    );
+    expect((await answer<Settings>(send('POST', '/settings', undefined, own))).setUp).toBe(true);
+    await refused(send('POST', '/settings', undefined, own), 'alreadySetUp');
+    // Set up with nothing open, the public page says so and a tenant without the tool has none.
+    const page = await answer<PublicMembership>(
+      t.send(undefined, 'GET', `/public/tenants/${tenant.slug}/membership`),
+    );
+    expect(page).toMatchObject({ grades: [], directory: false });
+    const versions = await rowsOf(
+      tenant,
+      "SELECT 1 FROM app.config_version WHERE entity_type LIKE 'membership.%'",
+    );
+    expect(versions.length).toBeGreaterThan(0);
+  });
+
+  it('refuses to take out a grade members hold', async () => {
+    await aMember();
+    const now = await get<Settings>('/settings');
+    await refused(
+      send('PUT', '/settings', {
+        rules: now.rules,
+        grades: now.grades.filter(({ name }) => name !== 'Member').map(gradeInput),
+        lists: now.lists,
+      }),
+      'gradeInUse',
+    );
+  });
+});
+
+describe('who may use it', () => {
+  it('lets only the roles that hold each permission in, and no one while the tool is off', async () => {
+    const off = await createTestTenant();
+    const own = await signedMember(off, ['membership_manager']);
+    expect((await send('GET', '/overview', undefined, own)).statusCode).toBe(404);
+
+    const reviewer = await signedMember(t.tenantA, ['reviewer']);
+    for (const path of ['/overview', '/figures', '/settings', '/events', '/reviews', '/choices']) {
+      expect((await send('GET', path, undefined, reviewer)).statusCode, path).toBe(403);
+    }
+    for (const path of ['/members', '/applications', '/charges', '/development']) {
+      expect((await send('POST', `${path}/search`, {}, reviewer)).statusCode, path).toBe(403);
+    }
+    // Deciding who belongs needs a recent sign-in.
+    const account = await anAccount();
+    const mine = await answer<MyMemberships>(applies(account));
+    const id = await applicationOf(mine.memberships[0]?.id ?? '');
+    const decision = { outcome: 'accept', words: '' };
+    expect(
+      (await send('POST', `/applications/${id}/decision`, decision, manager, null)).statusCode,
+    ).toBe(403);
+  });
+
+  it('answers another organisation as if nothing were there', async () => {
+    const other = await signedMember(t.tenantB, ['membership_manager']);
+    await answer(send('POST', '/settings', undefined, other));
+    const { memberId, account } = await joined('Imogen');
+    const [charge] = await chargesOf(memberId);
+    const chargeId = charge?.id ?? '';
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput()), 201);
+    for (const path of [
+      `/members/${memberId}`,
+      `/members/${memberId}/history`,
+      `/members/${memberId}/development`,
+      `/charges/${chargeId}`,
+      `/charges/${chargeId}/history`,
+      `/events/${event.id}`,
+    ]) {
+      const absent = path
+        .replace(memberId, randomUUID())
+        .replace(chargeId, randomUUID())
+        .replace(event.id, randomUUID());
+      expectLooksMissing(
+        await send('GET', path, undefined, other),
+        await send('GET', absent, undefined, other),
+      );
+    }
+    for (const path of ['/members', '/applications', '/charges', '/development']) {
+      const page = await answer<{ total: number }>(send('POST', `${path}/search`, {}, other));
+      expect(page.total, path).toBe(0);
+    }
+    expect(
+      (
+        await answer<PartyMembership>(
+          send('POST', '/parties/search', { kind: 'person', partyId: account.personId }, other),
+        )
+      ).members,
+    ).toEqual([]);
+  });
+
+  it('lets nobody on the portal reach a membership that is not theirs', async () => {
+    const { memberId } = await joined('Viola');
+    const stranger = await anAccount('Malvolio');
+    const requests: [Method, string, unknown][] = [
+      ['POST', 'renewal', undefined],
+      ['POST', 'leaving', { reasonId: null }],
+      [
+        'PUT',
+        'directory',
+        { shown: true, about: '', place: '', link: '', showEmail: false, interestIds: [] },
+      ],
+      ['DELETE', 'application', undefined],
+    ];
+    for (const [method, path, body] of requests) {
+      expectLooksMissing(
+        await send(method, `/${memberId}/${path}`, body, stranger),
+        await send(method, `/${randomUUID()}/${path}`, body, stranger),
+      );
+    }
+    expect((await get<MyMemberships>('', stranger)).memberships).toEqual([]);
+  });
+});
+
+describe('joining', () => {
+  it('goes from the public page to a member with a number, a term and something to pay', async () => {
+    const page = await answer<PublicMembership>(
+      t.send(undefined, 'GET', `/public/tenants/${t.tenantA.slug}/membership`),
+    );
+    expect(page.grades.map(({ name }) => name)).toEqual([
+      'Member',
+      'Student member',
+      'Organisation',
+    ]);
+    const account = await anAccount('Rosalind');
+    const state = await get<JoinState>('/joining', account);
+    expect(state.parties).toMatchObject([{ kind: 'person', state: 'free' }]);
+    await refused(applies(account, 'Honorary member'), 'gradeNotOpen', 400);
+    await refused(applies(account, 'Organisation'), 'gradeWho', 400);
+    const mine = await answer<MyMemberships>(applies(account));
+    expect(mine.memberships).toMatchObject([
+      { standing: 'applying', number: null, application: { status: 'waiting' } },
+    ]);
+    await refused(applies(account), 'alreadyApplied');
+
+    const memberId = mine.memberships[0]?.id ?? '';
+    const id = await applicationOf(memberId);
+    const read = await get<Application>(`/applications/${id}`);
+    expect(read).toMatchObject({
+      message: 'I would like to belong.',
+      wouldOwe: [
+        { words: 'Joining fee, Member', amountMinor: 1000 },
+        { words: 'Member subscription', amountMinor: 6000 },
+      ],
+      writesTo: account.email,
+    });
+    await answer(decide(id));
+    await refused(decide(id), 'decided');
+    const member = await get<Belongs>(`/members/${memberId}`);
+    expect(member).toMatchObject({
+      status: 'member',
+      standing: 'current',
+      joinedOn: today,
+      endsOn: addDays(addMonths(today, 12), -1),
+      owedMinor: 7000,
+      postNominals: 'MSyn',
+    });
+    expect(member.number).toMatch(/^\d{4}$/);
+    const after = await mineNow(account);
+    expect(after).toMatchObject({ standing: 'current', application: { words: 'Welcome.' } });
+    expect(after.owed.map(({ words }) => words).sort()).toEqual([
+      'Joining fee, Member',
+      'Member subscription',
+    ]);
+    expect(
+      (await events(t.tenantA, 'membership.application.accepted')).map((row) => row.entity_id),
+    ).toContain(id);
+  });
+
+  it('waits for the money where the organisation asks for it first, from the day it came', async () => {
+    await save({ startsWhenPaid: true });
+    try {
+      const { memberId, account } = await joined('Orlando');
+      expect(await get<Belongs>(`/members/${memberId}`)).toMatchObject({
+        standing: 'unpaid',
+        terms: [],
+      });
+      expect((await get<MyMemberships>('', account)).canSearchDirectory).toBe(false);
+      const charge = (await chargesOf(memberId)).find(({ kind }) => kind === 'subscription');
+      await answer(pay(charge?.id ?? '', 2000), 201);
+      expect((await get<Belongs>(`/members/${memberId}`)).terms).toEqual([]);
+      await refused(pay(charge?.id ?? '', 4001), 'tooMuch', 400);
+      expect(await answer<Charge>(pay(charge?.id ?? '', 4000), 201)).toMatchObject({
+        status: 'paid',
+        madeTerm: true,
+      });
+      expect(await get<Belongs>(`/members/${memberId}`)).toMatchObject({
+        standing: 'current',
+        terms: [{ startsOn: today }],
+      });
+    } finally {
+      await save({ startsWhenPaid: false });
+    }
+  });
+
+  it('has a second person approve where the organisation wants one, and never whoever it is about', async () => {
+    await save({ needsApproval: true });
+    try {
+      const account = await anAccount('Celia');
+      const mine = await answer<MyMemberships>(applies(account));
+      const id = await applicationOf(mine.memberships[0]?.id ?? '');
+      const path = `/applications/${id}`;
+      await refused(decide(id), 'askFirst');
+      const asked = await answer<Application>(send('POST', `${path}/approval`));
+      expect(asked).toMatchObject({ status: 'asked', askedBy: 'Mira Officer', askedByMe: true });
+      expect((await decide(id)).statusCode).toBe(403);
+      expect(await answer<Application>(send('DELETE', `${path}/approval`))).toMatchObject({
+        status: 'waiting',
+      });
+      await answer(send('POST', `${path}/approval`));
+      expect(await answer<Application>(decide(id, 'accept', second))).toMatchObject({
+        status: 'accepted',
+        decidedBy: 'Sam Officer',
+      });
+    } finally {
+      await save({ needsApproval: false });
+    }
+    const own = await signedMember(t.tenantA, ['membership_manager'], 'Jaques');
+    const application = await answer<Application>(
+      send('POST', '/applications', {
+        kind: 'person',
+        partyId: own.personId,
+        gradeId: grade('Member'),
+        contactIds: [],
+        message: '',
+      }),
+      201,
+    );
+    await refused(decide(application.id, 'accept', own), 'ownApplication');
+  });
+
+  it('asks for the form’s answers first, and says no kindly', async () => {
+    const account = await anAccount('Audrey');
+    const parts = await asMigratorIn(t.tenantA.id, async (client) => {
+      const form = await insertRow(
+        client,
+        'forms.form',
+        formRow(t.tenantA, manager.membershipId, { respondents: 'signed_in' }),
+      );
+      const version = await publishVersion(client, t.tenantA, form, manager.membershipId);
+      return { member: account.membershipId, form, version };
+    });
+    const formId = parts.form;
+    await save({}, (kept) => (kept.name === 'Member' ? { ...kept, formId } : kept));
+    try {
+      const state = await get<GradeState>(`/grades/${grade('Member')}`, account);
+      expect(state).toMatchObject({ formId, answered: false });
+      await refused(applies(account), 'answerFirst');
+      await asMigratorIn(t.tenantA.id, (client) =>
+        insertRow(
+          client,
+          'forms.response',
+          responseRow(t.tenantA, { ...parts, person: account.personId }),
+        ),
+      );
+      const mine = await answer<MyMemberships>(applies(account));
+      const memberId = mine.memberships[0]?.id ?? '';
+      const id = await applicationOf(memberId);
+      expect((await get<Application>(`/applications/${id}`)).answers).not.toBeNull();
+      await answer(decide(id, 'refuse'));
+      expect(await mineNow(account)).toMatchObject({
+        standing: 'refused',
+        application: { status: 'refused', words: 'Welcome.' },
+      });
+      // Nothing stops someone who was turned down from asking again.
+      expect((await applies(account, 'Student member')).statusCode).toBe(200);
+      await answer(send('DELETE', `/${memberId}/application`, undefined, account));
+    } finally {
+      await save({}, (kept) => ({ ...kept, formId: null }));
+    }
+  });
+
+  it('is done for an organisation by its contact, for as long as they are one', async () => {
+    const account = await anAccount('Portia');
+    const organisationId = await anOrganisation(account.personId);
+    const stranger = await anAccount('Shylock');
+    await refused(applies(stranger, 'Organisation', organisationId), 'notYours', 400);
+    const mine = await answer<MyMemberships>(applies(account, 'Organisation', organisationId));
+    const memberId = mine.memberships[0]?.id ?? '';
+    await answer(decide(await applicationOf(memberId)));
+    expect(await get<Belongs>(`/members/${memberId}`)).toMatchObject({
+      party: { kind: 'organisation' },
+      contacts: [{ name: 'Portia Applicant', current: true }],
+      owedMinor: 25_000,
+    });
+    expect((await mineNow(account)).kind).toBe('organisation');
+    const other = await signedMember(t.tenantB, ['membership_manager']);
+    const contacts = `/organisations/${organisationId}/contacts`;
+    expect((await get<OrganisationContacts>(contacts)).people).toEqual([
+      { id: account.personId, name: 'Portia Applicant' },
+    ]);
+    expectLooksMissing(
+      await send('GET', contacts, undefined, other),
+      await send('GET', contacts.replace(organisationId, randomUUID()), undefined, other),
+    );
+    const before = await get<Overview>('/overview');
+    await rowsOf(t.tenantA, 'DELETE FROM party.relationship WHERE subject_id = $1', [
+      account.personId,
+    ]);
+    expect((await get<MyMemberships>('', account)).memberships).toEqual([]);
+    expect((await get<Overview>('/overview')).waiting.noContact).toBe(before.waiting.noContact + 1);
+    const every = await answer<MemberPage>(send('POST', '/members/search', { waiting: 'contact' }));
+    expect(every.items.map(({ id }) => id)).toContain(memberId);
+    expect(every.total).toBe(before.waiting.noContact + 1);
+    const due = await answer<MemberPage>(send('POST', '/members/search', { waiting: 'renewal' }));
+    expect(due.total).toBe(before.waiting.renewals);
+  });
+});
+
+describe('money', () => {
+  it('is recorded, put right and given back without a payment ever changing', async () => {
+    const { memberId } = await joined('Bianca');
+    const charges = await chargesOf(memberId);
+    const subscription = charges.find(({ kind }) => kind === 'subscription')?.id ?? '';
+    const joining = charges.find(({ kind }) => kind === 'joining')?.id ?? '';
+    await refused(pay(subscription, 6000, day(1)), 'paidAhead', 400);
+    const paid = await answer<Charge>(pay(subscription, 6000), 201);
+    expect(paid).toMatchObject({ status: 'paid', owedMinor: 0 });
+    await refused(pay(subscription, 1), 'settled');
+    const correction = `/charges/${subscription}/payments/${paid.payments[0]?.id ?? ''}/correction`;
+    const back = await answer<Charge>(send('POST', correction));
+    expect(back).toMatchObject({ status: 'open', owedMinor: 6000 });
+    expect(back.payments.map(({ amountMinor }) => amountMinor).sort((a, b) => a - b)).toEqual([
+      -6000, 6000,
+    ]);
+    await refused(send('POST', correction), 'correctedAlready');
+    // The term stays: a wrong entry on the wrong member ends nobody's membership.
+    expect((await get<Belongs>(`/members/${memberId}`)).standing).toBe('current');
+
+    await answer(pay(subscription, 6000), 201);
+    const refund = (amountMinor: number) =>
+      send('POST', `/charges/${subscription}/refunds`, {
+        amountMinor,
+        paidOn: today,
+        methodId: null,
+        reference: '',
+      });
+    await refused(refund(6001), 'refundTooMuch', 400);
+    expect(await answer<Charge>(refund(6000), 201)).toMatchObject({ status: 'cancelled' });
+
+    // Several at once, and what does not fit is counted and left.
+    const bulk = { paidOn: today, methodId: item('Cheque'), reference: 'Slip 4' };
+    expect(
+      await answer<Done>(
+        send('POST', '/charges/payments', { chargeIds: [joining, subscription], ...bulk }),
+      ),
+    ).toEqual({ done: 1, skipped: 1 });
+    for (const path of [`/charges/${subscription}/history`, `/members/${memberId}/history`]) {
+      expect((await get<{ events: unknown[] }>(path)).events.length).toBeGreaterThan(1);
+    }
+  });
+
+  it('asks several members for something else, and writes off what will not come', async () => {
+    const [one, two] = [await aMember(), await aMember()];
+    const asked = await answer<Done>(
+      send('POST', '/charges', {
+        memberIds: [one.id, two.id],
+        words: 'Replacement badge',
+        amountMinor: 500,
+        dueOn: day(-3),
+      }),
+      201,
+    );
+    expect(asked).toEqual({ done: 2, skipped: 0 });
+    const [charge] = await chargesOf(one.id);
+    const search = (body: object) => answer<ChargePage>(send('POST', '/charges/search', body));
+    expect(await search({ member: one.id, status: 'overdue' })).toMatchObject({
+      total: 1,
+      owedMinor: 500,
+      overdueMinor: 500,
+    });
+    const chargeId = charge?.id ?? '';
+    await answer(
+      send('POST', '/charges/write-offs', {
+        chargeIds: [chargeId],
+        reasonId: item('Goodwill'),
+        countsAsPaid: false,
+      }),
+    );
+    expect(await get<Charge>(`/charges/${chargeId}`)).toMatchObject({
+      status: 'written_off',
+      writeOffReason: 'Goodwill',
+    });
+    const [other] = await chargesOf(two.id);
+    const changed = await answer<Charge>(
+      send('PUT', `/charges/${other?.id ?? ''}`, {
+        words: 'New badge',
+        amountMinor: 400,
+        dueOn: day(5),
+      }),
+    );
+    expect(changed).toMatchObject({ words: 'New badge', owedMinor: 400 });
+    expect(await answer<Charge>(send('DELETE', `/charges/${other?.id ?? ''}`))).toMatchObject({
+      status: 'cancelled',
+    });
+  });
+});
+
+describe('renewing, lapsing and leaving', () => {
+  it('asks once when the time comes, reminds, and follows on from the last term', async () => {
+    const ending = await aMember({ startsOn: day(-355), endsOn: day(10) }, 'Beatrice');
+    const later = await aMember({ startsOn: day(-265), endsOn: day(100) });
+    await scan();
+    const charges = await chargesOf(ending.id);
+    expect(charges).toMatchObject([
+      {
+        kind: 'subscription',
+        amountMinor: 6000,
+        dueOn: day(11),
+        coversFrom: day(11),
+        status: 'open',
+      },
+    ]);
+    expect(await chargesOf(later.id)).toEqual([]);
+    expect((await get<Belongs>(`/members/${ending.id}`)).emails).toHaveLength(1);
+    // The next day's scan finds it done.
+    await scan();
+    expect(await chargesOf(ending.id)).toHaveLength(1);
+    expect((await get<Belongs>(`/members/${ending.id}`)).emails).toHaveLength(1);
+
+    await answer(pay(charges[0]?.id ?? '', 6000), 201);
+    const renewed = await get<Belongs>(`/members/${ending.id}`);
+    expect(renewed.terms.map(({ startsOn }) => startsOn).sort()).toEqual([day(-355), day(11)]);
+    expect(renewed.standing).toBe('current');
+  });
+
+  it('emails a member that something is due and nothing of what it is', async () => {
+    const ending = await aMember({ startsOn: day(-353), endsOn: day(12) }, 'Hero');
+    await scan();
+    const [notice] = await rowsOf<{ id: string }>(
+      t.tenantA,
+      'SELECT id FROM membership.notice WHERE member_id = $1',
+      [ending.id],
+    );
+    const emails: Email[] = [];
+    const deliver = sendMemberNotice((_tx, { requestId, words }) => {
+      emails.push({
+        to: 'hero@example.org',
+        requestId,
+        ...words({
+          organisation: 'Riverside',
+          givenName: 'Hero',
+          link: 'https://portal.example.org/riverside/membership',
+        }),
+      });
+      return Promise.resolve({ status: 'sent', code: null });
+    });
+    const run = () =>
+      asWorker((tx) => deliver(tx, { noticeId: notice?.id ?? '', requestId: randomUUID() }));
+    expect(await run()).toBe('done');
+    expect(await run()).toBe('done');
+    expect(emails).toHaveLength(1);
+    expect(emails[0]?.subject).toBe('Your membership is due to be renewed: Riverside');
+    expect(emails[0]?.text).not.toContain('60');
+  });
+
+  it('is asked for by the member too, and ends only when staff say so', async () => {
+    const account = await anAccount('Benedick');
+    const mine = await aMember({
+      partyId: account.personId,
+      startsOn: day(-380),
+      endsOn: day(-15),
+    });
+    const running = await aMember();
+    expect((await mineNow(account)).standing).toBe('late');
+    const { memberships } = await answer<MyMemberships>(
+      send('POST', `/${mine.id}/renewal`, undefined, account),
+    );
+    expect(memberships[0]?.owed).toMatchObject([{ owedMinor: 6000 }]);
+    await refused(send('POST', `/${mine.id}/renewal`, undefined, account), 'nothingToRenew');
+
+    // Only a term that has ended lapses, whoever is ticked.
+    expect(
+      await answer<Done>(send('POST', '/members/lapses', { memberIds: [mine.id, running.id] })),
+    ).toEqual({ done: 1, skipped: 1 });
+    expect(await get<Belongs>(`/members/${mine.id}`)).toMatchObject({
+      status: 'lapsed',
+      owedMinor: 0,
+    });
+    // Coming back is an application like any other, and keeps their number.
+    await answer(applies(account));
+    await answer(decide(await applicationOf(mine.id)));
+    const again = await get<Belongs>(`/members/${mine.id}`);
+    expect(again).toMatchObject({ status: 'member', number: mine.number, joinedOn: day(-400) });
+    expect((await chargesOf(mine.id)).map(({ kind }) => kind)).not.toContain('joining');
+  });
+
+  it('changes grade from today, and leaves with a reason', async () => {
+    const { account, memberId } = await joined('Hermia');
+    await answer(applies(account, 'Student member'));
+    await answer(decide(await applicationOf(memberId)));
+    const moved = await get<Belongs>(`/members/${memberId}`);
+    expect(moved.grade.name).toBe('Student member');
+    await refused(
+      send('POST', `/members/${memberId}/grade`, { gradeId: grade('Student member') }),
+      'sameGrade',
+      400,
+    );
+    await answer(send('POST', `/members/${memberId}/grade`, { gradeId: grade('Member') }));
+    await answer(send('POST', `/${memberId}/leaving`, { reasonId: item('Cost') }, account));
+    expect(await get<Belongs>(`/members/${memberId}`)).toMatchObject({
+      status: 'left',
+      leavingReason: 'Cost',
+      endedOn: today,
+    });
+    await refused(
+      send('POST', `/members/${memberId}/leaving`, { reasonId: null, leftOn: today }),
+      'notMember',
+    );
+    const other = await aMember();
+    await refused(
+      send('POST', `/members/${other.id}/leaving`, { reasonId: null, leftOn: day(1) }),
+      'leftEarly',
+      400,
+    );
+  });
+
+  it('gives everyone the same year where the organisation has one, and charges for the part left', async () => {
+    const month = Number(today.slice(5, 7));
+    const starts = (month % 12) + 1;
+    await save({ yearKind: 'fixed', yearMonth: starts, partYear: true });
+    try {
+      const { memberId } = await joined('Helena');
+      const member = await get<Belongs>(`/members/${memberId}`);
+      // The shared year starts next month, so one month is left of this one.
+      expect(member.endsOn).toBe(addDays(`${addMonths(today, 1).slice(0, 7)}-01`, -1));
+      const charge = (await chargesOf(memberId)).find(({ kind }) => kind === 'subscription');
+      expect(charge?.amountMinor).toBe(500);
+    } finally {
+      await save({ yearKind: 'joined', partYear: false });
+    }
+  });
+});
+
+describe('events for members', () => {
+  it('are booked at their grade’s price until full, and shown in Communications’ own record', async () => {
+    const event = await answer<MemberEvent>(
+      send('POST', '/events', eventInput({ capacity: 2 })),
+      201,
+    );
+    const [first, student, third] = [
+      await joined('Puck'),
+      await joined('Moth', 'Student member'),
+      await joined('Cobweb'),
+    ];
+    const seen = (await get<MyEvents>('/events', first.account)).coming.find(
+      ({ id }) => id === event.id,
+    );
+    expect(seen).toMatchObject({
+      placesLeft: 2,
+      bookAs: [{ memberId: first.memberId, priceMinor: 1500 }],
+      joiningWords: '',
+      mine: null,
+    });
+    const book = (who: { account: Member; memberId: string }) =>
+      send('POST', `/events/${event.id}/place`, { memberId: who.memberId }, who.account);
+    const booked = await answer<MyEvents>(book(first));
+    const place = booked.coming.find(({ id }) => id === event.id);
+    expect(place).toMatchObject({
+      joiningWords: 'Bring your number.',
+      mine: { charge: { amountMinor: 1500, status: 'open' }, canCancel: true },
+    });
+    await refused(book(first), 'booked');
+    await answer(book(student));
+    await refused(book(third), 'full');
+    const shared = await rowsOf(
+      t.tenantA,
+      `SELECT person_id FROM engage.event_attendee
+        WHERE event_id = (SELECT event_id FROM membership.event WHERE id = $1)`,
+      [event.id],
+    );
+    expect(shared).toHaveLength(2);
+
+    // Giving the place up frees it and cancels what was owed.
+    await answer(send('DELETE', `/events/${event.id}/place`, undefined, first.account));
+    expect((await chargesOf(first.memberId)).find(({ kind }) => kind === 'event')?.status).toBe(
+      'cancelled',
+    );
+    await answer(book(third));
+    const paidFor = (await chargesOf(third.memberId)).find(({ kind }) => kind === 'event');
+    await answer(pay(paidFor?.id ?? '', 1500), 201);
+    await refused(send('DELETE', `/events/${event.id}/place`, undefined, third.account), 'tooLate');
+    await refused(
+      send('PUT', `/events/${event.id}`, eventInput({ capacity: 1 })),
+      'eventUsed',
+      400,
+    );
+
+    const past = `/events/${event.id}/attendance`;
+    const now = await get<MemberEvent>(`/events/${event.id}`);
+    const bookingIds = now.bookings.map(({ id }) => id);
+    await refused(send('POST', past, { bookingIds, attendance: 'attended' }), 'eventNotOver');
+    await held(event.id, 2);
+    const before = await get<Overview>('/overview');
+    const came = await answer<MemberEvent>(
+      send('POST', past, { bookingIds, attendance: 'attended' }),
+    );
+    expect(came).toMatchObject({ came: 2, toRecord: 0 });
+    expect((await get<Overview>('/overview')).waiting.attendance).toBe(
+      before.waiting.attendance - 1,
+    );
+    expect((await get<Figures>('/figures')).events.came).toBeGreaterThanOrEqual(2);
+  });
+
+  it('are for people whose membership is up to date, and tell those with a place when they change', async () => {
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput()), 201);
+    const over = await aMember({ joinedOn: day(-500), startsOn: day(-500), endsOn: day(-135) });
+    await refused(
+      send('POST', `/events/${event.id}/bookings`, { memberId: over.id, personId: null }),
+      'notStanding',
+    );
+    const account = await anAccount('Oberon');
+    const organisationId = await anOrganisation(account.personId);
+    const works = await aMember({
+      kind: 'organisation',
+      partyId: organisationId,
+      gradeId: grade('Organisation'),
+      contactIds: [account.personId],
+    });
+    await refused(
+      send('POST', `/events/${event.id}/bookings`, { memberId: works.id, personId: null }),
+      'chooseWho',
+      400,
+    );
+    const booked = await answer<MemberEvent>(
+      send('POST', `/events/${event.id}/bookings`, {
+        memberId: works.id,
+        personId: account.personId,
+      }),
+    );
+    expect(booked.bookings).toMatchObject([{ person: 'Oberon Applicant', owedMinor: 1500 }]);
+    await answer(send('DELETE', `/events/${event.id}`));
+    await refused(send('PUT', `/events/${event.id}`, eventInput()), 'eventCancelled');
+    const [notice] = await rowsOf(
+      t.tenantA,
+      "SELECT id FROM membership.notice WHERE person_id = $1 AND kind = 'event'",
+      [account.personId],
+    );
+    expect(notice).toBeDefined();
+  });
+});
+
+describe('professional development', () => {
+  const activity = (change: object = {}) => ({
+    doneOn: today,
+    kindId: item('Course or training'),
+    title: 'A course on bridges',
+    amount: 4.5,
+    learned: 'How a truss carries load.',
+    goalId: null,
+    bookingId: null,
+    ...change,
+  });
+
+  it('is planned, logged with evidence and added up by the member alone', async () => {
+    const { account, memberId } = await joined('Prospero');
+    const goals = await answer<MyDevelopment>(
+      send(
+        'POST',
+        '/development/goals',
+        { words: 'Learn to weld', how: '', dueOn: null, doneOn: null, outcome: '' },
+        account,
+      ),
+    );
+    const goalId = goals.year.plan?.goals[0]?.id ?? '';
+    const logged = await answer<MyDevelopment>(
+      send('POST', '/development/activities', activity({ goalId }), account),
+    );
+    expect(logged.year).toMatchObject({ done: 4.5, target: 10, unit: 'hours' });
+    const activityId = logged.year.activities[0]?.id ?? '';
+    await refused(
+      send('POST', '/development/activities', activity({ doneOn: day(1) }), account),
+      'outsideYear',
+      400,
+    );
+    const files = `/development/activities/${activityId}/files`;
+    const file = await answer<{ id: string }>(
+      t.upload(account, `${MINE}${files}`, 'certificate.pdf', PDF),
+      201,
+    );
+    expect((await send('GET', `${files}/${file.id}`, undefined, account)).statusCode).toBe(200);
+    const stranger = await joined('Caliban');
+    expectLooksMissing(
+      await send('GET', `${files}/${file.id}`, undefined, stranger.account),
+      await send('GET', `${files}/${randomUUID()}`, undefined, stranger.account),
+    );
+    const read = await get<DevelopmentYear>(`/members/${memberId}/development`);
+    expect(read.activities[0]?.files.map(({ name }) => name)).toEqual(['certificate.pdf']);
+    expect((await send('GET', `/members/${memberId}/evidence/${file.id}`)).statusCode).toBe(200);
+    // Opening someone's evidence is itself recorded.
+    expect(
+      (await events(t.tenantA, 'platform.file.downloaded')).map((row) => row.entity_id),
+    ).toContain(file.id);
+    const page = await answer<DevelopmentPage>(
+      send('POST', '/development/search', { words: 'Prospero' }),
+    );
+    expect(page.items).toMatchObject([{ done: 4.5, target: 10, activities: 1, hasPlan: true }]);
+    expect((await send('DELETE', `${files}/${file.id}`, undefined, account)).statusCode).toBe(204);
+    await answer(send('DELETE', `/development/activities/${activityId}`, undefined, account));
+    expect((await get<MyDevelopment>('/development', account)).year.done).toBe(0);
+  });
+
+  it('adds an event they came to once', async () => {
+    const { account, memberId } = await joined('Miranda');
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput()), 201);
+    await answer(send('POST', `/events/${event.id}/place`, { memberId }, account));
+    await held(event.id, 1);
+    const { bookings } = await get<MemberEvent>(`/events/${event.id}`);
+    const bookingId = bookings[0]?.id ?? '';
+    await answer(
+      send('POST', `/events/${event.id}/attendance`, {
+        bookingIds: [bookingId],
+        attendance: 'attended',
+      }),
+    );
+    const log = () =>
+      send(
+        'POST',
+        '/development/activities',
+        activity({ doneOn: day(-1), bookingId, amount: 1.5 }),
+        account,
+      );
+    expect((await answer<MyDevelopment>(log())).year.activities[0]?.fromEvent).toBe(true);
+    await refused(log(), 'loggedAlready');
+  });
+
+  it('is reviewed by a sample anyone can draw again, and decided by a person who is not in it', async () => {
+    const { account, memberId } = await joined('Ferdinand');
+    const year = Number(today.slice(0, 4));
+    const sample = { year, gradeIds: [], skipYears: 0 };
+    const { members } = await answer<{ members: number }>(send('POST', '/reviews/pool', sample));
+    expect(members).toBeGreaterThan(0);
+    const review = await answer<Review>(
+      send('POST', '/reviews', {
+        ...sample,
+        title: 'Yearly review',
+        size: 1000,
+        words: 'Send us your record.',
+        replyBy: day(21),
+      }),
+      201,
+    );
+    expect(review.members).toHaveLength(members);
+    expect(review.seed).not.toBe('');
+    const picked = review.members.find(({ member }) => member.id === memberId);
+    const path = `/reviews/${review.id}/members/${memberId}`;
+    const decision = (outcome: string) => ({ outcome, answer: 'Thank you.', note: 'All there.' });
+    await refused(send('POST', path, decision('met')), 'notSent');
+    expect((await get<MyMemberships>('', account)).review).toMatchObject({ status: 'asked' });
+    await answer(send('POST', '/development/activities', activity(), account));
+    const mine = `/development/reviews/${review.id}`;
+    await answer(send('POST', mine, undefined, account));
+    await refused(send('POST', mine, undefined, account), 'sent');
+    // Sent, the record stays as it was read until it is sent back.
+    await refused(send('POST', '/development/activities', activity(), account), 'underReview');
+    await answer(send('POST', path, decision('returned')));
+    await answer(send('POST', '/development/activities', activity(), account));
+    await answer(send('POST', mine, undefined, account));
+    const decided = await answer<Review>(send('POST', path, decision('met')));
+    expect(decided.members.find(({ id }) => id === picked?.id)).toMatchObject({
+      status: 'met',
+      decidedBy: 'Mira Officer',
+      done: 9,
+    });
+    const told = await get<MyMemberships>('', account);
+    expect(JSON.stringify(told)).not.toContain('All there.');
+    await refused(send('POST', `/reviews/${review.id}/closing`), 'reviewOpen');
+    for (const { member, status } of decided.members) {
+      if (status === 'met') continue;
+      await answer(
+        send('POST', `/reviews/${review.id}/members/${member.id}`, {
+          outcome: 'excused',
+          answer: '',
+          note: '',
+        }),
+      );
+    }
+    expect((await answer<Review>(send('POST', `/reviews/${review.id}/closing`))).closed).toBe(true);
+  });
+});
+
+describe('the directory', () => {
+  const entry = (change: object = {}) => ({
+    shown: true,
+    about: 'I build small bridges.',
+    place: 'Leeds',
+    link: 'https://example.org/ariel',
+    showEmail: false,
+    interestIds: [item('Mentoring')],
+    ...change,
+  });
+  const look = (member: Member, body: object = {}) =>
+    send('POST', '/directory/search', body, member);
+  const inPublic = (body: object = {}) =>
+    t.send(
+      undefined,
+      'POST',
+      `/public/tenants/${t.tenantA.slug}/membership/directory`,
+      body,
+      'portal',
+    );
+
+  it('holds only those who chose it, shows only what they chose, and is public only if opened', async () => {
+    const { account, memberId } = await joined('Ariel');
+    const reader = await joined('Gonzalo');
+    const names = async () =>
+      (await answer<DirectoryPage>(look(reader.account, { words: 'Ariel' }))).items;
+    expect(await names()).toEqual([]);
+    await answer(send('PUT', `/${memberId}/directory`, entry(), account));
+    expect(await names()).toMatchObject([
+      { name: 'Ariel Applicant', postNominals: 'MSyn', email: null, interests: ['Mentoring'] },
+    ]);
+    await answer(send('PUT', `/${memberId}/directory`, entry({ showEmail: true }), account));
+    expect((await names())[0]?.email).toBe(account.email);
+    await refused(look(await anAccount('Sebastian')), 'directoryMembers');
+
+    expect((await answer<PublicDirectory>(inPublic())).items).toEqual([]);
+    await save({ directory: 'anyone' });
+    try {
+      const open = await answer<PublicDirectory>(inPublic({ words: 'ariel' }));
+      expect(open.items.map(({ name }) => name)).toEqual(['Ariel Applicant']);
+      await answer(send('POST', `/${memberId}/leaving`, { reasonId: null }, account));
+      expect((await answer<PublicDirectory>(inPublic({ words: 'ariel' }))).items).toEqual([]);
+    } finally {
+      await save({ directory: 'members' });
+    }
+  });
+});
+
+describe('the landing page and the figures', () => {
+  it('count who belongs, what is owed and what is waiting', async () => {
+    const before = await get<Overview>('/overview');
+    const over = await aMember({ joinedOn: day(-420), startsOn: day(-420), endsOn: day(-55) });
+    const soon = await aMember({ startsOn: day(-345), endsOn: day(20) });
+    await answer(
+      send('POST', '/charges', {
+        memberIds: [soon.id],
+        words: 'Badge',
+        amountMinor: 700,
+        dueOn: day(-1),
+      }),
+      201,
+    );
+    const { account, memberId } = await joined('Titania');
+    for (const charge of await chargesOf(memberId)) {
+      await answer(pay(charge.id, charge.amountMinor), 201);
+    }
+    await answer(send('POST', `/${memberId}/leaving`, { reasonId: item('Cost') }, account));
+    const after = await get<Overview>('/overview');
+    expect(after.now.members).toBe(before.now.members + 2);
+    expect(after.now.owedMinor).toBe(before.now.owedMinor + 700);
+    expect(after.waiting).toMatchObject({
+      over: before.waiting.over + 1,
+      renewals: before.waiting.renewals + 1,
+      overdue: before.waiting.overdue + 1,
+    });
+    expect(
+      (await answer<MemberPage>(send('POST', '/members/search', { standing: 'over' }))).items.map(
+        ({ id }) => id,
+      ),
+    ).toContain(over.id);
+
+    const figures = await get<Figures>('/figures');
+    expect(figures.months).toHaveLength(12);
+    const month = figures.months.at(-1);
+    // Someone whose term ran out does not count as a member on the last day.
+    expect(month?.members).toBeGreaterThan(0);
+    expect(month?.members).toBeLessThan(after.now.members);
+    expect(month?.joined).toBeGreaterThan(0);
+    expect(month?.left).toBeGreaterThan(0);
+    expect(month?.paidMinor).toBeGreaterThan(0);
+    expect(figures.reasons.map(({ reason }) => reason)).toContain('Cost');
+    expect(figures.ended).toBeGreaterThan(0);
+    const students = await get<Figures>(`/figures?grade=${grade('Student member')}`);
+    expect(students.months.at(-1)?.members).toBeLessThan(month?.members ?? 0);
+    expect(students.development).toEqual({ withTarget: 0, met: 0 });
+  });
+});
+
+describe('the person or organisation behind it', () => {
+  it('is erased with what they wrote, while the money stays', async () => {
+    const lear = await aMember({ note: 'Lear rang about the fee.' }, 'Lear');
+    const [memberId, party] = [lear.id, lear.party.id];
+    await answer(
+      send('POST', '/charges', {
+        memberIds: [memberId],
+        words: 'Badge',
+        amountMinor: 700,
+        dueOn: today,
+      }),
+      201,
+    );
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput()), 201);
+    await answer(send('POST', `/events/${event.id}/bookings`, { memberId, personId: null }));
+    const request = await asMigratorIn(t.tenantA.id, (client) =>
+      addErasureRequest(client, t.tenantA, manager.membershipId, party),
+    );
+    // The platform erases the shared record first, then asks each tool.
+    expect(await erase(t.tenantA, party, request)).toHaveProperty('row');
+    const counts = await asWorker((tx) =>
+      membershipErasure({ events: sharedEvents }).erase(tx, [
+        { partyId: party, givenName: null, familyName: null, email: null, accountId: null },
+      ]),
+    );
+    expect(counts).toMatchObject({ 'membership.member': 1 });
+    const after = await get<Belongs>(`/members/${memberId}`);
+    expect(JSON.stringify(after)).not.toContain('Lear');
+    expect(after).toMatchObject({ status: 'left', party: { name: null, current: false } });
+    expect(await chargesOf(memberId)).not.toEqual([]);
+    expect((await get<MemberEvent>(`/events/${event.id}`)).booked).toBe(0);
+  });
+
+  it('is merged, handed over whole in a subject access request, and named nowhere in the warehouse', async () => {
+    const loser = await aMember(
+      { startsOn: day(-400), endsOn: day(-101), note: 'Cordelia asked for large print.' },
+      'Cordelia',
+    );
+    const keeps = await aMember({}, 'Regan');
+    const [loserId, survivorId] = [loser.party.id, keeps.party.id];
+    const merge = (tenant: TestTenant) =>
+      withTenant(asApi, trustedTenantId(tenant.id), (tx) =>
+        membershipRepoint.repoint(tx, { loserId, survivorId, kind: 'person' }),
+      );
+    expect(await merge(t.tenantB)).toEqual({ ok: true, rows: [] });
+    expect((await merge(t.tenantA)).ok).toBe(true);
+    const about = await answer<PartyMembership>(
+      send('POST', '/parties/search', { kind: 'person', partyId: survivorId }),
+    );
+    expect(about.members).toHaveLength(1);
+
+    const data = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      collectModuleData(tx, [membershipSubjectData], [survivorId]),
+    );
+    const text = JSON.stringify(data);
+    expect(text).toContain('Cordelia asked for large print.');
+    expect(text).toContain('membership.member.note');
+
+    await withTenant(asApi, trustedTenantId(t.tenantA.id), async (tx) => {
+      const tenant = { timezone: 'Europe/London', fiscalYearStartMonth: 4 };
+      for (const [name, read] of Object.entries(membershipWarehouse.tables)) {
+        const rows = JSON.stringify(await read(tx, tenant));
+        expect(rows, name).not.toBe('[]');
+        expect(rows, name).not.toMatch(/Cordelia|STMT 12|truss/);
+      }
+    });
+  });
+});

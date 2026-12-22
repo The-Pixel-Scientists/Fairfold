@@ -361,5 +361,25 @@ people.slot | people | recruitment | legitimate_interests | internal | tenant_li
 people.stage | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
 people.stage_move | people | recruitment | legitimate_interests | personal | tenant_lifetime - | other | people.stage_move.candidate_id
 people.vacancy | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
-people.wanted_document | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -"
+people.wanted_document | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
+membership.activity | membership | membership | contract | personal | tenant_lifetime - | other | membership.activity.member_id
+membership.application | membership | membership | contract | personal | tenant_lifetime - | other | membership.application.member_id
+membership.booking | membership | membership | contract | internal | tenant_lifetime - | other | membership.booking.person_id
+membership.charge | membership | membership | contract | personal | tenant_lifetime - | financial | membership.charge.member_id
+membership.contact | membership | membership | contract | internal | tenant_lifetime - | identity | membership.contact.person_id
+membership.directory_entry | membership | membership | contract | personal | tenant_lifetime - | identity,contact,other | membership.directory_entry.member_id
+membership.event | membership | membership | legitimate_interests | internal | tenant_lifetime - | - | -
+membership.event_price | membership | membership | legitimate_interests | internal | tenant_lifetime - | - | -
+membership.evidence | membership | membership | contract | internal | tenant_lifetime - | other | membership.evidence.member_id
+membership.goal | membership | membership | contract | personal | tenant_lifetime - | other | membership.goal.member_id
+membership.grade | membership | membership | legitimate_interests | internal | tenant_lifetime - | - | -
+membership.list_item | membership | membership | legitimate_interests | internal | tenant_lifetime - | - | -
+membership.member | membership | membership | contract | personal | tenant_lifetime - | identity,other | membership.member.person_id,membership.member.organisation_id
+membership.notice | membership | membership | contract | internal | tenant_lifetime - | other | membership.notice.person_id
+membership.payment | membership | membership | contract | personal | tenant_lifetime - | financial | membership.payment.charge_id
+membership.plan | membership | membership | contract | personal | tenant_lifetime - | other | membership.plan.member_id
+membership.review | membership | membership | legitimate_interests | internal | tenant_lifetime - | - | -
+membership.review_member | membership | membership | contract | personal | tenant_lifetime - | other | membership.review_member.member_id
+membership.setting | membership | membership | legitimate_interests | internal | tenant_lifetime - | - | -
+membership.term | membership | membership | contract | internal | tenant_lifetime - | other | membership.term.member_id"
 `;

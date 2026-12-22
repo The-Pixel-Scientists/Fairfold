@@ -51,6 +51,7 @@ export {
 export { partyRecordHandlers, type PartyRecordDependencies } from './record-handlers.ts';
 export {
   consentedPeople,
+  contactLinks,
   currentContacts,
   emailRecipient,
   mayContact,

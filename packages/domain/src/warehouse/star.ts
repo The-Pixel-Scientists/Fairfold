@@ -398,7 +398,7 @@ export const starTables = {
   member_booking: {
     kind: 'fct',
     entity: 'member_booking',
-    refs: { member_id: 'member' },
+    refs: { event_id: 'engage_event', member_id: 'member' },
     at: 'created_at',
   },
   member_activity: {

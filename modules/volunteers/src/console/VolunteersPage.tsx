@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-  Button,
   EmptyState,
-  FormField,
-  Input,
   Link,
   PageHeader,
   Tag,
@@ -23,6 +20,7 @@ import {
   oneOf,
   useFilters,
   usePaged,
+  SearchForm,
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
@@ -82,7 +80,6 @@ const columns: readonly Column<VolunteerSummary>[] = [
 function List({ roles }: { roles: readonly RoleSummary[] }) {
   const manage = useCan('volunteers.records.manage');
   const [filters, change] = useFilters(known);
-  const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   const paged = usePaged(
     pageOfVolunteers,
@@ -91,28 +88,7 @@ function List({ roles }: { roles: readonly RoleSummary[] }) {
   const narrowed = search !== '' || Object.keys(filters).length > 0;
   return (
     <div className="flex flex-col gap-4">
-      <form
-        role="search"
-        aria-label="Volunteers"
-        className="flex flex-wrap items-end gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSearch(typed.trim());
-        }}
-      >
-        <FormField id="volunteer-name" label="Name or email" className="min-w-56">
-          <Input
-            type="search"
-            autoComplete="off"
-            maxLength={200}
-            value={typed}
-            onChange={(event) => {
-              setTyped(event.currentTarget.value);
-              if (event.currentTarget.value === '') setSearch('');
-            }}
-          />
-        </FormField>
-        <Button type="submit">Search</Button>
+      <SearchForm what="Volunteers" label="Name or email" onSearch={setSearch}>
         <FilterSelect
           label="Doing now"
           all="Everyone"
@@ -134,7 +110,7 @@ function List({ roles }: { roles: readonly RoleSummary[] }) {
             change({ role });
           }}
         />
-      </form>
+      </SearchForm>
       <PagedTable
         paged={paged}
         label="Loading volunteers"

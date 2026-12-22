@@ -170,6 +170,20 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'job_offer',
       ]),
     },
+    {
+      module: 'membership',
+      tables: feed([
+        'member_grade',
+        'member',
+        'member_application',
+        'member_term',
+        'member_charge',
+        'member_payment',
+        'member_booking',
+        'member_activity',
+        'member_review',
+      ]),
+    },
   ] satisfies Contribution[];
 }
 
