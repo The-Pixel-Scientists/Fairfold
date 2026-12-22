@@ -118,6 +118,7 @@ test.describe('the journey against the real API', () => {
     await page.getByLabel('Code from your app').fill(first);
     await page.getByRole('button', { name: 'Finish set-up' }).click();
     await expect(afterMfa(page)).toBeVisible();
+    await page.getByRole('button', { name: /, your account$/ }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(
       page.getByRole('heading', { level: 1, name: 'You have signed out' }),
@@ -130,6 +131,7 @@ test.describe('the journey against the real API', () => {
     await page.getByLabel('Code from your app').fill(second);
     await page.getByRole('button', { name: 'Confirm code' }).click();
     await expect(afterMfa(page)).toBeVisible();
+    await page.getByRole('button', { name: /, your account$/ }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(
       page.getByRole('heading', { level: 1, name: 'You have signed out' }),
