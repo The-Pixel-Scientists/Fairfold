@@ -37,6 +37,8 @@ export const REPOINT_COLUMNS = [
   'grants.application.applicant_person_id',
   'grants.application.organisation_id',
   'grants.application.host_organisation_id',
+  'grants.fellowship.host_organisation_id',
+  'grants.fellowship_person.person_id',
   'grants.decision_email.recipient_person_id',
   'grants.adjustment.organisation_id',
   'grants.message_notification.recipient_person_id',
@@ -92,6 +94,17 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
       id,
       loser,
     });
+    const fellowship = await insert('grants.fellowship', {
+      tenant_id: tenant.id,
+      application_id: released.application,
+      host_organisation_id: organisation,
+      starts_on: '2027-01-01',
+      first_ends_on: '2028-01-01',
+      ends_on: '2028-01-01',
+      cohort: '2027',
+      created_by: released.manager,
+      updated_by: released.manager,
+    });
     return {
       keys: [
         key('grants.application', 'applicant_person_id', released.application),
@@ -112,6 +125,20 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
             updated_by: released.parts.member,
           }),
           organisation,
+        ),
+        key('grants.fellowship', 'host_organisation_id', fellowship, organisation),
+        key(
+          'grants.fellowship_person',
+          'person_id',
+          await insert('grants.fellowship_person', {
+            tenant_id: tenant.id,
+            fellowship_id: fellowship,
+            person_id: person,
+            role: 'mentor',
+            starts_on: '2027-01-01',
+            created_by: released.manager,
+            updated_by: released.manager,
+          }),
         ),
         key(
           'grants.decision_email',

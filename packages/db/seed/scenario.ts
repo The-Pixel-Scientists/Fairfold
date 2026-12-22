@@ -54,6 +54,8 @@ export interface Round {
   readonly form?: unknown;
   /** Staff in the round's reviewer pool, by given and family name, added when it closes. */
   readonly reviewers?: readonly (readonly [givenName: string, familyName: string])[];
+  /** People apply for themselves; each application's organisation is where they would be hosted. */
+  readonly individuals?: boolean;
   readonly applications?: readonly Application[];
 }
 
@@ -127,7 +129,7 @@ export interface Template {
 
 export interface Programme {
   /** A grant programme when left out. */
-  readonly kind?: 'grant' | 'prize' | 'challenge';
+  readonly kind?: 'grant' | 'prize' | 'challenge' | 'fellowship';
   readonly title: string;
   readonly summary: string;
   readonly description: string;
@@ -480,6 +482,17 @@ async function writeApplications(
   if (!parsed.success) throw new Error(`The form for ${round.title} is not a valid form.`);
   if (manager === undefined) throw new Error(`${tenant.name} needs a programme manager.`);
   const at = (local: string) => instant(client, local, round.timezone);
+  const individuals = round.individuals ?? false;
+  if (individuals) {
+    await insert('grants.round_entry', {
+      tenant_id: tenantId,
+      round_id: written.id,
+      applicants: 'individuals',
+      host: 'required',
+      created_by: manager,
+      updated_by: manager,
+    });
+  }
   const opens = await at(round.opensAt);
   const closes = await at(round.closesAt);
   const formVersion = await insert('grants.form_version', {
@@ -520,7 +533,7 @@ async function writeApplications(
       writer.applicants.get(email) ?? (await addAccount(writer, applicant, email, 'applicant'));
     writer.applicants.set(email, own);
     // The same applicant applying again for the same group reuses it.
-    const group = `${email} ${organisation.name}`;
+    const group = individuals ? organisation.name : `${email} ${organisation.name}`;
     let organisationId = writer.organisations.get(group);
     if (organisationId === undefined) {
       organisationId = await insert('party.party', {
@@ -539,16 +552,21 @@ async function writeApplications(
           ? {}
           : { address_country_code: organisation.countryCode }),
       });
-      await insert('party.relationship', {
-        tenant_id: tenantId,
-        type: 'contact_for',
-        subject_id: own.person,
-        subject_kind: 'person',
-        object_id: organisationId,
-        object_kind: 'organisation',
-      });
+      if (!individuals) {
+        await insert('party.relationship', {
+          tenant_id: tenantId,
+          type: 'contact_for',
+          subject_id: own.person,
+          subject_kind: 'person',
+          object_id: organisationId,
+          object_kind: 'organisation',
+        });
+      }
       writer.organisations.set(group, organisationId);
     }
+    const from = individuals
+      ? { applicant_kind: 'individual', host_organisation_id: organisationId }
+      : { organisation_id: organisationId };
 
     const startedAt = await at(application.startedAt);
     if (application.submittedAt === undefined) {
@@ -557,7 +575,7 @@ async function writeApplications(
         round_id: written.id,
         form_version_id: formVersion,
         applicant_person_id: own.person,
-        organisation_id: organisationId,
+        ...from,
         status: 'draft',
         answers,
         created_at: startedAt,
@@ -582,7 +600,7 @@ async function writeApplications(
       round_id: written.id,
       form_version_id: formVersion,
       applicant_person_id: own.person,
-      organisation_id: organisationId,
+      ...from,
       status: withdrawnAt === undefined ? 'submitted' : 'withdrawn',
       answers,
       stage_id: stageId,

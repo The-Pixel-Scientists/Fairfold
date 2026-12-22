@@ -1,0 +1,365 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Fellowships (#119), through the whole API against the test database, as
+// app_api: a person awarded a fellowship is set up with a host and dates,
+// people who support them, reviews and a stipend on the award's own payment
+// schedule; the end date moves only through a change; the fellow sees their
+// own without staff's notes; and another tenant sees none of it.
+
+import { randomUUID } from 'node:crypto';
+
+import {
+  addDays,
+  fellowshipMessages,
+  type FellowshipList,
+  type FellowshipView,
+  type OwnFellowship,
+  type PaymentSchedule,
+} from '@pixel-scientists/grants/contracts';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { withClient } from '../../../packages/db/test/connect.ts';
+import { complete } from './applications-api.ts';
+import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
+import { answer, type Problem } from './programme-api.ts';
+import { expectLooksMissing } from './support.ts';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+let t: DecisionsApi;
+
+beforeAll(async () => {
+  t = await startDecisionsApi('41541');
+}, 60_000);
+
+afterAll(async () => {
+  await t.close();
+});
+
+const today = new Date().toISOString().slice(0, 10);
+const path = (id: string, tail = '') => `/console/submissions/${id}/fellowship${tail}`;
+const view = (id: string) => answer<FellowshipView>(t.send(t.managerA, 'GET', path(id)));
+const post = (id: string, tail: string, body: object) =>
+  t.send(t.managerA, 'POST', path(id, tail), body);
+const changed = (id: string, tail: string, body: object) =>
+  answer<FellowshipView>(post(id, tail, body));
+
+async function refused(response: ReturnType<typeof t.send>, status: number, detail: string) {
+  const given = await response;
+  expect(given.statusCode).toBe(status);
+  expect(given.json<Problem>().detail).toBe(detail);
+}
+
+/** Ann awarded £24,000 in a round of a fellowship programme, or a grant programme. */
+async function awarded(kind: 'fellowship' | 'grant' = 'fellowship') {
+  const { round } = await t.openRound();
+  const [programme] = await t.rows<{ id: string; title: string }>(
+    `SELECT p.id, p.title FROM grants.programme p
+       JOIN grants.round r ON r.programme_id = p.id WHERE r.id = $1`,
+    [round.id],
+  );
+  const programmeId = programme?.id ?? '';
+  await t.rows('UPDATE grants.programme SET kind = $2 WHERE id = $1', [programmeId, kind]);
+  await answer(
+    t.send(t.managerA, 'PUT', `/console/rounds/${round.id}/entry`, {
+      access: 'open',
+      interestRoundId: null,
+      reapplyAfterMonths: null,
+      applicants: 'individuals',
+      host: 'optional',
+    }),
+  );
+  const hostId = await t.organisationOf(t.ann, `Harbour Institute ${round.id.slice(0, 8)}`);
+  const draft = await answer<{ id: string }>(
+    t.send(t.ann, 'POST', t.startPath(round.id), { hostOrganisationId: hostId }),
+    201,
+  );
+  await t.personOf(t.ann, 'Ann', 'ann@example.org');
+  await answer(t.submit(t.ann, await t.saved(t.ann, draft as never, complete)));
+  await t.recorded(draft.id, accepted(24_000));
+  await answer(t.release(round.id));
+  return { id: draft.id, hostId, programmeId };
+}
+
+/** The same, set up to have started `ago` days ago and end `left` days from now. */
+async function underWay(ago = 100, left = 300) {
+  const award = await awarded();
+  const dates = { startsOn: addDays(today, -ago), endsOn: addDays(today, left) };
+  await answer(
+    t.send(t.managerA, 'PUT', path(award.id), {
+      title: 'Kelp and coastal light',
+      hostOrganisationId: award.hostId,
+      ...dates,
+    }),
+  );
+  return { ...award, ...dates };
+}
+
+describe('setting a fellowship up', () => {
+  it('suggests the host the applicant named, and names the cohort from the start', async () => {
+    const award = await awarded();
+    const empty = await view(award.id);
+    expect(empty).toMatchObject({
+      applies: true,
+      fellowship: null,
+      suggestedHost: { id: award.hostId, current: true },
+      stipend: { awardMinor: 2_400_000, scheduledMinor: 0, changes: 'directly' },
+    });
+    expect(empty.submission.fellow.name).toContain('Ann');
+    await refused(
+      post(award.id, '/people', { personId: randomUUID(), role: 'mentor' }),
+      409,
+      fellowshipMessages.notSetUp,
+    );
+
+    const set = await answer<FellowshipView>(
+      t.send(t.managerA, 'PUT', path(award.id), {
+        hostOrganisationId: award.hostId,
+        startsOn: '2031-10-01',
+        endsOn: '2033-09-30',
+        timePercent: 60,
+      }),
+    );
+    expect(set.fellowship).toMatchObject({
+      cohort: '2031',
+      standing: 'upcoming',
+      timePercent: 60,
+      host: { id: award.hostId },
+    });
+    const backwards = await t.send(t.managerA, 'PUT', path(award.id), {
+      startsOn: '2031-10-01',
+      endsOn: '2031-10-01',
+    });
+    expect(backwards.statusCode).toBe(400);
+  });
+
+  it('is only for an award in a fellowship programme', async () => {
+    const award = await awarded('grant');
+    expect((await view(award.id)).applies).toBe(false);
+    await refused(
+      t.send(t.managerA, 'PUT', path(award.id), { startsOn: '2027-01-01', endsOn: '2028-01-01' }),
+      409,
+      fellowshipMessages.notFellowship,
+    );
+  });
+
+  it('lays the stipend out on the payment schedule, never past what is left', async () => {
+    const { id, startsOn } = await underWay(0, 364);
+    const laidOut = await changed(id, '/stipend', {
+      totalMinor: 2_000_000,
+      firstOn: startsOn,
+      everyMonths: 3,
+    });
+    expect(laidOut.stipend.scheduledMinor).toBe(2_000_000);
+    const schedule = await answer<PaymentSchedule>(
+      t.send(t.managerA, 'GET', `/console/submissions/${id}/payments`),
+    );
+    expect(schedule.payments.map((payment) => payment.amountMinor)).toEqual([
+      500_000, 500_000, 500_000, 500_000,
+    ]);
+    await refused(
+      post(id, '/stipend', { totalMinor: 400_001, firstOn: startsOn, everyMonths: 12 }),
+      400,
+      fellowshipMessages.stipendLeft,
+    );
+  });
+});
+
+describe('through a fellowship', () => {
+  it('keeps who supports the fellow, and when', async () => {
+    const { id, startsOn } = await underWay();
+    const [mentor] = await t.rows<{ id: string }>(
+      'SELECT id FROM party.person WHERE tenant_id = $1 AND user_id IS DISTINCT FROM $2 LIMIT 1',
+      [t.ann.tenant.id, t.ann.userId],
+    );
+    const [fellow] = await t.rows<{ id: string }>(
+      'SELECT id FROM party.person WHERE user_id = $1',
+      [t.ann.userId],
+    );
+    await refused(
+      post(id, '/people', { personId: fellow?.id, role: 'mentor' }),
+      400,
+      fellowshipMessages.personIsFellow,
+    );
+    const personId = mentor?.id ?? '';
+    expect(personId).not.toBe('');
+    const added = await changed(id, '/people', { personId, role: 'mentor' });
+    const row = added.fellowship?.people[0];
+    expect(row).toMatchObject({ role: 'mentor', startsOn, endsOn: null });
+    await refused(
+      post(id, '/people', { personId, role: 'mentor' }),
+      409,
+      fellowshipMessages.personTwice,
+    );
+    const stopped = await answer<FellowshipView>(
+      t.send(t.managerA, 'PUT', path(id, `/people/${row?.id ?? ''}`), {
+        role: 'supervisor',
+        startsOn,
+        endsOn: today,
+      }),
+    );
+    expect(stopped.fellowship?.people[0]).toMatchObject({ role: 'supervisor', endsOn: today });
+    const gone = await answer<FellowshipView>(
+      t.send(t.managerA, 'DELETE', path(id, `/people/${row?.id ?? ''}`)),
+    );
+    expect(gone.fellowship?.people).toEqual([]);
+  });
+
+  it('holds a review once, for good, and tells the fellow how it came out but not the note', async () => {
+    const { id } = await underWay();
+    const planned = await changed(id, '/reviews', {
+      reviews: [
+        { title: 'First review', dueOn: addDays(today, -10) },
+        { title: 'Second review', dueOn: addDays(today, 200) },
+      ],
+    });
+    const [first, second] = planned.fellowship?.reviews ?? [];
+    expect([first?.overdue, second?.overdue]).toEqual([true, false]);
+    const outcomePath = `/reviews/${first?.id ?? ''}/outcome`;
+    await refused(
+      post(id, outcomePath, { heldOn: addDays(today, 1), outcome: 'on_track' }),
+      400,
+      fellowshipMessages.heldInFuture,
+    );
+    const held = await changed(id, outcomePath, {
+      heldOn: addDays(today, -2),
+      outcome: 'needs_support',
+      note: 'Wants a second boat day.',
+    });
+    expect(held.fellowship?.reviews.at(-1)?.held).toMatchObject({
+      outcome: 'needs_support',
+      note: 'Wants a second boat day.',
+    });
+    await refused(
+      post(id, outcomePath, { heldOn: today, outcome: 'on_track' }),
+      409,
+      fellowshipMessages.reviewHeld,
+    );
+    await withClient('migrator', async (client) => {
+      await client.query('BEGIN');
+      await client.query("SELECT set_config('app.tenant_id', $1, true)", [t.ann.tenant.id]);
+      await expect(
+        client.query("UPDATE grants.fellowship_review SET note = 'Changed' WHERE id = $1", [
+          first?.id,
+        ]),
+      ).rejects.toThrow('never changes');
+      await client.query('ROLLBACK');
+    });
+
+    const own = await answer<{ fellowship: OwnFellowship | null }>(
+      t.send(t.ann, 'GET', `/portal/applications/${id}/fellowship`),
+    );
+    expect(own.fellowship).toMatchObject({ title: 'Kelp and coastal light', standing: 'active' });
+    expect(own.fellowship?.reviews.map((review) => review.outcome)).toContain('needs_support');
+    expect(JSON.stringify(own)).not.toContain('boat day');
+    const events = await t.events<{ changes: object }>(
+      'grants.application.fellowship_review_recorded',
+      [id],
+    );
+    expect(events).toHaveLength(1);
+    expect(JSON.stringify(events)).not.toContain('boat day');
+  });
+
+  it('pauses, returns with a later end, extends and ends early, keeping every step', async () => {
+    const { id, startsOn, endsOn } = await underWay();
+    const began = addDays(today, -40);
+    const away = await changed(id, '/changes', {
+      kind: 'pause',
+      reason: 'agreed_leave',
+      effectiveOn: began,
+      expectedBackOn: addDays(today, -5),
+    });
+    expect(away.fellowship).toMatchObject({ standing: 'paused', endsOn });
+    await refused(
+      post(id, '/changes', { kind: 'pause', reason: 'other', effectiveOn: today }),
+      409,
+      fellowshipMessages.alreadyPaused,
+    );
+    // The dates now move only through a change.
+    await refused(
+      t.send(t.managerA, 'PUT', path(id), { startsOn, endsOn: addDays(endsOn, 1) }),
+      409,
+      fellowshipMessages.datesFixed,
+    );
+    const listed = await answer<FellowshipList>(
+      t.send(t.managerA, 'GET', '/console/fellowships?need=late_back&all=yes'),
+    );
+    expect(listed.fellowships.map((row) => row.submissionId)).toContain(id);
+
+    const later = addDays(endsOn, 40);
+    const back = await changed(id, '/changes', {
+      kind: 'return',
+      reason: 'agreed_leave',
+      effectiveOn: today,
+      endsOn: later,
+    });
+    expect(back.fellowship).toMatchObject({ standing: 'active', endsOn: later });
+    await refused(
+      post(id, '/changes', { kind: 'extension', reason: 'more_time', endsOn: later }),
+      400,
+      fellowshipMessages.extendLater,
+    );
+    const ended = await changed(id, '/changes', {
+      kind: 'early_end',
+      reason: 'new_role',
+      endsOn: today,
+    });
+    expect(ended.fellowship).toMatchObject({ standing: 'ended_early', firstEndsOn: endsOn });
+    expect(ended.fellowship?.changes.map((change) => change.kind)).toEqual([
+      'early_end',
+      'return',
+      'pause',
+    ]);
+    await refused(
+      post(id, '/changes', { kind: 'extension', reason: 'other', endsOn: later }),
+      409,
+      fellowshipMessages.alreadyEnded,
+    );
+  });
+});
+
+describe('the list', () => {
+  it('counts what needs doing, and each cohort', async () => {
+    const waiting = await awarded();
+    const set = await underWay(100, 30);
+    const list = await answer<FellowshipList>(
+      t.send(t.managerA, 'GET', `/console/fellowships?programme=${set.programmeId}`),
+    );
+    expect(list).toMatchObject({
+      hasProgramme: true,
+      matching: 1,
+      totals: { current: 1, needs: { set_up: 0, ending: 1 } },
+      cohorts: [{ cohort: set.startsOn.slice(0, 4), fellows: 1, current: 1, hosts: 1 }],
+    });
+    const toSetUp = await answer<FellowshipList>(
+      t.send(
+        t.managerA,
+        'GET',
+        `/console/fellowships?programme=${waiting.programmeId}&need=set_up`,
+      ),
+    );
+    expect(toSetUp.fellowships).toMatchObject([{ submissionId: waiting.id, standing: null }]);
+  });
+
+  it('shows another tenant nothing', async () => {
+    const { id } = await underWay();
+    const unknown = randomUUID();
+    expectLooksMissing(
+      await t.send(t.managerB, 'GET', path(id)),
+      await t.send(t.managerB, 'GET', path(unknown)),
+    );
+    const change = { kind: 'early_end', reason: 'other', endsOn: today };
+    expectLooksMissing(
+      await t.send(t.managerB, 'POST', path(id, '/changes'), change),
+      await t.send(t.managerB, 'POST', path(unknown, '/changes'), change),
+    );
+    const theirs = await answer<FellowshipList>(
+      t.send(t.managerB, 'GET', '/console/fellowships?all=yes'),
+    );
+    expect(theirs.fellowships).toEqual([]);
+    expectLooksMissing(
+      await t.send(t.ben, 'GET', `/portal/applications/${id}/fellowship`),
+      await t.send(t.ben, 'GET', `/portal/applications/${unknown}/fellowship`),
+    );
+  });
+});

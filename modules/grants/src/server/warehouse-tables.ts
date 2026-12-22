@@ -18,6 +18,7 @@ import {
 } from '@pixel-scientists/domain/warehouse';
 
 import { awardDb } from './award/tables.ts';
+import { fellowshipDb } from './fellowships/tables.ts';
 import type { Tx } from './programme/tables.ts';
 import { iso, isoOrNull, required } from './warehouse-values.ts';
 
@@ -119,6 +120,7 @@ export const grantsModuleTables: Pick<
   | 'grants_award_condition'
   | 'grants_variation'
   | 'grants_closeout'
+  | 'grants_fellowship'
 > = {
   async grants_round(tx) {
     const rows = await tx
@@ -436,5 +438,25 @@ export const grantsModuleTables: Pick<
       underspend_minor: Number(row.underspend_minor),
       closed_at: iso(row.closed_at),
     }));
+  },
+  async grants_fellowship(tx) {
+    return fellowshipDb(tx)
+      .selectFrom('grants.fellowship as f')
+      .innerJoin('grants.decision as d', 'd.application_id', 'f.application_id')
+      .select([
+        'f.id',
+        'f.application_id',
+        'f.host_organisation_id',
+        'f.starts_on',
+        'f.first_ends_on',
+        'f.ends_on',
+        'f.time_percent',
+        'f.cohort',
+      ])
+      .where('d.outcome', '=', 'accepted')
+      .where('d.released_at', 'is not', null)
+      .orderBy('f.starts_on')
+      .orderBy('f.id')
+      .execute();
   },
 };
