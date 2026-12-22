@@ -23,7 +23,7 @@ import type { Column, NoticeTone, PagedList } from '@pixel-scientists/ui';
 import { comingKindLabels, projectShowLabels, projectShows } from '../contracts/index.ts';
 import type { Coming, DcaOverview, ProjectRow } from '../contracts/index.ts';
 import { loadLanding } from './loaders.ts';
-import { ActivitiesScreen, Amount, FigureStats, Left } from './parts.tsx';
+import { ActivitiesScreen, ActivitySections, Amount, FigureStats, Left } from './parts.tsx';
 import {
   ACTIVITIES_PATH,
   BUYING_PATH,
@@ -31,9 +31,6 @@ import {
   CONTRACTS_PATH,
   NEW_PROJECT_PATH,
   projectPath,
-  REPORT_PATH,
-  SETTINGS_PATH,
-  SUPPORT_PATH,
 } from './paths.ts';
 import { SpendingMonths } from './SpendingMonths.tsx';
 import { count, formatDate, money, personName, phaseTones } from './words.ts';
@@ -410,20 +407,15 @@ export default function ActivitiesPage() {
         title={TITLE}
         description="The work your organisation does itself, beside its grants: projects, what they buy and what they cost. Your accounts package stays the book of record."
         actions={
-          <>
-            <LinkButton to={BUYING_PATH}>Buying</LinkButton>
-            <LinkButton to={CONTRACTS_PATH}>Contracts</LinkButton>
-            <LinkButton to={SUPPORT_PATH}>Help for grantees</LinkButton>
-            <LinkButton to={REPORT_PATH}>Charitable activities</LinkButton>
-            <LinkButton to={SETTINGS_PATH}>Settings</LinkButton>
-            {canManage && (
-              <LinkButton to={NEW_PROJECT_PATH} variant="primary">
-                Add a project
-              </LinkButton>
-            )}
-          </>
+          canManage && (
+            <LinkButton to={NEW_PROJECT_PATH} variant="primary">
+              Add a project
+            </LinkButton>
+          )
         }
-      />
+      >
+        <ActivitySections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading activities" retry={retry}>
         {(loaded) => <Activities loaded={loaded} list={list} />}
       </WhenLoaded>

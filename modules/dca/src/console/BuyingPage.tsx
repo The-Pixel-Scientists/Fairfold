@@ -16,8 +16,8 @@ import {
 
 import { purchaseShowLabels, purchaseShows } from '../contracts/index.ts';
 import { loadPurchases } from './loaders.ts';
-import { ActivitiesScreen } from './parts.tsx';
-import { ACTIVITIES_PATH, BUYING_PATH, CONTRACTS_PATH, NEW_PURCHASE_PATH } from './paths.ts';
+import { ActivitiesScreen, ActivitySections } from './parts.tsx';
+import { ACTIVITIES_PATH, BUYING_PATH, NEW_PURCHASE_PATH } from './paths.ts';
 import { purchaseColumns } from './tables.tsx';
 import { count } from './words.ts';
 
@@ -35,16 +35,15 @@ export default function BuyingPage() {
         breadcrumbs={[{ label: 'Activities', to: ACTIVITIES_PATH }, { label: TITLE }]}
         description="What projects need to buy, the quotes that came in and the supplier chosen. Your buying rules say how many quotes an amount needs and whether someone else approves it."
         actions={
-          <>
-            <LinkButton to={CONTRACTS_PATH}>Contracts</LinkButton>
-            {canBuy && (
-              <LinkButton to={NEW_PURCHASE_PATH} variant="primary">
-                Buy something
-              </LinkButton>
-            )}
-          </>
+          canBuy && (
+            <LinkButton to={NEW_PURCHASE_PATH} variant="primary">
+              Buy something
+            </LinkButton>
+          )
         }
-      />
+      >
+        <ActivitySections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading purchases" retry={retry}>
         {(found) => (
           <Panel title="Purchases">

@@ -16,8 +16,8 @@ import {
 
 import { contractShowLabels, contractShows } from '../contracts/index.ts';
 import { loadContracts } from './loaders.ts';
-import { ActivitiesScreen } from './parts.tsx';
-import { ACTIVITIES_PATH, BUYING_PATH, CONTRACTS_PATH, NEW_CONTRACT_PATH } from './paths.ts';
+import { ActivitiesScreen, ActivitySections } from './parts.tsx';
+import { ACTIVITIES_PATH, CONTRACTS_PATH, NEW_CONTRACT_PATH } from './paths.ts';
 import { contractColumns } from './tables.tsx';
 import { count } from './words.ts';
 
@@ -36,16 +36,15 @@ export default function ContractsPage() {
         breadcrumbs={[{ label: 'Activities', to: ACTIVITIES_PATH }, { label: TITLE }]}
         description="What was agreed with each supplier, when it runs, when notice is due and what has been paid."
         actions={
-          <>
-            <LinkButton to={BUYING_PATH}>Buying</LinkButton>
-            {canBuy && (
-              <LinkButton to={NEW_CONTRACT_PATH} variant="primary">
-                Record a contract
-              </LinkButton>
-            )}
-          </>
+          canBuy && (
+            <LinkButton to={NEW_CONTRACT_PATH} variant="primary">
+              Record a contract
+            </LinkButton>
+          )
         }
-      />
+      >
+        <ActivitySections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading contracts" retry={retry}>
         {(found) => (
           <Panel title="Contracts with suppliers">
