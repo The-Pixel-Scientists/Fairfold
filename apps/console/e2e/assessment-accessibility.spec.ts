@@ -70,6 +70,15 @@ async function choose(page: Page, count: number): Promise<void> {
   }
 }
 
+/**
+ * Opens a dialog from the actions above the list. Choosing a row changes
+ * the height of what is above it, and WebKit then moves the page to keep its
+ * place, which can happen between Playwright finding the button and clicking
+ * it. A key press does not depend on where the button is.
+ */
+const openDialog = (page: Page, action: 'Assign reviewers' | 'Assign automatically') =>
+  page.getByRole('button', { name: action }).press('Enter');
+
 const states: State[] = [
   {
     name: 'the reviewers of a round',
@@ -166,7 +175,7 @@ const states: State[] = [
     open: async (page) => {
       await inReview(page);
       await choose(page, 2);
-      await page.getByRole('button', { name: 'Assign reviewers' }).click();
+      await openDialog(page, 'Assign reviewers');
       const dialog = page.getByRole('dialog', { name: 'Assign reviewers' });
       await expect(dialog.getByRole('checkbox', { name: /Tom Okafor/ })).toBeVisible();
     },
@@ -180,7 +189,7 @@ const states: State[] = [
     open: async (page) => {
       await inReview(page);
       await choose(page, 1);
-      await page.getByRole('button', { name: 'Assign reviewers' }).click();
+      await openDialog(page, 'Assign reviewers');
       await expect(page.getByRole('link', { name: 'Set up reviewers' })).toBeVisible();
     },
   },
@@ -203,7 +212,7 @@ const states: State[] = [
     open: async (page) => {
       await inReview(page);
       await choose(page, 3);
-      await page.getByRole('button', { name: 'Assign automatically' }).click();
+      await openDialog(page, 'Assign automatically');
       await expect(
         page.getByRole('combobox', { name: 'Reviewers for each submission' }),
       ).toBeVisible();
@@ -215,7 +224,7 @@ const states: State[] = [
     open: async (page) => {
       await inReview(page);
       await choose(page, 1);
-      await page.getByRole('button', { name: 'Assign automatically' }).click();
+      await openDialog(page, 'Assign automatically');
       const dialog = page.getByRole('dialog', { name: 'Assign automatically' });
       await dialog.getByRole('combobox').selectOption('5');
       await dialog.getByRole('button', { name: 'Assign 5 reviewers to each' }).click();
