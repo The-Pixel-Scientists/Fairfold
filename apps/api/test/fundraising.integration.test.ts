@@ -39,6 +39,7 @@ import {
   type Legacy,
   type LegacyInput,
   type LegacyList,
+  type Letter,
   type LetterList,
   type PromiseInput,
   type PromiseList,
@@ -524,7 +525,12 @@ describe('regular gifts, pledges and legacies', () => {
     expect(legacy).toMatchObject({ late: true, receivedMinor: 0, stage: { outcome: 'open' } });
     const gift = await aGift(null, { legacyId: legacy.id, amountMinor: 400_000 });
     // A gift in a will is no gift for Gift Aid, and there is nobody to thank for it.
-    expect(gift).toMatchObject({ aid: 'none', thanked: null, source: { kind: 'legacy' } });
+    expect(gift).toMatchObject({
+      aid: 'none',
+      thanked: null,
+      estate: { id: legacy.id, name: 'Estate of a synthetic person' },
+      source: { kind: 'legacy' },
+    });
     const { toCome } = await get<LegacyList>('/legacies?q=synthetic+person');
     expect(toCome).toEqual([{ currency: 'GBP', amountMinor: 600_000 }]);
     await refused(
@@ -747,6 +753,10 @@ describe('saying thank you', () => {
     ]);
     const { letters } = await get<LetterList>(`/supporter-letters?donor=${donor.id}`);
     expect(letters.map(({ status }) => status)).toEqual(['sent', 'failed']);
+    expect(await get<Letter>(`/supporter-letters/${letters[0]?.id ?? ''}`)).toMatchObject({
+      person: donor.name,
+      thankedFor: [{ id: gift.id, amountMinor: 10_000, currency: 'GBP' }],
+    });
     expect((await get<LetterList>(`/supporter-letters?show=failed&donor=${donor.id}`)).total).toBe(
       0,
     );
@@ -899,6 +909,7 @@ describe('Gift Aid', () => {
     const next = await claiming<Claim>('/gift-aid-claims', { toOn: inDays(0) }, 201);
     expect(next).toMatchObject({ number: 2, gifts: 1, adjustmentMinor: 500, taxMinor: 1_500 });
     expect(next.lines[0]).toMatchObject({ giftId: small.id, givesBack: true });
+    expect((await get<Gift>(`/gifts/${small.id}`)).givenBack).toEqual({ id: next.id, number: 2 });
     const history = await get<{ events: { action: string }[] }>(
       `/gift-aid-claims/${claim.id}/history`,
       claimer,
@@ -960,7 +971,8 @@ describe('a supporter', () => {
       regular: true,
       declared: false,
       undeclaredTaxMinor: 2_500,
-      contact: [],
+      // Nobody has said which purposes cover asking for money.
+      contact: null,
     });
     const found = await get<SupporterList>(
       `/supporters?show=regular&q=${encodeURIComponent(donor.name)}`,

@@ -456109,6 +456109,24 @@
                               { "type": "null" }
                             ]
                           },
+                          "estate": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["id", "name"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "receivedOn": {
                             "type": "string",
                             "format": "date",
@@ -456250,6 +456268,7 @@
                         "required": [
                           "id",
                           "donor",
+                          "estate",
                           "receivedOn",
                           "amountMinor",
                           "currency",
@@ -457000,33 +457019,38 @@
                       }
                     },
                     "contact": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "personId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "name": { "type": "string" },
-                          "purpose": { "type": "string" },
-                          "email": { "type": "boolean" },
-                          "post": { "type": "boolean" },
-                          "phone": { "type": "boolean" },
-                          "sms": { "type": "boolean" }
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "personId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": { "type": "string" },
+                              "purpose": { "type": "string" },
+                              "email": { "type": "boolean" },
+                              "post": { "type": "boolean" },
+                              "phone": { "type": "boolean" },
+                              "sms": { "type": "boolean" }
+                            },
+                            "required": [
+                              "personId",
+                              "name",
+                              "purpose",
+                              "email",
+                              "post",
+                              "phone",
+                              "sms"
+                            ],
+                            "additionalProperties": false
+                          }
                         },
-                        "required": [
-                          "personId",
-                          "name",
-                          "purpose",
-                          "email",
-                          "post",
-                          "phone",
-                          "sms"
-                        ],
-                        "additionalProperties": false
-                      }
+                        { "type": "null" }
+                      ]
                     },
                     "undeclaredTaxMinor": {
                       "type": "integer",
@@ -457411,6 +457435,24 @@
                               { "type": "null" }
                             ]
                           },
+                          "estate": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": "string" }
+                                },
+                                "required": ["id", "name"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "receivedOn": {
                             "type": "string",
                             "format": "date",
@@ -457552,6 +457594,7 @@
                         "required": [
                           "id",
                           "donor",
+                          "estate",
                           "receivedOn",
                           "amountMinor",
                           "currency",
@@ -458064,6 +458107,24 @@
                         { "type": "null" }
                       ]
                     },
+                    "estate": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": { "type": "string" }
+                          },
+                          "required": ["id", "name"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "receivedOn": {
                       "type": "string",
                       "format": "date",
@@ -458293,6 +458354,28 @@
                         { "type": "null" }
                       ]
                     },
+                    "givenBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["id", "number"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "thanksWanted": { "type": "boolean" },
                     "letters": {
                       "type": "array",
@@ -458368,6 +458451,7 @@
                   "required": [
                     "id",
                     "donor",
+                    "estate",
                     "receivedOn",
                     "amountMinor",
                     "currency",
@@ -458386,6 +458470,7 @@
                     "claimBy",
                     "declarationId",
                     "claim",
+                    "givenBack",
                     "thanksWanted",
                     "letters",
                     "note",
@@ -458672,6 +458757,24 @@
                         { "type": "null" }
                       ]
                     },
+                    "estate": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": { "type": "string" }
+                          },
+                          "required": ["id", "name"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "receivedOn": {
                       "type": "string",
                       "format": "date",
@@ -458901,6 +459004,28 @@
                         { "type": "null" }
                       ]
                     },
+                    "givenBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["id", "number"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "thanksWanted": { "type": "boolean" },
                     "letters": {
                       "type": "array",
@@ -458976,6 +459101,7 @@
                   "required": [
                     "id",
                     "donor",
+                    "estate",
                     "receivedOn",
                     "amountMinor",
                     "currency",
@@ -458994,6 +459120,7 @@
                     "claimBy",
                     "declarationId",
                     "claim",
+                    "givenBack",
                     "thanksWanted",
                     "letters",
                     "note",
@@ -459410,6 +459537,24 @@
                         { "type": "null" }
                       ]
                     },
+                    "estate": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": { "type": "string" }
+                          },
+                          "required": ["id", "name"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "receivedOn": {
                       "type": "string",
                       "format": "date",
@@ -459639,6 +459784,28 @@
                         { "type": "null" }
                       ]
                     },
+                    "givenBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["id", "number"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "thanksWanted": { "type": "boolean" },
                     "letters": {
                       "type": "array",
@@ -459714,6 +459881,7 @@
                   "required": [
                     "id",
                     "donor",
+                    "estate",
                     "receivedOn",
                     "amountMinor",
                     "currency",
@@ -459732,6 +459900,7 @@
                     "claimBy",
                     "declarationId",
                     "claim",
+                    "givenBack",
                     "thanksWanted",
                     "letters",
                     "note",
@@ -459989,6 +460158,24 @@
                         { "type": "null" }
                       ]
                     },
+                    "estate": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": { "type": "string" }
+                          },
+                          "required": ["id", "name"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "receivedOn": {
                       "type": "string",
                       "format": "date",
@@ -460218,6 +460405,28 @@
                         { "type": "null" }
                       ]
                     },
+                    "givenBack": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["id", "number"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "thanksWanted": { "type": "boolean" },
                     "letters": {
                       "type": "array",
@@ -460293,6 +460502,7 @@
                   "required": [
                     "id",
                     "donor",
+                    "estate",
                     "receivedOn",
                     "amountMinor",
                     "currency",
@@ -460311,6 +460521,7 @@
                     "claimBy",
                     "declarationId",
                     "claim",
+                    "givenBack",
                     "thanksWanted",
                     "letters",
                     "note",
@@ -482302,12 +482513,89 @@
                     },
                     "body": { "type": ["string", "null"] },
                     "person": { "type": ["string", "null"] },
-                    "giftIds": {
+                    "thankedFor": {
                       "type": "array",
                       "items": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "receivedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "amountMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "GBP",
+                              "EUR",
+                              "USD",
+                              "CAD",
+                              "AUD",
+                              "NZD",
+                              "CHF",
+                              "SEK",
+                              "NOK",
+                              "DKK",
+                              "PLN",
+                              "CZK",
+                              "HUF",
+                              "RON",
+                              "JPY",
+                              "KRW",
+                              "CNY",
+                              "HKD",
+                              "SGD",
+                              "TWD",
+                              "INR",
+                              "PKR",
+                              "BDT",
+                              "LKR",
+                              "NPR",
+                              "MYR",
+                              "IDR",
+                              "PHP",
+                              "THB",
+                              "VND",
+                              "AED",
+                              "SAR",
+                              "QAR",
+                              "ILS",
+                              "TRY",
+                              "EGP",
+                              "MAD",
+                              "NGN",
+                              "GHS",
+                              "KES",
+                              "UGX",
+                              "TZS",
+                              "RWF",
+                              "ETB",
+                              "ZAR",
+                              "ZMW",
+                              "MWK",
+                              "XOF",
+                              "XAF",
+                              "BRL",
+                              "MXN",
+                              "ARS",
+                              "CLP",
+                              "COP",
+                              "PEN"
+                            ]
+                          }
+                        },
+                        "required": ["id", "receivedOn", "amountMinor", "currency"],
+                        "additionalProperties": false
                       }
                     },
                     "createdAt": {
@@ -482327,7 +482615,7 @@
                     "by",
                     "body",
                     "person",
-                    "giftIds",
+                    "thankedFor",
                     "createdAt"
                   ],
                   "additionalProperties": false

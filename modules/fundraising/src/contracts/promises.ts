@@ -49,7 +49,7 @@ export const frequencyLabels: Readonly<Record<Frequency, string>> = {
   yearly: 'Every year',
 };
 
-/** What to call a promise, such as "£20.00 every month" or "Pledge of £5,000.00". */
+/** What to call a promise, such as "£20 every month" or "Pledge of £5,000". */
 export const promiseName = ({
   frequency,
   ...money

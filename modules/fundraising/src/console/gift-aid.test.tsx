@@ -1,0 +1,328 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  fundraisingMessages,
+  giftAidWording,
+  shippedFundraisingSettings,
+  type ClaimSchedule,
+  type Declaration,
+  type FundraisingSettingsInput,
+  type GiftAid,
+  type Supporter,
+} from '../contracts/index.ts';
+import {
+  ada,
+  claim,
+  CLAIM,
+  claimer,
+  formReads,
+  fundraiser,
+  gift,
+  giftRow,
+  id,
+  ok,
+  open,
+  page,
+  session,
+  settings,
+  stubFetch,
+  TODAY,
+} from './harness.test.tsx';
+
+const aid = (change: Partial<GiftAid> = {}): GiftAid => ({
+  charityName: 'Northfield Foundation',
+  ready: {
+    gifts: 4,
+    donationsMinor: 20_000,
+    taxMinor: 5_000,
+    adjustmentMinor: 0,
+    claimBy: '2031-03-31',
+  },
+  held: [{ standing: 'undeclared', gifts: 3, donors: 2, donationsMinor: 9_000, taxMinor: 2_250 }],
+  declarations: { donors: 6, unconfirmed: 0 },
+  claims: [],
+  ...change,
+});
+
+const claimPath = `/fundraising/gift-aid/claims/${CLAIM}`;
+const readClaim = `GET /gift-aid-claims/${CLAIM}`;
+
+describe('Gift Aid', () => {
+  it('says what is ready and what holds the rest up, and starts a claim', async () => {
+    const sent = stubFetch({
+      'GET /gift-aid': ok(aid()),
+      'POST /gift-aid-claims': ok(claim(), 201),
+      [readClaim]: ok(claim()),
+    });
+    open('/fundraising/gift-aid', claimer);
+    expect((await screen.findByRole('link', { name: 'No declaration' })).getAttribute('href')).toBe(
+      '/fundraising/gifts?aid=undeclared',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Start a claim' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Start claim' }),
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: 'Claim 7' })).toBeTruthy();
+    expect(sent.to('POST /gift-aid-claims')).toHaveLength(1);
+  });
+
+  it('waits for the charity’s name, and offers no claim to someone who may not make one', async () => {
+    stubFetch({ 'GET /gift-aid': ok(aid({ charityName: '' })) });
+    open('/fundraising/gift-aid', session());
+    expect(await screen.findByText('Say what HMRC knows your charity as')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Enter it in settings' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start a claim' })).toBeNull();
+  });
+});
+
+describe('a claim', () => {
+  const schedule: ClaimSchedule = {
+    number: 7,
+    charityName: 'Northfield Foundation',
+    firstGiftOn: '2026-12-10',
+    totalMinor: 5_000,
+    adjustmentMinor: 250,
+    lines: [
+      {
+        title: 'Ms',
+        firstName: 'Ada',
+        lastName: 'Morgan',
+        house: '4',
+        postcode: 'NF6 7RS',
+        date: '10/12/26',
+        amount: '50.00',
+      },
+    ],
+  };
+
+  it('gives a file laid out as HMRC wants it, and says what to do with it', async () => {
+    stubFetch({
+      [readClaim]: ok(claim()),
+      [`GET /gift-aid-claims/${CLAIM}/schedule?layout=donor`]: ok(schedule),
+    });
+    const saved: string[] = [];
+    // jsdom has neither, and the page's own code needs the rest of URL as it is.
+    Object.assign(URL, {
+      createObjectURL: () => 'blob:schedule',
+      revokeObjectURL: () => undefined,
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    open(claimPath, claimer);
+    expect(await screen.findByText(/^Enter £2\.50 as tax claimed too much before/)).toBeTruthy();
+    // A gift whose tax goes back stays on, and a name that was removed says so.
+    expect(screen.getAllByRole('button', { name: /^Take off/ })).toHaveLength(1);
+    expect(screen.getByText('Name removed when its time was up')).toBeTruthy();
+    await userEvent.click(screen.getByLabelText('One for each donor in a financial year'));
+    await userEvent.click(screen.getByRole('button', { name: 'Download the gifts' }));
+    expect(await screen.findByText('1 line downloaded.')).toBeTruthy();
+    expect(saved).toEqual(['gift-aid-claim-7.csv']);
+  });
+
+  it('is recorded as sent, and says where HMRC paid something else', async () => {
+    const key = `POST /gift-aid-claims/${CLAIM}/sent`;
+    let now = claim();
+    const sent = stubFetch({
+      [readClaim]: () => ok(now),
+      [key]: () => {
+        now = claim({ status: 'sent', sentOn: TODAY });
+        return ok(now);
+      },
+    });
+    open(claimPath, claimer);
+    await userEvent.click(await screen.findByRole('button', { name: 'Record as sent' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.type(dialog.getByLabelText(/^HMRC’s reference/), 'R68-1');
+    await userEvent.click(dialog.getByRole('button', { name: 'Record as sent' }));
+    expect(await screen.findByText('Claim recorded as sent.')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Record what HMRC paid' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Take off/ })).toBeNull();
+    expect(sent.to(key)).toMatchObject([{ hmrcReference: 'R68-1', note: '' }]);
+  });
+
+  it('reads with nothing to change for someone who may only look', async () => {
+    stubFetch({ [readClaim]: ok(claim({ status: 'settled', receivedMinor: 900 })) });
+    open(claimPath, session());
+    expect(await screen.findByText('HMRC paid a different amount')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Download the gifts' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Undo the payment' })).toBeNull();
+  });
+});
+
+const declaration: Declaration = {
+  id: id(20),
+  donorId: ada.id,
+  way: 'spoken',
+  givenOn: '2026-12-01',
+  giftId: null,
+  fromOn: '2022-12-01',
+  wording: 'I want to Gift Aid this.',
+  person: {
+    title: 'Ms',
+    firstName: 'Ada',
+    lastName: 'Morgan',
+    house: '4',
+    address: '',
+    postcode: 'NF6 7RS',
+    overseas: false,
+  },
+  confirmedOn: null,
+  endedOn: null,
+  keepUntil: null,
+  recordedAt: '2026-12-01T09:00:00.000Z',
+};
+
+const supporter = (change: Partial<Supporter> = {}): Supporter => ({
+  supporter: ada,
+  gifts: 1,
+  givenMinor: 5_000,
+  thisYearMinor: 5_000,
+  lastGiftOn: '2026-12-10',
+  regular: false,
+  declared: false,
+  mayEmail: null,
+  currency: 'GBP',
+  firstGiftOn: '2026-12-10',
+  years: [{ startsOn: '2026-04-01', amountMinor: 5_000, gifts: 1 }],
+  recentGifts: [giftRow({ aid: 'undeclared' })],
+  promises: [],
+  asks: [],
+  legacies: [],
+  declarations: [],
+  letters: [],
+  contact: null,
+  undeclaredTaxMinor: 1_250,
+  ...change,
+});
+
+const readSupporter = `GET /supporters/${ada.id}`;
+
+describe('a declaration', () => {
+  it('starts from the donor, keeps the words they agreed to and needs a home address', async () => {
+    const sent = stubFetch({
+      ...formReads,
+      [readSupporter]: ok(supporter()),
+      'POST /gift-aid-declarations': ok(declaration, 201),
+    });
+    open(`/fundraising/gift-aid/declarations/new?donor=${ada.id}`, fundraiser);
+    const record = await screen.findByRole('button', { name: 'Record declaration' });
+    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ada');
+    await userEvent.click(record);
+    expect((await screen.findAllByText(fundraisingMessages.house)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(fundraisingMessages.postcode).length).toBeGreaterThan(0);
+    await userEvent.type(screen.getByLabelText('House name or number'), '4');
+    await userEvent.type(screen.getByLabelText('Postcode'), 'nf67rs');
+    await userEvent.click(record);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ada Morgan' })).toBeTruthy();
+    expect(sent.to('POST /gift-aid-declarations')).toMatchObject([
+      {
+        donorId: ada.id,
+        way: 'paper',
+        giftId: null,
+        wording: giftAidWording(settings.giftAid.wordingAll, 'Northfield Foundation'),
+        firstName: 'Ada',
+        lastName: 'Morgan',
+        postcode: 'NF6 7RS',
+        confirmedOn: null,
+      },
+    ]);
+  });
+});
+
+describe('a supporter', () => {
+  it('has what they gave, what they agreed to, and what a declaration would bring', async () => {
+    stubFetch({
+      [readSupporter]: ok(
+        supporter({
+          declarations: [declaration],
+          contact: [
+            {
+              personId: ada.id,
+              name: ada.name,
+              purpose: 'News for supporters',
+              email: true,
+              post: false,
+              phone: false,
+              sms: false,
+            },
+          ],
+        }),
+      ),
+    });
+    open(`/fundraising/supporters/${ada.id}`, fundraiser);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ada Morgan' })).toBeTruthy();
+    const row = within(screen.getByRole('row', { name: /News for supporters/ }));
+    expect(row.getAllByText('No')).toHaveLength(3);
+    expect(row.getByText('Yes')).toBeTruthy();
+    expect(screen.getAllByText(/£12\.50/).length).toBeGreaterThan(0);
+  });
+
+  it('says that nobody has chosen which purposes cover asking for money', async () => {
+    stubFetch({ [readSupporter]: ok(supporter()) });
+    open(`/fundraising/supporters/${ada.id}`, fundraiser);
+    await screen.findByRole('heading', { level: 1, name: 'Ada Morgan' });
+    expect(screen.getByRole('link', { name: /settings/i }).getAttribute('href')).toBe(
+      '/fundraising/settings',
+    );
+  });
+});
+
+describe('the settings', () => {
+  it('are saved a part at a time, with the rest as it was', async () => {
+    const sent = stubFetch({
+      ...formReads,
+      'PUT /fundraising-settings': (body) => ok(body),
+    });
+    open('/fundraising/settings', fundraiser);
+    const name = await screen.findByLabelText('Charity name, as HMRC knows it');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'The Northfield Foundation');
+    await userEvent.click(screen.getByRole('button', { name: 'Save Gift Aid details' }));
+    expect(await screen.findByText('Gift Aid details saved.')).toBeTruthy();
+    const [saved] = sent.to('PUT /fundraising-settings') as [FundraisingSettingsInput];
+    expect(saved).toEqual({
+      ...settings,
+      giftAid: { ...shippedFundraisingSettings.giftAid, charityName: 'The Northfield Foundation' },
+    });
+  });
+
+  it('can be read by someone who may not change them', async () => {
+    stubFetch(formReads);
+    open('/fundraising/settings', session());
+    expect(await screen.findByText('Northfield Foundation')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
+  });
+});
+
+describe('the gifts list', () => {
+  it('shows the estate a gift came from, and has a page’s worth to look through', async () => {
+    stubFetch({
+      ...formReads,
+      'GET /gifts?show=all': ok({
+        ...page,
+        gifts: [
+          gift({
+            donor: null,
+            estate: { id: id(90), name: 'Estate of Winifred Stobbs' },
+            aid: 'none',
+          }),
+          giftRow({ id: id(91), donor: null, estate: null }),
+        ],
+        total: 60,
+        totals: [{ currency: 'GBP', amountMinor: 300_000 }],
+      }),
+    });
+    open('/fundraising/gifts', session());
+    const estate = await screen.findByRole('link', { name: 'Estate of Winifred Stobbs' });
+    expect(estate.getAttribute('href')).toBe(`/fundraising/legacies/${id(90)}`);
+    expect(screen.getByText(/60 gifts/)).toBeTruthy();
+    expect(screen.getByText(/£3,000/)).toBeTruthy();
+  });
+});
