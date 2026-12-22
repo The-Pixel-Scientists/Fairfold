@@ -29,7 +29,7 @@ import {
 import { phases } from './settings.ts';
 
 export const PROJECTS_PAGE_SIZE = 25;
-export const COSTS_PAGE_SIZE = 25;
+export const COSTS_PAGE_SIZE = 10;
 export const MAX_BUDGET_LINES = 200;
 
 export const projectInputSchema = z

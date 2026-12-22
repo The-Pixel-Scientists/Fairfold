@@ -62,7 +62,8 @@ const columns = (currency: string): readonly Column<Row>[] => {
     header: string,
   ): Column<Row> => ({
     key,
-    header,
+    // Long headings wrap, so the year before still fits beside them.
+    header: <span className="inline-block max-w-28 whitespace-normal">{header}</span>,
     align: 'end',
     cell: (row) => money(row.now[key], currency),
   });

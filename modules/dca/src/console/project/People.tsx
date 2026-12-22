@@ -122,8 +122,7 @@ export function Team({ project, offered, editable, onSaved }: PartProps) {
   const [adding, setAdding] = useState(false);
   const columns: readonly Column<TeamMember>[] = [
     { key: 'name', header: 'Name', rowHeader: true, cell: ({ member }) => personName(member) },
-    { key: 'role', header: 'Role', cell: ({ role }) => role.label },
-    { key: 'dates', header: 'Dates', cell: ({ fromOn, toOn }) => dates(fromOn, toOn) },
+    { key: 'role', header: 'Role', cell: Role },
     ...(editable
       ? [
           {
@@ -189,6 +188,14 @@ export function Team({ project, offered, editable, onSaved }: PartProps) {
 const dates = (from: string | null, to: string | null): string =>
   from === null && to === null ? 'Throughout' : span(from, to);
 
+/** What someone does on the project, and between which days. */
+const Role = ({ role, fromOn, toOn }: Pick<TeamMember, 'role' | 'fromOn' | 'toOn'>) => (
+  <span className="block min-w-32 whitespace-normal">
+    {role.label}
+    <span className="block text-sm text-muted">{dates(fromOn, toOn)}</span>
+  </span>
+);
+
 /** The organisations and people a project is done with. */
 export function Partners({ project, offered, editable, onSaved }: PartProps) {
   const [adding, setAdding] = useState(false);
@@ -204,8 +211,7 @@ export function Partners({ project, offered, editable, onSaved }: PartProps) {
         </span>
       ),
     },
-    { key: 'role', header: 'What they do', cell: ({ role }) => role.label },
-    { key: 'dates', header: 'Dates', cell: ({ fromOn, toOn }) => dates(fromOn, toOn) },
+    { key: 'role', header: 'What they do', cell: Role },
     ...(editable
       ? [
           {

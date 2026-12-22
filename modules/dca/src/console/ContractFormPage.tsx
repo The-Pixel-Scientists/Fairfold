@@ -231,12 +231,14 @@ function ContractForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadContra
             value={notice}
             onChange={setNotice}
           />
-          <Checkbox
-            id="renews"
-            label="It carries on past its last day unless someone ends it"
-            checked={renews}
-            onCheckedChange={setRenews}
-          />
+          <div>
+            <Checkbox
+              id="renews"
+              label="It carries on past its last day unless someone ends it"
+              checked={renews}
+              onCheckedChange={setRenews}
+            />
+          </div>
         </div>
       </Panel>
       {why && (

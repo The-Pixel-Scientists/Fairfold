@@ -249,7 +249,7 @@ function Payments({
             key: 'change',
             header: 'Change',
             cell: (payment: ContractPayment) => (
-              <span className="flex flex-wrap gap-1">
+              <span className="flex gap-1">
                 {payment.state === 'planned' && (
                   <>
                     {contract.viaPayments && (

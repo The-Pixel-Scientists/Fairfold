@@ -12,15 +12,12 @@ import { None } from './parts.tsx';
 import { contractPath, projectPath, purchasePath } from './paths.ts';
 import { contractTones, formatDate, money, personName, purchaseTones, timeWords } from './words.ts';
 
-const project: Column<{ project: PurchaseRow['project'] }> = {
-  key: 'project',
-  header: 'Project',
-  cell: (row) => (
-    <span className="block min-w-40 whitespace-normal">
-      <Link to={projectPath(row.project.id)}>{row.project.name}</Link>
-    </span>
-  ),
-};
+/** The project a row is for, under its name. */
+const For = ({ project }: { project: PurchaseRow['project'] }) => (
+  <span className="block text-sm font-normal text-muted">
+    For <Link to={projectPath(project.id)}>{project.name}</Link>
+  </span>
+);
 
 /** `own` leaves out the project, on that project's page. */
 export const purchaseColumns = (own = false): readonly Column<PurchaseRow>[] => [
@@ -32,10 +29,10 @@ export const purchaseColumns = (own = false): readonly Column<PurchaseRow>[] => 
       <span className="block min-w-48 whitespace-normal">
         <Link to={purchasePath(purchase.id)}>{purchase.title}</Link>
         <span className="block text-sm font-normal text-muted">{purchase.category.label}</span>
+        {!own && <For project={purchase.project} />}
       </span>
     ),
   },
-  ...(own ? [] : [project]),
   {
     key: 'state',
     header: 'State',
@@ -92,10 +89,10 @@ export const contractColumns = (own = false): readonly Column<ContractRow>[] => 
         <span className="block text-sm font-normal text-muted">
           {contract.reference}, with {contract.supplier.name}
         </span>
+        {!own && <For project={contract.project} />}
       </span>
     ),
   },
-  ...(own ? [] : [project]),
   {
     key: 'state',
     header: 'State',
@@ -149,7 +146,16 @@ export const contractColumns = (own = false): readonly Column<ContractRow>[] => 
 ];
 
 export const supportColumns = (own = false): readonly Column<Support>[] => [
-  { key: 'on', header: 'Given on', cell: (row) => formatDate(row.givenOn) },
+  {
+    key: 'on',
+    header: 'Given',
+    cell: (row) => (
+      <>
+        {formatDate(row.givenOn)}
+        <span className="block text-sm text-muted">by {personName(row.givenBy)}</span>
+      </>
+    ),
+  },
   {
     key: 'grantee',
     header: 'Grantee',
@@ -178,7 +184,6 @@ export const supportColumns = (own = false): readonly Column<Support>[] => [
       </span>
     ),
   },
-  { key: 'by', header: 'Given by', cell: (row) => personName(row.givenBy) },
   {
     key: 'time',
     header: 'Time',

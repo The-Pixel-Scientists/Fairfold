@@ -217,6 +217,11 @@ export const projectColumns: readonly Column<ProjectRow>[] = [
         <span className="block text-sm font-normal text-muted">
           {project.reference}, {project.kind.label}
         </span>
+        {project.lead !== null && (
+          <span className="block text-sm font-normal text-muted">
+            Led by {personName(project.lead)}
+          </span>
+        )}
       </span>
     ),
   },
@@ -230,7 +235,6 @@ export const projectColumns: readonly Column<ProjectRow>[] = [
         <Tag tone="neutral">Closed</Tag>
       ),
   },
-  { key: 'lead', header: 'Led by', cell: (project) => personName(project.lead) },
   {
     key: 'next',
     header: 'Next milestone',

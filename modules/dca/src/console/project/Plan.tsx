@@ -107,7 +107,7 @@ export function Plan({ project, editable, onSaved }: PartProps) {
             key: 'change',
             header: 'Change',
             cell: (milestone: Milestone) => (
-              <span className="flex flex-wrap gap-1">
+              <span className="flex gap-1">
                 {milestone.doneOn === null && (
                   <ConfirmButton
                     label="Reached"

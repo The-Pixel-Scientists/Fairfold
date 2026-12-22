@@ -46,7 +46,7 @@ export default function SupportPage() {
             cell: (row: Support) => {
               const about = `help given to ${row.grantee.name} on ${formatDate(row.givenOn)}`;
               return (
-                <span className="flex flex-wrap gap-1">
+                <span className="flex gap-1">
                   <Button
                     variant="quiet"
                     onClick={() => {
