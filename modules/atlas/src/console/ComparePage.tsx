@@ -211,8 +211,9 @@ function Page() {
         title="Places and causes"
         description="Every theme against every nation and region, so you can see where few funders give."
         breadcrumbs={[{ label: 'Funding Map', to: ATLAS_PATH }, { label: 'Places and causes' }]}
-      />
-      <SectionNav current="compare" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading places and causes" retry={retry}>
         {(grid) => <Loaded grid={grid} />}
       </WhenLoaded>

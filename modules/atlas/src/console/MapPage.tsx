@@ -217,8 +217,9 @@ function Page() {
         title="Map"
         description="Who funds what, and where, from the grants funders publish. Our own grants stand beside theirs and are never added in."
         breadcrumbs={[{ label: 'Funding Map', to: ATLAS_PATH }, { label: 'Map' }]}
-      />
-      <SectionNav current="map" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading the map" retry={retry}>
         {(loaded) => <Loaded {...loaded} />}
       </WhenLoaded>

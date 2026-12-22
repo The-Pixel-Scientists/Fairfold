@@ -392,8 +392,9 @@ function Page() {
         title="Settings"
         description="How the Funding Map counts and what your team calls things. Whoever runs Fairfold for you chooses where the data comes from."
         breadcrumbs={[{ label: 'Funding Map', to: ATLAS_PATH }, { label: 'Settings' }]}
-      />
-      <SectionNav current="settings" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Said notice={notice} problem="" />
       <WhenLoaded state={state} label="Loading settings" retry={retry}>
         {(settings) => (

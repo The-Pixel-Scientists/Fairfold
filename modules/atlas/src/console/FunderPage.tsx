@@ -20,7 +20,6 @@ import { grantColumns } from './grantColumns.tsx';
 import { loadFunder } from './loaders.ts';
 import { Gate, LinkButton, useParam } from './Page.tsx';
 import { ATLAS_PATH, FUNDERS_PATH, GRANTS_PATH, MAP_PATH, withChoices } from './paths.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { count, formatDay, money, number, shortMoney } from './words.ts';
 
 type Share = Funder['places'][number];
@@ -117,7 +116,6 @@ function FunderView({ funder }: { funder: Funder }) {
           </>
         }
       />
-      <SectionNav />
       {funder.isOwn && (
         <Notice title="This is your own organisation">
           Your published grants are left out of what others give, so nothing is counted twice.
