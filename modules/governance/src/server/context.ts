@@ -6,12 +6,21 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/governance';
+import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 
 import type { GovernanceAuditAction, GovernanceMessage } from '../contracts/index.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
+
+/** A table with these date columns as text, and these as text or null. */
+type Dated<T, Always extends keyof T, Sometimes extends keyof T = never> = Omit<
+  T,
+  Always | Sometimes
+> &
+  Record<Always, string> &
+  Record<Sometimes, string | null>;
 
 /**
  * Dates are read and written as text, `YYYY-MM-DD`: pg would otherwise read
@@ -24,7 +33,29 @@ type GovernanceTables = Omit<
   | 'governance.board_member'
   | 'governance.declared_interest'
   | 'governance.delegation_rule'
+  | 'governance.risk'
+  | 'governance.risk_rating'
+  | 'governance.policy'
+  | 'governance.policy_version'
+  | 'governance.incident'
+  | 'governance.incident_notice'
+  | 'governance.interest_confirmation'
 > & {
+  'governance.risk': Dated<DB['governance.risk'], 'identified_on', 'next_review_on' | 'closed_on'>;
+  'governance.risk_rating': Dated<DB['governance.risk_rating'], 'rated_on'>;
+  'governance.policy': Dated<DB['governance.policy'], never, 'next_review_on' | 'retired_on'>;
+  'governance.policy_version': Dated<
+    DB['governance.policy_version'],
+    never,
+    'approved_on' | 'effective_on'
+  >;
+  'governance.incident': Dated<
+    DB['governance.incident'],
+    'happened_on' | 'reported_on',
+    'closed_on'
+  >;
+  'governance.incident_notice': Dated<DB['governance.incident_notice'], 'told_on'>;
+  'governance.interest_confirmation': Dated<DB['governance.interest_confirmation'], 'confirmed_on'>;
   'governance.board_member': Omit<
     DB['governance.board_member'],
     'started_on' | 'ended_on' | 'term_ends_on'
@@ -43,6 +74,17 @@ type GovernanceTables = Omit<
   'governance.meeting': Omit<DB['governance.meeting'], 'held_on'> & { held_on: string };
   'governance.decision_record': Omit<DB['governance.decision_record'], 'decided_on'> & {
     decided_on: string;
+  };
+  /** What a policy's file is checked against (ADR 0030). */
+  'app.file': {
+    id: string;
+    name: string;
+    content_type: string;
+    size_bytes: string;
+    created_at: Date;
+    scan_state: string;
+    linked_at: Date | null;
+    erased_at: Date | null;
   };
 };
 
@@ -70,6 +112,34 @@ export interface GovernanceContext {
   readonly membership: { readonly id: string };
 }
 
+/** The context of a route that looks up who the caller is. */
+export interface PersonalContext extends GovernanceContext {
+  readonly requestId: string;
+  readonly session: { readonly userId: string; readonly email: () => Promise<string> };
+}
+
+/** The context of a route that keeps or sends a file. */
+export interface FilesContext extends PersonalContext {
+  readonly files: {
+    store(input: {
+      readonly name: string;
+      readonly bytes: Uint8Array;
+      readonly allowedTypes: readonly FileType[];
+      readonly maxBytes: number;
+    }): Promise<{ readonly file: FileView } | { readonly refusal: FileRefusal }>;
+    send(
+      fileId: string,
+      options: { readonly audit: boolean },
+    ): Promise<{
+      readonly type: FileType;
+      readonly body: NodeJS.ReadableStream;
+      readonly headers: Readonly<Record<string, string>>;
+    }>;
+  };
+  /** Runs once the request's transaction has committed; a failure there answers the request. */
+  afterCommit(work: () => Promise<void>): void;
+}
+
 /** A team as the platform lists it. */
 export interface TeamName {
   readonly id: string;
@@ -83,6 +153,36 @@ export interface PersonLabel {
   readonly name: string | null;
   /** False once the record is merged into another or erased. */
   readonly current: boolean;
+}
+
+/** An active member of the tenant, for a list to choose from or to ask. */
+export interface MemberLabel {
+  readonly id: string;
+  readonly name: string | null;
+  readonly staff: boolean;
+  readonly trustee: boolean;
+}
+
+/** What letting a trustee in needs of the platform: accounts, roles and one email. */
+export interface TrusteeAccounts {
+  /** The person the caller's own account belongs to, made on first use. */
+  readonly ownPerson: (tx: Tx, context: PersonalContext) => Promise<string>;
+  /** The active membership of the person's account, if their record has one. */
+  readonly membershipOf: (tx: Tx, personId: string) => Promise<string | null>;
+  /** People's addresses on the shared record. */
+  readonly emails: (
+    tx: Tx,
+    personIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string | null>>;
+  /** Add the trustee role to a membership, or take it away, keeping its other roles. */
+  readonly setRole: (
+    tx: Tx,
+    context: PersonalContext,
+    membershipId: string,
+    holds: boolean,
+  ) => Promise<void>;
+  /** Send the invitation, or refuse where it cannot be sent. */
+  readonly invite: (tx: Tx, context: PersonalContext, to: string, token: string) => Promise<void>;
 }
 
 /** What the platform passes in. */
@@ -109,6 +209,16 @@ export interface GovernanceDependencies {
     tx: Tx,
     organisationIds: readonly string[],
   ) => Promise<ReadonlyMap<string, string>>;
+  /** Names by membership id, null for a member with none on record. */
+  readonly memberNames: (
+    tx: Tx,
+    membershipIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string | null>>;
+  /** Every active member who works in the console or has a trustee's access. */
+  readonly members: (tx: Tx) => Promise<readonly MemberLabel[]>;
+  /** Which of these tasks are still open, through the platform. */
+  readonly openTasks: (tx: Tx, taskIds: readonly string[]) => Promise<ReadonlySet<string>>;
+  readonly trustees: TrusteeAccounts;
   /** Today's date, `YYYY-MM-DD`, in the tenant's time zone; UTC's when left out. */
   readonly today?: (tx: Tx) => Promise<string>;
 }
@@ -121,6 +231,38 @@ export interface Args<I> {
 
 export interface BoardParams {
   readonly params: { readonly boardId: string };
+}
+
+/** Today for the tenant, `YYYY-MM-DD`. */
+export const todayFor = (deps: GovernanceDependencies, tx: Tx): Promise<string> =>
+  deps.today === undefined
+    ? Promise.resolve(new Date().toISOString().slice(0, 10))
+    : deps.today(tx);
+
+const DAY = 86_400_000;
+const time = (date: string) => Date.parse(`${date}T00:00:00Z`);
+
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((time(to) - time(from)) / DAY);
+
+export const addDays = (date: string, days: number): string =>
+  new Date(time(date) + days * DAY).toISOString().slice(0, 10);
+
+/** One page of what matched, with how many there are. A page past the end reads as the last. */
+export function pageOf<T>(rows: readonly T[], size: number, asked: number | undefined) {
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const page = Math.min(asked ?? 1, pages);
+  return { shown: rows.slice((page - 1) * size, page * size), total: rows.length, page, pages };
+}
+
+/** Whether any of these holds every word of a search, whatever the case. */
+export function matches(search: string | undefined, ...texts: readonly (string | null)[]): boolean {
+  if (search === undefined || search === '') return true;
+  const text = texts.join(' ').toLocaleLowerCase('en-GB');
+  return search
+    .toLocaleLowerCase('en-GB')
+    .split(/\s+/)
+    .every((word) => text.includes(word));
 }
 
 const UNIQUE_VIOLATION = '23505';

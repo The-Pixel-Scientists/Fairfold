@@ -90,7 +90,9 @@ import {
   governanceRepoint,
   governanceSubjectData,
   governanceWarehouse,
+  incidentTasks,
   meetingTasks,
+  riskTasks,
 } from '@pixel-scientists/governance/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers, impactWarehouse } from '@pixel-scientists/impact/server';
@@ -166,6 +168,7 @@ import { warehouseFeedRouteList } from './platform/warehouse/feeds/routes.ts';
 import { feedKeys } from './platform/warehouse/feeds/seal.ts';
 import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
+import { governancePlatform, reviewerInterests } from './modules/governance-platform.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
@@ -451,6 +454,8 @@ const builtIn: ModuleComposition = {
   taskOwners: [
     { kind: 'application', permission: 'grants.applications.read', about: applicationTasksAbout },
     meetingTasks,
+    riskTasks,
+    incidentTasks,
   ],
 };
 
@@ -567,6 +572,7 @@ export function composeModules(
     configHistory: readConfigHistory,
     membersWith,
     boardDecisions: programmeBoardDecisions,
+    reviewerInterests: reviewerInterests(tenantToday),
     queueEmail: queueReleaseEmail(deps.jobs),
     queueNotification: queueMessageNotification(deps.jobs),
     queueVoteLinks: queueVoteLinks(deps.jobs),
@@ -592,6 +598,7 @@ export function composeModules(
     people: peopleByIds,
     organisations: organisationNames,
     today: tenantToday,
+    ...governancePlatform(deps.mail),
   });
   const csvExports = csvExportHandlers({
     notFound,
@@ -1226,6 +1233,89 @@ export function composeModules(
         { list: governanceRoutes.listMeetingTasks, add: governanceRoutes.addMeetingTask },
         'meetingId',
         meetingTasks,
+      ),
+      route(governanceRoutes.getRegisterSettings, governance.getRegisterSettings),
+      route(governanceRoutes.setRegisterSettings, governance.setRegisterSettings),
+      route(governanceRoutes.listRisks, governance.listRisks),
+      route(governanceRoutes.getRisk, governance.getRisk),
+      route(governanceRoutes.getRiskHistory, recordHistory('governance.risk', 'riskId')),
+      route(governanceRoutes.createRisk, governance.createRisk, {
+        replay: ({ tx, context, id }) =>
+          governance.getRisk({ tx, context, input: { params: { riskId: created(id) } } }),
+      }),
+      route(governanceRoutes.updateRisk, governance.updateRisk),
+      route(governanceRoutes.reviewRisk, governance.reviewRisk),
+      route(governanceRoutes.closeRisk, governance.closeRisk),
+      route(governanceRoutes.reopenRisk, governance.reopenRisk),
+      route(governanceRoutes.listPolicies, governance.listPolicies),
+      route(governanceRoutes.getPolicy, governance.getPolicy),
+      route(governanceRoutes.getPolicyHistory, recordHistory('governance.policy', 'policyId')),
+      route(governanceRoutes.createPolicy, governance.createPolicy, {
+        replay: ({ tx, context, id }) =>
+          governance.getPolicy({ tx, context, input: { params: { policyId: created(id) } } }),
+      }),
+      route(governanceRoutes.updatePolicy, governance.updatePolicy),
+      route(governanceRoutes.savePolicyDraft, governance.savePolicyDraft),
+      route(governanceRoutes.discardPolicyDraft, governance.discardPolicyDraft),
+      route(governanceRoutes.approvePolicy, governance.approvePolicy),
+      route(governanceRoutes.retirePolicy, governance.retirePolicy),
+      route(governanceRoutes.listPolicyDecisions, governance.listPolicyDecisions),
+      route(governanceRoutes.uploadPolicyFile, governance.uploadPolicyFile, {
+        replay: async ({ tx, id }) =>
+          (await governance.replayPolicyFile(tx, created(id))) ?? missing(),
+      }),
+      route(governanceRoutes.downloadPolicyVersion, governance.downloadPolicyVersion),
+      route(governanceRoutes.getPolicyLibrary, governance.getPolicyLibrary),
+      route(governanceRoutes.readPolicy, governance.readPolicy),
+      route(governanceRoutes.downloadPolicy, governance.downloadPolicy),
+      route(governanceRoutes.confirmPolicyRead, governance.confirmPolicyRead),
+      route(governanceRoutes.listIncidents, governance.listIncidents),
+      route(governanceRoutes.getIncident, governance.getIncident),
+      route(
+        governanceRoutes.getIncidentHistory,
+        recordHistory('governance.incident', 'incidentId'),
+      ),
+      route(governanceRoutes.createIncident, governance.createIncident, {
+        replay: ({ tx, id }) => governance.replayIncident(tx, created(id)),
+      }),
+      route(governanceRoutes.updateIncident, governance.updateIncident),
+      route(governanceRoutes.closeIncident, governance.closeIncident),
+      route(governanceRoutes.reopenIncident, governance.reopenIncident),
+      route(governanceRoutes.addIncidentNotice, governance.addIncidentNotice),
+      route(governanceRoutes.removeIncidentNotice, governance.removeIncidentNotice),
+      route(governanceRoutes.getOwnInterests, governance.getOwnInterests),
+      route(governanceRoutes.declareOwnInterest, governance.declareOwnInterest),
+      route(governanceRoutes.endOwnInterest, governance.endOwnInterest),
+      route(governanceRoutes.confirmOwnInterests, governance.confirmOwnInterests),
+      route(governanceRoutes.listTrusteeAccess, governance.listTrusteeAccess),
+      route(governanceRoutes.inviteTrustee, governance.inviteTrustee),
+      route(governanceRoutes.endTrusteeAccess, governance.endTrusteeAccess),
+      route(governanceRoutes.joinBoard, governance.joinBoard),
+      route(governanceRoutes.getTrusteeHome, governance.getTrusteeHome),
+      route(governanceRoutes.listTrusteeMeetings, governance.listTrusteeMeetings),
+      route(governanceRoutes.getTrusteeMeeting, governance.getTrusteeMeeting),
+      route<typeof governanceRoutes.downloadTrusteePack>(
+        governanceRoutes.downloadTrusteePack,
+        meetingPackHandler(governance.trusteePack),
+      ),
+      route(governanceRoutes.listTrusteeDecisions, governance.listTrusteeDecisions),
+      route(governanceRoutes.getTrusteePolicies, governance.getTrusteePolicies),
+      route(governanceRoutes.readTrusteePolicy, governance.readTrusteePolicy),
+      route(governanceRoutes.downloadTrusteePolicy, governance.downloadTrusteePolicy),
+      route(governanceRoutes.confirmTrusteePolicyRead, governance.confirmTrusteePolicyRead),
+      route(governanceRoutes.getTrusteeInterests, governance.getTrusteeInterests),
+      route(governanceRoutes.declareTrusteeInterest, governance.declareTrusteeInterest),
+      route(governanceRoutes.endTrusteeInterest, governance.endTrusteeInterest),
+      route(governanceRoutes.confirmTrusteeInterests, governance.confirmTrusteeInterests),
+      ...recordTaskRouteList(
+        { list: governanceRoutes.listRiskTasks, add: governanceRoutes.addRiskTask },
+        'riskId',
+        riskTasks,
+      ),
+      ...recordTaskRouteList(
+        { list: governanceRoutes.listIncidentTasks, add: governanceRoutes.addIncidentTask },
+        'incidentId',
+        incidentTasks,
       ),
       ...composed.routes,
     ],

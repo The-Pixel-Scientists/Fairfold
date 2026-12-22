@@ -187,6 +187,20 @@ export const starTables = {
     entity: 'delegation_rule',
     refs: { holder_board_id: 'governance_board' },
   },
+  governance_risk: { kind: 'dim', entity: 'risk', refs: { board_id: 'governance_board' } },
+  governance_risk_rating: {
+    kind: 'fct',
+    entity: 'risk_rating',
+    refs: { risk_id: 'governance_risk' },
+    at: 'rated_on',
+  },
+  governance_policy: { kind: 'dim', entity: 'policy', refs: { board_id: 'governance_board' } },
+  governance_incident: {
+    kind: 'fct',
+    entity: 'incident',
+    refs: { risk_id: 'governance_risk' },
+    at: 'happened_on',
+  },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

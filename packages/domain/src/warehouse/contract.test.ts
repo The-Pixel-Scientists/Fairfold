@@ -377,6 +377,10 @@ const additions: Record<string, Record<number, string[]>> = {
       'grants_vote',
     ],
   },
+  // The registers of risks, policies and incidents (#394).
+  governance: {
+    1: ['governance_risk', 'governance_risk_rating', 'governance_policy', 'governance_incident'],
+  },
   // Answers to questions classified public or internal, one row each.
   forms: { 1: ['forms_answer'] },
   // Verified identifiers as columns, and every identifier as a bridge (#214).
@@ -514,6 +518,10 @@ describe('the data contract registry', () => {
       'governance_vote',
       'governance_decision_organisation',
       'governance_delegation_rule',
+      'governance_risk',
+      'governance_risk_rating',
+      'governance_policy',
+      'governance_incident',
     ]);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([

@@ -5,6 +5,7 @@
 // list refuses a value with its own catalogue message, which a plain enum
 // cannot carry through messageForIssue().
 
+import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { governanceMessages, says, type GovernanceMessage } from './messages.ts';
@@ -64,3 +65,22 @@ export function whole(min: number, max: number, message: GovernanceMessage) {
 export const dateSchema = z.iso.date();
 
 export const timestampSchema = z.iso.datetime();
+
+/** Someone or something a record points to, by name. */
+export const namedSchema = z.object({ id: idSchema, name: z.string() });
+
+export type Named = z.infer<typeof namedSchema>;
+
+/** Which page of a list, from 1. */
+export const pageSchema = z
+  .string()
+  .regex(/^[1-9][0-9]{0,5}$/)
+  .transform(Number)
+  .optional();
+
+export const pagedFields = {
+  /** How many match, on every page. */
+  total: z.int().min(0),
+  page: z.int().min(1),
+  pages: z.int().min(1),
+} as const;

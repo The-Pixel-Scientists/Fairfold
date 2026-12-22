@@ -74,6 +74,10 @@ describe('the star schema', () => {
       'fct_vote',
       'brg_decision_organisation',
       'dim_delegation_rule',
+      'dim_risk',
+      'fct_risk_rating',
+      'dim_policy',
+      'fct_incident',
     ]);
   });
 

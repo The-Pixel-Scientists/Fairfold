@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the governance tests (migration 0163), with plainly
+// Fixtures for the governance tests (migrations 0163 and 0432), with plainly
 // synthetic values. Rows are added through a client with the tenant set,
 // as migrator.
 
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import type pg from 'pg';
 
@@ -128,6 +128,127 @@ export const attendanceRow = (
   person_id: person,
   status: 'present',
   recorded_by: parts.member,
+  ...change,
+});
+
+const day = '2026-12-01';
+
+export const settingRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  likelihood_words: ['1', '2', '3', '4', '5'],
+  impact_words: ['1', '2', '3', '4', '5'],
+  severity_words: ['1', '2', '3', '4'],
+  medium_from: 6,
+  high_from: 15,
+  risk_categories: ['Synthetic'],
+  policy_categories: ['Synthetic'],
+  incident_kinds: ['Synthetic'],
+  risk_review_months: 3,
+  policy_review_months: 12,
+  interests_months: 12,
+  review_conflict_rule: 'warn',
+  updated_by: member,
+  ...change,
+});
+
+export const riskRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  title: 'Synthetic risk',
+  category: 'Synthetic',
+  likelihood: 3,
+  impact: 4,
+  identified_on: day,
+  ...by(member),
+  ...change,
+});
+
+export const ratingRow = (
+  tenant: TestTenant,
+  member: string,
+  risk: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  risk_id: risk,
+  rated_on: day,
+  likelihood: 3,
+  impact: 4,
+  rated_by: member,
+  ...change,
+});
+
+export const policyRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  title: 'Synthetic policy',
+  category: 'Synthetic',
+  review_months: 12,
+  ...by(member),
+  ...change,
+});
+
+export const versionRow = (
+  tenant: TestTenant,
+  member: string,
+  policy: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  policy_id: policy,
+  number: 1,
+  body: 'Synthetic wording.',
+  ...by(member),
+  ...change,
+});
+
+export const incidentRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  title: 'Synthetic incident',
+  kind: 'Synthetic',
+  severity: 2,
+  happened_on: day,
+  reported_on: day,
+  ...by(member),
+  ...change,
+});
+
+export const noticeRow = (
+  tenant: TestTenant,
+  member: string,
+  incident: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  incident_id: incident,
+  told: 'Synthetic regulator',
+  told_on: day,
+  created_by: member,
+  ...change,
+});
+
+export const confirmationRow = (
+  tenant: TestTenant,
+  member: string,
+  person: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  person_id: person,
+  confirmed_on: day,
+  confirmed_by: member,
+  ...change,
+});
+
+export const accessRow = (
+  tenant: TestTenant,
+  member: string,
+  person: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  person_id: person,
+  email: 'trustee@example.org',
+  token_hash: randomBytes(32).toString('hex'),
+  ...by(member),
   ...change,
 });
 

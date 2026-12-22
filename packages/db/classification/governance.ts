@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the governance schema (migrations 0163, 0164 and
-// 0219, ADR 0016).
+// Field classification for the governance schema (migrations 0163, 0164,
+// 0219 and 0432, ADR 0016).
 // governance holds a tenant's boards and the other groups that decide, their
 // meetings and agendas, the decisions they record, and the rules for who may
 // approve what. Ids, codes, counts, amounts, dates and times are internal,
@@ -30,6 +30,15 @@
 // vote was checked against are ids and codes: internal. A decision's
 // organisations name a party, so that table's subject path is the
 // organisation, which a merge moves.
+//
+// The registers (migration 0432) follow the same lines. The names of risks and
+// policies are the tenant's own words and internal; what is written about a
+// risk, a policy's wording and everything written about an incident, its
+// title and who was told included, are personal, since they may name
+// someone. A confirmation of interests and access to the trustees' pages
+// name a person. The address an invitation went to goes when it is taken up
+// or ended, and its link is kept only as a hash. Who read a policy names an
+// account, as other records of what members did.
 //
 // Every row is kept for the tenant's lifetime: minutes and decisions are the
 // organisation's record of how it was governed.
@@ -168,6 +177,132 @@ export const governance = {
     organisation_id: internal,
     created_at: internal,
   },
+  'governance.register_setting': {
+    ...key,
+    likelihood_words: internal,
+    impact_words: internal,
+    severity_words: internal,
+    medium_from: internal,
+    high_from: internal,
+    risk_categories: internal,
+    policy_categories: internal,
+    incident_kinds: internal,
+    risk_review_months: internal,
+    policy_review_months: internal,
+    interests_months: internal,
+    review_conflict_rule: internal,
+    created_at: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'governance.risk': {
+    ...key,
+    title: internal,
+    description: personal,
+    category: internal,
+    owner_id: internal,
+    board_id: internal,
+    response: internal,
+    controls: personal,
+    likelihood: internal,
+    impact: internal,
+    target_likelihood: internal,
+    target_impact: internal,
+    identified_on: internal,
+    next_review_on: internal,
+    closed_on: internal,
+    closed_reason: personal,
+    ...changed,
+  },
+  'governance.risk_rating': {
+    ...key,
+    risk_id: internal,
+    rated_on: internal,
+    likelihood: internal,
+    impact: internal,
+    note: personal,
+    created_at: internal,
+    rated_by: internal,
+  },
+  'governance.risk_task': { ...key, task_id: internal, risk_id: internal },
+  'governance.policy': {
+    ...key,
+    title: internal,
+    summary: internal,
+    category: internal,
+    owner_id: internal,
+    board_id: internal,
+    review_months: internal,
+    next_review_on: internal,
+    staff_read: internal,
+    trustees_read: internal,
+    retired_on: internal,
+    ...changed,
+  },
+  'governance.policy_version': {
+    ...key,
+    policy_id: internal,
+    number: internal,
+    body: personal,
+    file_id: internal,
+    change_note: personal,
+    approved_at: internal,
+    approved_by: internal,
+    approved_on: internal,
+    effective_on: internal,
+    decision_id: internal,
+    ...changed,
+  },
+  'governance.policy_reading': {
+    ...key,
+    policy_version_id: internal,
+    membership_id: internal,
+    created_at: internal,
+  },
+  'governance.incident': {
+    ...key,
+    title: personal,
+    kind: internal,
+    severity: internal,
+    happened_on: internal,
+    reported_on: internal,
+    description: personal,
+    done: personal,
+    lessons: personal,
+    owner_id: internal,
+    risk_id: internal,
+    closed_on: internal,
+    ...changed,
+  },
+  'governance.incident_notice': {
+    ...key,
+    incident_id: internal,
+    told: personal,
+    told_on: internal,
+    reference: internal,
+    created_at: internal,
+    created_by: internal,
+  },
+  'governance.incident_task': { ...key, task_id: internal, incident_id: internal },
+  'governance.interest_confirmation': {
+    ...key,
+    person_id: internal,
+    confirmed_on: internal,
+    created_at: internal,
+    confirmed_by: internal,
+  },
+  'governance.trustee_access': {
+    ...key,
+    person_id: internal,
+    status: internal,
+    email: personal,
+    token_hash: personal,
+    expires_at: internal,
+    membership_id: internal,
+    accepted_at: internal,
+    ended_at: internal,
+    ...changed,
+  },
 } satisfies ClassificationRegistry;
 
 const business = {
@@ -187,6 +322,21 @@ export const governanceSubjects: SubjectPathRegistry = {
   'governance.declared_interest': { kind: 'party', column: 'person_id' },
   'governance.vote': { kind: 'party', column: 'person_id' },
   'governance.meeting_attendance': { kind: 'party', column: 'person_id' },
+  'governance.risk': business,
+  'governance.risk_rating': business,
+  'governance.risk_task': business,
+  'governance.policy': business,
+  'governance.policy_version': business,
+  'governance.incident': business,
+  'governance.incident_notice': business,
+  'governance.incident_task': business,
+  'governance.policy_reading': {
+    kind: 'join',
+    column: 'membership_id',
+    table: 'app.membership',
+  },
+  'governance.interest_confirmation': { kind: 'party', column: 'person_id' },
+  'governance.trustee_access': { kind: 'party', column: 'person_id' },
 };
 
 /** `staff_member` stands for the tenant's own people, trustees and committee members included. */
@@ -210,4 +360,16 @@ export const governanceProcessing: ProcessingRegistry<typeof governance> = {
   'governance.vote': record(true),
   'governance.meeting_attendance': record(true),
   'governance.decision_subject': record(false),
+  'governance.register_setting': record(false),
+  'governance.risk': record(true),
+  'governance.risk_rating': record(true),
+  'governance.risk_task': record(false),
+  'governance.policy': record(false),
+  'governance.policy_version': record(true),
+  'governance.policy_reading': record(true),
+  'governance.incident': record(true),
+  'governance.incident_notice': record(true),
+  'governance.incident_task': record(false),
+  'governance.interest_confirmation': record(true),
+  'governance.trustee_access': record(true),
 };

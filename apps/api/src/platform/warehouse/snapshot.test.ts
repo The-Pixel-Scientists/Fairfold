@@ -77,6 +77,10 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'governance_vote',
         'governance_decision_organisation',
         'governance_delegation_rule',
+        'governance_risk',
+        'governance_risk_rating',
+        'governance_policy',
+        'governance_incident',
       ]),
     },
   ] satisfies Contribution[];
