@@ -1,6 +1,6 @@
 # ADR 0073: The link to an accounts package, and money owed back
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** Aaron Gardner
 - **Builds on:** [ADR 0041](0041-money-and-the-finance-boundary.md),
