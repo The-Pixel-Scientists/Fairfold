@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The tasks on a payment (issue 179, migration 0305) and on money owed
-// (migration 0406), linked through finance.payment_task and
+// (migration 0410), linked through finance.payment_task and
 // finance.owed_task (ADR 0030). The platform's shared task handlers
 // call these in the request's transaction. A payment is named by its
 // payee, whose name the platform gives, as it does for the payee list.

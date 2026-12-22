@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0407, down: no link to an accounts package. Dropping
+-- Migration 0411, down: no link to an accounts package. Dropping
 -- the tables would lose their rows, so this refuses, before it changes
 -- anything, while any of them holds one, and while its queues hold jobs.
 -- Row-level security hides every tenant's rows from migrator, but
@@ -22,7 +22,7 @@ BEGIN
                               finance_table);
   END LOOP;
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0407 cannot be rolled back while its tables hold rows: they would be lost.'
+  RAISE EXCEPTION 'Migration 0411 cannot be rolled back while its tables hold rows: they would be lost.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;
@@ -32,7 +32,7 @@ BEGIN
   IF EXISTS (SELECT FROM pgboss.job
               WHERE name IN ('finance.accounts_work', 'finance.accounts_work.dead', 'finance.accounts_scan', 'finance.accounts_scan.dead', 'platform.finance_fan_out', 'platform.finance_fan_out.dead')
                 AND state IN ('created', 'retry', 'active')) THEN
-    RAISE EXCEPTION 'The queues of migration 0407 hold jobs. Let the worker finish them before this rollback.';
+    RAISE EXCEPTION 'The queues of migration 0411 hold jobs. Let the worker finish them before this rollback.';
   END IF;
 END
 $check$;
