@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the funds schema (migration 0403, ADR 0016, ADR
+// Field classification for the funds schema (migration 0405, ADR 0016, ADR
 // 0072). funds holds the organisation's plans for its money: its funds, the
 // periods and budgets, which fund each award draws on, and moves between
 // budgets. It holds no money and no payment. Every column is internal: ids,
