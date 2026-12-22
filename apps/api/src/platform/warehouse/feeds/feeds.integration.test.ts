@@ -20,6 +20,7 @@ import { assureWarehouse } from '@pixel-scientists/assure/server';
 import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { passportWarehouse } from '@pixel-scientists/passport/server';
+import { atlasWarehouse } from '@pixel-scientists/atlas/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyPersonalData, partyWarehouse } from '@pixel-scientists/party/server';
 import { moduleOfSchema } from '@pixel-scientists/domain/platform';
@@ -131,6 +132,7 @@ const deps = {
     privacyWarehouse,
     engageWarehouse,
     passportWarehouse,
+    atlasWarehouse,
   ],
   personal: partyPersonalData,
   keys: settings.warehouse?.secret === undefined ? undefined : feedKeys(settings.warehouse.secret),

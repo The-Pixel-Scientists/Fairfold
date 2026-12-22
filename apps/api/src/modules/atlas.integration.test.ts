@@ -1,0 +1,746 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Funding Map from a made-up published file to every page, against the test
+// database: the daily job as app_worker with a stand-in for the internet,
+// then the whole API as app_api. Open data has one copy for every workspace,
+// so this file loads it for real and withdraws it at the end; nothing else
+// in the database tests commits any. Every name is invented.
+
+import { createHash, randomUUID } from 'node:crypto';
+
+import {
+  atlasRoutes,
+  type Facts,
+  type Gap,
+  type GapGrid,
+  type GapList,
+  type GrantList,
+  type FunderList,
+  type Funder,
+  type OpenGrant,
+  type Overview,
+  type SavedView,
+  type SourceList,
+  type Theme,
+  type UnplacedList,
+} from '@pixel-scientists/atlas/contracts';
+import {
+  openGrantsRefresh,
+  readSources,
+  type GrantsSource,
+  type RefreshOutcome,
+} from '@pixel-scientists/atlas/server';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { createDatabase } from '../../../../packages/db/src/database.ts';
+import { databaseSettings } from '../../../../packages/db/test/connect.ts';
+import { addReleased } from '../../../../packages/db/test/grants/decision-fixtures.ts';
+import {
+  asMigratorIn,
+  createTestTenant,
+  type TestTenant,
+} from '../../../../packages/db/test/tenants.ts';
+import { switchModule } from '../../test/modules-on.ts';
+import { addMember, events, type Member } from '../../test/settings-api.ts';
+import { smtpTestSettings, testAuth, testSession } from '../../test/support.ts';
+import { buildApp } from '../app.ts';
+import { loadConfig } from '../config.ts';
+import { openDatabase, type ApiDatabase } from '../database.ts';
+import { createLogger } from '../logger.ts';
+import { composeModules } from '../modules.ts';
+import { createFileService, loadFileSettings } from '../platform/files/index.ts';
+
+vi.setConfig({ testTimeout: 60_000 });
+
+const settings = {
+  crm: undefined,
+  marketing: undefined,
+  forms: undefined,
+  assure: { registryKeys: {}, sanctionsListUrl: undefined },
+};
+const auth = testAuth();
+const AT = '/console/funding-map';
+
+// The financial year today falls in, as a test tenant's starts in April.
+const now = new Date();
+const thisYear = now.getUTCMonth() >= 3 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+const inYear = (back: number, monthAndDay = '06-01') => `${String(thisYear - back)}-${monthAndDay}`;
+
+const harbourlight = [{ id: 'GB-CHC-0000001', name: 'Harbourlight Foundation' }];
+const larkspur = [{ id: 'GB-CHC-0000002', name: 'Larkspur Trust' }];
+const tideway = { id: 'GB-CHC-0000009', name: 'Tideway Youth Project' };
+
+const youth = {
+  id: '360G-made-up-1',
+  title: 'Youth club on the quay',
+  description: 'Two evenings a week for young people.',
+  currency: 'GBP',
+  amountAwarded: 8000,
+  awardDate: inYear(0),
+  fundingOrganization: harbourlight,
+  recipientOrganization: [tideway],
+  beneficiaryLocation: [{ name: 'Newcastle upon Tyne', geoCode: 'E08000021' }],
+};
+const grants: object[] = [
+  youth,
+  {
+    ...youth,
+    id: '360G-made-up-2',
+    title: 'Food bank shelving',
+    description: 'Shelving and a second freezer.',
+    amountAwarded: 25_000,
+    awardDate: inYear(1),
+    recipientOrganization: [{ ...tideway, postalCode: 'M1 1AA' }],
+    beneficiaryLocation: undefined,
+  },
+  {
+    ...youth,
+    id: '360G-made-up-3',
+    title: 'A new theatre',
+    description: 'Seats, lights and a stage.',
+    amountAwarded: 120_000,
+    fundingOrganization: larkspur,
+    recipientOrganization: [{ name: 'Fernside Players' }],
+    beneficiaryLocation: [{ name: 'Scotland', geoCode: 'S92000003' }],
+  },
+  {
+    ...youth,
+    id: '360G-made-up-4',
+    title: 'A bicycle for Perpetua Winterbourne',
+    description: 'Perpetua Winterbourne travels to college.',
+    amountAwarded: 500,
+    fundingOrganization: larkspur,
+    recipientOrganization: undefined,
+    recipientIndividual: [{ id: 'p1', name: 'Perpetua Winterbourne' }],
+    beneficiaryLocation: [{ name: 'Nowhereshire' }],
+  },
+  {
+    ...youth,
+    id: '360G-made-up-5',
+    title: 'Exchange visit',
+    description: 'A visit abroad.',
+    amountAwarded: 4000,
+    currency: 'EUR',
+    fundingOrganization: larkspur,
+    beneficiaryLocation: [{ name: 'Wales', geoCode: 'W92000004' }],
+  },
+  { ...youth, id: '360G-made-up-6', awardDate: undefined },
+  { ...youth, id: '360G-made-up-7', amountAwarded: undefined },
+];
+const json = (list: readonly object[]) => JSON.stringify({ version: '1.4', grants: list });
+
+// The same first grant again under another title, and one of its own.
+const csv = [
+  'Identifier,Title,Description,Currency,Amount Awarded,Award Date,Recipient Org:Identifier,Recipient Org:Name,Funding Org:Identifier,Funding Org:Name,Beneficiary Location:Name',
+  `360G-made-up-1,A second copy,,GBP,8000,${inYear(0)},GB-CHC-0000009,Tideway Youth Project,GB-CHC-0000001,Harbourlight Foundation,North East`,
+  `360G-made-up-8,"Swimming, twice a week",Lane hire,GBP,3000,${inYear(0)},GB-CHC-0000010,Brackenfold Swimmers,GB-CHC-0000003,Brackenfold Fund,London`,
+  '',
+].join('\r\n');
+
+const sources = readSources({
+  TPS_OPEN_GRANTS_SOURCES: JSON.stringify([
+    {
+      key: 'made-up-first',
+      title: 'Made-up grants, first',
+      url: 'https://first.example.org/grants.json',
+      format: 'json',
+      licence: 'Made-up open licence',
+      licenceUrl: 'https://example.org/licence',
+      credit: 'Contains made-up data from the first source.',
+    },
+    {
+      key: 'made-up-second',
+      title: 'Made-up grants, second',
+      url: 'https://second.example.org/grants.csv',
+      format: 'csv',
+      licence: 'Made-up attribution licence',
+      licenceUrl: 'https://example.org/attribution',
+      credit: 'Contains made-up data from the second source.',
+    },
+  ]),
+});
+
+type Answer = (url: URL, headers: Headers) => Response;
+const firstFile: Answer = (_, headers) =>
+  headers.get('if-none-match') === '"v1"'
+    ? new Response(null, { status: 304 })
+    : new Response(json(grants), {
+        headers: { 'content-type': 'application/json; charset=utf-8', etag: '"v1"' },
+      });
+const secondFile: Answer = () =>
+  new Response(csv, { headers: { 'content-type': 'text/csv; charset=utf-8' } });
+
+const { host, port, database: name, password } = databaseSettings('app_worker', 2);
+const worker = createDatabase<unknown>({
+  host,
+  port,
+  database: name,
+  password,
+  role: 'app_worker',
+  maxConnections: 2,
+  applicationName: 'tps-api-tests',
+});
+
+/** The daily job, with these answers from the two hosts. Returns each source's outcome. */
+async function refresh(
+  change: Partial<Record<'first' | 'second', Answer>> = {},
+  options: { list?: readonly GrantsSource[]; bytes?: number } = {},
+): Promise<RefreshOutcome['outcome'][]> {
+  const answers = { first: firstFile, second: secondFile, ...change };
+  const run = openGrantsRefresh({
+    sources: options.list ?? sources,
+    hash: () => createHash('sha256'),
+    ...(options.bytes === undefined ? {} : { limits: { bytes: options.bytes, ms: 10_000 } }),
+    fetcherFor: (pinned) => (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      expect(url.host, 'a request stays on the host its client is pinned to').toBe(pinned.host);
+      const answer = url.host.startsWith('first') ? answers.first : answers.second;
+      return Promise.resolve(answer(url, new Headers(init?.headers)));
+    },
+  });
+  const outcomes = await run((work) => worker.transaction().execute(work));
+  return outcomes.map(({ outcome }) => outcome);
+}
+
+let api: FastifyInstance;
+let database: ApiDatabase;
+let tenant: TestTenant;
+let admin: Member;
+let manager: Member;
+
+beforeAll(async () => {
+  const { database: databaseConfig } = loadConfig({
+    ...process.env,
+    ...smtpTestSettings,
+    TPS_API_PORT: '41137',
+    TPS_DB_NAME: process.env['TPS_TEST_DB_NAME'],
+  });
+  const logger = createLogger({ level: 'silent' });
+  database = openDatabase(databaseConfig, logger);
+  const jobs = await database.startJobs(() => undefined);
+  api = await buildApp({
+    logger,
+    checkDatabase: () => database.check(),
+    inTenant: database.inTenant,
+    files: createFileService(loadFileSettings(process.env)),
+    auth: auth.module,
+    ...composeModules({ publicTenants: database.publicTenants, jobs, settings }),
+  });
+  tenant = await createTestTenant();
+  admin = await addMember(tenant, 'console', 'tenant_admin');
+  manager = await addMember(tenant, 'console', 'programme_manager');
+  await switchModule(tenant, 'atlas');
+}, 60_000);
+
+afterAll(async () => {
+  await refresh({}, { list: [] });
+  await worker.destroy();
+  await api.close();
+  await database.close();
+});
+
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+const send = (
+  member: Member,
+  method: Method,
+  path: string,
+  body?: object,
+  key: string = randomUUID(),
+) =>
+  api.inject({
+    method,
+    url: `/api${path}`,
+    headers: {
+      ...auth.as({
+        app: member.app,
+        session: testSession({ app: member.app, userId: member.userId, tenant: member.tenant.id }),
+      }),
+      ...(method === 'POST' ? { 'idempotency-key': key } : {}),
+    },
+    ...(body === undefined ? {} : { payload: body }),
+  });
+
+async function ok<T>(
+  method: Method,
+  path: string,
+  body?: object,
+  member: Member = admin,
+): Promise<T> {
+  const response = await send(member, method, path, body);
+  expect([200, 201, 204], `${method} ${path}: ${response.body}`).toContain(response.statusCode);
+  return (response.body === '' ? undefined : response.json()) as T;
+}
+
+const read = <T>(path = '', member?: Member) => ok<T>('GET', `${AT}${path}`, undefined, member);
+const facts = (by: string, more = '') => read<Facts>(`/facts?by=${by}${more}`);
+const row = (found: Facts, label: string) => found.rows.find((each) => each.label === label);
+const themeId = async (called: string) =>
+  (await read<{ themes: Theme[] }>('/themes')).themes.find((theme) => theme.name === called)?.id ??
+  '';
+const funderId = async (called: string) =>
+  (await read<FunderList>('/funders')).funders.find((funder) => funder.name === called)?.id ?? '';
+
+const POUNDS = 100;
+
+describe('loading open grants data', () => {
+  it('loads each source, counts a grant two sources hold once, and says what it left out', async () => {
+    expect(await refresh()).toEqual(['loaded', 'loaded']);
+    const { sources: found } = await read<SourceList>('/sources');
+    expect(found.map(({ title }) => title)).toEqual([
+      'Made-up grants, first',
+      'Made-up grants, second',
+    ]);
+    expect(found[0]).toMatchObject({
+      licence: 'Made-up open licence',
+      credit: 'Contains made-up data from the first source.',
+      lastFailure: null,
+      grants: 5,
+      leftOut: expect.arrayContaining([
+        { reason: 'no_date', grants: 1 },
+        { reason: 'no_amount', grants: 1 },
+      ]) as unknown,
+    });
+    const { grants: listed } = await read<GrantList>('/grants');
+    expect(listed).toHaveLength(6);
+    // The operator's first source wins.
+    expect(listed.map(({ title }) => title)).not.toContain('A second copy');
+  });
+
+  it('asks only whether a file has changed, and follows a redirect on its own host', async () => {
+    const moved: Answer = (url, headers) =>
+      url.pathname === '/grants.csv'
+        ? new Response(null, { status: 302, headers: { location: '/latest.csv' } })
+        : secondFile(url, headers);
+    expect(await refresh({ second: moved })).toEqual(['unchanged', 'loaded']);
+  });
+
+  const fails: [string, Answer, string][] = [
+    ['a server that is down', () => new Response('no', { status: 503 }), 'unavailable'],
+    [
+      'a server nobody can reach',
+      () => {
+        throw new TypeError('fetch failed');
+      },
+      'unavailable',
+    ],
+    [
+      'a web page in place of the file',
+      () => new Response('<html>', { headers: { 'content-type': 'text/html' } }),
+      'refused',
+    ],
+    [
+      'a redirect to another host',
+      () => new Response(null, { status: 302, headers: { location: 'https://other.example.org' } }),
+      'refused',
+    ],
+    [
+      'a file cut short',
+      () => new Response(json(grants).slice(0, -30), { headers: { 'content-type': 'text/plain' } }),
+      'unreadable',
+    ],
+    [
+      'a file with far fewer grants than before',
+      () =>
+        new Response(json(grants.slice(0, 2)), { headers: { 'content-type': 'application/json' } }),
+      'too_few',
+    ],
+  ];
+  it.each(fails)('keeps the last good copy after %s', async (_, answer, outcome) => {
+    expect(await refresh({ first: answer })).toEqual([outcome, 'loaded']);
+    const { sources: found } = await read<SourceList>('/sources');
+    expect(found.map(({ lastFailure }) => lastFailure)).toEqual([outcome, null]);
+    expect((await facts('year')).total.grants).toBe(6);
+    expect((await read<Overview>()).todo.failing).toMatchObject([{ reason: outcome }]);
+  });
+
+  it('stops reading a file at the size limit', async () => {
+    const larger: Answer = () =>
+      new Response(json([...grants, { filler: 'x'.repeat(5000) }]), {
+        headers: { 'content-type': 'application/json' },
+      });
+    expect(await refresh({ first: larger }, { bytes: 4000 })).toEqual(['too_large', 'loaded']);
+    expect(await refresh()).toEqual(['unchanged', 'loaded']);
+    expect((await read<Overview>()).todo.failing).toEqual([]);
+  });
+});
+
+describe('the map and its table', () => {
+  it('starts with the usual themes and stages, once', async () => {
+    expect(await read<Overview>()).toMatchObject({
+      isSetUp: false,
+      hasSources: true,
+      hasOwn: false,
+      grants: 6,
+      funders: 3,
+    });
+    const started = await ok<Overview>('POST', `${AT}/set-up`);
+    expect(started.isSetUp).toBe(true);
+    await ok('POST', `${AT}/set-up`);
+    expect((await read<{ themes: Theme[] }>('/themes')).themes).toHaveLength(12);
+  });
+
+  it('holds the same grants however they are broken down', async () => {
+    const byPlace = await facts('place');
+    // A grant in euros is counted, and in no amount.
+    expect(byPlace.total).toMatchObject({ grants: 6, amountMinor: 156_500 * POUNDS });
+    expect(byPlace.otherCurrency).toBe(1);
+    expect(row(byPlace, 'North East')).toMatchObject({ grants: 1, amountMinor: 8000 * POUNDS });
+    expect(row(byPlace, 'North West')).toMatchObject({ grants: 1 });
+    expect(row(byPlace, 'Scotland')).toMatchObject({ amountMinor: 120_000 * POUNDS });
+    expect(row(byPlace, 'Wales')).toMatchObject({ grants: 1, amountMinor: 0 });
+    expect(row(byPlace, 'London')).toMatchObject({ grants: 1 });
+    expect(row(byPlace, 'Place not known')).toMatchObject({ grants: 1 });
+    for (const by of ['place', 'funder', 'year']) {
+      const found = await facts(by);
+      expect(found.total, by).toEqual(byPlace.total);
+      expect(
+        found.rows.reduce((sum, { grants: each }) => sum + each, 0),
+        by,
+      ).toBe(6);
+    }
+    const bySize = await facts('size');
+    expect(row(bySize, 'Under £1,000')).toMatchObject({ grants: 1 });
+    expect(row(bySize, '£1,000 to £10,000')).toMatchObject({ grants: 2 });
+    expect(row(bySize, '£100,000 to £500,000')).toMatchObject({ grants: 1 });
+    const byTheme = await facts('theme');
+    expect(row(byTheme, 'Children and young people')).toMatchObject({ grants: 1 });
+    expect(row(byTheme, 'Sport and physical activity')).toMatchObject({ grants: 1 });
+    expect(byPlace.credits.map(({ credit }) => credit)).toEqual([
+      'Contains made-up data from the first source.',
+      'Contains made-up data from the second source.',
+    ]);
+  });
+
+  it('narrows every page by the same choices', async () => {
+    const theme = await themeId('Poverty and cost of living');
+    const larkspurId = await funderId('Larkspur Trust');
+    for (const [query, count] of [
+      [`&place=E12000002`, 1],
+      [`&place=unknown`, 1],
+      [`&theme=${theme}`, 1],
+      [`&funder=${larkspurId}`, 3],
+      [`&size=1`, 2],
+      [`&from=${String(thisYear)}&to=${String(thisYear)}`, 5],
+      [`&funder=${larkspurId}&place=S92000003`, 1],
+    ] as const) {
+      expect((await facts('year', query)).total.grants, query).toBe(count);
+      const list = await read<GrantList>(`/grants?${query.slice(1)}`);
+      expect(list.grants, query).toHaveLength(count);
+    }
+    expect((await send(admin, 'GET', `${AT}/facts?by=place&place=E1`)).statusCode).toBe(400);
+    expect(
+      (await send(admin, 'GET', `${AT}/facts?by=place&theme=${randomUUID()}`)).statusCode,
+    ).toBe(404);
+    const { grants: searched } = await read<GrantList>('/grants?search=freezer');
+    expect(searched).toMatchObject([{ title: 'Food bank shelving' }]);
+  });
+
+  it('downloads the same table with its credits and licences', async () => {
+    const { name: file, csv: text } = await read<{ name: string; csv: string }>(
+      '/facts-file?by=place',
+    );
+    expect(file).toMatch(/\.csv$/);
+    expect(text).toContain('North East');
+    expect(text).toContain('8000');
+    expect(text).toContain('Contains made-up data from the first source.');
+    expect(text).toContain('https://example.org/attribution');
+  });
+
+  it('shows a funder and a grant, and never who a person is', async () => {
+    const funder = await read<Funder>(`/funders/${await funderId('Harbourlight Foundation')}`);
+    expect(funder).toMatchObject({
+      grants: 2,
+      amountMinor: 33_000 * POUNDS,
+      typicalMinor: expect.any(Number) as unknown,
+      isOwn: false,
+    });
+    const { grants: list } = await read<GrantList>('/grants');
+    const club = list.find(({ title }) => title === 'Youth club on the quay');
+    const grant = await read<OpenGrant>(`/grants/${club?.id ?? ''}`);
+    expect(grant).toMatchObject({
+      reference: '360G-made-up-1',
+      placedBy: 'delivery',
+      themes: [{ name: 'Children and young people' }],
+      source: { licence: 'Made-up open licence' },
+      others: expect.arrayContaining([
+        expect.objectContaining({ title: 'Food bank shelving' }),
+      ]) as unknown,
+    });
+    const person = list.find(({ toIndividual }) => toIndividual);
+    const whole = await send(admin, 'GET', `${AT}/grants/${person?.id ?? ''}`);
+    expect(whole.json()).toMatchObject({ title: null, recipient: null, toIndividual: true });
+    expect(JSON.stringify(list) + whole.body).not.toMatch(/Perpetua|Winterbourne/);
+  });
+
+  it('puts a place on the map once staff say where it belongs, for that workspace alone', async () => {
+    const before = await read<UnplacedList>('/unplaced');
+    expect(before.places).toEqual([
+      { key: 'nowhereshire', name: 'Nowhereshire', grants: 1, place: null },
+    ]);
+    const choice = { key: 'nowhereshire', place: 'E12000009' };
+    await ok('PUT', `${AT}/unplaced`, choice);
+    expect(row(await facts('place'), 'South West')).toMatchObject({ grants: 1 });
+    expect((await read<Overview>()).todo.unplaced).toBe(0);
+    const [made] = await events(tenant, 'atlas.place_choice.made');
+    expect(made).toBeDefined();
+    await ok('PUT', `${AT}/unplaced`, { ...choice, place: null });
+    expect(row(await facts('place'), 'South West')?.grants ?? 0).toBe(0);
+    expect((await send(admin, 'PUT', `${AT}/unplaced`, { ...choice, key: 'x' })).statusCode).toBe(
+      404,
+    );
+  });
+
+  it("sets the workspace's own grants beside everyone else's, never added in", async () => {
+    await switchModule(tenant, 'grants');
+    await asMigratorIn(tenant.id, (client) => addReleased(client, tenant));
+    const found = await facts('year');
+    expect(found.hasOwn).toBe(true);
+    expect(found.total).toMatchObject({
+      grants: 6,
+      amountMinor: 156_500 * POUNDS,
+      ownGrants: 1,
+      ownAmountMinor: 1_500_000,
+    });
+    // Once the workspace says which funder it is, its published grants are its own.
+    const settingsNow = {
+      years: 3,
+      fewGrants: 1,
+      sizeEdges: [5000 * POUNDS, 50_000 * POUNDS],
+      ownFunderId: await funderId('Harbourlight Foundation'),
+    };
+    await ok('PUT', `${AT}/settings`, settingsNow);
+    expect((await facts('year')).total).toMatchObject({ grants: 4, ownGrants: 1 });
+    expect((await facts('size')).rows.map(({ label }) => label)).toEqual([
+      'Under £5,000',
+      '£5,000 to £50,000',
+      '£50,000 or more',
+    ]);
+    const backwards = { ...settingsNow, sizeEdges: [2, 1] };
+    expect((await send(admin, 'PUT', `${AT}/settings`, backwards)).statusCode).toBe(400);
+    const nobody = { ...settingsNow, ownFunderId: randomUUID() };
+    expect((await send(admin, 'PUT', `${AT}/settings`, nobody)).statusCode).toBe(400);
+    await ok('PUT', `${AT}/settings`, { ...settingsNow, ownFunderId: null });
+  });
+});
+
+const gapFor = (themeOf: string | null, change: object = {}) => ({
+  title: 'Nobody funds youth work here',
+  why: 'Tansley ward asked twice.',
+  place: 'E12000008',
+  themeId: themeOf,
+  from: thisYear - 1,
+  to: thisYear,
+  ownerId: manager.membershipId,
+  reviewOn: inYear(1),
+  ...change,
+});
+
+describe('gaps', () => {
+  it('are seen on the grid, noted with the figures of the day, and followed to an end', async () => {
+    const theme = await themeId('Children and young people');
+    const grid = await read<GapGrid>('/gap-grid');
+    expect(grid.cells).toHaveLength(12 * 12);
+    const cell = (place: string) =>
+      grid.cells.find((each) => each.place === place && each.themeId === theme);
+    expect(cell('E12000001')).toMatchObject({ grants: 1 });
+    expect(cell('E12000008')).toMatchObject({ grants: 0, gapId: null });
+
+    const key = randomUUID();
+    const first = await send(manager, 'POST', `${AT}/gaps`, gapFor(theme), key);
+    expect(first.statusCode, first.body).toBe(201);
+    const again = await send(manager, 'POST', `${AT}/gaps`, gapFor(theme), key);
+    expect(again.json()).toEqual(first.json());
+    const gap = first.json<Gap>();
+    expect(gap).toMatchObject({
+      stage: { name: 'Noted', closes: false },
+      then: { grants: 0, amountMinor: 0 },
+      now: { grants: 0 },
+      since: null,
+      reviewDue: true,
+    });
+    expect((await read<GapGrid>('/gap-grid')).cells.find(({ gapId }) => gapId === gap.id)).toEqual(
+      expect.objectContaining({ place: 'E12000008', themeId: theme }),
+    );
+    expect((await read<Overview>('', manager)).todo).toMatchObject({ gapsDue: 1, myGapsDue: 1 });
+
+    const path = `/gaps/${gap.id}`;
+    await ok('POST', `${AT}${path}/notes`, { body: 'Rang the council.' }, manager);
+    const { stages } = await read<{ stages: { id: string; closes: boolean }[] }>('/stages');
+    const done = stages.find(({ closes }) => closes)?.id ?? '';
+    const closed = await ok<Gap>(
+      'PUT',
+      `${AT}${path}`,
+      { title: gap.title, why: '', stageId: done, ownerId: null, reviewOn: null },
+      manager,
+    );
+    expect(closed.closedAt).not.toBeNull();
+    expect(closed.notes).toMatchObject([{ body: 'Rang the council.' }]);
+    expect((await read<GapList>('/gaps?state=open')).gaps).toEqual([]);
+    expect((await read<GapList>('/gaps?state=closed')).gaps).toMatchObject([{ id: gap.id }]);
+    const history = await read<{ events: unknown[] }>(`${path}/history`);
+    expect(history.events.length).toBeGreaterThanOrEqual(3);
+    const recorded = JSON.stringify([
+      ...(await events(tenant, 'atlas.gap.noted')),
+      ...(await events(tenant, 'atlas.gap.changed')),
+      ...(await events(tenant, 'atlas.gap.note_added')),
+    ]);
+    expect(recorded).toContain('atlas.gap.stage_id');
+    expect(recorded).not.toMatch(/Tansley|council|Nobody funds/);
+  });
+
+  it('are about a place, a theme or both, in years that run forwards', async () => {
+    for (const wrong of [
+      gapFor(null, { place: null }),
+      gapFor(null, { from: thisYear, to: thisYear - 1 }),
+      gapFor(randomUUID()),
+      gapFor(null, { ownerId: randomUUID() }),
+    ]) {
+      expect((await send(manager, 'POST', `${AT}/gaps`, wrong)).statusCode).toBe(400);
+    }
+    const placeOnly = await ok<Gap>('POST', `${AT}/gaps`, gapFor(null), manager);
+    expect(placeOnly.theme).toBeNull();
+  });
+});
+
+describe('themes, stages and views', () => {
+  it('are named by the workspace, and keep one stage of each kind', async () => {
+    const theme = { name: 'Boats', description: '', words: ['quay', 'rowing'] };
+    const added = await ok<Theme>('POST', `${AT}/themes`, theme);
+    expect(added.grants).toBe(1);
+    expect(
+      (await send(admin, 'POST', `${AT}/themes`, { ...theme, name: 'BOATS' })).statusCode,
+    ).toBe(409);
+    const nothing = { ...theme, name: 'Empty', words: ['&'] };
+    expect((await send(admin, 'POST', `${AT}/themes`, nothing)).statusCode).toBe(400);
+    await ok('PUT', `${AT}/themes/${added.id}`, { ...theme, archived: true });
+    expect(row(await facts('theme'), 'Boats')).toBeUndefined();
+
+    const { stages } = await read<{ stages: { id: string; name: string; closes: boolean }[] }>(
+      '/stages',
+    );
+    const [last, ...rest] = stages.filter(({ closes }) => closes);
+    for (const { id, name: called, closes } of rest)
+      await ok('PUT', `${AT}/stages/${id}`, { name: called, closes, archived: true });
+    const refused = await send(admin, 'PUT', `${AT}/stages/${last?.id ?? ''}`, {
+      name: last?.name,
+      closes: true,
+      archived: true,
+    });
+    expect(refused.statusCode).toBe(409);
+  });
+
+  it("are each member's own unless shared, and only theirs to remove", async () => {
+    const input = { name: 'Small grants', filters: { size: 0 }, shared: false };
+    const mine = await ok<SavedView>('POST', `${AT}/views`, input);
+    const shared = await ok<SavedView>('POST', `${AT}/views`, {
+      ...input,
+      name: 'Ours',
+      shared: true,
+    });
+    const seen = await read<{ views: SavedView[] }>('/views', manager);
+    expect(seen.views).toMatchObject([{ id: shared.id, isMine: false, filters: { size: 0 } }]);
+    expect((await send(manager, 'DELETE', `${AT}/views/${shared.id}`)).statusCode).toBe(404);
+    expect((await send(admin, 'POST', `${AT}/views`, input)).statusCode).toBe(409);
+    await ok('DELETE', `${AT}/views/${mine.id}`);
+  });
+});
+
+describe('who may do what', () => {
+  it('turns away a member without the right, a workspace without the tool and another’s records', async () => {
+    const reviewer = await addMember(tenant, 'console', 'reviewer');
+    const outside = await createTestTenant();
+    const stranger = await addMember(outside, 'console', 'tenant_admin');
+    expect((await send(stranger, 'GET', AT)).statusCode).toBe(404);
+    await switchModule(outside, 'atlas');
+    await ok('POST', `${AT}/set-up`, undefined, stranger);
+
+    const theme = await themeId('Older people');
+    const gap = await ok<Gap>('POST', `${AT}/gaps`, gapFor(theme), manager);
+    const view = await ok<SavedView>('POST', `${AT}/views`, {
+      name: 'Walk',
+      filters: {},
+      shared: true,
+    });
+    const { stages } = await read<{ stages: { id: string }[] }>('/stages');
+    const stage = stages[0]?.id ?? '';
+    const { grants: list } = await read<GrantList>('/grants');
+    const ids: Readonly<Record<string, string>> = {
+      gapId: gap.id,
+      viewId: view.id,
+      themeId: theme,
+      stageId: stage,
+      grantId: list[0]?.id ?? '',
+      funderId: list[0]?.funderId ?? '',
+    };
+    const themeBody = { name: 'Taken', description: '', words: ['taken'] };
+    const bodies: Readonly<Record<string, object>> = {
+      choosePlace: { key: 'nowhereshire', place: 'E12000009' },
+      noteGap: gapFor(null),
+      updateGap: { title: 'Taken', why: '', stageId: stage, ownerId: null, reviewOn: null },
+      addGapNote: { body: 'Taken' },
+      saveView: { name: 'Taken', filters: {}, shared: false },
+      addTheme: themeBody,
+      updateTheme: { ...themeBody, archived: false },
+      addStage: { name: 'Taken', closes: false },
+      updateStage: { name: 'Taken', closes: false, archived: false },
+      updateSettings: { years: 1, fewGrants: 0, sizeEdges: [1], ownFunderId: null },
+    };
+    const state = () =>
+      asMigratorIn(
+        tenant.id,
+        async (client) =>
+          (
+            await client.query(
+              `SELECT (SELECT string_agg(g::text, '' ORDER BY g.id) FROM atlas.gap g) AS gaps,
+                      (SELECT string_agg(t::text, '' ORDER BY t.id) FROM atlas.theme t) AS themes,
+                      (SELECT count(*) FROM atlas.gap_note) AS notes,
+                      (SELECT count(*) FROM atlas.saved_view) AS views`,
+            )
+          ).rows,
+      );
+    const before = await state();
+    let named = 0;
+    for (const [called, route] of Object.entries(atlasRoutes)) {
+      const about = `${route.method} ${route.path}`;
+      const path = route.path.replace(/:(\w+)/g, (_, param: string) => ids[param] ?? '');
+      const query = called.startsWith('getFacts') ? '?by=place' : '';
+      const body = bodies[called];
+      if ('body' in route) expect(body, `a body for ${called}`).toBeDefined();
+      const signedOut = await api.inject({
+        method: route.method,
+        url: `/api${path}${query}`,
+        headers: { host: 'console.example.org' },
+        ...(body === undefined ? {} : { payload: body }),
+      });
+      expect(signedOut.statusCode, `${about}, signed out`).toBe(401);
+      const asReviewer = await send(reviewer, route.method, `${path}${query}`, body);
+      expect(asReviewer.statusCode, `${about}, as a reviewer`).toBe(403);
+      // Open grants and funders are the same for every workspace.
+      if (path === route.path || /grantId|funderId/.test(route.path)) continue;
+      named += 1;
+      const missing = route.path.replace(/:\w+/g, () => randomUUID());
+      const theirs = await send(stranger, route.method, path, body);
+      const none = await send(stranger, route.method, missing, body);
+      expect(theirs.statusCode, `${about}: ${theirs.body}`).toBe(404);
+      const plain = (text: string) => ({ ...(JSON.parse(text) as object), requestId: '' });
+      expect(plain(theirs.body), about).toEqual(plain(none.body));
+    }
+    expect(named).toBe(7);
+    expect(await state()).toEqual(before);
+
+    // Staff who note gaps do not set the map up.
+    expect((await send(manager, 'POST', `${AT}/themes`, themeBody)).statusCode).toBe(403);
+    // The stranger sees the open data, and nothing this workspace made of it.
+    expect((await read<Overview>('', stranger)).grants).toBe(6);
+    expect((await read<GapList>('/gaps', stranger)).gaps).toEqual([]);
+    expect((await read<{ views: SavedView[] }>('/views', stranger)).views).toEqual([]);
+  });
+
+  it('shows nothing once the operator withdraws the sources', async () => {
+    await refresh({}, { list: [] });
+    expect(await read<Overview>()).toMatchObject({ hasSources: false, grants: 0, thinnest: [] });
+    expect((await read<GrantList>('/grants')).grants).toEqual([]);
+  });
+});

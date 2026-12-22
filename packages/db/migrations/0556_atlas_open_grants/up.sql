@@ -314,7 +314,9 @@ BEGIN
                                 amount_minor, awarded_on, region_code, place_name, place_key,
                                 placed_by, licence, licence_url, publisher)
   SELECT add_open_grants.load_id,
-         pg_catalog.md5(source::text || '|' || r.grant_ref)::uuid,
+         -- The same id at every load, marked as a version 8 UUID, one that is worked out.
+         pg_catalog.overlay(pg_catalog.overlay(pg_catalog.md5(source::text || '|' || r.grant_ref),
+                                               '8', 13), '8', 17)::uuid,
          r.grant_ref, f.id, r.recipient_kind, r.recipient_name, r.recipient_ref, r.title,
          r.description, r.programme, r.subjects, r.currency, r.amount_minor, r.awarded_on,
          r.region_code, r.place_name, r.place_key, r.placed_by, r.licence, r.licence_url, r.publisher

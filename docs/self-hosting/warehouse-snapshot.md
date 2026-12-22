@@ -136,6 +136,7 @@ the model later is empty in versions kept before it existed.
 | `fct_profile_year`            | Every financial year on an organisation's own profile, with its figures                                                           | `profile_year_id`, `ended_on`, `currency`, `income_minor`, `spending_minor`, `reserves_minor`, `employees`, `volunteers`, `accounts_checked`                                                                                        |
 | `fct_share`                   | Every share a funder asked for and how it ended, without what was shared                                                          | `share_id`, `funder`, `purpose`, `status`, `opened_at`, `closes_on`, `decided_at`, `documents`                                                                                                                                      |
 | `fct_profile_request`         | Every profile asked of an organisation, without what came back                                                                    | `profile_request_id`, `organisation_id`, `application_id`, `purpose`, `status`, `created_at`, `closes_on`, `opened_at`, `answered_at`                                                                                               |
+| `fct_funding_gap`             | Every gap noted on Funding Map, with the figures of the day, without its title, reason or notes                                   | `funding_gap_id`, `place`, `theme`, `stage`, `closed`, `review_on`, `currency`, `grants_then`, `amount_then_minor`, `own_grants_then`, `own_amount_then_minor`, `created_at`, `closed_at`                                           |
 
 The impact tables (`dim_framework`, `dim_outcome`, `dim_indicator`,
 `fct_target`, `fct_result`) are empty unless the funder uses Impact,
@@ -146,8 +147,9 @@ no minutes, agenda notes, decision wording or anything from the register of
 interests. In the same way `dim_list` to `fct_merge` need CRM,
 `fct_register_check` to `fct_stated_income` Due Diligence,
 `fct_rights_request` to `dim_processor` Data Protection, `dim_mailing` to
-`fct_event_attendee` Communications, and `dim_profile_document` to
-`fct_profile_request` Organisation Profile. Those five count people without
+`fct_event_attendee` Communications, `dim_profile_document` to
+`fct_profile_request` Organisation Profile, and `fct_funding_gap` Funding
+Map. The first five of those count people without
 saying who: a row about a person carries no name and no id.
 
 ### Joining your own data

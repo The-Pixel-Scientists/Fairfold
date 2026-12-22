@@ -133,6 +133,7 @@ import {
 } from '@pixel-scientists/party/contracts';
 import { partyResolvers } from '@pixel-scientists/party/server';
 import { passportSubjectRules } from '@pixel-scientists/passport/server';
+import { atlasSubjectRules } from '@pixel-scientists/atlas/server';
 import { privacySubjectRules } from '@pixel-scientists/privacy/server';
 import { assureRoutes } from '@pixel-scientists/assure/contracts';
 import { defineQueue } from '@pixel-scientists/db/jobs';
@@ -183,7 +184,8 @@ describe('composeModules', () => {
             contract.module !== 'privacy' &&
             contract.module !== 'insight' &&
             contract.module !== 'connect' &&
-            contract.module !== 'passport',
+            contract.module !== 'passport' &&
+            contract.module !== 'atlas',
         ),
     ).toEqual([
       listAuditEvents,
@@ -398,10 +400,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations and Organisation Profile', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Organisation Profile and Funding Map', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(10);
+    expect(compositions).toHaveLength(11);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -632,6 +634,7 @@ describe('the module compositions', () => {
       ...Object.keys(engageSubjectRules),
       ...connectAuditActions,
       ...Object.keys(passportSubjectRules),
+      ...Object.keys(atlasSubjectRules),
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });

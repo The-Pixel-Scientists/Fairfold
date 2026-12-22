@@ -246,6 +246,20 @@ documents that went with a share, not those answered "not held". Every
 column is internal. The tables are empty if you do not use Organisation
 Profile.
 
+### `atlas`, version 1
+
+| Table       | One row for                                                                                 | Columns                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `atlas_gap` | Every gap noted on the map, with the figures of the day, without its title, reason or notes | `id`, `place`, `theme`, `stage`, `closed`, `review_on`, `currency`, `grants_then`, `amount_then_minor`, `own_grants_then`, `own_amount_then_minor`, `created_at`, `closed_at` |
+
+`place` is the Office for National Statistics code of a nation or region of
+the UK, `UK` for all of it, `XX` for somewhere outside it, or empty for a gap
+about a cause anywhere. `grants_then` counts other funders' grants in open
+data on the day the gap was noted, and `own_grants_then` your own. `closed`
+follows the stage: some stages finish a gap. The open grants themselves stay
+out, as each source publishes its own file under its own licence. Every
+column is internal. The table is empty if you do not use Funding Map.
+
 ### `impact`, version 1
 
 | Table              | One row for                                                                                    | Columns                                                                                                                                |
