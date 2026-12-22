@@ -262,7 +262,9 @@ describe("an organisation's profile", () => {
     });
     expect(both.statusCode).toBe(400);
 
-    const { newPerson: _new, personId: _id, ...update } = seat;
+    const update = Object.fromEntries(
+      Object.entries(seat).filter(([key]) => key !== 'newPerson' && key !== 'personId'),
+    );
     await ok('PUT', `${AT}/people/${treasurer.id}`, {
       ...update,
       role: 'Treasurer',

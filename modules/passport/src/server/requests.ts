@@ -302,7 +302,7 @@ export function requestHandlers(deps: PassportDependencies) {
     if (row.opened_at !== null || row.closes_on < (await deps.today(tx))) {
       throw deps.refuse(409, passportRefusals.requestDone);
     }
-    const { shown, hash } = newCode();
+    const { shown, hash } = await newCode();
     await passportDb(tx)
       .updateTable('passport.profile_request')
       .set({
@@ -352,7 +352,7 @@ export function requestHandlers(deps: PassportDependencies) {
         'p.id',
         'p.request_id',
         'p.sections',
-        'p.content',
+        'p.shared_content',
         'p.received_at',
         'r.organisation_id',
         'r.application_id',
@@ -449,7 +449,7 @@ export function requestHandlers(deps: PassportDependencies) {
       receivedAt: iso(row.received_at),
       asked: knownSections(row.asked_sections),
       sections: knownSections(row.sections),
-      content: storedContent(row.content),
+      content: storedContent(row.shared_content),
       people: people.map(toReceivedPerson),
       documents: documents.flatMap((document) => {
         const wanted = asked[document.position];

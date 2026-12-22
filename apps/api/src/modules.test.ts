@@ -132,6 +132,7 @@ import {
   partyRoutes,
 } from '@pixel-scientists/party/contracts';
 import { partyResolvers } from '@pixel-scientists/party/server';
+import { passportSubjectRules } from '@pixel-scientists/passport/server';
 import { privacySubjectRules } from '@pixel-scientists/privacy/server';
 import { assureRoutes } from '@pixel-scientists/assure/contracts';
 import { defineQueue } from '@pixel-scientists/db/jobs';
@@ -181,7 +182,8 @@ describe('composeModules', () => {
             contract.module !== 'crm' &&
             contract.module !== 'privacy' &&
             contract.module !== 'insight' &&
-            contract.module !== 'connect',
+            contract.module !== 'connect' &&
+            contract.module !== 'passport',
         ),
     ).toEqual([
       listAuditEvents,
@@ -396,10 +398,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications and Integrations', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations and Organisation Profile', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(9);
+    expect(compositions).toHaveLength(10);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -466,6 +468,7 @@ describe('the module compositions', () => {
       'forms',
       'privacy',
       'finance',
+      'passport',
     ]);
     expect(workerModuleJobs(mail).map(({ queue }) => queue.name)).toEqual([
       'grants.release_email',
@@ -493,6 +496,9 @@ describe('the module compositions', () => {
       'outbox.webhooks',
       'connect.webhook_send',
       'connect.sweep',
+      'passport.document_reminder_scan',
+      'passport.document_reminder_send',
+      'passport.document_copy',
     ]);
   });
 
@@ -606,6 +612,7 @@ describe('the module compositions', () => {
       'privacy',
       'finance',
       'engage',
+      'passport',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
@@ -617,12 +624,14 @@ describe('the module compositions', () => {
       'privacy',
       'finance',
       'engage',
+      'passport',
     ]);
     expect(Object.keys(composed.subjectRules)).toEqual([
       ...Object.keys(privacySubjectRules),
       ...Object.keys(financeSubjectRules),
       ...Object.keys(engageSubjectRules),
       ...connectAuditActions,
+      ...Object.keys(passportSubjectRules),
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });

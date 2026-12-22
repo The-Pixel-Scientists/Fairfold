@@ -221,7 +221,7 @@ export const passport: SchemaCatalogue = {
             'request_id',
             'source_tenant_id',
             'sections',
-            'content',
+            'shared_content',
           ]),
           ...columns('SELECT', 'passport.share', [
             'tenant_id',
@@ -230,7 +230,7 @@ export const passport: SchemaCatalogue = {
             'request_id',
             'sections',
             'status',
-            'content',
+            'shared_content',
           ]),
           ...columns('SELECT', 'passport.share_document', [
             'tenant_id',

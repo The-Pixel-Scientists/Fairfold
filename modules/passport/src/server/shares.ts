@@ -205,7 +205,7 @@ export function shareHandlers(deps: PassportDependencies) {
         's.asked_sections',
         's.asked_documents',
         's.sections',
-        's.content',
+        's.shared_content',
         's.decided_by',
         's.reason',
       ])
@@ -221,7 +221,16 @@ export function shareHandlers(deps: PassportDependencies) {
         : ((await deps.members(tx, [row.decided_by])).get(row.decided_by) ?? null);
     const people = open
       ? sections.includes('people')
-        ? (await currentPeople(tx, deps)).map(({ personId: _id, ...person }) => person)
+        ? (await currentPeople(tx, deps)).map(
+            ({ name, role, isTrustee, isMainContact, isSignatory, startedOn }) => ({
+              name,
+              role,
+              isTrustee,
+              isMainContact,
+              isSignatory,
+              startedOn,
+            }),
+          )
         : []
       : (
           await passportDb(tx)
@@ -254,9 +263,9 @@ export function shareHandlers(deps: PassportDependencies) {
         : await fixedAnswers(tx, shareId, row.asked_documents),
       content: open
         ? await currentContent(tx, sections)
-        : row.content === null
+        : row.shared_content === null
           ? null
-          : storedContent(row.content),
+          : storedContent(row.shared_content),
       people,
       decidedBy,
       reason: row.reason,
@@ -294,7 +303,7 @@ export function shareHandlers(deps: PassportDependencies) {
     const by = context.membership.id;
     await deps.countCode(by);
     const db = passportDb(tx);
-    const hash = hashCode(input.body.code);
+    const hash = await hashCode(input.body.code);
     const own = await db
       .selectFrom('passport.profile_request')
       .select('id')
@@ -528,7 +537,7 @@ export function shareHandlers(deps: PassportDependencies) {
       .updateTable('passport.share')
       .set((eb) => ({
         status: 'approved',
-        content: JSON.stringify(content),
+        shared_content: JSON.stringify(content),
         decided_at: eb.fn<Date>('now', []),
         decided_by: by,
         updated_by: by,

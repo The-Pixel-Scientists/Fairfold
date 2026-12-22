@@ -70,7 +70,7 @@ async function addPair(): Promise<Pair> {
       }),
     );
     await client.query(
-      `UPDATE passport.share SET status = 'approved', content = '{}', decided_by = updated_by
+      `UPDATE passport.share SET status = 'approved', shared_content = '{}', decided_by = updated_by
         WHERE id = $1`,
       [added.share],
     );

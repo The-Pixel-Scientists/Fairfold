@@ -156,9 +156,9 @@ CREATE TABLE passport.received_profile (
   sections text[] NOT NULL
     CONSTRAINT received_profile_sections_known CHECK (sections <@ ARRAY['details', 'contact', 'people', 'figures', 'bank', 'extra_details']
       AND cardinality(sections) <= 6),
-  content jsonb NOT NULL
-    CONSTRAINT received_profile_content_object CHECK (jsonb_typeof(content) = 'object'
-      AND octet_length(content::text) <= 2000000),
+  shared_content jsonb NOT NULL
+    CONSTRAINT received_profile_content_object CHECK (jsonb_typeof(shared_content) = 'object'
+      AND octet_length(shared_content::text) <= 2000000),
   received_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   UNIQUE (tenant_id, request_id),
@@ -172,7 +172,7 @@ SELECT app.enable_tenant_rls('passport.received_profile');
 SELECT app.deny_command('passport.received_profile', 'INSERT');
 SELECT app.deny_command('passport.received_profile', 'UPDATE');
 SELECT app.deny_command('passport.received_profile', 'DELETE');
-GRANT SELECT (tenant_id, id, request_id, sections, content, received_at)
+GRANT SELECT (tenant_id, id, request_id, sections, shared_content, received_at)
    ON passport.received_profile TO app_api, app_worker;
 
 ALTER TABLE passport.profile_request
@@ -333,7 +333,7 @@ GRANT SELECT,
 GRANT SELECT ON passport.funder_connection TO app_worker;
 
 -- What a funder asked and what the organisation answered. sections are the
--- ones that go; content is fixed with the decision. request_id is the
+-- ones that go; shared_content is fixed with the decision. request_id is the
 -- funder's row, in another tenant, so no key can name it. opened_by is null
 -- for a request that came without a code.
 CREATE TABLE passport.share (
@@ -354,9 +354,9 @@ CREATE TABLE passport.share (
     CONSTRAINT share_sections_known CHECK (sections <@ ARRAY['details', 'contact', 'people', 'figures', 'bank', 'extra_details']
       AND cardinality(sections) <= 6),
   status text NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'approved', 'refused')),
-  content jsonb
-    CONSTRAINT share_content_object CHECK (jsonb_typeof(content) = 'object'
-      AND octet_length(content::text) <= 2000000),
+  shared_content jsonb
+    CONSTRAINT share_content_object CHECK (jsonb_typeof(shared_content) = 'object'
+      AND octet_length(shared_content::text) <= 2000000),
   reason text CHECK (char_length(reason) BETWEEN 1 AND 500)
     CONSTRAINT share_reason_text CHECK (reason !~ '[\u0001-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f]|^[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]|[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]$'),
   opened_at timestamptz NOT NULL DEFAULT now(),
@@ -369,7 +369,7 @@ CREATE TABLE passport.share (
   CONSTRAINT share_sections_asked CHECK (sections <@ asked_sections),
   CONSTRAINT share_decision CHECK ((status = 'waiting') = (decided_at IS NULL)
     AND (decided_at IS NULL) = (decided_by IS NULL)
-    AND (status = 'approved') = (content IS NOT NULL)),
+    AND (status = 'approved') = (shared_content IS NOT NULL)),
   FOREIGN KEY (tenant_id, connection_id) REFERENCES passport.funder_connection (tenant_id, id)
     ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, opened_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT,
@@ -407,7 +407,7 @@ CREATE TRIGGER keep_share BEFORE UPDATE ON passport.share
 GRANT SELECT,
       INSERT (tenant_id, connection_id, request_id, purpose, asked_sections, asked_documents,
               closes_on, sections, opened_by, updated_by),
-      UPDATE (sections, status, content, reason, decided_at, decided_by, updated_by)
+      UPDATE (sections, status, shared_content, reason, decided_at, decided_by, updated_by)
    ON passport.share TO app_api;
 GRANT SELECT ON passport.share TO app_worker;
 
@@ -594,7 +594,7 @@ DECLARE
   answer record;
   received CONSTANT uuid := pg_catalog.gen_random_uuid();
 BEGIN
-  SELECT s.id, s.request_id, s.status, s.sections, s.content, c.funder_tenant_id
+  SELECT s.id, s.request_id, s.status, s.sections, s.shared_content, c.funder_tenant_id
     INTO answer
     FROM passport.share s
     JOIN passport.funder_connection c ON c.tenant_id = s.tenant_id AND c.id = s.connection_id
@@ -623,9 +623,9 @@ BEGIN
     RETURN true;
   END IF;
   INSERT INTO passport.received_profile (tenant_id, id, request_id, source_tenant_id, sections,
-                                         content)
+                                         shared_content)
     VALUES (answer.funder_tenant_id, received, answer.request_id, caller, answer.sections,
-            answer.content);
+            answer.shared_content);
   INSERT INTO passport.received_person (tenant_id, received_id, position, name, role, is_trustee,
                                         is_main_contact, is_signatory, started_on)
     SELECT answer.funder_tenant_id, received, p.position, p.name, p.role, p.is_trustee,
@@ -649,7 +649,7 @@ GRANT SELECT (tenant_id, module, enabled) ON app.tenant_module TO owner_passport
 CREATE POLICY deliver_share_select ON app.tenant FOR SELECT TO owner_passport_deliver_share USING (status = 'active');
 CREATE POLICY deliver_share_select ON app.tenant_module FOR SELECT TO owner_passport_deliver_share
   USING (module = 'passport' AND enabled);
-GRANT SELECT (tenant_id, id, connection_id, request_id, status, sections, content)
+GRANT SELECT (tenant_id, id, connection_id, request_id, status, sections, shared_content)
    ON passport.share TO owner_passport_deliver_share;
 GRANT SELECT (tenant_id, id, funder_tenant_id, stopped_at)
    ON passport.funder_connection TO owner_passport_deliver_share;
@@ -661,7 +661,7 @@ GRANT SELECT (tenant_id, id, share_id, position, version_id, title, expires_on)
 GRANT SELECT (tenant_id, id, approved_on) ON passport.document_version TO owner_passport_deliver_share;
 GRANT SELECT (tenant_id, id, status, opened_at, closes_on), UPDATE (status, answered_at)
    ON passport.profile_request TO owner_passport_deliver_share;
-GRANT INSERT (tenant_id, id, request_id, source_tenant_id, sections, content)
+GRANT INSERT (tenant_id, id, request_id, source_tenant_id, sections, shared_content)
    ON passport.received_profile TO owner_passport_deliver_share;
 GRANT INSERT (tenant_id, received_id, position, name, role, is_trustee, is_main_contact,
               is_signatory, started_on)

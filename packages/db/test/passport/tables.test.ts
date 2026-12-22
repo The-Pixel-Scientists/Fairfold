@@ -110,7 +110,9 @@ describe('a share', () => {
     expect(await set(`status = 'approved', decided_by = updated_by`)).toBe(CHECK);
     expect(await set(`status = 'refused'`)).toBe(CHECK);
     expect(await set(`status = 'refused', decided_by = updated_by`)).toBe('ok');
-    expect(await set(`status = 'approved', content = '{}', decided_by = updated_by`)).toBe('ok');
+    expect(await set(`status = 'approved', shared_content = '{}', decided_by = updated_by`)).toBe(
+      'ok',
+    );
     expect(await set(`closes_on = '2100-01-01'`)).toBe(DENIED);
   });
 
@@ -127,13 +129,13 @@ describe('a share', () => {
       const listed = insertStatement(client, 'passport.share_person', person);
       await client.query(listed.text, listed.values);
       await client.query(
-        `UPDATE passport.share SET status = 'approved', content = '{}', decided_by = updated_by
+        `UPDATE passport.share SET status = 'approved', shared_content = '{}', decided_by = updated_by
           WHERE id = $1`,
         [parts.share],
       );
       const id = [parts.share];
       const refused = [
-        `UPDATE passport.share SET status = 'waiting', content = NULL, decided_by = NULL WHERE id = $1`,
+        `UPDATE passport.share SET status = 'waiting', shared_content = NULL, decided_by = NULL WHERE id = $1`,
         `UPDATE passport.share SET sections = ARRAY['details'] WHERE id = $1`,
         `UPDATE passport.share_document SET not_held = true, document_id = NULL WHERE share_id = $1`,
       ];
@@ -154,7 +156,7 @@ describe("a funder's side", () => {
   it('cannot write a copy, change one, or read whose workspace it came from', async () => {
     const id = [held.received];
     for (const text of [
-      `UPDATE passport.received_profile SET content = '{}' WHERE id = $1`,
+      `UPDATE passport.received_profile SET shared_content = '{}' WHERE id = $1`,
       `UPDATE passport.received_person SET role = 'Chair' WHERE received_id = $1`,
       `UPDATE passport.received_person SET name = NULL WHERE received_id = $1`,
       `INSERT INTO passport.received_person (tenant_id, received_id) VALUES (app.current_tenant_id(), $1)`,

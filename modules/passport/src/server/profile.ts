@@ -407,7 +407,7 @@ export function profileHandlers(
     if (await detailTaken(tx, label)) throw deps.refuse(409, passportRefusals.detailTaken);
     const { last } = await passportDb(tx)
       .selectFrom('passport.extra_detail')
-      .select((eb) => eb.fn.max('position').as('last'))
+      .select((eb) => eb.fn.coalesce(eb.fn.max('position'), eb.val(0)).as('last'))
       .executeTakeFirstOrThrow();
     const by = context.membership.id;
     const { id } = await passportDb(tx)
@@ -416,7 +416,7 @@ export function profileHandlers(
         tenant_id: eb.fn<string>('app.current_tenant_id', []),
         label,
         answer: blank(answer),
-        position: Math.min(Number(last ?? 0) + 1, 999),
+        position: Math.min(last + 1, 999),
         created_by: by,
         updated_by: by,
       }))

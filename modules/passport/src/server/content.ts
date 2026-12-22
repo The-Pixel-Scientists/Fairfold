@@ -67,9 +67,16 @@ export async function currentContent(
         }
       : null,
     figures: chosen.has('figures')
-      ? (await readYears(tx))
-          .slice(0, SHARED_YEARS)
-          .map(({ id: _id, documentId: _document, ...figures }) => figures)
+      ? (await readYears(tx)).slice(0, SHARED_YEARS).map((year) => ({
+          endedOn: year.endedOn,
+          currency: year.currency,
+          incomeMinor: year.incomeMinor,
+          spendingMinor: year.spendingMinor,
+          reservesMinor: year.reservesMinor,
+          employees: year.employees,
+          volunteers: year.volunteers,
+          accountsChecked: year.accountsChecked,
+        }))
       : null,
     bank: chosen.has('bank')
       ? (await readAccounts(tx)).map(({ accountName, bankName, lastFour }) => ({
@@ -92,7 +99,15 @@ export async function currentPeople(
   const today = await deps.today(tx);
   return (await readPeople(tx, deps.people))
     .filter(({ name, endedOn }) => name !== null && (endedOn === null || endedOn >= today))
-    .map(({ id: _id, endedOn: _ended, ...person }) => person);
+    .map(({ personId, name, role, isTrustee, isMainContact, isSignatory, startedOn }) => ({
+      personId,
+      name,
+      role,
+      isTrustee,
+      isMainContact,
+      isSignatory,
+      startedOn,
+    }));
 }
 
 const plain = (text: string) => text.trim().toLowerCase();

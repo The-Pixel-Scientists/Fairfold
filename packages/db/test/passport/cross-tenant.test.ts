@@ -102,7 +102,7 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       request_id: added.rows[0]?.id,
       source_tenant_id: rows[0]?.source_tenant_id,
       sections: ['details'],
-      content: '{}',
+      shared_content: '{}',
     };
   },
   'passport.received_person': async (client, tenant) =>

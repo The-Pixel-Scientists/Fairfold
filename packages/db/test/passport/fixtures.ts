@@ -337,7 +337,7 @@ export async function addReceivedParts(
     request_id: parts.request,
     source_tenant_id: await addOtherTenant(client, tenant),
     sections: ['details'],
-    content: '{}',
+    shared_content: '{}',
   });
   return { ...parts, received };
 }

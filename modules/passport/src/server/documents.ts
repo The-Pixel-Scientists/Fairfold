@@ -404,7 +404,7 @@ export function documentHandlers(deps: PassportDependencies) {
       .select((eb) => eb.fn.max('number').as('last'))
       .where('document_id', '=', documentId)
       .executeTakeFirstOrThrow();
-    const number = Number(last) + 1;
+    const number = last + 1;
     if (number > MAX_VERSIONS) throw deps.refuse(409, passportRefusals.tooMany);
     const by = context.membership.id;
     const expiresOn = await insertVersion(tx, documentId, number, kind, input.body, by);
@@ -502,7 +502,10 @@ export function documentHandlers(deps: PassportDependencies) {
     if (await nameTaken(tx, input.body.name)) throw deps.refuse(409, passportRefusals.kindTaken);
     const { count, last } = await db
       .selectFrom('passport.document_kind')
-      .select((eb) => [eb.fn.countAll<string>().as('count'), eb.fn.max('position').as('last')])
+      .select((eb) => [
+        eb.fn.countAll<string>().as('count'),
+        eb.fn.coalesce(eb.fn.max('position'), eb.val(0)).as('last'),
+      ])
       .executeTakeFirstOrThrow();
     if (Number(count) >= MAX_KINDS) throw deps.refuse(409, passportRefusals.tooMany);
     const values = kindValues(input.body);
@@ -511,7 +514,7 @@ export function documentHandlers(deps: PassportDependencies) {
       .values((eb) => ({
         tenant_id: eb.fn<string>('app.current_tenant_id', []),
         ...values,
-        position: Math.min(Number(last ?? 0) + 1, 999),
+        position: Math.min(last + 1, 999),
         created_by: context.membership.id,
         updated_by: context.membership.id,
       }))

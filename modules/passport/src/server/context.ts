@@ -5,7 +5,6 @@
 // the request and from the platform.
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
-import type { DB as AppDB } from '@pixel-scientists/db/generated/app';
 import type { DB } from '@pixel-scientists/db/generated/passport';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 
@@ -14,7 +13,23 @@ import type { PassportAuditAction, PassportMessage } from '../contracts/index.ts
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
 
-type Tables = Pick<DB, keyof DB> & Pick<AppDB, 'app.file'>;
+/** The file columns a link is checked against and a file is shown by (ADR 0030). */
+type FileTables = {
+  'app.file': {
+    id: string;
+    name: string;
+    content_type: string;
+    size_bytes: string;
+    created_by: string;
+    created_at: Date;
+    scan_state: string;
+    linked_at: Date | null;
+    erased_at: Date | null;
+    job_output: boolean;
+  };
+};
+
+type Tables = Pick<DB, keyof DB> & FileTables;
 
 /** The transaction typed to the passport tables and the files they link. */
 export function passportDb(tx: Tx) {

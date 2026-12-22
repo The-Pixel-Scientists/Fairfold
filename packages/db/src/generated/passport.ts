@@ -234,11 +234,11 @@ export interface PassportReceivedPerson {
 }
 
 export interface PassportReceivedProfile {
-  content: Json;
   id: Generated<string>;
   received_at: Generated<Timestamp>;
   request_id: string;
   sections: string[];
+  shared_content: Json;
   source_tenant_id: string;
   tenant_id: string;
 }
@@ -260,7 +260,6 @@ export interface PassportShare {
   asked_sections: string[];
   closes_on: Timestamp;
   connection_id: string;
-  content: Json | null;
   decided_at: Timestamp | null;
   decided_by: string | null;
   id: Generated<string>;
@@ -270,6 +269,7 @@ export interface PassportShare {
   reason: string | null;
   request_id: string;
   sections: string[];
+  shared_content: Json | null;
   status: Generated<string>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;

@@ -177,7 +177,7 @@ export const passport = {
     request_id: internal,
     source_tenant_id: internal,
     sections: internal,
-    content: personal,
+    shared_content: personal,
     received_at: internal,
   },
   'passport.received_person': {
@@ -222,8 +222,9 @@ export const passport = {
     closes_on: internal,
     sections: internal,
     status: internal,
-    content: personal,
-    reason: personal,
+    shared_content: personal,
+    // Staff's account of a decision about their own organisation, as a variation's reason is.
+    reason: internal,
     opened_at: internal,
     opened_by: internal,
     decided_at: internal,
