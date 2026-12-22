@@ -63,8 +63,9 @@ function Page() {
         title="Funders"
         description="Every funder whose request you have opened. One that can ask again needs no new code, but you still approve each share."
         breadcrumbs={[{ label: 'Organisation Profile', to: PASSPORT_PATH }, { label: 'Funders' }]}
-      />
-      <SectionNav current="funders" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Said notice={notice} problem="" />
       <WhenLoaded state={state} label="Loading funders" retry={retry}>
         {({ connections }) =>

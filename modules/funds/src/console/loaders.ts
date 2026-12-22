@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What each page reads from the API and asks of it. Defined once, here, so
+// useLoad reads again only when the page asks it to.
+
+import { call } from '@pixel-scientists/domain/api';
+import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
+
+import {
+  fundQuerySchema,
+  fundsRoutes as routes,
+  moveQuerySchema,
+  useQuerySchema,
+} from '../contracts/index.ts';
+import type {
+  BudgetInput,
+  FundInput,
+  FundSettingsInput,
+  MoveInput,
+  PeriodInput,
+  UseInput,
+} from '../contracts/index.ts';
+
+/** The address's search as a query, or none where someone edited it into something else. */
+function queryFrom<T>(
+  schema: { safeParse: (input: unknown) => { success: true; data: T } | { success: false } },
+  search: string,
+): T | Record<string, never> {
+  const parsed = schema.safeParse(Object.fromEntries(new URLSearchParams(search)));
+  return parsed.success ? parsed.data : {};
+}
+
+export const loadPeriods = () => call(routes.listPeriods, {});
+export const loadSettings = () => call(routes.getFundSettings, {});
+export const loadChoices = () => call(routes.getFundChoices, {});
+
+export async function loadLanding(search: string) {
+  const [overview, list, { periods }, settings] = await Promise.all([
+    call(routes.getFundsOverview, {}),
+    call(routes.listFunds, { query: queryFrom(fundQuerySchema, search) }),
+    loadPeriods(),
+    loadSettings(),
+  ]);
+  return { overview, list, periods, types: settings.types };
+}
+
+export const loadOneFund = (fundId: string) => call(routes.getFund, { params: { fundId } });
+
+export async function loadFund(fundId: string) {
+  const [fund, budgets, { warnDays }] = await Promise.all([
+    loadOneFund(fundId),
+    call(routes.getFundBudgets, { params: { fundId } }),
+    loadSettings(),
+  ]);
+  return { fund, budgets, warnDays };
+}
+
+export const loadFundMonths = (key: string) => {
+  const [fundId = '', period = ''] = key.split('/');
+  return call(routes.getFundMonths, {
+    params: { fundId },
+    query: period === '' ? {} : { period },
+  });
+};
+export const loadFundUses = (key: string) => {
+  const [fundId = '', page = '1'] = key.split('/');
+  return call(routes.listFundUses, { params: { fundId }, query: { page: Number(page) } });
+};
+export const loadFundHistory = (fundId: string, query: RecordHistoryQuery) =>
+  call(routes.getFundHistory, { params: { fundId }, query });
+
+export async function loadFundForm(fundId: string) {
+  const [choices, fund] = await Promise.all([
+    loadChoices(),
+    fundId === '' ? null : loadOneFund(fundId),
+  ]);
+  return { choices, fund };
+}
+export const saveFund = (fundId: string | null, body: FundInput) =>
+  fundId === null
+    ? call(routes.createFund, { body })
+    : call(routes.updateFund, { params: { fundId }, body });
+export const closeFund = (fundId: string) => call(routes.closeFund, { params: { fundId } });
+export const reopenFund = (fundId: string) => call(routes.reopenFund, { params: { fundId } });
+
+export const setBudget = (fundId: string, periodId: string, body: BudgetInput) =>
+  call(routes.setFundBudget, { params: { fundId, periodId }, body });
+
+export async function loadBudgets(period: string) {
+  const [budgets, { periods }] = await Promise.all([
+    call(routes.getPeriodBudgets, { query: period === '' ? {} : { period } }),
+    loadPeriods(),
+  ]);
+  return { ...budgets, periods };
+}
+
+export const savePeriod = (periodId: string | null, body: PeriodInput) =>
+  periodId === null
+    ? call(routes.createPeriod, { body })
+    : call(routes.updatePeriod, { params: { periodId }, body });
+export const closePeriod = (periodId: string) => call(routes.closePeriod, { params: { periodId } });
+export const reopenPeriod = (periodId: string) =>
+  call(routes.reopenPeriod, { params: { periodId } });
+
+export async function loadFundSettings() {
+  const [settings, { periods }] = await Promise.all([loadSettings(), loadPeriods()]);
+  return { settings, periods };
+}
+export const saveSettings = (body: FundSettingsInput) => call(routes.setFundSettings, { body });
+
+export const loadAwards = (search: string) =>
+  call(routes.listAwardFunds, { query: queryFrom(useQuerySchema, search) });
+export const loadAward = (awardId: string) => call(routes.getAwardFunds, { params: { awardId } });
+export const checkAward = (awardId: string, body: UseInput) =>
+  call(routes.checkAwardFunds, { params: { awardId }, body });
+export const saveAward = (awardId: string, body: UseInput) =>
+  call(routes.setAwardFunds, { params: { awardId }, body });
+export const savePayment = (awardId: string, paymentId: string, body: UseInput) =>
+  call(routes.setPaymentFunds, { params: { awardId, paymentId }, body });
+
+/** The most funds a list to choose from offers, a page of the list at a time. */
+const MOST_CHOICES = 1000;
+
+/** Every open fund by name, to choose from. */
+export async function loadOpenFunds() {
+  const first = await call(routes.listFunds, { query: { show: 'open' } });
+  const last = Math.ceil(Math.min(first.total, MOST_CHOICES) / first.pageSize);
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, last - 1) }, (_, index) =>
+      call(routes.listFunds, { query: { show: 'open', page: index + 2 } }),
+    ),
+  );
+  return [first, ...rest].flatMap((page) => page.funds);
+}
+
+export const loadMoves = (search: string) =>
+  call(routes.listMoves, { query: queryFrom(moveQuerySchema, search) });
+export const loadMove = (moveId: string) => call(routes.getMove, { params: { moveId } });
+export async function loadMoveForm() {
+  const [funds, { periods }] = await Promise.all([loadOpenFunds(), loadPeriods()]);
+  return { funds, periods };
+}
+export const requestMove = (body: MoveInput) => call(routes.requestMove, { body });
+export const approveMove = (moveId: string) => call(routes.approveMove, { params: { moveId } });
+export const rejectMove = (
+  moveId: string,
+  body: Parameters<typeof call<typeof routes.rejectMove>>[1]['body'],
+) => call(routes.rejectMove, { params: { moveId }, body });
+export const withdrawMove = (moveId: string) => call(routes.withdrawMove, { params: { moveId } });

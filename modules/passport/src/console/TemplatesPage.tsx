@@ -176,8 +176,9 @@ function Page() {
             Add a question set
           </Button>
         }
-      />
-      <SectionNav current="templates" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Said notice={notice} problem="" />
       <WhenLoaded state={state} label="Loading question sets" retry={retry}>
         {({ templates }) => (

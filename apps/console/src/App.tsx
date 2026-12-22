@@ -7,6 +7,7 @@ import { emailChangeLinkPath } from '@pixel-scientists/domain/auth';
 import { engageConsoleRoutes } from '@pixel-scientists/engage/console';
 import { financeConsoleRoutes } from '@pixel-scientists/finance/console';
 import { formsRoutes } from '@pixel-scientists/forms/console';
+import { fundsConsoleRoutes } from '@pixel-scientists/funds/console';
 import { governanceConsoleRoutes } from '@pixel-scientists/governance/console';
 import { grantsRoutes } from '@pixel-scientists/grants/console';
 import { impactConsoleRoutes } from '@pixel-scientists/impact/console';
@@ -92,6 +93,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('governance', governanceConsoleRoutes),
     ...toolRoutes('engage', engageConsoleRoutes),
     ...toolRoutes('connect', connectConsoleRoutes),
+    ...toolRoutes('funds', fundsConsoleRoutes),
     ...toolRoutes('passport', passportConsoleRoutes),
     ...toolRoutes('atlas', atlasConsoleRoutes),
     ...toolRoutes('finder', finderConsoleRoutes),

@@ -204,8 +204,9 @@ function Page() {
             </Button>
           )
         }
-      />
-      <SectionNav current="themes" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Said notice={notice} problem="" />
       <WhenLoaded state={state} label="Loading themes" retry={retry}>
         {({ themes }) => (

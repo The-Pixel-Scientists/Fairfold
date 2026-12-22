@@ -27,8 +27,9 @@ function Page() {
         description="Every grant other funders have published, newest first. A grant to a person never says who."
         breadcrumbs={[{ label: 'Funding Map', to: ATLAS_PATH }, { label: 'Grants' }]}
         actions={<LinkButton to={withChoices(MAP_PATH, choices)}>Show these on the map</LinkButton>}
-      />
-      <SectionNav current="grants" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading grants" retry={retry}>
         {({ from, to, credits }) => (
           <>

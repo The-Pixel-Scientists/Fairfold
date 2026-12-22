@@ -122,6 +122,8 @@ import {
 } from '@pixel-scientists/forms/contracts';
 import { engageRoutes } from '@pixel-scientists/engage/contracts';
 import { engageSubjectRules } from '@pixel-scientists/engage/server';
+import { fundsRoutes } from '@pixel-scientists/funds/contracts';
+import { fundsSubjectRules } from '@pixel-scientists/funds/server';
 import { financeRoutes as paymentsRoutes } from '@pixel-scientists/finance/contracts';
 import { financeSubjectRules } from '@pixel-scientists/finance/server';
 import { governanceRoutes } from '@pixel-scientists/governance/contracts';
@@ -311,6 +313,7 @@ describe('composeModules', () => {
       ...Object.values(partyPreferenceRoutes),
       ...Object.values(paymentsRoutes),
       ...Object.values(engageRoutes),
+      ...Object.values(fundsRoutes),
     ]);
   });
 
@@ -404,7 +407,7 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Organisation Profile, Funding Map and Bid Manager', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Organisation Profile, Funding Map and Bid Manager', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
     expect(compositions).toHaveLength(12);
@@ -619,6 +622,7 @@ describe('the module compositions', () => {
       'privacy',
       'finance',
       'engage',
+      'funds',
       'passport',
       'finder',
     ]);
@@ -632,6 +636,7 @@ describe('the module compositions', () => {
       'privacy',
       'finance',
       'engage',
+      'funds',
       'passport',
       'finder',
     ]);
@@ -640,6 +645,7 @@ describe('the module compositions', () => {
       ...Object.keys(financeSubjectRules),
       ...Object.keys(engageSubjectRules),
       ...connectAuditActions,
+      ...Object.keys(fundsSubjectRules),
       ...Object.keys(passportSubjectRules),
       ...Object.keys(atlasSubjectRules),
       ...Object.keys(finderSubjectRules),

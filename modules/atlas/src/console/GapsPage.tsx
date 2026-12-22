@@ -119,8 +119,9 @@ function Page() {
         description="Places and causes you think too few funders reach, and what you are doing about each."
         breadcrumbs={[{ label: 'Funding Map', to: ATLAS_PATH }, { label: 'Gaps' }]}
         actions={note}
-      />
-      <SectionNav current="gaps" />
+      >
+        <SectionNav />
+      </PageHeader>
       <FormField id="state" label="Show">
         <Select
           className="max-w-60"

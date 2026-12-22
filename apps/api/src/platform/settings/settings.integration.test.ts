@@ -65,6 +65,7 @@ const others = [
   'governance',
   'engage',
   'connect',
+  'funds',
   'finder',
   'atlas',
   'passport',

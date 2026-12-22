@@ -28,7 +28,6 @@ import {
   receivedPath,
   REQUESTS_PATH,
 } from './paths.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { formatDay, requestStatusWords } from './words.ts';
 
 function CodePanel({ request }: { request: ProfileRequest }) {
@@ -197,7 +196,6 @@ function Page() {
           { label: title },
         ]}
       />
-      <SectionNav />
       <Said notice={notice} problem="" />
       <WhenLoaded state={state} label="Loading the request" retry={retry}>
         {(request) => (

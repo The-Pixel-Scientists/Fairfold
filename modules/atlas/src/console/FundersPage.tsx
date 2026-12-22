@@ -76,8 +76,9 @@ function Page() {
         title="Funders"
         description="Who publishes grants for the places and causes you choose, and how much they give."
         breadcrumbs={[{ label: 'Funding Map', to: ATLAS_PATH }, { label: 'Funders' }]}
-      />
-      <SectionNav current="funders" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading funders" retry={retry}>
         {({ from, to, currency, credits }) => (
           <>

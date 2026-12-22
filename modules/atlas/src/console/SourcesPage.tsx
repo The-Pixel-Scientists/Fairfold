@@ -228,8 +228,9 @@ function Page() {
         title="Where it comes from"
         description="The open data behind the map, who to credit, the licence it is used under, and what could not be used."
         breadcrumbs={[{ label: 'Funding Map', to: ATLAS_PATH }, { label: 'Where it comes from' }]}
-      />
-      <SectionNav current="sources" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading sources" retry={retry}>
         {({ sources, licences }) =>
           sources.length === 0 ? (

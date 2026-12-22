@@ -62,6 +62,11 @@ const HANDLERS = [
   'modules/grants/src/server/decisions/tables.ts',
   // Subject access lists the column that names it, and reads it alone.
   'modules/grants/src/server/subject-data.ts',
+  // Fund Accounting (ADR 0072): a member asks for, approves, turns down or
+  // withdraws a move between budgets; the kind reads where a request stands.
+  'modules/funds/src/server/moves.ts',
+  'modules/funds/src/server/approvals.ts',
+  'modules/funds/src/server/context.ts',
   // Bid Manager (ADR 0087): a member asks for a bid to be signed off, signs it
   // off, sends it back or withdraws the request.
   'modules/finder/src/server/bids.ts',

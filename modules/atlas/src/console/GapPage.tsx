@@ -30,7 +30,6 @@ import { loadGap } from './loaders.ts';
 import { Gate, LinkButton, Said, useParam } from './Page.tsx';
 import { ATLAS_PATH, GAPS_PATH, GRANTS_PATH, withChoices } from './paths.ts';
 import { naming, topField } from './problems.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { count, formatDay, money, number, span } from './words.ts';
 
 interface FigureRow {
@@ -216,7 +215,6 @@ function GapView({ gap, onChanged }: { gap: Gap; onChanged: (words: string) => v
           )
         }
       />
-      <SectionNav />
       <Panel title="About it">
         <SummaryList
           items={[

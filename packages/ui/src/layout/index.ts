@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Page structure: headers, breadcrumbs, panels, summaries, stats, status tags
+// Page structure: headers, breadcrumbs, section tabs, panels, summaries, stats, status tags
 // and long free text.
 
 export { Breadcrumbs } from './Breadcrumbs.tsx';
@@ -15,6 +15,8 @@ export { PageHeader } from './PageHeader.tsx';
 export type { PageHeaderProps } from './PageHeader.tsx';
 export { Panel } from './Panel.tsx';
 export type { PanelProps } from './Panel.tsx';
+export { SectionTabs } from './SectionTabs.tsx';
+export type { SectionTab, SectionTabsProps } from './SectionTabs.tsx';
 export { Stats } from './Stats.tsx';
 export type { StatItem, StatsProps } from './Stats.tsx';
 export { SummaryList } from './SummaryList.tsx';

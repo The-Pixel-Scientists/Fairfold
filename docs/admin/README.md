@@ -61,11 +61,13 @@ looks after your servers.
     missing.
 17. [Fellowships](fellowships.md): awards to people for a set time, with
     hosts, supervisors, reviews, pauses and a stipend.
-18. [Organisation Profile](organisation-profile.md): keep your details once and
+18. [Funds and budgets](funds.md): what each fund has to spend, and which
+    funds each award draws on.
+19. [Organisation Profile](organisation-profile.md): keep your details once and
     share them by choice, or ask organisations for theirs.
-19. [Funding Map](funding-map.md): who funds what and where, and the places and
+20. [Funding Map](funding-map.md): who funds what and where, and the places and
     causes few others reach.
-20. [Bid Manager](bid-manager.md): for organisations that apply for grants. Find
+21. [Bid Manager](bid-manager.md): for organisations that apply for grants. Find
     funders, write bids, have them signed off, and see how they go.
 
 ## What is not available yet

@@ -33,7 +33,6 @@ import { loadShare } from './loaders.ts';
 import { ConfirmDialog, FormDialog, Gate, None, Said, useParam } from './Page.tsx';
 import { PASSPORT_PATH, SHARES_PATH } from './paths.ts';
 import { naming, topField } from './problems.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { SharedProfile } from './SharedProfile.tsx';
 import { useStepUp } from './useStepUp.tsx';
 import { formatDay, sectionWords, shareStatusWords } from './words.ts';
@@ -377,7 +376,6 @@ function Page() {
           { label: title },
         ]}
       />
-      <SectionNav />
       <Said notice={notice} problem="" />
       <WhenLoaded state={state} label="Loading the share" retry={retry}>
         {({ share, documents }) => (

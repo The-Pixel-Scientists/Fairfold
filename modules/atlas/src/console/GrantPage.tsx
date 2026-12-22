@@ -19,7 +19,6 @@ import { grantColumns, grantTitle, recipientName } from './grantColumns.tsx';
 import { loadGrant } from './loaders.ts';
 import { Gate, useParam } from './Page.tsx';
 import { ATLAS_PATH, funderPath, GRANTS_PATH, MAP_PATH, withChoices } from './paths.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { formatDay, money } from './words.ts';
 
 const placedWords = {
@@ -43,7 +42,6 @@ function GrantView({ grant }: { grant: OpenGrant }) {
           { label: title },
         ]}
       />
-      <SectionNav />
       <Panel title="The grant">
         <SummaryList
           items={[

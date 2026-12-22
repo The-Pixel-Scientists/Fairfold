@@ -54,6 +54,7 @@ import {
 } from '@pixel-scientists/grants/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { finderWarehouse } from '@pixel-scientists/finder/server';
+import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { crmWarehouse } from '@pixel-scientists/crm/server';
 import { assureWarehouse } from '@pixel-scientists/assure/server';
@@ -91,6 +92,7 @@ const contributions: readonly Contribution[] = [
   assureWarehouse,
   privacyWarehouse,
   engageWarehouse,
+  fundsWarehouse,
   passportWarehouse,
   atlasWarehouse,
   finderWarehouse,
