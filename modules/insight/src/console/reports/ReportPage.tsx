@@ -143,7 +143,7 @@ function Content({ initial }: { initial: ReportDefinition }) {
                   Edit report
                 </LinkButton>
                 <Button
-                  variant="danger"
+                  variant="dangerOutline"
                   onClick={() => {
                     setArchiveError(null);
                     setArchiving(true);

@@ -301,7 +301,7 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
                     Change limit
                   </Button>
                   <Button
-                    variant="danger"
+                    variant="dangerOutline"
                     aria-label={`Revoke ${row.name}`}
                     onClick={() => {
                       setOpen({ kind: 'revoke', client: row });
@@ -393,7 +393,7 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
                     {stopped ? 'Start sending' : 'Pause'}
                   </Button>
                   <Button
-                    variant="danger"
+                    variant="dangerOutline"
                     aria-label={`Remove ${row.url}`}
                     onClick={() => {
                       setOpen({ kind: 'remove', webhook: row });
