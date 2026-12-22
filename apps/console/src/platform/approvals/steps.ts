@@ -5,6 +5,7 @@
 // step's id. A request names its step by id alone; a step no tool here
 // ships reads as its id in words.
 
+import { purchaseWorkflow } from '@pixel-scientists/dca/contracts';
 import type {
   ApprovalRequest,
   ApprovalStep,
@@ -30,6 +31,7 @@ const shipped: readonly Pick<WorkflowDefinition, 'key' | 'approvalSteps'>[] = [
   budgetMoveWorkflow,
   paymentRunWorkflow,
   programmeCaseWorkflow,
+  purchaseWorkflow,
   stageMoveWorkflow,
   variationWorkflow,
   writeOffWorkflow,
@@ -96,6 +98,12 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
     to: `/programmes/${id}/case`,
     label: 'Open the business case',
     decidedThere: 'Approve or reject this on the business case’s own page.',
+  }),
+  [purchaseWorkflow.key]: (id) => ({
+    to: `/activities/buying/${id}`,
+    label: 'Open the purchase',
+    decidedThere:
+      'Approve or reject the supplier on the purchase’s page in Activities, beside the quotes that came in.',
   }),
   [stageMoveWorkflow.key]: (id) => ({
     to: `/submissions/${id}`,

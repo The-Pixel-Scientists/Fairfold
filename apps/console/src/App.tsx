@@ -3,6 +3,7 @@
 import { assureConsoleRoutes } from '@pixel-scientists/assure/console';
 import { connectConsoleRoutes } from '@pixel-scientists/connect/console';
 import { crmConsoleRoutes } from '@pixel-scientists/crm/console';
+import { dcaConsoleRoutes } from '@pixel-scientists/dca/console';
 import { emailChangeLinkPath } from '@pixel-scientists/domain/auth';
 import { engageConsoleRoutes } from '@pixel-scientists/engage/console';
 import { financeConsoleRoutes } from '@pixel-scientists/finance/console';
@@ -53,6 +54,7 @@ import {
 } from './platform/team/paths.ts';
 import { productName, titleSuffix } from './product.ts';
 import { memberRoutes } from './shell/memberRoutes.tsx';
+import { withProjectExtensions } from './activities/extensions.tsx';
 import { withCrmExtensions } from './crm/extensions.tsx';
 import { withGrantExtensions } from './grants/extensions.tsx';
 import { moduleRoutes, toolRoutes } from './shell/moduleRoutes.tsx';
@@ -90,6 +92,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('engage', engageConsoleRoutes),
     ...toolRoutes('connect', connectConsoleRoutes),
     ...toolRoutes('funds', fundsConsoleRoutes),
+    ...toolRoutes('dca', withProjectExtensions(dcaConsoleRoutes)),
     {
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',

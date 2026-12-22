@@ -31,6 +31,8 @@ export interface PaymentFacts {
   readonly paidOn: string | null;
   readonly reference: string | null;
   readonly cameBackOn: string | null;
+  /** Recorded as paid by someone here, rather than paid by Payments. */
+  readonly byHand: boolean;
 }
 
 export interface ContractFacts {
@@ -180,6 +182,7 @@ export async function readContracts(
       paidOn: row.paid_on ?? asked?.paidOn ?? null,
       reference: row.reference,
       cameBackOn: asked?.cameBackOn ?? null,
+      byHand: row.status === 'paid',
     };
   });
   const byContract = grouped(facts, (payment) => payment.contractId);

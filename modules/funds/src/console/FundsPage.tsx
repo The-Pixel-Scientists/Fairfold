@@ -37,6 +37,7 @@ import {
   periodOption,
   periodSpan,
   treatmentTones,
+  usesCount,
 } from './words.ts';
 
 const TITLE = 'Fund Accounting';
@@ -77,8 +78,8 @@ function stepsFor({ todo, warnDays, period }: FundsOverview): Step[] {
     steps.push({
       key: 'unfunded',
       tone: 'warning',
-      title: `${count(todo.awardsUnfunded, 'award')} with no fund`,
-      detail: 'Until each award draws on a fund, no budget shows what it costs.',
+      title: `${usesCount(todo.awardsUnfunded)} with no fund`,
+      detail: 'Until each one draws on a fund, no budget shows what it costs.',
       to: `${AWARDS_PATH}?show=none`,
       link: 'Choose their funds',
     });
@@ -87,8 +88,8 @@ function stepsFor({ todo, warnDays, period }: FundsOverview): Step[] {
     steps.push({
       key: 'uneven',
       tone: 'warning',
-      title: `${count(todo.awardsUneven, 'award')} whose funds do not add up`,
-      detail: 'The funds cover less than the award, or more, often because the award changed.',
+      title: `${usesCount(todo.awardsUneven)} whose funds do not add up`,
+      detail: 'The funds cover less than it is worth, or more, often because its amount changed.',
       to: AWARDS_PATH,
       link: 'Put them right',
     });
@@ -198,8 +199,8 @@ function GettingStarted({ hasPeriod, canManage }: { hasPeriod: boolean; canManag
     >
       <p>
         Add the period you budget for, such as this financial year. Then add each fund, set its
-        budget and choose which fund each award draws on. From then on this page shows what is
-        spent, promised and free.
+        budget and choose which fund each award and project draws on. From then on this page shows
+        what is spent, promised and free.
       </p>
       {!canManage && <p>Someone who looks after funds at your organisation can do this.</p>}
     </EmptyState>
@@ -322,11 +323,11 @@ export default function FundsPage() {
     <FundsScreen title={TITLE}>
       <PageHeader
         title={TITLE}
-        description="What each fund has to spend, what is spent and promised from it, and what is free. The figures come from your awards and payments here; your accounts package stays the book of record."
+        description="What each fund has to spend, what is spent and promised from it, and what is free. The figures come from your awards, projects and payments here; your accounts package stays the book of record."
         actions={
           <>
             <LinkButton to={BUDGETS_PATH}>Budgets</LinkButton>
-            <LinkButton to={`${AWARDS_PATH}?show=all`}>Awards</LinkButton>
+            <LinkButton to={`${AWARDS_PATH}?show=all`}>Awards and projects</LinkButton>
             <LinkButton to={MOVES_PATH}>Moves</LinkButton>
             <LinkButton to={SETTINGS_PATH}>Types and periods</LinkButton>
             {canManage && (

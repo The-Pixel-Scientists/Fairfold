@@ -11,6 +11,7 @@ import { currencyOf } from '@pixel-scientists/domain/platform';
 import {
   contractProblems,
   CONTRACTS_PAGE_SIZE,
+  contractWarningLabels,
   contractWarnings,
   dcaMessages,
   dcaRefusals,
@@ -68,8 +69,16 @@ interface ProjectName {
 /** In words, so an audit event names the field and never its value. */
 const UNKEPT = ['reason', 'end_note'];
 
+/** Whether a payment is still to be made. One only planned stops being owed when its contract ends. */
+const owed = (
+  contract: Pick<ContractFacts, 'endedOn'>,
+  payment: ContractFacts['payments'][number],
+): boolean =>
+  payment.state !== 'paid' && (contract.endedOn === null || payment.state !== 'planned');
+
+/** Whether a payment still to be made is past the day it was due. */
 export const paymentLate = (contract: ContractFacts, today: string): boolean =>
-  contract.payments.some((payment) => payment.state !== 'paid' && payment.dueOn < today);
+  contract.payments.some((payment) => owed(contract, payment) && payment.dueOn < today);
 
 export function agreementHandlers(deps: DcaDependencies) {
   const field = fieldProblem(deps);
@@ -82,7 +91,7 @@ export function agreementHandlers(deps: DcaDependencies) {
     category: ContractRow['category'],
     today: string,
   ): ContractRow => {
-    const next = contract.payments.find((payment) => payment.state !== 'paid');
+    const next = contract.payments.find((payment) => owed(contract, payment));
     return {
       id: contract.id,
       reference: contract.reference,
@@ -176,8 +185,9 @@ export function agreementHandlers(deps: DcaDependencies) {
         state: payment.state,
         paidOn: payment.paidOn,
         reference: payment.reference,
-        late: payment.state !== 'paid' && payment.dueOn < today,
+        late: owed(facts, payment) && payment.dueOn < today,
         cameBackOn: payment.cameBackOn,
+        byHand: payment.byHand,
       })),
       unplannedMinor: facts.unplannedMinor,
       viaPayments: await deps.payments.on(tx),
@@ -308,6 +318,7 @@ export function agreementHandlers(deps: DcaDependencies) {
   function mustSayWhy(warnings: readonly ContractWarning[], reason: string) {
     if (warnings.length > 0 && reason === '') {
       throw deps.refuse(400, dcaRefusals.warned, [
+        ...warnings.map((code) => ({ field: 'body', message: contractWarningLabels[code] })),
         { field: 'body.reason', message: dcaMessages.warnReason },
       ]);
     }
@@ -552,7 +563,7 @@ export function agreementHandlers(deps: DcaDependencies) {
   const setStatus = (tx: Tx, context: DcaContext, id: string, status: 'planned' | 'asked') =>
     dcaDb(tx)
       .updateTable('dca.contract_payment')
-      .set({ status, updated_by: context.membership.id })
+      .set({ status, paid_on: null, reference: null, updated_by: context.membership.id })
       .where('id', '=', id)
       .execute();
 
@@ -652,11 +663,13 @@ export function agreementHandlers(deps: DcaDependencies) {
       .where('contract_id', '=', contractId)
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
-    if (row.status === 'paid') throw deps.refuse(409, dcaRefusals.paymentPaid);
-    if (row.status === 'asked') {
-      const answer = await deps.payments.cancel(tx, context, paymentId);
-      if (answer === 'in_run') throw deps.refuse(409, dcaRefusals.paymentInRun);
-      if (answer === 'paid') throw deps.refuse(409, dcaRefusals.paymentPaid);
+    if (row.status !== 'planned') {
+      // One recorded as paid here was never with Payments, so there is nothing to take back there.
+      if (row.status === 'asked') {
+        const answer = await deps.payments.cancel(tx, context, paymentId);
+        if (answer === 'in_run') throw deps.refuse(409, dcaRefusals.paymentInRun);
+        if (answer === 'paid') throw deps.refuse(409, dcaRefusals.paymentPaid);
+      }
       await setStatus(tx, context, paymentId, 'planned');
       await context.audit.record({
         action: 'dca.contract.payment_recalled',
@@ -664,7 +677,7 @@ export function agreementHandlers(deps: DcaDependencies) {
         subjectPartyId: contract.supplier_party_id,
         changes: {
           'dca.contract_payment.id': { after: paymentId },
-          'dca.contract_payment.status': { before: 'asked', after: 'planned' },
+          'dca.contract_payment.status': { before: row.status, after: 'planned' },
         },
       });
     }

@@ -14,30 +14,32 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
-import { useShowLabels, useShows, useStateLabels } from '../contracts/index.ts';
+import { fundUseLabels, useShowLabels, useShows, useStateLabels } from '../contracts/index.ts';
 import type { Use } from '../contracts/index.ts';
 import { loadAwards } from './loaders.ts';
 import { FundsScreen, None } from './parts.tsx';
 import { awardFundsPath, AWARDS_PATH, FUNDS_PATH } from './paths.ts';
-import { count, money, useStateTones } from './words.ts';
+import { money, usesCount, useStateTones } from './words.ts';
 
 const columns: readonly Column<Use>[] = [
   {
     key: 'name',
-    header: 'Awarded to',
+    header: 'Award or project',
     rowHeader: true,
     cell: (use) => (
       <span className="block min-w-48 whitespace-normal">
         <Link to={awardFundsPath(use.id)}>{use.name}</Link>
         <span className="block text-sm font-normal text-muted">
-          {[use.programme?.title, use.closed ? 'Closed' : null].filter(Boolean).join(', ')}
+          {[use.programme?.title ?? fundUseLabels[use.use], use.closed ? 'Closed' : null]
+            .filter(Boolean)
+            .join(', ')}
         </span>
       </span>
     ),
   },
   {
     key: 'amount',
-    header: 'Award',
+    header: 'Worth',
     align: 'end',
     cell: (use) => money(use.amountMinor, use.currency),
   },
@@ -72,19 +74,22 @@ const columns: readonly Column<Use>[] = [
   },
 ];
 
-/** Every award and the funds it draws on, opening on those that need someone. */
+/** Every award and project, and the funds each draws on, opening on those that need someone. */
 export default function AwardsPage() {
   const list = usePagedList();
   const { state, retry } = useLoad(loadAwards, list.key);
   return (
-    <FundsScreen title="Awards and their funds">
+    <FundsScreen title="Awards, projects and their funds">
       <PageHeader
-        title="Awards and their funds"
-        description="Which fund each award is paid from. One award can draw on several funds, and its payments are shared between them in the same proportions."
-        breadcrumbs={[{ label: 'Fund Accounting', to: FUNDS_PATH }, { label: 'Awards' }]}
+        title="Awards, projects and their funds"
+        description="Which fund each award and project is paid from. Each can draw on several funds, and its payments are shared between them in the same proportions."
+        breadcrumbs={[
+          { label: 'Fund Accounting', to: FUNDS_PATH },
+          { label: 'Awards and projects' },
+        ]}
       />
-      <Panel title="Awards">
-        <WhenLoaded state={state} label="Loading awards" retry={retry}>
+      <Panel title="What draws on your funds">
+        <WhenLoaded state={state} label="Loading awards and projects" retry={retry}>
           {(found) => (
             <div className="flex flex-col gap-4">
               <PagedToolbar
@@ -97,16 +102,16 @@ export default function AwardsPage() {
                     options: useShows.map((show) => ({ value: show, label: useShowLabels[show] })),
                   },
                 ]}
-                found={count(found.total, 'award')}
+                found={usesCount(found.total)}
               >
                 {list.value('fund') !== '' && (
                   <p className="pb-2 text-body text-muted">
-                    Only awards that draw on one fund. <Link to={AWARDS_PATH}>Show every fund</Link>
+                    Only what draws on one fund. <Link to={AWARDS_PATH}>Show every fund</Link>
                   </p>
                 )}
               </PagedToolbar>
               <DataTable
-                caption="Awards, largest first, and the funds each draws on"
+                caption="Awards and projects, largest first, and the funds each draws on"
                 captionHidden
                 columns={columns}
                 rows={found.uses}
@@ -114,8 +119,8 @@ export default function AwardsPage() {
                 empty={
                   <p className="text-body text-muted">
                     {list.key === ''
-                      ? 'Every award has its funds, and they add up.'
-                      : 'No awards match.'}
+                      ? 'Every award and project has its funds, and they add up.'
+                      : 'Nothing matches.'}
                   </p>
                 }
               />
@@ -124,7 +129,7 @@ export default function AwardsPage() {
                 page={found.page}
                 pageSize={found.pageSize}
                 total={found.total}
-                label="Pages of awards"
+                label="Pages of awards and projects"
               />
             </div>
           )}

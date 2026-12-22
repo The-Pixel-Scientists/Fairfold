@@ -10,6 +10,7 @@ import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
 import { listChecks, listScreeningMatches } from '@pixel-scientists/assure/contracts';
+import { dcaRoutes } from '@pixel-scientists/dca/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
@@ -98,6 +99,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     funds,
     owed,
     accounts,
+    activities,
     dashboards,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
@@ -138,6 +140,10 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       : null,
     on('finance') && can('finance.payments.read') && can('finance.accounts.send')
       ? settle(callApi(financeRoutes.getAccountsOverview, {}))
+      : null,
+    // What projects need is for whoever runs them or buys for them.
+    on('dca') && can('dca.records.read') && (can('dca.projects.manage') || can('dca.buying.manage'))
+      ? settle(callApi(dcaRoutes.getDcaOverview, {}))
       : null,
     on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
   ]);
@@ -341,11 +347,68 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         key: 'award_funds',
         tone: 'warning',
         count: awardsUnfunded + awardsUneven,
-        one: 'award needs its funds put right',
-        other: 'awards need their funds put right',
-        detail: 'No fund to be paid from, or funds that do not add up to the award.',
+        one: 'award or project needs its funds put right',
+        other: 'awards or projects need their funds put right',
+        detail: 'No fund to be paid from, or funds that do not add up to what it is worth.',
         to: '/funds/awards',
         action: 'Choose funds',
+      });
+    }
+  }
+  if (activities !== null) {
+    const { todo } = activities;
+    if (can('dca.projects.manage')) {
+      add({
+        key: 'projects_over',
+        tone: 'danger',
+        count: todo.projectsOver,
+        one: 'project is over its budget',
+        other: 'projects are over their budgets',
+        detail: 'More is spent and agreed than the budget.',
+        to: '/activities?show=over',
+        action: 'See which',
+      });
+      add({
+        key: 'projects_late',
+        tone: 'warning',
+        count: todo.projectsLate,
+        one: 'project has a late milestone',
+        other: 'projects have a late milestone',
+        detail: 'Say when it was reached, or give it a new day.',
+        to: '/activities?show=late',
+        action: 'See which',
+      });
+    }
+    if (can('dca.buying.manage')) {
+      add({
+        key: 'contracts_over',
+        tone: 'danger',
+        count: todo.contractsOver,
+        one: 'contract is past its last day',
+        other: 'contracts are past their last day',
+        detail: 'Record that it ended, or change its last day if it was extended.',
+        to: '/activities/contracts?show=over',
+        action: 'Open them',
+      });
+      add({
+        key: 'contracts_ending',
+        tone: 'info',
+        count: todo.contractsEnding,
+        one: 'contract is ending soon',
+        other: 'contracts are ending soon',
+        detail: 'Decide whether to renew or replace it while there is time.',
+        to: '/activities/contracts?show=ending',
+        action: 'Open them',
+      });
+      add({
+        key: 'purchases_approved',
+        tone: 'info',
+        count: todo.purchasesApproved,
+        one: 'approved purchase needs its contract recorded',
+        other: 'approved purchases need their contracts recorded',
+        detail: 'Until then the project does not count what it owes.',
+        to: '/activities/buying?show=approved',
+        action: 'Record them',
       });
     }
   }

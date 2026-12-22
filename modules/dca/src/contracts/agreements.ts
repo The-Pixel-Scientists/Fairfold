@@ -145,6 +145,8 @@ export const contractPaymentSchema = z.object({
   late: z.boolean(),
   /** The day an earlier payment of it came back from the bank, where one did. */
   cameBackOn: dateSchema.nullable(),
+  /** Recorded as paid by someone here, who can take that back, rather than paid by Payments. */
+  byHand: z.boolean(),
 });
 
 export type ContractPayment = z.infer<typeof contractPaymentSchema>;

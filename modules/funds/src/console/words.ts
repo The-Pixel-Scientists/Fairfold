@@ -5,7 +5,14 @@
 import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import type { MeterTone, TagTone } from '@pixel-scientists/ui';
 
-import type { Figures, MoveStatus, Period, Treatment, UseState } from '../contracts/index.ts';
+import type {
+  Figures,
+  FundUse,
+  MoveStatus,
+  Period,
+  Treatment,
+  UseState,
+} from '../contracts/index.ts';
 
 /** £2,500, in the fund's own currency. */
 export const money = (amountMinor: number, currency: string): string =>
@@ -58,6 +65,16 @@ export function daysLeftWords(daysLeft: number): string {
 /** What is free, or how far over it is: "£400 free", "£120 over". */
 export const freeWords = (freeMinor: number, currency: string): string =>
   freeMinor < 0 ? `${money(-freeMinor, currency)} over` : `${money(freeMinor, currency)} free`;
+
+/** What each kind of spending is called: an award a grant was made by, or a project of our own. */
+export const useNouns: Readonly<Record<FundUse, { noun: string; amount: string; open: string }>> = {
+  grants: { noun: 'award', amount: 'Award', open: 'Open the grant' },
+  activities: { noun: 'project', amount: 'Budget', open: 'Open the project' },
+  costs: { noun: 'cost', amount: 'Cost', open: 'Open the cost' },
+};
+
+/** "1 award or project", "12 awards or projects", for a count of both together. */
+export const usesCount = (n: number): string => count(n, 'award or project', 'awards or projects');
 
 export const treatmentTones = {
   unrestricted: 'neutral',

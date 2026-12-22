@@ -588,7 +588,8 @@ const recallContractPayment = defineRoute({
   ...contractPayment,
   method: 'POST',
   path: '/console/supplier-contracts/:supplierContractId/payments/:contractPaymentId/recall',
-  summary: 'Take back a payment Payments has not put in a run',
+  summary:
+    'Plan a payment again: one Payments has not put in a run, or one recorded as paid in error',
   responses: { 200: contractSchema },
 });
 

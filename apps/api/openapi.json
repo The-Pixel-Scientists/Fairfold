@@ -441857,7 +441857,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "byHand": { "type": "boolean" }
                         },
                         "required": [
                           "id",
@@ -441868,7 +441869,8 @@
                           "paidOn",
                           "reference",
                           "late",
-                          "cameBackOn"
+                          "cameBackOn",
+                          "byHand"
                         ],
                         "additionalProperties": false
                       }
@@ -442474,7 +442476,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "byHand": { "type": "boolean" }
                         },
                         "required": [
                           "id",
@@ -442485,7 +442488,8 @@
                           "paidOn",
                           "reference",
                           "late",
-                          "cameBackOn"
+                          "cameBackOn",
+                          "byHand"
                         ],
                         "additionalProperties": false
                       }
@@ -443108,7 +443112,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "byHand": { "type": "boolean" }
                         },
                         "required": [
                           "id",
@@ -443119,7 +443124,8 @@
                           "paidOn",
                           "reference",
                           "late",
-                          "cameBackOn"
+                          "cameBackOn",
+                          "byHand"
                         ],
                         "additionalProperties": false
                       }
@@ -443701,7 +443707,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "byHand": { "type": "boolean" }
                         },
                         "required": [
                           "id",
@@ -443712,7 +443719,8 @@
                           "paidOn",
                           "reference",
                           "late",
-                          "cameBackOn"
+                          "cameBackOn",
+                          "byHand"
                         ],
                         "additionalProperties": false
                       }
@@ -444672,7 +444680,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "byHand": { "type": "boolean" }
                         },
                         "required": [
                           "id",
@@ -444683,7 +444692,8 @@
                           "paidOn",
                           "reference",
                           "late",
-                          "cameBackOn"
+                          "cameBackOn",
+                          "byHand"
                         ],
                         "additionalProperties": false
                       }
@@ -445320,7 +445330,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "byHand": { "type": "boolean" }
                         },
                         "required": [
                           "id",
@@ -445331,7 +445342,8 @@
                           "paidOn",
                           "reference",
                           "late",
-                          "cameBackOn"
+                          "cameBackOn",
+                          "byHand"
                         ],
                         "additionalProperties": false
                       }
@@ -445901,7 +445913,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "byHand": { "type": "boolean" }
                         },
                         "required": [
                           "id",
@@ -445912,7 +445925,8 @@
                           "paidOn",
                           "reference",
                           "late",
-                          "cameBackOn"
+                          "cameBackOn",
+                          "byHand"
                         ],
                         "additionalProperties": false
                       }
@@ -446484,7 +446498,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "byHand": { "type": "boolean" }
                         },
                         "required": [
                           "id",
@@ -446495,7 +446510,8 @@
                           "paidOn",
                           "reference",
                           "late",
-                          "cameBackOn"
+                          "cameBackOn",
+                          "byHand"
                         ],
                         "additionalProperties": false
                       }
@@ -446768,7 +446784,7 @@
     },
     "/console/supplier-contracts/{supplierContractId}/payments/{contractPaymentId}/recall": {
       "post": {
-        "summary": "Take back a payment Payments has not put in a run",
+        "summary": "Plan a payment again: one Payments has not put in a run, or one recorded as paid in error",
         "tags": ["Activities"],
         "parameters": [
           {
@@ -447067,7 +447083,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "byHand": { "type": "boolean" }
                         },
                         "required": [
                           "id",
@@ -447078,7 +447095,8 @@
                           "paidOn",
                           "reference",
                           "late",
-                          "cameBackOn"
+                          "cameBackOn",
+                          "byHand"
                         ],
                         "additionalProperties": false
                       }
@@ -447670,7 +447688,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "byHand": { "type": "boolean" }
                         },
                         "required": [
                           "id",
@@ -447681,7 +447700,8 @@
                           "paidOn",
                           "reference",
                           "late",
-                          "cameBackOn"
+                          "cameBackOn",
+                          "byHand"
                         ],
                         "additionalProperties": false
                       }

@@ -360,14 +360,15 @@ function Uses({ fund }: { fund: Fund }) {
         {(found) => (
           <>
             <DataTable
-              caption="Awards that draw on this fund, largest first"
+              caption="What draws on this fund, largest first"
               captionHidden
               columns={columns}
               rows={found.uses}
               rowKey={(use) => use.id}
               empty={
                 <p className="text-body text-muted">
-                  No award draws on this fund yet. Choose funds for an award from the Awards page.
+                  Nothing draws on this fund yet. Choose funds for an award or a project from the
+                  Awards and projects page.
                 </p>
               }
             />
@@ -376,7 +377,7 @@ function Uses({ fund }: { fund: Fund }) {
               page={found.page}
               pageSize={found.pageSize}
               total={found.total}
-              label="Pages of awards"
+              label="Pages of what draws on this fund"
             />
           </>
         )}

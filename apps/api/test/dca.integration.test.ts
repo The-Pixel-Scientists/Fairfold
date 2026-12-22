@@ -567,10 +567,12 @@ describe('a contract', () => {
     const recalled = await post<Contract>(`${path}/${first?.id ?? ''}/recall`);
     expect(recalled.payments[0]?.state).toBe('planned');
 
-    const paid = await post<Contract>(`${path}/${first?.id ?? ''}/paid`, {
-      paidOn: inDays(0),
-      reference: 'BACS-22',
-    });
+    const paidHere = { paidOn: inDays(0), reference: 'BACS-22' };
+    const mistake = await post<Contract>(`${path}/${first?.id ?? ''}/paid`, paidHere);
+    expect(mistake.payments[0]).toMatchObject({ state: 'paid', byHand: true });
+    const undone = await post<Contract>(`${path}/${first?.id ?? ''}/recall`);
+    expect(undone.payments[0]).toMatchObject({ state: 'planned', paidOn: null, reference: null });
+    const paid = await post<Contract>(`${path}/${first?.id ?? ''}/paid`, paidHere);
     expect(paid).toMatchObject({ paidMinor: 30_000, nextPayment: { amountMinor: 50_000 } });
     expect((await remove<Contract>(`${path}/${second?.id ?? ''}`)).unplannedMinor).toBe(50_000);
     expect((await get<Project>(`/projects/${project.id}`)).figures.spentMinor).toBe(30_000);
