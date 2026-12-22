@@ -54,6 +54,7 @@ import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
 import { writeVolunteers } from './scenarios/demo/volunteers.ts';
+import { writeRecruitment } from './scenarios/demo/recruitment.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
 import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
 
@@ -112,6 +113,7 @@ export async function writeDemo(
     await writeColleagues(writer);
     await writeFunds(writer);
     await writeVolunteers(writer);
+    await writeRecruitment(writer);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

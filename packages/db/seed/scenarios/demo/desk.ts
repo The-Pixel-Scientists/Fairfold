@@ -268,7 +268,10 @@ const threads: Readonly<
 export const OFFICER = ['Aidan', 'Whitfield'] as const;
 
 /** A staff member's membership, by name. */
-function staffMember({ tenant, written }: PartWriter, [given, family]: readonly [string, string]) {
+export function staffMember(
+  { tenant, written }: PartWriter,
+  [given, family]: readonly [string, string],
+) {
   const index = tenant.staff.findIndex(([g, f]) => g === given && f === family);
   const id = written['app.membership']?.[index];
   if (index < 0 || id === undefined) throw new Error(`${tenant.name} has no ${given} ${family}.`);
