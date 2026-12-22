@@ -89,7 +89,7 @@ REVOKE USAGE ON SCHEMA app, passport FROM owner_passport_copy_shared_file;
 REVOKE SELECT (id, name, status) ON app.tenant FROM owner_passport_deliver_share;
 REVOKE SELECT (tenant_id, module, enabled) ON app.tenant_module FROM owner_passport_deliver_share;
 REVOKE EXECUTE ON FUNCTION app.current_tenant_id() FROM owner_passport_deliver_share;
-REVOKE USAGE ON SCHEMA app, passport FROM owner_passport_deliver_share;
+REVOKE USAGE ON SCHEMA app, party, passport FROM owner_passport_deliver_share;
 REVOKE SELECT (id, name, status) ON app.tenant FROM owner_passport_open_request;
 REVOKE SELECT (tenant_id, module, enabled) ON app.tenant_module FROM owner_passport_open_request;
 REVOKE EXECUTE ON FUNCTION app.current_tenant_id() FROM owner_passport_open_request;
