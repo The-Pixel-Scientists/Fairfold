@@ -10,8 +10,9 @@
 // its closing time. The first stage is set by the server. The organisation's
 // details are snapshotted in the same transaction (ADR 0017).
 
+import { funderFormats } from '@pixel-scientists/db';
 import { checkEligibility, validateAnswers } from '@pixel-scientists/domain/forms';
-import { messages } from '@pixel-scientists/domain/platform';
+import { momentWords, type FormatCountry, messages } from '@pixel-scientists/domain/platform';
 import { takeOrganisationSnapshot } from '@pixel-scientists/party/server';
 
 import type {
@@ -42,12 +43,10 @@ import { applicationsDb } from './tables.ts';
 
 const column = (name: string) => `grants.application.${name}`;
 
-/** `3 November 2026 at 17:00`, on the wall clock of the round's zone. */
-function closingWords(closesAt: Date, zone: string): string {
-  const at = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat('en-GB', { timeZone: zone, ...options }).format(closesAt);
-  const date = at({ day: 'numeric', month: 'long', year: 'numeric' });
-  return `${date} at ${at({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`;
+/** "3 November 2026 at 5pm", on the wall clock of the round's zone. */
+function closingWords(closesAt: Date, zone: string, country: FormatCountry): string {
+  const { day, time } = momentWords(closesAt, zone, country);
+  return `${day} at ${time}`;
 }
 
 /**
@@ -107,7 +106,7 @@ export async function submitDraft(
   if (late && round.late_policy === 'refuse') {
     throw deps.refuse(
       400,
-      `This round closed on ${closingWords(round.closes_at, round.timezone)}.`,
+      `This round closed on ${closingWords(round.closes_at, round.timezone, await funderFormats(tx))}.`,
     );
   }
 

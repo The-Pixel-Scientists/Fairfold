@@ -14,6 +14,7 @@
 // lapsed since it was recorded stops it. One that is not ready refuses the
 // whole release, naming each; the console releases only those that are.
 
+import { funderFormats } from '@pixel-scientists/db';
 import { formatMoney } from '@pixel-scientists/domain/platform';
 
 import type { ReleaseInput, ReleaseResult, EmailDelivery } from '../../contracts/index.ts';
@@ -106,6 +107,7 @@ export function releaseHandlers(deps: DecisionDependencies) {
         tx,
         awards.map((award) => award.board_decision_id),
       );
+      const formats = await funderFormats(tx);
       const held: { applicationId: string; partyId: string; words: string }[] = [];
       for (const award of awards) {
         const standing = await standingOf(
@@ -121,7 +123,7 @@ export function releaseHandlers(deps: DecisionDependencies) {
             partyId: award.organisation_id ?? award.applicant_person_id,
             words: heldBackWords(
               standing.state,
-              formatMoney(money(award.amount_minor, award.currency)),
+              formatMoney(money(award.amount_minor, award.currency), formats),
             ),
           });
         }

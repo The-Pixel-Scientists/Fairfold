@@ -13,7 +13,13 @@ import {
 } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 
-import { isCurrency, minorDigitsOf, moduleOn } from '@pixel-scientists/domain/platform';
+import {
+  formatNumber,
+  numberFormatOf,
+  isCurrency,
+  minorDigitsOf,
+  moduleOn,
+} from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { AwardedPaidYears } from '@pixel-scientists/grants/console';
 
@@ -23,7 +29,7 @@ import type { Home, Task } from './home.ts';
 
 /** Whole units of the base currency, such as £187,500 (#144). */
 const pounds = (minor: number, currency: string) =>
-  new Intl.NumberFormat('en-GB', {
+  numberFormatOf({
     style: 'currency',
     currency: isCurrency(currency) ? currency : 'GBP',
     maximumFractionDigits: 0,
@@ -50,7 +56,7 @@ function Tasks({ tasks, grants }: { tasks: readonly Task[]; grants: boolean }) {
             <li key={task.key}>
               <Notice
                 tone={task.tone}
-                title={`${task.count.toLocaleString('en-GB')} ${task.count === 1 ? task.one : task.other}`}
+                title={`${formatNumber(task.count)} ${task.count === 1 ? task.one : task.other}`}
                 action={<Link to={task.to}>{task.action}</Link>}
               >
                 {task.detail}
@@ -80,8 +86,8 @@ function Grants({ home }: { home: Home }) {
         items={[
           {
             label: 'Live grants',
-            value: totals.live.toLocaleString('en-GB'),
-            detail: `${totals.grants.toLocaleString('en-GB')} awarded in all`,
+            value: formatNumber(totals.live),
+            detail: `${formatNumber(totals.grants)} awarded in all`,
           },
           { label: 'Awarded', value: pounds(totals.awardedMinor, home.currency) },
           {
@@ -96,7 +102,7 @@ function Grants({ home }: { home: Home }) {
           },
           {
             label: 'Late reports',
-            value: totals.reportsLate.toLocaleString('en-GB'),
+            value: formatNumber(totals.reportsLate),
             detail: totals.reportsLate === 0 ? 'Every report is in on time' : 'Across every grant',
           },
         ]}
@@ -153,7 +159,7 @@ function Dashboards({ home }: { home: Home }) {
         </h2>
         {dashboards.length > shown.length && (
           <Link to="/insight?view=dashboards">
-            {`See all ${dashboards.length.toLocaleString('en-GB')} dashboards`}
+            {`See all ${formatNumber(dashboards.length)} dashboards`}
           </Link>
         )}
       </div>

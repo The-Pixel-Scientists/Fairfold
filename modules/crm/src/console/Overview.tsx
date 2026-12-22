@@ -3,6 +3,7 @@
 import { Link, Stats, useCan, useLoad, WhenLoaded } from '@pixel-scientists/ui';
 import { useCallback, useId } from 'react';
 import type { ReactNode } from 'react';
+import { numberFormatOf } from '@pixel-scientists/domain/platform';
 
 import type { CrmOverview } from '../contracts/index.ts';
 import { CHANGES_PATH } from './changes/api.ts';
@@ -17,7 +18,7 @@ import {
 } from './paths.ts';
 import { formatMoment, kindWords } from './words.ts';
 
-const count = new Intl.NumberFormat('en-GB');
+const count = numberFormatOf();
 
 function Panel({
   title,

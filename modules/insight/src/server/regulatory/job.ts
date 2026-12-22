@@ -9,7 +9,7 @@
 // nothing. The job changes no grant, decision, application or round, and
 // submits nothing to anyone (architecture rule 9).
 
-import { attempt } from '@pixel-scientists/db';
+import { attempt, funderFormats } from '@pixel-scientists/db';
 import type { AuditChanges } from '@pixel-scientists/db';
 
 import type { InsightAuditAction, PublicationKind } from '../../contracts/index.ts';
@@ -64,7 +64,7 @@ export function preparePublication(deps: PreparationDependencies) {
     if (answer.status === 'grants_off') throw new Failure('grants_off');
     const figures = parseFigures(answer.rows);
     return kind === 'sorp_grant_note'
-      ? sorpNoteOutput(figures, period)
+      ? sorpNoteOutput(figures, period, await funderFormats(tx))
       : annualReturnOutput(figures, period);
   }
 

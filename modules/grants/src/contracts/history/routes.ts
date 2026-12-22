@@ -22,6 +22,7 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { dateOrders } from './values.ts';
 
@@ -219,7 +220,7 @@ export function historyProblemText({ field, code }: HistoryProblem): string {
     case 'already_applied':
       return 'The applicant already has an application in this round.';
     case 'too_long':
-      return `An answer is longer than ${MAX_ANSWER_CHARACTERS.toLocaleString('en-GB')} characters.`;
+      return `An answer is longer than ${formatNumber(MAX_ANSWER_CHARACTERS)} characters.`;
     case 'erased':
       return 'The applicant has been erased from the CRM.';
   }

@@ -22,6 +22,7 @@ import {
   saveBankQuestion,
   type BankQuestion,
 } from '@pixel-scientists/domain/platform/questions';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
@@ -89,7 +90,7 @@ export const listBankQuestionsHandler: Handler<typeof listBankQuestions> = async
       ...new Set(
         questions.flatMap((question) => (question.topic === null ? [] : [question.topic])),
       ),
-    ].sort((a, b) => a.localeCompare(b, 'en-GB')),
+    ].sort((a, b) => a.localeCompare(b, LANGUAGE)),
     figures: {
       saved: active.length,
       inUse: active.filter((question) => used(question.uses)).length,

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The tenant's name, time zone and fiscal year (ADR 0016). A change writes a
+// The tenant's name, time zone, fiscal year and formats (ADR 0016, ADR 0064). A change writes a
 // configuration version and `platform.tenant.updated`, with the changed values
 // (all public or internal fields, which the audit writer keeps).
 
+import { formatCountryOf } from '@pixel-scientists/domain/platform';
 import type {
   ConfigDiff,
   getSettings,
@@ -17,13 +18,14 @@ import { settingsTables } from './tables.ts';
 async function readSettings(tx: TenantTransaction, tenant: string, lock = false) {
   const query = settingsTables(tx)
     .selectFrom('app.tenant')
-    .select(['name', 'timezone', 'fiscal_year_start_month'])
+    .select(['name', 'timezone', 'fiscal_year_start_month', 'formats'])
     .where('id', '=', tenant);
   const row = await (lock ? query.forUpdate() : query).executeTakeFirstOrThrow();
   return {
     name: row.name,
     timeZone: row.timezone,
     fiscalYearStartMonth: row.fiscal_year_start_month,
+    formats: formatCountryOf(row.formats),
   };
 }
 
@@ -38,6 +40,7 @@ export const updateSettingsHandler: Handler<typeof updateSettings> = async ({
   const { name, timeZone, fiscalYearStartMonth } = input.body;
   const tenant = context.session.tenant;
   const before = await readSettings(tx, tenant, true);
+  const formats = input.body.formats ?? before.formats;
 
   const diff: ConfigDiff<'platform.tenant'> = [];
   const changes: Record<string, { before: unknown; after: unknown }> = {};
@@ -60,14 +63,18 @@ export const updateSettingsHandler: Handler<typeof updateSettings> = async ({
       after: fiscalYearStartMonth,
     };
   }
+  if (before.formats !== formats) {
+    diff.push({ field: 'formats', from: before.formats, to: formats });
+    changes['app.tenant.formats'] = { before: before.formats, after: formats };
+  }
   if (diff.length === 0) return before;
 
   await settingsTables(tx)
     .updateTable('app.tenant')
-    .set({ name, timezone: timeZone, fiscal_year_start_month: fiscalYearStartMonth })
+    .set({ name, timezone: timeZone, fiscal_year_start_month: fiscalYearStartMonth, formats })
     .where('id', '=', tenant)
     .execute();
   await context.config.record('platform.tenant', tenant, diff);
   await context.audit.record({ action: 'platform.tenant.updated', entityId: tenant, changes });
-  return { name, timeZone, fiscalYearStartMonth };
+  return { name, timeZone, fiscalYearStartMonth, formats };
 };

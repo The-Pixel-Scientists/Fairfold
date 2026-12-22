@@ -6,6 +6,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import type { TagTone } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   getHistoryImport,
@@ -31,7 +32,7 @@ export const historyStateTones: Record<HistoryRowState, TagTone> = {
   loaded: 'success',
 };
 
-export const count = (value: number) => value.toLocaleString('en-GB');
+export const count = (value: number) => formatNumber(value);
 
 export const loadHistoryImports = () => call(listHistoryImports, {});
 

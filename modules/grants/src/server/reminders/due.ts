@@ -9,6 +9,7 @@
 // round's zone, on the day it was due, which is a date with no time of its
 // own. Europe/London is the zone where none is given.
 
+import { wallClock } from '@pixel-scientists/domain/platform';
 import { MAX_OVERDUE_REMINDERS } from '../../contracts/index.ts';
 
 const DAY_MS = 86_400_000;
@@ -16,47 +17,21 @@ const DAY_MS = 86_400_000;
 /** The zone a caller that names none counts in. */
 export const DEFAULT_ZONE = 'Europe/London';
 
-const clocks = new Map<string, Intl.DateTimeFormat>();
 const dates = new Map<string, Intl.DateTimeFormat>();
 
-function clockIn(zone: string): Intl.DateTimeFormat {
-  let clock = clocks.get(zone);
-  if (clock === undefined) {
-    clock = new Intl.DateTimeFormat('en-GB', {
-      timeZone: zone,
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-      hourCycle: 'h23',
-    });
-    clocks.set(zone, clock);
-  }
-  return clock;
-}
-
 /** The wall clock in `zone` at `at`, read as if it were UTC. */
-function wallClock(at: Date, zone: string): number {
-  const parts = clockIn(zone).formatToParts(at);
-  const p = Object.fromEntries(parts.map((part) => [part.type, +part.value]));
-  const n = (type: string): number => p[type] ?? 0;
-  return (
-    Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second')) +
-    at.getUTCMilliseconds()
-  );
-}
+const clockAt = (at: Date, zone: string): number =>
+  Date.parse(`${wallClock(at, zone)}Z`) + at.getUTCMilliseconds();
 
 /** The instant whose wall clock in `zone` reads `wall`; a time that does not exist moves forward. */
 function fromWallClock(wall: number, zone: string): Date {
-  const guess = wall - (wallClock(new Date(wall), zone) - wall);
-  return new Date(wall - (wallClock(new Date(guess), zone) - guess));
+  const guess = wall - (clockAt(new Date(wall), zone) - wall);
+  return new Date(wall - (clockAt(new Date(guess), zone) - guess));
 }
 
 /** `at` moved by whole calendar days in `zone`, negative for earlier, at the same clock time there. */
 export function addZonedDays(at: Date, days: number, zone = DEFAULT_ZONE): Date {
-  return fromWallClock(wallClock(at, zone) + days * DAY_MS, zone);
+  return fromWallClock(clockAt(at, zone) + days * DAY_MS, zone);
 }
 
 /** The date in `zone` at `at`, `YYYY-MM-DD`. */

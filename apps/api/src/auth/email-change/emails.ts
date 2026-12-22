@@ -7,7 +7,7 @@
 // a confirmation. All are sent after the response, and a failed send never
 // undoes anything: the sender logs its failure code alone.
 
-import { productName } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, productName } from '@pixel-scientists/domain/platform';
 
 import type { RouteDependencies } from '../routes.ts';
 
@@ -16,7 +16,7 @@ export interface EmailText {
   readonly text: string;
 }
 
-const when = new Intl.DateTimeFormat('en-GB', {
+const when = dateFormatOf({
   dateStyle: 'long',
   timeStyle: 'short',
   timeZone: 'UTC',

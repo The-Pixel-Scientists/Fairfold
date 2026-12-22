@@ -21,6 +21,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   defaultReviewKinds,
@@ -257,7 +258,7 @@ function RubricEditor({
   const listedKinds = [
     ...defaultReviewKinds,
     ...[...names.keys()].sort((a, b) =>
-      (names.get(a) ?? a).localeCompare(names.get(b) ?? b, 'en-GB'),
+      (names.get(a) ?? a).localeCompare(names.get(b) ?? b, LANGUAGE),
     ),
     ...(isDefault(savedReview.reviewKind) || names.has(savedReview.reviewKind)
       ? []

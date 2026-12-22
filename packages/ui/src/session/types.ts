@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { FormatCountry } from '@pixel-scientists/domain/platform';
+
 /** A membership as these components need it. The API's membership has more, and fits. */
 export interface SessionMembership {
   readonly id: string;
@@ -8,7 +10,8 @@ export interface SessionMembership {
 
 /**
  * What these components need of a session. The domain package's `Session`
- * fits it, so the library does not import the API contracts: the app passes
+ * fits it, so the library does not import { type FormatCountry } from '@pixel-scientists/domain/platform';
+import the API contracts: the app passes
  * in the functions that read and end the session.
  */
 export interface SessionData {
@@ -24,6 +27,9 @@ export interface SessionData {
   readonly memberships: readonly SessionMembership[];
   /** The active funder's time zone, when the API reports it. */
   readonly timeZone?: string | undefined;
+  /** The country whose number and date formats the active funder uses, and the member's own choice, if any. */
+  readonly formats?:
+    { readonly organisation: FormatCountry; readonly own: FormatCountry | null } | undefined;
   /** The words the active funder uses in place of the shipped ones, by key. */
   readonly wording?: readonly { readonly key: string; readonly text: string }[] | undefined;
   /** How the active funder groups its console menu, when the API reports it. */

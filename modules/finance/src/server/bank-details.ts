@@ -11,6 +11,7 @@
 // through the platform's approval service, and, where that settles the
 // request, marks the version approved, which starts its cooling-off period.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   BANK_DETAILS_STEP,
   BANK_DETAILS_WORKFLOW,
@@ -321,7 +322,7 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
       ];
     });
     payees.sort(
-      (a, b) => a.name.localeCompare(b.name, 'en-GB') || (a.partyId < b.partyId ? -1 : 1),
+      (a, b) => a.name.localeCompare(b.name, LANGUAGE) || (a.partyId < b.partyId ? -1 : 1),
     );
     return { currency: (await baseOf(tx)).base, payees };
   }

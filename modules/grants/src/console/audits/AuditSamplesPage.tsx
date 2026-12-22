@@ -25,6 +25,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { drawAuditSample } from '../../contracts/index.ts';
 import type { AuditPool, AuditRules, AuditSampleSummary } from '../../contracts/index.ts';
@@ -177,7 +178,7 @@ function DrawForm({ onCancel }: { onCancel: () => void }) {
         >
           {pool.population === 0
             ? 'No grants match these rules yet.'
-            : `${pool.population.toLocaleString('en-GB')} grant${pool.population === 1 ? '' : 's'} match, awarded ${pounds(pool.awardedMinor)} in all.`}
+            : `${formatNumber(pool.population)} grant${pool.population === 1 ? '' : 's'} match, awarded ${pounds(pool.awardedMinor)} in all.`}
         </p>
       )}
       <div className="grid gap-4 md:grid-cols-2">
