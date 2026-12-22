@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The down scripts of migrations 0143, 0144, 0461 and 0462 refuse, changing nothing,
+// The down scripts of migrations 0143, 0144, 0406 and 0407 refuse, changing nothing,
 // while a finance table holds a row, even one that row-level security hides
 // from migrator. Each runs in a transaction that is always rolled back.
 
@@ -32,7 +32,7 @@ describe('migrations 0143 and 0144 down', { timeout: 30_000 }, () => {
   });
 });
 
-describe('migrations 0461 and 0462 down', { timeout: 30_000 }, () => {
+describe('migrations 0406 and 0407 down', { timeout: 30_000 }, () => {
   it("refuse while their tables hold a row, even another tenant's", async () => {
     const down = (folder: string) => readFile(join(MIGRATIONS_FOLDER, folder, 'down.sql'), 'utf8');
     const [tenant, other] = [await createTestTenant(), await createTestTenant()];
@@ -43,12 +43,12 @@ describe('migrations 0461 and 0462 down', { timeout: 30_000 }, () => {
     });
     await asRoleIn('migrator', other.id, async (client) => {
       await client.query('SAVEPOINT first');
-      await expect(client.query(await down('0462_finance_accounts_link'))).rejects.toThrow(
-        'Migration 0462 cannot be rolled back while its tables hold rows',
+      await expect(client.query(await down('0407_finance_accounts_link'))).rejects.toThrow(
+        'Migration 0407 cannot be rolled back while its tables hold rows',
       );
       await client.query('ROLLBACK TO SAVEPOINT first');
-      await expect(client.query(await down('0461_finance_money_owed'))).rejects.toThrow(
-        'Migration 0461 cannot be rolled back while its tables hold rows',
+      await expect(client.query(await down('0406_finance_money_owed'))).rejects.toThrow(
+        'Migration 0406 cannot be rolled back while its tables hold rows',
       );
     });
   });

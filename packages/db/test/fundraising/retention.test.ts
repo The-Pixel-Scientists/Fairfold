@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Retention of Gift Aid records (migration 0466): app.apply_retention(
+// Retention of Gift Aid records (migration 0411): app.apply_retention(
 // 'gift_aid_records') empties the names and addresses on claim lines and
 // declarations a day past keep_until, in the tenant set alone, deletes no row,
 // and leaves a declaration that still covers what its donor gives next.

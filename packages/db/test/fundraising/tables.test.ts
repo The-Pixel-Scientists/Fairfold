@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The fundraising tables' own rules (migration 0465): an appeal is part of
+// The fundraising tables' own rules (migration 0410): an appeal is part of
 // a campaign and never of another appeal, gifts and what they count towards
 // share a currency, a gift is taken out and never deleted, a claim keeps
 // its lines once sent, a gift on a claim keeps what HMRC was told, and

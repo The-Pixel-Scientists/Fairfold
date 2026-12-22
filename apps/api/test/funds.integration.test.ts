@@ -3,7 +3,7 @@
 // Fund Accounting's routes through the whole API against the test database,
 // as app_api: sessions proved to the database, the policy, the module
 // switch, the approval service, row-level security, the triggers of
-// migration 0460 and the audit log, for two organisations. Awards are made
+// migration 0405 and the audit log, for two organisations. Awards are made
 // and released in the grant tool, and their payments scheduled and paid
 // there; Fund Accounting reads them through it.
 

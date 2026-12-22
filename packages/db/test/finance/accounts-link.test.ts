@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The link to the accounts package (migration 0462): each table refuses
+// The link to the accounts package (migration 0407): each table refuses
 // another tenant's rows, a tenant has one open link, the web server never
 // reads a sealed secret, and a record that was sent keeps what was sent.
 

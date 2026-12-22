@@ -183,7 +183,7 @@ export const app: SchemaCatalogue = {
         // Its targets are the crm import tables (migration 0064) and form
         // responses and their tokens (migration 0113), and the names and
         // addresses Gift Aid was claimed with, which it empties and never
-        // deletes (migration 0466). It reads the tenant's settings, writes
+        // deletes (migration 0411). It reads the tenant's settings, writes
         // its own event, and releases a deleted job's file; never a column
         // the database sets.
         rights: [

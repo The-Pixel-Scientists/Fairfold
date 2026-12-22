@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Migration 0465's down.sql refuses, changing nothing, while any fundraising
+// Migration 0410's down.sql refuses, changing nothing, while any fundraising
 // table holds a row, even one that row-level security hides from migrator.
 // It runs in a transaction that is always rolled back.
 
@@ -13,10 +13,10 @@ import { MIGRATIONS_FOLDER } from '../../scripts/migrations.ts';
 import { addMember, asMigratorIn, asRoleIn, createTestTenant } from '../tenants.ts';
 import { addAsk } from './fixtures.ts';
 
-describe('migration 0465 down', { timeout: 30_000 }, () => {
+describe('migration 0410 down', { timeout: 30_000 }, () => {
   it("refuses while fundraising holds a row, even another tenant's", async () => {
     const down = await readFile(
-      join(MIGRATIONS_FOLDER, '0465_fundraising_core', 'down.sql'),
+      join(MIGRATIONS_FOLDER, '0410_fundraising_core', 'down.sql'),
       'utf8',
     );
     const [tenant, other] = [await createTestTenant(), await createTestTenant()];
@@ -25,7 +25,7 @@ describe('migration 0465 down', { timeout: 30_000 }, () => {
     );
     await asRoleIn('migrator', other.id, async (client) => {
       await expect(client.query(down)).rejects.toThrow(
-        'Migration 0465 cannot be rolled back while fundraising holds rows',
+        'Migration 0410 cannot be rolled back while fundraising holds rows',
       );
     });
   });

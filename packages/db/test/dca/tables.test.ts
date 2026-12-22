@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The dca tables' own rules (migration 0463): nothing changes under a
+// The dca tables' own rules (migration 0408): nothing changes under a
 // closed project, a project closes with nothing half bought and no contract
 // running, a purchase stays as its approver saw it, an approval settles
 // once as its request did, a contract's payments never come to more than it
