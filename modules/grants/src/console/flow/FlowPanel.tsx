@@ -8,6 +8,7 @@
 import { call, ProblemError } from '@pixel-scientists/domain/api';
 import { rejectionReasons } from '@pixel-scientists/domain/workflow';
 import {
+  cx,
   Button,
   FormField,
   LoadingState,
@@ -44,10 +45,14 @@ function Moves({
   submissionId,
   flow: first,
   onMoved,
+  onward,
+  follows,
 }: {
   submissionId: string;
   flow: SubmissionFlow;
   onMoved: () => void;
+  onward: readonly string[];
+  follows: boolean;
 }) {
   const [flow, setFlow] = useState(first);
   const [pending, setPending] = useState(false);
@@ -58,6 +63,9 @@ function Moves({
   const canSignOff = useCan('grants.stage_moves.approve');
   const stepUp = useStepUp();
   const waiting = flow.waiting;
+  // One way forward is the thing to do next, so it is the page's main button. A way back never is.
+  const forward = flow.next.filter(({ stage }) => onward.includes(stage.id));
+  const lead = !follows && forward.length === 1 ? forward[0]?.stage.id : undefined;
 
   async function run(action: () => Promise<SubmissionFlow | null>, done: string, moved: boolean) {
     if (pending) return;
@@ -228,6 +236,7 @@ function Moves({
               {flow.next.map((next) => (
                 <li key={next.stage.id}>
                   <Button
+                    variant={next.stage.id === lead ? 'primary' : 'secondary'}
                     className="w-full justify-between"
                     aria-disabled={pending || undefined}
                     onClick={() => {
@@ -236,7 +245,14 @@ function Moves({
                   >
                     <span>{next.label}</span>
                     {next.signOff && (
-                      <span className="text-xs font-normal text-warning">Needs sign-off</span>
+                      <span
+                        className={cx(
+                          'text-xs font-normal',
+                          next.stage.id !== lead && 'text-warning',
+                        )}
+                      >
+                        Needs sign-off
+                      </span>
                     )}
                   </Button>
                 </li>
@@ -262,9 +278,26 @@ export interface FlowPanelProps {
   readonly submissionId: string;
   /** Reads the page again once the application has moved. */
   readonly onMoved: () => void;
+  /**
+   * The ids of the round's stages that come after the submission's own. A
+   * single move to one of them is the page's main button. Left out, no move is.
+   */
+  readonly onward?: readonly string[];
+  /**
+   * Something else on the page comes first, such as assigning reviewers at a
+   * review stage. The way forward is then not the page's main button.
+   */
+  readonly follows?: boolean;
 }
 
-export function FlowPanel({ submissionId, onMoved }: FlowPanelProps) {
+const NOWHERE: readonly string[] = [];
+
+export function FlowPanel({
+  submissionId,
+  onMoved,
+  onward = NOWHERE,
+  follows = false,
+}: FlowPanelProps) {
   const { state, retry } = useLoad(loadSubmissionFlow, submissionId);
   return (
     <Panel title="Next step">
@@ -278,7 +311,13 @@ export function FlowPanel({ submissionId, onMoved }: FlowPanelProps) {
         </div>
       )}
       {state.status === 'ready' && (
-        <Moves submissionId={submissionId} flow={state.value} onMoved={onMoved} />
+        <Moves
+          submissionId={submissionId}
+          flow={state.value}
+          onMoved={onMoved}
+          onward={onward}
+          follows={follows}
+        />
       )}
     </Panel>
   );
