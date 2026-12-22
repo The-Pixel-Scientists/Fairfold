@@ -209,7 +209,8 @@ can see, latest changed first.
 - The three **Applicants’** reports count equality monitoring answers, and
   run only when she chooses **Run report**. The age report hides its small
   groups, and the report on a round of four applications is withheld whole,
-  so nobody can be picked out.
+  so nobody can be picked out. **Awards by sex** and **How far applicants got**
+  break the answers down by outcome and by the furthest stage reached.
 - **Publication runs** prepares a 360Giving file of the funder's grants, or
   draft figures for its accounts or annual return, for a named person to
   check and submit. Nothing is sent anywhere by Fairfold.

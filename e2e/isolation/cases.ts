@@ -331,6 +331,50 @@ export const cases: Record<string, Case> = {
     params: { submissionId: f.applicationId, partnerId: f.applicationId },
   })),
   'GET /console/partnerships': list((f) => ({ query: { organisation: f.organisationId } })),
+  'GET /console/fellowships': list((f) => ({ query: { programme: f.programmeId } })),
+  'GET /console/submissions/:submissionId/fellowship': record((f) => ({
+    params: { submissionId: f.applicationId },
+  })),
+  'PUT /console/submissions/:submissionId/fellowship': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { startsOn: '2027-01-01', endsOn: '2028-01-01' },
+  })),
+  'POST /console/submissions/:submissionId/fellowship/people': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { personId: f.personId, role: 'mentor' },
+  })),
+  'PUT /console/submissions/:submissionId/fellowship/people/:fellowshipPersonId': record((f) => ({
+    params: { submissionId: f.applicationId, fellowshipPersonId: f.applicationId },
+    json: { role: 'mentor', startsOn: '2027-01-01', endsOn: null },
+  })),
+  'DELETE /console/submissions/:submissionId/fellowship/people/:fellowshipPersonId': record(
+    (f) => ({
+      params: { submissionId: f.applicationId, fellowshipPersonId: f.applicationId },
+    }),
+  ),
+  'POST /console/submissions/:submissionId/fellowship/reviews': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { reviews: [{ title: 'First review', dueOn: '2027-06-01' }] },
+  })),
+  'POST /console/submissions/:submissionId/fellowship/reviews/:fellowshipReviewId/outcome': record(
+    (f) => ({
+      params: { submissionId: f.applicationId, fellowshipReviewId: f.applicationId },
+      json: { heldOn: '2026-06-01', outcome: 'on_track' },
+    }),
+  ),
+  'DELETE /console/submissions/:submissionId/fellowship/reviews/:fellowshipReviewId': record(
+    (f) => ({
+      params: { submissionId: f.applicationId, fellowshipReviewId: f.applicationId },
+    }),
+  ),
+  'POST /console/submissions/:submissionId/fellowship/changes': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { kind: 'extension', reason: 'more_time', endsOn: '2029-01-01' },
+  })),
+  'POST /console/submissions/:submissionId/fellowship/stipend': record((f) => ({
+    params: { submissionId: f.applicationId },
+    json: { totalMinor: 100, firstOn: '2027-01-01', everyMonths: 3 },
+  })),
   'GET /console/documents': record((f) => ({ query: { submission: f.applicationId } })),
   'POST /console/documents/links': record((f) => ({
     json: {

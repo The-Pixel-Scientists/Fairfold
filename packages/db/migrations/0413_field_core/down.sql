@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0404, down: remove the field schema, in reverse order.
+-- Migration 0413, down: remove the field schema, in reverse order.
 -- Dropping it would lose every field row (switching the Field App off, by
 -- contrast, keeps them), so this refuses, before it changes anything, while
 -- any field table holds a row. Row-level security hides every tenant's
@@ -21,7 +21,7 @@ BEGIN
                               field_table);
   END LOOP;
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0404 cannot be rolled back while field holds rows: they would be lost with the schema.'
+  RAISE EXCEPTION 'Migration 0413 cannot be rolled back while field holds rows: they would be lost with the schema.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

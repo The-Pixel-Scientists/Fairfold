@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The Field App tables' own rules (migration 0404): a stopped phone stays
+// The Field App tables' own rules (migration 0413): a stopped phone stays
 // stopped, what was sent is settled once and keeps no answer after, one
 // packet comes back once, and nothing about an erased party is kept again.
 // Its down.sql refuses while a table holds a row.
@@ -97,9 +97,9 @@ describe('what was sent', () => {
   });
 });
 
-describe('migration 0404 down', () => {
+describe('migration 0413 down', () => {
   it("refuses while the schema holds a row, even another tenant's", async () => {
-    const down = await readFile(join(MIGRATIONS_FOLDER, '0404_field_core', 'down.sql'), 'utf8');
+    const down = await readFile(join(MIGRATIONS_FOLDER, '0413_field_core', 'down.sql'), 'utf8');
     const other = await createTestTenant();
     await asRoleIn('migrator', other.id, async (client) => {
       await expect(client.query(down)).rejects.toThrow('cannot be rolled back');

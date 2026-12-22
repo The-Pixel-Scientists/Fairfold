@@ -17,6 +17,7 @@ import {
   currentView,
   warehouseTableNames,
   type ClassificationLookup,
+  type PersonalTableName,
   type StarColumn,
   type StarTable,
   type WarehouseRow,
@@ -29,7 +30,7 @@ import type { Value, Version } from './history.ts';
 
 /** A table as the warehouse holds it: its published name, key, columns and rows. */
 export interface PublishedTable {
-  readonly table: WarehouseTableName;
+  readonly table: WarehouseTableName | PersonalTableName;
   readonly name: string;
   readonly key: string;
   readonly columns: readonly StarColumn[];

@@ -17,20 +17,34 @@ totals only, and hides any number small enough to point at a person.
   is not counted.
 - **Only rounds that have closed for monitoring.** Figures do not move while
   applications and answers are still coming in.
-- **One question, at most one breakdown and at most one filter.** The screen
-  offers two breakdowns: **outcome** and **stage reached**. The filter is one
-  programme, one round or one financial year. Questions are never set against
-  each other.
-- **Counts, not percentages.** "Prefer not to say" is counted like any other
-  answer.
+- **One question, one round and at most one breakdown.** The two breakdowns
+  are **outcome** and **stage reached**. Questions are never set against each
+  other, and a report cannot yet cover a programme or a year.
+- **Counts, with a share beside them on a breakdown.** The share is of the
+  people who gave that answer, so "18%" beside women in the accepted column
+  means 18% of the women who answered were accepted. It appears only where
+  both numbers behind it are shown. "Prefer not to say" is counted like any
+  other answer.
+
+A breakdown by **outcome** counts what each applicant was told: accepted, on
+the waiting list or declined, in your own words for them, or withdrawn. A
+breakdown by **stage reached** counts each application once, at the furthest
+stage it got to, even if it was moved back.
+
+A breakdown can be run only when every applicant in the round has been told
+the decision or has withdrawn. Until then figures would move a few people at
+a time, and each small move would point at somebody.
 
 You need the **View equality monitoring totals, with small numbers hidden**
 permission, which analysts have. Run a report from the equality monitoring
 page. Every run is recorded in the [audit log](../../../docs/admin/audit-log.md)
 with the report, its version and the rule applied. The record holds ids,
 codes and the number of cells shown and hidden, and never a count of people
-or an answer. The figures themselves are kept nowhere. Run the report again
-to see them again.
+or an answer. No screen shows the figures of an earlier run. Run the report
+again to see them again.
+
+**Download CSV** gives the same table as a file. It is a run of its own, held
+to the same rules, and the audit log shows who took it.
 
 ## How small numbers are hidden
 
@@ -40,8 +54,8 @@ setting turns one off.
 ### Hiding small cells
 
 A cell that counts fewer people than the **threshold** is hidden. The screen
-reads **Fewer than 10** in its place, where 10 is the threshold in force. A
-count of zero is shown. A cell is never shown as a bar, a range or a percentage
+reads **Hidden** in its place. The threshold is 10 unless your funder has raised
+it. A count of zero is shown. A cell is never shown as a bar, a range or a percentage
 when it is hidden.
 
 ### Hiding more to protect the small cells
@@ -53,6 +67,22 @@ can hold more people than the threshold. Treat every hidden cell as hidden
 and read nothing into it. On a breakdown by outcome, a cell holding all or
 none of its group is hidden too, because it would tell someone who knows one
 member's answer what that member's outcome was.
+
+### Putting small columns together
+
+A column with a few people in it would hide much of the table around it. So on
+a breakdown by outcome, an outcome other than accepted with fewer than 20
+people in it is counted with the next smallest, as **Other outcomes**. On a
+breakdown by stage, a stage with fewer than 20 people in it is counted with the
+next stage, and the column names both, such as "Sift to Panel".
+
+### Protecting one report from another
+
+The total, outcome and stage reports on one question and round are about the
+same people, so they are worked out together. A number that would give a small
+group away when set beside another of the three is hidden in all of them,
+whichever you run first. Each run is also set against what was shown before,
+and is refused if a figure has since moved by only a few people.
 
 ### Withholding a small group
 
@@ -70,14 +100,14 @@ filter." The refusal names no table or number, and it is recorded.
 The numbers are invented. A funder runs a report on one question with no
 breakdown, for a round that closed for monitoring. The threshold is 10.
 
-| Answer            | Responses     |
-| ----------------- | ------------- |
-| Option A          | 46            |
-| Option B          | 31            |
-| Option C          | Fewer than 10 |
-| Option D          | Fewer than 10 |
-| Prefer not to say | 24            |
-| Total             | 120           |
+| Answer            | Responses |
+| ----------------- | --------- |
+| Option A          | 46        |
+| Option B          | 31        |
+| Option C          | Hidden    |
+| Option D          | Hidden    |
+| Prefer not to say | 24        |
+| Total             | 120       |
 
 Two options are hidden. The report does not say which is the smaller. Report
 the other rows as they are shown, and say that two options are not shown
@@ -89,10 +119,9 @@ to show this report. Choose a wider filter."
 
 ## When a report is withheld or refused
 
-Choose a wider filter or fewer breakdowns, as the message says:
-
-- filter to a programme or a financial year instead of one round;
-- remove the breakdown.
+Choose a round with more answers, or remove the breakdown. A refusal means the
+figures have moved by a few people since somebody last ran a report on the
+question, for example because an applicant withdrew their answers.
 
 Nothing you can change in a report will show a hidden number.
 

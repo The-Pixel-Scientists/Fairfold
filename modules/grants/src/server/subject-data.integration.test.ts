@@ -206,7 +206,25 @@ async function addFixture(): Promise<Fixture> {
       'UPDATE grants.application SET stage_id = $2, updated_by = $3 WHERE id = $1',
       [pendingId, parts.stages[0], mover],
     );
+    const fellowship = await insertRow(client, 'grants.fellowship', {
+      tenant_id: tenant.id,
+      application_id: released.application,
+      starts_on: '2027-01-01',
+      first_ends_on: '2028-01-01',
+      ends_on: '2028-01-01',
+      cohort: '2027',
+      created_by: parts.member,
+      updated_by: parts.member,
+    });
     const joined = {
+      'grants.fellowship': fellowship,
+      'grants.fellowship_review': await insertRow(client, 'grants.fellowship_review', {
+        tenant_id: tenant.id,
+        fellowship_id: fellowship,
+        title: 'First review',
+        due_on: '2027-06-01',
+        created_by: parts.member,
+      }),
       'grants.decision': released.decision,
       'grants.eligibility_result': await insertRow(client, 'grants.eligibility_result', {
         tenant_id: tenant.id,

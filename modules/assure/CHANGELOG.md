@@ -22,6 +22,10 @@ Planned as `assure-v0.1.0`, the first release, for the wave 1 launch in March
 - Dismissing a duplicate flag with a reason, and linking a register officer
   to a person, from the console.
 
+- Register checks, screenings and how matches were decided, checklists, visits,
+  ratings and entered income reach the warehouse, without anyone's name or id
+  (migration 0405, #370).
+
 ### Security
 
 - Every table is isolated by tenant in the database.

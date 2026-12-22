@@ -43,7 +43,9 @@ Its own tables hold foreign keys only to the keys party publishes.
 ## What reaches the warehouse
 
 Each tool's data contract sets what it sends to the shared warehouse. This
-module has none yet, so it sends nothing. [Data contracts](../insight/docs/data-contracts.md#contracts-in-this-release)
+module sends its register checks, screenings and how their matches were decided,
+checklists, visits, ratings and entered income as codes, dates and amounts,
+with no person's name or id. [Data contracts](../insight/docs/data-contracts.md#contracts-in-this-release)
 lists every contract in this release.
 
 ## What belongs to this module

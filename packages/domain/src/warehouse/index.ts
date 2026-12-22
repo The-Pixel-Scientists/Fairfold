@@ -85,6 +85,22 @@ export {
   type WarehouseFeeds,
 } from './feeds.ts';
 export {
+  chooseWarehousePersonalData,
+  getWarehousePersonalData,
+  personalColumns,
+  personalDataInputSchema,
+  personalDataMessages,
+  personalDataSchema,
+  personalTableLabel,
+  personalTableNames,
+  personalTables,
+  warehousePersonalRoutes,
+  type PersonalContribution,
+  type PersonalRow,
+  type PersonalTableName,
+  type WarehousePersonalData,
+} from './personal.ts';
+export {
   warehouseColumns,
   warehouseModelVersion,
   offeredWarehouseTableNames,

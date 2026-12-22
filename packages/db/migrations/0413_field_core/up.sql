@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0404, up: the field schema (ADR 0016, ADR 0080): the phones
+-- Migration 0413, up: the field schema (ADR 0016, ADR 0080): the phones
 -- members use without a signal, the records they took out on them, and what
 -- they sent back. Lists and caps copy modules/field/src/contracts;
 -- test/field/contracts.test.ts reads them back.

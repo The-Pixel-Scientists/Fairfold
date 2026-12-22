@@ -24,6 +24,7 @@ export { privacySubjectRules } from './audit.ts';
 export { privacyErasure } from './erasure.ts';
 export { privacyRepoint } from './repoint.ts';
 export { privacySubjectData } from './subject-data.ts';
+export { privacyWarehouse } from './warehouse.ts';
 export { overviewHandlers, type ConsentCounts } from './overview/handlers.ts';
 export {
   REMIND_DAYS,

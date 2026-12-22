@@ -33,7 +33,9 @@ test.describe('downloading data', () => {
 
     await expect(page).toHaveTitle(`Data ${SUFFIX}`);
     await expect(page.getByText('Anything an applicant wrote')).toHaveCount(2);
-    await expect(page.getByText('Personal details of any kind')).toBeVisible();
+    await expect(
+      page.getByText(/^Names, contact details and addresses, unless your organisation has turned/),
+    ).toBeVisible();
   });
 
   test('saves the details, then the 360Giving file and the snapshot, and says what each holds', async ({

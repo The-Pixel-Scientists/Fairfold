@@ -39,9 +39,13 @@ const STORED_CHOICE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
 const showGroup = (value: Cell): string =>
   value === null
     ? 'Not set'
-    : typeof value === 'string' && STORED_CHOICE.test(value)
-      ? plainName(value)
-      : show(value);
+    : typeof value === 'boolean'
+      ? value
+        ? 'Yes'
+        : 'No'
+      : typeof value === 'string' && STORED_CHOICE.test(value)
+        ? plainName(value)
+        : show(value);
 
 /**
  * A group's value as a person reads it: a period of time in words, a

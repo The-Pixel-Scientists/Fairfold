@@ -92,13 +92,22 @@ export function defineDataContract<const M extends ModuleId, const V extends num
 const levels = ['public', 'internal', 'personal', 'special_category'];
 
 /**
- * A source a contract may never name: monitoring data, or answers whole,
- * which may hold `aggregate_only` fields. Answers classified field by field
- * may feed a column that says the highest class it holds.
+ * Tables named for monitoring that hold no equality monitoring answer: Due
+ * Diligence's visits to a grant holder. Any other is refused by its name.
+ */
+const notEqualityMonitoring: ReadonlySet<string> = new Set(['assure.monitoring_visit']);
+
+/**
+ * A source a contract may never name: equality monitoring data, or answers
+ * whole, which may hold `aggregate_only` fields. Answers classified field by
+ * field may feed a column that says the highest class it holds.
  */
 function forbidden(source: string, column: Pick<WarehouseColumn, 'upTo'>): boolean {
-  const [, table = '', name = ''] = source.split('.');
-  return table.includes('monitoring') || (name === 'answers' && column.upTo === undefined);
+  const [schema = '', table = '', name = ''] = source.split('.');
+  return (
+    (table.includes('monitoring') && !notEqualityMonitoring.has(`${schema}.${table}`)) ||
+    (name === 'answers' && column.upTo === undefined)
+  );
 }
 
 /**

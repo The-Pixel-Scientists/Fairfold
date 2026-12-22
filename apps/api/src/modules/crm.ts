@@ -34,6 +34,7 @@ import {
   crmImportParser,
   crmRepoint,
   crmSubjectData,
+  crmWarehouse,
   crmTimelineEvents,
   organisationTasks,
   type CrmDependencies,
@@ -454,6 +455,7 @@ export const crmComposition: ModuleFactory = ({
     jobs: moduleJobs,
     erasure: [crmErasure],
     subjectData: [crmSubjectData],
+    warehouse: [crmWarehouse],
     repoints: [crmRepoint],
     taskOwners: [organisationTasks],
   };

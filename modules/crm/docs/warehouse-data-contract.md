@@ -1,61 +1,71 @@
 # What reaches the warehouse
 
 The warehouse is the shared store the tools feed so a funder can report across
-them. This page says what CRM sends it.
+them. This page says what CRM sends it, under version 1 of its data contract.
 
-## Today: nothing
+## What CRM sends
 
-CRM has no data contract yet. In the platform's list of data contracts, the
-slot for CRM is empty (`dataContracts.crm` in
-`packages/domain/src/warehouse/registry.ts` is `null`), and CRM has no
-contribution in its server code. So CRM adds no table and no column to the
-warehouse, and a warehouse load that names CRM is refused. This page lists no
-columns because there are none to list.
+| Table              | One row for                                                                                      | Columns                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `crm_list`         | Every CRM list, archived ones included, without its name or description                          | `id`, `archived_at`, `created_at`                                                                                        |
+| `crm_list_member`  | Every organisation and person on a CRM list now; a person is counted, not identified             | `id`, `list_id`, `party_kind`, `organisation_id`, `added_at`                                                             |
+| `crm_interaction`  | Every item on a record's timeline, without its summary; a person is counted, not identified      | `id`, `party_kind`, `organisation_id`, `kind`, `recorded_in`, `occurred_at`                                              |
+| `crm_relationship` | Every relationship between two records, ended ones included; a person is counted, not identified | `id`, `kind`, `kind_label`, `from_kind`, `from_organisation_id`, `to_kind`, `to_organisation_id`, `starts_on`, `ends_on` |
+| `crm_merge`        | Every merge of two records, and every merge undone, without which records they were              | `id`, `party_kind`, `action`, `merged_at`                                                                                |
 
-When CRM gets a contract, this page will list each warehouse table CRM
-contributes to, with every column, its type, its source table and column, its
-classification, and the data-contract version.
+Every column is classified Internal. An organisation goes by its id, which
+joins to the shared `organisation` table. A person is counted and never
+identified: their row says `person` and the id is left out before anything is
+written.
 
-## What you can report on today
+In a warehouse you load or feed, these tables are named
+`dim_list`, `brg_list_member`, `fct_interaction`, `brg_relationship` and
+`fct_merge`
+([warehouse guide](../../../docs/self-hosting/warehouse-snapshot.md)). The
+tables are empty if you do not use CRM.
 
-CRM reads the shared record of organisations and people, which the shared
-record's own data contract feeds to the warehouse. That contract carries these
-columns and no others:
+## Questions it answers
 
-| Warehouse table | Columns |
-| --- | --- |
-| `organisation` | `id`, `status`, `name`, `legal_form`, `website`, `org_id`, `org_id_verified`, `created_at` |
-| `person` | `id`, `status`, `created_at` |
+- How often did we speak to each organisation, and how?
+- Which organisations have we not spoken to this year?
+- How many organisations and people are on each list, and how fast do lists
+  grow?
+- How many trustees, partners or advisers do we record, and which
+  organisations are linked?
+- How many duplicate records did we tidy up each quarter?
 
-Every column is classified Internal. To join other tools' tables to these, use
-the organisation or person id. The grants tables, for example, carry an
-`organisation_id` and an `applicant_person_id`.
+Set these up as [reports](../../../docs/admin/reporting.md) in Reporting, or
+query the warehouse directly.
 
-What the shared record's contract holds, and how to load it, is in the
-[warehouse snapshot guide](../../../docs/self-hosting/warehouse-snapshot.md).
+## What the shared record sends
 
-## What can never reach the warehouse
+CRM reads the shared record of organisations and people, which has its own
+data contract: an organisation's name, status, legal form, website and
+register numbers, and a person's id, status and the day they were added. A
+person's name, email address and phone number are never in it.
 
-A data contract can publish only columns classified Public or Internal. It
-cannot express Personal or Special category data at all. For CRM that means
-these stay out:
+## What never reaches the warehouse
 
-- A person's name, email address and phone number, and an organisation's
+A data contract can publish only columns classified Public or Internal. For
+CRM these stay out:
+
+- A person's name, email address, phone number and id, and an organisation's
   contacts.
-- Staff's interaction summaries.
-- Import rows, which hold the cells from your files, and import jobs.
+- Staff's summaries of notes, calls, meetings and emails, and every logged
+  email.
+- Imports and their rows, which hold the cells from your files.
 - External ids and links to other systems.
-- Who merged what (the merge record's member).
-- A list's or segment's name and description, which are configuration.
+- Who added, merged or recorded anything, and which records were merged.
+- A list's or segment's name and description. They are your set-up, and
+  people write names in them.
 
 ## How you can check this
 
+- The contract: `crmContract` in `packages/domain/src/warehouse/registry.ts`,
+  and each column's source in `packages/domain/src/warehouse/crm.ts`. The
+  **Data contracts** pages in Reporting show the same thing.
 - The classification of every CRM table and column, with its retention rule:
-  `packages/db/classification/crm.ts`. It covers `crm.list`,
-  `crm.list_member`, `crm.segment`, `crm.interaction`, `crm.merge_record`,
-  `crm.import_job`, `crm.import_row` and `crm.external_reference`.
-- The slot: `dataContracts.crm` in `packages/domain/src/warehouse/registry.ts`.
-- The shared record's contract: `partyContract` in the same file.
-
-Only the snapshot feed is planned for the first version of CRM. A feed that
-updates as records change comes later.
+  `packages/db/classification/crm.ts`.
+- What the database lets a feed read: migration
+  `0405_app_warehouse_records`, column by column.
+- The tests: `modules/crm/src/server/warehouse.integration.test.ts`.

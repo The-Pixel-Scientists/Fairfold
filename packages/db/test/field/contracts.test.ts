@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migration 0404 copy lists and caps from the Field App's
+// The checks in migration 0413 copy lists and caps from the Field App's
 // contracts. This reads each back from the database and compares it with
 // what it copies, so neither can change alone. packages/db has no dependency
 // on a module, so the contracts are loaded by path at run time.
@@ -40,7 +40,7 @@ beforeAll(async () => {
   });
 }, 60_000);
 
-describe('the field checks in migration 0404', () => {
+describe('the field checks in migration 0413', () => {
   it('copy the states of a send and the most answers one holds', () => {
     const status = checks.get('submission_status_check') ?? '';
     expect([...status.matchAll(/'([a-z]+)'::text/g)].map((match) => match[1])).toEqual(

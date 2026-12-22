@@ -95,3 +95,4 @@ export {
 export { assureErasure } from './erasure.ts';
 export { assureRepoint, closeMergedFlags, reopenMergedFlags } from './party-repoint.ts';
 export { assureSubjectData } from './subject-data.ts';
+export { assureWarehouse } from './warehouse.ts';
