@@ -22,6 +22,18 @@ const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, n
 const address = `/northfield/forms/${FORM_ID}`;
 const stored = (page: Page) => page.evaluate(() => Object.keys(window.localStorage));
 
+/** The API's answer to a browser check it does not take. */
+const proofRefused = {
+  status: 400,
+  body: {
+    type: '/problems/proof-invalid',
+    title: 'Browser check not finished',
+    status: 400,
+    detail: 'Whatever the API says.',
+    requestId: 'req_e2e',
+  },
+};
+
 async function toReview(page: Page) {
   await page.getByRole('button', { name: /^(Start|Continue my answers)$/ }).click();
   await page.getByRole('textbox', { name: /Your name/ }).fill('Sam');
@@ -85,7 +97,7 @@ test.describe('answering a form without an account', () => {
     const sent = await stubPublicForm(page, {
       [PUBLIC_ROUTES.submit]: () => {
         attempts += 1;
-        return attempts === 1 ? problem(400, 'Request failed.') : receipt;
+        return attempts === 1 ? proofRefused : receipt;
       },
     });
     await page.goto(address);
