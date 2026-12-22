@@ -313,6 +313,62 @@ describe('setting up single sign-on', { timeout: 60_000 }, () => {
     expect(elsewhere.statusCode).toBe(404);
   });
 
+  it('changes a provider, keeps a secret left out, and records what changed but no value', async () => {
+    const stored = () =>
+      asMigratorIn(tenant.id, async (client) => {
+        const provider = await client.query<{ client_secret: string }>(
+          'SELECT client_secret FROM auth.sso_provider WHERE id = $1',
+          [providerId],
+        );
+        const events = await client.query<{ changes: unknown }>(
+          `SELECT changes FROM app.audit_event
+           WHERE action = 'platform.sso.provider_changed' AND entity_id = $1 ORDER BY occurred_at`,
+          [providerId],
+        );
+        return {
+          secret: provider.rows[0]?.client_secret,
+          changes: events.rows.map(({ changes }) => changes),
+        };
+      });
+    const before = await stored();
+    const url = `/console/sso/providers/${providerId}`;
+
+    const changed = await inConsole(adminCookie, 'PUT', url, {
+      ...oidcProvider,
+      clientSecret: undefined,
+      name: 'Example Trust staff',
+      clientId: 'another-client',
+      mfa: { amr: ['mfa'], acr: ['urn:example:mfa'] },
+    });
+    expect(changed.statusCode).toBe(200);
+    expect(changed.json()).toMatchObject({
+      name: 'Example Trust staff',
+      clientId: 'another-client',
+      mfa: { amr: ['mfa'], acr: ['urn:example:mfa'] },
+    });
+    expect((await stored()).secret).toEqual(before.secret);
+
+    // Back again, with the secret typed: the later tests sign in with these.
+    const restored = await inConsole(adminCookie, 'PUT', url, oidcProvider);
+    expect(restored.statusCode).toBe(200);
+    expect(restored.body).not.toContain(CLIENT_SECRET);
+    const after = await stored();
+    expect(after.secret).not.toEqual(before.secret);
+    expect(after.changes).toEqual([
+      {
+        'auth.sso_provider.name': { after: 'Example Trust staff' },
+        'auth.sso_provider.client_id': {},
+        'auth.sso_provider.mfa_acr': {},
+      },
+      {
+        'auth.sso_provider.name': { after: oidcProvider.name },
+        'auth.sso_provider.client_id': {},
+        'auth.sso_provider.client_secret': {},
+        'auth.sso_provider.mfa_acr': {},
+      },
+    ]);
+  });
+
   it('refuses a SAML provider for now, naming the field', async () => {
     const refused = await inConsole(adminCookie, 'POST', '/console/sso/providers', {
       kind: 'saml',

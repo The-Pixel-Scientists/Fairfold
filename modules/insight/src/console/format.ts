@@ -4,7 +4,7 @@
 // writes them: "1 April 2027".
 
 import { monitoringAnswerLabel, monitoringQuestions } from '@pixel-scientists/domain/forms';
-import { modules, type ModuleId } from '@pixel-scientists/domain/platform';
+import { formatDay, modules, momentWords, type ModuleId } from '@pixel-scientists/domain/platform';
 
 import { groupOf } from '../contracts/index.ts';
 import type {
@@ -15,28 +15,18 @@ import type {
   TimeBucket,
 } from '../contracts/index.ts';
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
+/** The month a period is named by: "March". Undefined where the number is not one. */
+function monthName(month: number, style: 'long' | 'short' = 'long'): string | undefined {
+  return month >= 1 && month <= 12
+    ? formatDay(`2000-${String(month).padStart(2, '0')}-01`, { month: style })
+    : undefined;
+}
 
 /** "1 April 2027" for `2027-04-01` or a time on that day, in the time zone given (London's without one). */
 export function formatDate(value: string, timeZone = 'Europe/London'): string {
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(value)
-    ? value
-    : new Date(value).toLocaleDateString('en-CA', { timeZone });
-  const [year = '', month = '', date = ''] = day.split('-');
-  return `${String(Number(date))} ${MONTHS[Number(month) - 1] ?? month} ${year}`;
+  return /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? formatDay(value)
+    : momentWords(new Date(value), timeZone).day;
 }
 
 export const reportKindLabels: Record<ReportKind, string> = {
@@ -122,9 +112,9 @@ export function groupWords(group: string): string {
 function yearEnds(period: string) {
   return {
     startYear: period.slice(0, 4),
-    start: MONTHS[Number(period.slice(5, 7)) - 1],
+    start: monthName(Number(period.slice(5, 7))),
     endYear: period.slice(8, 12),
-    end: MONTHS[Number(period.slice(13, 15)) - 1],
+    end: monthName(Number(period.slice(13, 15))),
   };
 }
 
@@ -144,11 +134,11 @@ export function periodWords(period: string, bucket: TimeBucket): string {
   if (bucket === 'year') return year;
   if (bucket === 'quarter') {
     const quarter = Number(period.slice(6));
-    const first = MONTHS[(quarter - 1) * 3];
-    const last = MONTHS[(quarter - 1) * 3 + 2];
+    const first = monthName(quarter * 3 - 2);
+    const last = monthName(quarter * 3);
     return first === undefined || last === undefined ? period : `${first} to ${last} ${year}`;
   }
-  const month = MONTHS[Number(period.slice(5)) - 1];
+  const month = monthName(Number(period.slice(5)));
   return month === undefined ? period : `${month} ${year}`;
 }
 
@@ -161,7 +151,7 @@ export function periodShort(period: string, bucket: TimeBucket): string {
   }
   if (bucket === 'year') return year;
   if (bucket === 'quarter') return `Q${period.slice(6)} ${year}`;
-  const month = MONTHS[Number(period.slice(5)) - 1];
+  const month = monthName(Number(period.slice(5)));
   return month === undefined ? period : `${month.slice(0, 3)} ${year}`;
 }
 

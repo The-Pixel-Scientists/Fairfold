@@ -291,6 +291,26 @@ export const toolBoundaries = [
   { files: CONVERTER_CORE, rules: converterImports(false) },
 ];
 
+const FORMATS =
+  'Format with formatNumber(), formatMoney(), formatDay(), momentWords(), numberFormatOf() or dateFormatOf() from @pixel-scientists/domain/platform, so it follows the country people chose (ADR 0064).';
+
+/** A country written into a format, which every funder would then see. */
+export const fixedFormats = [
+  {
+    selector: "Literal[value='en-GB']",
+    message: `${FORMATS} For sorting, letter case and names, use LANGUAGE.`,
+  },
+  {
+    selector:
+      "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/][arguments.0.value!='en-CA']",
+    message: FORMATS,
+  },
+  {
+    selector: "NewExpression[callee.property.name='NumberFormat']",
+    message: FORMATS,
+  },
+];
+
 export default defineConfig(
   {
     ignores: [
@@ -319,6 +339,13 @@ export default defineConfig(
       '@typescript-eslint/consistent-type-imports': 'error',
       eqeqeq: ['error', 'always'],
     },
+  },
+  {
+    // Numbers, amounts, dates and times follow the funder's or member's country
+    // (ADR 0064): packages/domain/src/platform/formats.ts writes them all.
+    files: ['{apps,modules,packages}/*/{src,seed}/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/preview/**', 'packages/domain/src/platform/formats.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...fixedFormats] },
   },
   {
     files: reactFiles,

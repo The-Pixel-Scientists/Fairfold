@@ -25,6 +25,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { AUDIT_METHOD, auditOutcomes, recordAuditResult } from '../../contracts/index.ts';
 import type { AuditOutcome, AuditPick, AuditSample } from '../../contracts/index.ts';
@@ -196,7 +197,7 @@ function SampleView({ initial }: { initial: AuditSample }) {
           {
             label: 'Picked',
             value: String(sample.picked),
-            detail: `From a pool of ${sample.population.toLocaleString('en-GB')}`,
+            detail: `From a pool of ${formatNumber(sample.population)}`,
           },
           {
             label: 'Audited',
@@ -243,9 +244,7 @@ function SampleView({ initial }: { initial: AuditSample }) {
           <dt className="font-semibold">Rules</dt>
           <dd>{rulesText(sample.rules, sample.programmeTitle)}</dd>
           <dt className="font-semibold">Pool</dt>
-          <dd>
-            {sample.population.toLocaleString('en-GB')} grants made matched the rules when drawn
-          </dd>
+          <dd>{formatNumber(sample.population)} grants made matched the rules when drawn</dd>
           <dt className="font-semibold">Asked for</dt>
           <dd>{sample.requested}</dd>
           <dt className="font-semibold">Seed</dt>

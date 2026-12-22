@@ -2,7 +2,12 @@
 //
 // The words connect's screens use, in one place (docs/CONTENT-STYLE.md).
 
-import { clientPermissions, modules, permissions } from '@pixel-scientists/domain/platform';
+import {
+  dateFormatOf,
+  clientPermissions,
+  modules,
+  permissions,
+} from '@pixel-scientists/domain/platform';
 import type { ModuleId } from '@pixel-scientists/domain/platform';
 import type { TagTone } from '@pixel-scientists/ui';
 
@@ -51,7 +56,7 @@ export function eventWords(name: string): string {
   return `${module.charAt(0).toUpperCase()}${module.slice(1)}: ${words} (version ${version.slice(1)})`;
 }
 
-const days = new Intl.DateTimeFormat('en-GB', {
+const days = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',
@@ -64,7 +69,7 @@ export const formatDay = (time: string): string => {
   return Number.isNaN(parsed.getTime()) ? time : days.format(parsed);
 };
 
-const times = new Intl.DateTimeFormat('en-GB', {
+const times = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

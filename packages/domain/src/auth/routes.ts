@@ -16,6 +16,7 @@ import { idSchema } from '../id.ts';
 import { slugSchema } from '../platform/tenant.ts';
 import {
   changePassword,
+  chooseFormats,
   completeEmailChange,
   confirmTotpChange,
   removeTotp,
@@ -159,6 +160,7 @@ export const authRoutes = {
   requestEmailChange,
   completeEmailChange,
   changePassword,
+  chooseFormats,
   passkeyRegistrationOptions,
   addPasskey,
   listPasskeys,

@@ -8,7 +8,7 @@
 // same without colour or sight.
 
 import { call } from '@pixel-scientists/domain/api';
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatNumber, formatMoney } from '@pixel-scientists/domain/platform';
 import {
   EmptyState,
   SummaryList,
@@ -34,7 +34,7 @@ async function load(key: string): Promise<AnswerSummary> {
 const share = (count: number, of: number) => (of === 0 ? 0 : Math.round((count / of) * 100));
 
 const plural = (count: number, one: string, other: string) =>
-  `${count.toLocaleString('en-GB')} ${count === 1 ? one : other}`;
+  `${formatNumber(count)} ${count === 1 ? one : other}`;
 
 function Bars({ question }: { question: QuestionSummary }) {
   const most = Math.max(1, ...question.options.map((option) => option.count));
@@ -67,7 +67,7 @@ function Figures({ question }: { question: QuestionSummary }) {
   if (numbers === null) return <p className="text-sm text-muted">Nobody has answered this yet.</p>;
   const shown = (value: number) =>
     currency === null
-      ? value.toLocaleString('en-GB', { maximumFractionDigits: 2 })
+      ? formatNumber(value, { maximumFractionDigits: 2 })
       : formatMoney({ amountMinor: Math.round(value), currency });
   return (
     <SummaryList
@@ -87,7 +87,7 @@ function Question({ question, responses }: { question: QuestionSummary; response
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="text-body font-semibold text-ink">{question.label}</h3>
         <p className="text-sm text-muted">
-          {`Answered by ${plural(question.answered, 'response', 'responses')} of ${responses.toLocaleString('en-GB')}`}
+          {`Answered by ${plural(question.answered, 'response', 'responses')} of ${formatNumber(responses)}`}
         </p>
       </header>
       {question.options.length > 0 ? <Bars question={question} /> : <Figures question={question} />}
@@ -116,7 +116,7 @@ export function Answers({ formId, filters }: { formId: string; filters: Filters 
             <>
               {summary.more && (
                 <p className="text-sm text-muted">
-                  {`Counted over the newest ${MAX_SUMMARY_RESPONSES.toLocaleString('en-GB')} responses. Narrow the dates to count the rest.`}
+                  {`Counted over the newest ${formatNumber(MAX_SUMMARY_RESPONSES)} responses. Narrow the dates to count the rest.`}
                 </p>
               )}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

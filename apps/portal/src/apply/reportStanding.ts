@@ -5,8 +5,9 @@
 
 import type { ApplicantReport } from '@pixel-scientists/grants/contracts';
 import type { TagTone } from '@pixel-scientists/ui';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
+const dateFormat = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

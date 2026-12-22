@@ -5,6 +5,7 @@
 // portal link, and the award for an accepted decision. Nothing else about
 // the application reaches a template.
 
+import { funderFormats } from '@pixel-scientists/db';
 import { contactDetails, organisationName } from '@pixel-scientists/party/server';
 
 import type { MergeValues, Outcome } from '../../contracts/index.ts';
@@ -41,6 +42,7 @@ export async function mergeValuesFor(
       roundTitle: facts.round_title,
       portalLink: await applicationsLink(tx, portalOrigin),
       amount: facts.amount_minor === null ? null : money(facts.amount_minor, facts.currency),
+      formats: await funderFormats(tx),
     },
   };
 }

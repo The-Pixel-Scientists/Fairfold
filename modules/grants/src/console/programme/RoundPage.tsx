@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { wallClock, formatMoney } from '@pixel-scientists/domain/platform';
 import {
   DataTable,
   Link,
@@ -293,22 +293,7 @@ function namesOf(stages: readonly Stage[]): ReadonlyMap<string, string> {
 }
 
 /** The wall clock in `timeZone` now, as a round's `2027-02-02T09:00`, so the two compare as text. */
-function wallClockIn(timeZone: string): string {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    })
-      .formatToParts(new Date())
-      .map(({ type, value }) => [type, value]),
-  );
-  return `${parts.year ?? ''}-${parts.month ?? ''}-${parts.day ?? ''}T${parts.hour ?? ''}:${parts.minute ?? ''}`;
-}
+const wallClockIn = (timeZone: string): string => wallClock(new Date(), timeZone).slice(0, 16);
 
 /** When the round takes applications, in the tense of today: a closed round says it closed. */
 function windowWords(round: { opensAt: string; closesAt: string; timeZone: string }): string {

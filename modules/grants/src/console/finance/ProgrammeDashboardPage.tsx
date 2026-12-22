@@ -13,6 +13,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { ProgrammeDashboard } from '../../contracts/index.ts';
 import { programmePath, PROGRAMMES_PATH } from '../programme/paths.ts';
@@ -73,10 +74,10 @@ function Figures({ dashboard }: { dashboard: ProgrammeDashboard }) {
       label="Programme summary"
       items={[
         { label: 'Rounds', value: dashboard.rounds.length },
-        { label: 'Applications sent', value: sent.toLocaleString('en-GB') },
+        { label: 'Applications sent', value: formatNumber(sent) },
         {
           label: 'Grants made',
-          value: awarded.toLocaleString('en-GB'),
+          value: formatNumber(awarded),
           detail: `${percent(awarded, sent)} of those sent`,
         },
         { label: 'Awarded', value: pounds(awardedMinor, dashboard.currency) },

@@ -241,7 +241,7 @@ describe('submitting', () => {
     const refused = await t.submit(t.ann, ready[0]);
     expect(refused.statusCode).toBe(400);
     expect(refused.json<Problem>().detail).toMatch(
-      /^This round closed on \d+ \w+ \d{4} at \d\d:\d\d\.$/,
+      /^This round closed on \d+ \w+ \d{4} at \d{1,2}(?::\d\d)?[ap]m\.$/,
     );
     expect((await stored(refuse.draft.id))?.status).toBe('draft');
 

@@ -12,8 +12,14 @@
 // application's row first. Audit events hold ids, kinds and states, never
 // the words of an ask or a reply.
 
+import { funderFormats } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/grants';
-import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
+import {
+  formatDay,
+  formatMoney,
+  type Currency,
+  type FormatCountry,
+} from '@pixel-scientists/domain/platform';
 import { organisationNames, personIdForUser } from '@pixel-scientists/party/server';
 
 import {
@@ -55,12 +61,6 @@ type MineOne = { params: { applicationId: string; requestId: string } };
 type Submission = { params: { submissionId: string } };
 type SubmissionOne = { params: { submissionId: string; requestId: string } };
 
-/** A day as the grantee reads it: 3 March 2027. */
-const longDay = (day: string) =>
-  new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(`${day}T00:00Z`),
-  );
-
 /**
  * The words of a message after its first paragraph: the ask or reply as written, without the
  * line that says what it is about. An erased message reads as empty.
@@ -80,13 +80,14 @@ function askMessage(
     proposedAwardMinor: number | null;
   },
   currency: Currency,
+  country: FormatCountry,
 ) {
   const { label } = variationRequestKinds[input.kind];
   const proposal =
     input.kind === 'time' && input.proposedEndOn !== null
-      ? `, to finish by ${longDay(input.proposedEndOn)}`
+      ? `, to finish by ${formatDay(input.proposedEndOn, undefined, country)}`
       : input.kind === 'amount' && input.proposedAwardMinor !== null
-        ? `, for an award of ${formatMoney({ amountMinor: input.proposedAwardMinor, currency })}`
+        ? `, for an award of ${formatMoney({ amountMinor: input.proposedAwardMinor, currency }, country)}`
         : '';
   return `Asked to change the grant: ${label.toLowerCase()}${proposal}.\n\n${input.details}`;
 }
@@ -255,7 +256,7 @@ export function variationRequestHandlers(deps: MessageDependencies) {
     const messageId = await deps.notes.addMessage(tx, {
       threadId,
       side: 'applicant',
-      body: askMessage(ask, state.currency),
+      body: askMessage(ask, state.currency, await funderFormats(tx)),
       authorId: personId,
     });
     await context.audit.record({
