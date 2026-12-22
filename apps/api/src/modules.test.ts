@@ -410,7 +410,7 @@ describe('the module compositions', () => {
   it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Organisation Profile, Funding Map and Bid Manager', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(12);
+    expect(compositions).toHaveLength(13);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
