@@ -112,7 +112,7 @@ export const useShows = ['attention', 'all', 'none', 'short', 'over', 'matched',
 export type UseShow = (typeof useShows)[number];
 
 export const useShowLabels: Readonly<Record<UseShow, string>> = {
-  attention: 'Needs a fund, or does not add up',
+  attention: 'Funds to put right',
   all: 'Every award',
   none: 'No fund',
   short: 'Partly funded',

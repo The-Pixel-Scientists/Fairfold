@@ -334,7 +334,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         count: awardsUnfunded + awardsUneven,
         one: 'award needs its funds put right',
         other: 'awards need their funds put right',
-        detail: 'It has no fund to be paid from, or its funds do not add up.',
+        detail: 'No fund to be paid from, or funds that do not add up to the award.',
         to: '/funds/awards',
         action: 'Choose funds',
       });

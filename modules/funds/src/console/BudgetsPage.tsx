@@ -148,8 +148,7 @@ function Grid({
           <Amount minor={figures.budgetMinor} currency={fund.currency} />
           {setMinor !== null && movedMinor !== 0 && (
             <span className="block text-sm text-muted">
-              {money(setMinor, fund.currency)} set, {money(Math.abs(movedMinor), fund.currency)}{' '}
-              moved {movedMinor > 0 ? 'in' : 'out'}
+              {money(Math.abs(movedMinor), fund.currency)} moved {movedMinor > 0 ? 'in' : 'out'}
             </span>
           )}
         </>

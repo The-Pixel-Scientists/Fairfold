@@ -302,7 +302,8 @@ export async function writeFunds(writer: PartWriter): Promise<void> {
           currency: 'GBP',
           description: fund.description,
           restriction: fund.restriction,
-          donor_party_id: fund.donor === undefined ? null : await addOrganisation(writer, fund.donor),
+          donor_party_id:
+            fund.donor === undefined ? null : await addOrganisation(writer, fund.donor),
           uses: fund.uses ?? ['grants', 'activities', 'costs'],
           spend_by:
             fund.spendBy === undefined

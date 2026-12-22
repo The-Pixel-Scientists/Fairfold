@@ -105,7 +105,10 @@ function takeaway({ months, currency }: FundMonths): string {
 }
 
 function Months({ fund, budgets }: { fund: Fund; budgets: FundBudgets }) {
-  const [period, setPeriod] = useState('');
+  // A fund's whole life can run to many years, so its months open on the period in hand.
+  const [period, setPeriod] = useState(
+    () => budgets.budgets.find((budget) => budget.period.current)?.period.id ?? '',
+  );
   const { state, retry } = useLoad(loadFundMonths, `${fund.id}/${period}`);
   const months = state.status === 'ready' ? state.value.months : [];
   const drawn = months.some((month) => month.spentMinor !== 0 || month.promisedMinor !== 0);
