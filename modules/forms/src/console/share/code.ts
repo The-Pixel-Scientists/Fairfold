@@ -8,12 +8,14 @@ import type { FormEmbed } from '../../contracts/index.ts';
 /** The frame's height until the script fits it, and for good where a website takes no scripts. */
 export const FRAME_HEIGHT = { initial: 800, min: 300, max: 5000 } as const;
 
+const ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '"': '&quot;',
+  '<': '&lt;',
+  '>': '&gt;',
+};
 const inAttribute = (text: string): string =>
-  text
-    .replaceAll('&', '&amp;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
+  text.replace(/[&"<>]/g, (character) => ESCAPES[character] ?? character);
 
 export interface EmbedCodeOptions {
   /** Read out by a screen reader when it reaches the frame. */
