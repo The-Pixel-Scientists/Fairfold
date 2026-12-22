@@ -36,7 +36,7 @@ const caseOfficer = new Set([
   'NF-CG-0415',
   'NF-CG-0422',
   'NF-CG-0434',
-  'NF-CG-0407',
+  'NF-CG-0405',
 ]);
 
 export const round1 = (value: number): number => Math.round(value * 10) / 10;

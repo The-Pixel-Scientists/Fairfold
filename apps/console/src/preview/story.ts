@@ -377,7 +377,7 @@ export const applications: readonly Application[] = [
     'Accept',
   ),
   eligible(
-    'NF-CG-0407',
+    'NF-CG-0405',
     'Eastbrook Community Choir',
     'Choir for everyone',
     5_200,
