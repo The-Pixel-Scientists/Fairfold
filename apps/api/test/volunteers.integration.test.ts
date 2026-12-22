@@ -91,15 +91,26 @@ let coordinator: Signed;
 let second: Signed;
 let settings: Settings;
 
-const pool = (role: 'app_api' | 'app_worker') => {
-  const { host, port, database, password } = databaseSettings(role, 2);
-  const shared = { host, port, database, password, maxConnections: 2 } as const;
-  return role === 'app_api'
-    ? createDatabase<unknown>({ ...shared, role: 'app_api', applicationName: 'tps-api-tests' })
-    : createDatabase<unknown>({ ...shared, role: 'app_worker', applicationName: 'tps-api-tests' });
-};
-const asApi = pool('app_api');
-const worker = pool('app_worker');
+const apiSettings = databaseSettings('app_api', 2);
+const asApi = createDatabase<unknown>({
+  host: apiSettings.host,
+  port: apiSettings.port,
+  database: apiSettings.database,
+  password: apiSettings.password,
+  role: 'app_api',
+  applicationName: 'tps-api-tests',
+  maxConnections: 2,
+});
+const workerSettings = databaseSettings('app_worker', 2);
+const worker = createDatabase<unknown>({
+  host: workerSettings.host,
+  port: workerSettings.port,
+  database: workerSettings.database,
+  password: workerSettings.password,
+  role: 'app_worker',
+  applicationName: 'tps-api-tests',
+  maxConnections: 2,
+});
 
 const signedMember = async (tenant: TestTenant, role: string): Promise<Signed> => {
   const actor = await addActor(tenant, [role]);

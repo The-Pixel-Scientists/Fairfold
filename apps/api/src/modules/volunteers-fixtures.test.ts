@@ -21,12 +21,21 @@ const routes = Object.values(contracts).flatMap((value) => {
   return route.success ? [route.data] : [];
 });
 
+/** Whether a path is one a route's pattern names, part by part. */
+const answersAt = (pattern: string, path: string): boolean => {
+  const [wanted, given] = [pattern.split('/'), path.split('/')];
+  return (
+    wanted.length === given.length &&
+    wanted.every((part, index) => part.startsWith(':') || part === given[index])
+  );
+};
+
 const schemaOf = (key: string): z.ZodType | undefined => {
   const [method, path = ''] = key.split(' ');
   // A fixed path first, so /shifts/:shiftId does not answer for a longer or a named one.
   const matching = routes
     .filter((route) => route.method === method)
-    .filter(({ path: pattern }) => new RegExp(`^${pattern.replace(/:\w+/g, '[^/]+')}$`).test(path))
+    .filter(({ path: pattern }) => answersAt(pattern, path))
     .toSorted((a, b) => a.path.split(':').length - b.path.split(':').length);
   return matching[0]?.responses[200];
 };
