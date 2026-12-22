@@ -40,8 +40,8 @@ const email = z
 
 /** Somebody not on record yet. Their name and address go in the shared record, not here. */
 export const newPersonSchema = z.strictObject({
-  givenName: line(100, finderMessages.personName),
-  familyName: line(100, finderMessages.personName),
+  givenName: line(100, finderMessages.givenName),
+  familyName: line(100, finderMessages.familyName),
   email,
 });
 export const contactInputSchema = z

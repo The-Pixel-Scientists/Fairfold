@@ -139,7 +139,7 @@ function Page() {
               role="region"
               aria-label="Open bids by stage"
               tabIndex={0}
-              className="flex items-start gap-4 overflow-x-auto pb-3"
+              className="relative flex items-start gap-4 overflow-x-auto pb-3"
             >
               {columns.map((column) => (
                 <BoardColumn

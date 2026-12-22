@@ -13,7 +13,13 @@ export function naming(rename: (field: string) => string, action: () => Promise<
       if (!(error instanceof ProblemError) || error.errors.length === 0) throw error;
       throw new ProblemError(error.status, error.detail, {
         ...(error.requestId === null ? {} : { requestId: error.requestId }),
-        errors: error.errors.map(({ field, message }) => ({ field: rename(field), message })),
+        // Two fields of the request can be one control, which says a thing once.
+        errors: error.errors
+          .map(({ field, message }) => ({ field: rename(field), message }))
+          .filter(
+            ({ field, message }, at, all) =>
+              all.findIndex((other) => other.field === field && other.message === message) === at,
+          ),
       });
     }
   };

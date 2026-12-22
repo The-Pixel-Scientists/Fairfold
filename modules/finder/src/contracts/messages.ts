@@ -23,7 +23,8 @@ export const finderMessages = {
   funderTaken: 'You already have this funder.',
   funder: 'Choose a funder from the list.',
   owner: 'Choose somebody from the list.',
-  personName: 'Enter a first name and a last name.',
+  givenName: 'Enter a first name.',
+  familyName: 'Enter a last name.',
   email: 'Enter an email address, such as name@example.org.',
   personTaken:
     'Somebody with that email address is already on record. Ask a colleague who can edit people and organisations to check.',

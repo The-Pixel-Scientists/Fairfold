@@ -80,17 +80,25 @@ const bidColumns = (withFunder: boolean): readonly Column<BidSummary>[] => [
   { key: 'stage', header: 'Stage', cell: (row) => <StageTag stage={row.stage} /> },
   { key: 'next', header: 'Next date', cell: (row) => <NextDate bid={row} /> },
   {
-    key: 'asked',
+    key: 'money',
     header: 'Asks for',
     align: 'end',
-    cell: (row) =>
-      row.askedMinor === null ? <None words="Not said" /> : money(row.askedMinor, row.currency),
-  },
-  {
-    key: 'awarded',
-    header: 'Awarded',
-    align: 'end',
-    cell: (row) => (row.awardedMinor === null ? <None /> : money(row.awardedMinor, row.currency)),
+    cell: (row) => (
+      <span className="flex flex-col">
+        <span>
+          {row.askedMinor === null ? (
+            <None words="Not said" />
+          ) : (
+            money(row.askedMinor, row.currency)
+          )}
+        </span>
+        {row.awardedMinor !== null && (
+          <span className="text-sm text-muted">
+            {money(row.awardedMinor, row.currency)} awarded
+          </span>
+        )}
+      </span>
+    ),
   },
   { key: 'owner', header: 'Looked after by', cell: (row) => row.owner.name ?? 'A former member' },
 ];
@@ -162,18 +170,20 @@ const fundColumns = (withFunder: boolean): readonly Column<FundSummary>[] => [
   {
     key: 'state',
     header: 'Now',
-    cell: (row) =>
-      row.archived ? (
-        <Tag>No longer followed</Tag>
-      ) : (
-        <Tag tone={fundStateTones[row.state]}>{fundStateWords[row.state]}</Tag>
-      ),
-  },
-  {
-    key: 'closes',
-    header: 'Closes',
-    cell: (row) =>
-      row.closesOn === null ? <None words="No closing date" /> : formatDay(row.closesOn),
+    cell: (row) => (
+      <span className="flex flex-col items-start gap-1">
+        {row.archived ? (
+          <Tag>No longer followed</Tag>
+        ) : (
+          <Tag tone={fundStateTones[row.state]}>{fundStateWords[row.state]}</Tag>
+        )}
+        {row.closesOn !== null && (
+          <span className="text-sm text-muted">
+            {row.state === 'closed' ? 'Closed' : 'Closes'} {formatDay(row.closesOn)}
+          </span>
+        )}
+      </span>
+    ),
   },
   { key: 'range', header: 'Gives', cell: (row) => range(row) ?? <None words="Not said" /> },
   { key: 'fit', header: 'Fit', cell: (row) => <Fit fit={row.fit} /> },

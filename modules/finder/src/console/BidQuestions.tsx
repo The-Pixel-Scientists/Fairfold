@@ -11,7 +11,6 @@ import {
   FormField,
   Input,
   Link,
-  LongText,
   Notice,
   Panel,
   Tag,
@@ -380,7 +379,7 @@ function OneQuestion({
         </Tag>
       </div>
       {answer !== null && (
-        <LongText label={`the answer to question ${String(at)}`}>{answer}</LongText>
+        <p className="max-w-prose text-body whitespace-pre-line text-ink">{answer}</p>
       )}
       {(answer !== null || limit !== null) && <Length answer={answer ?? ''} limit={limit} />}
       {from !== null && (

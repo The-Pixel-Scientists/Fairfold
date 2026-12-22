@@ -163,7 +163,7 @@ function Stages({ overview }: { overview: Overview }) {
               {stage.name}
             </Link>
           ),
-          note: shortMoney(askedMinor, currency),
+          note: askedMinor === 0 ? 'Not said' : shortMoney(askedMinor, currency),
           values: [{ value: bids, text: number(bids) }],
         }))}
       />

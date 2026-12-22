@@ -72,7 +72,6 @@ export const roles = {
       'atlas.settings.manage',
       'finder.bids.read',
       'finder.bids.manage',
-      'finder.bids.sign_off',
       'finder.settings.manage',
     ],
   },

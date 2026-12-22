@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { call } from '@pixel-scientists/domain/api';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import {
   Button,
@@ -21,11 +20,12 @@ import {
 import type { SummaryItem } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
-import { bidTaskRoutes, getBidHistory } from '../contracts/index.ts';
+import { bidTaskRoutes } from '../contracts/index.ts';
 import type { Bid } from '../contracts/index.ts';
 import { BidBudget } from './BidBudget.tsx';
 import { BidFiles, BidNotes, BidReports } from './BidPapers.tsx';
 import { BidQuestions } from './BidQuestions.tsx';
+import { loadBidHistory } from './history.ts';
 import { loadBid } from './loaders.ts';
 import { MoveBidDialog } from './MoveBidDialog.tsx';
 import { Gate, LinkButton, Said, useParam } from './Page.tsx';
@@ -124,8 +124,8 @@ function BidView({ bid, onChanged }: { bid: Bid; onChanged: (bid: Bid, words: st
   const [open, setOpen] = useState<'move' | 'result' | null>(null);
   const [changes, setChanges] = useState(0);
   const history = useCallback(
-    (query: RecordHistoryQuery) => call(getBidHistory, { params: { bidId: bid.id }, query }),
-    [bid.id],
+    (query: RecordHistoryQuery) => loadBidHistory({ id: bid.id, currency: bid.currency }, query),
+    [bid.id, bid.currency],
   );
   const changed = (after: Bid, words: string) => {
     setChanges((before) => before + 1);

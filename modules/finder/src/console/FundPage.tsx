@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { call } from '@pixel-scientists/domain/api';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import {
   Button,
@@ -20,10 +19,10 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
-import { getFundHistory } from '../contracts/index.ts';
 import type { FitCheck, Fund } from '../contracts/index.ts';
 import { FitCheckDialog } from './FitCheckDialog.tsx';
 import { FundDialog } from './FundDialog.tsx';
+import { loadFundHistory } from './history.ts';
 import { loadFund } from './loaders.ts';
 import { Gate, LinkButton, None, Said, useParam } from './Page.tsx';
 import { BidTable } from './parts.tsx';
@@ -145,8 +144,8 @@ function FundView({
   const [open, setOpen] = useState<'edit' | 'check' | null>(null);
   const [changes, setChanges] = useState(0);
   const history = useCallback(
-    (query: RecordHistoryQuery) => call(getFundHistory, { params: { fundId: fund.id }, query }),
-    [fund.id],
+    (query: RecordHistoryQuery) => loadFundHistory({ id: fund.id, currency: fund.currency }, query),
+    [fund.id, fund.currency],
   );
   const close = () => {
     setOpen(null);

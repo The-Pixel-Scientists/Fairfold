@@ -174,7 +174,6 @@ tenant_admin (console, "Administrator"):
   atlas.settings.manage
   finder.bids.read
   finder.bids.manage
-  finder.bids.sign_off
   finder.settings.manage
 
 programme_manager (console, "Programme manager"):

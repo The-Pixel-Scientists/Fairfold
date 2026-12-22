@@ -97,21 +97,19 @@ function Page() {
         }
       />
       <SectionNav current="funders" />
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-        <Find
-          label="Search funders"
-          onFind={(search) => {
-            change({ search });
-          }}
-        />
-        <Checkbox
-          label="Show the ones no longer followed"
-          checked={choices.archived === 'true'}
-          onCheckedChange={(archived) => {
-            change({ archived: archived ? 'true' : undefined });
-          }}
-        />
-      </div>
+      <Find
+        label="Search funders"
+        onFind={(search) => {
+          change({ search });
+        }}
+      />
+      <Checkbox
+        label="Show the ones no longer followed"
+        checked={choices.archived === 'true'}
+        onCheckedChange={(archived) => {
+          change({ archived: archived ? 'true' : undefined });
+        }}
+      />
       <WhenLoaded state={state} label="Loading funders" retry={retry}>
         {({ total, currency }) => (
           <>

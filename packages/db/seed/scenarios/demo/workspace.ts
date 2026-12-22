@@ -4,7 +4,7 @@
 // charity Jordan Heslop applies for, with a Fairfold workspace of its own.
 // Priya Ramsden keeps its Organisation Profile there: what it is, its
 // trustees, three years of figures, and its documents, one of them past its
-// date, one running out and one never filed.
+// date, one running out and one never filed. Its bids are in bids.ts.
 //
 // Hollinsea Community Foundation asks for profiles. The Den's went with
 // Jordan's Digital Inclusion application, before the safeguarding policy was
@@ -24,6 +24,7 @@ import type pg from 'pg';
 
 import { dramaPhone, inventedIdentifier } from '../../synthetic.ts';
 import { addPerson, type PartWriter, type Wave1Tenant } from '../wave1/write.ts';
+import { writeBids } from './bids.ts';
 import { backdated } from './desk.ts';
 
 const DAY = 86_400_000;
@@ -31,6 +32,7 @@ const at = (days: number) => new Date(Date.now() + days * DAY);
 const dateOn = (days: number) => at(days).toISOString().slice(0, 10);
 
 const PRIYA = ['Priya', 'Ramsden', 'tenant_admin'] as const;
+const CONNOR = ['Connor', 'Brough', 'bid_manager'] as const;
 const NAME = 'Brantmoor Digital Den';
 const FUNDER = 'Hollinsea Community Foundation';
 
@@ -38,8 +40,8 @@ export const digitalDen: Wave1Tenant = {
   slug: 'digitalden',
   name: NAME,
   theme: { brandColour: '#0f6b5c', preset: 'standard' },
-  tools: ['passport'],
-  staff: [PRIYA],
+  tools: ['passport', 'finder', 'atlas'],
+  staff: [PRIYA, CONNOR],
 };
 
 /** The kinds a new profile starts with (modules/passport/src/contracts/documents.ts). */
@@ -739,6 +741,7 @@ export async function writeProfiles(funder: PartWriter, den: PartWriter): Promis
   const { client } = funder;
   await actIn(client, den.tenantId);
   const kept = await writeProfile(den);
+  await writeBids(den, addFile);
   await actIn(client, funder.tenantId);
   const asks = await writeRequests(funder);
   if (asks === null) return;

@@ -21,17 +21,12 @@ import {
 } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
-import {
-  addContact,
-  finderMessages,
-  getFunderHistory,
-  removeContact,
-  updateContact,
-} from '../contracts/index.ts';
+import { addContact, finderMessages, removeContact, updateContact } from '../contracts/index.ts';
 import type { Contact, Funder } from '../contracts/index.ts';
 import { TextField } from './Fields.tsx';
 import { FundDialog } from './FundDialog.tsx';
 import { FunderDialog } from './FunderDialog.tsx';
+import { loadFunderHistory } from './history.ts';
 import { loadFunder } from './loaders.ts';
 import { ConfirmDialog, FormDialog, Gate, LinkButton, RowButton, Said, useParam } from './Page.tsx';
 import { BidTable, FundTable } from './parts.tsx';
@@ -310,8 +305,7 @@ function FunderView({
   const [open, setOpen] = useState<'edit' | 'fund' | null>(null);
   const [changes, setChanges] = useState(0);
   const history = useCallback(
-    (query: RecordHistoryQuery) =>
-      call(getFunderHistory, { params: { funderId: funder.id }, query }),
+    (query: RecordHistoryQuery) => loadFunderHistory(funder.id, query),
     [funder.id],
   );
   const changed = (after: Funder, words: string) => {

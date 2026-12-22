@@ -127,7 +127,7 @@ function RulesForm({ settings, onSaved }: { settings: FinderSettings; onSaved: (
           id="signOff"
           name="signOff"
           legend="Which bids must be signed off before they are sent"
-          hint="Bid signatories and administrators sign off. Nobody signs off a bid they put forward."
+          hint="Members with the role Sign off bids do it. An administrator needs that role too, and nobody signs off a bid they put forward."
           error={form.errorFor('signOff')}
           value={draft.signOff}
           onValueChange={(value) => {

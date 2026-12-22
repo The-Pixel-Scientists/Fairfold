@@ -25,7 +25,7 @@ import { loadSuggestions } from './loaders.ts';
 import { Gate, LinkButton, RowButton } from './Page.tsx';
 import { FINDER_PATH, funderPath, FUNDERS_PATH, openFunderPath, SETTINGS_PATH } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
-import { formatDay, money, number } from './words.ts';
+import { formatDay, number, shortMoney } from './words.ts';
 
 function Page() {
   const { state, retry } = useLoad(loadSuggestions);
@@ -51,7 +51,7 @@ function Page() {
       key: 'average',
       header: 'Average grant',
       align: 'end',
-      cell: (row) => money(row.averageMinor, currency),
+      cell: (row) => shortMoney(row.averageMinor, currency),
     },
     { key: 'last', header: 'Last one made', cell: (row) => formatDay(row.lastAwardedOn) },
     {
@@ -98,7 +98,7 @@ function Page() {
               </EmptyState>
             );
           }
-          if (lookingFor.length + lookingIn.length === 0) {
+          if (lookingFor.length === 0) {
             return (
               <EmptyState title="Say what you are looking for" action={change}>
                 <p>

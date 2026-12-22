@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RecordHistory } from './RecordHistory.tsx';
+import { fieldLabel, valueText } from './words.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${String(n)}`;
 
@@ -55,5 +56,19 @@ describe('the record history panel', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Show the history' }));
     expect(await screen.findByText('Nothing has been recorded about this form yet.')).toBeTruthy();
+  });
+});
+
+describe('words for what changed', () => {
+  it('names a field without the parts only the database needs', () => {
+    expect(fieldLabel('finder.bid.stage_id')).toBe('Stage');
+    expect(fieldLabel('finder.bid.asked_minor')).toBe('Asked');
+    expect(fieldLabel('party.person.id')).toBe('Id');
+  });
+
+  it('writes a day as people do, and leaves anything else as it was kept', () => {
+    expect(valueText('2026-12-01')).toBe('1 December 2026');
+    expect(valueText('2026-13-45')).toBe('2026-13-45');
+    expect(valueText('2026-12')).toBe('2026-12');
   });
 });
