@@ -28,7 +28,8 @@ Last updated 21 December 2026.
   finished, polished and tested, in a signed release that an organisation can
   install on its own servers and domain.
 - **After v1.0:** independent security and accessibility testing before any
-  real personal data, then waves 3 and 4.
+  real personal data, then waves 3 and 4. The first of them,
+  [Volunteers](../modules/volunteers), is built for v1.1.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an

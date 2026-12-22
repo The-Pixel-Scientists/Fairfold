@@ -59,6 +59,7 @@ looks after your servers.
     on a schedule.
 16. [Home](home.md): what each person sees first, and why a part may be
     missing.
+17. [Volunteers](volunteers.md): roles, checks, shifts, hours and expenses.
 
 ## What is not available yet
 
