@@ -5,12 +5,13 @@
 
 import { Tag } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import { eligibilityOutcomes, outcomes, submissionStatuses } from '../../contracts/index.ts';
 import type { EligibilityOutcome, Outcome, SubmissionSummary } from '../../contracts/index.ts';
 import { useOutcomeWord } from '../wording.ts';
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', {
+const dayFormat = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

@@ -4,7 +4,12 @@
 // and the portal's page where a grantee reports figures, so a figure reads
 // the same on both sides.
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import {
+  editableNumber,
+  plainNumber,
+  numberFormatOf,
+  formatMoney,
+} from '@pixel-scientists/domain/platform';
 
 import { figureProblem } from './figures.ts';
 import type { IndicatorUnit } from './frameworks.ts';
@@ -39,7 +44,7 @@ export function unitWord({ unit, unitLabel }: Measure): string {
   }
 }
 
-const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+const numbers = numberFormatOf({ maximumFractionDigits: 2 });
 
 /**
  * A stored figure as people read it: money in pounds, a percentage with its
@@ -60,21 +65,21 @@ export function formatFigure({ unit, unitLabel }: Measure, value: number): strin
 
 /** A figure as it is typed into a box: money in pounds, without a sign or separators. */
 export function figureText(unit: IndicatorUnit, value: number): string {
-  return unit === 'money' ? String(value / 100) : String(value);
+  return editableNumber(unit === 'money' ? value / 100 : value);
 }
 
 export type Figure = { value: number } | { problem: string };
 
 /** What was typed in a box, as a stored figure, or the words about what is wrong with it. */
 export function parseFigure(unit: IndicatorUnit, text: string): Figure {
-  const clean = text.replace(/[,\s]/g, '');
+  const clean = text.trim() === '' ? '' : (plainNumber(text) ?? 'no');
   const pattern = unit === 'money' ? /^\d+(\.\d{1,2})?$/ : /^\d+(\.\d+)?$/;
   if (clean === '') return { problem: 'Enter a figure, such as 120.' };
   if (!pattern.test(clean)) {
     return {
       problem:
         unit === 'money'
-          ? 'Enter an amount in pounds, with up to 2 decimal places, such as 2500.50.'
+          ? `Enter an amount in pounds, with up to 2 decimal places, such as ${editableNumber('2500.50')}.`
           : 'Enter a figure using digits only, such as 120.',
     };
   }

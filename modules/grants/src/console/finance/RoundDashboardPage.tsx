@@ -16,6 +16,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, FunnelStep } from '@pixel-scientists/ui';
+import { LANGUAGE, dateFormatOf, formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { RoundDashboard } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
@@ -30,6 +31,7 @@ import {
   loadRoundDashboard,
   narrowestStep,
   percent,
+  ONE_PLACE,
 } from './dashboards.ts';
 import { programmeDashboardPath } from './paths.ts';
 import { pounds } from './drafts.ts';
@@ -38,11 +40,11 @@ const LAST_DAYS = 3;
 const TOP_COUNTRIES = 10;
 
 const shortDay = (day: string) =>
-  new Date(`${day}T00:00Z`).toLocaleDateString('en-GB', {
+  dateFormatOf({
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
-  });
+  }).format(new Date(`${day}T00:00Z`));
 
 interface StepRow {
   step: FunnelStep;
@@ -79,7 +81,7 @@ const dayColumns: readonly Column<DayRow>[] = [
   { key: 'total', header: 'Total so far', align: 'end', cell: (row) => row.total },
 ];
 
-const regionNames = new Intl.DisplayNames('en-GB', { type: 'region' });
+const regionNames = new Intl.DisplayNames(LANGUAGE, { type: 'region' });
 const countryName = (code: string) => regionNames.of(code) ?? code;
 
 type CountryRow = RoundDashboard['countries'][number];
@@ -116,7 +118,7 @@ function Figures({ dashboard }: { dashboard: RoundDashboard }) {
           value: pounds(figures.askedMinor, dashboard.currency),
           detail:
             budget > 0 && figures.askedMinor > 0
-              ? `${(figures.askedMinor / budget).toFixed(1)} times the ${pounds(budget, dashboard.currency)} budget, from ${counted(figures.asking, 'budget', 'budgets')}`
+              ? `${formatNumber(figures.askedMinor / budget, ONE_PLACE)} times the ${pounds(budget, dashboard.currency)} budget, from ${counted(figures.asking, 'budget', 'budgets')}`
               : `${counted(figures.asking, 'application', 'applications')} gave a budget`,
         },
         {

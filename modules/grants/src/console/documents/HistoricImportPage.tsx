@@ -28,6 +28,7 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 import type { InputHTMLAttributes } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   addManifestRows,
@@ -54,7 +55,7 @@ import {
   refusalWords,
 } from './words.ts';
 
-const count = (value: number) => value.toLocaleString('en-GB');
+const count = (value: number) => formatNumber(value);
 
 /** A file picker named by the FormField around it. */
 function FilePicker(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {

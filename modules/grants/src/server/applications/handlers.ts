@@ -7,12 +7,14 @@
 // Autosaves are not audited, being the applicant's own unsubmitted work.
 // Submitting and withdrawing are in submit.ts.
 
+import { funderFormats } from '@pixel-scientists/db';
 import {
   ensurePersonForUser,
   isCurrentContact,
   organisationsOfContact,
   personIdForUser,
 } from '@pixel-scientists/party/server';
+import { formatDay } from '@pixel-scientists/domain/platform';
 
 import type {
   AnswersSaved,
@@ -50,12 +52,6 @@ interface StartingApplicant {
   readonly organisationId: string | null;
   readonly hostOrganisationId: string | null;
 }
-
-/** A day as an applicant reads it: 3 March 2027. */
-const longDay = (day: string) =>
-  new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(`${day}T00:00Z`),
-  );
 
 /** The organisations the signed-in person is a current contact for. */
 async function callerOrganisations(tx: Tx, userId: string): Promise<string[]> {
@@ -147,7 +143,10 @@ export function applicationHandlers(deps: ApplicationDependencies) {
     }
     const applicant = await applicantFor(tx, roundId, personId, input.body);
     const until = await waitUntil(tx, roundId, applicant.organisationId ?? personId);
-    if (until !== null) throw deps.refuse(409, entryRefusals.tooSoon(longDay(until)));
+    if (until !== null) {
+      const from = formatDay(until, undefined, await funderFormats(tx));
+      throw deps.refuse(409, entryRefusals.tooSoon(from));
+    }
     const form = await latestPublishedForm(tx, roundId);
     if (form === undefined) throw deps.notFound();
 

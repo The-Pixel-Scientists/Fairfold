@@ -5,7 +5,7 @@
 
 import { sessionSchema } from '@pixel-scientists/domain/auth';
 import type { Session } from '@pixel-scientists/domain/auth';
-import { permissionsFor } from '@pixel-scientists/domain/platform';
+import { DEFAULT_FORMATS, permissionsFor } from '@pixel-scientists/domain/platform';
 import type { ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { vi } from 'vitest';
 
@@ -113,10 +113,18 @@ export const FUNDER = 'GET /public/tenants/northfield';
 
 /** The funder's public name and look, in the shape of the contract. */
 export function funderReply(
-  options: { name?: string; hasLogo?: boolean; preset?: string } = {},
+  options: { name?: string; hasLogo?: boolean; preset?: string; formats?: string } = {},
 ): Reply {
-  const { name = 'Northfield Foundation', hasLogo = false, preset = 'standard' } = options;
-  return { status: 200, body: { name, theme: { brandColour: '#1f4bb8', preset, hasLogo } } };
+  const {
+    name = 'Northfield Foundation',
+    hasLogo = false,
+    preset = 'standard',
+    formats = DEFAULT_FORMATS,
+  } = options;
+  return {
+    status: 200,
+    body: { name, theme: { brandColour: '#1f4bb8', preset, hasLogo }, formats },
+  };
 }
 
 /**

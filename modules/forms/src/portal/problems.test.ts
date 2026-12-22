@@ -9,15 +9,20 @@ import { failureOf, fieldProblemsOf, retryKeyOf, wordsFor } from './problems.ts'
 const KEY = '0b7c4a1e-5d2f-4c8e-9a3b-6f1d2e4c8a90'; // gitleaks:allow
 
 describe('failureOf', () => {
-  it('tells a changed form from a key problem, which is typed', () => {
-    expect(failureOf(new ProblemError(409, 'x'))).toBe('form_changed');
+  it('tells a changed form from a key problem', () => {
+    expect(
+      failureOf(new ProblemError(409, 'x', { type: publicFormProblems.formChanged.type })),
+    ).toBe('form_changed');
+    expect(failureOf(new ProblemError(409, 'x'))).toBe('other');
     expect(failureOf(new ProblemError(409, 'x', { type: idempotencyProblems.reused.type }))).toBe(
       'other',
     );
   });
 
-  it('tells a refused browser check from refused answers, which name their fields', () => {
-    expect(failureOf(new ProblemError(400, 'x'))).toBe('proof_invalid');
+  it('tells a refused browser check from refused answers', () => {
+    expect(
+      failureOf(new ProblemError(400, 'x', { type: publicFormProblems.proofInvalid.type })),
+    ).toBe('proof_invalid');
     expect(
       failureOf(
         new ProblemError(400, 'x', { errors: [{ field: 'f_name', message: 'Enter text.' }] }),
@@ -27,13 +32,10 @@ describe('failureOf', () => {
 });
 
 describe('wordsFor', () => {
-  it('uses the catalogue for the two problems the API words only by status', () => {
-    expect(wordsFor(new ProblemError(409, 'Request failed.'))).toBe(
-      publicFormProblems.formChanged.detail,
-    );
-    expect(wordsFor(new ProblemError(400, 'Request failed.'))).toBe(
-      publicFormProblems.proofInvalid.detail,
-    );
+  it('uses the catalogue for the problems this module adds', () => {
+    for (const { status, type, detail } of Object.values(publicFormProblems)) {
+      expect(wordsFor(new ProblemError(status, 'Request failed.', { type }))).toBe(detail);
+    }
   });
 
   it('shows any other refusal as it came, and never a raw error', () => {

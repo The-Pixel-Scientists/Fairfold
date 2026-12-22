@@ -9,6 +9,7 @@
 import { DataTable, Link, Panel, Stats, Tag, useLoad } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { grantStatuses } from '../../contracts/index.ts';
 import type {
@@ -69,7 +70,7 @@ function decisionsIn(page: SubmissionPage): { decided: number; funded: number } 
   };
 }
 
-const count = (value: number) => value.toLocaleString('en-GB');
+const count = (value: number) => formatNumber(value);
 
 const share = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((part / whole) * 100));
 

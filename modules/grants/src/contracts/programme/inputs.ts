@@ -6,7 +6,12 @@
 // database and the API check the same rules.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { catalogueParams, messages, moneySchema } from '@pixel-scientists/domain/platform';
+import {
+  LANGUAGE,
+  catalogueParams,
+  messages,
+  moneySchema,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import {
@@ -161,7 +166,7 @@ export const stagesInputSchema = z.strictObject({
     .superRefine(once((stage) => stage.id, 'id', programmeMessages.listedOnce))
     .superRefine(
       once(
-        (stage) => stage.name.toLocaleLowerCase('en-GB') || undefined,
+        (stage) => stage.name.toLocaleLowerCase(LANGUAGE) || undefined,
         'name',
         programmeMessages.stageNamesUnique,
       ),

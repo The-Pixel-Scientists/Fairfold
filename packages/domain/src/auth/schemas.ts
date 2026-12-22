@@ -4,6 +4,7 @@
 // emailed tokens, TOTP and backup codes, passkey names and the session the
 // apps see.
 
+import { formatCountrySchema } from '../platform/formats.ts';
 import { z } from 'zod';
 
 import { idSchema } from '../id.ts';
@@ -141,6 +142,13 @@ function signedIn<A extends App, const M extends readonly [SettledMfa, ...Settle
        * Left out by a server that does not report it.
        */
       timeZone: z.string().optional(),
+      /**
+       * The country whose number and date formats the active tenant uses, and
+       * the member's own choice, or null where they follow it (ADR 0064).
+       */
+      formats: z
+        .object({ organisation: formatCountrySchema, own: formatCountrySchema.nullable() })
+        .optional(),
       /**
        * The words the active tenant uses in place of the shipped ones
        * (wording.ts); a key not listed shows its default.

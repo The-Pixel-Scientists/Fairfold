@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useState } from 'react';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import type { SortState } from './DataTable.tsx';
 
@@ -28,7 +29,7 @@ export function useSort<Row>(
           direction *
           (typeof left === 'number' && typeof right === 'number'
             ? left - right
-            : String(left).localeCompare(String(right), 'en-GB'))
+            : String(left).localeCompare(String(right), LANGUAGE))
         );
       })
     : rows;

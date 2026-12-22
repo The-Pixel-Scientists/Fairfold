@@ -9,6 +9,7 @@
 // Filters and totals run over every grant; only the page is cut.
 
 import {
+  LANGUAGE,
   currencyOf,
   fieldsFor,
   shownCustomValues,
@@ -149,7 +150,7 @@ const sorts: Record<NonNullable<GrantQuery['sort']>, (a: Built, b: Built) => num
   next_payment: byNextPayment,
   awarded: (a, b) => b.row.awardMinor - a.row.awardMinor,
   remaining: (a, b) => b.row.remainingMinor - a.row.remainingMinor,
-  organisation: (a, b) => a.row.organisation.name.localeCompare(b.row.organisation.name, 'en-GB'),
+  organisation: (a, b) => a.row.organisation.name.localeCompare(b.row.organisation.name, LANGUAGE),
   decided: (a, b) => b.row.decidedAt.localeCompare(a.row.decidedAt),
 };
 
@@ -432,15 +433,15 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     const holds = fieldFilter(fields, query);
     const programmes = [
       ...new Map(grants.map(({ row }) => [row.programme.id, row.programme])).values(),
-    ].sort((a, b) => a.title.localeCompare(b.title, 'en-GB'));
+    ].sort((a, b) => a.title.localeCompare(b.title, LANGUAGE));
     const officer = query.officer === 'me' ? context.membership.id : query.officer;
-    const words = query.q?.toLocaleLowerCase('en-GB');
+    const words = query.q?.toLocaleLowerCase(LANGUAGE);
     const shown = grants
       .filter(
         (grant) =>
           (words === undefined ||
             words === '' ||
-            grant.row.organisation.name.toLocaleLowerCase('en-GB').includes(words)) &&
+            grant.row.organisation.name.toLocaleLowerCase(LANGUAGE).includes(words)) &&
           (query.organisation === undefined || grant.row.organisation.id === query.organisation) &&
           (query.programme === undefined || grant.programmeId === query.programme) &&
           (query.status === undefined || grant.row.status === query.status) &&
@@ -594,7 +595,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       .filter(
         (line) => line.awarded + line.paidMinor + line.dueThisYearMinor + line.afterYearMinor > 0,
       )
-      .sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
+      .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE));
     return {
       currency: converter.base,
       from,

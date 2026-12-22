@@ -6,7 +6,7 @@
 // accepted, the page shows when.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import {
   acceptApplicantAgreement,
   agreementStates,
@@ -38,7 +38,7 @@ interface Loaded {
   agreement: ApplicantAgreement;
 }
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
+const dateFormat = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

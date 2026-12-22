@@ -9,6 +9,7 @@
 // and who sponsors and holds it, never the words of the case.
 
 import type { Permission } from '@pixel-scientists/domain/platform';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import type {
   ApprovalSummary,
@@ -276,7 +277,7 @@ export function programmeCaseHandlers(
       .sort(
         (a, b) =>
           (a.name === null ? 1 : 0) - (b.name === null ? 1 : 0) ||
-          (a.name ?? '').localeCompare(b.name ?? '', 'en-GB') ||
+          (a.name ?? '').localeCompare(b.name ?? '', LANGUAGE) ||
           a.membershipId.localeCompare(b.membershipId),
       );
     return { members, boardDecisions: [...boardDecisions] };
