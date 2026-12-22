@@ -83,7 +83,7 @@ function Actions({ partyId, name }: { partyId: string; name: string }) {
             what happens before anything is erased.
           </p>
           <div>
-            <Link to={erasurePath(partyId)} className={buttonClassName('danger')}>
+            <Link to={erasurePath(partyId)} className={buttonClassName('dangerOutline')}>
               Erase personal data
             </Link>
           </div>

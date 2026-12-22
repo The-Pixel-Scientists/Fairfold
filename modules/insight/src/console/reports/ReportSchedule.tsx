@@ -308,7 +308,7 @@ function Panel({
         </Button>
         {schedule !== null && (
           <Button
-            variant="danger"
+            variant="dangerOutline"
             onClick={() => {
               setProblem(null);
               setStopping(true);

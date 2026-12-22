@@ -450,7 +450,7 @@ function FeedCard({
           <Button onClick={onChange}>
             Change<span className="sr-only"> {feed.name}</span>
           </Button>
-          <Button variant="danger" onClick={onArchive}>
+          <Button variant="dangerOutline" onClick={onArchive}>
             Archive<span className="sr-only"> {feed.name}</span>
           </Button>
         </div>

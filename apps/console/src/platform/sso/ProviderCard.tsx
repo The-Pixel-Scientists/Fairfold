@@ -98,7 +98,7 @@ function DomainRow({
             </Button>
           )}
           <Button
-            variant="danger"
+            variant="dangerOutline"
             aria-label={`Remove domain ${domain.domain}`}
             onClick={() => {
               actions.removeDomain(provider, domain);
@@ -193,7 +193,7 @@ export function ProviderCard({
             Change provider
           </Button>
           <Button
-            variant="danger"
+            variant="dangerOutline"
             aria-label={`Remove provider ${provider.name}`}
             onClick={() => {
               actions.remove(provider);

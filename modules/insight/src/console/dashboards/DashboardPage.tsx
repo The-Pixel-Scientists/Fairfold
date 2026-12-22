@@ -104,7 +104,7 @@ function Content({ dashboard }: { dashboard: Dashboard }) {
                 Change dashboard
               </LinkButton>
               <Button
-                variant="danger"
+                variant="dangerOutline"
                 onClick={() => {
                   setProblem(null);
                   setRemoving(true);
