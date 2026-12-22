@@ -215,6 +215,52 @@ describe('the console home', () => {
     );
   });
 
+  it('tells whoever looks after supporters who is waiting to hear from them', async () => {
+    const overview = {
+      currency: 'GBP',
+      today: '2026-12-22',
+      year: { startsOn: '2026-04-01', endsOn: '2027-03-31' },
+      raisedMinor: 0,
+      lastYearToDateMinor: 0,
+      gifts: 0,
+      donors: 0,
+      newDonors: 0,
+      months: [],
+      methods: [],
+      regular: { givers: 0, yearlyMinor: 0 },
+      pipeline: { asks: 0, amountMinor: 0, likelyMinor: 0 },
+      legacies: { open: 0, toComeMinor: 0 },
+      giftAid: { readyGifts: 0, readyTaxMinor: 0 },
+      campaigns: [],
+      todo: {
+        toThank: 5,
+        thanksLate: 2,
+        unnamed: 9,
+        missed: 1,
+        asksLate: 0,
+        legaciesLate: 0,
+        campaignsOver: 0,
+        unconfirmed: 0,
+        undeclared: 40,
+        lettersFailed: 0,
+      },
+      coming: [],
+      warnDays: 30,
+    };
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['fundraiser'], modules: ['fundraising'] })),
+      'GET /console/fundraising-overview': ok(overview),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles[0]).toContain('2 supporters have waited too long for a thank-you');
+    expect(titles[1]).toContain('1 regular gift or pledge has a payment missing');
+    expect(titles[2]).toContain('3 supporters to thank');
+    expect(titles).toHaveLength(3);
+  });
+
   it('shows a reviewer only their own reviews, and asks for nothing else', async () => {
     const sent = stubApi({
       [SESSION]: ok(consoleSession({ roles: ['reviewer'] })),

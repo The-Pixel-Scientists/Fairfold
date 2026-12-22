@@ -11,16 +11,3 @@ export interface SettingsPartProps {
   action: Action;
   onSaved: (settings: DcaSettings) => void;
 }
-
-/** A new word's key, made from its label and unlike any other: `site_visit`, `site_visit_2`. */
-export function keyFor(label: string, taken: readonly string[]): string {
-  const words = label
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^[^a-z]+|_+$/g, '')
-    .slice(0, 34);
-  const base = words.length < 2 ? 'entry' : words;
-  let key = base;
-  for (let n = 2; taken.includes(key); n += 1) key = `${base}_${String(n)}`;
-  return key;
-}

@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+  DataTable,
+  LinkButton,
+  None,
+  Nothing,
+  PagedToolbar,
+  PageHeader,
+  Pager,
+  Panel,
+  Tag,
+  useCan,
+  useLoad,
+  usePagedList,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
+import type { Column } from '@pixel-scientists/ui';
+
+import {
+  supporterShowLabels,
+  supporterShows,
+  supporterSortLabels,
+  supporterSorts,
+} from '../contracts/index.ts';
+import type { SupporterRow } from '../contracts/index.ts';
+import { loadSupporters } from './loaders.ts';
+import { FundraisingScreen, SupporterLink } from './parts.tsx';
+import { NEW_GIFT_PATH } from './paths.ts';
+import { count, formatDate, money } from './words.ts';
+
+const TITLE = 'Supporters';
+
+const columns = (currency: string): readonly Column<SupporterRow>[] => [
+  {
+    key: 'name',
+    header: 'Supporter',
+    rowHeader: true,
+    cell: (row) => (
+      <span className="block min-w-48 whitespace-normal">
+        <SupporterLink supporter={row.supporter} />
+        <span className="block text-sm font-normal text-muted">
+          {row.supporter.kind === 'person' ? 'Person' : 'Organisation'}
+        </span>
+      </span>
+    ),
+  },
+  {
+    key: 'given',
+    header: 'Given in all',
+    align: 'end',
+    cell: (row) => (
+      <>
+        {money(row.givenMinor, currency)}
+        <span className="block text-sm text-muted">{count(row.gifts, 'gift')}</span>
+      </>
+    ),
+  },
+  {
+    key: 'year',
+    header: 'This year',
+    align: 'end',
+    cell: (row) => money(row.thisYearMinor, currency),
+  },
+  {
+    key: 'last',
+    header: 'Latest gift',
+    cell: (row) =>
+      row.lastGiftOn === null ? <None words="None yet" /> : formatDate(row.lastGiftOn),
+  },
+  {
+    key: 'regular',
+    header: 'Regular giver',
+    cell: (row) => (row.regular ? <Tag tone="success">Regular</Tag> : <None words="No" />),
+  },
+  {
+    key: 'declared',
+    header: 'Gift Aid declaration',
+    cell: (row) =>
+      row.supporter.kind === 'organisation' ? (
+        <None words="Does not apply" />
+      ) : row.declared ? (
+        'Yes'
+      ) : (
+        'No'
+      ),
+  },
+  {
+    key: 'email',
+    header: 'May be asked by email',
+    cell: (row) =>
+      row.mayEmail === null ? <None words="Not known" /> : row.mayEmail ? 'Yes' : 'No',
+  },
+];
+
+/** Everyone who has given, promised or been asked. */
+export default function SupportersPage() {
+  const list = usePagedList();
+  const { state, retry } = useLoad(loadSupporters, list.key);
+  const canGive = useCan('fundraising.gifts.manage');
+  return (
+    <FundraisingScreen title={TITLE} section>
+      <PageHeader
+        title={TITLE}
+        description="The people and organisations on your shared record who have given, promised something or been asked."
+        actions={
+          canGive && (
+            <LinkButton to={NEW_GIFT_PATH} variant="primary">
+              Record a gift
+            </LinkButton>
+          )
+        }
+      />
+      <WhenLoaded state={state} label="Loading supporters" retry={retry}>
+        {(found) => (
+          <Panel title="Supporters found">
+            <PagedToolbar
+              list={list}
+              search="Name"
+              filters={[
+                {
+                  name: 'show',
+                  label: 'Show',
+                  options: supporterShows.map((show) => ({
+                    value: show,
+                    label: supporterShowLabels[show],
+                  })),
+                },
+                {
+                  name: 'sort',
+                  label: 'Order by',
+                  options: supporterSorts.map((sort) => ({
+                    value: sort,
+                    label: supporterSortLabels[sort],
+                  })),
+                },
+              ]}
+              found={`${count(found.total, 'supporter')}, ${money(found.givenMinor, found.currency)} given in all`}
+            />
+            <DataTable
+              caption="Supporters, with what each has given"
+              captionHidden
+              columns={columns(found.currency)}
+              rows={found.supporters}
+              rowKey={(row) => row.supporter.id}
+              empty={<Nothing>No supporters match.</Nothing>}
+            />
+            <Pager
+              list={list}
+              page={found.page}
+              pageSize={found.pageSize}
+              total={found.total}
+              label="Pages of supporters"
+            />
+          </Panel>
+        )}
+      </WhenLoaded>
+    </FundraisingScreen>
+  );
+}

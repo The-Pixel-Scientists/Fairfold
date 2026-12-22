@@ -16,6 +16,7 @@ export {
   refuse,
   TextField,
   wholeOf,
+  keyFor,
   wordChoices,
 } from './fields.tsx';
 export type { ChosenWord, FieldChoice } from './fields.tsx';
@@ -28,5 +29,6 @@ export type { FoundParty, PartyFieldProps, PartyKind } from './PartyField.tsx';
 export { LinkButton, None, Nothing } from './small.tsx';
 export { useAction } from './useAction.tsx';
 export type { Action } from './useAction.tsx';
+export { usePaperColours } from './usePaperColours.ts';
 export { useStepUp } from './useStepUp.tsx';
 export type { StepUp } from './useStepUp.tsx';

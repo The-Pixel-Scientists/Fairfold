@@ -285,6 +285,9 @@ export function giftHandlers(deps: FundraisingDependencies) {
       base: tenant.base,
       today: await deps.today(tx),
       mayAddPeople: deps.mayAddPeople(context),
+      purposes: (await deps.purposes(tx)).flatMap(({ key, label, archived }) =>
+        archived ? [] : [{ key, label }],
+      ),
     };
   }
 

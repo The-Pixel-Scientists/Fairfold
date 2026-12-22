@@ -20,6 +20,7 @@ import {
 } from '@pixel-scientists/engage/console';
 import { moduleOn } from '@pixel-scientists/domain/platform';
 import { OrganisationPaymentsPanel } from '@pixel-scientists/finance/console';
+import { OrganisationGivingPanel, PersonGivingPanel } from '@pixel-scientists/fundraising/console';
 import { OrganisationDecisionsPanel, PersonSeatsPanel } from '@pixel-scientists/governance/console';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import {
@@ -120,6 +121,10 @@ export const organisationExtensions: readonly OrganisationExtension[] = [
     Panels: onlyWhen('finance', 'finance.payments.read', OrganisationPaymentsPanel),
   },
   {
+    key: 'fundraising',
+    Panels: onlyWhen('fundraising', 'fundraising.records.read', OrganisationGivingPanel),
+  },
+  {
     key: 'assure',
     Panels: onlyWhenOn('assure', OrganisationChecksPanel),
   },
@@ -138,6 +143,10 @@ export const personExtensions: readonly PersonExtension[] = [
   {
     key: 'grants',
     Panels: onlyWhen<PersonPartProps>('grants', 'grants.applications.read', PersonGrantsPanels),
+  },
+  {
+    key: 'fundraising',
+    Panels: onlyWhen<PersonPartProps>('fundraising', 'fundraising.records.read', PersonGivingPanel),
   },
   {
     key: 'governance',

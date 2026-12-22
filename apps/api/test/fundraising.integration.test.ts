@@ -665,6 +665,26 @@ describe('a file of gifts', () => {
     await refused(call(fundraiser, 'POST', '/gift-imports', file), fundraisingRefusals.importTaken);
   });
 
+  it('takes a thousand gifts at once', async () => {
+    const many = Array.from({ length: 1_000 }, (_, index) =>
+      row({ note: `Row ${String(index)} ${'of a long file '.repeat(20)}` }),
+    );
+    const checked = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: many.map((each) => ({ ...each, name: '', email: '' })),
+    });
+    expect(checked.rows).toHaveLength(1_000);
+    const rows = many.map((each) => ({
+      ...each,
+      donorId: null,
+      newDonor: null,
+      promiseId: null,
+    }));
+    expect(
+      await post<GiftImported>('/gift-imports', { ...shared, fileName: 'year.csv', rows }, 201),
+    ).toMatchObject({ gifts: 1_000 });
+  });
+
   it('adds nobody for a member who may not add people', async () => {
     await refused(
       call(claimer, 'POST', '/gift-imports', {

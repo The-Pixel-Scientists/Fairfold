@@ -7,6 +7,7 @@ import {
   DataTable,
   FormDialog,
   FormField,
+  keyFor,
   Panel,
   Select,
   Tag,
@@ -34,7 +35,6 @@ import type {
 } from '../../contracts/index.ts';
 import { saveSettings } from '../loaders.ts';
 import { phaseTones } from '../words.ts';
-import { keyFor } from './shared.ts';
 import type { SettingsPartProps } from './shared.ts';
 
 /** A word with whatever its list adds to it. */

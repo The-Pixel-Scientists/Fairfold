@@ -228,6 +228,8 @@ export const fundraisingChoicesSchema = z.object({
   today: dateSchema,
   /** Whether the caller may add someone new to the shared record. */
   mayAddPeople: z.boolean(),
+  /** The organisation's consent purposes, for its settings to choose from. */
+  purposes: z.array(keyedSchema),
 });
 
 export type FundraisingChoices = z.infer<typeof fundraisingChoicesSchema>;

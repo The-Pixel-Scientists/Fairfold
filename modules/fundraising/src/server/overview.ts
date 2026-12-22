@@ -149,6 +149,7 @@ export function overviewHandlers(deps: FundraisingDependencies) {
 
     return {
       currency: base,
+      today,
       year,
       raisedMinor: total(thisYear),
       lastYearToDateMinor: total(

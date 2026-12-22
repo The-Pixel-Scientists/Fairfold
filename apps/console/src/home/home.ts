@@ -12,6 +12,7 @@ import { listApprovals } from '@pixel-scientists/domain/workflow';
 import { listChecks, listScreeningMatches } from '@pixel-scientists/assure/contracts';
 import { dcaRoutes } from '@pixel-scientists/dca/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
+import { fundraisingRoutes } from '@pixel-scientists/fundraising/contracts';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
 import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/grants/contracts';
@@ -100,6 +101,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     owed,
     accounts,
     activities,
+    fundraising,
     dashboards,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
@@ -144,6 +146,12 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     // What projects need is for whoever runs them or buys for them.
     on('dca') && can('dca.records.read') && (can('dca.projects.manage') || can('dca.buying.manage'))
       ? settle(callApi(dcaRoutes.getDcaOverview, {}))
+      : null,
+    // What supporters are waiting for is for whoever looks after them.
+    on('fundraising') &&
+    can('fundraising.records.read') &&
+    (can('fundraising.gifts.manage') || can('fundraising.campaigns.manage'))
+      ? settle(callApi(fundraisingRoutes.getFundraisingOverview, {}))
       : null,
     on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
   ]);
@@ -409,6 +417,53 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         detail: 'Until then the project does not count what it owes.',
         to: '/activities/buying?show=approved',
         action: 'Record them',
+      });
+    }
+  }
+  if (fundraising !== null) {
+    const { todo } = fundraising;
+    if (can('fundraising.gifts.manage')) {
+      add({
+        key: 'thanks_late',
+        tone: 'danger',
+        count: todo.thanksLate,
+        one: 'supporter has waited too long for a thank-you',
+        other: 'supporters have waited too long for a thank-you',
+        detail: 'Their gift came in longer ago than you allow for saying thank you.',
+        to: '/fundraising/thanks?show=late',
+        action: 'Thank them',
+      });
+      add({
+        key: 'promises_missed',
+        tone: 'warning',
+        count: todo.missed,
+        one: 'regular gift or pledge has a payment missing',
+        other: 'regular gifts and pledges have a payment missing',
+        detail: 'Record it if it came in, ask the donor, or stop waiting for it.',
+        to: '/fundraising/promises?show=missed',
+        action: 'See which',
+      });
+      add({
+        key: 'thanks_waiting',
+        tone: 'info',
+        count: todo.toThank - todo.thanksLate,
+        one: 'supporter to thank',
+        other: 'supporters to thank',
+        detail: 'Email or print a letter, or note that you thanked them yourself.',
+        to: '/fundraising/thanks',
+        action: 'Thank them',
+      });
+    }
+    if (can('fundraising.campaigns.manage')) {
+      add({
+        key: 'asks_late',
+        tone: 'warning',
+        count: todo.asksLate,
+        one: 'ask in the pipeline has something late',
+        other: 'asks in the pipeline have something late',
+        detail: 'A next step or a decision is past its day.',
+        to: '/fundraising/asks?show=late',
+        action: 'Open the pipeline',
       });
     }
   }

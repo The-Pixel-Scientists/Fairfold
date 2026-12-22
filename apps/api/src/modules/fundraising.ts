@@ -24,6 +24,12 @@ import { route } from '../routes/register.ts';
 import { fundraisingDependencies, letterEmailJob } from './fundraising-parts.ts';
 import type { ModuleFactory } from './types.ts';
 
+/**
+ * A file of 1,000 gifts, a hundred letters, or every letter template is more
+ * than the API takes by default. The proxy lets 1 MiB through.
+ */
+const LARGE_BODY = { bodyLimit: 1_000_000 };
+
 export const fundraisingComposition: ModuleFactory = (dependencies) => {
   const { platform } = dependencies;
   const handlers = fundraisingHandlers(fundraisingDependencies(dependencies));
@@ -32,7 +38,7 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
     routes: [
       route(fundraisingRoutes.getFundraisingOverview, handlers.getFundraisingOverview),
       route(fundraisingRoutes.getFundraisingSettings, handlers.getFundraisingSettings),
-      route(fundraisingRoutes.setFundraisingSettings, handlers.setFundraisingSettings),
+      route(fundraisingRoutes.setFundraisingSettings, handlers.setFundraisingSettings, LARGE_BODY),
       route(fundraisingRoutes.getFundraisingChoices, handlers.getFundraisingChoices),
       route(fundraisingRoutes.listSupporters, handlers.listSupporters),
       route(fundraisingRoutes.getSupporter, handlers.getSupporter),
@@ -44,8 +50,9 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
       route(fundraisingRoutes.updateGift, handlers.updateGift),
       route(fundraisingRoutes.voidGift, handlers.voidGift),
       route(fundraisingRoutes.getGiftHistory, recordHistory('fundraising.gift', 'giftId')),
-      route(fundraisingRoutes.checkGiftImport, handlers.checkGiftImport),
+      route(fundraisingRoutes.checkGiftImport, handlers.checkGiftImport, LARGE_BODY),
       route(fundraisingRoutes.importGifts, handlers.importGifts, {
+        ...LARGE_BODY,
         replay: ({ tx, id }) => handlers.readGiftImport(tx, platform.created(id)),
       }),
       route(fundraisingRoutes.listGiftImports, handlers.listGiftImports),
@@ -105,6 +112,7 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
       route(fundraisingRoutes.getClaimHistory, recordHistory('fundraising.claim', 'claimId')),
       route(fundraisingRoutes.listThanks, handlers.listThanks),
       route(fundraisingRoutes.thankDonors, handlers.thankDonors, {
+        ...LARGE_BODY,
         // Asked for twice, the letters are written once and the answer is the same.
         replay: ({ input }) =>
           Promise.resolve({

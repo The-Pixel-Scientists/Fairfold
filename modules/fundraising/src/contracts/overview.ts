@@ -43,6 +43,7 @@ export type Coming = z.infer<typeof comingSchema>;
 /** Every amount is in the organisation's own currency. */
 export const fundraisingOverviewSchema = z.object({
   currency: currencySchema,
+  today: dateSchema,
   year: yearSchema,
   raisedMinor: z.int(),
   /** Raised by the same day of the financial year before. */

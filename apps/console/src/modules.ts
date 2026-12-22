@@ -50,4 +50,9 @@ export const consoleModules: readonly ConsoleModule[] = [
   },
   { id: 'dca', path: '/activities', load: () => import('@pixel-scientists/dca/console') },
   { id: 'funds', path: '/funds', load: () => import('@pixel-scientists/funds/console') },
+  {
+    id: 'fundraising',
+    path: '/fundraising',
+    load: () => import('@pixel-scientists/fundraising/console'),
+  },
 ];
