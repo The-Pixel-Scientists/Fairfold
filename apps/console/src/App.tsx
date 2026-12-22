@@ -12,6 +12,7 @@ import { fundsConsoleRoutes } from '@pixel-scientists/funds/console';
 import { governanceConsoleRoutes } from '@pixel-scientists/governance/console';
 import { grantsRoutes } from '@pixel-scientists/grants/console';
 import { impactConsoleRoutes } from '@pixel-scientists/impact/console';
+import { membershipConsoleRoutes } from '@pixel-scientists/membership/console';
 import { peopleConsoleRoutes } from '@pixel-scientists/people/console';
 import { volunteersConsoleRoutes } from '@pixel-scientists/volunteers/console';
 import { AppShell, NotFoundPage, Router, SessionProvider, useLocation } from '@pixel-scientists/ui';
@@ -99,6 +100,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('field', fieldConsoleRoutes),
     ...toolRoutes('passport', passportConsoleRoutes),
     ...toolRoutes('people', peopleConsoleRoutes),
+    ...toolRoutes('membership', membershipConsoleRoutes),
     {
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',

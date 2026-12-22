@@ -34,6 +34,8 @@ const about: Record<ReadyModuleId, string> = {
   passport:
     "Your organisation's details, people and policies, given once and shared with each funder you choose.",
   people: 'Vacancies, applications, shortlisting without names, interviews and offers.',
+  membership:
+    'Grades, joining and renewing, subscriptions, events for members and their development.',
 };
 
 function ModuleList({ initial }: { initial: readonly ModuleState[] }) {

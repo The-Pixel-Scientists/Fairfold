@@ -14,6 +14,7 @@ import {
   APPLICATIONS_PATH,
   FORM_RESPONSES_PATH,
   JOB_APPLICATIONS_PATH,
+  MY_MEMBERSHIP_PATH,
   PROFILE_PATH,
   VOLUNTEERING_PATH,
 } from '../paths.ts';
@@ -74,6 +75,14 @@ export const peopleModule: PortalModule = {
   load: () => import('@pixel-scientists/people/portal'),
 };
 
+export const membershipModule: PortalModule = {
+  id: 'membership',
+  label: 'Membership',
+  description: 'Join or renew, book events, and record your professional development.',
+  path: MY_MEMBERSHIP_PATH,
+  load: () => import('@pixel-scientists/membership/portal'),
+};
+
 /** In the order the front door shows them, which never changes as tools are switched on. */
 export const portalModules: readonly PortalModule[] = [
   {
@@ -88,6 +97,7 @@ export const portalModules: readonly PortalModule[] = [
   boardModule,
   volunteersModule,
   peopleModule,
+  membershipModule,
 ];
 
 /** The session as the server returns it: the tools switched on for the funder are ids only, and left out until the server reports them. */

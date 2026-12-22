@@ -34,6 +34,10 @@ import {
 } from '@pixel-scientists/grants/console';
 import { ProfileRequestsPanel } from '@pixel-scientists/passport/console';
 import { PersonConsentPanel } from '@pixel-scientists/privacy/console';
+import {
+  OrganisationMembershipPanel,
+  PersonMembershipPanel,
+} from '@pixel-scientists/membership/console';
 import { PersonRecruitmentPanel } from '@pixel-scientists/people/console';
 import { PersonVolunteeringPanel } from '@pixel-scientists/volunteers/console';
 import { hasPermission, useSession } from '@pixel-scientists/ui';
@@ -146,6 +150,14 @@ export const organisationExtensions: readonly OrganisationExtension[] = [
     key: 'engage',
     Panels: onlyWhen<RecordPartProps>('engage', 'engage.mailings.read', OrganisationEventsPanel),
   },
+  {
+    key: 'membership',
+    Panels: onlyWhen<RecordPartProps>(
+      'membership',
+      'membership.records.read',
+      OrganisationMembershipPanel,
+    ),
+  },
 ];
 
 /** What the console adds to a person's page, in the order it shows. */
@@ -173,6 +185,14 @@ export const personExtensions: readonly PersonExtension[] = [
   {
     key: 'people',
     Panels: onlyWhen<PersonPartProps>('people', 'people.candidates.read', PersonRecruitmentPanel),
+  },
+  {
+    key: 'membership',
+    Panels: onlyWhen<PersonPartProps>(
+      'membership',
+      'membership.records.read',
+      PersonMembershipPanel,
+    ),
   },
   {
     key: 'privacy',

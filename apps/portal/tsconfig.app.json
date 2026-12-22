@@ -14,6 +14,7 @@
   "include": [
     "src",
     "package.json",
+    "../../test/fixtures/membership/portal.json",
     "../../test/fixtures/people/portal.json",
     "../../test/fixtures/volunteers/portal.json"
   ],
@@ -41,6 +42,9 @@
     },
     {
       "path": "../../modules/volunteers/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/membership/tsconfig.web.json"
     },
     {
       "path": "../../modules/passport/tsconfig.web.json"
