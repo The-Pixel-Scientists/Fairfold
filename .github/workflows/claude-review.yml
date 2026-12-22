@@ -14,9 +14,9 @@
 #
 # Hardening, because this repository is public and the job holds a paid key:
 # - It runs on `pull_request`, for which GitHub gives a fork's run no secrets.
-#   Pull requests from forks, bots and people outside the project are skipped
-#   before a runner starts. Never change it to `pull_request_target`, or start
-#   it from a comment.
+#   Forks and bots are skipped before a runner starts, and an author who can't
+#   write to the repository before the key is used. Never change it to
+#   `pull_request_target`, or start it from a comment.
 # - Claude can only read files in the checkout: --tools and --restricted give
 #   it no shell, no network tool, no way to write and nothing outside the
 #   checkout, and ignore any settings, hooks or MCP servers a pull request
@@ -51,7 +51,6 @@ jobs:
     if: >-
       !github.event.pull_request.draft
       && github.event.pull_request.head.repo.full_name == github.repository
-      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association)
       && github.event.pull_request.user.type != 'Bot'
       && github.event.sender.type != 'Bot'
     runs-on: ubuntu-24.04
@@ -67,8 +66,22 @@ jobs:
       # limit still finishes, so a run can go slightly over.
       MAX_USD: 3
     steps:
+      # GitHub's author_association calls a private member of the organisation a
+      # contributor, so ask for the author's permission instead.
+      - name: Check the author can write to the repository
+        id: author
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$AUTHOR/permission" --jq .permission)
+          case "$permission" in
+            admin | write) echo "trusted=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::notice title=No Claude review::The author cannot write to this repository." ;;
+          esac
       - name: Look for the API key
         id: key
+        if: steps.author.outputs.trusted
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
