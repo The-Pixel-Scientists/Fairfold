@@ -31,14 +31,22 @@ export const grantStatusSchema = z.enum(
   Object.keys(grantStatuses) as [GrantStatus, ...GrantStatus[]],
 );
 
-/** How the register can be ordered. */
+/**
+ * What the register can be ordered by, and which way each runs unless told:
+ * amounts from the largest and decisions from the latest. A grant with
+ * nothing to sort by, such as no payment due, comes last either way.
+ */
 export const grantSorts = {
-  next_payment: 'Next payment due',
-  awarded: 'Largest award',
-  remaining: 'Most still to pay',
-  organisation: 'Organisation A to Z',
-  decided: 'Most recent decision',
-} as const;
+  organisation: 'asc',
+  status: 'asc',
+  decided: 'desc',
+  awarded: 'desc',
+  paid: 'desc',
+  remaining: 'desc',
+  next_payment: 'asc',
+  next_report: 'asc',
+  officer: 'asc',
+} as const satisfies Record<string, 'asc' | 'desc'>;
 
 export type GrantSort = keyof typeof grantSorts;
 
@@ -63,7 +71,10 @@ export const grantQuerySchema = z.strictObject({
   late: z.literal('yes').optional(),
   field: customFieldKeySchema.optional(),
   value: customFieldKeySchema.optional(),
+  /** The next payment due first when left out. */
   sort: grantSortSchema.optional(),
+  /** Left out, the way the sort usually runs. */
+  dir: z.enum(['asc', 'desc']).optional(),
   page: z
     .string()
     .regex(/^[1-9][0-9]{0,3}$/)

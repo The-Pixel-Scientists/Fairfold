@@ -16,7 +16,7 @@ import {
   useCan,
   useSubmit,
 } from '@pixel-scientists/ui';
-import type { Column } from '@pixel-scientists/ui';
+import type { Column, SortState } from '@pixel-scientists/ui';
 import { useLayoutEffect, useState } from 'react';
 
 import type { PartySearchPage } from '../contracts/index.ts';
@@ -33,6 +33,7 @@ const columns: readonly Column<Result>[] = [
   {
     key: 'name',
     header: 'Name',
+    sortable: true,
     rowHeader: true,
     cell: (row) =>
       row.status === 'erased' ? (
@@ -43,10 +44,11 @@ const columns: readonly Column<Result>[] = [
         </Link>
       ),
   },
-  { key: 'kind', header: 'Kind', cell: (row) => kindWords[row.kind] },
+  { key: 'kind', header: 'Kind', sortable: true, cell: (row) => kindWords[row.kind] },
   {
     key: 'status',
     header: 'Status',
+    sortable: true,
     cell: (row) => (
       <Tag tone={row.status === 'active' ? 'success' : 'neutral'}>{statusWords[row.status]}</Tag>
     ),
@@ -54,6 +56,7 @@ const columns: readonly Column<Result>[] = [
   {
     key: 'verification',
     header: 'Identifier',
+    sortable: true,
     cell: (row) =>
       row.kind === 'person' || row.status === 'erased' ? (
         <>
@@ -79,6 +82,7 @@ export default function SearchPage() {
   const manage = useCan('crm.records.manage');
   const [saved] = useState(recall);
   const [filters, setFilters] = useState<Filters>(saved?.filters ?? noFilters);
+  const [sort, setSort] = useState<SortState | null>(saved?.sort ?? null);
   const [results, setResults] = useState<Result[] | null>(saved?.results.slice() ?? null);
   const [nextCursor, setNextCursor] = useState<string | null>(saved?.nextCursor ?? null);
   const [moreProblem, setMoreProblem] = useState<string | null>(null);
@@ -97,17 +101,37 @@ export default function SearchPage() {
     };
     const page = await search(buildRequest(next));
     setFilters(next);
+    // New words start with the best match again.
+    setSort(null);
     setResults(page.results);
     setNextCursor(page.nextCursor);
     setMoreProblem(null);
     forget();
   });
 
+  /** Reads the search again from its first page in the order of the heading pressed. */
+  async function sortBy(next: SortState) {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await search(buildRequest(filters, { sort: next }));
+      setSort(next);
+      setResults(page.results);
+      setNextCursor(page.nextCursor);
+      setMoreProblem(null);
+      forget();
+    } catch (error) {
+      setMoreProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   async function showMore() {
     if (nextCursor === null || results === null || loadingMore) return;
     setLoadingMore(true);
     try {
-      const page = await search(buildRequest(filters, nextCursor));
+      const page = await search(buildRequest(filters, { sort, cursor: nextCursor }));
       setResults([...results, ...page.results]);
       setNextCursor(page.nextCursor);
       setMoreProblem(null);
@@ -191,7 +215,7 @@ export default function SearchPage() {
       ) : (
         <div
           onClickCapture={() => {
-            remember({ filters, results, nextCursor, scrollY: window.scrollY });
+            remember({ filters, sort, results, nextCursor, scrollY: window.scrollY });
           }}
         >
           <DataTable
@@ -200,6 +224,8 @@ export default function SearchPage() {
             columns={columns}
             rows={results}
             rowKey={(row) => row.id}
+            {...(sort !== null && { sort })}
+            onSortChange={(next) => void sortBy(next)}
             empty={
               <div className="flex flex-col items-start gap-1">
                 <p className="font-medium text-ink">No records match your search</p>

@@ -108274,7 +108274,7 @@
     },
     "/console/submissions": {
       "get": {
-        "summary": "List submissions, filtered, the latest submitted first, a page at a time",
+        "summary": "List submissions, filtered and in the order asked for, a page at a time",
         "tags": ["Grants"],
         "parameters": [
           {
@@ -108355,6 +108355,18 @@
             },
             "in": "query",
             "name": "applicantPersonId",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["organisation", "round", "stage", "submitted"] },
+            "in": "query",
+            "name": "sort",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["asc", "desc"] },
+            "in": "query",
+            "name": "dir",
             "required": false
           },
           {
@@ -129152,10 +129164,26 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["next_payment", "awarded", "remaining", "organisation", "decided"]
+              "enum": [
+                "organisation",
+                "status",
+                "decided",
+                "awarded",
+                "paid",
+                "remaining",
+                "next_payment",
+                "next_report",
+                "officer"
+              ]
             },
             "in": "query",
             "name": "sort",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "enum": ["asc", "desc"] },
+            "in": "query",
+            "name": "dir",
             "required": false
           },
           {
@@ -225461,7 +225489,14 @@
                             "properties": {
                               "by": {
                                 "type": "string",
-                                "enum": ["submittedAt", "organisation", "stage", "status", "owner"]
+                                "enum": [
+                                  "submittedAt",
+                                  "organisation",
+                                  "round",
+                                  "stage",
+                                  "status",
+                                  "owner"
+                                ]
                               },
                               "direction": { "type": "string", "enum": ["asc", "desc"] }
                             },
@@ -225801,7 +225836,7 @@
                     "properties": {
                       "by": {
                         "type": "string",
-                        "enum": ["submittedAt", "organisation", "stage", "status", "owner"]
+                        "enum": ["submittedAt", "organisation", "round", "stage", "status", "owner"]
                       },
                       "direction": { "type": "string", "enum": ["asc", "desc"] }
                     },
@@ -225943,7 +225978,14 @@
                       "properties": {
                         "by": {
                           "type": "string",
-                          "enum": ["submittedAt", "organisation", "stage", "status", "owner"]
+                          "enum": [
+                            "submittedAt",
+                            "organisation",
+                            "round",
+                            "stage",
+                            "status",
+                            "owner"
+                          ]
                         },
                         "direction": { "type": "string", "enum": ["asc", "desc"] }
                       },
@@ -226342,7 +226384,14 @@
                       "properties": {
                         "by": {
                           "type": "string",
-                          "enum": ["submittedAt", "organisation", "stage", "status", "owner"]
+                          "enum": [
+                            "submittedAt",
+                            "organisation",
+                            "round",
+                            "stage",
+                            "status",
+                            "owner"
+                          ]
                         },
                         "direction": { "type": "string", "enum": ["asc", "desc"] }
                       },
@@ -226677,7 +226726,7 @@
                     "properties": {
                       "by": {
                         "type": "string",
-                        "enum": ["submittedAt", "organisation", "stage", "status", "owner"]
+                        "enum": ["submittedAt", "organisation", "round", "stage", "status", "owner"]
                       },
                       "direction": { "type": "string", "enum": ["asc", "desc"] }
                     },
@@ -226819,7 +226868,14 @@
                       "properties": {
                         "by": {
                           "type": "string",
-                          "enum": ["submittedAt", "organisation", "stage", "status", "owner"]
+                          "enum": [
+                            "submittedAt",
+                            "organisation",
+                            "round",
+                            "stage",
+                            "status",
+                            "owner"
+                          ]
                         },
                         "direction": { "type": "string", "enum": ["asc", "desc"] }
                       },
@@ -269227,6 +269283,8 @@
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
+                  "sort": { "type": "string", "enum": ["name", "kind", "status", "verification"] },
+                  "dir": { "type": "string", "enum": ["asc", "desc"] },
                   "limit": { "default": 25, "type": "integer", "minimum": 1, "maximum": 50 },
                   "cursor": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" }
                 },
