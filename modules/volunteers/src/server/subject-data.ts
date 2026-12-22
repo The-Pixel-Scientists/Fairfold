@@ -199,16 +199,19 @@ export const volunteersSubjectData: SubjectDataContribution<'volunteers', Tx> = 
         table,
         rows.map((row) => row['id'] as string),
       );
+      const cells = (
+        row: Record<string, unknown>,
+        columns: readonly string[],
+        sensitivity: Cell['sensitivity'],
+      ) =>
+        columns.map((column): [string, Cell] => [
+          `${table}.${column}`,
+          { value: cellValue(row[column]), sensitivity },
+        ]);
       data[table] = rows.map((row) =>
         Object.fromEntries([
-          ...internal.map((column) => [
-            `${table}.${column}`,
-            { value: cellValue(row[column]), sensitivity: 'internal' as const },
-          ]),
-          ...personal.map((column) => [
-            `${table}.${column}`,
-            { value: cellValue(row[column]), sensitivity: 'personal' as const },
-          ]),
+          ...cells(row, internal, 'internal'),
+          ...cells(row, personal, 'personal'),
         ]),
       );
     }

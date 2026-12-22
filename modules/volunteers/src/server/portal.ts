@@ -598,7 +598,14 @@ export function portalHandlers(deps: VolunteersDependencies) {
         paidOn: row.paid_on,
         note: row.note,
         returnNote: row.return_note,
-        lines: (lines.get(row.id) ?? []).map(({ receiptSeen: _seen, ...line }) => line),
+        lines: (lines.get(row.id) ?? []).map((line) => ({
+          id: line.id,
+          kind: line.kind,
+          spentOn: line.spentOn,
+          detail: line.detail,
+          quantity: line.quantity,
+          amountMinor: line.amountMinor,
+        })),
       })),
     };
   }
