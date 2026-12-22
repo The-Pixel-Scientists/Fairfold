@@ -59,7 +59,9 @@ looks after your servers.
     on a schedule.
 16. [Home](home.md): what each person sees first, and why a part may be
     missing.
-17. [Organisation Profile](organisation-profile.md): keep your details once and
+17. [Fellowships](fellowships.md): awards to people for a set time, with
+    hosts, supervisors, reviews, pauses and a stipend.
+18. [Organisation Profile](organisation-profile.md): keep your details once and
     share them by choice, or ask organisations for theirs.
 
 ## What is not available yet

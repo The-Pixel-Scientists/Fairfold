@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0404, up: CRM, Due Diligence, Data Protection and Communications
+-- Migration 0405, up: CRM, Due Diligence, Data Protection and Communications
 -- feed the warehouse (#370). app_warehouse reads the columns their data
 -- contracts send, the columns those are chosen or ordered by, and the tenant
 -- id each table's row-level security checks. A CRM or screening row's party

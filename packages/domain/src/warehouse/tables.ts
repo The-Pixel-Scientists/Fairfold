@@ -19,7 +19,7 @@ import type { DataContractVersion } from './registry.ts';
 import { sharedTables } from './shared.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 12;
+export const warehouseModelVersion = 13;
 
 export const warehouseTables = {
   ...sharedTables,

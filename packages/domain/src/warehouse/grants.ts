@@ -225,4 +225,20 @@ export const grantsTables = {
       closed_at: column('timestamptz', 'grants.closeout.closed_at'),
     },
   },
+  grants_fellowship: {
+    module: 'grants',
+    rows: "Each released award's fellowship: its host, dates, hours and cohort. Never its title, reviews or the reason for a change.",
+    key: 'id',
+    columns: {
+      id: column('uuid', 'grants.fellowship.id', ...released),
+      application_id: column('uuid', 'grants.fellowship.application_id'),
+      host_organisation_id: nullable('uuid', 'grants.fellowship.host_organisation_id'),
+      starts_on: column('date', 'grants.fellowship.starts_on'),
+      // Where it was first planned to end; `ends_on` is where it ends now.
+      first_ends_on: column('date', 'grants.fellowship.first_ends_on'),
+      ends_on: column('date', 'grants.fellowship.ends_on'),
+      time_percent: column('integer', 'grants.fellowship.time_percent'),
+      cohort: column('text', 'grants.fellowship.cohort'),
+    },
+  },
 } as const satisfies Record<string, WarehouseTable>;

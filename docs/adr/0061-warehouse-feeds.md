@@ -135,7 +135,7 @@ who and when, which nobody can change or delete. The newest is in force.
   names would hold on to somebody after their erasure. Each run reads the
   tables, replaces them whole and keeps a SHA-256 digest of what it sent, so
   the next run knows whether to send again.
-- `app_worker` reads them, and migration 0406 lets it read the parts of an
+- `app_worker` reads them, and migration 0407 lets it read the parts of an
   organisation's address it could not before. `app_warehouse` gains no right
   to them.
 - Turning it off gives every live feed a run that empties the tables, paused

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0404, down: the warehouse no longer reads CRM, Due Diligence,
+-- Migration 0405, down: the warehouse no longer reads CRM, Due Diligence,
 -- Data Protection or Communications.
 REVOKE SELECT ON crm.list, crm.list_member, crm.interaction, crm.relationship,
   crm.relationship_kind, crm.merge_record, assure.lookup_snapshot, assure.screening_run,

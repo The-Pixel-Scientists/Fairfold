@@ -183,6 +183,14 @@ describe('grants audit actions', () => {
       'Application variation asked',
       'Application variation ask withdrawn',
       'Application variation ask answered',
+      'Application fellowship set',
+      'Application fellowship person added',
+      'Application fellowship person changed',
+      'Application fellowship person removed',
+      'Application fellowship reviews planned',
+      'Application fellowship review recorded',
+      'Application fellowship review removed',
+      'Application fellowship changed',
     ]);
   });
 });

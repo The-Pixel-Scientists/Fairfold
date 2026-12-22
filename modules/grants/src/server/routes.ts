@@ -22,6 +22,7 @@ import type { MessageDependencies } from './messages/context.ts';
 import { monitoringHandlers } from './monitoring/handlers.ts';
 import { applicantBudgetHandlers, applicantCountriesHandlers } from './finance/applicant.ts';
 import { awardHandlers } from './award/handlers.ts';
+import { fellowshipHandlers } from './fellowships/handlers.ts';
 import { financeHandlers } from './finance/handlers.ts';
 import { flowHandlers } from './flow/handlers.ts';
 import { submissionFieldHandlers } from './award/fields.ts';
@@ -124,6 +125,7 @@ export function grantsHandlers(
     ...historyHandlers(deps),
     ...colleagueHandlers(deps),
     ...variationRequestHandlers(deps),
+    ...fellowshipHandlers({ ...deps, schedule: finance.schedule }),
   };
   return { ...handlers, ...programmeFileHandlers(deps, handlers) };
 }
