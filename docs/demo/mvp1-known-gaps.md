@@ -32,7 +32,7 @@ and most of them are for whoever runs the install:
 - **Grants.** A programme's set-up file holds its texts, emails, rounds,
   stages, rubrics and forms, but not its flow, labels, saved views,
   reminders, reviewer assignments or own fields: those are set up again by
-  hand. Fellowships and participatory voting are not built.
+  hand. Participatory voting is not built.
 - **CRM.** It links to no other system, such as Twenty or Salesforce, and
   sends none of its own tables to the warehouse.
 - **Due Diligence.** No lookups from OSCR or CCNI, no check for bank details

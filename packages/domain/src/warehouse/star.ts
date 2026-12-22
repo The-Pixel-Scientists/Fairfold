@@ -93,6 +93,12 @@ export const starTables = {
   grants_award_condition: { kind: 'fct', entity: 'award_condition' },
   grants_variation: { kind: 'fct', entity: 'variation', at: 'created_at' },
   grants_closeout: { kind: 'fct', entity: 'closeout', at: 'closed_at' },
+  grants_fellowship: {
+    kind: 'fct',
+    entity: 'fellowship',
+    refs: { host_organisation_id: 'organisation' },
+    at: 'starts_on',
+  },
   forms_form: { kind: 'dim', entity: 'form' },
   forms_response: {
     kind: 'fct',

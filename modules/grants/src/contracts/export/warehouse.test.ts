@@ -172,6 +172,16 @@ describe('the warehouse columns the classification map lets through', () => {
         'underspend_minor',
         'closed_at',
       ],
+      grants_fellowship: [
+        'id',
+        'application_id',
+        'host_organisation_id',
+        'starts_on',
+        'first_ends_on',
+        'ends_on',
+        'time_percent',
+        'cohort',
+      ],
       forms_form: [
         'id',
         'title',

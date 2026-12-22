@@ -57,6 +57,7 @@ describe('the warehouse model', () => {
       'grants_award_condition',
       'grants_variation',
       'grants_closeout',
+      'grants_fellowship',
       'forms_form',
       'forms_response',
       'forms_answer',
@@ -221,6 +222,7 @@ describe('the warehouse model', () => {
       | 'grants_award_condition'
       | 'grants_variation'
       | 'grants_closeout'
+      | 'grants_fellowship'
     >();
     expectTypeOf<WarehouseTableOf<'finance'>>().toEqualTypeOf<
       'finance_payment' | 'finance_payment_run' | 'finance_payment_run_item'

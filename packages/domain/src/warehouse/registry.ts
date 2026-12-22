@@ -187,6 +187,16 @@ const grantsContract = defineDataContract('grants', 1, {
     underspend_minor: 'internal',
     closed_at: 'internal',
   },
+  grants_fellowship: {
+    id: 'internal',
+    application_id: 'internal',
+    host_organisation_id: 'internal',
+    starts_on: 'internal',
+    first_ends_on: 'internal',
+    ends_on: 'internal',
+    time_percent: 'internal',
+    cohort: 'internal',
+  },
 });
 
 const formsContract = defineDataContract('forms', 1, {
