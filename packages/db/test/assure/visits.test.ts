@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// assure.monitoring_visit, assure.visit_attendee and assure.visit_evidence
-// (migrations 0057 and 0125): denied across tenants; a visit stays with its
+// assure.monitoring_visit, assure.visit_attendee, assure.visit_member and
+// assure.visit_evidence (migrations 0057, 0125 and 0520): denied across tenants; a visit stays with its
 // application and author, its findings and follow-ups checked; an attendee
 // is a person of the tenant, once per visit; app_api may move a visit's
 // organisation and an attendee's person, for a merge's re-point
@@ -175,6 +175,41 @@ describe('assure.visit_attendee', { timeout: 30_000 }, () => {
       ).toBe('42501');
     }
   });
+});
+
+describe('assure.visit_member', { timeout: 30_000 }, () => {
+  it('is denied across tenants', () =>
+    expectCrossTenantDenial('assure.visit_member', async (client, row) => {
+      const made = await addVisit(client, row);
+      return { tenant_id: row.id, visit_id: made.visit, membership_id: made.member };
+    }));
+
+  it("refuses another tenant's visit or member, and a member twice", async () => {
+    const insert = (change: Record<string, unknown>) =>
+      insertOutcome('app_api', tenant, 'assure.visit_member', {
+        tenant_id: tenant.id,
+        visit_id: visit,
+        membership_id: member,
+        ...change,
+      });
+    expect(await insert({ visit_id: strangers.visit })).toBe('23503');
+    expect(await insert({ membership_id: strangers.member })).toBe('23503');
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'assure.visit_member', {
+        tenant_id: tenant.id,
+        visit_id: visit,
+        membership_id: member,
+      }),
+    );
+    expect(await insert({})).toBe('23505');
+  });
+
+  it('is never changed in place', () =>
+    expectEveryRoleRefused(
+      tenant,
+      'UPDATE assure.visit_member SET membership_id = membership_id WHERE visit_id = $1',
+      [visit],
+    ));
 });
 
 describe('assure.visit_evidence', { timeout: 30_000 }, () => {
