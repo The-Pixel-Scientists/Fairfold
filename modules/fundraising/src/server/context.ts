@@ -157,8 +157,10 @@ export interface FundraisingDependencies {
   ) => Promise<ReadonlyMap<string, string | null>>;
   /** The active members who can see Fundraising. */
   readonly staff: (tx: Tx) => Promise<readonly string[]>;
-  /** The organisation's funds by name; none where Fund Accounting is off. */
-  readonly funds: (tx: Tx) => Promise<readonly { readonly id: string; readonly name: string }[]>;
+  /** The organisation's funds by name, closed ones included; none where Fund Accounting is off. */
+  readonly funds: (
+    tx: Tx,
+  ) => Promise<readonly { readonly id: string; readonly name: string; readonly open: boolean }[]>;
   /** Today, `YYYY-MM-DD`, in the tenant's time zone. */
   readonly today: (tx: Tx) => Promise<string>;
 }

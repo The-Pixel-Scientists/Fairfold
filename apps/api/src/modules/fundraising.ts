@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Fundraising's composition (ADR 0016, ADR 0075): its routes, audit rules
+// and the thank-you email job, built from the platform's dependencies.
+// Every handler runs in the request's transaction, so row-level security
+// keeps each answer in the caller's organisation, and the platform has
+// checked the module switch, the permission and the step-up window before
+// it runs.
+
+import { fundraisingRoutes } from '@pixel-scientists/fundraising/contracts';
+import {
+  askTasks,
+  fundraisingErasure,
+  fundraisingHandlers,
+  fundraisingRepoint,
+  fundraisingSubjectData,
+  fundraisingSubjectRules,
+  fundraisingWarehouse,
+} from '@pixel-scientists/fundraising/server';
+
+import { recordHistory } from '../platform/audit-log/index.ts';
+import { recordTaskRouteList } from '../platform/tasks/index.ts';
+import { route } from '../routes/register.ts';
+import { fundraisingDependencies, letterEmailJob } from './fundraising-parts.ts';
+import type { ModuleFactory } from './types.ts';
+
+export const fundraisingComposition: ModuleFactory = (dependencies) => {
+  const { platform } = dependencies;
+  const handlers = fundraisingHandlers(fundraisingDependencies(dependencies));
+
+  return {
+    routes: [
+      route(fundraisingRoutes.getFundraisingOverview, handlers.getFundraisingOverview),
+      route(fundraisingRoutes.getFundraisingSettings, handlers.getFundraisingSettings),
+      route(fundraisingRoutes.setFundraisingSettings, handlers.setFundraisingSettings),
+      route(fundraisingRoutes.getFundraisingChoices, handlers.getFundraisingChoices),
+      route(fundraisingRoutes.listSupporters, handlers.listSupporters),
+      route(fundraisingRoutes.getSupporter, handlers.getSupporter),
+      route(fundraisingRoutes.listGifts, handlers.listGifts),
+      route(fundraisingRoutes.recordGift, handlers.recordGift, {
+        replay: ({ tx, id }) => handlers.readGift(tx, platform.created(id)),
+      }),
+      route(fundraisingRoutes.getGift, handlers.getGift),
+      route(fundraisingRoutes.updateGift, handlers.updateGift),
+      route(fundraisingRoutes.voidGift, handlers.voidGift),
+      route(fundraisingRoutes.getGiftHistory, recordHistory('fundraising.gift', 'giftId')),
+      route(fundraisingRoutes.checkGiftImport, handlers.checkGiftImport),
+      route(fundraisingRoutes.importGifts, handlers.importGifts, {
+        replay: ({ tx, id }) => handlers.readGiftImport(tx, platform.created(id)),
+      }),
+      route(fundraisingRoutes.listGiftImports, handlers.listGiftImports),
+      route(fundraisingRoutes.listPromises, handlers.listPromises),
+      route(fundraisingRoutes.createPromise, handlers.createPromise, {
+        replay: ({ tx, id }) => handlers.readPromise(tx, platform.created(id)),
+      }),
+      route(fundraisingRoutes.getPromise, handlers.getPromise),
+      route(fundraisingRoutes.updatePromise, handlers.updatePromise),
+      route(fundraisingRoutes.stopPromise, handlers.stopPromise),
+      route(fundraisingRoutes.resumePromise, handlers.resumePromise),
+      route(fundraisingRoutes.waivePromise, handlers.waivePromise),
+      route(fundraisingRoutes.getPromiseHistory, recordHistory('fundraising.promise', 'promiseId')),
+      route(fundraisingRoutes.listLegacies, handlers.listLegacies),
+      route(fundraisingRoutes.createLegacy, handlers.createLegacy, {
+        replay: ({ tx, id }) => handlers.readLegacy(tx, platform.created(id)),
+      }),
+      route(fundraisingRoutes.getLegacy, handlers.getLegacy),
+      route(fundraisingRoutes.updateLegacy, handlers.updateLegacy),
+      route(fundraisingRoutes.getLegacyHistory, recordHistory('fundraising.legacy', 'legacyId')),
+      route(fundraisingRoutes.listCampaigns, handlers.listCampaigns),
+      route(fundraisingRoutes.createCampaign, handlers.createCampaign, {
+        replay: ({ tx, id }) => handlers.readCampaign(tx, platform.created(id)),
+      }),
+      route(fundraisingRoutes.getCampaign, handlers.getCampaign),
+      route(fundraisingRoutes.updateCampaign, handlers.updateCampaign),
+      route(fundraisingRoutes.closeCampaign, handlers.closeCampaign),
+      route(fundraisingRoutes.reopenCampaign, handlers.reopenCampaign),
+      route(
+        fundraisingRoutes.getCampaignHistory,
+        recordHistory('fundraising.campaign', 'campaignId'),
+      ),
+      route(fundraisingRoutes.listAsks, handlers.listAsks),
+      route(fundraisingRoutes.createAsk, handlers.createAsk, {
+        replay: ({ tx, id }) => handlers.readAsk(tx, platform.created(id)),
+      }),
+      route(fundraisingRoutes.getAsk, handlers.getAsk),
+      route(fundraisingRoutes.updateAsk, handlers.updateAsk),
+      route(fundraisingRoutes.moveAsk, handlers.moveAsk),
+      route(fundraisingRoutes.getAskHistory, recordHistory('fundraising.ask', 'askId')),
+      route(fundraisingRoutes.recordDeclaration, handlers.recordDeclaration, {
+        replay: ({ tx, id }) => handlers.readDeclaration(tx, platform.created(id)),
+      }),
+      route(fundraisingRoutes.updateDeclaration, handlers.updateDeclaration),
+      route(fundraisingRoutes.endDeclaration, handlers.endDeclaration),
+      route(fundraisingRoutes.getGiftAid, handlers.getGiftAid),
+      route(fundraisingRoutes.startClaim, handlers.startClaim, {
+        replay: ({ tx, id }) => handlers.readClaim(tx, platform.created(id)),
+      }),
+      route(fundraisingRoutes.getClaim, handlers.getClaim),
+      route(fundraisingRoutes.deleteClaim, handlers.deleteClaim),
+      route(fundraisingRoutes.removeClaimLine, handlers.removeClaimLine),
+      route(fundraisingRoutes.downloadClaimSchedule, handlers.downloadClaimSchedule),
+      route(fundraisingRoutes.sendClaim, handlers.sendClaim),
+      route(fundraisingRoutes.settleClaim, handlers.settleClaim),
+      route(fundraisingRoutes.stepClaimBack, handlers.stepClaimBack),
+      route(fundraisingRoutes.getClaimHistory, recordHistory('fundraising.claim', 'claimId')),
+      route(fundraisingRoutes.listThanks, handlers.listThanks),
+      route(fundraisingRoutes.thankDonors, handlers.thankDonors, {
+        // Asked for twice, the letters are written once and the answer is the same.
+        replay: ({ input }) =>
+          Promise.resolve({
+            letters: input.body.letters.length,
+            gifts: input.body.letters.flatMap(({ giftIds }) => giftIds).length,
+          }),
+      }),
+      route(fundraisingRoutes.listLetters, handlers.listLetters),
+      route(fundraisingRoutes.getLetter, handlers.getLetter),
+      ...recordTaskRouteList(
+        { list: fundraisingRoutes.listAskTasks, add: fundraisingRoutes.addAskTask },
+        'askId',
+        askTasks,
+      ),
+    ],
+    jobs: [letterEmailJob(dependencies)],
+    subjectRules: fundraisingSubjectRules,
+    taskOwners: [askTasks],
+    repoints: [fundraisingRepoint],
+    warehouse: [fundraisingWarehouse],
+    erasure: [fundraisingErasure],
+    subjectData: [fundraisingSubjectData],
+  };
+};

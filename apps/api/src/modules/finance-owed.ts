@@ -11,28 +11,17 @@
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import { currencyOf } from '@pixel-scientists/domain/platform';
-import {
-  sendOwedEmail,
-  type GrantsOwed,
-  type OwedPeople,
-  type ReminderJobDependencies,
-} from '@pixel-scientists/finance/server';
+import { sendOwedEmail, type GrantsOwed, type OwedPeople } from '@pixel-scientists/finance/server';
 import { grantsOwed } from '@pixel-scientists/grants/server';
-import {
-  currentContacts,
-  emailRecipient,
-  mayContact,
-  mayContactEach,
-  peopleByIds,
-} from '@pixel-scientists/party/server';
+import { currentContacts, mayContactEach, peopleByIds } from '@pixel-scientists/party/server';
 import { z } from 'zod';
 
 import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
-import { createCheckedSender } from '../email/checked.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { grantsPayments } from './grants-payments.ts';
 import { switchedOn } from './switched-on.ts';
+import { transactionalSender } from './transactional-email.ts';
 import type { ModuleDependencies } from './types.ts';
 
 /** One reminder (migration 0461): the chase's id and nothing else. */
@@ -122,27 +111,8 @@ export async function organisationName(tx: TenantTransaction): Promise<string> {
   return name;
 }
 
-export function owedEmailJob({ mail, log }: ModuleDependencies): ModuleJob {
-  const check = createCheckedSender({
-    sender: {
-      // The module mail sender has one code more than the platform's: no address to send to.
-      send: async (email) => {
-        const result = await mail.sender.send(email);
-        if (result.sent) return { sent: true };
-        return { sent: false, code: result.code === 'no_address' ? 'failed' : result.code };
-      },
-    },
-    logger: {
-      info: () => undefined,
-      warn: () => {
-        log?.warn({ code: 'failed' }, 'A reminder about money owed was not sent');
-      },
-    },
-    portalOrigin: mail.portalOrigin,
-    contact: { mayContact, emailRecipient },
-  });
-  const send: ReminderJobDependencies['send'] = (tx, email) =>
-    check(tx, { ...email, message: { kind: 'transactional' } });
+export function owedEmailJob(deps: ModuleDependencies): ModuleJob {
+  const send = transactionalSender(deps, 'A reminder about money owed was not sent');
   return {
     queue: owedEmailQueue,
     handler: async (trx, job) => {

@@ -275,7 +275,9 @@ export function giftHandlers(deps: FundraisingDependencies) {
         currency: currencyOf(row.currency),
         fundId: row.fund_id,
       })),
-      funds: (await deps.funds(tx)).map(({ id, name }) => ({ id, name })),
+      funds: (await deps.funds(tx)).flatMap(({ id, name, open: use }) =>
+        use ? [{ id, name }] : [],
+      ),
       staff: members
         .map((id) => staffOf(names, id))
         .toSorted((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'en-GB')),

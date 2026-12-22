@@ -172,6 +172,7 @@ import { crmComposition } from './modules/crm.ts';
 import { dcaComposition } from './modules/dca.ts';
 import { engageComposition } from './modules/engage.ts';
 import { formsComposition } from './modules/forms.ts';
+import { fundraisingComposition } from './modules/fundraising.ts';
 import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
 import { privacyComposition } from './modules/privacy.ts';
@@ -438,6 +439,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   connectComposition,
   fundsComposition,
   dcaComposition,
+  fundraisingComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */

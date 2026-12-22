@@ -31,7 +31,7 @@ const personal: FieldClassification = { ...internal, sensitivity: 'personal' };
 /** A donor's name and home address, as HMRC has them. */
 const claimed: FieldClassification = {
   sensitivity: 'personal',
-  retention: { kind: 'fixed', days: 0, from: 'keep_until', policy: 'gift_aid_records' },
+  retention: { kind: 'fixed', days: 1, from: 'keep_until', policy: 'gift_aid_records' },
 };
 
 const key = { tenant_id: internal, id: internal } as const;

@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Retention of Gift Aid records (migration 0466): app.apply_retention(
+// 'gift_aid_records') empties the names and addresses on claim lines and
+// declarations a day past keep_until, in the tenant set alone, deletes no row,
+// and leaves a declaration that still covers what its donor gives next.
+
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { withClient } from '../connect.ts';
+import {
+  addMember,
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+  type Row,
+  type TestTenant,
+} from '../tenants.ts';
+import { addClaimedGift, declarationRow, NAMED } from './fixtures.ts';
+
+interface Kept {
+  readonly tenant: TestTenant;
+  readonly line: string;
+  /** The declaration the claim used, which covers what the donor gives next. */
+  readonly standing: string;
+  /** One for the gift alone, and one that ended. */
+  readonly single: string;
+  readonly ended: string;
+}
+
+/** A sent claim and its declarations, each kept until so many days from now. */
+async function addKept(days: number, tenant: TestTenant): Promise<Kept> {
+  return asMigratorIn(tenant.id, async (client) => {
+    const member = await addMember(client, tenant, ['programme_manager']);
+    const { claim, line, gift, donor, declaration } = await addClaimedGift(client, tenant, member);
+    const declare = (own: Row) =>
+      insertRow(client, 'fundraising.declaration', declarationRow(tenant, member, donor, own));
+    const single = await declare({ gift_id: gift, from_on: null });
+    const ended = await declare({ ended_on: '2026-06-30' });
+    await client.query(
+      "UPDATE fundraising.claim SET status = 'sent', sent_on = '2026-07-01' WHERE id = $1",
+      [claim],
+    );
+    for (const table of ['claim_line', 'declaration']) {
+      await client.query(
+        `UPDATE fundraising.${table}
+            SET keep_until = (now() + pg_catalog.make_interval(days => $1))::date
+          WHERE donor_party_id = $2`,
+        [days, donor],
+      );
+    }
+    return { tenant, line, standing: declaration, single, ended };
+  });
+}
+
+function apply(tenant: TestTenant) {
+  return withClient('app_worker', async (client) => {
+    await client.query('BEGIN');
+    await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [tenant.id]);
+    const { rows } = await client.query<object>(
+      "SELECT * FROM app.apply_retention('gift_aid_records')",
+    );
+    await client.query('COMMIT');
+    return rows;
+  });
+}
+
+const read = (tenant: TestTenant, table: string, id: string) =>
+  asMigratorIn(tenant.id, async (client) => {
+    const { rows } = await client.query<Row>(
+      `SELECT title, first_name, last_name, house, postcode, emptied_at IS NOT NULL AS emptied
+         FROM fundraising.${table} WHERE id = $1`,
+      [id],
+    );
+    return rows;
+  });
+
+const EMPTY = [
+  { title: null, first_name: null, last_name: null, house: null, postcode: null, emptied: true },
+];
+const FULL = [{ ...NAMED, emptied: false }];
+
+describe("app.apply_retention('gift_aid_records')", { timeout: 60_000 }, () => {
+  let past: Kept;
+  let kept: Kept;
+  let other: Kept;
+
+  beforeAll(async () => {
+    const [tenant, elsewhere] = [await createTestTenant(), await createTestTenant()];
+    past = await addKept(-2, tenant);
+    kept = await addKept(0, tenant);
+    other = await addKept(-2, elsewhere);
+  }, 60_000);
+
+  it('empties what is past its day and deletes nothing, once', async () => {
+    const targets = (claimLines: number, declarations: number) => [
+      { target: 'fundraising.claim_line', deleted: 0, anonymised: claimLines },
+      { target: 'fundraising.declaration', deleted: 0, anonymised: declarations },
+    ];
+    expect(await apply(past.tenant)).toEqual(targets(1, 2));
+    expect(await apply(past.tenant)).toEqual(targets(0, 0));
+
+    expect(await read(past.tenant, 'claim_line', past.line)).toEqual(EMPTY);
+    expect(await read(past.tenant, 'declaration', past.single)).toEqual(EMPTY);
+    expect(await read(past.tenant, 'declaration', past.ended)).toEqual(EMPTY);
+    // It still covers what they give next.
+    expect(await read(past.tenant, 'declaration', past.standing)).toEqual(FULL);
+
+    for (const { tenant, line, single } of [kept, other]) {
+      expect(await read(tenant, 'claim_line', line)).toEqual(FULL);
+      expect(await read(tenant, 'declaration', single)).toEqual(FULL);
+    }
+    const { rows } = await asMigratorIn(past.tenant.id, (client) =>
+      client.query<{ changes: unknown }>(
+        `SELECT changes FROM app.audit_event WHERE action = 'platform.retention.applied'
+          ORDER BY changes ->> 'target'`,
+      ),
+    );
+    expect(rows.map(({ changes }) => changes)).toEqual([
+      { policy: 'gift_aid_records', target: 'fundraising.claim_line', anonymised: 1 },
+      { policy: 'gift_aid_records', target: 'fundraising.declaration', anonymised: 2 },
+    ]);
+  });
+
+  it('holds even its owner to rows past their day', async () => {
+    await withClient('migrator', async (client) => {
+      await client.query('BEGIN');
+      try {
+        await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [
+          kept.tenant.id,
+        ]);
+        await client.query('SET LOCAL ROLE owner_app_apply_retention');
+        for (const [table, id] of [
+          ['claim_line', kept.line],
+          ['declaration', kept.single],
+        ] as const) {
+          const { rowCount } = await client.query(
+            `UPDATE fundraising.${table} SET title = NULL WHERE id = $1`,
+            [id],
+          );
+          expect(rowCount).toBe(0);
+        }
+      } finally {
+        await client.query('ROLLBACK');
+      }
+    });
+  });
+});

@@ -6,7 +6,7 @@
 -- keep_until, through an erasure as well.
 --
 -- app.apply_retention('gift_aid_records') empties the names and addresses
--- on claim lines past their day, and on declarations past theirs that are
+-- on claim lines a day past it, and on declarations past theirs that are
 -- for one gift, have ended, or whose donor was erased. It deletes no row:
 -- what was claimed stays, and names nobody. Its owner gets only the rights
 -- that needs, and a restrictive policy on each table holds even the owner
@@ -26,10 +26,10 @@ GRANT SELECT (tenant_id, id, donor_party_id, gift_id, ended_on, keep_until, empt
 
 CREATE POLICY retention_empty ON fundraising.claim_line AS RESTRICTIVE FOR UPDATE
   TO owner_app_apply_retention
-  USING (keep_until < now());
+  USING (keep_until < now() - interval '1 day');
 CREATE POLICY retention_empty ON fundraising.declaration AS RESTRICTIVE FOR UPDATE
   TO owner_app_apply_retention
-  USING (keep_until < now());
+  USING (keep_until < now() - interval '1 day');
 
 -- Replaced as its owner, so it keeps its owner and grants (ADR 0023). The
 -- earlier targets are as migration 0113 wrote them.
@@ -90,13 +90,14 @@ BEGIN
                             LIMIT batch_size));
   ELSIF policy = 'gift_aid_records' THEN
     -- Emptied and not deleted: the claim keeps its amounts, which name nobody.
+    cut_off := pg_catalog.now() - interval '1 day';
     target := 'fundraising.claim_line';
     UPDATE fundraising.claim_line
        SET title = NULL, first_name = NULL, last_name = NULL, house = NULL, postcode = NULL,
            emptied_at = pg_catalog.now()
      WHERE id = ANY (ARRAY(SELECT l.id FROM fundraising.claim_line l
                             WHERE l.tenant_id = retention_tenant AND l.emptied_at IS NULL
-                              AND l.keep_until < pg_catalog.now()
+                              AND l.keep_until < cut_off
                             LIMIT batch_size));
     GET DIAGNOSTICS removed = ROW_COUNT;
     IF removed > 0 THEN
@@ -120,7 +121,7 @@ BEGIN
                              JOIN party.party p
                                ON p.tenant_id = d.tenant_id AND p.id = d.donor_party_id
                             WHERE d.tenant_id = retention_tenant AND d.emptied_at IS NULL
-                              AND d.keep_until < pg_catalog.now()
+                              AND d.keep_until < cut_off
                               AND (d.gift_id IS NOT NULL OR d.ended_on IS NOT NULL
                                    OR p.status = 'erased')
                             LIMIT batch_size));

@@ -2,7 +2,7 @@
 //
 // What every record with money on it is held to: a currency the
 // organisation uses, a campaign that is open and counts the same currency,
-// and a fund that exists. What a record already had, it keeps.
+// and a fund that is open. What a record already had, it keeps.
 
 import { fundraisingMessages } from '../contracts/index.ts';
 import {
@@ -52,7 +52,7 @@ export async function checkMoney(
     }
   }
   if (body.fundId !== null && body.fundId !== had?.fund_id) {
-    if (!(await deps.funds(tx)).some(({ id }) => id === body.fundId)) {
+    if (!(await deps.funds(tx)).some(({ id, open }) => open && id === body.fundId)) {
       throw field('fundId', fundraisingMessages.fund);
     }
   }

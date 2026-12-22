@@ -191,6 +191,62 @@ export async function peopleByEmail(
 }
 
 /**
+ * People by full name, matched without regard to case or spacing at either
+ * end: each name to everyone current who has it, so a caller can tell one
+ * from many. For Fundraising's import, which never picks one of two.
+ */
+export async function peopleByName(
+  tx: Tx,
+  names: readonly string[],
+): Promise<ReadonlyMap<string, readonly Id[]>> {
+  const wanted = [...new Set(names.map((name) => name.trim().toLowerCase()))].filter(Boolean);
+  if (wanted.length === 0) return new Map();
+  const rows = await partyDb(tx)
+    .selectFrom('party.person as o')
+    .innerJoin('party.party as p', 'p.id', 'o.id')
+    .select((eb) => [
+      'o.id',
+      eb
+        .fn<string>('lower', [
+          eb.fn('btrim', [eb.fn('concat_ws', [eb.val(' '), 'o.given_name', 'o.family_name'])]),
+        ])
+        .as('name'),
+    ])
+    .where(
+      (eb) =>
+        eb.fn('lower', [
+          eb.fn('btrim', [eb.fn('concat_ws', [eb.val(' '), 'o.given_name', 'o.family_name'])]),
+        ]),
+      'in',
+      wanted,
+    )
+    .where('p.status', 'not in', ['merged', 'erased'])
+    .orderBy('o.id')
+    .execute();
+  const found = new Map<string, Id[]>();
+  for (const { id, name } of rows) found.set(name, [...(found.get(name) ?? []), id]);
+  return found;
+}
+
+/** The first name each person has given, for the start of a letter. One with none is left out. */
+export async function givenNames(
+  tx: Tx,
+  personIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  if (personIds.length === 0) return new Map();
+  const rows = await partyDb(tx)
+    .selectFrom('party.person')
+    .select(['id', 'given_name'])
+    .where('id', 'in', [...new Set(personIds)])
+    .execute();
+  return new Map(
+    rows.flatMap(({ id, given_name: name }) =>
+      name === null || name.trim() === '' ? [] : [[id, name.trim()] as const],
+    ),
+  );
+}
+
+/**
  * Each organisation's longest-standing current contact who is neither
  * merged nor erased, for grants' history import (#215) when a row names no
  * contact.

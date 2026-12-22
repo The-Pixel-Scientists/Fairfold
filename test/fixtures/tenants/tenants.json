@@ -123,7 +123,17 @@
     "contractPaymentId": "@absent",
     "supportId": "@absent",
     "sharedCostId": "@absent",
-    "granteeId": "@absent"
+    "granteeId": "@absent",
+    "supporterId": "@absent",
+    "giftId": "@absent",
+    "promiseId": "@absent",
+    "legacyId": "@absent",
+    "campaignId": "@absent",
+    "askId": "@absent",
+    "declarationId": "@absent",
+    "claimId": "@absent",
+    "claimLineId": "@absent",
+    "letterId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -140,7 +150,8 @@
       "engage": "/communications",
       "connect": "/integrations",
       "funds": "/funds",
-      "dca": "/activities"
+      "dca": "/activities",
+      "fundraising": "/fundraising"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

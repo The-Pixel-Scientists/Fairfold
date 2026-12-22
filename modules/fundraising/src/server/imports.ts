@@ -273,6 +273,16 @@ export function importHandlers(deps: FundraisingDependencies) {
     return { id, fileName: body.fileName, gifts: rows.length, at: iso(at) };
   }
 
+  async function readGiftImport(tx: Tx, importId: string): Promise<GiftImported> {
+    const row = await fundraisingDb(tx)
+      .selectFrom('fundraising.gift_import')
+      .select(['id', 'file_name', 'gifts', 'created_at'])
+      .where('id', '=', importId)
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    return { id: row.id, fileName: row.file_name, gifts: row.gifts, at: iso(row.created_at) };
+  }
+
   async function listGiftImports({ tx }: Args<unknown>): Promise<GiftImportList> {
     const rows = await fundraisingDb(tx)
       .selectFrom('fundraising.gift_import')
@@ -291,5 +301,5 @@ export function importHandlers(deps: FundraisingDependencies) {
     };
   }
 
-  return { checkGiftImport, importGifts, listGiftImports };
+  return { checkGiftImport, importGifts, readGiftImport, listGiftImports };
 }

@@ -20,8 +20,10 @@ export {
   ensurePersonForUser,
   isCurrentContact,
   firstContacts,
+  givenNames,
   peopleByEmail,
   peopleByIds,
+  peopleByName,
   peopleByUserIds,
   personIdForUser,
   type PersonLabel,
@@ -46,11 +48,14 @@ export {
 } from './handlers.ts';
 export { partyRecordHandlers, type PartyRecordDependencies } from './record-handlers.ts';
 export {
+  consentAnswers,
   consentedPeople,
+  contactsOfEach,
   currentContacts,
   emailRecipient,
   mayContact,
   mayContactEach,
+  type ConsentAnswer,
 } from './contact/index.ts';
 export { preferenceHandlers, type PreferenceDependencies } from './preferences/index.ts';
 export { consentPurposesIn, purposeAllows } from './purposes.ts';

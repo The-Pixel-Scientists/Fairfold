@@ -724,6 +724,8 @@ CREATE TRIGGER set_created_at BEFORE INSERT ON fundraising.claim_line
 -- Tax claimed on a gift since paid back is given back whoever gave it.
 CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF donor_party_id ON fundraising.claim_line
   FOR EACH ROW WHEN (NEW.kind = 'gift') EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
+CREATE TRIGGER refuse_erased_words BEFORE UPDATE OF title, first_name, last_name, house, postcode ON fundraising.claim_line
+  FOR EACH ROW WHEN (NEW.emptied_at IS NULL) EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
 
 -- A line is added or taken out only while its claim is a draft. A claim
 -- this session cannot see is left to the foreign keys to refuse.
@@ -942,3 +944,9 @@ GRANT SELECT (tenant_id, id, number, status, to_on, rate_percent, sent_on, settl
    ON fundraising.claim TO app_warehouse;
 GRANT SELECT (tenant_id, id, claim_id, gift_id, kind, donation_minor, given_on)
    ON fundraising.claim_line TO app_warehouse;
+
+SELECT pgboss.create_queue('fundraising.letter_email.dead', '{"policy": "standard"}');
+SELECT pgboss.create_queue('fundraising.letter_email',
+  '{"policy": "exclusive", "deadLetter": "fundraising.letter_email.dead"}');
+INSERT INTO app.job_queue (name, kind)
+  VALUES ('fundraising.letter_email.dead', 'tenant'), ('fundraising.letter_email', 'tenant');

@@ -101,6 +101,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'engage',
       'funds',
       'dca',
+      'fundraising',
     ]);
   });
 
@@ -114,6 +115,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'engage',
       'finance',
       'forms',
+      'fundraising',
       'funds',
       'governance',
       'grants',
@@ -148,6 +150,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'engage',
       'finance',
       'forms',
+      'fundraising',
       'funds',
       'governance',
       'grants',

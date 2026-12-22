@@ -56,6 +56,7 @@ const TENANT = [
   'finance.owed_email',
   'finance.accounts_scan',
   'finance.accounts_work',
+  'fundraising.letter_email',
   'platform.outbox_tenant',
   'outbox.probe',
   'outbox.webhooks',
