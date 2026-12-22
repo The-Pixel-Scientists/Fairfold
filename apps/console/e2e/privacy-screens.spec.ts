@@ -363,7 +363,11 @@ test.describe('breaches and the 72-hour clock', () => {
     ).toBeVisible();
 
     await page.getByRole('link', { name: /3:15pm on 6 December 2026/ }).click();
-    await expect(h1(page, 'Breach')).toBeVisible();
+    // Exact, or the list's own heading would match and the clock would move
+    // before the breach is on screen.
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Breach', exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByText('47 hours left to tell the ICO, by 3:15pm on 9 December 2026'),
     ).toBeVisible();
