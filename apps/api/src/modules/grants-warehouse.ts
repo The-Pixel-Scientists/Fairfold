@@ -29,6 +29,7 @@ export function withPaidDates(
 ): WarehouseContribution<'grants', Tx> {
   return {
     ...contribution,
+    alsoReads: ['finance'],
     tables: {
       ...contribution.tables,
       async grants_payment(tx, tenant) {

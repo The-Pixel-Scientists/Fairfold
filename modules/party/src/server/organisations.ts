@@ -222,6 +222,16 @@ export async function organisationNames(
   return new Map(rows.map(({ id, name }) => [id, name]));
 }
 
+/**
+ * The id of every organisation on record, for a read of the whole tenant,
+ * such as the warehouse's, that must tell an organisation's id from a
+ * person's. A party that is not here is a person.
+ */
+export async function organisationIds(tx: Tx): Promise<ReadonlySet<string>> {
+  const rows = await partyDb(tx).selectFrom('party.organisation').select('id').execute();
+  return new Set(rows.map(({ id }) => id));
+}
+
 /** A Fairfold id: a UUID. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

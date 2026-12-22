@@ -135,6 +135,7 @@ const monitoringReport = {
   breakdown: null,
   filter: null,
   disclosureRule: { version: null, threshold: 10, minimumGroup: 20 },
+  columnNames: [],
   result: {
     status: 'shown',
     table: {
@@ -249,7 +250,7 @@ describe('insight reports', () => {
     fireEvent.click(run);
 
     const table = await screen.findByRole('table');
-    expect(within(table).getAllByText('Fewer than 10')).toHaveLength(2);
+    expect(within(table).getAllByText('Hidden')).toHaveLength(2);
     expect(sent.filter(({ key }) => key.includes('monitoring-runs'))).toHaveLength(1);
   });
 

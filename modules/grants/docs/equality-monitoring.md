@@ -15,9 +15,9 @@ not give legal advice.
 
 Everything in this guide works: choosing a form for a round, applicants
 answering and withdrawing, and reading totals in the Reporting tool. One limit
-remains. A monitoring report counts one question for one round. Totals across
-a programme or a financial year, and breakdowns by outcome or stage, are not
-built yet.
+remains. A monitoring report counts one question for one round, on its own or
+broken down by outcome or by the furthest stage reached. Totals across a
+programme or a financial year are not built yet.
 
 ## Set up a form
 
@@ -114,15 +114,16 @@ the **Analyst** role holds. The rules below come from the platform's design.
 They apply to every total.
 
 - **Fewer than 10.** A cell that counts 1 to 9 people is not shown. It reads
-  "Fewer than 10". Zero is shown.
+  "Hidden". Zero is shown.
 - **Other cells are hidden too.** If only one cell in a row or column is hidden,
   someone could work it out by subtraction. So the smallest remaining cell is
   hidden too, until no row or column can be worked out. This is secondary
-  suppression. A cell marked "Fewer than 10" can therefore hold more people
-  than that.
-- **Whole groups.** Breakdowns by outcome are not built yet. When they are, a
-  cell holding all or none of its group will be hidden, because it would tell
-  someone who knows one person's answer what happened to them.
+  suppression. A cell marked "Hidden" can therefore hold more than 9 people.
+- **Whole groups.** On a breakdown by outcome, a cell holding all or none of its
+  group is hidden, because it would tell someone who knows one person's answer
+  what happened to them.
+- **Everyone told.** A breakdown by outcome or stage can be run once every
+  applicant in the round has been told the decision or has withdrawn.
 - **Small tables.** A table with fewer than 20 responses is withheld whole:
   "Too few responses to show this report. Choose a wider filter."
 - **Closed rounds.** Totals count only rounds closed for monitoring, so figures
@@ -152,12 +153,12 @@ yourself to be disabled?". The true counts are below.
 and No and subtract from 134 to get 6. So the smallest shown cell, Yes, is
 hidden too. The report shows:
 
-| Answer            | Shown         |
-| ----------------- | ------------- |
-| Yes               | Fewer than 10 |
-| No                | 87            |
-| Prefer not to say | Fewer than 10 |
-| Total             | 134           |
+| Answer            | Shown  |
+| ----------------- | ------ |
+| Yes               | Hidden |
+| No                | 87     |
+| Prefer not to say | Hidden |
+| Total             | 134    |
 
 Yes is 41, but nothing in the report says so. A round with more responses
 shows more.

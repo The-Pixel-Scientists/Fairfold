@@ -66,6 +66,7 @@ const handlers = insightHandlers({
     return Promise.resolve(answer);
   },
   monitoringRounds: () => Promise.resolve(roundList),
+  tenantWords: () => Promise.resolve({ 'outcome.accepted': 'Funded' }),
   warehouseRows: (_tx, table) => {
     tablesAsked.push(table);
     return Promise.resolve(otherTables[table] ?? warehouse);
@@ -165,6 +166,11 @@ const warehouseBody = (): ReportDefinitionInput =>
     groupBy: {},
     filters: {},
   }) as unknown as ReportDefinitionInput;
+
+const shown = (count: number) => ({ suppressed: false, count });
+
+/** A round whose applicants are still waiting to hear, so nothing is split. */
+const unsplit = { settled: false, stages: [], groups: [] };
 
 async function made(who: Staff, body: ReportDefinitionInput = monitoringBody()) {
   const { run, wrote } = call(who, 'createReportDefinition', { body });
@@ -426,8 +432,12 @@ describe('a monitoring run', () => {
       {
         roundId: round,
         responses: options.reduce((total, [, count]) => total + count, 0),
+        ...unsplit,
         questions: [
-          { fieldId: 'f_group', options: options.map(([value, count]) => ({ value, count })) },
+          {
+            fieldId: 'f_group',
+            options: options.map(([value, count]) => ({ value, count, cells: [] })),
+          },
         ],
       },
     ],
@@ -510,23 +520,40 @@ describe('a monitoring run', () => {
     expect(run.wrote.audit).toEqual([]);
   });
 
-  it('is refused for a warehouse report, an archived one and a breakdown it cannot count', async () => {
+  it('is refused for a warehouse report, an archived one and a filter it cannot count by', async () => {
     const warehouse = await made(a, warehouseBody());
     const archived = await made(a);
     await call(a, 'archiveReportDefinition', { params: { reportId: archived.report.id } }).run();
-    const stage = await made(a, monitoringBody({ groupBy: { [randomUUID()]: 'stage_reached' } }));
+    const programme = await made(
+      a,
+      monitoringBody({
+        filters: { [randomUUID()]: { field: 'programme', operator: 'eq', value: randomUUID() } },
+      }),
+    );
     asked.length = 0;
 
     for (const [report, message] of [
       [warehouse.report, insightRefusals.notMonitoring],
       [archived.report, insightRefusals.archived],
-      [stage.report, serverRefusals.oneRound],
+      [programme.report, serverRefusals.oneRound],
     ] as const) {
       await expect(
         call(a, 'runMonitoringReport', { params: { reportId: report.id } }).run(),
       ).rejects.toThrow(message);
     }
     expect(asked).toEqual([]);
+  });
+
+  it('is refused with a breakdown while an applicant waits to hear, and records no run', async () => {
+    const t = await staff();
+    answer = group(['marker_one', 40], ['marker_two', 30]);
+    for (const breakdown of ['outcome', 'stage_reached']) {
+      const { report } = await made(t, monitoringBody({ groupBy: { [randomUUID()]: breakdown } }));
+      const run = call(t, 'runMonitoringReport', { params: { reportId: report.id } });
+      await expect(run.run()).rejects.toThrow(serverRefusals.notSettled);
+      expect(run.wrote.audit).toEqual([]);
+    }
+    expect(await runRows(t)).toEqual([]);
   });
 
   it('counts only the tenant’s own report, never another’s answers', async () => {
@@ -858,10 +885,11 @@ describe('the run log', () => {
       {
         roundId: round,
         responses: counts.reduce((total, n) => total + n, 0),
+        ...unsplit,
         questions: [
           {
             fieldId: 'f_group',
-            options: counts.map((count, index) => ({ value: `marker_${index}`, count })),
+            options: counts.map((count, index) => ({ value: `marker_${index}`, count, cells: [] })),
           },
         ],
       },
@@ -973,7 +1001,7 @@ describe('the run log', () => {
     expect((await runRows(t)).map((row) => row.outcome)).toEqual(['shown', 'refused']);
   });
 
-  it('compares only the tenant’s own runs, of the same table', async () => {
+  it('compares only the tenant’s own runs, of the same question and round', async () => {
     const t = await staff();
     const other = await staff();
     const first = await monitor(t, options(40, 30));
@@ -987,5 +1015,186 @@ describe('the run log', () => {
     expect(elsewhere.after).toEqual([]);
     expect(another.after).toHaveLength(1);
     expect((await runRows(other)).map((row) => row.outcome)).toEqual(['shown']);
+  });
+});
+
+describe('a monitoring breakdown', () => {
+  const [applied, panel, board] = [randomUUID(), randomUUID(), randomUUID()];
+
+  /** A round everyone has heard about: people by option, one figure to each group. */
+  const settled = (
+    groups: readonly (readonly [stageId: string, outcome: string])[],
+    ...rows: number[][]
+  ): MonitoringCounts => ({
+    status: 'counted',
+    rounds: [
+      {
+        roundId: round,
+        responses: rows.flat().reduce((total, n) => total + n, 0),
+        settled: true,
+        stages: [
+          { id: applied, name: 'Applied' },
+          { id: panel, name: 'Panel' },
+          { id: board, name: 'Board' },
+        ],
+        groups: groups.map(([stageId, outcome]) => ({ stageId, outcome })),
+        questions: [
+          {
+            fieldId: 'f_group',
+            options: rows.map((cells, index) => ({
+              value: `marker_${index}`,
+              count: cells.reduce((total, n) => total + n, 0),
+              cells,
+            })),
+          },
+        ],
+      },
+    ],
+  });
+  const usual = [
+    [applied, 'declined'],
+    [panel, 'declined'],
+    [board, 'accepted'],
+  ] as const;
+
+  type Report = ReturnType<typeof monitoringReportSchema.parse>;
+  const report = async (who: Staff, breakdown: string | null) =>
+    (
+      await made(
+        who,
+        monitoringBody(breakdown === null ? {} : { groupBy: { [randomUUID()]: breakdown } }),
+      )
+    ).report.id;
+  const run = async (
+    who: Staff,
+    reportId: string,
+    counts: MonitoringCounts,
+    name: 'runMonitoringReport' | 'downloadMonitoringReport' = 'runMonitoringReport',
+  ) => {
+    answer = counts;
+    const attempt = call(who, name, { params: { reportId } });
+    return { ...attempt, response: (await attempt.run()) as Report };
+  };
+  const table = ({ result }: Report) => {
+    if (result.status === 'withheld') throw new Error('The table was withheld.');
+    return result.table;
+  };
+
+  it('shows each answer by outcome, and by the furthest stage reached with its name', async () => {
+    const t = await staff();
+    const counts = settled(usual, [30, 25, 40], [22, 31, 20]);
+
+    const byOutcome = await run(t, await report(t, 'outcome'), counts);
+    expect(monitoringReportSchema.safeParse(byOutcome.response).success).toBe(true);
+    expect(byOutcome.response.columnNames).toEqual([]);
+    expect(table(byOutcome.response)).toEqual({
+      columns: ['accepted', 'declined'],
+      rows: [
+        {
+          option: 'marker_0',
+          cells: [shown(40), shown(55)],
+          total: shown(95),
+        },
+        {
+          option: 'marker_1',
+          cells: [shown(20), shown(53)],
+          total: shown(73),
+        },
+      ],
+      totals: { cells: [shown(60), shown(108)], total: shown(168) },
+    });
+
+    const byStage = await run(t, await report(t, 'stage_reached'), counts);
+    expect(monitoringReportSchema.safeParse(byStage.response).success).toBe(true);
+    expect(table(byStage.response).columns).toEqual([applied, panel, board]);
+    expect(byStage.response.columnNames).toEqual([
+      { code: applied, name: 'Applied' },
+      { code: panel, name: 'Panel' },
+      { code: board, name: 'Board' },
+    ]);
+    expect(byStage.after).toEqual([]);
+  });
+
+  it('puts small outcomes together, and joins a small stage to the next', async () => {
+    const t = await staff();
+    const counts = settled(
+      [
+        [applied, 'withdrawn'],
+        [panel, 'waitlisted'],
+        [panel, 'declined'],
+        [board, 'accepted'],
+      ],
+      [6, 9, 40, 30],
+      [5, 8, 35, 25],
+    );
+    const byOutcome = await run(t, await report(t, 'outcome'), counts);
+    expect(table(byOutcome.response).columns).toEqual(['accepted', 'declined', 'other_outcomes']);
+    const byStage = await run(t, await report(t, 'stage_reached'), counts);
+    expect(table(byStage.response).columns).toEqual([applied, board]);
+    expect(byStage.response.columnNames).toEqual([
+      { code: applied, name: 'Applied to Panel' },
+      { code: board, name: 'Board' },
+    ]);
+    expect(JSON.stringify([byOutcome.response, byStage.response])).not.toMatch(
+      /"count":(5|6|8|9)\b/,
+    );
+  });
+
+  it('hides a small group in every table of the question, whichever is run first', async () => {
+    // Four people of one group reached the panel and were declined there.
+    const counts = settled(usual, [30, 25, 40], [22, 4, 20], [28, 33, 26]);
+    for (const order of [
+      [null, 'outcome', 'stage_reached'],
+      ['stage_reached', 'outcome', null],
+      ['outcome', null, 'stage_reached'],
+    ]) {
+      const t = await staff();
+      const seen: string[] = [];
+      for (const breakdown of order) {
+        const { response, after } = await run(t, await report(t, breakdown), counts);
+        expect(after).toEqual([]);
+        seen.push(JSON.stringify(response));
+      }
+      expect(seen.join()).not.toMatch(/"count":4\b/);
+      // The outcome table would give 26 declined, less 22 of them at the first stage.
+      const both = seen.join().includes('"count":26,') && seen.join().includes('"count":22');
+      expect(both && seen.join().includes('"count":46')).toBe(false);
+    }
+  });
+
+  it('refuses a breakdown that, set against one already shown, would point at the people who moved', async () => {
+    const t = await staff();
+    const outcome = await report(t, 'outcome');
+    await run(t, outcome, settled(usual, [30, 25, 40], [22, 31, 20]));
+
+    // Three people of the first group were declined and are now awarded; nobody joined or left.
+    const moved = settled(usual, [30, 22, 43], [22, 31, 20]);
+    for (const reportId of [outcome, await report(t, 'stage_reached')]) {
+      const second = await run(t, reportId, moved);
+      expect(second.response.result).toEqual({ status: 'withheld' });
+      expect(second.response.columnNames).toEqual([]);
+      expect(second.after).toHaveLength(1);
+      expect(second.wrote.audit).toMatchObject([{ action: 'insight.monitoring_report.refused' }]);
+    }
+    expect((await runRows(t)).map((row) => row.outcome)).toEqual(['shown', 'refused', 'refused']);
+  });
+
+  it('is taken as a file through the same rules, in the tenant’s words, and recorded', async () => {
+    const t = await staff();
+    const outcome = await report(t, 'outcome');
+    const counts = settled(usual, [30, 25, 40], [22, 31, 4], [28, 33, 26]);
+    const { response, wrote } = await run(t, outcome, counts, 'downloadMonitoringReport');
+    const file = response as unknown as { filename: string; csv: string };
+
+    expect(file.filename).toMatch(/^ethnic-group-[a-z0-9-]+\.csv$/);
+    expect(file.csv).toContain('Funded');
+    expect(file.csv).toContain('Hidden');
+    expect(file.csv).toContain('All answers');
+    expect(file.csv).not.toMatch(/(^|,)"?4"?(,|\r?$)/m);
+    expect(wrote.audit).toMatchObject([{ action: 'insight.monitoring_report.downloaded' }]);
+    expect(await runRows(t)).toMatchObject([{ outcome: 'shown', breakdown: 'outcome' }]);
+
+    const tooFew = await run(t, outcome, settled(usual, [3, 2, 4]), 'downloadMonitoringReport');
+    expect((tooFew.response as unknown as { csv: null }).csv).toBeNull();
   });
 });

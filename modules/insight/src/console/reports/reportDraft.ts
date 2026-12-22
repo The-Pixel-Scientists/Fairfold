@@ -7,7 +7,9 @@
 import { warehouseTables } from '@pixel-scientists/domain/warehouse';
 import type { WarehouseTableName } from '@pixel-scientists/domain/warehouse';
 
+import { monitoringBreakdowns } from '../../contracts/index.ts';
 import type {
+  MonitoringBreakdown,
   MonitoringFilter,
   ReportDefinition,
   ReportDefinitionInput,
@@ -26,6 +28,8 @@ export interface Draft {
   groupBy: string[];
   /** Monitoring: the round it counts, which is the one filter the server runs today. */
   round: string;
+  /** Monitoring: what the answers are split by, or nothing. */
+  breakdown: MonitoringBreakdown | '';
 }
 
 type Items = Readonly<Record<string, string>>;
@@ -38,6 +42,7 @@ export const emptyDraft = (kind: ReportKind): Draft => ({
   measures: ['count'],
   groupBy: [],
   round: '',
+  breakdown: '',
 });
 
 const values = (items: Items): string[] => Object.values(items);
@@ -54,6 +59,10 @@ export function draftOf(report: ReportDefinition): Draft {
     measures: report.kind === 'warehouse' ? values(report.measures) : [],
     groupBy: report.kind === 'warehouse' ? values(report.groupBy) : [],
     round: round !== undefined && typeof round.value === 'string' ? round.value : '',
+    breakdown:
+      report.kind === 'monitoring'
+        ? (monitoringBreakdowns.find((value) => values(report.groupBy).includes(value)) ?? '')
+        : '',
   };
 }
 
@@ -76,10 +85,10 @@ function keyed(before: Items, chosen: readonly string[]): Record<string, string>
 
 /**
  * The body to send. A warehouse report keeps its filters as they were. A
- * monitoring report counts one question for one round, with no breakdown,
- * as the server runs it today: saving keeps the round filter's id and drops
- * any other filter or breakdown an older version held. What the server will
- * not accept is refused by the contract's checks in call().
+ * monitoring report counts one question for one round, as the server runs it
+ * today: saving keeps the round filter's id and drops any other filter an
+ * older version held. What the server will not accept is refused by the
+ * contract's checks in call().
  */
 export function inputOf(draft: Draft, before: ReportDefinition | null): ReportDefinitionInput {
   const common = {
@@ -105,5 +114,13 @@ export function inputOf(draft: Draft, before: ReportDefinition | null): ReportDe
     draft.round === ''
       ? []
       : [[roundId ?? crypto.randomUUID(), { field: 'round', operator: 'eq', value: draft.round }]];
-  return { kind: 'monitoring', ...common, groupBy: {}, filters: Object.fromEntries(round) };
+  return {
+    kind: 'monitoring',
+    ...common,
+    groupBy: keyed(
+      before?.kind === 'monitoring' ? before.groupBy : {},
+      draft.breakdown === '' ? [] : [draft.breakdown],
+    ) as Record<string, MonitoringBreakdown>,
+    filters: Object.fromEntries(round),
+  };
 }

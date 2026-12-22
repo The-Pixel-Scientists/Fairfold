@@ -8,7 +8,8 @@
 // the money paid each quarter, which agrees with Grants' own total (#272).
 // Payments by status stays a saved report: it counts only what was sent
 // through Payments. Two reports read Governance (#356): meeting attendance
-// by board, and board decisions by financial year.
+// by board, and board decisions by financial year. One each reads CRM, Due
+// Diligence, Data Protection and Communications (#370).
 
 import { randomUUID } from 'node:crypto';
 
@@ -116,6 +117,41 @@ const reports: readonly DemoReport[] = [
     source: 'governance_decision',
     measures: ['count'],
     groupBy: ['board_id', 'financial_year.decided_on', 'outcome'],
+  },
+  {
+    key: 'contact',
+    name: 'Contact recorded, by kind',
+    description:
+      'Notes, calls, meetings and emails recorded in CRM, beside the applications and decisions on each record.',
+    source: 'crm_interaction',
+    measures: ['count'],
+    groupBy: ['kind', 'party_kind'],
+  },
+  {
+    key: 'visits',
+    name: 'Visits to grant holders, by quarter',
+    description: 'Monitoring visits made and planned each quarter, in person and by call.',
+    source: 'assure_visit',
+    measures: ['count'],
+    groupBy: ['quarter.visited_on', 'visit_type', 'planned'],
+  },
+  {
+    key: 'rights_requests',
+    name: 'Rights requests, by kind and progress',
+    description:
+      'Data protection requests by kind, where each stands, and whether it closed by its due date.',
+    source: 'privacy_rights_request',
+    measures: ['count'],
+    groupBy: ['kind', 'status', 'on_time'],
+  },
+  {
+    key: 'mailing_results',
+    name: 'What became of our mailings',
+    description:
+      'Emails sent, skipped and failed across every mailing, with why any were left out.',
+    source: 'engage_delivery',
+    measures: ['count'],
+    groupBy: ['status', 'reason'],
   },
 ];
 

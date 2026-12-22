@@ -191,6 +191,33 @@ const states: State[] = [
     },
   },
   {
+    name: 'the warehouse feeds, with personal data on',
+    options: { permissions: ['platform.warehouse_feeds.manage'] },
+    open: async (page) => {
+      await page.goto('/northfield/data');
+      await expect(page.getByRole('table', { name: 'Who chose, newest first' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the warning before personal data is turned on, with its box not ticked',
+    options: {
+      permissions: ['platform.warehouse_feeds.manage'],
+      more: {
+        'GET /console/warehouse/personal-data': {
+          status: 200,
+          body: { allowed: false, choices: [] },
+        },
+      },
+    },
+    open: async (page) => {
+      await page.goto('/northfield/data');
+      await page.getByRole('button', { name: 'Turn on personal data' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button', { name: 'Turn on personal data' }).click();
+      await expect(dialog.getByRole('alert')).toContainText('Tick the box');
+    },
+  },
+  {
     name: 'the Data page while loading',
     open: async (page) => {
       await page.route(
