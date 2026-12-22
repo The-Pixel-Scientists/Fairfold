@@ -7,11 +7,7 @@ import {
   readNavigation,
   resolveNavigation,
 } from '@pixel-scientists/domain/platform';
-import type {
-  NavigationPage,
-  Permission,
-  SwitchableModuleId,
-} from '@pixel-scientists/domain/platform';
+import type { NavigationPage, Permission, ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { grantsNavigation } from '@pixel-scientists/grants/console';
 import { consoleModules } from '../modules.ts';
 import type { ConsoleModule } from '../modules.ts';
@@ -35,7 +31,7 @@ export interface NavigationItem {
   /** Other permissions that open the page, for a page with a part for each. */
   or?: Permission | readonly Permission[];
   /** The tool the page belongs to. The item is shown only while that tool is on for the funder. */
-  module?: SwitchableModuleId;
+  module?: ReadyModuleId;
 }
 
 /** What the navigation needs of a session. `modules` is what is switched on for the funder, once the server reports it. */
@@ -56,7 +52,7 @@ const opensNoPage: ReadonlySet<Permission> = new Set<Permission>([
 ]);
 
 /** The menu page each tool's one link is. */
-const modulePages: Readonly<Record<SwitchableModuleId, NavigationPage>> = {
+const modulePages: Readonly<Record<ReadyModuleId, NavigationPage>> = {
   grants: 'programmes',
   crm: 'crm',
   assure: 'assure',

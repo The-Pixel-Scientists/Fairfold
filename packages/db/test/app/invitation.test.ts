@@ -6,7 +6,7 @@
 
 import { randomBytes } from 'node:crypto';
 
-import { roles } from '@pixel-scientists/domain/platform';
+import { plannedRoles, roles } from '@pixel-scientists/domain/platform';
 import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -266,7 +266,7 @@ describe('app.invitation', { timeout: 30_000 }, () => {
     });
   });
 
-  it('allows exactly the console roles in the domain package', async () => {
+  it('allows exactly the console roles in the domain package, the planned ones, and a trustee', async () => {
     const { rows } = await withClient('app_api', (client) =>
       client.query<{ definition: string }>(
         `SELECT pg_catalog.pg_get_constraintdef(oid) AS definition FROM pg_catalog.pg_constraint
@@ -279,6 +279,8 @@ describe('app.invitation', { timeout: 30_000 }, () => {
     const consoleRoles = Object.entries(roles)
       .filter(([, role]) => role.app === 'console')
       .map(([id]) => id);
-    expect(allowed.sort()).toEqual(consoleRoles.sort());
+    // A trustee is invited to the portal; an applicant makes their own account.
+    const invited = new Set([...consoleRoles, ...Object.keys(plannedRoles), 'trustee']);
+    expect(allowed.sort()).toEqual([...invited].sort());
   });
 });

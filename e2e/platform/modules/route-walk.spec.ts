@@ -4,7 +4,7 @@
 // groups every route by module, and refuses what it cannot place or fill.
 // These read files only and need no signed-in person.
 
-import { switchableModuleIds, modules } from '../../../packages/domain/src/platform/modules.ts';
+import { readyModuleIds, modules } from '../../../packages/domain/src/platform/modules.ts';
 import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 import { keyOf, memberRoutes } from '../../support/contracts.ts';
 import {
@@ -72,8 +72,8 @@ test.describe('the module route walk', () => {
 
   test('groups routes under every switchable module, reporting those with none', () => {
     const byModule = routesByModule();
-    for (const id of switchableModuleIds) expect(byModule.has(id), id).toBe(true);
-    const titles = switchableModuleIds.map(
+    for (const id of readyModuleIds) expect(byModule.has(id), id).toBe(true);
+    const titles = readyModuleIds.map(
       (id) => `${modules[id].label}: ${String(byModule.get(id)?.length ?? 0)} routes`,
     );
     test.info().annotations.push({ type: 'routes per module', description: titles.join('; ') });

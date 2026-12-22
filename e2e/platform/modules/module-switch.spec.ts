@@ -11,8 +11,8 @@
 
 import {
   modules,
-  switchableModuleIds,
-  type SwitchableModuleId,
+  readyModuleIds,
+  type ReadyModuleId,
 } from '../../../packages/domain/src/platform/modules.ts';
 import { closeWorld, openWorld, type World } from '../../isolation/world.ts';
 import { cases } from '../../isolation/cases.ts';
@@ -49,13 +49,13 @@ const switchAdmin = (module: string, enabled: boolean) =>
   switchTo(world().b.admin, second.accounts.admin, module, enabled);
 
 /** The routes of a module as a title says it: its count, or that it has none yet. */
-function describeRoutes(id: SwitchableModuleId): string {
+function describeRoutes(id: ReadyModuleId): string {
   const count = grouped.get(id)?.length ?? 0;
   return `${modules[id].label} (${count === 0 ? 'no routes yet' : `${String(count)} routes`})`;
 }
 
 /** The link a module has in the console navigation, named by label. */
-function sectionLink(id: SwitchableModuleId): string[] {
+function sectionLink(id: ReadyModuleId): string[] {
   return [modules[id].label, ...(fixture.console.extraLinks[id] ?? [])];
 }
 
@@ -77,7 +77,7 @@ test.describe('modules switch off and on, one module at a time', () => {
 
   test('the second funder starts with Grants on and the other tools off', async () => {
     const states = await moduleStates(world().b.admin);
-    for (const id of switchableModuleIds) {
+    for (const id of readyModuleIds) {
       expect(states.get(id), id).toBe(fixture.modulesOnAtSeed.includes(id));
     }
     const create = allRoutes().find(({ key }) => key === 'POST /console/programmes');
@@ -93,15 +93,13 @@ test.describe('modules switch off and on, one module at a time', () => {
     expect(keptProgrammeId).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  for (const id of switchableModuleIds.filter(
-    (module) => !fixture.modulesOnAtSeed.includes(module),
-  )) {
+  for (const id of readyModuleIds.filter((module) => !fixture.modulesOnAtSeed.includes(module))) {
     test(`${describeRoutes(id)}: a tool the seed left off answers 404 before anyone switches it`, async () => {
       expect(await notRefused(world(), grouped.get(id) ?? [])).toEqual([]);
     });
   }
 
-  for (const id of switchableModuleIds) {
+  for (const id of readyModuleIds) {
     test.describe(describeRoutes(id), () => {
       test('switching off writes one audit event and takes its permissions from the session', async () => {
         await switchAdmin(id, true);
@@ -186,7 +184,7 @@ test.describe('modules switch off and on, one module at a time', () => {
   }
 
   test('the platform and party keep working with every switchable tool off, and cannot be switched', async () => {
-    for (const id of switchableModuleIds) await switchAdmin(id, false);
+    for (const id of readyModuleIds) await switchAdmin(id, false);
     const { b } = world();
     const session = await readSession(b.admin);
     expect(session.modules ?? []).toEqual([]);

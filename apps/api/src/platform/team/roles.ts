@@ -14,6 +14,8 @@ import {
   fixedRoles,
   funderRolesFrom,
   grantablePermissions,
+  offeredConsoleRoles,
+  offeredPermission,
   isCustomRole,
   messages,
   permissions as catalogue,
@@ -125,7 +127,9 @@ function shippedRole(key: Role, row: RoleRow | undefined, held: Map<string, numb
     kind: fixed ? 'fixed' : changed ? 'changed' : 'shipped',
     name: null,
     description: '',
-    permissions: changed ? grantable(row.permissions) : [...shipped[key].permissions],
+    permissions: changed
+      ? grantable(row.permissions)
+      : shipped[key].permissions.filter(offeredPermission),
     holders: held.get(key) ?? 0,
   };
 }
@@ -162,12 +166,9 @@ export const listTeamRolesHandler: Handler<typeof listTeamRoles> = async ({ tx }
   const all = await rows(tx);
   const held = await holders(tx);
   const byKey = new Map(all.map((row) => [row.key, row]));
-  const consoleRoles = (Object.keys(shipped) as Role[]).filter(
-    (key) => shipped[key].app === 'console',
-  );
   return {
     roles: [
-      ...consoleRoles.map((key) => shippedRole(key, byKey.get(key), held)),
+      ...offeredConsoleRoles.map((key) => shippedRole(key, byKey.get(key), held)),
       ...all.filter((row) => isCustomRole(row.key)).map((row) => ownRole(row, held)),
     ],
     grantable: Object.keys(catalogue).filter((permission) =>

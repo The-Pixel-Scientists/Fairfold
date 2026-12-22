@@ -5,7 +5,12 @@
 // never for another tenant's row.
 
 import { defineRoute } from '@pixel-scientists/domain/api';
-import { switchableModuleIds } from '@pixel-scientists/domain/platform';
+import {
+  moduleReady,
+  readyModuleIds,
+  switchableModuleIds,
+  type ReadyModuleId,
+} from '@pixel-scientists/domain/platform';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -33,13 +38,16 @@ const permissions = {
   connect: 'connect.clients.read',
 } as const;
 
+/** A tool that is registered and still being built. Its row can only be written behind the platform's back. */
+const unready = switchableModuleIds.filter((module) => !moduleReady(module));
+
 const contracts = switchableModuleIds.map((module) =>
   defineRoute({
     method: 'GET',
     path: `/console/default-check/${module}`,
     audience: 'console',
     module,
-    permission: permissions[module],
+    permission: module in permissions ? permissions[module as ReadyModuleId] : 'party.records.read',
     scope: 'tenant',
     summary: `A route of the ${module} module`,
     responses: { 200: z.object({ ok: z.boolean() }) },
@@ -93,16 +101,22 @@ const status = async (member: Member, module: string) =>
   ).statusCode;
 
 describe('a switchable module with no row', () => {
-  it.each(switchableModuleIds)('is off for %s, as an explicit off row is', async (module) => {
+  it.each(readyModuleIds)('is off for %s, as an explicit off row is', async (module) => {
     expect(await status(adminA, module)).toBe(404);
     await switchModule(tenantA, module, false);
     expect(await status(adminA, module)).toBe(404);
   });
 
-  it.each(switchableModuleIds)('is on for %s only where the row says so', async (module) => {
+  it.each(readyModuleIds)('is on for %s only where the row says so', async (module) => {
     await switchModule(tenantA, module, true);
     // A role may not hold a new tool's permissions yet; 403 still shows the module is on.
     expect(await status(adminA, module)).not.toBe(404);
     expect(await status(adminB, module)).toBe(404);
+  });
+});
+
+describe('a tool that is still being built', () => {
+  it('answers 404 like any tool that is off', async () => {
+    for (const module of unready) expect(await status(adminA, module), module).toBe(404);
   });
 });

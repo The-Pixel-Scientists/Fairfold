@@ -7,7 +7,7 @@
 // past its end date no longer counts (migration 0383).
 
 import { idSchema } from '@pixel-scientists/domain';
-import { currencyOf, roles } from '@pixel-scientists/domain/platform';
+import { currencyOf, offeredConsoleRoles, roles } from '@pixel-scientists/domain/platform';
 
 import {
   DEFAULT_APPROVERS,
@@ -65,9 +65,7 @@ const selectRules = (db: GovernanceDb) =>
 type RuleRow = Awaited<ReturnType<ReturnType<typeof selectRules>['executeTakeFirstOrThrow']>>;
 
 /** The roles a console member can hold, by code. */
-const consoleRoles = Object.entries(roles)
-  .filter(([, role]) => role.app === 'console')
-  .map(([id, role]) => ({ id, name: role.label }));
+const consoleRoles = offeredConsoleRoles.map((id) => ({ id, name: roles[id].label }));
 
 const isId = (value: string): boolean => idSchema.safeParse(value).success;
 

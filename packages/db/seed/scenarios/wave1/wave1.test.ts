@@ -7,7 +7,7 @@
 // loaded by path, as synthetic.test.ts does.
 
 import { parseDefinition, validateAnswers } from '@pixel-scientists/domain/forms';
-import { switchableModuleIds } from '@pixel-scientists/domain/platform';
+import { readyModuleIds } from '@pixel-scientists/domain/platform';
 import { tenantNameSchema } from '@pixel-scientists/domain/platform/settings';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -99,7 +99,7 @@ describe('the wave1 tenants', () => {
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const tenant of wave1Tenants) {
       expect(tenantNameSchema.safeParse(tenant.name).success).toBe(true);
-      for (const tool of tenant.tools) expect(switchableModuleIds).toContain(tool);
+      for (const tool of tenant.tools) expect(readyModuleIds).toContain(tool);
     }
     expect(wave1Tenants.map((tenant) => tenant.tools)).toEqual([
       ['grants', 'crm', 'assure', 'forms', 'privacy', 'insight'],

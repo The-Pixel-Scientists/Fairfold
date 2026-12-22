@@ -5,14 +5,14 @@
 // of its addresses is first opened.
 
 import { modules, permissions } from '@pixel-scientists/domain/platform';
-import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import type { ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { hasPermission } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 
 import { APPLICATIONS_PATH, FORM_RESPONSES_PATH, PROFILE_PATH } from '../paths.ts';
 
 export interface PortalModule {
-  id: 'party' | SwitchableModuleId;
+  id: 'party' | ReadyModuleId;
   /** What the section is called. */
   label: string;
   /** One plain line on what the person can do there. */

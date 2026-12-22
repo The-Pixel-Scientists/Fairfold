@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { moduleIds } from '@pixel-scientists/domain/platform';
+import { shownModuleIds } from '@pixel-scientists/domain/platform';
 import { Button, FormField, Input, Select, useLoad } from '@pixel-scientists/ui';
 import { useId, useState } from 'react';
 import type { ChangeEvent, SyntheticEvent } from 'react';
@@ -80,7 +80,7 @@ export function Filters({ filters, onApply, onClear }: FiltersProps) {
           }}
         >
           <option value="">Any</option>
-          {moduleIds.map((id) => (
+          {shownModuleIds.map((id) => (
             <option key={id} value={id}>
               {moduleLabel(id)}
             </option>

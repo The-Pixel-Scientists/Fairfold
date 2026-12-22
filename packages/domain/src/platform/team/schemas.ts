@@ -9,12 +9,10 @@ import { z } from 'zod';
 import { emailSchema } from '../../auth/schemas.ts';
 import { idSchema } from '../../id.ts';
 import { messages } from '../messages.ts';
-import { customRoleKeySchema, roles, type Role } from '../roles.ts';
-
-const consoleRoles = (Object.keys(roles) as Role[]).filter((id) => roles[id].app === 'console');
+import { customRoleKeySchema, offeredConsoleRoles, type Role } from '../roles.ts';
 
 /** A shipped console role. Applicants are never invited (out of scope in MVP1). */
-export const shippedConsoleRoleSchema = z.enum(consoleRoles as [Role, ...Role[]]);
+export const shippedConsoleRoleSchema = z.enum(offeredConsoleRoles as [Role, ...Role[]]);
 
 /** The roles a team member can hold: a shipped console role or one of the funder's own (issue 90). */
 export const consoleRoleSchema = z.union([shippedConsoleRoleSchema, customRoleKeySchema]);
