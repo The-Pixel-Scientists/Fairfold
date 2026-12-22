@@ -52,13 +52,19 @@ export const letterEmailQueue = defineQueue(
 /** What a member needs to add someone to the shared record, as in the address book. */
 const ADD_PEOPLE = 'crm.records.manage';
 
+/** How many ids one query takes: PostgreSQL allows 65,535 values, and a list of donors can be longer. */
+const IDS_AT_ONCE = 10_000;
+
 const supporters: FundraisingDependencies['supporters'] = async (tx, partyIds) => {
   const ids = [...new Set(partyIds)];
-  const organisations = await organisationNames(tx, ids);
-  const people = await peopleByIds(
-    tx,
-    ids.filter((id) => !organisations.has(id)),
-  );
+  const organisations = new Map<string, string>();
+  const people = new Map<string, { name: string | null; current: boolean }>();
+  for (let start = 0; start < ids.length; start += IDS_AT_ONCE) {
+    const some = ids.slice(start, start + IDS_AT_ONCE);
+    for (const [id, name] of await organisationNames(tx, some)) organisations.set(id, name);
+    const others = some.filter((id) => !organisations.has(id));
+    for (const [id, person] of await peopleByIds(tx, others)) people.set(id, person);
+  }
   return new Map<string, SupporterName>([
     ...[...organisations].map(
       ([id, name]) => [id, { id, name, kind: 'organisation' as const }] as const,
