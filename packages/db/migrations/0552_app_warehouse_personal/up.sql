@@ -23,8 +23,8 @@ CREATE TABLE app.warehouse_personal_choice (
 );
 SELECT app.enable_tenant_rls('app.warehouse_personal_choice');
 DROP POLICY tenant_delete ON app.warehouse_personal_choice;
-CREATE POLICY deny_delete ON app.warehouse_personal_choice AS RESTRICTIVE FOR DELETE
-  TO app_api, app_worker, app_queue, app_auth USING (false);
+SELECT app.deny_command('app.warehouse_personal_choice', 'DELETE');
+SELECT app.deny_command('app.warehouse_personal_choice', 'UPDATE');
 CREATE INDEX warehouse_personal_choice_newest
   ON app.warehouse_personal_choice (tenant_id, chosen_at DESC, id DESC);
 CREATE INDEX warehouse_personal_choice_chosen_by
