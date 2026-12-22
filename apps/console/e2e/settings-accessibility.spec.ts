@@ -178,6 +178,14 @@ const states: SettingsState[] = [
     },
   },
   {
+    name: 'wording narrowed by the filter',
+    open: async (page) => {
+      await page.goto('/northfield/settings/wording');
+      await page.getByRole('searchbox', { name: 'Find a word' }).fill('risk ratings');
+      await expect(page.getByText('3 boxes match.')).toBeVisible();
+    },
+  },
+  {
     name: 'wording after saving',
     open: async (page) => {
       await page.goto('/northfield/settings/wording');

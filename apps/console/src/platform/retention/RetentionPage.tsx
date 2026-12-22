@@ -16,7 +16,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../../api.ts';
-import { SettingsSections } from '../settings/SettingsFrame.tsx';
+import { SettingsLayout } from '../settings/SettingsFrame.tsx';
 import { useStepUp } from '../team/useStepUp.tsx';
 import { ChangeForm } from './ChangeForm.tsx';
 import { periodWords, policyName } from './period.ts';
@@ -139,12 +139,11 @@ function Policies({ initial }: { initial: RetentionPolicy[] }) {
 export default function RetentionPage() {
   const { state, retry } = useLoad(loadPolicies);
   return (
-    <div className="flex max-w-4xl flex-col gap-stack">
+    <SettingsLayout wide>
       <PageHeader
         title="Data retention"
         description="How long each kind of data is kept before it is deleted or anonymised. Changes ask you to confirm it is you first."
       />
-      <SettingsSections />
       <ul role="list" className="flex list-disc flex-col gap-1 pl-5 text-body text-muted">
         <li>The platform sets each minimum. You cannot lower a period below it.</li>
         <li>A nightly job deletes or anonymises data past its period and records what it did.</li>
@@ -154,6 +153,6 @@ export default function RetentionPage() {
       <WhenLoaded state={state} label="Loading retention periods" retry={retry}>
         {(initial) => <Policies initial={initial} />}
       </WhenLoaded>
-    </div>
+    </SettingsLayout>
   );
 }
