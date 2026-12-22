@@ -81,6 +81,13 @@ These are not part of v1.0. They go into the releases after it.
   someone's shifts. Records are kept until the person is erased, with no
   retention period of their own. Fairfold records that a criminal record
   check was seen, and never carries one out.
+- **Recruitment.** Jobs are advertised on your own portal, and Fairfold does
+  not post them to jobs websites. Interview times are not sent as calendar
+  invitations. Names are hidden by leaving out names, contact details, files
+  and the questions you pick: Fairfold does not read an answer to look for a
+  name someone wrote in it, though the portal asks people not to. References
+  are recorded as seen, and are not collected here. It ends at an accepted
+  offer, with no staff records.
 
 ## Across the platform
 

@@ -64,6 +64,8 @@ looks after your servers.
 18. [Funds and budgets](funds.md): what each fund has to spend, and which
     funds each award draws on.
 19. [Volunteers](volunteers.md): roles, checks, shifts, hours and expenses.
+20. [Recruitment](recruitment.md): vacancies, shortlisting without names,
+    interviews, offers and how long records are kept.
 
 ## What is not available yet
 

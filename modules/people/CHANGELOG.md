@@ -1,0 +1,17 @@
+# Changelog
+
+## Unreleased
+
+- The first version of Recruitment (migrations 0414 to 0417,
+  [ADR 0077](../../docs/adr/0077-recruitment.md)): vacancies with approval to
+  recruit, adverts on the portal, applications through the organisation's own
+  forms, shortlisting without names, scoring by several people who do not see
+  each other's scores first, interviews with times candidates choose, offers,
+  checks recorded as seen, and a reason kept for every choice.
+- A candidate's own pages in the portal, with equality monitoring kept apart
+  from the application.
+- What is held about a candidate is deleted a set number of months after their
+  application ends.
+- Equality monitoring totals for a year of recruitment, in Reporting.
+- A person's applications on their CRM page, for staff who may see them.
+- Five warehouse tables, at model version 15.
