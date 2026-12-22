@@ -18,6 +18,9 @@ Planned as `insight-v0.1.0`, the first release, for the wave 1 launch in March
 - Preparation of 360Giving files, a draft SORP grant-making note and annual
   return figures, for a named person to check and submit.
 - Starter dashboards in an optional BI service.
+- Reports on CRM, Due Diligence, Data Protection and Communications (#370).
+  The report form lists tables under the tool each comes from, by the tool's
+  name in the menu.
 
 ### Changed
 

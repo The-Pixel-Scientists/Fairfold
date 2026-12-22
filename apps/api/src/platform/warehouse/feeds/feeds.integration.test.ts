@@ -15,6 +15,10 @@ import { createDatabase, withTenant } from '@pixel-scientists/db';
 import { connectOutside, type OutsideClient } from '@pixel-scientists/db/outside';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
+import { crmWarehouse } from '@pixel-scientists/crm/server';
+import { assureWarehouse } from '@pixel-scientists/assure/server';
+import { privacyWarehouse } from '@pixel-scientists/privacy/server';
+import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { grantsWarehouse } from '@pixel-scientists/grants/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
@@ -112,6 +116,10 @@ const deps = {
     impactWarehouse,
     financeWarehouse,
     governanceWarehouse,
+    crmWarehouse,
+    assureWarehouse,
+    privacyWarehouse,
+    engageWarehouse,
   ],
   keys: settings.warehouse?.secret === undefined ? undefined : feedKeys(settings.warehouse.secret),
   hostingIdentity: false,

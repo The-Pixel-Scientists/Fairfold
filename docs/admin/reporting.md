@@ -42,7 +42,8 @@ open any saved report. Dashboards are not. Each one says who sees it.
 
 Groups show in words, so a stored value such as `in_review` reads as
 "In review", and a programme, round or organisation shows by its name rather
-than its id. A person is never named in a report.
+than its id. A board, a checklist, a mailing and an event show by name too. A
+person is never named in a report.
 
 A report grouped by month, quarter, year or financial year alone shows its figures over time:
 a column for each period, oldest on the left, with a row in the table for
@@ -60,10 +61,29 @@ whichever way it went out: the day someone marked it paid on the grant, or,
 for an instalment sent to Payments, the day the bank paid it. Instalments
 not yet paid have no settled date and are left out of the periods.
 
-The **Finance payment** table holds only what was sent to Payments, with its
+The **Payments: payment** table holds only what was sent to Payments, with its
 own **Paid on**. Use it to report on payment runs and the bank, not on
 everything paid to grantees, because instalments marked paid on the grant
 never reach it.
+
+### CRM, Due Diligence, Data Protection and Communications
+
+**Table to read** lists every table under the tool it comes from. Some
+questions these answer:
+
+| Question                                                         | Table                           | Group by                     |
+| ---------------------------------------------------------------- | ------------------------------- | ---------------------------- |
+| How often did we speak to each organisation?                     | CRM interaction                 | Organisation id, Kind        |
+| Were rights requests answered in time?                           | Data Protection: rights request | On time, Received on by year |
+| How many breaches were reported to the ICO, and within 72 hours? | Data Protection: breach         | Risk level, ICO on time      |
+| How many sanctions checks did we run?                            | Due Diligence: screening        | Status, Created at by month  |
+| Why did a mailing miss people?                                   | Communications: delivery        | Mailing id, Status, Reason   |
+| Who comes to our events?                                         | Communications: event attendee  | Event id, Status             |
+
+These tables count people and never say who: a row about a person carries no
+name and no id. Anyone who reads reports sees their counts, including those
+of rights requests, breaches and risk ratings by organisation, so give
+**Run and view reports** to people who may know them.
 
 Every change to a report is kept. Its history shows what changed, by whom and
 when.

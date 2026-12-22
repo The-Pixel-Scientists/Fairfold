@@ -54,6 +54,10 @@ import {
 } from '@pixel-scientists/grants/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
+import { crmWarehouse } from '@pixel-scientists/crm/server';
+import { assureWarehouse } from '@pixel-scientists/assure/server';
+import { privacyWarehouse } from '@pixel-scientists/privacy/server';
+import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
 
@@ -79,6 +83,10 @@ const contributions: readonly Contribution[] = [
   impactWarehouse,
   financeWarehouse,
   governanceWarehouse,
+  crmWarehouse,
+  assureWarehouse,
+  privacyWarehouse,
+  engageWarehouse,
 ];
 
 /** The publication preparation queue (migration 0118): a run's id and nothing else. */

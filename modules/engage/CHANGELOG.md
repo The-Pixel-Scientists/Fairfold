@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Mailings and what became of each email, stories and events reach the
+  warehouse as counts, dates and codes, without who they were for (migration
+  0550, #370).
 - Mailings: drafts, audiences from everyone who agreed, a CRM list or a CRM
   segment, an estimate of who a mailing would reach, sending through the
   consent-checked sender, stopping a mailing, and counts of what happened by

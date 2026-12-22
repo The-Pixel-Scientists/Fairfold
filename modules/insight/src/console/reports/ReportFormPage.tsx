@@ -2,7 +2,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { monitoringQuestions } from '@pixel-scientists/domain/forms';
-import { warehouseTableNames } from '@pixel-scientists/domain/warehouse';
+import { warehouseTableNames, warehouseTables } from '@pixel-scientists/domain/warehouse';
 import {
   Button,
   CheckboxGroup,
@@ -26,12 +26,22 @@ import { useEffect, useState } from 'react';
 import { reportKinds, timeBuckets, timeColumnTypes } from '../../contracts/index.ts';
 import type { ReportDefinition } from '../../contracts/index.ts';
 import { createReport, loadMonitoringRounds, loadReport, updateReport } from '../api.ts';
-import { groupWords, measureWords, plainName, reportKindLabels } from '../format.ts';
+import {
+  groupWords,
+  measureWords,
+  moduleName,
+  plainName,
+  reportKindLabels,
+  tableWords,
+} from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { columnsOf, draftOf, emptyDraft, inputOf } from './reportDraft.ts';
 import type { Draft } from './reportDraft.ts';
 
 const FIELDS = ['name', 'description', 'kind', 'source', 'measures', 'groupBy', 'filters'] as const;
+
+/** The warehouse's tables under the tool each comes from, in the model's order. */
+const tablesByTool = [...Map.groupBy(warehouseTableNames, (name) => warehouseTables[name].module)];
 
 function Form({ before }: { before: ReportDefinition | null }) {
   const initial = before === null ? emptyDraft('warehouse') : draftOf(before);
@@ -120,10 +130,14 @@ function Form({ before }: { before: ReportDefinition | null }) {
                 set({ source: event.target.value, measures: ['count'], groupBy: [] });
               }}
             >
-              {warehouseTableNames.map((name) => (
-                <option key={name} value={name}>
-                  {plainName(name)}
-                </option>
+              {tablesByTool.map(([module, names]) => (
+                <optgroup key={module} label={moduleName(module)}>
+                  {names.map((name) => (
+                    <option key={name} value={name}>
+                      {tableWords(name)}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </Select>
           </FormField>

@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { MonitoringReport, ReportDefinition, ReportResult } from '../../contracts/index.ts';
 import { archiveReport, loadReport, runEqualityReport, runWarehouseReport } from '../api.ts';
-import { formatDate, plainName, questionWords, reportKindLabels } from '../format.ts';
+import { formatDate, questionWords, reportKindLabels, tableWords } from '../format.ts';
 import { MonitoringTable } from '../monitoring/MonitoringTable.tsx';
 import { insightPath } from '../paths.ts';
 import { LinkButton, Section } from '../parts.tsx';
@@ -43,7 +43,7 @@ function Details({ report }: { report: ReportDefinition }) {
         { term: 'Version', value: report.version },
         { term: 'Last changed', value: formatDate(report.updatedAt) },
         report.kind === 'warehouse'
-          ? { term: 'Reads', value: plainName(report.source) }
+          ? { term: 'Reads', value: tableWords(report.source) }
           : { term: 'Question', value: questionWords(report.source) },
         ...(report.description === null
           ? []

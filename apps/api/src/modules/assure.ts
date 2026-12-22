@@ -26,6 +26,7 @@ import {
   assureErasure,
   assureRepoint,
   assureSubjectData,
+  assureWarehouse,
   createRegistryAdapters,
   duplicateHandlers,
   isChecklistFile,
@@ -311,6 +312,7 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     jobs: moduleJobs,
     erasure: [assureErasure],
     subjectData: [assureSubjectData],
+    warehouse: [assureWarehouse],
     repoints: [assureRepoint],
   };
 };

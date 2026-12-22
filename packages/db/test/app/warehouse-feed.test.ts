@@ -211,6 +211,35 @@ describe('app_warehouse', () => {
         expect(await outcome(client, 'SELECT count(*) FROM governance.declared_interest')).toBe(
           '42501',
         );
+        // CRM's, Due Diligence's, Data Protection's and Communications' contract columns
+        // (migration 0550), never who a row is about or what was written.
+        for (const allowed of [
+          'SELECT id, party_id, kind FROM crm.interaction',
+          'SELECT id, status, matches_raised FROM assure.screening_run',
+          'SELECT id, kind, clock_state, due_on FROM privacy.rights_request',
+          'SELECT id, mailing_id, state FROM engage.delivery',
+        ]) {
+          expect(await outcome(client, allowed), allowed).toBe('ok');
+        }
+        for (const refused of [
+          'SELECT summary FROM crm.interaction',
+          'SELECT name FROM crm.list',
+          'SELECT count(*) FROM crm.logged_email',
+          'SELECT screened_name FROM assure.screening_match',
+          'SELECT subject_party_id FROM assure.screening_match',
+          'SELECT findings FROM assure.monitoring_visit',
+          'SELECT answers FROM assure.checklist_response',
+          'SELECT count(*) FROM assure.lookup_officer',
+          'SELECT subject_person_id FROM privacy.rights_request',
+          'SELECT summary FROM privacy.rights_request',
+          'SELECT description FROM privacy.breach',
+          'SELECT person_id FROM engage.delivery',
+          'SELECT person_id FROM engage.event_attendee',
+          'SELECT title FROM engage.story',
+          'SELECT count(*) FROM engage.story_consent',
+        ]) {
+          expect(await outcome(client, refused), refused).toBe('42501');
+        }
       } finally {
         await client.query('ROLLBACK');
       }

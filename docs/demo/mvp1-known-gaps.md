@@ -33,8 +33,7 @@ and most of them are for whoever runs the install:
   stages, rubrics and forms, but not its flow, labels, saved views,
   reminders, reviewer assignments or own fields: those are set up again by
   hand. Fellowships and participatory voting are not built.
-- **CRM.** It links to no other system, such as Twenty or Salesforce, and
-  sends none of its own tables to the warehouse.
+- **CRM.** It links to no other system, such as Twenty or Salesforce.
 - **Due Diligence.** No lookups from OSCR or CCNI, no check for bank details
   reused between applications, no politically exposed person or
   adverse-media checks, and no offline app for visits. Screening reads the

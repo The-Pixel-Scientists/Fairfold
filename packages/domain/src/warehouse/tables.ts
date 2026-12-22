@@ -4,17 +4,21 @@
 // to it, and the classification filter every delivery method applies.
 
 import type { ModuleId } from '../platform/modules.ts';
+import { assureTables } from './assure.ts';
+import { crmTables } from './crm.ts';
+import { engageTables } from './engage.ts';
 import { financeTables } from './finance.ts';
 import { formsTables } from './forms.ts';
 import { governanceTables } from './governance.ts';
 import { grantsTables } from './grants.ts';
 import { impactTables } from './impact.ts';
 import type { WarehouseColumn } from './model.ts';
+import { privacyTables } from './privacy.ts';
 import type { DataContractVersion } from './registry.ts';
 import { sharedTables } from './shared.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 10;
+export const warehouseModelVersion = 11;
 
 export const warehouseTables = {
   ...sharedTables,
@@ -23,6 +27,10 @@ export const warehouseTables = {
   ...impactTables,
   ...financeTables,
   ...governanceTables,
+  ...crmTables,
+  ...assureTables,
+  ...privacyTables,
+  ...engageTables,
 } as const;
 
 export type WarehouseTableName = keyof typeof warehouseTables;
