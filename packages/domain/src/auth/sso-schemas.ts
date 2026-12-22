@@ -119,7 +119,8 @@ export const addProviderSchema = z.discriminatedUnion('kind', [
 
 export const changeProviderSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...oidcFields, clientSecret: clientSecret.optional() }),
-  z.strictObject({ ...samlFields, spSigning: spSigning.optional() }),
+  /** A signing pair left out keeps the one stored; null stops signing. */
+  z.strictObject({ ...samlFields, spSigning: spSigning.nullable().optional() }),
 ]);
 
 export const ssoDomainSchema = z.object({
@@ -141,6 +142,13 @@ const providerBase = {
   updatedAt: z.iso.datetime(),
 };
 
+/** A certificate is public, so it is answered whole: a new one can then be added beside it. */
+const certificateFactsSchema = z.object({
+  pem: z.string(),
+  sha256: z.string(),
+  expiresAt: z.iso.datetime(),
+});
+
 /** A provider as the console shows it. Never a secret or private key. */
 export const ssoProviderSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -157,7 +165,7 @@ export const ssoProviderSchema = z.discriminatedUnion('kind', [
     kind: z.literal('saml'),
     entityId: z.string(),
     ssoUrl: z.string(),
-    certificates: z.array(z.object({ sha256: z.string(), expiresAt: z.iso.datetime() })),
+    certificates: z.array(certificateFactsSchema),
     mfaContexts: z.array(z.string()),
     /** Our side, to register with the provider. */
     sp: z.object({ entityId: z.string(), acsUrl: z.string(), signs: z.boolean() }),
@@ -165,6 +173,8 @@ export const ssoProviderSchema = z.discriminatedUnion('kind', [
 ]);
 
 export const ssoProviderListSchema = z.object({
+  /** Whether whoever runs the service has switched SAML on. */
+  saml: z.boolean(),
   providers: z.array(
     z.object({
       id: idSchema,
@@ -173,4 +183,21 @@ export const ssoProviderListSchema = z.object({
       updatedAt: z.iso.datetime(),
     }),
   ),
+});
+
+/** A provider's SAML metadata document, as its administrator pasted or chose it. */
+export const samlMetadataSchema = z.strictObject({
+  metadata: z
+    .string()
+    .min(1, { error: messages.samlMetadata })
+    .max(262_144, { error: messages.samlMetadata }),
+});
+
+/** What the document says that a provider's settings need. Nothing is saved. */
+export const readSamlMetadataSchema = z.object({
+  entityId: z.string(),
+  ssoUrl: z.string(),
+  certificates: z.array(certificateFactsSchema),
+  /** Whether the provider refuses a request we do not sign. */
+  wantsSignedRequests: z.boolean(),
 });

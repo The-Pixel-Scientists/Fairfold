@@ -371,6 +371,27 @@ The host answers for public forms and nothing else. It has no sign-in, sets no
 cookie, and removes any that arrives. To turn it off, clear `TPS_EMBED_HOST`
 and run `./fairfold up`: pages that show a form then show an empty box.
 
+## SAML single sign-on
+
+Organisations can always sign their staff in through an OpenID Connect
+provider. Letting them add a **SAML** provider is up to you, and off by
+default, because nobody independent has reviewed Fairfold's SAML sign-in yet.
+It follows a strict set of rules
+([ADR 0010](../adr/0010-authentication-security-rules.md)), each with a test,
+but SAML has a poor record across the industry, and a mistake there lets
+someone sign in as somebody else. Turn it on if an organisation's provider
+speaks nothing else. Microsoft Entra ID, Google Workspace, Okta and recent
+versions of AD FS all speak OpenID Connect too.
+
+1. Set `TPS_AUTH_SAML=on` in `fairfold.env`, then run `./fairfold up`. On
+   Kubernetes, set `api.saml: true`.
+2. An administrator adds the provider under **Settings**, **Single sign-on**
+   ([the guide](../admin/single-sign-on.md#add-a-saml-provider)).
+
+To turn it off, set `off` and run `./fairfold up` again. SAML sign-in stops
+at once. The saved providers stay, and their administrators see that nobody
+can sign in through them. Sessions already open carry on until they end.
+
 ## Behind another proxy
 
 The kit's proxy expects visitors to reach it directly, or through something

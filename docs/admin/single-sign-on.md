@@ -4,9 +4,10 @@ Single sign-on lets your staff sign in with your organisation's own identity
 provider. You need the **Administrator** role. Choose **Settings**, then
 **Single sign-on**. Only administrators see that section.
 
-This version supports **OIDC** providers, which covers Microsoft Entra ID
-(formerly Azure AD), Google Workspace, Okta and most others. SAML follows in a
-later version; the [roadmap](../ROADMAP.md) says when. Your IT person can supply
+Use an **OIDC** (OpenID Connect) provider if you can. That covers Microsoft
+Entra ID (formerly Azure AD), Google Workspace, Okta and most others. If yours
+speaks only **SAML**, whoever runs your service can switch that on, and then
+you can [add a SAML provider](#add-a-saml-provider). Your IT person can supply
 the values below.
 
 ### Microsoft Entra ID
@@ -77,13 +78,95 @@ To change a provider, open its change form. Leave **Client secret** blank to
 keep the saved one. Then choose **Save provider**. The secret is stored
 encrypted and is never shown again.
 
-### Multi-factor authentication
+## Add a SAML provider
+
+You see **Add SAML provider** only if whoever runs your service has switched
+SAML on. It is off by default, because nobody independent has reviewed this
+part of Fairfold yet. If your provider also offers OpenID Connect, use that.
+
+1. Get your provider's **metadata**: an XML file, or an address that shows one.
+   - **Microsoft Entra ID:** make an enterprise application, choose **Single
+     sign-on**, then **SAML**, and download the **Federation Metadata XML**.
+   - **Okta:** on the application's **Sign On** tab, open the metadata URL and
+     save the page.
+   - **AD FS:** open
+     `https://<your AD FS server>/FederationMetadata/2007-06/FederationMetadata.xml`
+     and save it.
+2. Choose **Add SAML provider** and enter a **Display name**.
+3. Paste the metadata, or choose its file, then choose **Fill in the fields**.
+   That fills in the **Identity provider entity ID**, the **Single sign-on
+   URL** and the signing certificates. You can type them instead.
+4. Leave **Signed requests** as it is, unless your provider refuses unsigned
+   ones (see below).
+5. Under **Multi-factor authentication**, choose how staff prove a second
+   factor. Entra ID sends
+   `http://schemas.microsoft.com/claims/multipleauthn` when someone used MFA.
+6. Choose **Add SAML provider**.
+
+The provider card then shows what your provider needs from us:
+
+| On the card                    | Entra ID calls it                          | Okta calls it               | AD FS calls it                   |
+| ------------------------------ | ------------------------------------------ | --------------------------- | -------------------------------- |
+| **Service provider entity ID** | Identifier (Entity ID)                     | Audience URI (SP Entity ID) | Relying party trust identifier   |
+| **ACS URL**                    | Reply URL (Assertion Consumer Service URL) | Single sign-on URL          | SAML 2.0 POST assertion consumer |
+
+Then check four things at your provider:
+
+- **It signs the assertion**, not only the response, with SHA-256. Entra ID
+  does by default. In Okta, set **Assertion Signature** to **Signed**. AD FS
+  signs assertions unless someone has changed it.
+- **It does not encrypt the assertion.** Fairfold refuses encrypted ones.
+- **It sends an email address**, in an attribute called `email`, `mail`,
+  `emailaddress` or one of the usual long names, or as the name ID in email
+  format. Two different addresses are refused.
+- **It sends a name ID that stays the same** for each person. Entra ID's
+  default is fine. In Okta and AD FS choose the **persistent** format, or email
+  if addresses never change hands. A temporary one is refused.
+
+Last, [verify your email domain](#verify-an-email-domain), as for any provider.
+
+Sign-in always starts here. Someone who chooses the Fairfold tile on their
+provider's own page is told to start from this service's sign-in page instead.
+
+### When your provider changes its certificate
+
+The provider card says when each signing certificate ends, and marks one that
+ends within 30 days. Before your provider changes over:
+
+1. Choose **Change provider** and paste the new certificate below the old one.
+   You can save up to three.
+2. Once the provider uses the new one, open the form again and remove the old.
+
+Fairfold trusts exactly the certificates saved here. One that passes its end
+date keeps working until you remove it, so a missed date does not lock your
+staff out. If your provider tells you a key has leaked, remove its certificate
+at once.
+
+### Signed requests
+
+Most providers do not ask Fairfold to sign its requests. If yours does, it
+needs a certificate from you, and Fairfold needs the key that goes with it.
+
+Bash (on Windows, Git Bash), in a folder of its own:
+
+```bash
+openssl req -x509 -newkey rsa:3072 -sha256 -days 1095 -nodes \
+  -subj "/CN=Fairfold sign-in" -keyout key.pem -out certificate.pem
+```
+
+Under **Signed requests**, choose **Sign requests** and paste both files. Give
+`certificate.pem` to your provider, then delete `key.pem`. The key is stored
+encrypted and is never shown again. To replace it, choose **Sign requests with
+a new key**. To stop, choose **Do not sign requests**.
+
+## Multi-factor authentication
 
 Staff who have multi-factor authentication (MFA) from neither the provider nor
 this service cannot finish signing in. Choose one of two ways:
 
 - **Trust MFA reported by this provider.** List the values your provider sends
-  when it has done MFA, as `amr` or `acr` values, such as `mfa` for Entra ID.
+  when it has done MFA: for OIDC as `amr` or `acr` values, such as `mfa` for
+  Entra ID, and for SAML as authentication context classes.
   Staff who used MFA at the provider are not asked for a code here. Enter
   at least one value.
 - **Ask for a code from this service as well.** Staff always enter a code from
@@ -138,8 +221,8 @@ afresh: a sign-in it remembers from earlier does not count, and a sign-in as
 someone else is refused.
 
 If sign-in fails, staff see "Single sign-on did not work", with the reason:
-for example the sign-in took too long, they are not on the team yet, or the
-provider shared no confirmed email address. They can try again or ask you.
+for example the sign-in took too long, they are not on the team yet, the
+provider shared no confirmed email address, or the sign-in did not start here. They can try again or ask you.
 
 Every change to a provider or domain asks you to confirm it is you, and is
 recorded in the [audit log](audit-log.md), for example "SSO provider added".

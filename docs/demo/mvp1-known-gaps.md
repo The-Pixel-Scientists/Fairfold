@@ -73,7 +73,10 @@ and most of them are for whoever runs the install:
 ## Across the platform
 
 - **Single sign-on** works with OpenID Connect providers, such as Microsoft
-  Entra ID, Google Workspace and Okta. SAML is not built.
+  Entra ID, Google Workspace and Okta. SAML is built and off by default: the
+  operator switches it on, and nobody independent has reviewed it yet. The
+  Google Cloud module and the hosted demo have no switch for it. Staff at a
+  domain cannot be made to use single sign-on.
 - **Dates, times and numbers** follow the country a funder chooses, and each
   person can choose their own. Every word on the screens is still English, so
   a date in the German format reads "1 April 2027" in words.

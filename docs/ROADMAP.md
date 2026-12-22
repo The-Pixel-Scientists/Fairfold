@@ -94,6 +94,8 @@ comes out in v1.1:
 - **Forms on a funder's own website**: a form can be shown inside a page of
   the funder's site, on the websites the funder lists
   ([guide](../modules/forms/docs/embedding.md)).
+- **SAML sign-in** for members, beside OpenID Connect, off until whoever runs
+  the install turns it on ([guide](admin/single-sign-on.md)).
 
 ## After v1.0
 
@@ -101,7 +103,7 @@ comes out in v1.1:
 cover what is planned but not in v1.0: the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
 folder in [`modules/`](../modules) says what it will do), participatory voting
-as a kind of programme, SAML sign-in and larger uploads.
+as a kind of programme, and larger uploads.
 
 Real personal data waits for an independent penetration test, Cyber
 Essentials Plus, an accessibility audit and a data protection impact

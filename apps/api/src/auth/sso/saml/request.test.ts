@@ -81,6 +81,13 @@ describe('authnRequestUrl', () => {
     expect(verify('sha256', Buffer.from(signed), rsa.publicKey, signature)).toBe(true);
   });
 
+  it('goes unsigned when the provider asks for no signature', () => {
+    const names = rawParameters(authnRequestUrl({ ...input(), signingKey: undefined })).map(
+      ([name]) => name,
+    );
+    expect(names).toEqual(['SAMLRequest', 'RelayState']);
+  });
+
   it('asks the provider to authenticate again for a step-up', () => {
     expect(requestXml(authnRequestUrl(input({ forceAuthn: true })))).toContain('ForceAuthn="true"');
   });
