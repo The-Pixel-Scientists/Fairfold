@@ -102,7 +102,9 @@ Pipeline hardening:
 - Actions are pinned by commit SHA and images by digest. Every tool binary CI
   downloads is pinned by version, and its expected SHA-256 is committed in the
   repository and checked before use. Trivy's own supply chain was compromised
-  in March 2026, so a pinned tag alone is not enough.
+  in March 2026, so a pinned tag alone is not enough. The Claude review
+  workflow is the exception: its action, pinned by commit, fetches fixed
+  versions of Bun and Claude Code itself.
 - Where a project signs its releases, CI also verifies the signature against
   a pinned signer with cosign: Syft's signed checksums and Trivy's Sigstore
   bundles, each against its release workflow's identity and GitHub's OIDC
