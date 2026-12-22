@@ -147,7 +147,7 @@ export function PolicyDialog({
           onChange={setNextReviewOn}
         />
       )}
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="flex flex-col items-start gap-2">
         <legend className="text-body font-medium text-ink">Who is asked to read it</legend>
         <Checkbox
           id="staffRead"

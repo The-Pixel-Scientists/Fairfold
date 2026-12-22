@@ -15,12 +15,22 @@ import { SignOutButton } from '../auth/SignOutButton.tsx';
 import { useFragmentToken } from '../auth/useFragmentToken.ts';
 import { useFunderName } from '../funder.tsx';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
+import { boardModule, isVisible } from '../shell/modules.ts';
 import { HOME_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from '../paths.ts';
 import { BOARD_PATH } from './paths.ts';
 
 const NOT_JOINED = 'We could not open your board pages. Check that you are online, then try again.';
 
-function Join({ token, email }: { token: string | null; email: string }) {
+function Join({
+  token,
+  email,
+  inside,
+}: {
+  token: string | null;
+  email: string;
+  /** Whether the person can already open the board pages. */
+  inside: boolean;
+}) {
   const { reload } = useSession();
   const navigate = useNavigate();
   const funder = useFunderName() ?? 'the funder';
@@ -47,6 +57,20 @@ function Join({ token, email }: { token: string | null; email: string }) {
     }
   }
 
+  if (token === null && inside) {
+    return (
+      <PageColumn>
+        <PageIntro title="You already have your board pages">
+          <p>There is nothing more to do here.</p>
+        </PageIntro>
+        <div>
+          <Link to={BOARD_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+            Go to your board
+          </Link>
+        </div>
+      </PageColumn>
+    );
+  }
   if (token === null) {
     return (
       <PageColumn>
@@ -132,7 +156,11 @@ export default function JoinBoardPage() {
   return (
     <Screen kind="open">
       {state.status === 'ready' ? (
-        <Join token={token} email={state.session.user.email} />
+        <Join
+          token={token}
+          email={state.session.user.email}
+          inside={isVisible(state.session, boardModule)}
+        />
       ) : (
         <SignInFirst />
       )}

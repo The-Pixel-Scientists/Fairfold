@@ -76,7 +76,10 @@ describe('a declared interest', () => {
   it('is put to whoever assigns by hand, who may go on', async () => {
     const { round, submissionId } = await interested();
     const warned = await answer<Problem>(assign(round.review.id, submissionId), 409);
-    expect(warned.errors?.map(({ field }) => field)).toEqual(['body.interestsConfirmed']);
+    expect(warned.errors?.map(({ field }) => field)).toEqual([
+      'body.interestsConfirmed',
+      'body.membershipIds.0',
+    ]);
     // The warning says that there is an interest, never what it is.
     expect(JSON.stringify(warned)).not.toContain('Synthetic');
     expect((await t.assignmentsOf(submissionId)).size).toBe(0);

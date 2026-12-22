@@ -21,6 +21,7 @@ export const assignmentRefusals = {
     'This reviewer has declared an interest in one of these applicants, so they cannot be chosen. Remove them.',
   interestWarn:
     'A reviewer you chose has declared an interest in one of these applicants. Choose someone else, or confirm that they should review it.',
+  interestOf: 'This reviewer has declared an interest in one of these applicants.',
   notInPool: 'This person is not in the pool, or can no longer review. Add them to the pool first.',
   conflicted: 'This reviewer declared a conflict on one of these submissions. Remove them.',
   assigned: 'This reviewer is already assigned to one of these submissions. Remove them.',
@@ -170,6 +171,11 @@ export function assignmentHandlers(deps: AssessmentDependencies) {
     if (interested.size > 0 && !interestsConfirmed) {
       throw deps.refuse(409, assignmentRefusals.interestWarn, [
         { field: 'body.interestsConfirmed', message: assignmentRefusals.interestWarn },
+        ...membershipIds.flatMap((id, index): FieldProblem[] =>
+          interested.has(id)
+            ? [{ field: `body.membershipIds.${index}`, message: assignmentRefusals.interestOf }]
+            : [],
+        ),
       ]);
     }
 

@@ -53,10 +53,15 @@ export const assign = (
   stageId: string,
   submissionIds: readonly string[],
   membershipIds: readonly string[],
+  interestsConfirmed: boolean,
 ) =>
   call(assignReviewers, {
     params: { stageId },
-    body: { submissionIds: [...submissionIds], membershipIds: [...membershipIds] },
+    body: {
+      submissionIds: [...submissionIds],
+      membershipIds: [...membershipIds],
+      interestsConfirmed,
+    },
   });
 
 export const assignAutomatically = (
