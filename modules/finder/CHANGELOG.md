@@ -1,0 +1,18 @@
+# Changelog
+
+## Unreleased
+
+- Funders a charity might ask, the people there, and what each has open (#366).
+- A fit check of the organisation's own questions, added up into a score, with
+  the decision left to a person.
+- Bids that move through the organisation's own stages, on a list and a board,
+  with questions and answers, a budget, files, notes, tasks and a history.
+- Signing off through the platform's approvals, for every bid, those over an
+  amount, or none. A bid changed afterwards needs signing off again.
+- Kept answers, with versions and a day to read each again, and text from the
+  Organisation Profile to start an answer from.
+- Funders suggested from the Funding Map's open grants data.
+- Results, feedback and reports due, with win rate and money won for each
+  financial year by funder, reason or person.
+- What is late and due on Home, and funds, bids and reports in the data
+  warehouse.

@@ -76,6 +76,12 @@ and most of them are for whoever runs the install:
   reads JSON and CSV, not the spreadsheets most single funders publish. Funders
   who publish nothing are not on it. The demo's open grants are invented, and
   its own made-up postcodes are placed by hand.
+- **Bid Manager** (after v1.0). It keeps a bid and does not send it: the
+  charity sends it the way the funder asks. Nobody is emailed about a
+  deadline; Home and the tool's first page show them. Money in other currencies
+  is counted and not added up. In the demo no file is stored, so files on a bid
+  show their names and cannot be downloaded, and bids have no history from
+  before the last reset.
 
 ## Across the platform
 

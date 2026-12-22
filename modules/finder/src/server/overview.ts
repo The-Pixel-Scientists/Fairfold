@@ -178,9 +178,15 @@ async function answersToReview(tx: Tx, today: string): Promise<TodoItem[]> {
 async function readTodo(tx: Tx, today: string, member: Member): Promise<FinderTodo> {
   const { closingDays, reportDays } = await readSettings(tx);
   const soon = addDays(today, closingDays);
+  const signing = await toSignOff(tx, member);
+  // A bid waiting for the reader cannot be finished until they have signed it off, so it shows once.
+  const waits = new Set(signing.map(({ id }) => id));
+  const dated = (await datedBids(tx, today, soon)).filter(
+    ({ kind, id }) => kind !== 'bid_due' || !waits.has(id),
+  );
   const items = [
-    ...(await toSignOff(tx, member)),
-    ...(await datedBids(tx, today, soon)),
+    ...signing,
+    ...dated,
     ...(await reportsDue(tx, today, addDays(today, reportDays))),
     ...(await fundsClosing(tx, today, soon)),
     ...(await answersToReview(tx, today)),

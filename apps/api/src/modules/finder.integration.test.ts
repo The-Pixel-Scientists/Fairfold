@@ -659,10 +659,11 @@ describe('a bid', () => {
     expect(
       (await send(writer, 'POST', at('/sign-off/decision'), { outcome: 'sign_off' })).statusCode,
     ).toBe(403);
-    expect((await overview(signatory)).todo.items[0]).toMatchObject({
-      kind: 'sign_off',
-      id: bid.id,
-    });
+    // The signatory is asked to sign it off and not to finish it, and the writer the other way about.
+    const asked = async (who?: Actor) =>
+      (await overview(who)).todo.items.filter(({ id }) => id === bid.id).map(({ kind }) => kind);
+    expect(await asked(signatory)).toEqual(['sign_off']);
+    expect(await asked()).toEqual(['bid_due']);
 
     const back = { outcome: 'turn_back', reasonCode: 'incorrect_details' };
     bid = await ok<Bid>('POST', at('/sign-off/decision'), back, signatory);
