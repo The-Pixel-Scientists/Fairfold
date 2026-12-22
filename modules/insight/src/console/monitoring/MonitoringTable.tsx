@@ -1,28 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Notice } from '@pixel-scientists/ui';
-import { withheldMessage } from '../../contracts/index.ts';
+import { Notice, useWording } from '@pixel-scientists/ui';
+import { monitoringColumnWords, withheldMessage } from '../../contracts/index.ts';
 import type { MonitoringCell, MonitoringReport } from '../../contracts/index.ts';
-import { answerWords, plainName, questionWords } from '../format.ts';
+import { answerWords, breakdownLabels, questionWords } from '../format.ts';
+import { BreakdownChart } from './BreakdownChart.tsx';
 import { MonitoringChart } from './MonitoringChart.tsx';
-import { cellText } from './suppressed.ts';
+import { cellText, shareOf, shareText } from './suppressed.ts';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/;
-
-const th = 'px-3 py-2 text-start font-semibold text-ink';
+const heading = 'px-3 py-2 font-semibold text-ink';
+const th = `${heading} text-start`;
+const figureHeading = `${heading} text-end`;
 const td = 'px-3 py-2 text-end tabular-nums';
-
-/** A column is an outcome code, or a stage's id, which has no name here. */
-const columnName = (column: string, index: number) =>
-  UUID.test(column) ? `Stage ${String(index + 1)}` : plainName(column);
 
 /**
  * An equality monitoring report as the response gives it: a semantic table
- * with each hidden cell in words, a note on why, and a chart of the totals.
- * Nothing is added up, divided or compared here.
+ * with each hidden cell in words, a note on why, and a chart. A breakdown
+ * also says what share of an answer's people a figure is, worked out from two
+ * figures the table shows and never from a hidden one.
  */
 export function MonitoringTable({ report, title }: { report: MonitoringReport; title: string }) {
-  const { disclosureRule, result } = report;
+  const word = useWording();
+  const { breakdown, disclosureRule, result } = report;
   const { threshold } = disclosureRule;
   const version =
     disclosureRule.version === null
@@ -40,12 +39,18 @@ export function MonitoringTable({ report, title }: { report: MonitoringReport; t
     disclosureRule.version === null
       ? 'the platform’s disclosure rule'
       : `disclosure rule ${version}`;
-  const caption = `${title}: ${questionWords(report.question)} (${rule})`;
-  const cell = (value: MonitoringCell, key: string) => (
-    <td key={key} className={td}>
-      {cellText(value, threshold)}
-    </td>
-  );
+  const by = breakdown === null ? '' : `, by ${breakdownLabels[breakdown].toLowerCase()}`;
+  const caption = `${title}: ${questionWords(report.question)}${by} (${rule})`;
+  const names = columns.map((column) => monitoringColumnWords(column, report.columnNames, word));
+  const cell = (value: MonitoringCell, key: string, total?: MonitoringCell) => {
+    const share = total === undefined ? null : shareOf(value, total);
+    return (
+      <td key={key} className={td}>
+        {cellText(value)}
+        {share !== null && <span className="text-muted"> ({shareText(share)})</span>}
+      </td>
+    );
+  };
   return (
     <div className="flex flex-col gap-4">
       <div
@@ -63,12 +68,12 @@ export function MonitoringTable({ report, title }: { report: MonitoringReport; t
               <th scope="col" className={th}>
                 Answer
               </th>
-              {columns.map((column, index) => (
-                <th key={column} scope="col" className={`${th} text-end`}>
-                  {columnName(column, index)}
+              {names.map((name) => (
+                <th key={name} scope="col" className={figureHeading}>
+                  {name}
                 </th>
               ))}
-              <th scope="col" className={`${th} text-end`}>
+              <th scope="col" className={figureHeading}>
                 Total
               </th>
             </tr>
@@ -79,7 +84,9 @@ export function MonitoringTable({ report, title }: { report: MonitoringReport; t
                 <th scope="row" className={th}>
                   {answerWords(report.question, row.option)}
                 </th>
-                {row.cells.map((value, index) => cell(value, `${row.option}-${String(index)}`))}
+                {row.cells.map((value, index) =>
+                  cell(value, `${row.option}-${String(index)}`, row.total),
+                )}
                 {cell(row.total, `${row.option}-total`)}
               </tr>
             ))}
@@ -89,25 +96,51 @@ export function MonitoringTable({ report, title }: { report: MonitoringReport; t
               <th scope="row" className={th}>
                 All answers
               </th>
-              {totals.cells.map((value, index) => cell(value, `total-${String(index)}`))}
+              {totals.cells.map((value, index) =>
+                cell(value, `total-${String(index)}`, totals.total),
+              )}
               {cell(totals.total, 'total-total')}
             </tr>
           </tfoot>
         </table>
       </div>
       <p className="max-w-prose text-body text-muted">
-        To keep people anonymous, we do not show groups smaller than {threshold}. Only totals are
-        ever shown, and some figures can be hidden as well so that a hidden group cannot be worked
-        out from the rest.
+        To keep people anonymous, we do not show groups smaller than {threshold}. A hidden figure is
+        a group that small, or a larger one that would let a small one be worked out from the rest.
+        {breakdown === 'outcome' &&
+          ' An outcome with only a few people in it is counted with the next smallest, as other outcomes.'}
+        {breakdown === 'stage_reached' &&
+          ' Each application counts once, at the furthest stage it reached, and a stage with only a few people in it is counted with the next.'}
+        {breakdown !== null && ' A percentage is the share of the people who gave that answer.'}
       </p>
-      <MonitoringChart
-        caption={`Total for each answer, ${version}`}
-        rows={rows.map((row) => ({
-          label: answerWords(report.question, row.option),
-          total: row.total,
-        }))}
-        threshold={threshold}
-      />
+      {breakdown === null ? (
+        <MonitoringChart
+          caption={`Total for each answer, ${version}`}
+          rows={rows.map((row) => ({
+            label: answerWords(report.question, row.option),
+            total: row.total,
+          }))}
+        />
+      ) : (
+        <BreakdownChart
+          caption={`Share of the people who gave each answer, ${version}`}
+          panels={names.map((name, index) => ({
+            name,
+            rows: [
+              ...rows.map((row) => ({
+                label: answerWords(report.question, row.option),
+                cell: row.cells[index] ?? { suppressed: true },
+                total: row.total,
+              })),
+              {
+                label: 'All answers',
+                cell: totals.cells[index] ?? { suppressed: true },
+                total: totals.total,
+              },
+            ],
+          }))}
+        />
+      )}
     </div>
   );
 }

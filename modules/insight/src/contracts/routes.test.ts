@@ -72,6 +72,7 @@ describe('insight routes', () => {
       ],
       'insight.monitoring.report': [
         'POST /console/reports/:reportId/monitoring-runs',
+        'POST /console/reports/:reportId/monitoring-downloads',
         'GET /console/monitoring-report-runs/:runId',
       ],
       'insight.publications.manage': [

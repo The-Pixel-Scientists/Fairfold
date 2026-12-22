@@ -21,11 +21,16 @@ Planned as `insight-v0.1.0`, the first release, for the wave 1 launch in March
 - Reports on CRM, Due Diligence, Data Protection and Communications (#370).
   The report form lists tables under the tool each comes from, by the tool's
   name in the menu.
+- Equality monitoring reports broken down by outcome or by the furthest stage
+  reached, with each figure's share of its group, and a CSV file of what the
+  report shows (#369).
 
 ### Changed
 
 - A warehouse report shows its figures as soon as it opens. An equality
   monitoring report still counts only when you run it.
+- A hidden figure in an equality monitoring report reads "Hidden", not "Fewer
+  than 10", because some hidden groups are larger than that.
 - An empty list of publication runs says what a run is and offers to
   prepare one.
 

@@ -22,6 +22,7 @@ const report = monitoringReportSchema.parse({
   breakdown: null,
   filter: null,
   disclosureRule: { version: 3, threshold: 10, minimumGroup: 20 },
+  columnNames: [],
   result: {
     status: 'shown',
     table: {
@@ -49,13 +50,13 @@ describe('MonitoringTable', () => {
     expect(within(table).getByRole('rowheader', { name: 'Prefer not to say' })).toBeTruthy();
   });
 
-  it('reads each hidden cell as "Fewer than 10", in text, with no number for it', () => {
+  it('reads each hidden cell as "Hidden", in text, with no number for it', () => {
     const { container } = render(<MonitoringTable report={report} title="Disability monitoring" />);
 
     const table = screen.getByRole('table');
     for (const name of ['No', 'Prefer not to say']) {
       const row = within(table).getByRole('rowheader', { name }).closest('tr');
-      expect(row?.textContent).toBe(`${name}Fewer than 10`);
+      expect(row?.textContent).toBe(`${name}Hidden`);
     }
     expect(within(table).getByRole('rowheader', { name: 'Yes' }).closest('tr')?.textContent).toBe(
       'Yes30',
@@ -73,6 +74,61 @@ describe('MonitoringTable', () => {
     expect(figure?.getAttribute('aria-hidden')).toBe('true');
     expect(figure?.querySelectorAll('svg')).toHaveLength(1);
     expect(figure?.querySelector('figcaption')?.textContent).toContain('version 3');
+  });
+
+  it('names the columns of a breakdown, with a share only where both of its figures are shown', () => {
+    const stage = '55555555-5555-4555-8555-555555555555';
+    const split = {
+      ...report,
+      result: {
+        status: 'shown',
+        table: {
+          columns: ['accepted', 'other_outcomes'],
+          rows: [
+            { option: 'yes', cells: [shown(30), shown(90)], total: shown(120) },
+            { option: 'no', cells: [hidden, shown(40)], total: hidden },
+            { option: 'prefer_not_to_say', cells: [hidden, shown(20)], total: hidden },
+          ],
+          totals: { cells: [hidden, shown(150)], total: hidden },
+        },
+      },
+    };
+    const { container, rerender } = render(
+      <MonitoringTable
+        report={monitoringReportSchema.parse({ ...split, breakdown: 'outcome' })}
+        title="Disability monitoring"
+      />,
+    );
+
+    const table = screen.getByRole('table', { name: /disabled\?, by outcome/ });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['Answer', 'Accepted', 'Other outcomes', 'Total']);
+    const row = (name: string) =>
+      within(table).getByRole('rowheader', { name }).closest('tr')?.textContent;
+    expect(row('Yes')).toBe('Yes30 (25%)90 (75%)120');
+    expect(row('No')).toBe('NoHidden40Hidden');
+    // A panel for each outcome, and a bar only for the two shares that can be worked out.
+    const figure = container.querySelector('figure');
+    expect(figure?.getAttribute('aria-hidden')).toBe('true');
+    expect(figure?.querySelectorAll('svg')).toHaveLength(2);
+    expect(figure?.textContent.match(/Hidden/g)).toHaveLength(6);
+
+    split.result.table.columns = [stage, 'no_stage'];
+    rerender(
+      <MonitoringTable
+        report={monitoringReportSchema.parse({
+          ...split,
+          breakdown: 'stage_reached',
+          columnNames: [{ code: stage, name: 'First look to Panel' }],
+        })}
+        title="Disability monitoring"
+      />,
+    );
+    expect(screen.getByRole('columnheader', { name: 'First look to Panel' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'No stage' })).toBeTruthy();
   });
 
   it('explains why cells are hidden, in words', () => {

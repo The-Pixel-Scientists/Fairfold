@@ -17,8 +17,21 @@ import {
 import { useEffect, useRef, useState } from 'react';
 
 import type { MonitoringReport, ReportDefinition, ReportResult } from '../../contracts/index.ts';
-import { archiveReport, loadReport, runEqualityReport, runWarehouseReport } from '../api.ts';
-import { formatDate, questionWords, reportKindLabels, tableWords } from '../format.ts';
+import {
+  archiveReport,
+  loadReport,
+  runEqualityReport,
+  runWarehouseReport,
+  takeEqualityReport,
+} from '../api.ts';
+import { saveText } from '../download.ts';
+import {
+  breakdownLabels,
+  formatDate,
+  questionWords,
+  reportKindLabels,
+  tableWords,
+} from '../format.ts';
 import { MonitoringTable } from '../monitoring/MonitoringTable.tsx';
 import { insightPath } from '../paths.ts';
 import { LinkButton, Section } from '../parts.tsx';
@@ -42,9 +55,18 @@ function Details({ report }: { report: ReportDefinition }) {
         { term: 'Kind', value: reportKindLabels[report.kind] },
         { term: 'Version', value: report.version },
         { term: 'Last changed', value: formatDate(report.updatedAt) },
-        report.kind === 'warehouse'
-          ? { term: 'Reads', value: tableWords(report.source) }
-          : { term: 'Question', value: questionWords(report.source) },
+        ...(report.kind === 'warehouse'
+          ? [{ term: 'Reads', value: tableWords(report.source) }]
+          : [
+              { term: 'Question', value: questionWords(report.source) },
+              {
+                term: 'Broken down by',
+                value:
+                  Object.values(report.groupBy)
+                    .map((value) => breakdownLabels[value])
+                    .join(', ') || 'Nothing',
+              },
+            ]),
         ...(report.description === null
           ? []
           : [{ term: 'Description', value: report.description }]),
@@ -64,6 +86,51 @@ function done(outcome: Outcome): string {
       : 'Report run. The figures are shown.';
   }
   return '';
+}
+
+/** Takes an equality monitoring report's figures as a file. Each file is a run of its own. */
+function TakeFigures({ reportId }: { reportId: string }) {
+  const [taking, setTaking] = useState(false);
+  const [said, setSaid] = useState<{ failed: boolean; text: string } | null>(null);
+
+  async function take() {
+    setTaking(true);
+    setSaid(null);
+    try {
+      const { filename, csv } = await takeEqualityReport(reportId);
+      if (csv === null) {
+        setSaid({ failed: true, text: 'The figures are no longer shown, so there is no file.' });
+      } else {
+        saveText(filename, csv, 'text/csv');
+        setSaid({ failed: false, text: `Downloaded ${filename}.` });
+      }
+    } catch (error) {
+      setSaid({ failed: true, text: asProblem(error)?.detail ?? UNEXPECTED });
+    } finally {
+      setTaking(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        aria-disabled={taking || undefined}
+        onClick={() => {
+          if (!taking) void take();
+        }}
+      >
+        {taking ? 'Preparing the file' : 'Download CSV'}
+      </Button>
+      <p
+        role="status"
+        className={
+          said?.failed === true ? 'text-body font-medium text-danger' : 'text-body text-muted'
+        }
+      >
+        {said?.text}
+      </p>
+    </div>
+  );
 }
 
 function Content({ initial }: { initial: ReportDefinition }) {
@@ -177,6 +244,7 @@ function Content({ initial }: { initial: ReportDefinition }) {
       {outcome.status === 'monitoring' && (
         <Section title="Figures">
           <MonitoringTable report={outcome.report} title={report.name} />
+          {outcome.report.result.status === 'shown' && <TakeFigures reportId={report.id} />}
         </Section>
       )}
       {report.kind === 'warehouse' && !archived && <ReportScheduleSection reportId={report.id} />}
