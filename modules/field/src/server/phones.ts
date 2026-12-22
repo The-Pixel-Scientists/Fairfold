@@ -24,7 +24,7 @@ import {
 } from './context.ts';
 import { readSettings } from './settings.ts';
 
-interface DeviceParams {
+export interface DeviceParams {
   readonly params: { readonly deviceId: string };
 }
 
@@ -154,6 +154,7 @@ export function phoneHandlers<Context extends FieldContext>(deps: FieldDependenc
 
   async function stopPhone({ tx, context, input }: Args<Context, DeviceParams>) {
     await stop(tx, context, input.params.deviceId);
+    return undefined;
   }
 
   /** Every phone in the organisation, the most lately seen first. */

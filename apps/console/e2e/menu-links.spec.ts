@@ -7,13 +7,12 @@
 // link the router or the page's own permission check does not let through,
 // as an administrator's CRM link once did.
 
-import { moduleIds, modules, roles } from '@pixel-scientists/domain/platform';
+import { readyModuleIds, roles } from '@pixel-scientists/domain/platform';
 import type { Role } from '@pixel-scientists/domain/platform';
 
 import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 import { consoleSession, stubApi } from './auth-api.ts';
 
-const switchable = moduleIds.filter((id) => modules[id].switchable);
 const consoleRoles = (Object.keys(roles) as Role[]).filter((role) => roles[role].app === 'console');
 
 for (const role of consoleRoles) {
@@ -24,7 +23,7 @@ for (const role of consoleRoles) {
         status: 200,
         body: {
           ...consoleSession({ permissions: [...roles[role].permissions] }),
-          modules: switchable,
+          modules: readyModuleIds,
         },
       },
     });
@@ -71,7 +70,7 @@ test('the data protection lead on its own has Data Protection alone in the menu'
       status: 200,
       body: {
         ...consoleSession({ permissions: [...roles.data_protection_lead.permissions] }),
-        modules: switchable,
+        modules: readyModuleIds,
       },
     },
   });

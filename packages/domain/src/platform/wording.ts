@@ -16,7 +16,7 @@
 import { z } from 'zod';
 
 import { messages } from './messages.ts';
-import { roles, type Role } from './roles.ts';
+import { offeredRole, roles, type Role } from './roles.ts';
 
 /** The headings the settings page lists words under, in order. */
 export const wordingGroups = {
@@ -550,6 +550,12 @@ export function wordingLabel(key: WordingKey): string | undefined {
 }
 
 export type WordingKey = keyof typeof wordingCatalogue;
+
+/** The words a funder is shown to change: all but the name of a role nobody is offered yet (roles.ts). */
+export function wordOffered(key: WordingKey): boolean {
+  const role = key.startsWith('role.') ? key.slice('role.'.length) : null;
+  return role === null || offeredRole(role as Role);
+}
 
 export const wordingKeys = Object.keys(wordingCatalogue) as [WordingKey, ...WordingKey[]];
 

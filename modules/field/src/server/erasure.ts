@@ -54,7 +54,7 @@ export const fieldErasure: ErasureContribution<'field', Tx> = {
         .where((eb) =>
           eb.or([
             eb('closed_at', 'is', null),
-            eb('base', '<>', eb.cast(eb.val('{}'), 'jsonb')),
+            eb(eb.cast<string>('base', 'text'), '<>', '{}'),
           ]),
         )
         .returning('id')

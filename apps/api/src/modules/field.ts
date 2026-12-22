@@ -9,7 +9,9 @@
 // keeps each answer in the caller's tenant. A photo is scanned and stored
 // by the file service before the send that links it.
 
-import { switchableModuleIds, type SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import { modules,
+  switchableModuleIds,
+  type SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { fileRefusalMessages, MAX_FILE_BYTES, type FileView } from '@pixel-scientists/domain/files';
 import { fieldRoutes } from '@pixel-scientists/field/contracts';
 import {
@@ -70,7 +72,7 @@ export const fieldComposition: ModuleFactory = ({ platform, fieldSources }) => {
         .executeTakeFirstOrThrow();
       return timezone;
     },
-    toolName: (module) => toolNames[module],
+    toolName: (module) => modules[module].label,
     memberNames,
     // Locked, so none changes before the tool's own save links it.
     async filesReady(tx, fileIds, membershipId) {

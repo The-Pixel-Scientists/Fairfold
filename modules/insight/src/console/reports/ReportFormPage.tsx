@@ -2,7 +2,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { monitoringQuestions } from '@pixel-scientists/domain/forms';
-import { warehouseTableNames } from '@pixel-scientists/domain/warehouse';
+import { offeredWarehouseTableNames } from '@pixel-scientists/domain/warehouse';
 import {
   Button,
   CheckboxGroup,
@@ -120,7 +120,7 @@ function Form({ before }: { before: ReportDefinition | null }) {
                 set({ source: event.target.value, measures: ['count'], groupBy: [] });
               }}
             >
-              {warehouseTableNames.map((name) => (
+              {offeredWarehouseTableNames.map((name) => (
                 <option key={name} value={name}>
                   {plainName(name)}
                 </option>

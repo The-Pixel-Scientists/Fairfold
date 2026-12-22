@@ -80,11 +80,11 @@ export function visitHandlers(deps: VisitDependencies) {
     const visit = await readVisit(tx, visitId);
     if (visit === null) throw deps.notFound();
     const people = await peopleByIds(tx, visit.attendeePersonIds);
-    const { memberIds, ...stored } = visit;
-    const staff = await deps.memberNames(tx, memberIds);
+    const { goingIds, ...stored } = visit;
+    const staff = await deps.memberNames(tx, goingIds);
     return {
       ...stored,
-      members: memberIds.map((membershipId) => ({
+      members: goingIds.map((membershipId) => ({
         membershipId,
         name: staff.get(membershipId) ?? null,
       })),
@@ -339,7 +339,7 @@ export function visitHandlers(deps: VisitDependencies) {
         .returning('id')
         .executeTakeFirstOrThrow();
       await settle(db, created, body, actor);
-      await settleMembers(tx, created, body.memberIds ?? []);
+      await settleMembers(tx, created, body.goingIds ?? []);
       return created;
     });
     await context.audit.record({
@@ -394,7 +394,7 @@ export function visitHandlers(deps: VisitDependencies) {
         .where('id', '=', visitId)
         .execute();
       await settle(db, visitId, body, actor);
-      if (body.memberIds !== undefined) await settleMembers(tx, visitId, body.memberIds);
+      if (body.goingIds !== undefined) await settleMembers(tx, visitId, body.goingIds);
     });
     await context.audit.record({
       action: 'assure.visit.updated',
@@ -419,7 +419,7 @@ export function visitHandlers(deps: VisitDependencies) {
       .execute();
     return {
       members,
-      checklists: checklists.map((row) => ({ id: row.checklist_id, name: row.name })),
+      checklists: checklists.map((row) => ({ id: row.checklist_id, version: toVersion(row) })),
     };
   }
 

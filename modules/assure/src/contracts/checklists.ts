@@ -79,6 +79,8 @@ export type ChecklistVersion = z.infer<typeof checklistVersionSchema>;
 /** A checklist with its newest version. */
 export const checklistSchema = z.strictObject({ id: idSchema, version: checklistVersionSchema });
 
+export type Checklist = z.infer<typeof checklistSchema>;
+
 export const checklistListSchema = z.strictObject({
   checklists: z.array(
     z.strictObject({

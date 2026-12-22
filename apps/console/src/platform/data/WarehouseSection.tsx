@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { warehouseTableNames, warehouseTables } from '@pixel-scientists/domain/warehouse';
+import { offeredWarehouseTableNames, warehouseTables } from '@pixel-scientists/domain/warehouse';
 import { asProblem, Button, DataTable, Notice, Panel } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -29,11 +29,11 @@ const leftOut = [
 ];
 
 interface Table {
-  name: (typeof warehouseTableNames)[number];
+  name: (typeof offeredWarehouseTableNames)[number];
   holds: string;
 }
 
-const tables: readonly Table[] = warehouseTableNames.map((name) => ({
+const tables: readonly Table[] = offeredWarehouseTableNames.map((name) => ({
   name,
   holds: warehouseTables[name].rows,
 }));

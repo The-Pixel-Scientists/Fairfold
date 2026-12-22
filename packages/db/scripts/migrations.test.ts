@@ -74,7 +74,7 @@ describe('SqlFolderMigrationProvider', () => {
   it('refuses a schema it does not know, naming the folder', async () => {
     await addMigration('0003_billing_invoices', { 'up.sql': 'SELECT 1;', 'down.sql': 'SELECT 2;' });
     await expect(new SqlFolderMigrationProvider(root).getMigrations()).rejects.toThrow(
-      'Migration folder 0003_billing_invoices names the unknown schema billing. Use one of app, auth, party, grants, crm, assure, forms, privacy, insight, impact, finance, governance, engage, connect.',
+      'Migration folder 0003_billing_invoices names the unknown schema billing. Use one of app, auth, party, grants, crm, assure, forms, privacy, insight, impact, finance, governance, engage, connect, dca, funds, people, volunteers, field, finder, fundraising, cases, membership, assist, atlas, passport.',
     );
   });
 
@@ -90,6 +90,18 @@ describe('SqlFolderMigrationProvider', () => {
       'governance',
       'engage',
       'connect',
+      'dca',
+      'funds',
+      'people',
+      'volunteers',
+      'field',
+      'finder',
+      'fundraising',
+      'cases',
+      'membership',
+      'assist',
+      'atlas',
+      'passport',
     ].map((schema, index) => `${String(index + 1).padStart(4, '0')}_${schema}_schema`);
     for (const name of names) {
       await addMigration(name, { 'up.sql': 'SELECT 1;', 'down.sql': 'SELECT 2;' });

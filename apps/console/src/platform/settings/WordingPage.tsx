@@ -10,6 +10,7 @@ import {
   MAX_DEFAULT_STAGES,
   MAX_WORD_LENGTH,
   wordingCatalogue,
+  wordOffered,
   wordingGroups,
   wordingKeys,
   wordingLabel,
@@ -123,7 +124,7 @@ function WordingForm({ initial }: { initial: Saved }) {
         <SettingsCard key={group} title={wordingGroups[group].title}>
           <p className="text-body text-muted">{wordingGroups[group].hint}</p>
           {wordingKeys
-            .filter((key) => wordingCatalogue[key].group === group)
+            .filter((key) => wordingCatalogue[key].group === group && wordOffered(key))
             .map((key) => (
               <FormField
                 key={key}

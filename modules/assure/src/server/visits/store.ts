@@ -89,7 +89,7 @@ export async function visitPage(
 
 /** A visit as its own tables hold it: the organisation's name is the party module's to give. */
 export type StoredVisit = Omit<Visit, 'organisationName' | 'attendees' | 'members'> & {
-  readonly memberIds: readonly string[];
+  readonly goingIds: readonly string[];
 };
 
 /** A visit with its attendees and evidence, or null when this tenant has none. */
@@ -163,7 +163,7 @@ export async function readVisit(tx: Tx, visitId: string): Promise<StoredVisit | 
       itemId,
       name: names.get(fileId)?.name ?? null,
     })),
-    memberIds: members.map(({ membership_id: id }) => id),
+    goingIds: members.map(({ membership_id: id }) => id),
     checklist:
       version === undefined ? null : { id: version.checklist_id, version: toVersion(version) },
     checklistAnswers: row.checklist_answers as Visit['checklistAnswers'],

@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { idSchema } from '../id.ts';
 import { permissions, type App, type Permission } from '../platform/access.ts';
 import { messages } from '../platform/messages.ts';
-import { switchableModuleIds } from '../platform/modules.ts';
+import { readyModuleIds } from '../platform/modules.ts';
 import { customRoleKeySchema, roles, type Role } from '../platform/roles.ts';
 import { navigationSettingsResponseSchema } from '../platform/navigation.ts';
 import { wordingKeySchema } from '../platform/wording.ts';
@@ -135,7 +135,7 @@ function signedIn<A extends App, const M extends readonly [SettledMfa, ...Settle
        * the platform and party are always on and not listed. Left out until
        * the server reports it (S11-69).
        */
-      modules: z.array(z.enum(switchableModuleIds)).optional(),
+      modules: z.array(z.enum(readyModuleIds)).optional(),
       /**
        * The active tenant's time zone, for showing times on its wall clock.
        * Left out by a server that does not report it.

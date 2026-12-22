@@ -36,7 +36,7 @@ import { lockPacket, storedAnswers, type PacketParams } from './packets.ts';
 import { reachOf, type Reach } from './reach.ts';
 import type { FieldRecord } from './source.ts';
 
-interface SubmissionParams {
+export interface SubmissionParams {
   readonly params: { readonly submissionId: string };
 }
 

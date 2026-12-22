@@ -3,7 +3,7 @@
 // The warehouse's conformed model (ADR 0016), what each module contributes
 // to it, and the classification filter every delivery method applies.
 
-import type { ModuleId } from '../platform/modules.ts';
+import { moduleReady, type ModuleId } from '../platform/modules.ts';
 import { fieldTables } from './field.ts';
 import { financeTables } from './finance.ts';
 import { formsTables } from './forms.ts';
@@ -30,6 +30,11 @@ export const warehouseTables = {
 export type WarehouseTableName = keyof typeof warehouseTables;
 
 export const warehouseTableNames = Object.keys(warehouseTables) as WarehouseTableName[];
+
+/** The tables people may see named: those of every finished tool (platform/modules.ts). */
+export const offeredWarehouseTableNames = warehouseTableNames.filter((name) =>
+  moduleReady(warehouseTables[name].module),
+);
 
 /** The tables a module feeds. */
 export type WarehouseTableOf<M extends ModuleId> = {

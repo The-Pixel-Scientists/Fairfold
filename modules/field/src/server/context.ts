@@ -14,7 +14,8 @@ import type { FieldSource } from './source.ts';
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
 
-export const fieldDb = (tx: Tx) => tx.$extendTables<DB>();
+/** The module's own tables; Pick turns the generated interface into the plain type Kysely extends with. */
+export const fieldDb = (tx: Tx) => tx.$extendTables<Pick<DB, keyof DB>>();
 
 export type FieldDb = ReturnType<typeof fieldDb>;
 

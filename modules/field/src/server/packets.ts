@@ -200,7 +200,7 @@ export function packetHandlers<Context extends FieldContext>(deps: FieldDependen
   async function removePacket({ tx, context, input }: Args<Context, PacketParams>) {
     const packet = await lockPacket(tx, input.params.packetId, context.membership.id);
     if (packet === null) throw deps.notFound();
-    if (packet.closed_at !== null) return;
+    if (packet.closed_at !== null) return undefined;
     await fieldDb(tx)
       .updateTable('field.packet')
       .set((eb) => ({ closed_at: eb.fn<Date>('now', []), base: '{}' }))
@@ -211,6 +211,7 @@ export function packetHandlers<Context extends FieldContext>(deps: FieldDependen
       entityId: packet.id,
       ...(packet.subject_party_id === null ? {} : { subjectPartyId: packet.subject_party_id }),
     });
+    return undefined;
   }
 
   /** Whether a photo may be uploaded for a packet: it is the member's own and still to be sent back. */

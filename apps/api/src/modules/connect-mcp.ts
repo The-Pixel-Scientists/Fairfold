@@ -44,7 +44,7 @@ import {
   type ToolOutcome,
 } from '@pixel-scientists/connect/server';
 import { apiBasePath, toolName, toolReach, type RouteContract } from '@pixel-scientists/domain/api';
-import { slugPattern, suiteName } from '@pixel-scientists/domain/platform';
+import { moduleReady, slugPattern, suiteName } from '@pixel-scientists/domain/platform';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
@@ -132,6 +132,8 @@ function inputOf(contract: RouteContract): Pick<RouteTool, 'inputSchema' | 'para
  */
 export function toolCatalogue(routes: readonly Route[]): readonly CatalogueTool[] {
   const reads = routes.flatMap(({ contract }): CatalogueTool[] => {
+    // A tool still being built offers agents nothing either.
+    if (!moduleReady(contract.module)) return [];
     const name = toolName(contract);
     const carries = toolReach(contract);
     if (name === null || carries === null) return [];

@@ -72,7 +72,7 @@ const visitShape = {
     .max(MAX_VISIT_FILES)
     .refine(...unique((item: { fileId: string }) => item.fileId)),
   /** The staff going, by membership. Left out, the visit keeps those it has. */
-  memberIds: z
+  goingIds: z
     .array(idSchema)
     .max(MAX_VISIT_MEMBERS)
     .refine(...unique((id: string) => id))
@@ -178,7 +178,7 @@ export const listVisits = defineRoute({
 /** Whom and what a visit may be given: staff who may record visits, and the checklists in use. */
 export const visitChoicesSchema = z.strictObject({
   members: z.array(visitorSchema),
-  checklists: z.array(z.strictObject({ id: idSchema, name: z.string() })),
+  checklists: z.array(checklistSchema),
 });
 
 export const getVisitChoices = defineRoute({

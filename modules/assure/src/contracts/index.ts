@@ -30,6 +30,7 @@ export {
   visitAnswersInputSchema,
   visitAnswersSchema,
   yesNoValues,
+  type Checklist,
   type ChecklistInput,
   type ChecklistResponse,
   type ChecklistResponseInput,

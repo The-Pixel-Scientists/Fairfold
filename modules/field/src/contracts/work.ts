@@ -31,7 +31,13 @@ export const kindSchema = z
   .max(80)
   .regex(/^[a-z]+\.[a-z_]+$/);
 
-export const fieldIdSchema = z.string().regex(/^[a-zA-Z0-9_.-]{1,80}$/);
+/**
+ * A field's id: the tool's own word for it. It never starts with a word that
+ * names a tenant or a person acting, since those come from the session.
+ */
+export const fieldIdSchema = z
+  .string()
+  .regex(/^(?!tenant|actor|user|created|updated)[a-zA-Z0-9_.-]{1,80}$/);
 
 /** `additions` only ever adds lines to the record, and `photos` only ever adds photos, so neither can clash. */
 export const fieldKinds = [
