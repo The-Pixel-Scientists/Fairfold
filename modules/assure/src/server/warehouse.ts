@@ -10,9 +10,11 @@
 import type { Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/assure';
 import type { WarehouseContribution } from '@pixel-scientists/domain/warehouse';
+import { organisationIds } from '@pixel-scientists/party/server';
 
 type Tx = Transaction<unknown>;
-type Tables = Omit<DB, never> & { 'party.party': { id: string; kind: string } };
+
+type Tables = Pick<DB, keyof DB>;
 
 const db = (tx: Tx) => tx.$extendTables<Tables>();
 
@@ -63,13 +65,12 @@ export const assureWarehouse: WarehouseContribution<'assure', Tx> = {
       }));
     },
     async assure_screening(tx) {
+      const organisations = await organisationIds(tx);
       const rows = await db(tx)
         .selectFrom('assure.screening_run as r')
-        .innerJoin('party.party as p', 'p.id', 'r.party_id')
         .select([
           'r.id',
           'r.party_id',
-          'p.kind',
           'r.trigger',
           'r.status',
           'r.names_screened',
@@ -82,8 +83,8 @@ export const assureWarehouse: WarehouseContribution<'assure', Tx> = {
         .execute();
       return rows.map((row) => ({
         id: row.id,
-        party_kind: row.kind,
-        organisation_id: row.kind === 'organisation' ? row.party_id : null,
+        party_kind: organisations.has(row.party_id) ? 'organisation' : 'person',
+        organisation_id: organisations.has(row.party_id) ? row.party_id : null,
         trigger: row.trigger,
         status: row.status,
         names_screened: row.names_screened,

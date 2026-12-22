@@ -8,12 +8,12 @@
 // external ids stay behind.
 
 import type { WarehouseContribution } from '@pixel-scientists/domain/warehouse';
+import { organisationIds } from '@pixel-scientists/party/server';
 
 import type { Tx } from './context.ts';
 
 /** The columns this contribution reads; crmDb() leaves some of them out. */
 type Tables = {
-  'party.party': { id: string; kind: string };
   'crm.list': { id: string; archived_at: Date | null; created_at: Date };
   'crm.list_member': { id: string; list_id: string; party_id: string; created_at: Date };
   'crm.interaction': {
@@ -46,6 +46,12 @@ const iso = (time: Date | null): string | null => (time === null ? null : time.t
 const organisationOnly = (kind: string, id: string): string | null =>
   kind === 'organisation' ? id : null;
 
+/** What a party is, and its id if it is an organisation. */
+const partyOf = (organisations: ReadonlySet<string>, id: string) => {
+  const kind = organisations.has(id) ? 'organisation' : 'person';
+  return { party_kind: kind, organisation_id: organisationOnly(kind, id) };
+};
+
 export const crmWarehouse: WarehouseContribution<'crm', Tx> = {
   module: 'crm',
   contractVersion: 1,
@@ -64,40 +70,31 @@ export const crmWarehouse: WarehouseContribution<'crm', Tx> = {
       }));
     },
     async crm_list_member(tx) {
+      const organisations = await organisationIds(tx);
       const rows = await db(tx)
         .selectFrom('crm.list_member as m')
-        .innerJoin('party.party as p', 'p.id', 'm.party_id')
-        .select(['m.id', 'm.list_id', 'm.party_id', 'p.kind', 'm.created_at'])
+        .select(['m.id', 'm.list_id', 'm.party_id', 'm.created_at'])
         .orderBy('m.created_at')
         .orderBy('m.id')
         .execute();
       return rows.map((row) => ({
         id: row.id,
         list_id: row.list_id,
-        party_kind: row.kind,
-        organisation_id: organisationOnly(row.kind, row.party_id),
+        ...partyOf(organisations, row.party_id),
         added_at: row.created_at.toISOString(),
       }));
     },
     async crm_interaction(tx) {
+      const organisations = await organisationIds(tx);
       const rows = await db(tx)
         .selectFrom('crm.interaction as i')
-        .innerJoin('party.party as p', 'p.id', 'i.party_id')
-        .select([
-          'i.id',
-          'i.party_id',
-          'p.kind as party_kind',
-          'i.kind',
-          'i.source_module',
-          'i.occurred_at',
-        ])
+        .select(['i.id', 'i.party_id', 'i.kind', 'i.source_module', 'i.occurred_at'])
         .orderBy('i.occurred_at')
         .orderBy('i.id')
         .execute();
       return rows.map((row) => ({
         id: row.id,
-        party_kind: row.party_kind,
-        organisation_id: organisationOnly(row.party_kind, row.party_id),
+        ...partyOf(organisations, row.party_id),
         kind: row.kind,
         recorded_in: row.source_module,
         occurred_at: row.occurred_at.toISOString(),
