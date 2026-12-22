@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0430, down: no fellowships. Every fellowship's dates, people,
+-- Migration 0403, down: no fellowships. Every fellowship's dates, people,
 -- reviews and changes are lost; the awards and their payments stay. Every
 -- fellowship programme must have become another kind first, or the check at
 -- the end refuses.
