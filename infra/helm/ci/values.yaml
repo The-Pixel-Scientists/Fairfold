@@ -80,6 +80,17 @@ mailLog:
   domain: log.fairfold.test
   authservId: mx.fairfold.test
 
+# Nothing answers here, which the worker marks on the source and carries on.
+openGrants:
+  sources:
+    - key: example
+      title: Example open grants
+      url: https://open-grants.fairfold.test/grants.json
+      format: json
+      licence: CC BY 4.0
+      licenceUrl: https://creativecommons.org/licenses/by/4.0/
+      credit: Contains made-up data from Example Open Grants.
+
 api:
   # kind's pod network, where the edge runs.
   trustProxy: [10.244.0.0/16]

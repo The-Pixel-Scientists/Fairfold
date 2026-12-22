@@ -68,7 +68,13 @@ locals {
       TPS_PORTAL_ORIGIN                 = local.origin.portal
       TPS_SUBJECT_KEK_VERSION           = "1"
       TPS_STORAGE_REMOVAL_ACCESS_KEY_ID = google_storage_hmac_key.files["removal"].access_id
-    }, var.sanctions_list_url == "" ? {} : { TPS_SANCTIONS_LIST_URL = var.sanctions_list_url })
+    }, var.sanctions_list_url == "" ? {} : { TPS_SANCTIONS_LIST_URL = var.sanctions_list_url },
+      length(var.open_grants_sources) == 0 ? {} : {
+        # An unset first date is left out, as the worker takes no null.
+        TPS_OPEN_GRANTS_SOURCES = jsonencode([
+          for source in var.open_grants_sources : { for name, value in source : name => value if value != null }
+        ])
+    })
     # The migrate job checks the roles as the roles script left them, so it
     # names the admin role too.
     migrate = merge(local.database_env, local.admin_env)

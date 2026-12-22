@@ -108,6 +108,9 @@ gaps, saved views) is in ordinary tenant tables.
 - What cannot be placed is never guessed. It is counted, shown as "Place not
   known", and listed so that staff can say where it belongs for their
   workspace.
+- A workspace's own grants go by the recipient's postcode. Where its district
+  is in two regions, staff say which, in the same list, and the district is all
+  that is kept.
 
 ### Themes
 
