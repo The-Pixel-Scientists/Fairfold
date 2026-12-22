@@ -24,6 +24,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   DEFAULT_AGENT_CALLS_PER_HOUR,
@@ -161,8 +162,7 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
     {
       key: 'limit',
       header: 'Limit',
-      cell: (row) =>
-        `${row.callsPerHour.toLocaleString('en-GB')} tool calls an hour for each connection`,
+      cell: (row) => `${formatNumber(row.callsPerHour)} tool calls an hour for each connection`,
     },
     {
       key: 'status',
@@ -541,7 +541,7 @@ function CallsField({
     <FormField
       label="Tool calls an hour, for each connection"
       id="callsPerHour"
-      hint={`Up to ${MAX_AGENT_CALLS_PER_HOUR.toLocaleString('en-GB')}. A call over it is refused with a message the agent can pass on to its member.`}
+      hint={`Up to ${formatNumber(MAX_AGENT_CALLS_PER_HOUR)}. A call over it is refused with a message the agent can pass on to its member.`}
       error={errorFor('callsPerHour')}
     >
       <Input

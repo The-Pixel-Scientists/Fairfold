@@ -6,6 +6,7 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/insight';
+import type { Wording } from '@pixel-scientists/domain/platform';
 import type { WarehouseTableName } from '@pixel-scientists/domain/warehouse';
 
 import type { InsightAuditAction, ReportDefinitionChange } from '../contracts/index.ts';
@@ -73,9 +74,19 @@ export type MonitoringCounts =
       readonly rounds: readonly {
         readonly roundId: string;
         readonly responses: number;
+        /** Whether every applicant has been told what became of their application. */
+        readonly settled: boolean;
+        readonly stages: readonly { readonly id: string; readonly name: string }[];
+        /** Each furthest stage and outcome that the split counts are of. */
+        readonly groups: readonly { readonly stageId: string | null; readonly outcome: string }[];
         readonly questions: readonly {
           readonly fieldId: string;
-          readonly options: readonly { readonly value: string; readonly count: number }[];
+          readonly options: readonly {
+            readonly value: string;
+            readonly count: number;
+            /** The count split between the groups, in their order. */
+            readonly cells: readonly number[];
+          }[];
         }[];
       }[];
     };
@@ -119,6 +130,8 @@ export interface InsightDependencies {
   readonly monitoringCounts: (tx: Tx, roundIds: readonly string[]) => Promise<MonitoringCounts>;
   /** Grants' rounds with a monitoring form, the latest to close first: titles only. */
   readonly monitoringRounds: (tx: Tx) => Promise<MonitoringRoundList>;
+  /** The tenant's own words, so a file names an outcome as the console does. */
+  readonly tenantWords: (tx: Tx) => Promise<Wording>;
   /** The warehouse's rows of one table, read in the request's transaction. */
   readonly warehouseRows: (tx: Tx, table: WarehouseTableName) => Promise<WarehouseRead>;
 }

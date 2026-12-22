@@ -668,6 +668,7 @@ describe('across tenants', () => {
     expect(await inB((trx) => grantsErasure.erase(trx, subjects))).toEqual({
       'grants.application': 0,
       'app.file': 0,
+      'grants.fellowship_review': 0,
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
       'grants.reminder_email': 0,

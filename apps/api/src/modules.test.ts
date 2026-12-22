@@ -55,7 +55,11 @@ import {
   teamRoleRoutes,
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
-import { getWarehouseSnapshot, warehouseFeedRoutes } from '@pixel-scientists/domain/warehouse';
+import {
+  getWarehouseSnapshot,
+  warehouseFeedRoutes,
+  warehousePersonalRoutes,
+} from '@pixel-scientists/domain/warehouse';
 import {
   currencyRoutes,
   daysOffRoutes,
@@ -79,6 +83,7 @@ import {
   listPublicRounds,
   messageRoutes,
   colleagueRoutes,
+  fellowshipRoutes,
   variationRequestRoutes,
   monitoringRoutes,
   financeRoutes,
@@ -233,6 +238,7 @@ describe('composeModules', () => {
       readErasureRequest,
       getWarehouseSnapshot,
       ...Object.values(warehouseFeedRoutes),
+      ...Object.values(warehousePersonalRoutes),
       recordListDownload,
       ...Object.values(questionBankRoutes),
       ...Object.values(currencyRoutes),
@@ -271,6 +277,7 @@ describe('composeModules', () => {
       ...Object.values(messageRoutes),
       ...Object.values(colleagueRoutes),
       ...Object.values(variationRequestRoutes),
+      ...Object.values(fellowshipRoutes),
       ...Object.values(reportRoutes),
       ...Object.values(awardRoutes),
       triageRoutes.setOwner,

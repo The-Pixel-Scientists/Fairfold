@@ -209,6 +209,15 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.variation_asked',
   'grants.application.variation_ask_withdrawn',
   'grants.application.variation_ask_answered',
+  // A fellowship (#119). Ids, keys and dates only, never a review's note.
+  'grants.application.fellowship_set',
+  'grants.application.fellowship_person_added',
+  'grants.application.fellowship_person_changed',
+  'grants.application.fellowship_person_removed',
+  'grants.application.fellowship_reviews_planned',
+  'grants.application.fellowship_review_recorded',
+  'grants.application.fellowship_review_removed',
+  'grants.application.fellowship_changed',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

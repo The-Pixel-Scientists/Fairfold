@@ -7,7 +7,7 @@
 // is filled for an award only. Values go in as they are, in one pass, so a
 // value that looks like a merge field is never filled in turn.
 
-import { formatMoney, type Money } from '@pixel-scientists/domain/platform';
+import { formatMoney, type Money, type FormatCountry } from '@pixel-scientists/domain/platform';
 
 import type { Outcome } from '../programme/lists.ts';
 import { mergeFieldsFor, mergeFieldsIn, type MergeField } from '../programme/templates.ts';
@@ -27,6 +27,8 @@ export interface MergeValues {
   readonly roundTitle: string;
   readonly portalLink: string;
   readonly amount: Money | null;
+  /** The country the amount is written for: the funder's. */
+  readonly formats?: FormatCountry | undefined;
 }
 
 export interface RenderedEmail {
@@ -42,7 +44,8 @@ const fill: Record<MergeField, (values: MergeValues) => string | null> = {
   programme_title: (values) => values.programmeTitle,
   round_title: (values) => values.roundTitle,
   portal_link: (values) => values.portalLink,
-  award_amount: (values) => (values.amount === null ? null : formatMoney(values.amount)),
+  award_amount: (values) =>
+    values.amount === null ? null : formatMoney(values.amount, values.formats),
 };
 
 /** Throws if the template or the values break the rules above. */

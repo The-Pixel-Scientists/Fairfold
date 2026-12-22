@@ -13,15 +13,7 @@ export interface ChartRow {
  * has a label and no bar. The table beside it holds the same data, so the
  * chart is hidden from assistive technology.
  */
-export function MonitoringChart({
-  caption,
-  rows,
-  threshold,
-}: {
-  caption: string;
-  rows: readonly ChartRow[];
-  threshold: number;
-}) {
+export function MonitoringChart({ caption, rows }: { caption: string; rows: readonly ChartRow[] }) {
   const largest = Math.max(1, ...rows.map(({ total }) => (total.suppressed ? 0 : total.count)));
   return (
     <figure aria-hidden="true" className="flex flex-col gap-2">
@@ -34,7 +26,7 @@ export function MonitoringChart({
           >
             <span className="text-body text-ink sm:truncate">{label}</span>
             <span className="text-end text-body text-ink tabular-nums sm:order-3">
-              {cellText(total, threshold)}
+              {cellText(total)}
             </span>
             <span className="col-span-2 sm:col-span-1">
               {total.suppressed ? null : (

@@ -3,6 +3,7 @@
 // Reading and wording the round and programme dashboards (#178). The pages
 // draw these; the tests check the words without a browser.
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import { call } from '@pixel-scientists/domain/api';
 import type { FunnelStep } from '@pixel-scientists/ui';
 
@@ -86,6 +87,9 @@ export function roundHeadline(dashboard: RoundDashboard) {
   return { ...figures, budgetMinor: round.budgetMinor };
 }
 
+/** One decimal place, for how many times over: "2.4 times". */
+export const ONE_PLACE = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;
+
 /** How a programme's rounds compare: award rate and how far over budget the asks ran. */
 export function roundRows(dashboard: ProgrammeDashboard) {
   return dashboard.rounds.map((round) => ({
@@ -93,7 +97,7 @@ export function roundRows(dashboard: ProgrammeDashboard) {
     awardRate: percent(round.awarded, round.submitted),
     oversubscribed:
       round.budgetMinor > 0 && round.askedMinor > 0
-        ? `${(round.askedMinor / round.budgetMinor).toFixed(1)} times`
+        ? `${formatNumber(round.askedMinor / round.budgetMinor, ONE_PLACE)} times`
         : '–',
   }));
 }

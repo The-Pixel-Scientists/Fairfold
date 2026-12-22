@@ -2,12 +2,11 @@
 //
 // The run log (ADR 0032, rule 7) over `insight.report_run`. A run keeps the
 // suppressed table it showed and nothing else of its figures. Before a table
-// is shown it is set against the tables already shown for the same question,
-// breakdown and filter: if the difference from any of them, added or taken
-// away, is 1 to 19 responses (the minimum group) or 1 to 9 people (the
-// threshold) in a cell shown in both, the run is refused. Counts here come
-// only from tables already suppressed and from the response count of a shown
-// table, which is at least the minimum group.
+// is shown it is set against every table already shown for the same question
+// and round, whatever it was broken down by: if a figure shown then has moved
+// by 1 to 9 people since (the threshold), or the responses by 1 to 19 (the
+// minimum group), the run is refused. A figure that has not moved is one a
+// reader already has, so the new table is hidden around it (suppress.ts).
 //
 // Programme, year and region tables cannot be run yet, so no run has a parent
 // or children to be set against (rule 6). Rule 7's second comparison starts
@@ -17,6 +16,7 @@ import type { JsonObject } from '@pixel-scientists/db/generated/insight';
 
 import type { MonitoringBreakdown, MonitoringCell, MonitoringReport } from '../contracts/index.ts';
 import { insightDb, type Tx } from './context.ts';
+import { cellKey } from './suppress.ts';
 
 type Shown = Extract<MonitoringReport['result'], { status: 'shown' }>;
 export type ShownTable = Shown['table'];
@@ -89,38 +89,27 @@ export async function lockQuestion(tx: Tx, question: string): Promise<void> {
     .execute();
 }
 
-const shownCount = (cell: MonitoringCell | undefined): number | null =>
-  cell === undefined || cell.suppressed ? null : cell.count;
-
-/** Each shown cell of a table, by its row's option and its column; a null part is a total. */
-function shownCells(table: ShownTable): Map<string, number> {
+/** Each shown cell of a table, by its cellKey(). */
+function shownCells({ columns, rows, totals }: ShownTable): Map<string, number> {
   const found = new Map<string, number>();
   const add = (option: string | null, column: string | null, cell: MonitoringCell | undefined) => {
-    const count = shownCount(cell);
-    if (count !== null) found.set(JSON.stringify([option, column]), count);
+    if (cell?.suppressed === false) found.set(cellKey(option, column), cell.count);
   };
-  for (const { option, cells, total } of table.rows) {
-    table.columns.forEach((column, index) => {
-      add(option, column, cells[index]);
-    });
+  for (const { option, cells, total } of [...rows, { option: null, ...totals }]) {
+    for (const [index, column] of columns.entries()) add(option, column, cells[index]);
     add(option, null, total);
   }
-  table.columns.forEach((column, index) => {
-    add(null, column, table.totals.cells[index]);
-  });
-  add(null, null, table.totals.total);
   return found;
 }
 
-/** The table's earlier shown runs, newest first. */
-async function earlierRuns(tx: Tx, { question, breakdown, roundId }: RunTable) {
+/** The runs already shown of this question over this round, whatever they broke it down by. */
+async function earlierRuns(tx: Tx, { question, roundId }: Omit<RunTable, 'breakdown'>) {
   const rows = await insightDb(tx)
     .selectFrom('insight.report_run')
     .select(['population', 'shown_table'])
     .where('kind', '=', 'monitoring')
     .where('outcome', '=', 'shown')
     .where('question', '=', question)
-    .where((eb) => eb('breakdown', breakdown === null ? 'is' : '=', breakdown))
     .where('filter_field', '=', 'round')
     .where('filter_id', '=', roundId)
     .orderBy('created_at', 'desc')
@@ -128,27 +117,39 @@ async function earlierRuns(tx: Tx, { question, breakdown, roundId }: RunTable) {
   return rows.flatMap(({ population, shown_table }) =>
     population === null || shown_table === null
       ? []
-      : [{ responses: population, table: shown_table as unknown as ShownTable }],
+      : [{ responses: population, cells: shownCells(shown_table as unknown as ShownTable) }],
   );
 }
 
 const between = (difference: number, limit: number): boolean =>
   difference > 0 && difference < limit;
 
-/** Whether showing `now` beside the runs already shown would let a small group be found by subtraction. */
-export async function revealsSmallGroup(
+/**
+ * What earlier runs of the question have shown of the counts as they are now,
+ * by cellKey(), or `refuse` when a figure they showed has since moved by so
+ * few people that the two together would point at them. The counts compared
+ * are those before suppression, so a figure hidden now is caught as well.
+ */
+export async function alreadyShown(
   tx: Tx,
   table: RunTable,
-  now: { readonly responses: number; readonly table: ShownTable },
+  now: { readonly responses: number; readonly figures: ReadonlyMap<string, number> },
   rule: { readonly threshold: number; readonly minimumGroup: number },
-): Promise<boolean> {
-  const cells = shownCells(now.table);
+): Promise<ReadonlySet<string> | 'refuse'> {
+  const same = new Set<string>();
   for (const earlier of await earlierRuns(tx, table)) {
-    if (between(Math.abs(now.responses - earlier.responses), rule.minimumGroup)) return true;
-    for (const [key, before] of shownCells(earlier.table)) {
-      const after = cells.get(key);
-      if (after !== undefined && between(Math.abs(after - before), rule.threshold)) return true;
+    if (between(Math.abs(now.responses - earlier.responses), rule.minimumGroup)) return 'refuse';
+    for (const [key, before] of earlier.cells) {
+      const after = now.figures.get(key);
+      if (after === undefined) {
+        // A column shown then is put together differently now, because outcomes
+        // or stages have changed, so the two breakdowns cannot be compared.
+        if (table.breakdown !== null) return 'refuse';
+        continue;
+      }
+      if (between(Math.abs(after - before), rule.threshold)) return 'refuse';
+      if (after === before) same.add(key);
     }
   }
-  return false;
+  return same;
 }

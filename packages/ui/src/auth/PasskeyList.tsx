@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { ReactNode } from 'react';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import { Button } from '../Button.tsx';
 
@@ -20,7 +21,7 @@ export interface PasskeyListProps {
   onRemove: (passkey: PasskeyItem) => void;
 }
 
-const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+const date = dateFormatOf({ dateStyle: 'long', timeZone: 'UTC' });
 
 /** A person's passkeys, each with when it was added and last used, and a button to remove it that names it. */
 export function PasskeyList({ passkeys, label, empty, onRemove }: PasskeyListProps) {

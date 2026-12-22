@@ -19,6 +19,7 @@ import { Suspense, lazy } from 'react';
 import type { ReactNode } from 'react';
 
 import { endSession, loadSession } from './api.ts';
+import { PREFERENCES_PATH } from './account/preferences/paths.ts';
 import { ACCOUNT_SECURITY_PATH } from './account/security/paths.ts';
 import CheckEmailPage from './auth/CheckEmailPage.tsx';
 import CompleteSignUpPage from './auth/CompleteSignUpPage.tsx';
@@ -99,6 +100,11 @@ export const tenantRoutes: readonly RouteDefinition[] = [
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',
       load: () => import('./account/security/SecurityPage.tsx'),
+    },
+    {
+      path: PREFERENCES_PATH,
+      title: 'Your preferences',
+      load: () => import('./account/preferences/PreferencesPage.tsx'),
     },
     {
       path: MY_TASKS_PATH,

@@ -7,6 +7,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import { Button, asProblem, useNavigate } from '@pixel-scientists/ui';
 import { useId, useRef, useState } from 'react';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   exportProgrammeFile,
@@ -26,7 +27,7 @@ const TRY_AGAIN = 'Something went wrong. Try again.';
 /** The file's name: the programme's title in lower case, with dashes. */
 export function fileName(title: string): string {
   const slug = title
-    .toLocaleLowerCase('en-GB')
+    .toLocaleLowerCase(LANGUAGE)
     .normalize('NFKD')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')

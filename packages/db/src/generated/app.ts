@@ -266,6 +266,7 @@ export interface AppListDownload {
 export interface AppMembership {
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  formats: string | null;
   id: Generated<string>;
   roles: string[];
   status: Generated<string>;
@@ -474,6 +475,7 @@ export interface AppTenant {
   days_off: Generated<ArrayType<Timestamp>>;
   default_stages: Generated<Json>;
   fiscal_year_start_month: Generated<number>;
+  formats: Generated<string>;
   id: Generated<string>;
   name: string;
   navigation: Generated<Json>;
@@ -538,13 +540,25 @@ export interface AppWarehouseFeed {
   updated_by: string;
 }
 
+export interface AppWarehousePersonalChoice {
+  allowed: boolean;
+  chosen_at: Generated<Timestamp>;
+  chosen_by: string;
+  id: Generated<string>;
+  tenant_id: string;
+}
+
 export interface AppWarehouseRun {
   feed_id: string;
   finished_at: Timestamp | null;
   generation: number | null;
   id: Generated<string>;
   model_version: number | null;
+  personal_digest: string | null;
   problem: string | null;
+  read_all: boolean | null;
+  read_through: Timestamp | null;
+  read_tools: string[] | null;
   reason: string;
   requested_at: Generated<Timestamp>;
   requested_by: string | null;
@@ -629,6 +643,7 @@ export interface DB {
   'app.tenant_role': AppTenantRole;
   'app.tenant_theme': AppTenantTheme;
   'app.warehouse_feed': AppWarehouseFeed;
+  'app.warehouse_personal_choice': AppWarehousePersonalChoice;
   'app.warehouse_run': AppWarehouseRun;
   'app.warehouse_version': AppWarehouseVersion;
   'app.workflow_definition': AppWorkflowDefinition;

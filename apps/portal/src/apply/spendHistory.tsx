@@ -5,7 +5,7 @@
 // against what the budget planned, and a table of the same figures, which
 // is how a screen reader or a printout reads them.
 
-import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import { plannedSeries, spentSeries } from '@pixel-scientists/grants/contracts';
 import type { BudgetLine, SpendReport } from '@pixel-scientists/grants/contracts';
 import { RunningTotalChart, cx } from '@pixel-scientists/ui';
@@ -16,7 +16,7 @@ export const pounds = (amountMinor: number | null, currency: string = 'GBP') =>
     ? 'Not set'
     : formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
 
-const dates = new Intl.DateTimeFormat('en-GB', {
+const dates = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

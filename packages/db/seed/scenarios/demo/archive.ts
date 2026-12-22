@@ -21,6 +21,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { parseDefinition } from '@pixel-scientists/domain/forms';
+import { dateFormatOf, numberFormatOf } from '@pixel-scientists/domain/platform';
 
 import { insertRows } from '../../bulk.ts';
 import { costItems, projects } from '../../names.ts';
@@ -143,7 +144,7 @@ interface Decided {
 type Bulk = (table: string, rows: readonly Row[]) => Promise<void>;
 
 const money = (minor: number) =>
-  new Intl.NumberFormat('en-GB', {
+  numberFormatOf({
     style: 'currency',
     currency: 'GBP',
     maximumFractionDigits: 0,
@@ -301,7 +302,7 @@ async function writeMailings(
       tenant_id: tenantId,
       name: `Neighbourhood Fund ${round.title} open`,
       subject: `The Neighbourhood Fund is open: ${round.title}`,
-      body: `Hello,\n\nThe ${round.title} round of the Neighbourhood Fund is open until ${round.closesAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/London' })}. We are offering grants of £1,000 to £15,000 to community groups across the area.\n\nYou can read the guidance and start an application on our website, or reply to this message and one of the team will ring you.\n\nHollinsea Community Foundation`,
+      body: `Hello,\n\nThe ${round.title} round of the Neighbourhood Fund is open until ${dateFormatOf({ day: 'numeric', month: 'long', timeZone: 'Europe/London' }).format(round.closesAt)}. We are offering grants of £1,000 to £15,000 to community groups across the area.\n\nYou can read the guidance and start an application on our website, or reply to this message and one of the team will ring you.\n\nHollinsea Community Foundation`,
       audience_kind: 'everyone',
       purpose: 'future_funding',
       state: 'sent',
@@ -459,6 +460,8 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
   });
   // Its own stream, so the rest of the archive comes out as it always has.
   const bankRandom = generator(SEED + 2);
+  // Its own stream as well, so where an application stopped moves nothing else.
+  const stageRandom = generator(SEED + 3);
   if (!definition.success) throw new Error('The archive form is not a valid form.');
 
   const applications: Row[] = [];
@@ -530,6 +533,12 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
       const submittedAt = new Date(
         startedAt.getTime() + random() * (round.closesAt.getTime() - startedAt.getTime()),
       );
+      // About one in five is funded, a few go on the waiting list, and the rest are declined.
+      const roll = random();
+      const outcome = roll < 0.22 ? 'accepted' : roll < 0.26 ? 'waitlisted' : 'declined';
+      // A declined application stops where it was turned down, most of them before the panel.
+      const stopped = stageRandom();
+      const reached = outcome !== 'declined' || stopped > 0.75 ? 3 : stopped > 0.3 ? 2 : 1;
       const id = randomUUID();
       summary.sent += 1;
       applications.push({
@@ -541,7 +550,7 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
         organisation_id: organisation.party,
         status: 'submitted',
         answers: JSON.stringify(answers),
-        stage_id: stages[2],
+        stage_id: stages[reached - 1],
         submitted_at: submittedAt,
         submitted_late: false,
         created_at: startedAt,
@@ -557,7 +566,7 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
         checked_at: startedAt,
         checked_by: manager,
       });
-      for (const [s, stage] of stages.entries()) {
+      for (const [s, stage] of stages.slice(0, reached).entries()) {
         moves.push({
           id: randomUUID(),
           tenant_id: tenantId,
@@ -570,9 +579,6 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
         });
       }
 
-      // About one in five is funded, a few go on the waiting list, and the rest are declined.
-      const roll = random();
-      const outcome = roll < 0.22 ? 'accepted' : roll < 0.26 ? 'waitlisted' : 'declined';
       const award =
         outcome === 'accepted'
           ? Math.round((total * between(random, 80, 100)) / 10_000) * 10_000

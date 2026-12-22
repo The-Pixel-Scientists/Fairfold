@@ -36,7 +36,7 @@ export const reportFanOutQueue = defineFanOut('platform.report_fan_out', [
 /** Migration 0185's daily fan-out, which sends each tenant connect's sweep of run-out tokens and old deliveries. */
 export const connectFanOutQueue = defineFanOut('platform.connect_fan_out', ['connect.sweep']);
 
-/** Migration 0294's hourly fan-out, which sends each tenant its warehouse feed scan (ADR 0061). */
+/** Migration 0294's fan-out every five minutes, which sends each tenant its warehouse feed scan (ADR 0085). */
 export const warehouseFanOutQueue = defineFanOut('platform.warehouse_fan_out', [
   'platform.warehouse_scan',
 ]);
@@ -49,7 +49,7 @@ export const privacyFanOutQueue = defineFanOut('platform.privacy_fan_out', [
   'privacy.request_reminder_scan',
 ]);
 
-/** Migration 0407's daily fan-out, which sends each tenant its look at the accounts package (ADR 0073). */
+/** Migration 0411's daily fan-out, which sends each tenant its look at the accounts package (ADR 0073). */
 export const financeFanOutQueue = defineFanOut('platform.finance_fan_out', [
   'finance.accounts_scan',
 ]);

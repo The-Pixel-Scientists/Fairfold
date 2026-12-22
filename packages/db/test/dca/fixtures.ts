@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the dca tests (migration 0408), with plainly synthetic
+// Fixtures for the dca tests (migration 0412), with plainly synthetic
 // values. Rows are added as migrator with the tenant set, except an ask for
 // approval, whose approval link takes the member from the session.
 

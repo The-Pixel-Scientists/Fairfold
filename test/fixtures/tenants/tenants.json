@@ -64,6 +64,8 @@
     "processorId": "@absent",
     "referenceId": "@absent",
     "partnerId": "@absent",
+    "fellowshipPersonId": "@absent",
+    "fellowshipReviewId": "@absent",
     "reportId": "@absent",
     "roleId": "@absent",
     "riskId": "@absent",

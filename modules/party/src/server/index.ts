@@ -31,6 +31,7 @@ export {
 export {
   applicantsMatching,
   organisationDetails,
+  organisationIds,
   organisationName,
   organisationNames,
   organisationSummaries,
@@ -75,6 +76,7 @@ export { partyRepoint } from './repoint.ts';
 export { partySubjectRules, type SubjectRule } from './audit.ts';
 export { partySearch } from './search/index.ts';
 export { partyWarehouse } from './warehouse.ts';
+export { partyPersonalData } from './warehouse-personal.ts';
 export {
   partyErasure,
   partyErasureTarget,

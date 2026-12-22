@@ -36,11 +36,12 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Nine tools fill their contract today: the people and organisations tool
-(`party`), the grants tool (`grants`), Forms (`forms`), the
-outcomes tool (`impact`), Payments (`finance`), Governance
-(`governance`), Fund Accounting (`funds`), Activities (`dca`) and
-Fundraising (`fundraising`). Other tools join as their contributions are built.
+Thirteen tools fill their contract today: the people and organisations tool
+(`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
+(`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
+Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
+Fund Accounting (`funds`), Activities (`dca`) and Fundraising
+(`fundraising`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -69,6 +70,7 @@ identifier. All of these columns are internal.
 | `grants_award_condition` | Each condition on a released award                                           | `id`, `application_id`, `title`, `payment_id`, `state`, `decided_at`, `position`                                                                                 |
 | `grants_variation`       | Each variation asked for on a released award, without its reason             | `id`, `application_id`, `award_before_minor`, `award_after_minor`, `status`, `created_at`, `settled_at`                                                          |
 | `grants_closeout`        | Each closed award, without its note                                          | `id`, `application_id`, `award_minor`, `paid_minor`, `released_minor`, `underspend_minor`, `closed_at`                                                           |
+| `grants_fellowship`      | Each released award's fellowship, without its title or reviews               | `id`, `application_id`, `host_organisation_id`, `starts_on`, `first_ends_on`, `ends_on`, `time_percent`, `cohort`                                                |
 
 What the less obvious columns mean:
 
@@ -96,6 +98,9 @@ What the less obvious columns mean:
   variation, or the commitment's `amount_minor`. An agreement shows once
   offered: `state` is `offered` or `accepted`. A condition with an empty
   `payment_id` holds back every instalment.
+- A fellowship's `first_ends_on` is the last day it was set up with, and
+  `ends_on` the last day after any extension, return or early end. `cohort` is
+  the year it starts unless your team named it.
 - On `programme`, `title` and `summary` are public. On `grants_round`, `title`,
   `opens_at`, `closes_at`, `award_min_minor`, `award_max_minor` and `currency`
   are public. Every other column is internal.
@@ -222,6 +227,80 @@ without naming anyone. Attendance and votes carry their group and day, so a
 report can count them by board or by financial year on their own. Every
 column is internal. A funder with Governance switched off gets every table
 empty.
+
+### `crm`, version 1
+
+| Table              | One row for                                                                                      | Columns                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `crm_list`         | Every CRM list, archived ones included, without its name or description                          | `id`, `archived_at`, `created_at`                                                                                        |
+| `crm_list_member`  | Every organisation and person on a CRM list now; a person is counted, not identified             | `id`, `list_id`, `party_kind`, `organisation_id`, `added_at`                                                             |
+| `crm_interaction`  | Every item on a record's timeline, without its summary; a person is counted, not identified      | `id`, `party_kind`, `organisation_id`, `kind`, `recorded_in`, `occurred_at`                                              |
+| `crm_relationship` | Every relationship between two records, ended ones included; a person is counted, not identified | `id`, `kind`, `kind_label`, `from_kind`, `from_organisation_id`, `to_kind`, `to_organisation_id`, `starts_on`, `ends_on` |
+| `crm_merge`        | Every merge of two records, and every merge undone, without which records they were              | `id`, `party_kind`, `action`, `merged_at`                                                                                |
+
+An organisation goes by its `organisation_id`, which joins to `organisation`.
+A row about a person says `person` in `party_kind` and carries no id. A
+timeline item's summary, a logged email, a list's or segment's name and
+description, imports, external ids and who did what never reach the
+warehouse. `kind_label` is your own name for a relationship kind you added. Every
+column is internal. The tables are empty if you do not use CRM.
+
+### `assure`, version 1
+
+| Table                       | One row for                                                                                                                       | Columns                                                                                                                                                                                                              |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `assure_register_check`     | Every lookup of an organisation in a public register, each kept as it was that day, without the register's name or address for it | `id`, `organisation_id`, `registry`, `outcome`, `registry_status`, `accounts_period_end`, `income_minor`, `income_currency`, `expenditure_minor`, `expenditure_currency`, `accounts_overdue`, `fetched_at`, `latest` |
+| `assure_screening`          | Every sanctions screening; one of a person is counted, not identified                                                             | `id`, `party_kind`, `organisation_id`, `trigger`, `status`, `names_screened`, `matches_raised`, `created_at`, `completed_at`                                                                                         |
+| `assure_screening_match`    | Every possible sanctions match with the newest decision on it, without either name or whose it was                                | `id`, `screening_id`, `raised_at`, `outcome`, `reason`, `decided_at`                                                                                                                                                 |
+| `assure_checklist`          | Every due diligence checklist, archived ones included, without its questions                                                      | `id`, `name`, `programme_id`, `archived_at`, `created_at`                                                                                                                                                            |
+| `assure_checklist_response` | Every checklist started for an application, without its answers or files                                                          | `id`, `checklist_id`, `application_id`, `started_at`, `completed_at`                                                                                                                                                 |
+| `assure_visit`              | Every monitoring visit, planned ones included, without its findings, follow-up, evidence or who attended                          | `id`, `organisation_id`, `application_id`, `visited_on`, `visit_type`, `planned`                                                                                                                                     |
+| `assure_rating`             | Every risk rating staff gave an organisation, replaced ones included                                                              | `id`, `organisation_id`, `rating`, `rated_at`, `latest`                                                                                                                                                              |
+| `assure_income`             | Every income figure staff entered for an organisation, by the year it is for                                                      | `id`, `organisation_id`, `year_end`, `income_minor`, `currency`, `source`, `entered_at`                                                                                                                              |
+
+No name goes: not an officer's, an attendee's or a screened person's, nor the
+sanctions entry a name was compared with. A screening of a person says
+`person` and carries no id. A checklist's questions and answers, a visit's
+findings, files and who did a check stay behind. `latest` marks the newest
+lookup of an organisation in each register, and its rating now, so a report
+can count each organisation once. A risk rating is your judgement of a
+named organisation: treat a warehouse that holds it accordingly. Every
+column is internal. The tables are empty if you do not use Due Diligence.
+
+### `privacy`, version 1
+
+| Table                    | One row for                                                                        | Columns                                                                                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `privacy_rights_request` | Every rights request and how it ended, without whose it was or what they wrote     | `id`, `kind`, `channel`, `identity_check`, `status`, `received_on`, `due_on`, `closed_on`, `outcome`, `on_time`                                         |
+| `privacy_breach`         | Every breach with its newest risk assessment, without what happened                | `id`, `became_aware_at`, `approx_people`, `approx_records`, `risk_level`, `ico_needed`, `people_needed`, `ico_told_at`, `ico_on_time`, `people_told_at` |
+| `privacy_dpia`           | Every data protection impact assessment, without its answers, risks or advice      | `id`, `title`, `status`, `created_at`, `signed_off_at`, `review_on`                                                                                     |
+| `privacy_activity`       | Every processing activity the organisation recorded itself, archived ones included | `id`, `name`, `legal_basis`, `special_category_condition`, `archived_at`, `created_at`                                                                  |
+| `privacy_processor`      | Every processor the organisation recorded, archived ones included                  | `id`, `name`, `service`, `country_code`, `contract_signed_on`, `transfer_safeguard`, `archived_at`                                                      |
+
+Whose rights request it was never goes, not even as an id, and nor does what
+they wrote. A breach's description, consequences and measures, the reasoning
+behind an assessment, a DPIA's answers, risks and advice, and who dealt with
+any of it stay behind. `on_time` says whether a request closed by its due
+date, and `ico_on_time` whether the ICO was told within 72 hours of your
+becoming aware. Every
+column is internal. The tables are empty if you do not use Data Protection.
+
+### `engage`, version 1
+
+| Table                   | One row for                                                                                                                   | Columns                                                                                       |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `engage_mailing`        | Every mailing, drafts included, without its subject or words                                                                  | `id`, `name`, `purpose`, `audience_kind`, `status`, `created_at`, `queued_at`, `completed_at` |
+| `engage_delivery`       | Each email of a mailing and what became of it, without who it was for                                                         | `id`, `mailing_id`, `status`, `reason`, `attempted_at`                                        |
+| `engage_story`          | Every story, drafts included, without its title, words or whom it is about                                                    | `id`, `status`, `created_at`, `published_at`, `withdrawn_at`                                  |
+| `engage_event`          | Every event, cancelled ones included, without its place or description                                                        | `id`, `title`, `kind`, `programme_id`, `starts_on`, `ends_on`, `capacity`, `cancelled_at`     |
+| `engage_event_attendee` | Each person asked to or at an event, by status, with the event's day and the organisation they came for, without who they are | `id`, `event_id`, `starts_on`, `organisation_id`, `status`, `source`                          |
+
+No person goes, even as an id: neither who a mailing was for nor who was asked
+to an event. A mailing's subject, words and chosen list, a story's title and
+words, anyone's consent to a story, and an event's place and description stay
+behind. `reason` says why an email was skipped or failed, such as
+`no_consent`. Every
+column is internal. The tables are empty if you do not use Communications.
 
 ### `impact`, version 1
 

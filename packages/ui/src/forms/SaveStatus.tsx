@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { dateFormatOf, formatClock } from '@pixel-scientists/domain/platform';
 import { cx } from '../cx.ts';
 
 export type SaveState =
@@ -16,21 +17,15 @@ export interface SaveStatusProps {
 }
 
 /** As the content style guide writes a time: "2:14pm", and "2pm" on the hour. */
-function clockTime(time: Date): string {
-  const hours = time.getHours();
-  const minutes = time.getMinutes();
-  const hour = hours % 12 === 0 ? 12 : hours % 12;
-  const past = minutes === 0 ? '' : `:${String(minutes).padStart(2, '0')}`;
-  return `${String(hour)}${past}${hours < 12 ? 'am' : 'pm'}`;
-}
+const clockTime = (time: Date): string => formatClock(time.getHours(), time.getMinutes());
 
 /** "10 December", with the year when it is not this year's. */
 function dayOf(time: Date, now: Date): string {
-  return time.toLocaleDateString('en-GB', {
+  return dateFormatOf({
     day: 'numeric',
     month: 'long',
     ...(time.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
-  });
+  }).format(time);
 }
 
 function textOf(state: SaveState, dated: boolean): string {

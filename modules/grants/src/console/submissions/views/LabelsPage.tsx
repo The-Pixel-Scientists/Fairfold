@@ -21,6 +21,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import { labelColours, labelColourSchema } from '../../../contracts/index.ts';
 import type { Label, LabelColour } from '../../../contracts/index.ts';
@@ -31,7 +32,7 @@ import { colourWords, LabelChip } from './LabelChip.tsx';
 
 const FIELDS = ['name', 'colour'];
 
-const byName = (a: Label, b: Label) => a.name.localeCompare(b.name, 'en-GB');
+const byName = (a: Label, b: Label) => a.name.localeCompare(b.name, LANGUAGE);
 
 interface LabelFormProps {
   initial?: Label;

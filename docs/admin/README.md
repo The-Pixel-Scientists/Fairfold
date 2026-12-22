@@ -59,7 +59,9 @@ looks after your servers.
     on a schedule.
 16. [Home](home.md): what each person sees first, and why a part may be
     missing.
-17. [Funds and budgets](funds.md): what each fund has to spend, and which
+17. [Fellowships](fellowships.md): awards to people for a set time, with
+    hosts, supervisors, reviews, pauses and a stipend.
+18. [Funds and budgets](funds.md): what each fund has to spend, and which
     funds each award draws on.
 18. [Money owed to you](money-owed.md): who has to pay you back, what is late,
     reminders and write-offs.

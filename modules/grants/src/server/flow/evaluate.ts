@@ -5,6 +5,7 @@
 // sign-off. Pure functions over the facts the caller reads, so the same rules
 // answer the designer's checks, a move and a submission's page.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import type { Flow, FlowCondition, FlowPath } from '../../contracts/index.ts';
 
 /** What conditions read about an application. */
@@ -35,7 +36,7 @@ const empty = (value: unknown) =>
 
 const same = (a: unknown, b: unknown) =>
   typeof a === 'string' && typeof b === 'string'
-    ? a.trim().toLocaleLowerCase('en-GB') === b.trim().toLocaleLowerCase('en-GB')
+    ? a.trim().toLocaleLowerCase(LANGUAGE) === b.trim().toLocaleLowerCase(LANGUAGE)
     : a === b;
 
 /** The value a condition reads. */
@@ -72,7 +73,7 @@ export function holds(condition: FlowCondition, facts: Facts): boolean {
       return (
         typeof value === 'string' &&
         typeof wanted === 'string' &&
-        value.toLocaleLowerCase('en-GB').includes(wanted.trim().toLocaleLowerCase('en-GB'))
+        value.toLocaleLowerCase(LANGUAGE).includes(wanted.trim().toLocaleLowerCase(LANGUAGE))
       );
     case 'at_least':
       return typeof value === 'number' && typeof wanted === 'number' && value >= wanted;

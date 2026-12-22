@@ -24,7 +24,7 @@ import { switchedOn } from './switched-on.ts';
 import { transactionalSender } from './transactional-email.ts';
 import type { ModuleDependencies } from './types.ts';
 
-/** One reminder (migration 0406): the chase's id and nothing else. */
+/** One reminder (migration 0410): the chase's id and nothing else. */
 export const owedEmailQueue = defineQueue(
   'finance.owed_email',
   'tenant',

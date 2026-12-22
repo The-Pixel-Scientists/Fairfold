@@ -13,6 +13,7 @@ it('defines insight’s audit actions, every one insight.*', () => {
     'insight.report.run',
     'insight.monitoring_report.run',
     'insight.monitoring_report.refused',
+    'insight.monitoring_report.downloaded',
     'insight.publication_run.prepared',
     'insight.publication_run.submitted',
     'insight.disclosure_rule.changed',

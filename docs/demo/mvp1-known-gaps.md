@@ -32,9 +32,8 @@ and most of them are for whoever runs the install:
 - **Grants.** A programme's set-up file holds its texts, emails, rounds,
   stages, rubrics and forms, but not its flow, labels, saved views,
   reminders, reviewer assignments or own fields: those are set up again by
-  hand. Fellowships and participatory voting are not built.
-- **CRM.** It links to no other system, such as Twenty or Salesforce, and
-  sends none of its own tables to the warehouse.
+  hand. Participatory voting is not built.
+- **CRM.** It links to no other system, such as Twenty or Salesforce.
 - **Due Diligence.** No lookups from OSCR or CCNI, no check for bank details
   reused between applications, no politically exposed person or
   adverse-media checks, and no offline app for visits. Screening reads the
@@ -46,10 +45,12 @@ and most of them are for whoever runs the install:
   portal.
   Statutory retention periods for privacy records are not set. The request
   clock counts weekends and the days off a funder records in settings.
-- **Reporting.** The warehouse is replaced whole at each load rather than
-  added to as records change, and holds no personal data. A live feed to
-  BigQuery is not built. An equality monitoring report counts one question
-  for one round, with no breakdown by outcome or stage yet.
+- **Reporting.** Personal data goes to a funder's warehouse only if it
+  chooses, and then only names, contact details and addresses, without anyone's
+  choices about being contacted. A feed to BigQuery or PostgreSQL can run within about ten minutes of a change, not the instant one
+  happens, and the demo sends to neither. An equality
+  monitoring report counts one question for one round, not a programme or a
+  year, and in a small round a breakdown hides most of its figures.
 - **Payments.** The link to Xero was tested against a stand-in, not a live
   organisation, and no other accounts package can be linked yet. Money owed
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
@@ -84,7 +85,9 @@ and most of them are for whoever runs the install:
 
 - **Single sign-on** works with OpenID Connect providers, such as Microsoft
   Entra ID, Google Workspace and Okta. SAML is not built.
-- **Dates and numbers** are written the British way for every funder.
+- **Dates, times and numbers** follow the country a funder chooses, and each
+  person can choose their own. Every word on the screens is still English, so
+  a date in the German format reads "1 April 2027" in words.
 - **Uploads** go through the API and are capped at 10 MB. Larger files
   straight to storage are not built.
 - **The database connection** inside an install is not encrypted. It runs on

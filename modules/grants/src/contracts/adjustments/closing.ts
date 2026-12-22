@@ -14,6 +14,12 @@
 // application submitted inside its extension is not late, and one submitted
 // at the closing second is.
 
+import {
+  DEFAULT_FORMATS,
+  momentWords,
+  wallClock,
+  type FormatCountry,
+} from '@pixel-scientists/domain/platform';
 import type { AdjustmentKind } from './lists.ts';
 
 /** What the rule reads from an adjustment, as stored. */
@@ -120,25 +126,14 @@ export function shownMonitoringClosingTime(
  * 1 April 2027", "9:30am UK time on 2 November 2026". Midnight is worded as
  * the start of its day, so nobody reads it as the end.
  */
-export function closingTimeWords(at: Date, timeZone: string): string {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone,
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    })
-      .formatToParts(at)
-      .map((part) => [part.type, part.value]),
-  );
-  const date = `${parts['day']} ${parts['month']} ${parts['year']}`;
+export function closingTimeWords(
+  at: Date,
+  timeZone: string,
+  country: FormatCountry = DEFAULT_FORMATS,
+): string {
+  const { day, time } = momentWords(at, timeZone, country);
   const zone = timeZone === 'Europe/London' ? 'UK time' : `${timeZone} time`;
-  const hour = Number(parts['hour']);
-  const minute = parts['minute'] === '00' ? '' : `:${parts['minute']}`;
-  if (hour === 0 && minute === '') return `midnight ${zone} at the start of ${date}`;
-  if (hour === 12 && minute === '') return `midday ${zone} on ${date}`;
-  return `${hour % 12 || 12}${minute}${hour < 12 ? 'am' : 'pm'} ${zone} on ${date}`;
+  const clock = wallClock(at, timeZone).slice(11, 16);
+  if (clock === '00:00') return `midnight ${zone} at the start of ${day}`;
+  return `${clock === '12:00' ? 'midday' : time} ${zone} on ${day}`;
 }
