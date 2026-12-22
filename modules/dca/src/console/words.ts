@@ -2,7 +2,12 @@
 //
 // Amounts, dates and states in the words the screens use.
 
-import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
+import {
+  dateFormatOf,
+  formatMoney,
+  formatNumber,
+  isCurrency,
+} from '@pixel-scientists/domain/platform';
 import type { MeterTone, TagTone } from '@pixel-scientists/ui';
 
 import type {
@@ -18,7 +23,7 @@ import type {
 export const money = (amountMinor: number, currency: string): string =>
   formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
+const dateFormat = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',
@@ -28,12 +33,12 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 /** `2027-02-26` as "26 February 2027", wherever the browser is. */
 export const formatDate = (date: string): string => dateFormat.format(new Date(`${date}T00:00Z`));
 
-const monthFormat = new Intl.DateTimeFormat('en-GB', {
+const monthFormat = dateFormatOf({
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
 });
-const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+const shortMonth = dateFormatOf({ month: 'short', timeZone: 'UTC' });
 
 export const monthName = (month: string): string =>
   monthFormat.format(new Date(`${month}-01T00:00Z`));
@@ -52,7 +57,7 @@ export function today(now = new Date()): string {
 
 /** "1 project", "1,204 projects". */
 export const count = (n: number, one: string, other = `${one}s`): string =>
-  `${n.toLocaleString('en-GB')} ${n === 1 ? one : other}`;
+  `${formatNumber(n)} ${n === 1 ? one : other}`;
 
 /** From one day to another, where either may not be known. */
 export function span(from: string | null, to: string | null): string {
