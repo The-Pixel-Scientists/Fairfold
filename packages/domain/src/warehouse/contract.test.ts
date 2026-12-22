@@ -556,7 +556,6 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
           indicator_id: 'uuid internal impact.result.indicator_id',
           programme_id: 'uuid? internal impact.result.programme_id',
           application_id: 'uuid? internal impact.result.application_id',
-          project_id: 'uuid? internal impact.result.project_id',
           period_start: 'date internal impact.result.period_start',
           period_end: 'date internal impact.result.period_end',
           value: 'numeric internal impact.result.value',
