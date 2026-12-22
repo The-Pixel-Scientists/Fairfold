@@ -140,7 +140,7 @@ function toSummary(
       id: row.round_id,
       title: row.round_title,
       programmeTitle: row.programme_title,
-      namesWinners: row.programme_kind !== 'grant',
+      namesWinners: row.programme_kind === 'prize' || row.programme_kind === 'challenge',
       closesAt: localAt(row.timezone, row.closes_at),
       timeZone: row.timezone,
     },

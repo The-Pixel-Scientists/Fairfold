@@ -26,6 +26,7 @@
 //   Young Makers Fund: a draft programme whose round opens in three weeks.
 //   Coast Code Prize and Net Zero Coast Challenge: a prize and a staged
 //     challenge, judged by an outside panel, each with a winner (prizes.ts).
+//   Coast Fellowships: two cohorts of people paid for a year (fellowships.ts).
 //
 // Every application answers the full form in form.ts, as a real group would:
 // its organisation and board, the project and the evidence for it, who it
@@ -43,6 +44,7 @@ import { fictionalPostcode } from '../../synthetic.ts';
 import type { Wave1Tenant } from '../wave1/write.ts';
 import { answersFor, upToSection, type Detail } from './answers.ts';
 import { OFFICER } from './desk.ts';
+import { coastFellowships } from './fellowships.ts';
 import { applicationForm, type Focus } from './form.ts';
 import { coastCodePrize, netZeroChallenge } from './prizes.ts';
 
@@ -2377,5 +2379,6 @@ export const hollinsea: Wave1Tenant = {
     },
     coastCodePrize,
     netZeroChallenge,
+    coastFellowships,
   ],
 };

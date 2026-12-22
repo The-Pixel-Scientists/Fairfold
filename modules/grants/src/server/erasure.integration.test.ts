@@ -90,6 +90,9 @@ interface Fixture {
   /** A progress report the person wrote on their application, and one the bystander wrote. */
   readonly report: string;
   readonly otherReport: string;
+  /** A held review of the person's fellowship, with staff's note, and one of the bystander's. */
+  readonly review: string;
+  readonly otherReview: string;
 }
 
 /** A report form with a public answer and a personal one. */
@@ -221,6 +224,32 @@ async function addFixture(): Promise<Fixture> {
       });
     const report = await write(applications[0] ?? '', REPORT_FORM);
     const otherReport = await write(other, null);
+    const reviewed = async (application: string) => {
+      const fellowship = await insertRow(client, 'grants.fellowship', {
+        tenant_id: tenant.id,
+        application_id: application,
+        starts_on: '2027-01-01',
+        first_ends_on: '2028-01-01',
+        ends_on: '2028-01-01',
+        cohort: '2027',
+        created_by: parts.member,
+        updated_by: parts.member,
+      });
+      return insertRow(client, 'grants.fellowship_review', {
+        tenant_id: tenant.id,
+        fellowship_id: fellowship,
+        title: 'First review',
+        due_on: '2027-06-01',
+        held_on: '2027-06-02',
+        outcome: 'on_track',
+        note: NOTE_TEXT,
+        recorded_by: parts.member,
+        recorded_at: '2027-06-02T10:00:00Z',
+        created_by: parts.member,
+      });
+    };
+    const review = await reviewed(applications[0] ?? '');
+    const otherReview = await reviewed(other);
     await addErasureRequest(client, tenant, parts.member, parts.person);
     return {
       tenant,
@@ -239,6 +268,8 @@ async function addFixture(): Promise<Fixture> {
       otherMonitoring,
       report,
       otherReport,
+      review,
+      otherReview,
     };
   });
 }
@@ -253,6 +284,16 @@ const reportAnswersOf = (fixture: Fixture, id: string) =>
       [id],
     );
     return rows[0]?.answers;
+  });
+
+/** Staff's note on a fellowship review, and how the review went. */
+const reviewOf = (fixture: Fixture, id: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ note: string; outcome: string }>(
+      'SELECT note, outcome FROM grants.fellowship_review WHERE id = $1',
+      [id],
+    );
+    return rows[0];
   });
 
 const answersOf = (fixture: Fixture, id: string) =>
@@ -355,6 +396,7 @@ describe('grantsErasure', () => {
       'app.file': 0,
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
+      'grants.fellowship_review': 0,
       'grants.reminder_email': 0,
     });
     expect(await monitoringIn(a)).toContain(a.monitoring);
@@ -374,6 +416,7 @@ describe('grantsErasure', () => {
       'app.file': 1,
       'grants.monitoring_response': 1,
       'grants.progress_report': 1,
+      'grants.fellowship_review': 1,
       'app.note': 2,
       'app.message': 2,
       'grants.message_notification': 0,
@@ -392,6 +435,12 @@ describe('grantsErasure', () => {
     expect(await reportAnswersOf(a, a.report)).toEqual({ f_reach: '40' });
     expect(await reportAnswersOf(a, a.otherReport)).toEqual(REPORT_ANSWERS);
     expect(await reportAnswersOf(b, b.report)).toEqual(REPORT_ANSWERS);
+  });
+
+  it("clears staff's note on a held fellowship review, keeps how it went, and leaves a bystander's and tenant B's", async () => {
+    expect(await reviewOf(a, a.review)).toEqual({ note: '', outcome: 'on_track' });
+    expect(await reviewOf(a, a.otherReview)).toEqual({ note: NOTE_TEXT, outcome: 'on_track' });
+    expect(await reviewOf(b, b.review)).toEqual({ note: NOTE_TEXT, outcome: 'on_track' });
   });
 
   it("deletes the person's monitoring answers, and leaves a bystander's and tenant B's", async () => {
@@ -426,7 +475,7 @@ describe('grantsErasure', () => {
     expect([...bodies.values()].join()).not.toContain(MESSAGE_TEXT);
   });
 
-  it('clears the recipient of the person’s reminders and keeps the rows, a bystander’s and tenant B’s', async () => {
+  it('clears the recipient of the personâ€™s reminders and keeps the rows, a bystanderâ€™s and tenant Bâ€™s', async () => {
     expect(await recipientOf(a, a.reminder)).toEqual({ recipient: null, status: 'pending' });
     expect((await recipientOf(a, a.otherReminder)).recipient).toBe(a.bystander);
     expect((await recipientOf(b, b.reminder)).recipient).toBe(b.person);
@@ -438,6 +487,7 @@ describe('grantsErasure', () => {
       'app.file': 0,
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
+      'grants.fellowship_review': 0,
       'app.note': 0,
       'app.message': 0,
       'grants.message_notification': 0,

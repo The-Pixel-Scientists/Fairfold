@@ -68,6 +68,10 @@ export const wordingGroups = {
     title: 'Partner roles',
     hint: 'What your team calls the part each partner organisation or person plays on an application or grant.',
   },
+  fellowships: {
+    title: 'Fellowships',
+    hint: 'What your team and fellows call the people, reviews and changes in a fellowship.',
+  },
   events: {
     title: 'Events',
     hint: 'What your team calls each kind of event and each step from invitation to the day itself.',
@@ -219,6 +223,11 @@ export const wordingCatalogue = {
     label: 'A programme that moves entrants on or out through its stages',
     default: 'Staged challenge',
   },
+  'kind.fellowship': {
+    group: 'kinds',
+    label: 'A programme that supports people over a set time, hosted by an organisation',
+    default: 'Fellowship',
+  },
   'relationship.parent_organisation': {
     group: 'relationships',
     label: 'Owns or runs another organisation',
@@ -283,6 +292,21 @@ export const wordingCatalogue = {
     group: 'kinds',
     label: "A challenge round's third stage",
     default: 'Final judging',
+  },
+  'kind.fellowship.stage_1': {
+    group: 'kinds',
+    label: "A fellowship round's first stage",
+    default: 'Applications',
+  },
+  'kind.fellowship.stage_2': {
+    group: 'kinds',
+    label: "A fellowship round's second stage",
+    default: 'Shortlisting',
+  },
+  'kind.fellowship.stage_3': {
+    group: 'kinds',
+    label: "A fellowship round's third stage",
+    default: 'Interviews',
   },
   'programme.case': {
     group: 'kinds',
@@ -510,13 +534,98 @@ export const wordingCatalogue = {
     label: 'Registered but did not come',
     default: 'Did not attend',
   },
+  'fellowship.fellow': {
+    group: 'fellowships',
+    label: 'Someone your organisation has awarded a fellowship',
+    default: 'Fellow',
+  },
+  'fellowship.host': {
+    group: 'fellowships',
+    label: 'The organisation a fellow works at',
+    default: 'Host organisation',
+  },
+  'fellowship.stipend': {
+    group: 'fellowships',
+    label: 'The money paid to a fellow in instalments',
+    default: 'Stipend',
+  },
+  'fellowship_role.supervisor': {
+    group: 'fellowships',
+    label: "Guides the fellow's work day to day",
+    default: 'Supervisor',
+  },
+  'fellowship_role.co_supervisor': {
+    group: 'fellowships',
+    label: 'Shares the supervision',
+    default: 'Second supervisor',
+  },
+  'fellowship_role.mentor': {
+    group: 'fellowships',
+    label: 'Supports the fellow from outside their work',
+    default: 'Mentor',
+  },
+  'fellowship_role.host_contact': {
+    group: 'fellowships',
+    label: 'Speaks for the host organisation',
+    default: 'Host contact',
+  },
+  'fellowship_outcome.on_track': {
+    group: 'fellowships',
+    label: 'A review that found nothing to change',
+    default: 'On track',
+  },
+  'fellowship_outcome.needs_support': {
+    group: 'fellowships',
+    label: 'A review that found the fellow needs help',
+    default: 'Needs support',
+  },
+  'fellowship_outcome.concerns': {
+    group: 'fellowships',
+    label: 'A review that found serious problems',
+    default: 'Concerns raised',
+  },
+  'fellowship_outcome.complete': {
+    group: 'fellowships',
+    label: 'The review at the end of a fellowship',
+    default: 'Finished well',
+  },
+  'fellowship_reason.agreed_leave': {
+    group: 'fellowships',
+    label: 'Leave of any sort. Say no more than this here.',
+    default: 'Agreed leave',
+  },
+  'fellowship_reason.more_time': {
+    group: 'fellowships',
+    label: 'The work needs longer',
+    default: 'More time for the work',
+  },
+  'fellowship_reason.host_change': {
+    group: 'fellowships',
+    label: 'The fellow moves to another host',
+    default: 'Change of host',
+  },
+  'fellowship_reason.working_pattern': {
+    group: 'fellowships',
+    label: 'The fellow works more or fewer hours',
+    default: 'Change of hours',
+  },
+  'fellowship_reason.new_role': {
+    group: 'fellowships',
+    label: 'The fellow takes another post',
+    default: 'New role elsewhere',
+  },
+  'fellowship_reason.other': {
+    group: 'fellowships',
+    label: 'Anything else',
+    default: 'Another reason',
+  },
   'risk.low': { group: 'risk', label: 'The lowest rating', default: 'Low risk' },
   'risk.medium': { group: 'risk', label: 'The middle rating', default: 'Medium risk' },
   'risk.high': { group: 'risk', label: 'The highest rating', default: 'High risk' },
 } as const satisfies Record<string, Word>;
 
 /** The kinds of programme a funder runs. Every kind uses the same rounds, stages, reviews, decisions and payments. */
-export const programmeKinds = ['grant', 'prize', 'challenge'] as const;
+export const programmeKinds = ['grant', 'prize', 'challenge', 'fellowship'] as const;
 
 export type ProgrammeKind = (typeof programmeKinds)[number];
 
@@ -525,10 +634,11 @@ const kindStageKeys = {
   grant: [],
   prize: ['kind.prize.stage_1', 'kind.prize.stage_2'],
   challenge: ['kind.challenge.stage_1', 'kind.challenge.stage_2', 'kind.challenge.stage_3'],
+  fellowship: ['kind.fellowship.stage_1', 'kind.fellowship.stage_2', 'kind.fellowship.stage_3'],
 } as const satisfies Record<ProgrammeKind, readonly WordingKey[]>;
 
 /**
- * The stages a new round of a prize or a challenge starts with, in the
+ * The stages a new round of a prize, a challenge or a fellowship starts with, in the
  * tenant's own words where it has set them; none for a grant programme, which
  * starts with the tenant's default stages. Two stages that read the same are
  * kept once.

@@ -198,6 +198,12 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on grants.application_colleague',
   'SELECT on grants.application_handover',
   'SELECT on grants.variation_request',
+  // A fellow's subject data, and erasing what a review says of them (migration 0403).
+  'SELECT on grants.fellowship',
+  'SELECT on grants.fellowship_person',
+  'SELECT on grants.fellowship_review',
+  'SELECT on grants.fellowship_change',
+  'UPDATE on column grants.fellowship_review.note',
   'EXECUTE on function grants.works_on_application(uuid,uuid,uuid)',
   'SELECT on grants.message_notification',
   ...['status', 'error_code', 'sent_at'].map(

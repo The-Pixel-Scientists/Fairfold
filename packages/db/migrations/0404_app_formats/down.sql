@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0403, down: every funder and member reads British formats again.
+-- Migration 0404, down: every funder and member reads British formats again.
 
 GRANT CREATE ON SCHEMA app TO owner_app_public_tenant;
 SET LOCAL ROLE owner_app_public_tenant;
