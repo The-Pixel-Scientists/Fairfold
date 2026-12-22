@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0404, up: whose number and date formats a funder uses (ADR 0064).
+-- Migration 0408, up: whose number and date formats a funder uses (ADR 0064).
 --
 -- A tenant's formats, and a member's own where they differ, are the tag of a
 -- country in the domain package's list, such as en-GB or de-CH. The list is

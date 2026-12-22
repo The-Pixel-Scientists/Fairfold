@@ -105,6 +105,9 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.warehouse_feed.changed',
   'platform.warehouse_feed.archived',
   'platform.warehouse_feed.run_requested',
+  // Personal data in the funder's own warehouse, chosen and unchosen (#368).
+  'platform.warehouse_personal_data.turned_on',
+  'platform.warehouse_personal_data.turned_off',
   // A list downloaded as CSV from the console (issue 174). Values are the
   // list's key, the number of rows and the filters chosen: never search text.
   'platform.list.downloaded',

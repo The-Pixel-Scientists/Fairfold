@@ -166,6 +166,296 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  crm: {
+    1: {
+      crm_list: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal crm.list.id',
+          archived_at: 'timestamptz? internal crm.list.archived_at',
+          created_at: 'timestamptz internal crm.list.created_at',
+        },
+      },
+      crm_list_member: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal crm.list_member.id',
+          list_id: 'uuid internal crm.list_member.list_id',
+          party_kind: 'text internal party.party.kind',
+          organisation_id: 'uuid? internal crm.list_member.party_id,party.party.kind',
+          added_at: 'timestamptz internal crm.list_member.created_at',
+        },
+      },
+      crm_interaction: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal crm.interaction.id',
+          party_kind: 'text internal party.party.kind',
+          organisation_id: 'uuid? internal crm.interaction.party_id,party.party.kind',
+          kind: 'text internal crm.interaction.kind',
+          recorded_in: 'text internal crm.interaction.source_module',
+          occurred_at: 'timestamptz internal crm.interaction.occurred_at',
+        },
+      },
+      crm_relationship: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal crm.relationship.id',
+          kind: 'text internal crm.relationship.kind',
+          kind_label: 'text? internal crm.relationship_kind.label',
+          from_kind: 'text internal crm.relationship.from_kind',
+          from_organisation_id:
+            'uuid? internal crm.relationship.from_party_id,crm.relationship.from_kind',
+          to_kind: 'text internal crm.relationship.to_kind',
+          to_organisation_id:
+            'uuid? internal crm.relationship.to_party_id,crm.relationship.to_kind',
+          starts_on: 'date? internal crm.relationship.starts_on',
+          ends_on: 'date? internal crm.relationship.ends_on',
+        },
+      },
+      crm_merge: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal crm.merge_record.id',
+          party_kind: 'text internal crm.merge_record.kind',
+          action: 'text internal crm.merge_record.action',
+          merged_at: 'timestamptz internal crm.merge_record.merged_at',
+        },
+      },
+    },
+  },
+  assure: {
+    1: {
+      assure_register_check: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal assure.lookup_snapshot.id',
+          organisation_id: 'uuid internal assure.lookup_snapshot.organisation_id',
+          registry: 'text internal assure.lookup_snapshot.registry',
+          outcome: 'text internal assure.lookup_snapshot.outcome',
+          registry_status: 'text? internal assure.lookup_snapshot.registry_status',
+          accounts_period_end: 'date? internal assure.lookup_snapshot.accounts_period_end',
+          income_minor: 'bigint? internal assure.lookup_snapshot.income_minor',
+          income_currency: 'text? internal assure.lookup_snapshot.income_currency',
+          expenditure_minor: 'bigint? internal assure.lookup_snapshot.expenditure_minor',
+          expenditure_currency: 'text? internal assure.lookup_snapshot.expenditure_currency',
+          accounts_overdue: 'boolean? internal assure.lookup_snapshot.accounts_overdue',
+          fetched_at: 'timestamptz internal assure.lookup_snapshot.fetched_at',
+          latest: 'boolean internal assure.lookup_snapshot.fetched_at',
+        },
+      },
+      assure_screening: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal assure.screening_run.id',
+          party_kind: 'text internal party.party.kind',
+          organisation_id: 'uuid? internal assure.screening_run.party_id,party.party.kind',
+          trigger: 'text internal assure.screening_run.trigger',
+          status: 'text internal assure.screening_run.status',
+          names_screened: 'integer internal assure.screening_run.names_screened',
+          matches_raised: 'integer internal assure.screening_run.matches_raised',
+          created_at: 'timestamptz internal assure.screening_run.created_at',
+          completed_at: 'timestamptz? internal assure.screening_run.completed_at',
+        },
+      },
+      assure_screening_match: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal assure.screening_match.id',
+          screening_id: 'uuid internal assure.screening_match.run_id',
+          raised_at: 'timestamptz internal assure.screening_match.created_at',
+          outcome: 'text? internal assure.match_decision.outcome',
+          reason: 'text? internal assure.match_decision.reason_code',
+          decided_at: 'timestamptz? internal assure.match_decision.decided_at',
+        },
+      },
+      assure_checklist: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal assure.checklist.id',
+          name: 'text internal assure.checklist.name',
+          programme_id: 'uuid? internal assure.checklist.programme_id',
+          archived_at: 'timestamptz? internal assure.checklist.archived_at',
+          created_at: 'timestamptz internal assure.checklist.created_at',
+        },
+      },
+      assure_checklist_response: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal assure.checklist_response.id',
+          checklist_id: 'uuid internal assure.checklist_response.checklist_id',
+          application_id: 'uuid internal assure.checklist_response.application_id',
+          started_at: 'timestamptz internal assure.checklist_response.created_at',
+          completed_at: 'timestamptz? internal assure.checklist_response.completed_at',
+        },
+      },
+      assure_visit: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal assure.monitoring_visit.id',
+          organisation_id: 'uuid internal assure.monitoring_visit.organisation_id',
+          application_id: 'uuid? internal assure.monitoring_visit.application_id',
+          visited_on: 'date internal assure.monitoring_visit.visited_on',
+          visit_type: 'text internal assure.monitoring_visit.visit_type',
+          planned: 'boolean internal assure.monitoring_visit.planned',
+        },
+      },
+      assure_rating: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal assure.organisation_rating.id',
+          organisation_id: 'uuid internal assure.organisation_rating.organisation_id',
+          rating: 'text internal assure.organisation_rating.rating',
+          rated_at: 'timestamptz internal assure.organisation_rating.created_at',
+          latest: 'boolean internal assure.organisation_rating.created_at',
+        },
+      },
+      assure_income: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal assure.organisation_income.id',
+          organisation_id: 'uuid internal assure.organisation_income.organisation_id',
+          year_end: 'date internal assure.organisation_income.year_end',
+          income_minor: 'bigint internal assure.organisation_income.income_minor',
+          currency: 'text internal assure.organisation_income.currency',
+          source: 'text internal assure.organisation_income.source',
+          entered_at: 'timestamptz internal assure.organisation_income.created_at',
+        },
+      },
+    },
+  },
+  privacy: {
+    1: {
+      privacy_rights_request: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal privacy.rights_request.id',
+          kind: 'text internal privacy.rights_request.kind',
+          channel: 'text internal privacy.rights_request.channel',
+          identity_check: 'text internal privacy.rights_request.identity_check',
+          status: 'text internal privacy.rights_request.clock_state',
+          received_on: 'date internal privacy.rights_request.received_on',
+          due_on: 'date? internal privacy.rights_request.due_on',
+          closed_on: 'date? internal privacy.request_clock_event.occurred_on',
+          outcome: 'text? internal privacy.request_clock_event.reason_code',
+          on_time:
+            'boolean? internal privacy.request_clock_event.occurred_on,privacy.rights_request.due_on',
+        },
+      },
+      privacy_breach: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal privacy.breach.id',
+          became_aware_at: 'timestamptz internal privacy.breach.became_aware_at',
+          approx_people: 'bigint? internal privacy.breach.approx_subjects',
+          approx_records: 'bigint? internal privacy.breach.approx_records',
+          risk_level: 'text? internal privacy.breach_assessment.risk_level',
+          ico_needed: 'boolean? internal privacy.breach_assessment.notify_ico',
+          people_needed: 'boolean? internal privacy.breach_assessment.notify_subjects',
+          ico_told_at: 'timestamptz? internal privacy.breach.ico_notified_at',
+          ico_on_time:
+            'boolean? internal privacy.breach.ico_notified_at,privacy.breach.became_aware_at',
+          people_told_at: 'timestamptz? internal privacy.breach.subjects_notified_at',
+        },
+      },
+      privacy_dpia: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal privacy.dpia.id',
+          title: 'text internal privacy.dpia.title',
+          status: 'text internal privacy.dpia.status',
+          created_at: 'timestamptz internal privacy.dpia.created_at',
+          signed_off_at: 'timestamptz? internal privacy.dpia.signed_off_at',
+          review_on: 'date? internal privacy.dpia.review_on',
+        },
+      },
+      privacy_activity: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal privacy.processing_activity.id',
+          name: 'text internal privacy.processing_activity.name',
+          legal_basis: 'text internal privacy.processing_activity.legal_basis',
+          special_category_condition:
+            'text? internal privacy.processing_activity.special_category_condition',
+          archived_at: 'timestamptz? internal privacy.processing_activity.archived_at',
+          created_at: 'timestamptz internal privacy.processing_activity.created_at',
+        },
+      },
+      privacy_processor: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal privacy.processor.id',
+          name: 'text internal privacy.processor.name',
+          service: 'text internal privacy.processor.service',
+          country_code: 'text internal privacy.processor.country_code',
+          contract_signed_on: 'date? internal privacy.processor.contract_signed_on',
+          transfer_safeguard: 'text? internal privacy.processor.transfer_safeguard',
+          archived_at: 'timestamptz? internal privacy.processor.archived_at',
+        },
+      },
+    },
+  },
+  engage: {
+    1: {
+      engage_mailing: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal engage.mailing.id',
+          name: 'text internal engage.mailing.name',
+          purpose: 'text? internal engage.mailing.purpose',
+          audience_kind: 'text? internal engage.mailing.audience_kind',
+          status: 'text internal engage.mailing.state',
+          created_at: 'timestamptz internal engage.mailing.created_at',
+          queued_at: 'timestamptz? internal engage.mailing.queued_at',
+          completed_at: 'timestamptz? internal engage.mailing.completed_at',
+        },
+      },
+      engage_delivery: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal engage.delivery.id',
+          mailing_id: 'uuid internal engage.delivery.mailing_id',
+          status: 'text internal engage.delivery.state',
+          reason: 'text? internal engage.delivery.code',
+          attempted_at: 'timestamptz? internal engage.delivery.attempted_at',
+        },
+      },
+      engage_story: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal engage.story.id',
+          status: 'text internal engage.story.state',
+          created_at: 'timestamptz internal engage.story.created_at',
+          published_at: 'timestamptz? internal engage.story.published_at',
+          withdrawn_at: 'timestamptz? internal engage.story.withdrawn_at',
+        },
+      },
+      engage_event: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal engage.event.id',
+          title: 'text internal engage.event.title',
+          kind: 'text internal engage.event.kind',
+          programme_id: 'uuid? internal engage.event.programme_id',
+          starts_on: 'date internal engage.event.starts_on',
+          ends_on: 'date? internal engage.event.ends_on',
+          capacity: 'integer? internal engage.event.capacity',
+          cancelled_at: 'timestamptz? internal engage.event.cancelled_at',
+        },
+      },
+      engage_event_attendee: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal engage.event_attendee.id',
+          event_id: 'uuid internal engage.event_attendee.event_id',
+          starts_on: 'date internal engage.event.starts_on',
+          organisation_id: 'uuid? internal engage.event_attendee.organisation_id',
+          status: 'text internal engage.event_attendee.status',
+          source: 'text internal engage.event_attendee.source',
+        },
+      },
+    },
+  },
   governance: {
     1: {
       governance_board: {
@@ -521,16 +811,43 @@ describe('the data contract registry', () => {
       'impact_target',
       'impact_result',
     ]);
+    expect(dataContracts.crm.version).toBe(1);
+    expect(Object.keys(dataContracts.crm.tables)).toEqual([
+      'crm_list',
+      'crm_list_member',
+      'crm_interaction',
+      'crm_relationship',
+      'crm_merge',
+    ]);
+    expect(dataContracts.assure.version).toBe(1);
+    expect(Object.keys(dataContracts.assure.tables)).toEqual([
+      'assure_register_check',
+      'assure_screening',
+      'assure_screening_match',
+      'assure_checklist',
+      'assure_checklist_response',
+      'assure_visit',
+      'assure_rating',
+      'assure_income',
+    ]);
+    expect(dataContracts.privacy.version).toBe(1);
+    expect(Object.keys(dataContracts.privacy.tables)).toEqual([
+      'privacy_rights_request',
+      'privacy_breach',
+      'privacy_dpia',
+      'privacy_activity',
+      'privacy_processor',
+    ]);
+    expect(dataContracts.engage.version).toBe(1);
+    expect(Object.keys(dataContracts.engage.tables)).toEqual([
+      'engage_mailing',
+      'engage_delivery',
+      'engage_story',
+      'engage_event',
+      'engage_event_attendee',
+    ]);
     const later = switchableModuleIds.filter((id) => !moduleReady(id));
-    for (const module of [
-      'crm',
-      'assure',
-      'privacy',
-      'insight',
-      'engage',
-      'connect',
-      ...later,
-    ] as const) {
+    for (const module of ['insight', 'connect', ...later] as const) {
       expect(dataContracts[module]).toBeNull();
     }
   });
@@ -573,9 +890,9 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('types a contribution by its slot: version 1 for grants, none for crm', () => {
+  it('types a contribution by its slot: version 1 for grants, none for connect', () => {
     expectTypeOf<DataContractVersion<'grants'>>().toEqualTypeOf<1>();
-    expectTypeOf<DataContractVersion<'crm'>>().toBeNever();
+    expectTypeOf<DataContractVersion<'connect'>>().toBeNever();
     expectTypeOf<WarehouseContribution<'party', unknown>['contractVersion']>().toEqualTypeOf<
       1 | undefined
     >();
@@ -587,8 +904,8 @@ describe('the data contract registry', () => {
       'The grants contribution must emit data contract version 1.',
     ]);
     expect(contributionProblems({ module: 'party', contractVersion: 2 })).toHaveLength(1);
-    expect(contributionProblems({ module: 'crm', contractVersion: 1 })).toEqual([
-      'crm has no data contract.',
+    expect(contributionProblems({ module: 'connect', contractVersion: 1 })).toEqual([
+      'connect has no data contract.',
     ]);
     expect(contributionProblems({ module: 'platform' })).toEqual([
       'platform has no data contract.',
@@ -711,6 +1028,28 @@ describe('dataContractProblems', () => {
       const named = withColumn(grants, 'grants_score', 'score', { from: [source] });
       expect(dataContractProblems(named, map)).toEqual([
         `grants_score.score names ${source}, which never leaves.`,
+      ]);
+    }
+  });
+
+  it('takes a visit to a grant holder for no monitoring answer, and nothing else', () => {
+    const visit = 'assure.monitoring_visit.visit_type';
+    expect(dataContracts.assure.tables.assure_visit.columns.visit_type?.from).toEqual([visit]);
+    expect(dataContractProblems(dataContracts.assure, classify('declared'))).toEqual([]);
+    const map = {
+      ...classify('declared'),
+      'assure.monitoring_answer': { visit_type: { sensitivity: 'internal' } },
+      'grants.monitoring_visit': { visit_type: { sensitivity: 'internal' } },
+    };
+    for (const source of [
+      'assure.monitoring_answer.visit_type',
+      'grants.monitoring_visit.visit_type',
+    ]) {
+      const named = withColumn(dataContracts.assure, 'assure_visit', 'visit_type', {
+        from: [source],
+      });
+      expect(dataContractProblems(named, map)).toEqual([
+        `assure_visit.visit_type names ${source}, which never leaves.`,
       ]);
     }
   });

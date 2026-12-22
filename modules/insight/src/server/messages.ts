@@ -10,5 +10,7 @@ export const serverRefusals = {
   sourceOff: 'This report reads a tool that is switched off. Ask a tenant admin to switch it on.',
   sourceUnavailable: 'This table has no figures to report on yet. Choose another table.',
   columnUnavailable: 'This report uses a column that reports cannot read. Choose another column.',
-  oneRound: 'Choose one round for this report. Other filters and breakdowns are not available yet.',
+  oneRound: 'Choose one round for this report. Other filters are not available yet.',
+  notSettled:
+    'This round still has applicants waiting to hear. A breakdown by outcome or stage can be shown once every applicant has been told the decision. Until then, run the report with no breakdown.',
 } as const;

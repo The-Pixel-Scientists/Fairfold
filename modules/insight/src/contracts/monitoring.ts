@@ -18,6 +18,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { optionValueSchema } from '@pixel-scientists/domain/forms';
+import type { WordingKey } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { appliedDisclosureRuleSchema, disclosureFloor } from './disclosure.ts';
@@ -67,12 +68,15 @@ const lineSchema = z.strictObject({
   total: monitoringCellSchema,
 });
 
+/** A column's code: an outcome, or the id of a stage. */
+const columnSchema = z.union([monitoringCodeSchema, idSchema]);
+
 /**
  * Columns are outcome codes or stage ids; rows are answer options, "Prefer
  * not to say" among them, valued as the form engine values them ("25_34").
  */
 const tableSchema = z.strictObject({
-  columns: z.array(z.union([monitoringCodeSchema, idSchema])).max(MAX_COLUMNS),
+  columns: z.array(columnSchema).max(MAX_COLUMNS),
   rows: z
     .array(z.strictObject({ option: optionValueSchema, ...lineSchema.shape }))
     .min(1)
@@ -89,6 +93,10 @@ export const monitoringReportSchema = z
     breakdown: z.enum(monitoringBreakdowns).nullable(),
     filter: monitoringFilterSchema.nullable(),
     disclosureRule: appliedDisclosureRuleSchema,
+    /** What each stage column is called: names from the round's set-up. */
+    columnNames: z
+      .array(z.strictObject({ code: columnSchema, name: z.string().max(500) }))
+      .max(MAX_COLUMNS),
     result: z.discriminatedUnion('status', [
       z.strictObject({ status: z.literal('shown'), table: tableSchema }),
       z.strictObject({ status: z.literal('withheld') }),
@@ -160,6 +168,49 @@ export const monitoringReportSchema = z
   });
 
 export type MonitoringReport = z.infer<typeof monitoringReportSchema>;
+
+/** A report as a file: the figures it would show, or none when they are withheld. */
+export const monitoringDownloadSchema = z.strictObject({
+  filename: z.string(),
+  csv: z.string().nullable(),
+});
+
+export type MonitoringDownload = z.infer<typeof monitoringDownloadSchema>;
+
+/**
+ * How a hidden figure reads, on the page and in a file. Not "fewer than 10":
+ * a larger group is hidden too when it would give a small one away, and the
+ * response does not say which is which.
+ */
+export const HIDDEN_FIGURE = 'Hidden';
+
+/** A column of outcomes too small to have one each, put together. */
+export const OTHER_OUTCOMES = 'other_outcomes';
+/** The stage column of applications that never entered one. */
+export const NO_STAGE = 'no_stage';
+
+const outcomeWordKeys = {
+  accepted: 'outcome.accepted',
+  waitlisted: 'outcome.waitlisted',
+  declined: 'outcome.declined',
+  withdrawn: 'status.withdrawn',
+} as const satisfies Readonly<Record<string, WordingKey>>;
+
+/** A column's name, in the tenant's own words for an outcome and the round's for a stage. */
+export function monitoringColumnWords(
+  code: string,
+  names: MonitoringReport['columnNames'],
+  word: (key: WordingKey) => string,
+): string {
+  if (code === OTHER_OUTCOMES) return 'Other outcomes';
+  if (Object.hasOwn(outcomeWordKeys, code)) {
+    return word(outcomeWordKeys[code as keyof typeof outcomeWordKeys]);
+  }
+  return (
+    names.find((column) => column.code === code)?.name ??
+    (code === NO_STAGE ? 'No stage' : 'A stage')
+  );
+}
 
 /** The rounds a monitoring report can count: each round with a monitoring form, latest first. */
 export const monitoringRoundsSchema = z.strictObject({

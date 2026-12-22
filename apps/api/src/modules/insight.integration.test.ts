@@ -130,6 +130,7 @@ function everyRoute(reportId: string, runId: string): [Method, string, unknown][
     ['POST', `${REPORTS}/${reportId}/runs`, undefined],
     ['GET', `/console/report-runs/${runId}`, undefined],
     ['POST', `${REPORTS}/${reportId}/monitoring-runs`, undefined],
+    ['POST', `${REPORTS}/${reportId}/monitoring-downloads`, undefined],
     ['GET', `/console/monitoring-report-runs/${runId}`, undefined],
     ['GET', '/console/monitoring-rounds', undefined],
     ['GET', '/console/publication-runs', undefined],
@@ -147,7 +148,7 @@ describe('who may use the insight routes', () => {
     const report = await aReport();
     const before = await counts();
     const routes = everyRoute(report.id, randomUUID());
-    expect(routes).toHaveLength(17);
+    expect(routes).toHaveLength(18);
 
     for (const [method, url, body] of routes) {
       for (const [who, member] of [
@@ -245,7 +246,7 @@ describe('another tenant’s reports', () => {
       expect(outside.statusCode, `${method} ${url}`).toBe(404);
       expectLooksMissing(outside, missing);
     }
-    expect(withId).toBe(11);
+    expect(withId).toBe(12);
     const listed = await answer<{ reports: unknown[] }>(send('GET', REPORTS, undefined, analystB));
     expect(listed.reports).toEqual([]);
     expect(await counts()).toEqual(before);
@@ -367,6 +368,14 @@ describe('an equality monitoring report', () => {
     expect(JSON.stringify(audited)).not.toMatch(/f_group/);
     // A warehouse run is not a monitoring run, and the reverse.
     expect((await send('GET', `/console/report-runs/${response.runId}`)).statusCode).toBe(404);
+
+    // The file is held to the same rules: a run and an event of its own, and nothing in it.
+    const file = await answer<{ filename: string; csv: string | null }>(
+      send('POST', `${REPORTS}/${report.id}/monitoring-downloads`),
+    );
+    expect(file).toEqual({ filename: expect.stringMatching(/\.csv$/) as string, csv: null });
+    const taken = await events(t.tenantA, 'insight.monitoring_report.downloaded');
+    expect(taken.filter((event) => event.entity_id === report.id)).toHaveLength(1);
   });
 
   it('counts one of the rounds that ask the questions, which the form lists by title', async () => {

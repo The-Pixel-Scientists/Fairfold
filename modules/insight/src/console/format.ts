@@ -54,10 +54,27 @@ export const publicationStateLabels: Record<PublicationState, string> = {
 
 export const classLabels = { public: 'Public', internal: 'Internal' } as const;
 
+/** Short forms people write in capitals, as a column name holds them. */
+const inCapitals = (words: string): string =>
+  words.replace(/\b(?:dpia|ico)\b/g, (short) => short.toUpperCase());
+
 /** "Total_amount" style names read as words: `source_module` is "Source module". */
 export function plainName(name: string): string {
-  const words = name.replaceAll('_', ' ');
+  const words = inCapitals(name.replaceAll('_', ' '));
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * A warehouse table in words, by the name of its tool people see in the menu:
+ * `assure_visit` is "Due Diligence: visit" and `governance_meeting`, whose
+ * tool's name and code agree, is "Governance meeting".
+ */
+export function tableWords(table: string): string {
+  const [code = '', ...rest] = table.split('_');
+  if (rest.length === 0 || !Object.hasOwn(modules, code)) return plainName(table);
+  const { label } = modules[code as ModuleId];
+  const thing = inCapitals(rest.join(' '));
+  return label.toLowerCase() === code ? `${label} ${thing}` : `${label}: ${thing}`;
 }
 
 /** A monitoring question in its own words, such as "What is your age?" for `f_agegroup`. */
@@ -77,10 +94,11 @@ export function moduleName(module: string): string {
 
 /**
  * A warehouse column in words: underscores become spaces, and a money column
- * kept in minor units (`amount_minor`) is named without them ("amount").
+ * kept in minor units (`amount_minor`) is named without them ("amount"), and
+ * one holding a record's id by the record (`board_id` is "board").
  */
 export function columnWords(column: string): string {
-  return column.replace(/_minor$/, '').replaceAll('_', ' ');
+  return column.replace(/_(?:minor|id)$/, '').replaceAll('_', ' ');
 }
 
 /** A group in words: `outcome` is "Outcome", `month.submitted_at` is "Submitted at, by month". */

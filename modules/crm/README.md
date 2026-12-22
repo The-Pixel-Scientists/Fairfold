@@ -21,7 +21,6 @@ The [guides](docs/index.md) say which jobs have a screen today.
 ## What comes later
 
 - Links to other systems, such as Twenty or Salesforce.
-- Sending its own tables to the warehouse.
 
 ## Switching it on
 

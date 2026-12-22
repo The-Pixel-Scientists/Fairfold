@@ -240,7 +240,8 @@ it unsuppressed counts inside the request; the counts are never returned,
 logged or stored, and only the suppressed table leaves the request.
 
 1. **Threshold.** Any cell counting 1 to 9 people is suppressed: shown as
-   "Fewer than 10", never as a number. The platform floor is 10 because
+   "Hidden", never as a number (amended 22 December 2026: it read "Fewer than
+   10", which was untrue of a larger cell hidden under rule 3). The platform floor is 10 because
    applicant pools are small and local, applicants often know one another,
    and reports pair answers with outcomes, so a count under 10 can reveal
    who was turned down. Zero is shown.
@@ -309,6 +310,35 @@ logged or stored, and only the suppressed table leaves the request.
    A refusal says "This report can't be shown now, because it could be set
    against earlier reports to reveal a small group. Choose a wider filter."
    It names no table, cell or number.
+
+8. **Breakdowns of one question and round** (added 22 December 2026, #369).
+   The table with no breakdown, by outcome and by stage reached count the
+   same people, so the engine works out all three on every run and shows the
+   one asked for:
+   - **Read together.** The shown figures of the three tables are treated as
+     equations over the number of people with each answer, stage and outcome.
+     If adding and taking them away in any combination fixes a hidden cell,
+     or a group of 1 to 9 people with one answer, another cell is hidden and
+     the check repeats. Suppression only grows, so this ends.
+   - **Settled rounds.** A breakdown is refused until every application
+     submitted to the round has a decision its applicant has been told, or is
+     withdrawn, so figures do not move by a few people as decisions go out.
+     The table with no breakdown does not wait.
+   - **Small columns are joined.** Outcomes other than accepted with fewer
+     than 20 people are counted together, and a stage with fewer than 20
+     people is counted with the next. The 20 is the platform's own minimum
+     group, not the tenant's, so raising the rule cannot cut the same people a
+     second way.
+   - **Earlier runs.** Rule 7 compares a new table with every table already
+     shown for the question and round, whatever its breakdown. The comparison
+     uses the counts before suppression, so a figure now hidden is compared
+     too. A breakdown is refused when a column shown before no longer exists,
+     because the two cannot be compared. A figure shown before and unchanged
+     counts as known, and the rest is hidden around it.
+   - **Two reports on different questions** are not worked out together. A
+     single hidden answer is never left beside a hidden total alone if another
+     answer can be hidden instead, because the total for another question over
+     the same round is close to it.
 
 The threshold (10) and minimum group (20) are held in
 `insight.disclosure_rule`, versioned configuration (rule 10), and the run
