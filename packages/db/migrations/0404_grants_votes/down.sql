@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0431, down: no community votes. Dropping the tables would lose
+-- Migration 0404, down: no community votes. Dropping the tables would lose
 -- every ballot and count, so this refuses, before it changes anything, while
 -- there is a vote. Row-level security hides rows from migrator, but
 -- validating a check reads every row whatever the policies. The audit events
@@ -11,7 +11,7 @@ DO $refuse$
 BEGIN
   ALTER TABLE grants.vote ADD CONSTRAINT rollback_empty CHECK (false);
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0431 cannot be rolled back while there are votes: their ballots would be lost.'
+  RAISE EXCEPTION 'Migration 0404 cannot be rolled back while there are votes: their ballots would be lost.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

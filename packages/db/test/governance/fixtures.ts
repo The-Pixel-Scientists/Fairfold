@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the governance tests (migrations 0163 and 0432), with plainly
+// Fixtures for the governance tests (migrations 0163 and 0405), with plainly
 // synthetic values. Rows are added through a client with the tenant set,
 // as migrator.
 

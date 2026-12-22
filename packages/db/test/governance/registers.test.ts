@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The registers' own rules (migration 0432): a rating, a reading and a
+// The registers' own rules (migration 0405): a rating, a reading and a
 // confirmation never change; a policy has one draft at a time and an
 // approved version never changes or goes; a tenant has one row of settings;
 // and access to the trustees' pages keeps an address only while the

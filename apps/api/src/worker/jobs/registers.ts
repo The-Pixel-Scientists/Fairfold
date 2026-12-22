@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The daily download of the Scottish and Northern Irish charity registers
-// (ADR 0031). Migration 0433 registers the platform queue; the schedule in
+// (ADR 0031). Migration 0406 registers the platform queue; the schedule in
 // ../schedules.ts sends it one job each morning. The job itself is the
 // assure module's: this file gives it the worker's connection, a transaction
 // it opens only once a file is in hand, and the closed list of failure
