@@ -624,6 +624,32 @@ export const permissions = {
     label: 'Change the words and buying rules for Activities',
     scopes: ['tenant'],
   },
+  'fundraising.records.read': {
+    app: 'console',
+    label: 'View supporters, donations, pledges, legacies, campaigns and Gift Aid',
+    scopes: ['tenant'],
+  },
+  'fundraising.gifts.manage': {
+    app: 'console',
+    label: 'Record donations, pledges, legacies and Gift Aid declarations, and thank donors',
+    scopes: ['tenant'],
+  },
+  'fundraising.campaigns.manage': {
+    app: 'console',
+    label: 'Plan campaigns and look after the fundraising pipeline',
+    scopes: ['tenant'],
+  },
+  'fundraising.claims.manage': {
+    app: 'console',
+    label: 'Make up Gift Aid claims and download their schedules',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'fundraising.settings.manage': {
+    app: 'console',
+    label: 'Change the words, letters and Gift Aid wording for Fundraising',
+    scopes: ['tenant'],
+  },
   'engage.mailings.read': {
     app: 'console',
     label: 'View mailings, who they went to, stories and events',
@@ -707,6 +733,8 @@ export const decidingPermissions = [
   'funds.moves.approve',
   // Spending: which supplier the organisation buys from, and for how much.
   'dca.purchases.approve',
+  // Tax claimed from HMRC in the organisation's name.
+  'fundraising.claims.manage',
 ] as const satisfies readonly Permission[];
 
 /** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */

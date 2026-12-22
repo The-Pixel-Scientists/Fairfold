@@ -39,6 +39,8 @@ describe('team schemas', () => {
       'funds_approver',
       'activities_manager',
       'purchasing_approver',
+      'fundraiser',
+      'gift_aid_claimer',
     ]);
   });
 

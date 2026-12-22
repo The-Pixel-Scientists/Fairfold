@@ -46,6 +46,7 @@ export const navigationPages = {
   crm: 'relationships',
   assure: 'relationships',
   engage: 'relationships',
+  fundraising: 'relationships',
   forms: 'relationships',
   insight: 'insight',
   impact: 'insight',

@@ -66,6 +66,10 @@ export const roles = {
       'dca.projects.manage',
       'dca.buying.manage',
       'dca.settings.manage',
+      'fundraising.records.read',
+      'fundraising.gifts.manage',
+      'fundraising.campaigns.manage',
+      'fundraising.settings.manage',
       'connect.clients.read',
       'connect.clients.manage',
       'connect.agents.authorise',
@@ -123,6 +127,9 @@ export const roles = {
       'dca.records.read',
       'dca.projects.manage',
       'dca.buying.manage',
+      'fundraising.records.read',
+      'fundraising.gifts.manage',
+      'fundraising.campaigns.manage',
       'engage.mailings.read',
       'engage.mailings.manage',
       'engage.mailings.send',
@@ -184,6 +191,7 @@ export const roles = {
       'governance.records.read',
       'funds.records.read',
       'dca.records.read',
+      'fundraising.records.read',
       'engage.mailings.read',
       'connect.agents.authorise',
     ],
@@ -308,6 +316,39 @@ export const roles = {
       'dca.purchases.approve',
     ],
   },
+  // Fundraising's two: whoever looks after supporters, and whoever claims the tax back (ADR 0075).
+  fundraiser: {
+    label: 'Fundraise and look after supporters',
+    app: 'console',
+    tool: 'fundraising',
+    permissions: [
+      'platform.files.download',
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'party.records.read',
+      'crm.records.manage',
+      'fundraising.records.read',
+      'fundraising.gifts.manage',
+      'fundraising.campaigns.manage',
+      'fundraising.settings.manage',
+    ],
+  },
+  gift_aid_claimer: {
+    label: 'Claim Gift Aid',
+    app: 'console',
+    tool: 'fundraising',
+    permissions: [
+      'platform.files.download',
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'party.records.read',
+      'fundraising.records.read',
+      'fundraising.gifts.manage',
+      'fundraising.claims.manage',
+    ],
+  },
   // No role holds platform.break_glass.use yet. ADR 0037's "Safeguarding
   // lead" role joins here in the same change that adds it to the database's
   // membership and invitation role checks; tenant_admin never holds it.
@@ -336,8 +377,6 @@ export const roleSchema = z.enum(Object.keys(roles) as [Role, ...Role[]]);
  * and needs no migration.
  */
 export const plannedRoles: Readonly<Record<string, App>> = {
-  fundraiser: 'console',
-  gift_aid_claimer: 'console',
   volunteer_coordinator: 'console',
   recruiter: 'console',
   membership_manager: 'console',

@@ -81,7 +81,7 @@ export const modules = {
     label: toolNames.fundraising,
     schemas: ['fundraising'],
     switchable: true,
-    ready: false,
+    ready: true,
   },
   cases: { label: toolNames.cases, schemas: ['cases'], switchable: true, ready: false },
   membership: {
