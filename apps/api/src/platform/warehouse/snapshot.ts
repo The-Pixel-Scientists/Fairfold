@@ -42,6 +42,8 @@ type Rows = readonly Readonly<Record<string, unknown>>[];
 /** What a module's server exports to feed the warehouse (WarehouseContribution). */
 export interface Contribution {
   readonly module: ModuleId;
+  /** Other tools whose records its rows are built from (WarehouseContribution). */
+  readonly alsoReads?: readonly ModuleId[];
   readonly tables: Readonly<
     Partial<
       Record<WarehouseTableName, (tx: TenantTransaction, tenant: WarehouseTenant) => Promise<Rows>>
@@ -127,12 +129,28 @@ export function publishTables(input: {
   });
 }
 
-/** Every kept version of every table that keeps history. */
+/** Every kept version of every table that keeps history, or those written after `after`. */
 export async function readAllVersions(
   tx: TenantTransaction,
+  options: { readonly after?: string } = {},
 ): Promise<Map<WarehouseTableName, Version[]>> {
   const all = new Map<WarehouseTableName, Version[]>();
   for (const name of warehouseTableNames) {
+    if (keepsHistory(name)) all.set(name, await readVersions(tx, name, options));
+  }
+  return all;
+}
+
+/**
+ * What publishTables() needs whole to publish a feed's changes: the versions
+ * of each dimension a table refers to, and of commitment, which the rollups
+ * add up. The rest are not read.
+ */
+export async function readReferencedVersions(
+  tx: TenantTransaction,
+): Promise<Map<WarehouseTableName, Version[]>> {
+  const all = new Map<WarehouseTableName, Version[]>();
+  for (const name of new Set<WarehouseTableName>([...referencedDimensions(), 'commitment'])) {
     if (keepsHistory(name)) all.set(name, await readVersions(tx, name));
   }
   return all;

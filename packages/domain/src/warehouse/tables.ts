@@ -85,6 +85,11 @@ export interface WarehouseContribution<M extends ModuleId, Tx> {
   readonly module: M;
   /** The data contract version it emits; contributionProblems() checks it against the registry. */
   readonly contractVersion?: DataContractVersion<M>;
+  /**
+   * Other tools whose records its rows are built from, so a feed reads it
+   * again when theirs change (ADR 0085). A test holds this to what it reads.
+   */
+  readonly alsoReads?: readonly ModuleId[];
   readonly tables: {
     readonly [T in WarehouseTableOf<M>]: (
       tx: Tx,

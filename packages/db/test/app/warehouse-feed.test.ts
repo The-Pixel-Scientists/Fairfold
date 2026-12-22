@@ -53,6 +53,20 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('app.warehouse_feed', { timeout: 30_000 }, () => {
+  it('runs soon after a change, hourly, daily or not at all, and no other way', async () => {
+    await asMigratorIn(tenant.id, async (client) => {
+      const set = (schedule: string) =>
+        outcome(client, 'UPDATE app.warehouse_feed SET schedule = $2 WHERE id = $1', [
+          feed,
+          schedule,
+        ]);
+      for (const schedule of ['changes', 'hourly', 'paused', 'daily']) {
+        expect(await set(schedule)).toBe('ok');
+      }
+      expect(await set('weekly')).toBe('23514');
+    });
+  });
+
   it('is denied across tenants', () =>
     expectCrossTenantDenial('app.warehouse_feed', async (client, row) =>
       feedRow(row, await addMember(client, row)),
@@ -150,9 +164,20 @@ describe('app.warehouse_run', { timeout: 30_000 }, () => {
           [run],
         ),
       ).toBe('23514');
+      // How far it read goes with what it read, and neither before it has finished.
+      for (const change of [
+        "read_through = now(), read_all = false, read_tools = '{grants}'",
+        "status = 'failed', finished_at = now(), problem = 'internal', read_through = now()",
+        "status = 'failed', finished_at = now(), problem = 'internal', read_all = true, read_tools = '{}'",
+      ]) {
+        expect(
+          await outcome(client, `UPDATE app.warehouse_run SET ${change} WHERE id = $1`, [run]),
+        ).toBe('23514');
+      }
       await client.query(
         `UPDATE app.warehouse_run SET status = 'succeeded', finished_at = now(), row_count = 3,
-           whole = true, sent_from = 0, sent_through = 9, generation = 1, model_version = 7
+           whole = true, sent_from = 0, sent_through = 9, generation = 1, model_version = 7,
+           read_through = now(), read_all = false, read_tools = '{grants,finance}'
          WHERE id = $1`,
         [run],
       );

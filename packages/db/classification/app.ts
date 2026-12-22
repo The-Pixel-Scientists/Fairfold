@@ -581,6 +581,9 @@ export const app = {
     generation: internal,
     model_version: internal,
     problem: internal,
+    read_through: internal,
+    read_all: internal,
+    read_tools: internal,
   },
   'app.team': {
     tenant_id: internal,

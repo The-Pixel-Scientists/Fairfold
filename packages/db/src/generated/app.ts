@@ -545,6 +545,9 @@ export interface AppWarehouseRun {
   id: Generated<string>;
   model_version: number | null;
   problem: string | null;
+  read_all: boolean | null;
+  read_through: Timestamp | null;
+  read_tools: string[] | null;
   reason: string;
   requested_at: Generated<Timestamp>;
   requested_by: string | null;

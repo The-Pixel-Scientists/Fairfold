@@ -48,6 +48,7 @@ const organisationOnly = (kind: string, id: string): string | null =>
 
 export const crmWarehouse: WarehouseContribution<'crm', Tx> = {
   module: 'crm',
+  alsoReads: ['party'],
   contractVersion: 1,
   tables: {
     async crm_list(tx) {

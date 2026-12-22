@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The warehouse feed queues (migration 0294, ADR 0061). The hourly
+// The warehouse feed queues (migration 0294, ADR 0061). Every five minutes
 // platform.warehouse_fan_out sends each tenant a platform.warehouse_scan,
 // which gives every due feed a waiting run and queues it. Each
 // platform.warehouse_feed job runs one run, scheduled or asked for in the
@@ -34,7 +34,7 @@ export function warehouseFeedJobs(deps: FeedRunDependencies): readonly ModuleJob
         if (!warehouseScanQueue.data.safeParse(job.data).success) {
           throw new JobError('invalid_payload');
         }
-        for (const run of await scheduleRuns(trx, now())) {
+        for (const run of await scheduleRuns(trx, deps.contributions, now())) {
           await sendJob(trx, warehouseFeedQueue, { run }, job.context, { singletonOn: ['run'] });
         }
       },

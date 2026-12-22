@@ -431,6 +431,7 @@ const failedFeed = {
     finishedAt: '2026-12-15T09:41:00.000Z',
     rows: null,
     whole: null,
+    read: { all: true, tools: ['grants'] },
     problem: 'not_allowed',
   },
   lastSent: null,
@@ -497,6 +498,41 @@ describe('warehouse feeds', () => {
       credential: { kind: 'password', password: 'a long password' },
       schedule: 'daily',
     });
+  });
+
+  it('offers sending soon after a change, and says which tools a run checked', async () => {
+    const run = (read: object | null, rest: object = {}) => ({
+      ...failedFeed.lastRun,
+      status: 'succeeded',
+      problem: null,
+      rows: 4,
+      whole: false,
+      read,
+      ...rest,
+    });
+    await openData(undefined, {
+      [FEEDS]: ok({
+        feeds: [{ ...failedFeed, schedule: 'changes' }],
+        server: { credentials: true, hostingIdentity: false },
+      }),
+      [`GET /console/warehouse/feeds/${ids.round}/runs`]: ok({
+        runs: [
+          run({ all: false, tools: ['grants', 'crm'] }, { id: ids.author, reason: 'changes' }),
+          run({ all: false, tools: [] }, { id: ids.round, rows: 0 }),
+          run(null, { id: ids.programme, whole: true, reason: 'manual' }),
+        ],
+      }),
+    });
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { level: 3, name: 'Finance warehouse' });
+    expect(screen.getByText('Soon after a change')).toBeTruthy();
+    await user.click(screen.getByText(/^Run history/));
+    expect(await screen.findByText('Something changed')).toBeTruthy();
+    expect(screen.getByText('Checked Grants and CRM')).toBeTruthy();
+    expect(screen.getByText('No tool had changed')).toBeTruthy();
+    expect(screen.getByText('Sent by hand')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /^Change/ }));
+    expect(screen.getByLabelText('How often')).toHaveProperty('value', 'changes');
   });
 
   it('says when the server cannot keep a key or password', async () => {

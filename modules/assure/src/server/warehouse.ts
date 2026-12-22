@@ -23,6 +23,7 @@ const amount = (value: string | null): number | null => (value === null ? null :
 
 export const assureWarehouse: WarehouseContribution<'assure', Tx> = {
   module: 'assure',
+  alsoReads: ['party'],
   contractVersion: 1,
   tables: {
     async assure_register_check(tx) {

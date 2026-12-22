@@ -424,15 +424,31 @@ and will be off by default when it is.
 
 ## Keep a warehouse up to date
 
-A feed sends the same tables to your own BigQuery dataset or PostgreSQL schema
-every hour or every day, so nobody has to download anything. A tenant admin
-sets feeds up on the Data page, under Warehouse feeds, up to five per funder.
-The design is in [ADR 0061](../adr/0061-warehouse-feeds.md).
+A feed sends the same tables to your own BigQuery dataset or PostgreSQL schema,
+so nobody has to download anything. A tenant admin sets feeds up on the Data
+page, under Warehouse feeds, up to five per funder, and chooses how often each
+one runs:
+
+- **Soon after a change:** within about ten minutes of a record changing, and
+  once a day whether or not anything has. Nothing runs while nothing changes.
+- **Every hour** or **Once a day.**
+- **Paused.**
+
+The design is in [ADR 0061](../adr/0061-warehouse-feeds.md) and
+[ADR 0085](../adr/0085-feeds-soon-after-a-change.md).
 
 The first run sends every table whole. Later runs send only the rows that
 changed since the last good run, and a run with nothing to send does not
 connect at all. Changing a feed's destination, or a Fairfold release that
 changes the model, makes the next run send everything again.
+
+A run reads only the tools whose records have changed since the last one, which
+it learns from the audit log, and its history says which it checked. Once a day,
+and whenever you press **Send now**, it reads every tool.
+
+BigQuery charges for loads and queries under your own project. A feed that sends
+soon after a change makes more of both than a daily one, so check your project's
+quotas and billing before you choose it for a busy funder.
 
 Each destination gets the tables above, the `_current` views, and a
 `fairfold_feed` table with one row per load: when it ran, the change window it

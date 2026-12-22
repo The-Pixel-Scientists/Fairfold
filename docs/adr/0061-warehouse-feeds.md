@@ -1,6 +1,7 @@
 # ADR 0061: Scheduled feeds to a funder's own warehouse
 
-- **Status:** proposed
+- **Status:** proposed; how often a feed runs and what a run reads are amended by
+  [ADR 0085](0085-feeds-soon-after-a-change.md)
 - **Date:** 2026-12-15
 - **Deciders:** Aaron Gardner
 
