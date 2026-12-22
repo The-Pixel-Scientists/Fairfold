@@ -61,7 +61,9 @@ looks after your servers.
     missing.
 17. [Fellowships](fellowships.md): awards to people for a set time, with
     hosts, supervisors, reviews, pauses and a stipend.
-18. [Field App](field-app.md): visits on a phone with no signal, what a phone
+18. [Funds and budgets](funds.md): what each fund has to spend, and which
+    funds each award draws on.
+19. [Field App](field-app.md): visits on a phone with no signal, what a phone
     may hold, and a lost phone.
 
 ## What is not available yet

@@ -7,6 +7,7 @@
 
 import { moduleOn } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import { AwardFundsPanel } from '@pixel-scientists/funds/console';
 import { GrantExtensions } from '@pixel-scientists/grants/console';
 import type { GrantExtension, GrantPartProps } from '@pixel-scientists/grants/console';
 import { GrantFiguresPanel } from '@pixel-scientists/impact/console';
@@ -36,6 +37,10 @@ function onlyWhen(
 
 /** What the console adds to a grant's page, in the order it shows. */
 export const grantExtensions: readonly GrantExtension[] = [
+  {
+    key: 'funds',
+    Panels: onlyWhen('funds', 'funds.records.read', AwardFundsPanel),
+  },
   {
     key: 'impact',
     Panels: onlyWhen('impact', 'impact.frameworks.read', GrantFiguresPanel),

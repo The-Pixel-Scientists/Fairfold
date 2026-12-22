@@ -58,6 +58,10 @@ export const roles = {
       'governance.delegations.manage',
       'governance.interests.read',
       'governance.interests.manage',
+      'funds.records.read',
+      'funds.funds.manage',
+      'funds.uses.manage',
+      'funds.moves.request',
       'connect.clients.read',
       'connect.clients.manage',
       'connect.agents.authorise',
@@ -111,6 +115,8 @@ export const roles = {
       'governance.records.read',
       'governance.meetings.manage',
       'governance.interests.read',
+      'funds.records.read',
+      'funds.uses.manage',
       'engage.mailings.read',
       'engage.mailings.manage',
       'engage.mailings.send',
@@ -174,6 +180,7 @@ export const roles = {
       'insight.monitoring.report',
       'impact.frameworks.read',
       'governance.records.read',
+      'funds.records.read',
       'engage.mailings.read',
       'connect.agents.authorise',
     ],
@@ -228,6 +235,38 @@ export const roles = {
       'finance.payment_runs.release',
     ],
   },
+  // Fund Accounting's two, named for the duty as Payments' are (ADR 0072).
+  funds_manager: {
+    label: 'Look after funds and budgets',
+    app: 'console',
+    tool: 'funds',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'party.records.read',
+      'platform.approvals.read',
+      'funds.records.read',
+      'funds.funds.manage',
+      'funds.uses.manage',
+      'funds.moves.request',
+    ],
+  },
+  funds_approver: {
+    label: 'Approve moves between budgets',
+    app: 'console',
+    tool: 'funds',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'party.records.read',
+      'platform.approvals.read',
+      'platform.approvals.decide',
+      'funds.records.read',
+      'funds.moves.approve',
+    ],
+  },
   // No role holds platform.break_glass.use yet. ADR 0037's "Safeguarding
   // lead" role joins here in the same change that adds it to the database's
   // membership and invitation role checks; tenant_admin never holds it.
@@ -256,8 +295,6 @@ export const roleSchema = z.enum(Object.keys(roles) as [Role, ...Role[]]);
  * and needs no migration.
  */
 export const plannedRoles: Readonly<Record<string, App>> = {
-  funds_manager: 'console',
-  funds_approver: 'console',
   activities_manager: 'console',
   purchasing_approver: 'console',
   fundraiser: 'console',

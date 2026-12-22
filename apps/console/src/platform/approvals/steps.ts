@@ -11,6 +11,7 @@ import type {
   WorkflowDefinition,
 } from '@pixel-scientists/domain/workflow';
 import { bankDetailsWorkflow, paymentRunWorkflow } from '@pixel-scientists/finance/contracts';
+import { budgetMoveWorkflow } from '@pixel-scientists/funds/contracts';
 import {
   awardWorkflow,
   programmeCaseWorkflow,
@@ -22,6 +23,7 @@ import { stepLabel } from '@pixel-scientists/ui';
 const shipped: readonly Pick<WorkflowDefinition, 'key' | 'approvalSteps'>[] = [
   awardWorkflow,
   bankDetailsWorkflow,
+  budgetMoveWorkflow,
   paymentRunWorkflow,
   programmeCaseWorkflow,
   stageMoveWorkflow,
@@ -73,6 +75,12 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
     label: 'Open payees with a change under way',
     decidedThere:
       'Each approver records how they checked new bank details, so approve or reject this on the payee’s page in Payments.',
+  }),
+  [budgetMoveWorkflow.key]: (id) => ({
+    to: `/funds/moves/${id}`,
+    label: 'Open the move',
+    decidedThere:
+      'Approve or reject this on the move’s page in Fund Accounting, which changes both budgets once it is approved.',
   }),
   [paymentRunWorkflow.key]: (id) => ({
     to: `/payments/runs/${id}`,

@@ -183,7 +183,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
     }
   });
 
-  it('switches grants on and every wave 1 tool off, as each tenant administrator', async () => {
+  it('switches grants on and every other tool off, as each tenant administrator', async () => {
     for (const [index, tenant] of scenario.entries()) {
       const id = [northfield, eastmoor][index]?.id ?? '';
       const switches = await asRoleIn('app_api', id, async (client) => {
@@ -203,6 +203,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
           'field',
           'finance',
           'forms',
+          'funds',
           'governance',
           'grants',
           'impact',

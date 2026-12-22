@@ -31,6 +31,7 @@ const permissions = {
   governance: 'governance.records.read',
   engage: 'engage.mailings.read',
   connect: 'connect.clients.read',
+  funds: 'funds.records.read',
   field: 'field.work.use',
 } as const;
 

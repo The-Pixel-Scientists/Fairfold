@@ -174,6 +174,7 @@ import { crmComposition } from './modules/crm.ts';
 import { engageComposition } from './modules/engage.ts';
 import { fieldComposition } from './modules/field.ts';
 import { formsComposition } from './modules/forms.ts';
+import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
 import { privacyComposition } from './modules/privacy.ts';
 import type {
@@ -438,6 +439,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   financeComposition,
   engageComposition,
   connectComposition,
+  fundsComposition,
   fieldComposition,
 ];
 

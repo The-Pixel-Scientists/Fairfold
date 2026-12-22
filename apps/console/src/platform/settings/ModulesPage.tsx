@@ -27,6 +27,7 @@ const about: Record<ReadyModuleId, string> = {
   governance: 'Boards, meetings, decisions and who may approve what.',
   engage: 'Mailings and stories, sent and published only with consent.',
   connect: 'API clients and signed webhooks for your own systems.',
+  funds: 'Your funds and budgets, and which fund each award is paid from.',
   field: 'Records taken out on a phone, filled in without a signal and sent back.',
 };
 
