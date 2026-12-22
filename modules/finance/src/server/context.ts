@@ -222,6 +222,69 @@ export interface OwedPeople {
   queue(tx: Tx, context: FinanceContext, chaseId: string): Promise<void>;
 }
 
+/** An award as the accounts package is told of it (ADR 0073). */
+export interface AccountsAward {
+  /** The grant's id. */
+  readonly id: string;
+  readonly payeeId: string;
+  /** The day the applicant was told. */
+  readonly awardedOn: string;
+  readonly programme: { readonly id: string; readonly title: string };
+  readonly currency: string;
+  /** What is owed on it whatever happens: its amount, less what waits on a condition. */
+  readonly liabilityMinor: number;
+  /** The ids of its instalments, which its payments name as their source. */
+  readonly instalmentIds: readonly string[];
+  /** The repayments recorded on it. */
+  readonly repayments: readonly {
+    readonly id: string;
+    readonly receivedOn: string;
+    readonly amountMinor: number;
+  }[];
+}
+
+/** The funds, and the parts of awards and payments that draw on them, by the award's or payment's id. */
+export interface AccountsFunds {
+  readonly funds: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly code: string | null;
+  }[];
+  readonly parts: ReadonlyMap<
+    string,
+    readonly { readonly fundId: string; readonly amountMinor: number }[]
+  >;
+}
+
+/** One piece of work for the worker on a link. */
+export interface AccountsWork {
+  readonly linkId: string;
+  readonly task: 'refresh' | 'send' | 'check';
+  /** How many times in a row the package could not be asked. */
+  readonly tries: number;
+}
+
+/** What the link to the accounts package needs from the rest of the server. */
+export interface AccountsParts {
+  /** Every award the applicant has been told of; none where the grant tool is off. */
+  readonly awards: (tx: Tx) => Promise<readonly AccountsAward[]>;
+  /** Every programme; none where the grant tool is off. */
+  readonly programmes: (
+    tx: Tx,
+  ) => Promise<readonly { readonly id: string; readonly title: string }[]>;
+  /** None where Fund Accounting is off. */
+  readonly funds: (tx: Tx) => Promise<AccountsFunds>;
+  /** Seals a package's credentials; undefined where the server has no key for them. */
+  readonly seal:
+    | ((
+        place: { readonly tenantId: string; readonly linkId: string },
+        secret: string,
+      ) => { readonly sealed: Buffer; readonly keyVersion: number })
+    | undefined;
+  /** Queues the work, done by the worker once this request commits. */
+  readonly queue: (tx: Tx, context: FinanceContext, work: AccountsWork) => Promise<void>;
+}
+
 /** What the platform passes in. */
 export interface FinanceDependencies {
   /** A failure that reads exactly as a missing record does. */
@@ -243,6 +306,7 @@ export interface FinanceDependencies {
   readonly ledger?: LedgerSources;
   readonly grants: GrantsOwed;
   readonly people: OwedPeople;
+  readonly accounts: AccountsParts;
   /** Members' names by membership id. */
   readonly memberNames: (
     tx: Tx,

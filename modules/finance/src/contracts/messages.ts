@@ -161,6 +161,8 @@ export const financeRefusals = {
   accountsNotRefreshed:
     'Your accounts have not been read yet. Wait a moment, then reload the page.',
   accountsNotFailed: 'Only a record that was refused can be tried again. Reload to see it.',
+  accountsGone:
+    'What this was for has been taken back in Fairfold, so there is nothing to send. Put it back on the list to clear it.',
   accountsNotLeftOut: 'Only a record that was left out can be put back. Reload to see it.',
 } as const;
 

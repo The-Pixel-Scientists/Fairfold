@@ -107,7 +107,11 @@
     "handoverId": "@absent",
     "fundId": "@absent",
     "periodId": "@absent",
-    "awardId": "@absent"
+    "awardId": "@absent",
+    "owedId": "@absent",
+    "receiptId": "@absent",
+    "writeOffId": "@absent",
+    "recordId": "@absent"
   },
   "console": {
     "teamPath": "/team",

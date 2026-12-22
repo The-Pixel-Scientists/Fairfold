@@ -488,6 +488,8 @@ describe('the module compositions', () => {
       'insight.report_schedule_scan',
       'insight.report_email_send',
       'finance.owed_email',
+      'finance.accounts_scan',
+      'finance.accounts_work',
       'engage.mailing_send',
       'outbox.webhooks',
       'connect.webhook_send',

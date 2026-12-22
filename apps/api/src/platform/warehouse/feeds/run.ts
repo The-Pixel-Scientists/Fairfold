@@ -31,7 +31,7 @@ import { capture, lockWarehouse, readTables, type Version } from '../history.ts'
 import { publishTables, readAllVersions, switchedOn, type Contribution } from '../snapshot.ts';
 import { bigQueryWriter, type ServiceAccountKey } from './bigquery.ts';
 import { postgresWriter } from './postgres.ts';
-import { MissingFeedKey, openCredential, type FeedKeys } from './seal.ts';
+import { openCredential, type FeedKeys } from './seal.ts';
 import { FeedFailure, type FeedWriter } from './writer.ts';
 import type { connectOutside } from '@pixel-scientists/db/outside';
 
@@ -122,11 +122,8 @@ function openFeedCredential(
       Buffer.from(feed.sealed_credential),
       feed.key_version,
     );
-  } catch (error) {
-    if (error instanceof MissingFeedKey || error instanceof Error) {
-      throw new FeedFailure('no_secret');
-    }
-    throw error;
+  } catch {
+    throw new FeedFailure('no_secret');
   }
 }
 

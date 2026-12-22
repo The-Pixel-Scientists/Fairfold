@@ -338,9 +338,7 @@ function rowsOf(
         name.endsWith('_on') ? eb.cast<string>(name, 'text').as(name) : eb.ref(name).as(name),
       ),
     )
-    .where((eb) =>
-      eb.or([matching].flat().map((column) => eb(column as string, 'in', [...values]))),
-    )
+    .where((eb) => eb.or([matching].flat().map((column) => eb(column, 'in', [...values]))))
     .orderBy('id')
     .execute();
 }

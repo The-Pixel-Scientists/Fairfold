@@ -149,7 +149,8 @@ SELECT app.enable_tenant_rls('finance.owed_due');
 SELECT app.deny_command('finance.owed_due', 'UPDATE');
 SELECT app.deny_command('finance.owed_due', 'DELETE');
 
--- A plan's dates add up to what is owed, checked when the transaction commits.
+-- A plan's dates add up to what is owed, checked when the transaction
+-- commits, so a date can't be added to a plan already kept.
 CREATE FUNCTION finance.check_owed_plan()
   RETURNS trigger
   LANGUAGE plpgsql
@@ -157,13 +158,17 @@ CREATE FUNCTION finance.check_owed_plan()
   SET search_path = pg_catalog, pg_temp
 AS $function$
 DECLARE
+  plan uuid := CASE WHEN TG_TABLE_NAME = 'owed_plan' THEN NEW.id
+                    ELSE (pg_catalog.to_jsonb(NEW) ->> 'plan_id')::uuid END;
   owed_minor bigint;
   planned numeric;
 BEGIN
-  SELECT o.amount_minor INTO owed_minor FROM finance.owed o
-   WHERE o.tenant_id = NEW.tenant_id AND o.id = NEW.owed_id;
+  SELECT o.amount_minor INTO owed_minor
+    FROM finance.owed_plan p
+    JOIN finance.owed o ON o.tenant_id = p.tenant_id AND o.id = p.owed_id
+   WHERE p.tenant_id = NEW.tenant_id AND p.id = plan;
   SELECT sum(d.amount_minor) INTO planned FROM finance.owed_due d
-   WHERE d.tenant_id = NEW.tenant_id AND d.plan_id = NEW.id;
+   WHERE d.tenant_id = NEW.tenant_id AND d.plan_id = plan;
   IF planned IS DISTINCT FROM owed_minor THEN
     RAISE EXCEPTION 'The dates agreed add up to what is owed.'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'owed_plan_total';
@@ -172,6 +177,9 @@ BEGIN
 END
 $function$;
 CREATE CONSTRAINT TRIGGER check_owed_plan AFTER INSERT ON finance.owed_plan
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION finance.check_owed_plan();
+CREATE CONSTRAINT TRIGGER check_owed_plan AFTER INSERT ON finance.owed_due
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION finance.check_owed_plan();
 
@@ -232,6 +240,9 @@ BEGIN
       USING ERRCODE = 'insufficient_privilege';
   END IF;
   IF TG_OP = 'UPDATE' THEN
+    IF NEW IS NOT DISTINCT FROM OLD THEN
+      RETURN NEW;
+    END IF;
     IF OLD.status = 'voided' OR NEW.status <> 'voided'
        OR (NEW.id, NEW.owed_id, NEW.received_on, NEW.amount_minor, NEW.reference, NEW.note,
            NEW.linked_id, NEW.created_at, NEW.created_by)

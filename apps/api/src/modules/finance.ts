@@ -31,6 +31,7 @@ import { recordHistory } from '../platform/audit-log/index.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
+import { accountsJobs, accountsParts } from './finance-accounts.ts';
 import { financeRepoint } from './finance-repoint.ts';
 import { organisationName, owedEmailJob, owedGrants, owedPeople } from './finance-owed.ts';
 import { grantsLedgerSources } from './grants-payments.ts';
@@ -63,6 +64,7 @@ export const financeComposition: ModuleFactory = (deps) => {
     ledger: grantsLedgerSources,
     grants: owedGrants,
     people: owedPeople(jobs),
+    accounts: accountsParts(deps),
     memberNames,
     organisationName,
   });
@@ -165,8 +167,29 @@ export const financeComposition: ModuleFactory = (deps) => {
         'owedId',
         owed,
       ),
+      route(financeRoutes.getAccountsOverview, handlers.getAccountsOverview),
+      route(financeRoutes.createAccountsLink, handlers.createAccountsLink, {
+        replay: ({ tx, context }) => handlers.getAccountsOverview({ tx, context, input: {} }),
+      }),
+      route(financeRoutes.setAccountsCredentials, handlers.setAccountsCredentials),
+      route(financeRoutes.setAccountsSettings, handlers.setAccountsSettings),
+      route(financeRoutes.endAccountsLink, handlers.endAccountsLink),
+      route(financeRoutes.refreshAccountsLink, handlers.refreshAccountsLink),
+      route(financeRoutes.getAccountsChoices, handlers.getAccountsChoices),
+      route(financeRoutes.setAccountsMapping, handlers.setAccountsMapping),
+      route(financeRoutes.listAccountsReady, handlers.listAccountsReady),
+      route(financeRoutes.sendAccountsRecords, handlers.sendAccountsRecords),
+      route(financeRoutes.leaveOutAccountsRecords, handlers.leaveOutAccountsRecords),
+      route(financeRoutes.listAccountsRecords, handlers.listAccountsRecords),
+      route(financeRoutes.getAccountsRecord, handlers.getAccountsRecord),
+      route(
+        financeRoutes.getAccountsRecordHistory,
+        recordHistory('finance.accounts_record', 'recordId'),
+      ),
+      route(financeRoutes.retryAccountsRecord, handlers.retryAccountsRecord),
+      route(financeRoutes.putBackAccountsRecord, handlers.putBackAccountsRecord),
     ],
-    jobs: [owedEmailJob(deps)],
+    jobs: [owedEmailJob(deps), ...accountsJobs(deps)],
     subjectRules: financeSubjectRules,
     taskOwners: [payments, owed],
     repoints: [financeRepoint],

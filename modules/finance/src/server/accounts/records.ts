@@ -1,0 +1,346 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What goes to the accounts package, and what went (ADR 0073). A member
+// chooses each record that is sent. What it holds is fixed as it is chosen,
+// coded as the link is set up then, and the worker sends that and no more.
+// A record left out keeps the reason. One that was refused can be tried
+// again, coded as the link is set up now.
+
+import {
+  ACCOUNTS_PAGE_SIZE,
+  accountsHolds,
+  financeRefusals,
+  type AccountsOverview,
+  type AccountsPick,
+  type AccountsRecordDetail,
+  type AccountsRecordFilter,
+  type AccountsRecordList,
+  type LeaveOutInput,
+  type ReadyFilter,
+  type ReadyList,
+  type RecordShow,
+  type SendAnswer,
+  type SendInput,
+} from '../../contracts/index.ts';
+import {
+  financeDb,
+  pageOf,
+  type Args,
+  type FinanceContext,
+  type FinanceDependencies,
+  type Tx,
+} from '../context.ts';
+import { readableLines, sourceKey } from './coding.ts';
+import type { linkHandlers } from './link.ts';
+import { packageLink } from './packages.ts';
+import {
+  readState,
+  toReady,
+  toRecord,
+  type AccountsState,
+  type KeptRecord,
+  type ReadyEntry,
+} from './state.ts';
+
+const RECORD = 'finance.accounts_record';
+
+type RecordArgs = Args<{ params: { recordId: string } }>;
+
+/** A number the package can tell the record by: ten characters of a random id. */
+const numberFrom = (id: string): string =>
+  `FF-${BigInt(`0x${id.replaceAll('-', '')}`)
+    .toString(36)
+    .toUpperCase()
+    .slice(-10)
+    .padStart(10, '0')}`;
+
+export function recordHandlers(
+  deps: FinanceDependencies,
+  { linked, overview }: Pick<ReturnType<typeof linkHandlers>, 'linked' | 'overview'>,
+) {
+  const refuse = (reason: keyof typeof financeRefusals) =>
+    deps.refuse(409, financeRefusals[reason]);
+
+  const namesOf = (tx: Tx, ids: readonly (string | null)[]) =>
+    deps.payeeNames(tx, [...new Set(ids.filter((id) => id !== null))]);
+
+  const matches = (words: string, ...texts: (string | null)[]): boolean =>
+    words === '' || texts.some((text) => text?.toLowerCase().includes(words) === true);
+
+  async function listAccountsReady({
+    tx,
+    input: { query },
+  }: Args<{ query: ReadyFilter }>): Promise<ReadyList> {
+    const state = await readState(deps, tx, await linked(tx));
+    const names = await namesOf(
+      tx,
+      state.ready.map(({ entry }) => entry.partyId),
+    );
+    const words = query.q.toLowerCase();
+    const found = state.ready
+      .filter(
+        ({ coded }) => query.show === 'all' || (query.show === 'held') === coded.holds.length > 0,
+      )
+      .filter(({ entry }) => query.kind === undefined || entry.kind === query.kind)
+      .filter(({ entry }) => matches(words, entry.detail, names.get(entry.partyId) ?? null));
+    const { rows, page } = pageOf(found, query.page, ACCOUNTS_PAGE_SIZE);
+    return {
+      records: rows.map((one) => toReady(one, names, state.items)),
+      total: found.length,
+      page,
+      pageSize: ACCOUNTS_PAGE_SIZE,
+    };
+  }
+
+  /** The records chosen that are still ready, in the order they happened. */
+  const chosen = (state: AccountsState, picks: readonly AccountsPick[]): ReadyEntry[] => {
+    const keys = new Set(picks.map(sourceKey));
+    return state.ready.filter(({ entry }) => keys.has(sourceKey(entry)));
+  };
+
+  /** Keeps the records, and answers with those no one kept first. */
+  async function keep(
+    tx: Tx,
+    context: FinanceContext,
+    linkId: string,
+    entries: readonly ReadyEntry[],
+    reason: string | null,
+  ): Promise<number> {
+    let kept = 0;
+    for (const { entry, coded } of entries) {
+      const row = await financeDb(tx)
+        .insertInto(RECORD)
+        .values((eb) => ({
+          tenant_id: eb.fn<string>('app.current_tenant_id', []),
+          link_id: linkId,
+          kind: entry.kind,
+          source_id: entry.sourceId,
+          turn: entry.turn,
+          party_id: entry.partyId,
+          number: numberFrom(deps.newId()),
+          dated: entry.dated,
+          due_on: entry.dueOn,
+          amount_minor: entry.amountMinor,
+          currency: entry.currency,
+          down: entry.down,
+          detail: entry.detail,
+          path: entry.path,
+          lines: JSON.stringify(reason === null ? coded.lines : []),
+          settles_id: reason === null ? settledBy(entry) : null,
+          status: reason === null ? 'waiting' : 'left_out',
+          reason: reason ?? '',
+          created_by: context.membership.id,
+        }))
+        .onConflict((conflict) =>
+          conflict.columns(['tenant_id', 'link_id', 'kind', 'source_id', 'turn']).doNothing(),
+        )
+        .returning('id')
+        .executeTakeFirst();
+      if (row === undefined) continue;
+      kept += 1;
+      await context.audit.record({
+        action:
+          reason === null ? 'finance.accounts_record.queued' : 'finance.accounts_record.left_out',
+        entityId: row.id,
+        changes: {
+          [`${RECORD}.kind`]: { after: entry.kind },
+          [`${RECORD}.source_id`]: { after: entry.sourceId },
+          [`${RECORD}.amount_minor`]: { after: entry.amountMinor },
+          ...(reason === null ? {} : { [`${RECORD}.reason`]: {} }),
+        },
+        subjectPartyId: entry.partyId,
+      });
+    }
+    return kept;
+  }
+
+  const sendSoon = (tx: Tx, context: FinanceContext, linkId: string) =>
+    deps.accounts.queue(tx, context, { linkId, task: 'send', tries: 0 });
+
+  async function sendAccountsRecords({
+    tx,
+    context,
+    input: { body },
+  }: Args<{ body: SendInput }>): Promise<SendAnswer> {
+    const link = await linked(tx, true);
+    if (link.status === 'stopped') throw refuse('accountsStopped');
+    if (link.refreshedAt === null) throw refuse('accountsNotRefreshed');
+    const state = await readState(deps, tx, link);
+    const going = chosen(state, body.records).filter(({ coded }) => coded.holds.length === 0);
+    const queued = await keep(tx, context, link.id, going, null);
+    if (queued > 0) await sendSoon(tx, context, link.id);
+    return { queued, skipped: body.records.length - queued };
+  }
+
+  async function leaveOutAccountsRecords({
+    tx,
+    context,
+    input: { body },
+  }: Args<{ body: LeaveOutInput }>): Promise<SendAnswer> {
+    const link = await linked(tx, true);
+    const state = await readState(deps, tx, link);
+    const queued = await keep(tx, context, link.id, chosen(state, body.records), body.reason);
+    return { queued, skipped: body.records.length - queued };
+  }
+
+  async function listAccountsRecords({
+    tx,
+    input: { query },
+  }: Args<{ query: AccountsRecordFilter }>): Promise<AccountsRecordList> {
+    const state = await readState(deps, tx, await linked(tx));
+    const names = await namesOf(
+      tx,
+      state.records.map((record) => record.partyId),
+    );
+    const words = query.q.toLowerCase();
+    const show: Readonly<Record<RecordShow, (record: KeptRecord) => boolean>> = {
+      all: () => true,
+      waiting: (record) => record.status === 'waiting',
+      failed: (record) => record.status === 'failed',
+      sent: (record) => record.status === 'sent',
+      left_out: (record) => record.status === 'left_out',
+      differs: (record) => state.differenceOf(record) !== null,
+    };
+    const found = state.records
+      .filter(show[query.show])
+      .filter((record) => query.kind === undefined || record.kind === query.kind)
+      .filter((record) =>
+        matches(
+          words,
+          record.number,
+          record.detail,
+          record.partyId === null ? null : (names.get(record.partyId) ?? null),
+        ),
+      );
+    const { rows, page } = pageOf(found, query.page, ACCOUNTS_PAGE_SIZE);
+    return {
+      records: rows.map((record) => toRecord(record, names, state.differenceOf(record))),
+      total: found.length,
+      page,
+      pageSize: ACCOUNTS_PAGE_SIZE,
+    };
+  }
+
+  const recordIn = (state: AccountsState, recordId: string): KeptRecord => {
+    const record = state.records.find(({ id }) => id === recordId);
+    if (record === undefined) throw deps.notFound();
+    return record;
+  };
+
+  async function detail(tx: Tx, recordId: string): Promise<AccountsRecordDetail> {
+    const link = await linked(tx);
+    const state = await readState(deps, tx, link);
+    const record = recordIn(state, recordId);
+    const names = await namesOf(tx, [record.partyId]);
+    const members = await deps.memberNames(tx, [record.createdBy]);
+    const settles = state.records.find(({ id }) => id === record.settlesId);
+    return {
+      ...toRecord(record, names, state.differenceOf(record)),
+      package: link.package,
+      lines: readableLines(record.lines, state.items),
+      attempts: record.attempts,
+      sentBy: members.get(record.createdBy) ?? null,
+      link:
+        record.externalId === null
+          ? null
+          : packageLink(link.package, record.kind, record.externalId, record.settlesId !== null),
+      settles: settles === undefined ? null : { id: settles.id, number: settles.number },
+      settledBy: state.records
+        .filter(({ settlesId }) => settlesId === record.id)
+        .map(({ id, number, dated }) => ({ id, number, dated })),
+    };
+  }
+
+  const getAccountsRecord = ({ tx, input }: RecordArgs) => detail(tx, input.params.recordId);
+
+  async function retryAccountsRecord({
+    tx,
+    context,
+    input: {
+      params: { recordId },
+    },
+  }: RecordArgs): Promise<AccountsRecordDetail> {
+    const link = await linked(tx, true);
+    if (link.status === 'stopped') throw refuse('accountsStopped');
+    const state = await readState(deps, tx, link, recordId);
+    const record = recordIn(state, recordId);
+    if (record.status !== 'failed') throw refuse('accountsNotFailed');
+    // An award's next turn is whatever is still to be told, so it takes the refused one's place.
+    const now = state.ready.find(
+      ({ entry }) => entry.kind === record.kind && entry.sourceId === record.sourceId,
+    );
+    const [hold] = now?.coded.holds ?? [];
+    if (hold !== undefined) throw deps.refuse(409, accountsHolds[hold]);
+    if (now === undefined) throw refuse('accountsGone');
+    const { entry, coded } = now;
+    await financeDb(tx)
+      .updateTable(RECORD)
+      .set({
+        status: 'waiting',
+        problem: null,
+        problem_detail: null,
+        dated: entry.dated,
+        due_on: entry.dueOn,
+        amount_minor: entry.amountMinor,
+        down: entry.down,
+        detail: entry.detail,
+        lines: JSON.stringify(coded.lines),
+        settles_id: settledBy(entry),
+      })
+      .where('id', '=', record.id)
+      .execute();
+    await context.audit.record({
+      action: 'finance.accounts_record.queued',
+      entityId: record.id,
+      changes: {
+        [`${RECORD}.status`]: { before: 'failed', after: 'waiting' },
+        [`${RECORD}.amount_minor`]: { before: record.amountMinor, after: entry.amountMinor },
+      },
+      subjectPartyId: entry.partyId,
+    });
+    await sendSoon(tx, context, link.id);
+    return detail(tx, record.id);
+  }
+
+  async function putBackAccountsRecord({
+    tx,
+    context,
+    input: {
+      params: { recordId },
+    },
+  }: RecordArgs): Promise<AccountsOverview> {
+    const link = await linked(tx, true);
+    const row = await financeDb(tx)
+      .selectFrom(RECORD)
+      .select(['id', 'status', 'party_id'])
+      .where('link_id', '=', link.id)
+      .where('id', '=', recordId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    if (row.status !== 'left_out' && row.status !== 'failed') throw refuse('accountsNotLeftOut');
+    // Recorded first, because the record names who the entry is about.
+    await context.audit.record({
+      action: 'finance.accounts_record.put_back',
+      entityId: recordId,
+      changes: { [`${RECORD}.status`]: { before: row.status, after: null } },
+      ...(row.party_id === null ? {} : { subjectPartyId: row.party_id }),
+    });
+    await financeDb(tx).deleteFrom(RECORD).where('id', '=', recordId).execute();
+    return overview(tx);
+  }
+
+  return {
+    listAccountsReady,
+    sendAccountsRecords,
+    leaveOutAccountsRecords,
+    listAccountsRecords,
+    getAccountsRecord,
+    retryAccountsRecord,
+    putBackAccountsRecord,
+  };
+}
+
+/** The id of the record an entry settles, once that is sent. */
+const settledBy = ({ settles }: ReadyEntry['entry']): string | null =>
+  typeof settles === 'object' && settles !== null ? settles.recordId : null;

@@ -388,6 +388,7 @@ export const readyQuerySchema = z.strictObject({
 });
 
 export type ReadyQuery = z.input<typeof readyQuerySchema>;
+export type ReadyFilter = z.output<typeof readyQuerySchema>;
 
 export const readyListSchema = z.object({
   records: z.array(readyRecordSchema),
@@ -502,6 +503,7 @@ export const accountsRecordQuerySchema = z.strictObject({
 });
 
 export type AccountsRecordQuery = z.input<typeof accountsRecordQuerySchema>;
+export type AccountsRecordFilter = z.output<typeof accountsRecordQuerySchema>;
 
 export const accountsRecordListSchema = z.object({
   records: z.array(accountsRecordSchema),

@@ -1,0 +1,703 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Where the link to the accounts package stands (ADR 0073). What belongs in
+// the accounts is worked out from Fairfold's own records on every read and
+// never stored: a record is ready when it stands here and nothing has been
+// sent or left out for it. A record once sent is compared with what still
+// stands here and with what the package last said, and any difference is
+// shown for a member to settle. Nothing here acts on one.
+
+import { funderToday } from '@pixel-scientists/db';
+import { currencyOf } from '@pixel-scientists/domain/platform';
+
+import {
+  codedLinesSchema,
+  linkAccountsSchema,
+  packageKeySchema,
+  type CodedLine,
+} from '../../contracts/accounts-kept.ts';
+import {
+  accountsLinkSettingsSchema,
+  isAccountsProblem,
+  type AccountsDifference,
+  type AccountsKind,
+  type AccountsLink,
+  type AccountsLinkSettings,
+  type AccountsProblem,
+  type AccountsRecord,
+  type LedgerStatus,
+  type ReadyRecord,
+  type RecordStatus,
+} from '../../contracts/index.ts';
+import {
+  financeDb,
+  iso,
+  isoOrNull,
+  type AccountsAward,
+  type AccountsFunds,
+  type FinanceDependencies,
+  type Tx,
+} from '../context.ts';
+import { readOwedSettings } from '../owed-settings.ts';
+import {
+  codeEntry,
+  readableLines,
+  sourceKey,
+  type Coded,
+  type Entry,
+  type FundPart,
+  type Mapping,
+  type PackageItem,
+  type Setup,
+} from './coding.ts';
+import { cutTo } from './package.ts';
+
+/** The source of a payment that is a grant's instalment. */
+const INSTALMENT = { module: 'grants', kind: 'award_payment' } as const;
+const GRANT = { module: 'grants', kind: 'award' } as const;
+
+function linkQuery(tx: Tx) {
+  return financeDb(tx)
+    .selectFrom('finance.accounts_link')
+    .select((eb) => [
+      'id',
+      'package',
+      'account_name',
+      'organisation_name',
+      'organisation_currency',
+      'status',
+      'problem',
+      eb.cast<string>('start_on', 'text').as('start_on'),
+      'sends',
+      'payments_as',
+      'arrive_as',
+      'accounts',
+      'programme_category_id',
+      'fund_category_id',
+      'refreshed_at',
+      'checked_at',
+      'created_at',
+    ])
+    .where('status', '!=', 'ended');
+}
+
+/** The tenant's open link, locked where a change to it follows. */
+export async function openLink(tx: Tx, lock = false): Promise<AccountsLink | null> {
+  const row = await (lock ? linkQuery(tx).forUpdate() : linkQuery(tx)).executeTakeFirst();
+  if (row === undefined) return null;
+  const settings: AccountsLinkSettings = accountsLinkSettingsSchema.parse({
+    startOn: row.start_on,
+    sends: row.sends,
+    paymentsAs: row.payments_as,
+    arriveAs: row.arrive_as,
+    accounts: linkAccountsSchema.parse(row.accounts),
+    programmeCategoryId: row.programme_category_id,
+    fundCategoryId: row.fund_category_id,
+  });
+  return {
+    id: row.id,
+    package: packageKeySchema.parse(row.package),
+    accountName: row.account_name,
+    organisationName: row.organisation_name,
+    organisationCurrency: row.organisation_currency,
+    status: row.status as AccountsLink['status'],
+    problem: problemOf(row.problem),
+    refreshedAt: isoOrNull(row.refreshed_at),
+    checkedAt: isoOrNull(row.checked_at),
+    createdAt: iso(row.created_at),
+    settings,
+  };
+}
+
+const problemOf = (code: string | null): AccountsProblem | null =>
+  code === null ? null : isAccountsProblem(code) ? code : 'other';
+
+export async function readItems(tx: Tx, linkId: string): Promise<PackageItem[]> {
+  const rows = await financeDb(tx)
+    .selectFrom('finance.accounts_item')
+    .select(['kind', 'external_id', 'parent_id', 'name', 'class'])
+    .where('link_id', '=', linkId)
+    .orderBy('kind')
+    .orderBy('external_id')
+    .execute();
+  return rows.map((row) => ({
+    kind: row.kind as PackageItem['kind'],
+    id: row.external_id,
+    parentId: row.parent_id,
+    name: row.name,
+    class: row.class,
+  }));
+}
+
+const mappingKey = (subject: string, key: string) => `${subject} ${key}`;
+
+export async function readMappings(tx: Tx, linkId: string): Promise<ReadonlyMap<string, Mapping>> {
+  const rows = await financeDb(tx)
+    .selectFrom('finance.accounts_mapping')
+    .select(['subject', 'subject_key', 'account_code', 'option_id'])
+    .where('link_id', '=', linkId)
+    .execute();
+  return new Map(
+    rows.map((row) => [
+      mappingKey(row.subject, row.subject_key),
+      { accountCode: row.account_code, optionId: row.option_id },
+    ]),
+  );
+}
+
+/** A record sent or left out, as it is kept, and what it is worked out against. */
+export interface KeptRecord {
+  readonly id: string;
+  readonly kind: AccountsKind;
+  readonly sourceId: string;
+  readonly turn: number;
+  readonly partyId: string | null;
+  readonly number: string;
+  readonly dated: string;
+  readonly dueOn: string | null;
+  readonly amountMinor: number;
+  readonly currency: string;
+  readonly down: boolean;
+  readonly detail: string;
+  readonly path: string | null;
+  readonly lines: readonly CodedLine[];
+  readonly settlesId: string | null;
+  readonly status: RecordStatus;
+  readonly reason: string;
+  readonly problem: AccountsProblem | null;
+  readonly problemDetail: string | null;
+  readonly attempts: number;
+  readonly externalId: string | null;
+  readonly ledgerStatus: LedgerStatus | null;
+  readonly ledgerPaidOn: string | null;
+  readonly sentAt: Date | null;
+  readonly checkedAt: Date | null;
+  readonly createdAt: Date;
+  readonly createdBy: string;
+}
+
+export async function readRecords(tx: Tx, linkId: string): Promise<KeptRecord[]> {
+  const rows = await financeDb(tx)
+    .selectFrom('finance.accounts_record')
+    .select((eb) => [
+      'id',
+      'kind',
+      'source_id',
+      'turn',
+      'party_id',
+      'number',
+      eb.cast<string>('dated', 'text').as('dated'),
+      eb.cast<string | null>('due_on', 'text').as('due_on'),
+      'amount_minor',
+      'currency',
+      'down',
+      'detail',
+      'path',
+      'lines',
+      'settles_id',
+      'status',
+      'reason',
+      'problem',
+      'problem_detail',
+      'attempts',
+      'external_id',
+      'ledger_status',
+      eb.cast<string | null>('ledger_paid_on', 'text').as('ledger_paid_on'),
+      'sent_at',
+      'checked_at',
+      'created_at',
+      'created_by',
+    ])
+    .where('link_id', '=', linkId)
+    .orderBy('created_at', 'desc')
+    .orderBy('id')
+    .execute();
+  return rows.map((row) => ({
+    id: row.id,
+    kind: row.kind as AccountsKind,
+    sourceId: row.source_id,
+    turn: row.turn,
+    partyId: row.party_id,
+    number: row.number,
+    dated: row.dated,
+    dueOn: row.due_on,
+    amountMinor: Number(row.amount_minor),
+    currency: row.currency,
+    down: row.down,
+    detail: row.detail,
+    path: row.path,
+    lines: codedLinesSchema.parse(row.lines),
+    settlesId: row.settles_id,
+    status: row.status as RecordStatus,
+    reason: row.reason,
+    problem: problemOf(row.problem),
+    problemDetail: row.problem_detail,
+    attempts: row.attempts,
+    externalId: row.external_id,
+    ledgerStatus: row.ledger_status as LedgerStatus | null,
+    ledgerPaidOn: row.ledger_paid_on,
+    sentAt: row.sent_at,
+    checkedAt: row.checked_at,
+    createdAt: row.created_at,
+    createdBy: row.created_by,
+  }));
+}
+
+/** Everything of Fairfold's own that a link's records are worked out from. */
+interface Facts {
+  readonly today: string;
+  readonly awards: readonly AccountsAward[];
+  readonly funds: AccountsFunds;
+  readonly payments: Awaited<ReturnType<typeof readPayments>>;
+  readonly owed: Awaited<ReturnType<typeof readOwed>>;
+  readonly receipts: Awaited<ReturnType<typeof readReceipts>>;
+}
+
+const readPayments = (tx: Tx) =>
+  financeDb(tx)
+    .selectFrom('finance.payment_request')
+    .select((eb) => [
+      'id',
+      'payee_party_id',
+      'amount_minor',
+      'currency',
+      'source_module',
+      'source_kind',
+      'source_id',
+      'status',
+      eb.cast<string>('due_on', 'text').as('due_on'),
+      eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+      eb.cast<string | null>('returned_on', 'text').as('returned_on'),
+      eb.cast<string>(eb.cast('requested_at', 'date'), 'text').as('requested_on'),
+    ])
+    .execute();
+
+const readOwed = (tx: Tx) =>
+  financeDb(tx)
+    .selectFrom('finance.owed as o')
+    .select((eb) => [
+      'o.id',
+      'o.reference',
+      'o.payer_party_id',
+      'o.kind_key',
+      'o.amount_minor',
+      'o.currency',
+      eb.cast<string>('o.agreed_on', 'text').as('agreed_on'),
+      'o.source_module',
+      'o.source_kind',
+      'o.source_id',
+      'o.status',
+      // The last of the dates agreed now, which is when all of it is due.
+      eb
+        .selectFrom('finance.owed_due as d')
+        .innerJoin('finance.owed_plan as p', 'p.id', 'd.plan_id')
+        .select((due) => due.cast<string>('d.due_on', 'text').as('due_on'))
+        .whereRef('p.owed_id', '=', 'o.id')
+        .orderBy('p.version', 'desc')
+        .orderBy('d.due_on', 'desc')
+        .limit(1)
+        .as('due_on'),
+    ])
+    .execute();
+
+const readReceipts = (tx: Tx) =>
+  financeDb(tx)
+    .selectFrom('finance.owed_receipt')
+    .select((eb) => [
+      'id',
+      'owed_id',
+      'amount_minor',
+      eb.cast<string>('received_on', 'text').as('received_on'),
+      'status',
+      'linked_id',
+    ])
+    .execute();
+
+async function readFacts(deps: FinanceDependencies, tx: Tx): Promise<Facts> {
+  return {
+    today: await funderToday(tx),
+    awards: await deps.accounts.awards(tx),
+    funds: await deps.accounts.funds(tx),
+    payments: await readPayments(tx),
+    owed: await readOwed(tx),
+    receipts: await readReceipts(tx),
+  };
+}
+
+const cut = (words: string): string => cutTo(words.trim(), 300);
+
+/** Everything that stands in Fairfold and has not been sent or left out, in the order it happened. */
+export function entriesOf(
+  facts: Facts,
+  settings: AccountsLinkSettings,
+  records: readonly KeptRecord[],
+  kindLabels: ReadonlyMap<string, string>,
+): Entry[] {
+  const { startOn } = settings;
+  const sends = new Set(settings.sends);
+  const kept = Map.groupBy(records, (record) => record.kind);
+  const recordsOf = (kind: AccountsKind) =>
+    Map.groupBy(kept.get(kind) ?? [], (record) => record.sourceId);
+  const awardRecords = recordsOf('award');
+  const billOf = recordsOf('bill');
+  const invoiceOf = recordsOf('owed');
+  const sentFor = new Set(records.map((record) => `${record.kind} ${record.sourceId}`));
+
+  const awardById = new Map(facts.awards.map((award) => [award.id, award]));
+  const awardOfInstalment = new Map(
+    facts.awards.flatMap((award) => award.instalmentIds.map((id) => [id, award] as const)),
+  );
+  const partsOf = (total: number, ...ids: (string | undefined)[]): FundPart[] => {
+    const parts = ids
+      .map((id) => (id === undefined ? undefined : facts.funds.parts.get(id)))
+      .find((found) => found !== undefined && found.length > 0);
+    if (parts === undefined) return [];
+    const drawn = parts.reduce((sum, part) => sum + part.amountMinor, 0);
+    // The part of an award no fund has been chosen for goes where grants as a whole go.
+    return drawn < total ? [...parts, { fundId: null, amountMinor: total - drawn }] : [...parts];
+  };
+  /** Sent from the grant tool's own award, for a payment or for money back on one. */
+  const fromAward = (award: AccountsAward | undefined, instalmentId?: string) => ({
+    programmeId: award?.programme.id ?? null,
+    funds:
+      award === undefined
+        ? []
+        : instalmentId !== undefined && facts.funds.parts.has(instalmentId)
+          ? partsOf(0, instalmentId)
+          : partsOf(award.liabilityMinor, award.id),
+    detail: cut(award?.programme.title ?? ''),
+    path: award === undefined ? null : `/grants/${award.id}`,
+  });
+
+  const entries: Entry[] = [];
+  const add = (entry: Omit<Entry, 'turn' | 'down' | 'dueOn' | 'settles'> & Partial<Entry>) => {
+    entries.push({ turn: 1, down: false, dueOn: null, settles: null, ...entry });
+  };
+
+  if (sends.has('awards')) {
+    for (const award of facts.awards) {
+      if (award.awardedOn < startOn) continue;
+      const turns = awardRecords.get(award.id) ?? [];
+      const told = turns.reduce(
+        (sum, record) => sum + (record.down ? -record.amountMinor : record.amountMinor),
+        0,
+      );
+      const change = award.liabilityMinor - told;
+      if (change === 0) continue;
+      add({
+        kind: 'award',
+        sourceId: award.id,
+        turn: turns.reduce((most, record) => Math.max(most, record.turn), 0) + 1,
+        partyId: award.payeeId,
+        dated: turns.length === 0 ? award.awardedOn : facts.today,
+        amountMinor: Math.abs(change),
+        currency: award.currency,
+        down: change < 0,
+        ...fromAward(award),
+        to: 'cost',
+      });
+    }
+  }
+
+  for (const payment of facts.payments) {
+    const instalment =
+      payment.source_module === INSTALMENT.module && payment.source_kind === INSTALMENT.kind;
+    const award = instalment ? awardOfInstalment.get(payment.source_id) : undefined;
+    const common = {
+      sourceId: payment.id,
+      partyId: payment.payee_party_id,
+      amountMinor: Number(payment.amount_minor),
+      currency: payment.currency,
+      ...fromAward(award, instalment ? payment.source_id : undefined),
+      to: instalment && sends.has('awards') ? ('payable' as const) : ('cost' as const),
+    };
+    const paid = payment.paid_on !== null && payment.paid_on >= startOn;
+    const bills = billOf.get(payment.id) ?? [];
+    if (sends.has('payments')) {
+      const billed =
+        settings.paymentsAs === 'bill' &&
+        !sentFor.has(`payment ${payment.id}`) &&
+        (payment.status === 'paid' || payment.status === 'returned'
+          ? paid
+          : payment.status !== 'cancelled' && payment.requested_on >= startOn);
+      if (billed && bills.length === 0) {
+        add({ kind: 'bill', ...common, dated: payment.requested_on, dueOn: payment.due_on });
+      }
+      if (paid && payment.paid_on !== null && !sentFor.has(`payment ${payment.id}`)) {
+        const bill = bills[0];
+        add({
+          kind: 'payment',
+          ...common,
+          dated: payment.paid_on,
+          settles:
+            bill?.status === 'sent'
+              ? { recordId: bill.id }
+              : bill !== undefined || settings.paymentsAs === 'bill'
+                ? 'bill_first'
+                : null,
+        });
+      }
+    }
+    if (
+      sends.has('returns') &&
+      payment.status === 'returned' &&
+      payment.returned_on !== null &&
+      payment.returned_on >= startOn &&
+      !sentFor.has(`return ${payment.id}`)
+    ) {
+      add({ kind: 'return', ...common, dated: payment.returned_on });
+    }
+  }
+
+  // Money that came in for something owed is sent as that, and not again as the grant's repayment.
+  const throughOwed = new Set(
+    facts.receipts
+      .filter(
+        (receipt) =>
+          receipt.linked_id !== null &&
+          (sends.has('owed') || sentFor.has(`owed_receipt ${receipt.id}`)),
+      )
+      .map((receipt) => receipt.linked_id),
+  );
+  if (sends.has('repayments')) {
+    for (const award of facts.awards) {
+      for (const repayment of award.repayments) {
+        if (repayment.receivedOn < startOn || throughOwed.has(repayment.id)) continue;
+        if (sentFor.has(`repayment ${repayment.id}`)) continue;
+        add({
+          kind: 'repayment',
+          sourceId: repayment.id,
+          partyId: award.payeeId,
+          dated: repayment.receivedOn,
+          amountMinor: repayment.amountMinor,
+          currency: award.currency,
+          ...fromAward(award),
+          to: 'returned',
+        });
+      }
+    }
+  }
+
+  if (sends.has('owed')) {
+    const owedById = new Map(facts.owed.map((owed) => [owed.id, owed]));
+    const commonOf = (owed: (typeof facts.owed)[number]) => {
+      const award =
+        owed.source_module === GRANT.module && owed.source_kind === GRANT.kind
+          ? awardById.get(owed.source_id ?? '')
+          : undefined;
+      const { programmeId, funds } = fromAward(award);
+      return {
+        partyId: owed.payer_party_id,
+        currency: owed.currency,
+        programmeId,
+        funds,
+        detail: cut(`${kindLabels.get(owed.kind_key) ?? owed.kind_key} ${owed.reference}`),
+        path: `/payments/owed/${owed.id}`,
+        to: { owedKind: owed.kind_key },
+      };
+    };
+    for (const owed of facts.owed) {
+      if (owed.agreed_on < startOn || owed.status === 'cancelled' || invoiceOf.has(owed.id)) {
+        continue;
+      }
+      add({
+        kind: 'owed',
+        sourceId: owed.id,
+        ...commonOf(owed),
+        dated: owed.agreed_on,
+        dueOn: owed.due_on,
+        amountMinor: Number(owed.amount_minor),
+      });
+    }
+    for (const receipt of facts.receipts) {
+      const owed = owedById.get(receipt.owed_id);
+      if (
+        owed === undefined ||
+        receipt.status !== 'recorded' ||
+        receipt.received_on < startOn ||
+        sentFor.has(`owed_receipt ${receipt.id}`) ||
+        (receipt.linked_id !== null && sentFor.has(`repayment ${receipt.linked_id}`))
+      ) {
+        continue;
+      }
+      const invoice = invoiceOf.get(owed.id)?.[0];
+      add({
+        kind: 'owed_receipt',
+        sourceId: receipt.id,
+        ...commonOf(owed),
+        dated: receipt.received_on,
+        amountMinor: Number(receipt.amount_minor),
+        settles:
+          invoice?.status === 'sent'
+            ? { recordId: invoice.id }
+            : invoice === undefined && owed.agreed_on < startOn
+              ? // What was agreed before the link began is in the accounts already.
+                null
+              : 'invoice_first',
+      });
+    }
+  }
+
+  return entries.toSorted((a, b) =>
+    a.dated === b.dated ? (sourceKey(a) < sourceKey(b) ? -1 : 1) : a.dated < b.dated ? -1 : 1,
+  );
+}
+
+/** Where a record that was sent and what stands in Fairfold now disagree. */
+function differencesIn(facts: Facts, records: readonly KeptRecord[]) {
+  const payments = new Map(facts.payments.map((payment) => [payment.id, payment]));
+  const owed = new Map(facts.owed.map((one) => [one.id, one.status]));
+  const receipts = new Map(facts.receipts.map((receipt) => [receipt.id, receipt.status]));
+  const repayments = new Set(
+    facts.awards.flatMap((award) => award.repayments.map((repayment) => repayment.id)),
+  );
+  const settled = new Set(records.map((record) => record.settlesId));
+
+  const stands = ({ kind, sourceId }: KeptRecord): boolean => {
+    const payment = payments.get(sourceId)?.status;
+    switch (kind) {
+      case 'award':
+        return true;
+      case 'bill':
+        return payment !== undefined && payment !== 'cancelled';
+      case 'payment':
+        return payment === 'paid' || payment === 'returned';
+      case 'return':
+        return payment === 'returned';
+      case 'repayment':
+        // With the grant tool off there is nothing to compare it with.
+        return facts.awards.length === 0 || repayments.has(sourceId);
+      case 'owed':
+        return owed.get(sourceId) !== 'cancelled';
+      case 'owed_receipt':
+        return receipts.get(sourceId) === 'recorded';
+    }
+  };
+
+  return (record: KeptRecord): AccountsDifference | null => {
+    if (record.status !== 'sent') return null;
+    const there = record.ledgerStatus;
+    const gone = there === 'voided' || there === 'missing';
+    if (!stands(record)) return gone ? null : 'gone_here';
+    if (gone) return 'voided_there';
+    if (record.kind === 'owed' && owed.get(record.sourceId) === 'written_off' && there !== 'paid') {
+      return 'written_off_here';
+    }
+    if (record.kind === 'bill' && there === 'paid' && !settled.has(record.id)) {
+      const status = payments.get(record.sourceId)?.status;
+      if (status !== 'paid' && status !== 'returned') return 'paid_there';
+    }
+    return null;
+  };
+}
+
+export interface ReadyEntry {
+  readonly entry: Entry;
+  readonly coded: Coded;
+}
+
+/** The link with everything worked out for it, read once for a request. */
+export interface AccountsState {
+  readonly link: AccountsLink;
+  readonly items: readonly PackageItem[];
+  readonly mappings: ReadonlyMap<string, Mapping>;
+  readonly records: readonly KeptRecord[];
+  readonly ready: readonly ReadyEntry[];
+  readonly funds: AccountsFunds['funds'];
+  readonly differenceOf: (record: KeptRecord) => AccountsDifference | null;
+}
+
+/**
+ * Reads it all. `but` leaves one record out of what was sent, which is how
+ * a refused one is worked out again.
+ */
+export async function readState(
+  deps: FinanceDependencies,
+  tx: Tx,
+  link: AccountsLink,
+  but?: string,
+): Promise<AccountsState> {
+  const items = await readItems(tx, link.id);
+  const mappings = await readMappings(tx, link.id);
+  const records = await readRecords(tx, link.id);
+  const facts = await readFacts(deps, tx);
+  const { kinds } = await readOwedSettings(tx);
+  const setup: Setup = {
+    settings: link.settings,
+    currency: link.organisationCurrency,
+    items,
+    mappingOf: (subject, key) => mappings.get(mappingKey(subject, key)),
+  };
+  const entries = entriesOf(
+    facts,
+    link.settings,
+    records.filter((record) => record.id !== but),
+    new Map(kinds.map((kind) => [kind.key, kind.label])),
+  );
+  return {
+    link,
+    items,
+    mappings,
+    records,
+    ready: entries.map((entry) => ({ entry, coded: codeEntry(entry, setup) })),
+    funds: facts.funds.funds,
+    differenceOf: differencesIn(facts, records),
+  };
+}
+
+export function toReady(
+  { entry, coded }: ReadyEntry,
+  names: ReadonlyMap<string, string>,
+  items: readonly PackageItem[],
+): ReadyRecord {
+  return {
+    kind: entry.kind,
+    sourceId: entry.sourceId,
+    turn: entry.turn,
+    dated: entry.dated,
+    dueOn: entry.dueOn,
+    amountMinor: entry.amountMinor,
+    currency: currencyOf(entry.currency),
+    down: entry.down,
+    partyName: names.get(entry.partyId) ?? null,
+    detail: entry.detail,
+    path: entry.path,
+    holds: [...coded.holds],
+    uncoded: coded.uncoded,
+    lines: readableLines(coded.lines, items),
+  };
+}
+
+export function toRecord(
+  record: KeptRecord,
+  names: ReadonlyMap<string, string>,
+  difference: AccountsDifference | null,
+): AccountsRecord {
+  return {
+    id: record.id,
+    kind: record.kind,
+    sourceId: record.sourceId,
+    turn: record.turn,
+    dated: record.dated,
+    dueOn: record.dueOn,
+    amountMinor: record.amountMinor,
+    currency: currencyOf(record.currency),
+    down: record.down,
+    partyName: record.partyId === null ? null : (names.get(record.partyId) ?? null),
+    detail: record.detail,
+    path: record.path,
+    number: record.number,
+    status: record.status,
+    reason: record.reason,
+    problem: record.problem,
+    problemDetail: record.problemDetail,
+    ledgerStatus: record.ledgerStatus,
+    ledgerPaidOn: record.ledgerPaidOn,
+    difference,
+    sentAt: isoOrNull(record.sentAt),
+    checkedAt: isoOrNull(record.checkedAt),
+    createdAt: iso(record.createdAt),
+  };
+}
+
+export { mappingKey };

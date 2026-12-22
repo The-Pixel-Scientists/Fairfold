@@ -6,7 +6,6 @@
 // who asked, approved or released stay behind.
 
 import type { WarehouseContribution } from '@pixel-scientists/domain/warehouse';
-import { z } from 'zod';
 
 import { owedKindSchema, shippedOwedKinds } from '../contracts/index.ts';
 import { financeDb, type Tx } from './context.ts';
@@ -99,7 +98,7 @@ export const financeWarehouse: WarehouseContribution<'finance', Tx> = {
         .selectFrom('finance.owed_settings')
         .select('kinds')
         .executeTakeFirst();
-      const kinds = row === undefined ? shippedOwedKinds : z.array(owedKindSchema).parse(row.kinds);
+      const kinds = row === undefined ? shippedOwedKinds : owedKindSchema.array().parse(row.kinds);
       const words = new Map(kinds.map((kind) => [kind.key, kind.label]));
       const rows = await financeDb(tx)
         .selectFrom('finance.owed')
@@ -151,9 +150,12 @@ export const financeWarehouse: WarehouseContribution<'finance', Tx> = {
       }
       return rows
         .filter((row) => latest.get(row.owed_id) === row.version)
-        .map(({ version: _version, ...due }) => ({
-          ...due,
+        .map((due) => ({
+          id: due.id,
+          owed_id: due.owed_id,
+          due_on: due.due_on,
           amount_minor: Number(due.amount_minor),
+          currency: due.currency,
         }));
     },
     async finance_owed_receipt(tx) {

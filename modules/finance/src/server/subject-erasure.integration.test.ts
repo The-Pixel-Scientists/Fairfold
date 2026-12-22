@@ -154,10 +154,14 @@ describe('financeSubjectData', { timeout: 60_000 }, () => {
 describe('financeErasure', { timeout: 60_000 }, () => {
   it('deletes nothing until the party is erased, and nothing for another tenant', async () => {
     expect(await inWorker(a, (tx) => financeErasure.erase(tx, [subject(a.person)]))).toEqual({
+      'finance.accounts_record': 0,
       'finance.bank_account_version': 0,
+      'finance.owed_chase': 0,
     });
     expect(await inWorker(b, (tx) => financeErasure.erase(tx, [subject(a.person)]))).toEqual({
+      'finance.accounts_record': 0,
       'finance.bank_account_version': 0,
+      'finance.owed_chase': 0,
     });
     expect((await versions(a)).every((row) => row.details_deleted_at === null)).toBe(true);
   });
@@ -173,7 +177,11 @@ describe('financeErasure', { timeout: 60_000 }, () => {
       return financeErasure.erase(tx, subjects);
     });
 
-    expect(counts).toEqual({ 'finance.bank_account_version': 1 });
+    expect(counts).toEqual({
+      'finance.accounts_record': 0,
+      'finance.bank_account_version': 1,
+      'finance.owed_chase': 0,
+    });
     const rows = await versions(a);
     const waiting = rows.find((row) => row.id === a.waiting);
     expect(waiting).toMatchObject({ account_number: null, status: 'proposed' });
@@ -182,7 +190,11 @@ describe('financeErasure', { timeout: 60_000 }, () => {
     expect(rows.find((row) => row.payee_party_id === a.bystander)?.account_number).not.toBeNull();
 
     const again = await inWorker(a, (tx) => financeErasure.erase(tx, [subject(a.person)]));
-    expect(again).toEqual({ 'finance.bank_account_version': 0 });
+    expect(again).toEqual({
+      'finance.accounts_record': 0,
+      'finance.bank_account_version': 0,
+      'finance.owed_chase': 0,
+    });
   });
 
   it("refuses any other change to an erased payee's version, and keeps paid details", async () => {

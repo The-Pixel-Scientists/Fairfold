@@ -49,6 +49,11 @@ export const privacyFanOutQueue = defineFanOut('platform.privacy_fan_out', [
   'privacy.request_reminder_scan',
 ]);
 
+/** Migration 0462's daily fan-out, which sends each tenant its look at the accounts package (ADR 0073). */
+export const financeFanOutQueue = defineFanOut('platform.finance_fan_out', [
+  'finance.accounts_scan',
+]);
+
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
   logger: RunLogger,
@@ -63,6 +68,7 @@ export function platformHandlers(
     fanOutHandler(mailLogFanOutQueue, logger),
     fanOutHandler(reportFanOutQueue, logger),
     fanOutHandler(privacyFanOutQueue, logger),
+    fanOutHandler(financeFanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),
