@@ -17,7 +17,7 @@
 # Every stage runs on Node.js 26 on Debian 13 slim, pinned by digest. ADR 0026
 # compares it with distroless and records the scan counts.
 
-FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS build
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS build
 
 ARG APP
 WORKDIR /app
@@ -37,7 +37,7 @@ RUN pnpm --filter "@pixel-scientists/${APP}" build \
       exit 1; \
     fi
 
-FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 
 # The base image can trail Debian's security fixes, which the release scan fails on.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
