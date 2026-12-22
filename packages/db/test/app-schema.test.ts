@@ -111,6 +111,11 @@ describe('the app schema', () => {
         // the relay's function reads the tenant and its switches, migration 0295.
         'app_mail_log USAGE',
         'owner_crm_receive_logged_email USAGE',
+        // The four functions that share a profile, migration 0554.
+        'owner_passport_ask_again USAGE',
+        'owner_passport_copy_shared_file USAGE',
+        'owner_passport_deliver_share USAGE',
+        'owner_passport_open_request USAGE',
       ].sort(),
     });
   });
@@ -178,6 +183,11 @@ describe('app.current_tenant_id()', () => {
         // those the relay's function reads, migration 0295.
         'app_mail_log',
         'owner_crm_receive_logged_email',
+        // The functions that share a profile, migration 0554.
+        'owner_passport_ask_again',
+        'owner_passport_copy_shared_file',
+        'owner_passport_deliver_share',
+        'owner_passport_open_request',
       ]
         .map((role) => `${role} EXECUTE`)
         .sort(),

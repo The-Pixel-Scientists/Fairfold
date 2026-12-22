@@ -146,7 +146,8 @@ GRANT SELECT ON passport.profile_request TO app_worker;
 
 -- The funder's copy of what an organisation approved. Nothing here is ever
 -- updated. source_tenant_id says whose workspace it came from, for
--- ask_again() alone: no app role may read it.
+-- ask_again() alone: no app role may read it, and no key names it, so one
+-- workspace never holds another one's row in place.
 CREATE TABLE passport.received_profile (
   tenant_id uuid NOT NULL,
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -163,12 +164,12 @@ CREATE TABLE passport.received_profile (
   UNIQUE (tenant_id, request_id),
   FOREIGN KEY (tenant_id, request_id) REFERENCES passport.profile_request (tenant_id, id)
     ON DELETE RESTRICT,
-  FOREIGN KEY (source_tenant_id) REFERENCES app.tenant (id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id) REFERENCES app.tenant (id) ON DELETE RESTRICT
 );
 CREATE INDEX received_profile_newest ON passport.received_profile (tenant_id, received_at DESC, id);
 CREATE INDEX received_profile_source ON passport.received_profile (source_tenant_id);
 SELECT app.enable_tenant_rls('passport.received_profile');
+SELECT app.deny_command('passport.received_profile', 'INSERT');
 SELECT app.deny_command('passport.received_profile', 'UPDATE');
 SELECT app.deny_command('passport.received_profile', 'DELETE');
 GRANT SELECT (tenant_id, id, request_id, sections, content, received_at)
@@ -207,6 +208,7 @@ CREATE TABLE passport.received_person (
 CREATE INDEX received_person_person ON passport.received_person (tenant_id, person_id)
   WHERE person_id IS NOT NULL;
 SELECT app.enable_tenant_rls('passport.received_person');
+SELECT app.deny_command('passport.received_person', 'INSERT');
 SELECT app.deny_command('passport.received_person', 'DELETE');
 CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF person_id
   ON passport.received_person
@@ -261,6 +263,8 @@ CREATE TABLE passport.received_document (
   FOREIGN KEY (tenant_id) REFERENCES app.tenant (id) ON DELETE RESTRICT
 );
 SELECT app.enable_tenant_rls('passport.received_document');
+SELECT app.deny_command('passport.received_document', 'UPDATE');
+SELECT app.deny_command('passport.received_document', 'INSERT');
 SELECT app.deny_command('passport.received_document', 'DELETE');
 -- Its file is linked as it is put in place, in the funder's own tenant and
 -- not the caller's, so app.link_file() cannot do it.
@@ -309,7 +313,6 @@ CREATE TABLE passport.funder_connection (
   UNIQUE (tenant_id, funder_tenant_id),
   CONSTRAINT funder_connection_other CHECK (funder_tenant_id <> tenant_id),
   CONSTRAINT funder_connection_stop CHECK ((stopped_at IS NULL) = (stopped_by IS NULL)),
-  FOREIGN KEY (funder_tenant_id) REFERENCES app.tenant (id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, stopped_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id) REFERENCES app.tenant (id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, created_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT,
