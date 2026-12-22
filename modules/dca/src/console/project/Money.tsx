@@ -56,13 +56,21 @@ function BudgetDialog({
   onSaved: (project: Project) => void;
 }) {
   const categories = offered.settings.words.costCategories;
+  const blank = (key: number): Line => ({
+    key,
+    categoryKey: '',
+    description: '',
+    amount: null,
+  });
   const [lines, setLines] = useState<readonly Line[]>(() =>
-    project.budget.map((line, key) => ({
-      key,
-      categoryKey: line.category.key,
-      description: line.description,
-      amount: amountOf(line.amountMinor, project.currency),
-    })),
+    project.budget.length === 0
+      ? [blank(0)]
+      : project.budget.map((line, key) => ({
+          key,
+          categoryKey: line.category.key,
+          description: line.description,
+          amount: amountOf(line.amountMinor, project.currency),
+        })),
   );
   const change = (key: number, part: Partial<Line>) => {
     setLines((now) => now.map((line) => (line.key === key ? { ...line, ...part } : line)));
@@ -111,6 +119,7 @@ function BudgetDialog({
                 change(line.key, { categoryKey });
               }}
               options={wordChoices(categories, known?.category)}
+              none="Choose a category"
             />
             <AmountField
               form={form}
@@ -154,15 +163,7 @@ function BudgetDialog({
         <div>
           <Button
             onClick={() => {
-              setLines((now) => [
-                ...now,
-                {
-                  key: Math.max(-1, ...now.map((line) => line.key)) + 1,
-                  categoryKey: wordChoices(categories)[0]?.value ?? '',
-                  description: '',
-                  amount: null,
-                },
-              ]);
+              setLines((now) => [...now, blank(Math.max(-1, ...now.map((line) => line.key)) + 1)]);
             }}
           >
             Add a line
@@ -283,7 +284,7 @@ function CostDialog({
   const categories = wordChoices(offered.settings.words.costCategories);
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState<unknown>(null);
-  const [categoryKey, setCategoryKey] = useState(categories[0]?.value ?? '');
+  const [categoryKey, setCategoryKey] = useState('');
   const [spentOn, setSpentOn] = useState<string | null>(today());
   const [reference, setReference] = useState('');
   const form = useSubmit(
@@ -330,6 +331,7 @@ function CostDialog({
         value={categoryKey}
         onChange={setCategoryKey}
         options={categories}
+        none="Choose a category"
       />
       <DateField form={form} id="spentOn" label="Spent on" value={spentOn} onChange={setSpentOn} />
       <TextField

@@ -124,12 +124,14 @@ function WordDialog({
         />
       )}
       {list === 'costCategories' && (
-        <Checkbox
-          id={field('support')}
-          label="A support cost, such as management, finance or governance"
-          checked={support}
-          onCheckedChange={setSupport}
-        />
+        <div>
+          <Checkbox
+            id={field('support')}
+            label="A support cost, such as management, finance or governance"
+            checked={support}
+            onCheckedChange={setSupport}
+          />
+        </div>
       )}
       {list === 'activities' && (
         <TextField

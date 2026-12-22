@@ -27,6 +27,7 @@ export { openPackages } from './accounts/packages.ts';
 export { linkToCheck, workOnLink, type AccountsWorkDependencies } from './accounts/work.ts';
 export type {
   AccountsAward,
+  AccountsProject,
   AccountsFunds,
   AccountsParts,
   AccountsWork,

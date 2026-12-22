@@ -83,7 +83,7 @@ function ContractForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadContra
   const [title, setTitle] = useState(contract?.title ?? purchase?.title ?? '');
   const [reference, setReference] = useState(contract?.reference ?? '');
   const [categoryKey, setCategoryKey] = useState(
-    contract?.category.key ?? purchase?.category.key ?? categories[0]?.value ?? '',
+    contract?.category.key ?? purchase?.category.key ?? '',
   );
   const [value, setValue] = useState<unknown>(
     amountOf(contract?.valueMinor ?? chosen?.amountMinor, currency),
@@ -181,6 +181,7 @@ function ContractForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadContra
             value={categoryKey}
             onChange={setCategoryKey}
             options={categories}
+            none="Choose a category"
           />
           <AmountField
             // The box shows the project's own currency, so it starts again with another one.

@@ -83,12 +83,14 @@ function RuleDialog({
         value={quotes}
         onChange={setQuotes}
       />
-      <Checkbox
-        id="approval"
-        label="Someone other than whoever asks approves the supplier"
-        checked={approval}
-        onCheckedChange={setApproval}
-      />
+      <div>
+        <Checkbox
+          id="approval"
+          label="Someone other than whoever asks approves the supplier"
+          checked={approval}
+          onCheckedChange={setApproval}
+        />
+      </div>
       <TextField
         form={form}
         id="note"

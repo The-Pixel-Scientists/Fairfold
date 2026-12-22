@@ -15,6 +15,7 @@ import {
   workOnLink,
   type AccountsParts,
 } from '@pixel-scientists/finance/server';
+import { projectUses } from '@pixel-scientists/dca/server';
 import { fundParts } from '@pixel-scientists/funds/server';
 import { awardFunding, programmeTitles } from '@pixel-scientists/grants/server';
 import { z } from 'zod';
@@ -22,6 +23,7 @@ import { z } from 'zod';
 import { recordAudit } from '../audit/writer.ts';
 import { credentialKeys, openCredential, sealCredential } from '../platform/credentials.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { dcaDependencies } from './dca-parts.ts';
 import { grantsPayments } from './grants-payments.ts';
 import { partyLabels } from './party-labels.ts';
 import { switchedOn } from './switched-on.ts';
@@ -75,6 +77,16 @@ export function accountsParts(deps: ModuleDependencies): AccountsParts {
         repayments: award.flows
           .filter((flow) => flow.state === 'returned')
           .map(({ id, on, amountMinor }) => ({ id, receivedOn: on, amountMinor })),
+      }));
+    },
+    async projects(tx) {
+      if (!(await switchedOn(tx, 'dca'))) return [];
+      const projects = await projectUses(dcaDependencies(deps.platform), tx);
+      return projects.map(({ id, name, amountMinor, flows }) => ({
+        id,
+        name,
+        amountMinor,
+        paymentIds: flows.map((flow) => flow.id),
       }));
     },
     programmes: async (tx) => ((await switchedOn(tx, 'grants')) ? programmeTitles(tx) : []),

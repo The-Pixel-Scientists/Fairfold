@@ -45,7 +45,7 @@ import {
   removePayment,
   savePayment,
 } from './loaders.ts';
-import { ActivitiesScreen, LinkButton, None, Nothing, useParam } from './parts.tsx';
+import { ActivitiesScreen, LinkButton, Nothing, useParam } from './parts.tsx';
 import {
   ACTIVITIES_PATH,
   changeContractPath,
@@ -220,6 +220,11 @@ function Payments({
       cell: (payment) => (
         <>
           <Tag tone={paymentTones[payment.state]}>{contractPaymentStateLabels[payment.state]}</Tag>
+          {payment.paidOn !== null && (
+            <span className="block text-sm text-muted">
+              {[formatDate(payment.paidOn), payment.reference].filter(Boolean).join(', ')}
+            </span>
+          )}
           {payment.cameBackOn !== null && (
             <span className="block text-sm text-muted">
               An earlier payment came back on {formatDate(payment.cameBackOn)}
@@ -227,21 +232,6 @@ function Payments({
           )}
         </>
       ),
-    },
-    {
-      key: 'paid',
-      header: 'Paid on',
-      cell: (payment) =>
-        payment.paidOn === null ? (
-          <None words="Not paid" />
-        ) : (
-          <>
-            {formatDate(payment.paidOn)}
-            {payment.reference !== null && (
-              <span className="block text-sm text-muted">{payment.reference}</span>
-            )}
-          </>
-        ),
     },
     ...(editable
       ? [

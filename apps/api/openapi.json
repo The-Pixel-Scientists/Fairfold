@@ -240006,6 +240006,44 @@
                       }
                     },
                     "more": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "projects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "projectId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": ["string", "null"] },
+                          "value": { "type": ["number", "null"] },
+                          "resultCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "latestPeriodEnd": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          }
+                        },
+                        "required": [
+                          "projectId",
+                          "name",
+                          "value",
+                          "resultCount",
+                          "latestPeriodEnd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "moreProjects": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "own": {
                       "type": "object",
                       "properties": {
@@ -240020,7 +240058,7 @@
                       "additionalProperties": false
                     }
                   },
-                  "required": ["indicatorId", "grants", "more", "own"],
+                  "required": ["indicatorId", "grants", "more", "projects", "moreProjects", "own"],
                   "additionalProperties": false
                 }
               }
@@ -241593,6 +241631,16 @@
             "required": false
           },
           {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "projectId",
+            "required": false
+          },
+          {
             "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
             "in": "query",
             "name": "cursor",
@@ -241647,6 +241695,16 @@
                               { "type": "null" }
                             ]
                           },
+                          "projectId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "periodStart": {
                             "type": "string",
                             "format": "date",
@@ -241658,7 +241716,10 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                           },
                           "value": { "type": "number" },
-                          "source": { "type": "string", "enum": ["manual", "monitoring_report"] },
+                          "source": {
+                            "type": "string",
+                            "enum": ["manual", "monitoring_report", "project"]
+                          },
                           "recordedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -241681,6 +241742,7 @@
                           "indicatorId",
                           "programmeId",
                           "applicationId",
+                          "projectId",
                           "periodStart",
                           "periodEnd",
                           "value",
@@ -241923,6 +241985,17 @@
                       { "type": "null" }
                     ]
                   },
+                  "projectId": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
                   "periodStart": {
                     "type": "string",
                     "format": "date",
@@ -242022,6 +242095,16 @@
                         { "type": "null" }
                       ]
                     },
+                    "projectId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "periodStart": {
                       "type": "string",
                       "format": "date",
@@ -242050,7 +242133,10 @@
                         "additionalProperties": false
                       }
                     },
-                    "source": { "type": "string", "enum": ["manual", "monitoring_report"] },
+                    "source": {
+                      "type": "string",
+                      "enum": ["manual", "monitoring_report", "project"]
+                    },
                     "recordedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -242068,6 +242154,7 @@
                     "indicatorId",
                     "programmeId",
                     "applicationId",
+                    "projectId",
                     "periodStart",
                     "periodEnd",
                     "value",
@@ -242596,6 +242683,16 @@
                         { "type": "null" }
                       ]
                     },
+                    "projectId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "periodStart": {
                       "type": "string",
                       "format": "date",
@@ -242624,7 +242721,10 @@
                         "additionalProperties": false
                       }
                     },
-                    "source": { "type": "string", "enum": ["manual", "monitoring_report"] },
+                    "source": {
+                      "type": "string",
+                      "enum": ["manual", "monitoring_report", "project"]
+                    },
                     "recordedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -242642,6 +242742,7 @@
                     "indicatorId",
                     "programmeId",
                     "applicationId",
+                    "projectId",
                     "periodStart",
                     "periodEnd",
                     "value",
@@ -242924,6 +243025,16 @@
                         { "type": "null" }
                       ]
                     },
+                    "projectId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "periodStart": {
                       "type": "string",
                       "format": "date",
@@ -242952,7 +243063,10 @@
                         "additionalProperties": false
                       }
                     },
-                    "source": { "type": "string", "enum": ["manual", "monitoring_report"] },
+                    "source": {
+                      "type": "string",
+                      "enum": ["manual", "monitoring_report", "project"]
+                    },
                     "recordedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -242970,6 +243084,7 @@
                     "indicatorId",
                     "programmeId",
                     "applicationId",
+                    "projectId",
                     "periodStart",
                     "periodEnd",
                     "value",
@@ -247271,6 +247386,337 @@
                     }
                   },
                   "required": ["figures"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/form-changed",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/project-outcomes": {
+      "get": {
+        "summary": "Read what one of the charity's own projects achieved against its frameworks",
+        "tags": ["Impact"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "projectId",
+            "required": true
+          }
+        ],
+        "x-api-client": { "carries": "internal" },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "frameworks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": { "type": "string" },
+                          "archived": { "type": "boolean" },
+                          "indicators": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                                },
+                                "name": { "type": "string" },
+                                "outcome": { "type": "string" },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "count",
+                                    "people",
+                                    "percentage",
+                                    "money",
+                                    "hours",
+                                    "number"
+                                  ]
+                                },
+                                "unitLabel": { "type": "string" },
+                                "value": { "type": ["number", "null"] },
+                                "resultCount": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "latestPeriodEnd": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name",
+                                "outcome",
+                                "unit",
+                                "unitLabel",
+                                "value",
+                                "resultCount",
+                                "latestPeriodEnd"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "name", "archived", "indicators"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "frameworkId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "indicatorId": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "periodStart": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "periodEnd": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "value": { "type": "number" },
+                          "evidenceCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "frameworkId",
+                          "indicatorId",
+                          "periodStart",
+                          "periodEnd",
+                          "value",
+                          "evidenceCount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "more": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                  },
+                  "required": ["name", "frameworks", "results", "more"],
                   "additionalProperties": false
                 }
               }
@@ -374361,11 +374807,12 @@
                                   "type": "object",
                                   "properties": {
                                     "grants": { "type": ["string", "null"] },
+                                    "work": { "type": ["string", "null"] },
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] }
                                   },
-                                  "required": ["grants", "payable", "bank", "returned"],
+                                  "required": ["grants", "work", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
@@ -374798,11 +375245,12 @@
                                   "type": "object",
                                   "properties": {
                                     "grants": { "type": ["string", "null"] },
+                                    "work": { "type": ["string", "null"] },
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] }
                                   },
-                                  "required": ["grants", "payable", "bank", "returned"],
+                                  "required": ["grants", "work", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
@@ -375246,11 +375694,12 @@
                                   "type": "object",
                                   "properties": {
                                     "grants": { "type": ["string", "null"] },
+                                    "work": { "type": ["string", "null"] },
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] }
                                   },
-                                  "required": ["grants", "payable", "bank", "returned"],
+                                  "required": ["grants", "work", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
@@ -375565,11 +376014,12 @@
                     "type": "object",
                     "properties": {
                       "grants": { "type": ["string", "null"] },
+                      "work": { "type": ["string", "null"] },
                       "payable": { "type": ["string", "null"] },
                       "bank": { "type": ["string", "null"] },
                       "returned": { "type": ["string", "null"] }
                     },
-                    "required": ["grants", "payable", "bank", "returned"],
+                    "required": ["grants", "work", "payable", "bank", "returned"],
                     "additionalProperties": false
                   },
                   "programmeCategoryId": { "type": ["string", "null"] },
@@ -375684,11 +376134,12 @@
                                   "type": "object",
                                   "properties": {
                                     "grants": { "type": ["string", "null"] },
+                                    "work": { "type": ["string", "null"] },
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] }
                                   },
-                                  "required": ["grants", "payable", "bank", "returned"],
+                                  "required": ["grants", "work", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
@@ -376072,11 +376523,12 @@
                                   "type": "object",
                                   "properties": {
                                     "grants": { "type": ["string", "null"] },
+                                    "work": { "type": ["string", "null"] },
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] }
                                   },
-                                  "required": ["grants", "payable", "bank", "returned"],
+                                  "required": ["grants", "work", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
@@ -376460,11 +376912,12 @@
                                   "type": "object",
                                   "properties": {
                                     "grants": { "type": ["string", "null"] },
+                                    "work": { "type": ["string", "null"] },
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] }
                                   },
-                                  "required": ["grants", "payable", "bank", "returned"],
+                                  "required": ["grants", "work", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
                                 "programmeCategoryId": { "type": ["string", "null"] },
@@ -380225,11 +380678,12 @@
                                   "type": "object",
                                   "properties": {
                                     "grants": { "type": ["string", "null"] },
+                                    "work": { "type": ["string", "null"] },
                                     "payable": { "type": ["string", "null"] },
                                     "bank": { "type": ["string", "null"] },
                                     "returned": { "type": ["string", "null"] }
                                   },
-                                  "required": ["grants", "payable", "bank", "returned"],
+                                  "required": ["grants", "work", "payable", "bank", "returned"],
                                   "additionalProperties": false
                                 },
                                 "programmeCategoryId": { "type": ["string", "null"] },

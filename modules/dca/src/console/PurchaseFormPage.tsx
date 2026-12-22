@@ -47,9 +47,7 @@ function PurchaseForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadPurcha
   );
   const [title, setTitle] = useState(purchase?.title ?? '');
   const [need, setNeed] = useState(purchase?.need ?? '');
-  const [categoryKey, setCategoryKey] = useState(
-    purchase?.category.key ?? categories[0]?.value ?? '',
-  );
+  const [categoryKey, setCategoryKey] = useState(purchase?.category.key ?? '');
   const project = projects.find((each) => each.id === projectId);
   const currency = purchase?.currency ?? project?.currency ?? 'GBP';
   const [estimate, setEstimate] = useState<unknown>(amountOf(purchase?.estimateMinor, currency));
@@ -107,6 +105,7 @@ function PurchaseForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadPurcha
             value={categoryKey}
             onChange={setCategoryKey}
             options={categories}
+            none="Choose a category"
           />
           <AmountField
             // The box shows the project's own currency, so it starts again with another one.

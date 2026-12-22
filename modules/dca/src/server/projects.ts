@@ -334,13 +334,12 @@ export function projectHandlers(deps: DcaDependencies) {
   async function getDcaChoices({ tx }: Args<unknown>): Promise<DcaChoices> {
     const ids = await deps.staff(tx);
     const names = await deps.memberNames(tx, ids);
-    const last = await dcaDb(tx)
+    const references = await dcaDb(tx)
       .selectFrom('dca.project')
       .select('reference')
       .orderBy('created_at', 'desc')
-      .orderBy('id')
-      .limit(1)
-      .executeTakeFirst();
+      .orderBy('reference', 'desc')
+      .execute();
     return {
       staff: ids
         .map((id) => staffOf(names, id))
@@ -348,7 +347,7 @@ export function projectHandlers(deps: DcaDependencies) {
       currencies: await currenciesOf(tx),
       frameworks: [...(await deps.frameworks(tx))],
       programmes: [...(await deps.programmes(tx))],
-      nextReference: nextReference(last?.reference ?? null),
+      nextReference: nextReference(references.map((row) => row.reference)),
       payments: await deps.payments.on(tx),
       funds: await deps.fundsOn(tx),
     };
@@ -993,8 +992,15 @@ export function projectHandlers(deps: DcaDependencies) {
 }
 
 /** The number at the end of the last reference, one on: P-014 is followed by P-015. */
-export function nextReference(last: string | null): string {
-  if (last === null) return 'P-001';
+export function nextReference(taken: readonly string[]): string {
+  const used = new Set(taken);
+  let next = taken[0] === undefined ? 'P-001' : after(taken[0]);
+  while (used.has(next)) next = after(next);
+  return next;
+}
+
+/** `P-009` gives `P-010`; one with no number at its end is given one. */
+function after(last: string): string {
   const [, before = '', digits = ''] = /^(.*?)(\d{1,9})$/.exec(last) ?? [];
   return digits === ''
     ? `${last.slice(0, 57)}-2`

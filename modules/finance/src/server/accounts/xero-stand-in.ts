@@ -27,6 +27,7 @@ const ACCOUNTS = [
   { AccountID: standInBank, Name: 'Current account', Type: 'BANK', Class: 'ASSET' },
   { AccountID: 'a1', Code: '300', Name: 'Grants awarded', Type: 'EXPENSE', Class: 'EXPENSE' },
   { AccountID: 'a2', Code: '310', Name: 'Youth grants', Type: 'EXPENSE', Class: 'EXPENSE' },
+  { AccountID: 'a6', Code: '320', Name: 'Our own projects', Type: 'EXPENSE', Class: 'EXPENSE' },
   { AccountID: 'a3', Code: '840', Name: 'Grants payable', Type: 'CURRLIAB', Class: 'LIABILITY' },
   { AccountID: 'a4', Code: '260', Name: 'Grants returned', Type: 'REVENUE', Class: 'REVENUE' },
   {
