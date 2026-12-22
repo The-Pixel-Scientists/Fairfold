@@ -20,6 +20,8 @@ export {
   wordChoices,
 } from './fields.tsx';
 export type { ChosenWord, FieldChoice } from './fields.tsx';
+export { DownloadList } from './DownloadList.tsx';
+export type { ListCsv } from './DownloadList.tsx';
 export { FormDialog } from './FormDialog.tsx';
 export type { FormDialogProps } from './FormDialog.tsx';
 export { PagedToolbar, Pager, usePagedList } from './paged.tsx';

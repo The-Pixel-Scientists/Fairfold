@@ -71,6 +71,11 @@ export const loadOverview = () => call(routes.getFundraisingOverview, {});
 
 export const loadSupporters = (search: string) =>
   call(routes.listSupporters, { query: queryFrom(supporterQuerySchema, search) });
+/** Every supporter the address's search finds, for a download. */
+export const loadEverySupporter = (search: string) =>
+  call(routes.listSupporters, {
+    query: { ...queryFrom(supporterQuerySchema, search), page: '1', all: 'yes' },
+  });
 export const loadSupporter = (supporterId: string) =>
   call(routes.getSupporter, { params: { supporterId } });
 /** A supporter, or null for someone with no fundraising history yet. */
@@ -95,6 +100,11 @@ export async function loadGifts(search: string) {
   ]);
   return { list, ...offered };
 }
+/** Every gift the address's search finds, for a download. */
+export const loadEveryGift = (search: string) =>
+  call(routes.listGifts, {
+    query: { ...queryFrom(giftQuerySchema, search), page: '1', all: 'yes' },
+  });
 export const loadGift = (giftId: string) => call(routes.getGift, { params: { giftId } });
 export const loadGiftHistory = (giftId: string, query: RecordHistoryQuery) =>
   call(routes.getGiftHistory, { params: { giftId }, query });

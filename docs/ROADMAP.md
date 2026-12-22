@@ -96,6 +96,10 @@ and go out in batches as each is ready:
   budgets, partners and milestones, buying with quotes and approval,
   contracts, help given to grantees, outcomes in Impact, and a report that
   puts that work beside the grants.
+- **Fundraising** has its first version: supporters on the shared record, gifts
+  recorded or imported, regular gifts, pledges and legacies, campaigns, a
+  pipeline of funders and major donors, thank-you letters, and Gift Aid claims
+  that a person sends to HMRC.
 
 ## After v1.0
 

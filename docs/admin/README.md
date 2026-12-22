@@ -67,6 +67,8 @@ looks after your servers.
     money owed to Xero, and see where each stands there.
 20. [Projects, buying and contracts](activities.md): run your own work beside
     your grants, and report the two together.
+21. [Supporters, gifts and Gift Aid](fundraising.md): record what people give,
+    thank them, run campaigns and claim Gift Aid.
 
 ## What is not available yet
 

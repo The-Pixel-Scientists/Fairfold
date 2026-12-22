@@ -2,6 +2,7 @@
 
 import {
   DataTable,
+  DownloadList,
   LinkButton,
   Nothing,
   PagedToolbar,
@@ -20,9 +21,11 @@ import {
   aidStandings,
   giftShowLabels,
   giftShows,
+  MAX_LIST_ROWS,
 } from '../contracts/index.ts';
 import type { AidStanding } from '../contracts/index.ts';
-import { loadGifts } from './loaders.ts';
+import { giftsCsv } from './lists-csv.ts';
+import { loadEveryGift, loadGifts } from './loaders.ts';
 import { FundraisingScreen } from './parts.tsx';
 import { GIFTS_PATH, IMPORT_PATH, NEW_GIFT_PATH } from './paths.ts';
 import { giftColumns } from './tables.tsx';
@@ -114,6 +117,20 @@ export default function GiftsPage() {
                 .join(', ')}
             >
               {from !== undefined && <LinkButton to={GIFTS_PATH}>Every gift</LinkButton>}
+              <DownloadList
+                list="gifts"
+                noun="gifts"
+                total={found.total}
+                max={MAX_LIST_ROWS}
+                filters={Object.fromEntries(
+                  ['show', 'aid', 'method', ...Object.keys(narrowed)].map((name) => [
+                    name,
+                    list.value(name),
+                  ]),
+                )}
+                searched={list.value('q') !== ''}
+                read={async () => giftsCsv(await loadEveryGift(list.key))}
+              />
             </PagedToolbar>
             {held !== undefined && <p className="text-body text-ink">{held}</p>}
             <DataTable

@@ -220,14 +220,14 @@ describe('importing gifts', () => {
     open('/fundraising/gifts/import', fundraiser);
     const file = new File([csv], 'page.csv', { type: 'text/csv' });
     await userEvent.upload(await screen.findByLabelText('CSV file'), file);
-    expect(((await screen.findByLabelText('Amount')) as HTMLSelectElement).value).toBe('3');
+    expect((await screen.findByLabelText<HTMLSelectElement>('Amount')).value).toBe('3');
     await userEvent.selectOptions(screen.getByLabelText('How they were paid'), 'Cash');
     await userEvent.click(screen.getByRole('button', { name: 'Check the file' }));
 
     expect(await screen.findByText('3 gifts to record, £70 in all')).toBeTruthy();
     expect(screen.getByText('Line 6: “soon” is not a day we can read.')).toBeTruthy();
     const choice = (line: number) =>
-      screen.getByLabelText(`Line ${String(line)}, record it as from`) as HTMLSelectElement;
+      screen.getByLabelText<HTMLSelectElement>(`Line ${String(line)}, record it as from`);
     expect([2, 3, 4, 5].map((line) => choice(line).value)).toEqual([
       'found',
       'new',
@@ -327,7 +327,7 @@ describe('thanking donors', () => {
     await userEvent.click(screen.getByLabelText('Choose The Marram Trust'));
     await userEvent.click(screen.getByRole('button', { name: 'Email them' }));
     expect(await screen.findByText('1 person cannot be emailed')).toBeTruthy();
-    const letter = screen.getByLabelText('Letter') as HTMLTextAreaElement;
+    const letter = screen.getByLabelText<HTMLTextAreaElement>('Letter');
     expect(letter.value).toContain('Dear Ada,');
     expect(letter.value).toContain('£50 on 10 December 2026');
     await userEvent.type(letter, ' See you in June.');

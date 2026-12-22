@@ -9,6 +9,7 @@ import {
   financialYearOf,
   basicRateOn,
   monthsAfter,
+  MAX_LIST_ROWS,
   SUPPORTERS_PAGE_SIZE,
   taxOn,
   type ContactChoice,
@@ -149,7 +150,8 @@ export function supporterHandlers(deps: FundraisingDependencies) {
     tx,
     input,
   }: Args<{ query: SupporterFilter }>): Promise<SupporterList> {
-    const { q, show, sort, page } = input.query;
+    const { q, show, sort, page, all } = input.query;
+    const pageSize = all === 'yes' ? MAX_LIST_ROWS : SUPPORTERS_PAGE_SIZE;
     const settings = await readSettings(tx);
     const { base, startMonth } = await readTenant(tx);
     const today = await deps.today(tx);
@@ -194,7 +196,7 @@ export function supporterHandlers(deps: FundraisingDependencies) {
           ? (b.given?.lastOn ?? '').localeCompare(a.given?.lastOn ?? '') || byName
           : (b.given?.givenMinor ?? 0) - (a.given?.givenMinor ?? 0) || byName;
       });
-    const { rows, page: shown } = pageOf(found, page, SUPPORTERS_PAGE_SIZE);
+    const { rows, page: shown } = pageOf(found, page, pageSize);
     const people = rows.filter(({ name }) => name.kind === 'person').map(({ id }) => id);
     const states =
       settings.contactPurposes.length === 0 || people.length === 0
@@ -213,7 +215,7 @@ export function supporterHandlers(deps: FundraisingDependencies) {
       })),
       total: found.length,
       page: shown,
-      pageSize: SUPPORTERS_PAGE_SIZE,
+      pageSize,
       currency: base,
       givenMinor: found.reduce((sum, { given }) => sum + (given?.givenMinor ?? 0), 0),
     };

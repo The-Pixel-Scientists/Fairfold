@@ -122,6 +122,12 @@ the model later is empty in versions kept before it existed.
 | `dim_supplier_contract`       | Each contract with a supplier                                                                                              | `supplier_contract_id`, `project_id`, `supplier_party_id`, `reference`, `title`, `category`, `value_minor`, `currency`, `starts_on`, `ends_on`, `ended_on`                                                 |
 | `fct_supplier_contract_payment` | Each payment planned or made under a contract                                                                              | `contract_id`, `due_on`, `amount_minor`, `status`, `paid_on`                                                                                                                                               |
 | `fct_grantee_support`         | Each time help was given to a grantee beside its money                                                                     | `grantee_party_id`, `grant_id`, `project_id`, `support_kind`, `given_on`, `minutes`                                                                                                                        |
+| `dim_fundraising_campaign`    | Each campaign, and each appeal inside one                                                                                  | `fundraising_campaign_id`, `parent_id`, `name`, `campaign_kind`, `starts_on`, `ends_on`, `target_minor`, `currency`, `fund_id`, `closed_at` |
+| `fct_fundraising_ask`         | Each sum asked of a trust, a company or a major donor                                                                      | `party_id`, `name`, `ask_kind`, `stage`, `outcome` (`open`, `won` or `lost`), `amount_minor`, `currency`, `likelihood`, `decision_on`, `campaign_id`, `fund_id`, `closed_on` |
+| `fct_promised_gift`           | Each regular gift and each pledge                                                                                          | `promise_kind`, `donor_party_id`, `amount_minor`, `currency`, `frequency`, `method`, `starts_on`, `ends_on`, `stopped_on`, `campaign_id`, `fund_id` |
+| `fct_legacy`                  | Each gift left in a will                                                                                                   | `share`, `stage`, `outcome` (`open`, `paid` or `lost`), `told_on`, `estimate_minor`, `currency`, `expected_on`, `campaign_id`, `fund_id`, `closed_on` |
+| `fct_gift`                    | Each gift that came in, leaving out any taken out since                                                                    | `donor_party_id`, `received_on`, `amount_minor`, `currency`, `method`, `campaign_id`, `fund_id`, `promise_id`, `legacy_id`, `ask_id` |
+| `fct_gift_aid_claim`          | Each Gift Aid claim, in pounds                                                                                             | `number`, `status`, `to_on`, `gifts`, `donations_minor`, `tax_minor`, `sent_on`, `settled_on`, `received_minor` |
 
 The impact tables (`dim_framework`, `dim_outcome`, `dim_indicator`,
 `fct_target`, `fct_result`) are empty unless the funder uses Impact,
@@ -129,8 +135,9 @@ the payment tables (`fct_payment`, `fct_payment_run`,
 `brg_payment_run_item`) unless it uses Payments, the governance tables
 (`dim_board` to `dim_delegation_rule`) unless it uses Governance, the fund
 tables (`dim_fund_period` to `fct_fund_budget_move`) unless it uses Fund
-Accounting, and the project tables (`dim_project` to `fct_grantee_support`)
-unless it uses Activities. They hold no minutes, agenda notes, decision wording or anything
+Accounting, the project tables (`dim_project` to `fct_grantee_support`) unless
+it uses Activities, and the giving tables (`dim_fundraising_campaign` to
+`fct_gift_aid_claim`) unless it uses Fundraising. They hold no minutes, agenda notes, decision wording or anything
 from the register of interests, and nothing about who gave a fund or what they
 asked for.
 

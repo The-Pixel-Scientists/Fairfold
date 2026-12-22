@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -47,6 +47,22 @@ const aid = (change: Partial<GiftAid> = {}): GiftAid => ({
   claims: [],
   ...change,
 });
+
+/** The names of the files a page saves, in order. */
+function savedFiles(): string[] {
+  const saved: string[] = [];
+  // jsdom has neither, and the page's own code needs the rest of URL as it is.
+  Object.assign(URL, {
+    createObjectURL: () => 'blob:file',
+    revokeObjectURL: () => undefined,
+  });
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    saved.push(this.download);
+  });
+  return saved;
+}
 
 const claimPath = `/fundraising/gift-aid/claims/${CLAIM}`;
 const readClaim = `GET /gift-aid-claims/${CLAIM}`;
@@ -104,17 +120,7 @@ describe('a claim', () => {
       [readClaim]: ok(claim()),
       [`GET /gift-aid-claims/${CLAIM}/schedule?layout=donor`]: ok(schedule),
     });
-    const saved: string[] = [];
-    // jsdom has neither, and the page's own code needs the rest of URL as it is.
-    Object.assign(URL, {
-      createObjectURL: () => 'blob:schedule',
-      revokeObjectURL: () => undefined,
-    });
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      saved.push(this.download);
-    });
+    const saved = savedFiles();
     open(claimPath, claimer);
     expect(await screen.findByText(/^Enter £2\.50 as tax claimed too much before/)).toBeTruthy();
     // A gift whose tax goes back stays on, and a name that was removed says so.
@@ -213,7 +219,7 @@ describe('a declaration', () => {
     });
     open(`/fundraising/gift-aid/declarations/new?donor=${ada.id}`, fundraiser);
     const record = await screen.findByRole('button', { name: 'Record declaration' });
-    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ada');
+    expect(screen.getByLabelText<HTMLInputElement>('First name').value).toBe('Ada');
     await userEvent.click(record);
     expect((await screen.findAllByText(fundraisingMessages.house)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(fundraisingMessages.postcode).length).toBeGreaterThan(0);
@@ -302,6 +308,27 @@ describe('the settings', () => {
 });
 
 describe('the gifts list', () => {
+  it('downloads every gift found, once that is on the audit log', async () => {
+    const read = { ...page, gifts: [giftRow()], totals: [{ currency: 'GBP', amountMinor: 5_000 }] };
+    const sent = stubFetch({
+      ...formReads,
+      'GET /gifts?q=ada&show=unthanked': ok({ ...read, total: 60 }),
+      'GET /gifts?q=ada&show=unthanked&all=yes': ok({ ...read, total: 60, pageSize: 20_000 }),
+      'POST /list-downloads': ok({ id: id(95) }),
+    });
+    const files = savedFiles();
+    open('/fundraising/gifts?q=ada&show=unthanked', session('platform.lists.download'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Download CSV of 60 gifts' }));
+    await waitFor(() => {
+      expect(files).toHaveLength(1);
+    });
+    expect(files[0]).toMatch(/^gifts-.*\.csv$/);
+    // What was searched for may be a name, so the log says only that there was a search.
+    expect(sent.to('POST /list-downloads')).toEqual([
+      { list: 'gifts', rows: 60, filters: ['show=unthanked'], searched: true },
+    ]);
+  });
+
   it('shows the estate a gift came from, and has a page’s worth to look through', async () => {
     stubFetch({
       ...formReads,

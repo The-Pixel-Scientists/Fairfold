@@ -31,6 +31,8 @@ const named: Readonly<Record<string, readonly [table: WarehouseTableName, name: 
   contract_id: ['dca_contract', 'title'],
   supplier_party_id: ['organisation', 'name'],
   grantee_party_id: ['organisation', 'name'],
+  campaign_id: ['fundraising_campaign', 'name'],
+  donor_party_id: ['organisation', 'name'],
 };
 
 /** Whether a group column holds ids that this file can name. */

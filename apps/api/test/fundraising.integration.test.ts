@@ -15,6 +15,7 @@ import {
   benefitLimit,
   fundraisingMessages,
   fundraisingRefusals,
+  MAX_LIST_ROWS,
   monthsAfter,
   shippedFundraisingSettings,
   type Ask,
@@ -978,6 +979,12 @@ describe('a supporter', () => {
       `/supporters?show=regular&q=${encodeURIComponent(donor.name)}`,
     );
     expect(found.supporters.map(({ supporter }) => supporter.id)).toEqual([donor.id]);
+    const every = await get<SupporterList>(
+      `/supporters?all=yes&q=${encodeURIComponent(donor.name)}`,
+    );
+    expect(every).toMatchObject({ total: 1, page: 1, pageSize: MAX_LIST_ROWS });
+    const gifts = await get<GiftList>(`/gifts?all=yes&donor=${donor.id}`);
+    expect(gifts).toMatchObject({ total: 1, pageSize: MAX_LIST_ROWS });
     const nobody = await aPerson();
     // Someone on the shared record who has given nothing is not a supporter.
     expect((await call(fundraiser, 'GET', `/supporters/${nobody.id}`)).statusCode).toBe(404);

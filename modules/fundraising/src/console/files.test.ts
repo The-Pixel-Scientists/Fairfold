@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { shippedFundraisingSettings, type ToThank } from '../contracts/index.ts';
 import { scheduleFiles } from './claims/schedule-csv.ts';
+import { giftsCsv, supportersCsv } from './lists-csv.ts';
 import { noteNaming, readRows, splitName } from './import/rows.ts';
 import { givenIn, writeLetter } from './thanks/letter.ts';
 
@@ -109,6 +110,65 @@ describe('the files for HMRC', () => {
     expect(headings).toContain('Title,First name,Last name,House name or number,Postcode');
     expect(first).toMatch(/,Morgan,4,NF6 7RS,,,06\/05\/26,10\.05$/);
     expect(first).not.toMatch(/,=Ada/);
+  });
+});
+
+describe('the lists as a spreadsheet', () => {
+  const base = {
+    id: id(1),
+    donor: null,
+    estate: null,
+    receivedOn: '2026-12-10',
+    amountMinor: 5_005,
+    currency: 'GBP' as const,
+    method: { key: 'transfer', label: 'Bank transfer' },
+    reference: null,
+    campaign: null,
+    fund: null,
+    aid: 'none' as const,
+    thanked: null,
+    voidReason: null,
+  };
+  const page = { total: 2, page: 1, pageSize: 25 };
+
+  it('have a gift’s day, donor and amount in a form a sum can be made of', () => {
+    const { heading, rows } = giftsCsv({
+      ...page,
+      gifts: [
+        { ...base, estate: { id: id(2), name: 'Estate of a synthetic person' } },
+        { ...base, voidReason: 'refunded' },
+      ],
+      totals: [],
+    });
+    expect(rows.map((row) => row.length)).toEqual([heading.length, heading.length]);
+    expect(rows[0]?.slice(0, 4)).toEqual([
+      '2026-12-10',
+      'Estate of a synthetic person',
+      '50.05',
+      'GBP',
+    ]);
+    expect(rows[1]?.at(-1)).toBe('Paid back to the donor');
+  });
+
+  it('say nothing of a declaration an organisation cannot make', () => {
+    const { rows } = supportersCsv({
+      ...page,
+      supporters: [
+        {
+          supporter: { id: id(3), name: 'The Marram Trust', kind: 'organisation' },
+          gifts: 1,
+          givenMinor: 5_000,
+          thisYearMinor: 0,
+          lastGiftOn: '2026-12-10',
+          regular: false,
+          declared: false,
+          mayEmail: null,
+        },
+      ],
+      currency: 'GBP',
+      givenMinor: 5_000,
+    });
+    expect(rows[0]?.slice(-3)).toEqual(['No', '', '']);
   });
 });
 

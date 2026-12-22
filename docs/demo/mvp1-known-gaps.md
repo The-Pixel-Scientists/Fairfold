@@ -62,6 +62,11 @@ and most of them are for whoever runs the install:
   project has one currency. The headings of its report on charitable
   activities have not been checked by an accountant. Purchases are not in the
   warehouse snapshot.
+- **Fundraising** (new in v1.1). It takes no card or Direct Debit payments and
+  sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
+  and that has not been tried with a real one. The Gift Aid Small Donations
+  Scheme is not covered. The shared record needs an email address for a person,
+  so a donor without one cannot be named on a gift or have Gift Aid claimed.
 - **Impact.** A result links to the application but not to the monitoring
   report it came from, and indicators are not yet a question type in Forms.
 - **Governance.** Declared interests are not checked against the

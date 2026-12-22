@@ -14,7 +14,7 @@ import { giftRowSchema, supporterNameSchema } from './gifts.ts';
 import { legacyRowSchema } from './legacies.ts';
 import { letterRowSchema } from './letters.ts';
 import { promiseRowSchema } from './promises.ts';
-import { dateSchema, pageSchema, searchSchema } from './schemas.ts';
+import { allSchema, dateSchema, pageSchema, searchSchema } from './schemas.ts';
 
 export const SUPPORTERS_PAGE_SIZE = 25;
 
@@ -75,6 +75,7 @@ export const supporterQuerySchema = z.strictObject({
   show: z.enum(supporterShows).default('all'),
   sort: z.enum(supporterSorts).default('given'),
   page: pageSchema,
+  all: allSchema,
 });
 
 export type SupporterQuery = z.input<typeof supporterQuerySchema>;

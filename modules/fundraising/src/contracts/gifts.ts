@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { aidStandingSchema, aidStandings, giftAidBars } from './gift-aid.ts';
 import { fundraisingMessages, says } from './messages.ts';
 import {
+  allSchema,
   amount,
   choice,
   dateSchema,
@@ -196,6 +197,7 @@ export const giftQuerySchema = z.strictObject({
   from: dateSchema.optional(),
   to: dateSchema.optional(),
   page: pageSchema,
+  all: allSchema,
 });
 
 export type GiftQuery = z.input<typeof giftQuerySchema>;

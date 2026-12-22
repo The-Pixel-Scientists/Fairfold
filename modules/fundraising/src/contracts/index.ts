@@ -18,7 +18,7 @@ export { fundraisingMessages, fundraisingRefusals, type FundraisingMessage } fro
 export * from './overview.ts';
 export * from './promises.ts';
 export { fundraisingRoutes } from './routes.ts';
-export { REFERENCE_PATTERN } from './schemas.ts';
+export { MAX_LIST_ROWS, REFERENCE_PATTERN } from './schemas.ts';
 export * from './settings.ts';
 export * from './supporters.ts';
 export * from './years.ts';

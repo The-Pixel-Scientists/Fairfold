@@ -12,6 +12,7 @@ import {
   fundraisingMessages,
   fundraisingRefusals,
   GIFTS_PAGE_SIZE,
+  MAX_LIST_ROWS,
   promiseName,
   taxOn,
   type Frequency,
@@ -326,12 +327,13 @@ export function giftHandlers(deps: FundraisingDependencies) {
       .orderBy('gift.currency')
       .execute();
     const total = sums.reduce((sum, row) => sum + Number(row.gifts), 0);
-    const page = shownPage(total, query.page, GIFTS_PAGE_SIZE);
+    const pageSize = query.all === 'yes' ? MAX_LIST_ROWS : GIFTS_PAGE_SIZE;
+    const page = shownPage(total, query.page, pageSize);
     return {
-      gifts: await latestGifts(deps, tx, gifts, GIFTS_PAGE_SIZE, (page - 1) * GIFTS_PAGE_SIZE),
+      gifts: await latestGifts(deps, tx, gifts, pageSize, (page - 1) * pageSize),
       total,
       page,
-      pageSize: GIFTS_PAGE_SIZE,
+      pageSize,
       totals: sums.map((row) => ({
         currency: currencyOf(row.currency),
         amountMinor: Number(row.amount),

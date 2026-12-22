@@ -180,7 +180,7 @@ export async function writeFundraising(writer: PartWriter): Promise<void> {
   }
   for (const key of Object.keys(fundDonors) as (keyof typeof fundDonors)[]) {
     const id = fundNamed(fundDonors[key])?.donor_party_id;
-    if (id == null) throw new Error(`Nobody gave ${fundDonors[key]}.`);
+    if (id === undefined || id === null) throw new Error(`Nobody gave ${fundDonors[key]}.`);
     donors.set(key, id);
   }
   const { rows: donorNames } = await client.query<{ id: string; name: string }>(

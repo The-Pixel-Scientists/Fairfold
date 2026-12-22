@@ -2,6 +2,7 @@
 
 import {
   DataTable,
+  DownloadList,
   LinkButton,
   None,
   Nothing,
@@ -9,7 +10,6 @@ import {
   PageHeader,
   Pager,
   Panel,
-  Tag,
   useCan,
   useLoad,
   usePagedList,
@@ -18,13 +18,15 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 
 import {
+  MAX_LIST_ROWS,
   supporterShowLabels,
   supporterShows,
   supporterSortLabels,
   supporterSorts,
 } from '../contracts/index.ts';
 import type { SupporterRow } from '../contracts/index.ts';
-import { loadSupporters } from './loaders.ts';
+import { supportersCsv } from './lists-csv.ts';
+import { loadEverySupporter, loadSupporters } from './loaders.ts';
 import { FundraisingScreen, SupporterLink } from './parts.tsx';
 import { NEW_GIFT_PATH } from './paths.ts';
 import { count, formatDate, money } from './words.ts';
@@ -132,7 +134,17 @@ export default function SupportersPage() {
                 },
               ]}
               found={`${count(found.total, 'supporter')}, ${money(found.givenMinor, found.currency)} given in all`}
-            />
+            >
+              <DownloadList
+                list="supporters"
+                noun="supporters"
+                total={found.total}
+                max={MAX_LIST_ROWS}
+                filters={{ show: list.value('show'), sort: list.value('sort') }}
+                searched={list.value('q') !== ''}
+                read={async () => supportersCsv(await loadEverySupporter(list.key))}
+              />
+            </PagedToolbar>
             <DataTable
               caption="Supporters, with what each has given"
               captionHidden

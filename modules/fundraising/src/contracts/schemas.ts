@@ -98,6 +98,12 @@ export const amount = (message: FundraisingMessage, min = 1) =>
   whole(min, MAX_MONEY_MINOR, message);
 
 /** A page number in a query, from 1. */
+/** The most rows a list gives at once, for a download. */
+export const MAX_LIST_ROWS = 20_000;
+
+/** Every row found and not one page, for a download. */
+export const allSchema = z.literal('yes').optional();
+
 export const pageSchema = z.coerce.number().int().min(1).max(100_000).default(1);
 
 /** Words to search by, in a query. */
