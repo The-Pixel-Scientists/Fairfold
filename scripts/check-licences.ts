@@ -53,7 +53,9 @@ interface LicenceListEntry {
 }
 
 function listPackages(production: boolean): InstalledPackage[] {
+  // Without --recursive, pnpm 12.10 lists the root project's packages alone.
   const output = pnpm([
+    '--recursive',
     'licenses',
     'list',
     '--json',
