@@ -31,15 +31,15 @@ and most of them are for whoever runs the install:
 
 - **Grants.** A programme's set-up file does not hold the settings of a
   community vote, or the programme's business case, risks and partners: those
-  are set up again by hand. A ranked community vote is counted by points; transferable votes are
-  not offered.
+  are set up again by hand. A ranked community vote is counted by points;
+  transferable votes are not offered.
 - **CRM.** It links to no other system, such as Twenty or Salesforce, and
   sends none of its own tables to the warehouse.
-- **Due Diligence.** No politically exposed person or adverse-media checks, and no offline app for
-  visits. Screening reads the
-  UK sanctions list only where the operator has set
-  `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key,
-  or for OSCR and CCNI the address of its download, is set. Do not rely on screening alone to clear anyone.
+- **Due Diligence.** No politically exposed person or adverse-media checks,
+  and no offline app for visits. Screening reads the UK sanctions list only
+  where the operator has set `TPS_SANCTIONS_LIST_URL`, and a register lookup
+  works only where its key, or for OSCR and CCNI the address of its download,
+  is set. Do not rely on screening alone to clear anyone.
 - **Forms.** A form cannot be embedded on a funder's own website.
 - **Data Protection.** People send a request from the applicant portal, but
   the export does not come back to them there: staff check it and send it.
@@ -91,9 +91,9 @@ The demo at [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) runs an
 invented funder on made-up data, wiped every night. Three things there are
 thinner than they look:
 
-- **Communications.** Until the demo's mail relay is set up, a new mailing
-  ends with every delivery failed. The mailing marked as sent was never
-  sent.
+- **Communications.** Everyone in the demo has an email address on a domain
+  reserved for examples. Mail to one is counted as sent and never handed to a
+  mail server, so a mailing there reads as sent and reaches nobody.
 - **Integrations.** The seeded API client's secret was shown to no one, so
   it cannot be used: make a new client to try the API. The seeded webhook
   is paused and points under example.org, so the demo calls no outside
