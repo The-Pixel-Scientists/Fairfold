@@ -109,7 +109,7 @@ async function reportsDue(tx: Tx, today: string, soon: string): Promise<TodoItem
   return rows.map((row) => ({ kind: row.on < today ? 'report_late' : 'report_due', ...row }));
 }
 
-/** Funds somebody decided to bid to that close soon with no bid started. */
+/** Funds somebody decided to bid to that close soon, with no bid started since or still open. */
 async function fundsClosing(tx: Tx, today: string, soon: string): Promise<TodoItem[]> {
   const rows = await finderDb(tx)
     .selectFrom('finder.fund as f')
@@ -118,7 +118,7 @@ async function fundsClosing(tx: Tx, today: string, soon: string): Promise<TodoIt
       (eb) =>
         eb
           .selectFrom('finder.fit_check as c')
-          .select('c.decision')
+          .select(['c.decision', 'c.created_at'])
           .whereRef('c.fund_id', '=', 'f.id')
           .orderBy('c.created_at', 'desc')
           .orderBy('c.id', 'desc')
@@ -145,7 +145,12 @@ async function fundsClosing(tx: Tx, today: string, soon: string): Promise<TodoIt
               .selectFrom('finder.bid as b')
               .select('b.id')
               .whereRef('b.fund_id', '=', 'f.id')
-              .where('b.state', 'in', ['preparing', 'sent']),
+              .where((inner) =>
+                inner.or([
+                  inner('b.state', 'in', ['preparing', 'sent']),
+                  inner('b.created_at', '>=', inner.ref('fit.created_at')),
+                ]),
+              ),
           ),
         ),
       ]);

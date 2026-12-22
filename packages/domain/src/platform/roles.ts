@@ -245,6 +245,10 @@ export const roles = {
       'finance.payment_runs.release',
     ],
   },
+  /**
+   * Writes bids. Bid Manager's settings say which bids must be signed off, so
+   * whoever writes them does not hold those.
+   */
   bid_manager: {
     label: 'Bid manager',
     app: 'console',
@@ -257,7 +261,6 @@ export const roles = {
       'platform.approvals.read',
       'finder.bids.read',
       'finder.bids.manage',
-      'finder.settings.manage',
       'passport.profile.read',
       'atlas.map.read',
     ],

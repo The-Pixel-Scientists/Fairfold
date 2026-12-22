@@ -321,7 +321,6 @@ bid_manager (console, "Bid manager"):
   platform.approvals.read
   finder.bids.read
   finder.bids.manage
-  finder.settings.manage
   passport.profile.read
   atlas.map.read
 

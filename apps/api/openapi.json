@@ -7270,7 +7270,6 @@
                         "finance.payment_runs.release",
                         "finder.bids.read",
                         "finder.bids.manage",
-                        "finder.settings.manage",
                         "finder.bids.sign_off"
                       ]
                     }
@@ -7685,7 +7684,6 @@
                         "finance.payment_runs.release",
                         "finder.bids.read",
                         "finder.bids.manage",
-                        "finder.settings.manage",
                         "finder.bids.sign_off"
                       ]
                     }
@@ -8034,7 +8032,6 @@
                         "finance.payment_runs.release",
                         "finder.bids.read",
                         "finder.bids.manage",
-                        "finder.settings.manage",
                         "finder.bids.sign_off"
                       ]
                     }
@@ -339114,7 +339111,7 @@
                           "passport_share",
                           "passport_request",
                           "atlas_gap",
-                          "finder_fund",
+                          "finder_opportunity",
                           "finder_bid",
                           "finder_report"
                         ]
@@ -339354,7 +339351,7 @@
                             "passport_share",
                             "passport_request",
                             "atlas_gap",
-                            "finder_fund",
+                            "finder_opportunity",
                             "finder_bid",
                             "finder_report"
                           ]
@@ -339899,7 +339896,7 @@
                             "passport_share",
                             "passport_request",
                             "atlas_gap",
-                            "finder_fund",
+                            "finder_opportunity",
                             "finder_bid",
                             "finder_report"
                           ]
@@ -340385,7 +340382,7 @@
                           "passport_share",
                           "passport_request",
                           "atlas_gap",
-                          "finder_fund",
+                          "finder_opportunity",
                           "finder_bid",
                           "finder_report"
                         ]
@@ -340625,7 +340622,7 @@
                             "passport_share",
                             "passport_request",
                             "atlas_gap",
-                            "finder_fund",
+                            "finder_opportunity",
                             "finder_bid",
                             "finder_report"
                           ]
@@ -341126,7 +341123,7 @@
                             "passport_share",
                             "passport_request",
                             "atlas_gap",
-                            "finder_fund",
+                            "finder_opportunity",
                             "finder_bid",
                             "finder_report"
                           ]

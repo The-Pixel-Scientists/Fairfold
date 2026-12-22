@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The one finder table that names a person, against the test database.
+// Subject access, as app_worker, lists the funders somebody is kept for, and
+// nobody else's. Erasure, as app_worker after the person is erased, takes
+// them off every funder. A merge, as app_api, moves the loser's places to
+// the survivor, and keeps one where both had one.
+
+import { partyErasure, partyErasureTarget } from '@pixel-scientists/party/server';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { createDatabase } from '../../../../packages/db/src/database.ts';
+import { trustedTenantId, withTenant } from '../../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../../packages/db/test/connect.ts';
+import { addErasureRequest } from '../../../../packages/db/test/erasure/fixtures.ts';
+import { funderRow } from '../../../../packages/db/test/finder/fixtures.ts';
+import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
+import {
+  addMember,
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+  type TestTenant,
+} from '../../../../packages/db/test/tenants.ts';
+import type { Tx } from './context.ts';
+import { finderErasure } from './erasure.ts';
+import { finderRepoint } from './repoint.ts';
+import { finderSubjectData } from './subject-data.ts';
+
+const TABLE = 'finder.funder_contact';
+
+interface Fixture {
+  readonly tenant: TestTenant;
+  readonly member: string;
+  /** At both funders. */
+  readonly person: string;
+  /** At the first alone, and never erased. */
+  readonly bystander: string;
+}
+
+type Database = ReturnType<typeof createDatabase<unknown>>;
+
+let worker: Database;
+let api: Database;
+let a: Fixture;
+let b: Fixture;
+
+const connect = (role: 'app_worker' | 'app_api'): Database => {
+  const { host, port, database, password } = databaseSettings(role, 2);
+  return createDatabase<unknown>({
+    host,
+    port,
+    database,
+    password,
+    role,
+    maxConnections: 2,
+    applicationName: 'tps-db-tests',
+  });
+};
+
+async function addFixture(): Promise<Fixture> {
+  const tenant = await createTestTenant();
+  return asMigratorIn(tenant.id, async (client) => {
+    const member = await addMember(client, tenant);
+    const person = await addPerson(client, tenant);
+    const bystander = await addPerson(client, tenant);
+    for (const people of [[person, bystander], [person]]) {
+      const funder = await insertRow(client, 'finder.funder', funderRow(tenant, member));
+      for (const id of people) {
+        await insertRow(client, TABLE, {
+          tenant_id: tenant.id,
+          funder_id: funder,
+          person_id: id,
+          role: 'Grants officer',
+          created_by: member,
+          updated_by: member,
+        });
+      }
+    }
+    return { tenant, member, person, bystander };
+  });
+}
+
+const inWorker = <T>({ tenant }: Fixture, work: (tx: Tx) => Promise<T>) =>
+  withTenant(worker, trustedTenantId(tenant.id), work);
+const inApi = <T>({ tenant }: Fixture, work: (tx: Tx) => Promise<T>) =>
+  withTenant(api, trustedTenantId(tenant.id), work);
+
+const people = ({ tenant }: Fixture) =>
+  asMigratorIn(tenant.id, async (client) => {
+    const { rows } = await client.query<{ person_id: string }>(`SELECT person_id FROM ${TABLE}`);
+    return rows.map((row) => row.person_id).sort();
+  });
+
+const subject = (partyId: string) => ({
+  partyId,
+  givenName: null,
+  familyName: null,
+  email: null,
+  accountId: null,
+});
+
+beforeAll(async () => {
+  worker = connect('app_worker');
+  api = connect('app_api');
+  a = await addFixture();
+  b = await addFixture();
+}, 120_000);
+
+afterAll(async () => {
+  await worker.destroy();
+  await api.destroy();
+});
+
+describe('finderSubjectData', { timeout: 60_000 }, () => {
+  it("gives every column of a person's places at funders, and nobody else's", async () => {
+    const { [TABLE]: rows } = await inWorker(a, (tx) =>
+      finderSubjectData.subjectData(tx, a.person),
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows?.[0]?.[`${TABLE}.role`]).toEqual({
+      value: 'Grants officer',
+      sensitivity: 'internal',
+    });
+    const columns = await asMigratorIn(a.tenant.id, async (client) => {
+      const found = await client.query<{ name: string }>(
+        `SELECT $1 || '.' || column_name AS name FROM information_schema.columns
+          WHERE table_schema || '.' || table_name = $1`,
+        [TABLE],
+      );
+      return found.rows.map(({ name }) => name).sort();
+    });
+    expect(Object.keys(rows?.[0] ?? {}).sort()).toEqual(columns);
+    const other = await inWorker(a, (tx) => finderSubjectData.subjectData(tx, b.person));
+    expect(other).toEqual({ [TABLE]: [] });
+  });
+});
+
+describe('finderRepoint', { timeout: 60_000 }, () => {
+  it("moves the loser's places to the survivor, one for each funder, in this tenant alone", async () => {
+    const result = await inApi(b, (tx) =>
+      finderRepoint.repoint(tx, {
+        loserId: b.person,
+        survivorId: b.bystander,
+        kind: 'person',
+      }),
+    );
+    // Both were at the first funder, so only the second's place moves.
+    expect(result.ok && result.rows.map(({ table }) => table)).toEqual([TABLE]);
+    expect(await people(b)).toEqual([b.bystander, b.bystander]);
+    expect(await people(a)).toEqual([a.person, a.person, a.bystander].sort());
+  });
+
+  it('refuses a restore', async () => {
+    expect(
+      await inApi(a, (tx) =>
+        finderRepoint.restore(tx, {
+          loserId: a.person,
+          survivorId: a.bystander,
+          kind: 'person',
+          rows: [],
+        }),
+      ),
+    ).toEqual({ ok: false, conflict: 'module_refused' });
+  });
+});
+
+describe('finderErasure', { timeout: 60_000 }, () => {
+  it('takes somebody off every funder once they are erased, and not before', async () => {
+    expect(await inWorker(a, (tx) => finderErasure.erase(tx, [subject(a.person)]))).toEqual({
+      [TABLE]: 0,
+    });
+    await asMigratorIn(a.tenant.id, (client) =>
+      addErasureRequest(client, a.tenant, a.member, a.person),
+    );
+    const counts = await inWorker(a, async (tx) => {
+      const target = await partyErasureTarget(tx, a.person);
+      const subjects = target?.subjects ?? [];
+      await partyErasure.erase(tx, subjects);
+      return finderErasure.erase(tx, subjects);
+    });
+    expect(counts).toEqual({ [TABLE]: 2 });
+    expect(await people(a)).toEqual([a.bystander]);
+  });
+});
