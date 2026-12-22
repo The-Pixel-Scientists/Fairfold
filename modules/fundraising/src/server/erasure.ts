@@ -8,7 +8,7 @@
 //
 // A declaration that Gift Aid was claimed on, and the claim's own lines,
 // keep the name and address until their keep_until: HMRC requires it. The
-// nightly sweep then empties them (migration 0411).
+// nightly sweep then empties them (migration 0415).
 //
 // It runs as the erasure job, after the party module's contribution. A
 // party that party.is_erased() does not call erased in this transaction's

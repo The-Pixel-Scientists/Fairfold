@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0410, up: the fundraising schema (ADR 0016, ADR 0075, issue
+-- Migration 0414, up: the fundraising schema (ADR 0016, ADR 0075, issue
 -- 399): what supporters give and promise, and the Gift Aid claimed on it.
 -- Lists and caps copy the contracts in modules/fundraising/src/contracts;
 -- test/fundraising/contracts.test.ts reads them back.
@@ -29,7 +29,7 @@
 --
 -- A declaration that Gift Aid was claimed on, and the claim's own lines,
 -- outlive an erasure until keep_until (ADR 0070, ADR 0075). The nightly
--- sweep (migration 0411) then empties them.
+-- sweep (migration 0415) then empties them.
 --
 -- Every table is a tenant table under app.enable_tenant_rls(), with column
 -- grants. Times come from the database. The migration writes no audit

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0410, down: remove the fundraising schema, in reverse order. Dropping
+-- Migration 0414, down: remove the fundraising schema, in reverse order. Dropping
 -- it would lose every gift, declaration and claim (switching the tool
 -- off, by contrast, keeps them), so this refuses, before it changes anything,
 -- while any fundraising table holds a row or its queue holds a job. Row-level security hides every
@@ -20,7 +20,7 @@ BEGIN
                               fundraising_table);
   END LOOP;
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0410 cannot be rolled back while fundraising holds rows: they would be lost with the schema.'
+  RAISE EXCEPTION 'Migration 0414 cannot be rolled back while fundraising holds rows: they would be lost with the schema.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;
@@ -30,7 +30,7 @@ BEGIN
   IF EXISTS (SELECT FROM pgboss.job
               WHERE name IN ('fundraising.letter_email', 'fundraising.letter_email.dead')
                 AND state IN ('created', 'retry', 'active')) THEN
-    RAISE EXCEPTION 'The queues of migration 0410 hold jobs. Let the worker finish them before this rollback.';
+    RAISE EXCEPTION 'The queues of migration 0414 hold jobs. Let the worker finish them before this rollback.';
   END IF;
 END
 $check$;

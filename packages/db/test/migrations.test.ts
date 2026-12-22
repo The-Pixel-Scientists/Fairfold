@@ -185,7 +185,7 @@ describe('migrations', { timeout: 300_000 }, () => {
                          dca.budget_line, dca.cost, dca.purchase, dca.quote,
                          dca.purchase_approval, dca.contract, dca.contract_payment, dca.document,
                          dca.support, dca.shared_cost, dca.project_task`.execute(trx);
-      // And 0410's down refuses while any fundraising table holds a row, which
+      // And 0414's down refuses while any fundraising table holds a row, which
       // the fundraising tests leave behind, or while a thank-you waits to go.
       await sql`TRUNCATE fundraising.settings, fundraising.campaign, fundraising.ask,
                          fundraising.promise, fundraising.promise_date, fundraising.legacy,

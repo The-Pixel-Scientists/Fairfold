@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0411, up: how long Gift Aid records are kept (ADR 0070, ADR
+-- Migration 0415, up: how long Gift Aid records are kept (ADR 0070, ADR
 -- 0075). HMRC asks a charity to keep a declaration, and what it claimed on,
 -- for six years. Each row a claim used carries the day that ends in
 -- keep_until, through an erasure as well.
