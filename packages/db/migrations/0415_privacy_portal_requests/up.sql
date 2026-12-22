@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0414, up: rights requests from the portal (#398, ADR 0070).
+-- Migration 0415, up: rights requests from the portal (#398, ADR 0070).
 --
 -- - privacy.rights_request gains the channel 'portal' and sent_by, the
 --   membership of the person who sent it. The two go together: a request

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0409, up: risks, policies, incidents and the trustees' own view
+-- Migration 0410, up: risks, policies, incidents and the trustees' own view
 -- (#394, ADR 0069).
 --
 -- - governance.register_setting: one row for a tenant, its own words for
