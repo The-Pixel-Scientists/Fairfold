@@ -33,6 +33,7 @@ import {
   PersonPartnershipsPanel,
 } from '@pixel-scientists/grants/console';
 import { PersonConsentPanel } from '@pixel-scientists/privacy/console';
+import { PersonRecruitmentPanel } from '@pixel-scientists/people/console';
 import { PersonVolunteeringPanel } from '@pixel-scientists/volunteers/console';
 import { hasPermission, useSession } from '@pixel-scientists/ui';
 import type { RouteDefinition } from '@pixel-scientists/ui';
@@ -155,6 +156,10 @@ export const personExtensions: readonly PersonExtension[] = [
       'volunteers.records.read',
       PersonVolunteeringPanel,
     ),
+  },
+  {
+    key: 'people',
+    Panels: onlyWhen<PersonPartProps>('people', 'people.candidates.read', PersonRecruitmentPanel),
   },
   {
     key: 'privacy',

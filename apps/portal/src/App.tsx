@@ -46,6 +46,8 @@ import {
   FUTURE_FUNDING_PATH,
   HOME_PATH,
   HOW_APPLYING_WORKS_PATH,
+  JOBS_PATH,
+  JOB_PATH,
   OPEN_GRANTS_PATH,
   OPEN_GRANT_PATH,
   ORGANISATIONS_PATH,
@@ -59,8 +61,11 @@ import {
   VOLUNTEER_ROLES_PATH,
   VOLUNTEER_ROLE_PATH,
 } from './paths.ts';
+import JobPage from './jobs/JobPage.tsx';
+import JobsPage from './jobs/JobsPage.tsx';
+import { jobRoutes } from './jobs/routes.ts';
 import { routesFor, toolRoutes } from './shell/gate.tsx';
-import { formsModule, grantsModule, volunteersModule } from './shell/modules.ts';
+import { formsModule, grantsModule, peopleModule, volunteersModule } from './shell/modules.ts';
 import { PortalShell } from './shell/PortalShell.tsx';
 import { productName } from './product.ts';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
@@ -107,6 +112,8 @@ const ownRoutes: readonly RouteDefinition[] = [
     params: hasId('roleId'),
     component: OpenRolePage,
   },
+  { path: JOBS_PATH, title: 'Jobs', component: JobsPage },
+  { path: JOB_PATH, title: 'Job', params: hasId('vacancyId'), component: JobPage },
   { path: SIGN_UP_PATH, title: 'Create your account', component: SignUpPage },
   { path: CHECK_EMAIL_PATH, title: 'Check your email', component: CheckEmailPage },
   { path: COMPLETE_SIGN_UP_PATH, title: 'Set your password', component: CompleteSignUpPage },
@@ -148,6 +155,7 @@ const tools = [
   toolRoutes(grantsModule, applyRoutes),
   toolRoutes(formsModule, formsRoutes),
   toolRoutes(volunteersModule, volunteeringRoutes),
+  toolRoutes(peopleModule, jobRoutes),
 ];
 
 function TenantNotFound() {

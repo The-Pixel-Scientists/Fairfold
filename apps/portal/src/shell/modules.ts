@@ -12,6 +12,7 @@ import type { SessionData } from '@pixel-scientists/ui';
 import {
   APPLICATIONS_PATH,
   FORM_RESPONSES_PATH,
+  JOB_APPLICATIONS_PATH,
   PROFILE_PATH,
   VOLUNTEERING_PATH,
 } from '../paths.ts';
@@ -52,6 +53,14 @@ export const volunteersModule: PortalModule = {
   load: () => import('@pixel-scientists/volunteers/portal'),
 };
 
+export const peopleModule: PortalModule = {
+  id: 'people',
+  label: 'Job applications',
+  description: 'See where your applications stand, choose an interview time and answer an offer.',
+  path: JOB_APPLICATIONS_PATH,
+  load: () => import('@pixel-scientists/people/portal'),
+};
+
 /** In the order the front door shows them, which never changes as tools are switched on. */
 export const portalModules: readonly PortalModule[] = [
   {
@@ -64,6 +73,7 @@ export const portalModules: readonly PortalModule[] = [
   grantsModule,
   formsModule,
   volunteersModule,
+  peopleModule,
 ];
 
 /** The session as the server returns it: the tools switched on for the funder are ids only, and left out until the server reports them. */
