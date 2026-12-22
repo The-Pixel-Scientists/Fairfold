@@ -26,7 +26,7 @@ import { periodQuerySchema } from '../contracts/index.ts';
 import type { PeriodBudget } from '../contracts/index.ts';
 import { BudgetDialog } from './BudgetDialog.tsx';
 import { loadBudgets } from './loaders.ts';
-import { Amount, Free, FundsScreen, LinkButton } from './parts.tsx';
+import { Amount, Free, FundSections, FundsScreen, LinkButton } from './parts.tsx';
 import { BUDGETS_PATH, fundPath, FUNDS_PATH, NEW_MOVE_PATH, SETTINGS_PATH } from './paths.ts';
 import { money, periodOption, periodSpan, treatmentTones } from './words.ts';
 
@@ -256,13 +256,10 @@ export default function BudgetsPage() {
         title="Budgets"
         description="What each fund plans to spend in a period, beside what it has spent and promised so far."
         breadcrumbs={[{ label: 'Fund Accounting', to: FUNDS_PATH }, { label: 'Budgets' }]}
-        actions={
-          <>
-            {canAsk && <LinkButton to={NEW_MOVE_PATH}>Move money</LinkButton>}
-            <LinkButton to={SETTINGS_PATH}>Types and periods</LinkButton>
-          </>
-        }
-      />
+        actions={canAsk && <LinkButton to={NEW_MOVE_PATH}>Move money</LinkButton>}
+      >
+        <FundSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading budgets" retry={retry}>
         {(loaded) => (
           <>

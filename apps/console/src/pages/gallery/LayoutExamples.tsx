@@ -7,6 +7,7 @@ import {
   Meter,
   PageHeader,
   Panel,
+  SectionTabs,
   Stats,
   SummaryList,
   Tag,
@@ -137,6 +138,19 @@ export function LayoutExamples() {
               { label: 'Community Grants 2027', to: '/' },
               { label: 'Applications', to: '/' },
               { label: 'Eastmere Community Hub: weekend repair café' },
+            ]}
+          />
+        </VisualOnly>
+      </Section>
+
+      <Section title="Section tabs">
+        <VisualOnly>
+          <SectionTabs
+            label="Example sections"
+            sections={[
+              { to: '/', label: 'Overview' },
+              { to: '/gallery/budgets', label: 'Budgets' },
+              { to: '/gallery/settings', label: 'Settings' },
             ]}
           />
         </VisualOnly>

@@ -6,6 +6,7 @@ import {
   Link,
   Meter,
   PageHeading,
+  SectionTabs,
   Stats,
   useCan,
   useParams,
@@ -14,11 +15,25 @@ import type { ButtonVariant } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import type { CurrencyFigures, Figures } from '../contracts/index.ts';
+import { AWARDS_PATH, BUDGETS_PATH, FUNDS_PATH, MOVES_PATH, SETTINGS_PATH } from './paths.ts';
 import { freeWords, money, usedPercent, usedTone } from './words.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
 export function useParam(name: string): string {
   return useParams()[name] ?? '';
+}
+
+const sections = [
+  { to: FUNDS_PATH, label: 'Overview' },
+  { to: BUDGETS_PATH, label: 'Budgets' },
+  { to: `${AWARDS_PATH}?show=all`, label: 'Awards' },
+  { to: MOVES_PATH, label: 'Moves' },
+  { to: SETTINGS_PATH, label: 'Types and periods' },
+];
+
+/** The way between the tool's own pages, under the title of each. */
+export function FundSections() {
+  return <SectionTabs label="Fund Accounting sections" sections={sections} />;
 }
 
 /** A page of Fund Accounting, for someone who may read it. Anyone else is told so, under the page's own title. */
