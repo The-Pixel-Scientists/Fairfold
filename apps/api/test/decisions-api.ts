@@ -29,7 +29,10 @@ export const waitlisted = { outcome: 'waitlisted' } as const;
 
 type Send = (email: Email) => Promise<SendResult>;
 
-export async function startDecisionsApi(port: string) {
+export async function startDecisionsApi(
+  port: string,
+  modules?: Parameters<typeof startAssessmentApi>[2],
+) {
   const sent: Email[] = [];
   const recording: Send = (email) => {
     sent.push(email);
@@ -37,7 +40,7 @@ export async function startDecisionsApi(port: string) {
   };
   let behaviour: Send = recording;
   const mail: Mail = { sender: { send: (email) => behaviour(email) }, portalOrigin: PORTAL };
-  const t = await startAssessmentApi(port, mail);
+  const t = await startAssessmentApi(port, mail, modules);
   const settings = databaseSettings('app_worker', 4);
   const worker = createDatabase<unknown>({
     host: settings.host,

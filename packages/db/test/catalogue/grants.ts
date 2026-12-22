@@ -4,6 +4,22 @@
 
 import type { SchemaCatalogue } from './index.ts';
 
+const columns = (privilege: string, table: string, names: readonly string[]) =>
+  names.map((name) => `${privilege} on column ${table}.${name}`);
+
+const PUBLIC_VOTE = 'grants.public_vote(text, uuid, bytea)';
+const JOIN_VOTE = 'grants.join_vote(text, uuid, text, text, text, bytea, uuid)';
+const CAST_VOTE = 'grants.cast_vote(text, uuid, bytea, uuid[], uuid)';
+const EVENT = [
+  'tenant_id',
+  'request_id',
+  'actor_kind',
+  'action',
+  'entity_type',
+  'entity_id',
+  'changes',
+];
+
 export const grants: SchemaCatalogue = {
   // They follow party.erase_party in the erasure job (ADR 0027).
   executableBy: [
@@ -11,6 +27,10 @@ export const grants: SchemaCatalogue = {
     ['grants.erase_reminders(uuid)', ['app_worker']],
     // Public fields of a tenant's open rounds by slug, with no tenant set (ADR 0035).
     ['grants.public_open_rounds(text)', ['app_api']],
+    // A community vote's page, sign-up and ballot, with no tenant set (ADR 0068).
+    [PUBLIC_VOTE, ['app_api']],
+    [JOIN_VOTE, ['app_api']],
+    [CAST_VOTE, ['app_api']],
     // Whether an application is open for changes (migration 0300), read by the triggers on
     // applications and their files, as the role that changes them.
     ['grants.application_in_revision(uuid, uuid)', ['app_api', 'app_worker']],
@@ -19,6 +39,181 @@ export const grants: SchemaCatalogue = {
     ['grants.works_on_application(uuid, uuid, uuid)', ['app_api', 'app_worker']],
   ],
   definerFunctions: [
+    [
+      // Read only: never an address, a ballot, or who made or changed anything.
+      PUBLIC_VOTE,
+      {
+        owner: 'owner_grants_public_vote',
+        rights: [
+          'USAGE on schema app',
+          'USAGE on schema grants',
+          'EXECUTE on function app.current_tenant_id()',
+          ...columns('SELECT', 'app.tenant', ['id', 'slug', 'name', 'status']),
+          ...columns('SELECT', 'app.tenant_module', ['tenant_id', 'module', 'enabled']),
+          ...columns('SELECT', 'grants.round', ['tenant_id', 'id', 'currency']),
+          ...columns('SELECT', 'grants.vote', [
+            'tenant_id',
+            'id',
+            'round_id',
+            'title',
+            'introduction',
+            'eligibility',
+            'kind',
+            'max_choices',
+            'budget_minor',
+            'opens_at',
+            'closes_at',
+            'timezone',
+            'sign_up',
+            'postcode_areas',
+            'status',
+            'outcome_note',
+          ]),
+          ...columns('SELECT', 'grants.vote_option', [
+            'tenant_id',
+            'id',
+            'vote_id',
+            'position',
+            'title',
+            'summary',
+            'cost_minor',
+            'goes_forward',
+          ]),
+          ...columns('SELECT', 'grants.vote_voter', ['tenant_id', 'id', 'vote_id', 'key_hash']),
+          ...columns('SELECT', 'grants.vote_mark', ['tenant_id', 'voter_id']),
+          ...columns('SELECT', 'grants.vote_count', [
+            'tenant_id',
+            'vote_id',
+            'number',
+            'voters',
+            'ballots',
+            'results',
+          ]),
+        ],
+        policies: [
+          'app.tenant policy public_vote_select',
+          'app.tenant_module policy public_vote_select',
+          'grants.round policy public_vote_select',
+          'grants.vote policy public_vote_select',
+          'grants.vote_option policy public_vote_select',
+          'grants.vote_voter policy public_vote_select',
+          'grants.vote_mark policy public_vote_select',
+          'grants.vote_count policy public_vote_select',
+        ],
+      },
+    ],
+    [
+      // Adds a voter or replaces their key. Never reads an address back, only its comparison form.
+      JOIN_VOTE,
+      {
+        owner: 'owner_grants_join_vote',
+        rights: [
+          'USAGE on schema app',
+          'USAGE on schema grants',
+          'EXECUTE on function app.current_tenant_id()',
+          ...columns('SELECT', 'app.tenant', ['id', 'slug', 'name', 'status']),
+          ...columns('SELECT', 'app.tenant_module', ['tenant_id', 'module', 'enabled']),
+          ...columns('SELECT', 'grants.vote', [
+            'tenant_id',
+            'id',
+            'title',
+            'opens_at',
+            'closes_at',
+            'timezone',
+            'sign_up',
+            'postcode_areas',
+            'status',
+          ]),
+          ...columns('SELECT', 'grants.vote_voter', [
+            'tenant_id',
+            'id',
+            'vote_id',
+            'email_key',
+            'links_sent',
+            'link_sent_at',
+          ]),
+          ...columns('INSERT', 'grants.vote_voter', [
+            'tenant_id',
+            'vote_id',
+            'route',
+            'email',
+            'email_key',
+            'key_hash',
+            'link_state',
+            'links_sent',
+            'link_sent_at',
+          ]),
+          ...columns('UPDATE', 'grants.vote_voter', [
+            'key_hash',
+            'link_state',
+            'links_sent',
+            'link_sent_at',
+          ]),
+          ...columns('SELECT', 'grants.vote_mark', ['tenant_id', 'voter_id']),
+          ...columns('SELECT', 'app.retention_policy', ['tenant_id', 'policy', 'days']),
+          ...columns('INSERT', 'app.audit_event', EVENT),
+        ],
+        policies: [
+          'app.tenant policy join_vote_select',
+          'app.tenant_module policy join_vote_select',
+          'app.retention_policy policy join_vote_select',
+          'app.audit_event policy join_vote_insert',
+          'grants.vote policy join_vote_select',
+          'grants.vote_voter policy join_vote_select',
+          'grants.vote_voter policy join_vote_insert',
+          'grants.vote_voter policy join_vote_update',
+          'grants.vote_mark policy join_vote_select',
+        ],
+      },
+    ],
+    [
+      // The one write path for a ballot. It cannot read a mark or a ballot back.
+      CAST_VOTE,
+      {
+        owner: 'owner_grants_cast_vote',
+        rights: [
+          'USAGE on schema app',
+          'USAGE on schema grants',
+          'EXECUTE on function app.current_tenant_id()',
+          ...columns('SELECT', 'app.tenant', ['id', 'slug', 'status']),
+          ...columns('SELECT', 'app.tenant_module', ['tenant_id', 'module', 'enabled']),
+          ...columns('SELECT', 'grants.vote', [
+            'tenant_id',
+            'id',
+            'kind',
+            'max_choices',
+            'budget_minor',
+            'opens_at',
+            'closes_at',
+            'timezone',
+            'status',
+          ]),
+          ...columns('SELECT', 'grants.vote_option', ['tenant_id', 'id', 'vote_id', 'cost_minor']),
+          ...columns('SELECT', 'grants.vote_voter', ['tenant_id', 'id', 'vote_id', 'key_hash']),
+          ...columns('INSERT', 'grants.vote_mark', ['tenant_id', 'voter_id', 'vote_id']),
+          ...columns('INSERT', 'grants.vote_ballot', ['tenant_id', 'vote_id', 'choices']),
+          ...columns('SELECT', 'grants.vote_day', ['tenant_id', 'vote_id', 'day', 'ballots']),
+          ...columns('INSERT', 'grants.vote_day', ['tenant_id', 'vote_id', 'day', 'ballots']),
+          'UPDATE on column grants.vote_day.ballots',
+          ...columns('SELECT', 'app.retention_policy', ['tenant_id', 'policy', 'days']),
+          ...columns('INSERT', 'app.audit_event', EVENT),
+        ],
+        policies: [
+          'app.tenant policy cast_vote_select',
+          'app.tenant_module policy cast_vote_select',
+          'app.retention_policy policy cast_vote_select',
+          'app.audit_event policy cast_vote_insert',
+          'grants.vote policy cast_vote_select',
+          'grants.vote_option policy cast_vote_select',
+          'grants.vote_voter policy cast_vote_select',
+          'grants.vote_mark policy cast_vote_insert',
+          'grants.vote_ballot policy cast_vote_insert',
+          'grants.vote_day policy cast_vote_select',
+          'grants.vote_day policy cast_vote_insert',
+          'grants.vote_day policy cast_vote_update',
+        ],
+      },
+    ],
     [
       'grants.clear_answer_fields(uuid, text[])',
       {

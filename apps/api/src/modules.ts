@@ -65,6 +65,7 @@ import {
   templateRoutes,
   triageRoutes,
   variationRequestRoutes,
+  voteRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
   applicationTasksAbout,
@@ -113,9 +114,11 @@ import {
 
 import type { SubjectRules } from './audit/writer.ts';
 import { meetingPackHandler } from './modules/governance-pack.ts';
-import type { ModuleSettings } from './config.ts';
+import type { ModuleSettings, Secret } from './config.ts';
 import type { PublicTenants, TenantTransaction } from './database.ts';
 import { queueReleaseEmail } from './decision-emails.ts';
+import { queueVoteLinks } from './vote-emails.ts';
+import { votePublicRoutes } from './public/votes.ts';
 import { publishGrantsEvent } from './grant-events.ts';
 import { queueMessageNotification } from './message-notifications.ts';
 import { inboxRoutes, type DelegatedAuthority } from './platform/approvals/index.ts';
@@ -399,6 +402,8 @@ export interface ModuleInputs {
   jobOutputs?: JobOutputs;
   mail?: Mail;
   settings?: ModuleSettings;
+  /** The key the voting page's limits are counted under. Without one, a process makes its own. */
+  limitKey?: Secret;
   log?: PublicLog;
   /** The console's address and the auth module's account check, for agent access (ADR 0056). */
   agents?: AgentPlatform;
@@ -564,6 +569,7 @@ export function composeModules(
     boardDecisions: programmeBoardDecisions,
     queueEmail: queueReleaseEmail(deps.jobs),
     queueNotification: queueMessageNotification(deps.jobs),
+    queueVoteLinks: queueVoteLinks(deps.jobs),
     notes: notesPlatform,
     tasks: tasksPlatform,
     publish: publishGrantsEvent(deps.jobs),
@@ -949,6 +955,28 @@ export function composeModules(
       route(fellowshipRoutes.changeFellowship, grants.changeFellowship),
       route(fellowshipRoutes.layOutStipend, grants.layOutStipend),
       route(fellowshipRoutes.getOwnFellowship, grants.getOwnFellowship),
+      route(voteRoutes.listVotes, grants.listVotes),
+      route(voteRoutes.createVote, grants.createVote, {
+        replay: ({ tx, id }) => grants.getVote({ tx, input: { params: { voteId: created(id) } } }),
+      }),
+      route(voteRoutes.getVote, grants.getVote),
+      route(voteRoutes.updateVote, grants.updateVote),
+      route(voteRoutes.moveVote, grants.moveVote),
+      route(voteRoutes.getVoteHistory, recordHistory('grants.vote', 'voteId')),
+      route(voteRoutes.listVoteCandidates, grants.listVoteCandidates),
+      route(voteRoutes.addVoteOption, grants.addVoteOption),
+      route(voteRoutes.orderVoteOptions, grants.orderVoteOptions),
+      route(voteRoutes.changeVoteOption, grants.changeVoteOption),
+      route(voteRoutes.removeVoteOption, grants.removeVoteOption),
+      route(voteRoutes.listVoters, grants.listVoters),
+      route(voteRoutes.addVoters, grants.addVoters),
+      route(voteRoutes.createVoteCodes, grants.createVoteCodes),
+      route(voteRoutes.removeVoter, grants.removeVoter),
+      route(voteRoutes.sendVoteLinks, grants.sendVoteLinks),
+      route(voteRoutes.countVote, grants.countVote),
+      route(voteRoutes.confirmVote, grants.confirmVote),
+      route(voteRoutes.publishVote, grants.publishVote),
+      ...votePublicRoutes(deps, inputs.limitKey),
       route(reportRoutes.listReports, grants.listReports),
       route(reportRoutes.scheduleReport, grants.scheduleReport, {
         replay: async ({ tx, context, input, id }) =>

@@ -204,6 +204,15 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on grants.fellowship_review',
   'SELECT on grants.fellowship_change',
   'UPDATE on column grants.fellowship_review.note',
+  // Emailing voters their links and reminders, and deleting a register once
+  // its time is up (migration 0431). Never a ballot.
+  'SELECT on grants.vote',
+  'SELECT on grants.vote_mark',
+  'SELECT on grants.vote_voter',
+  'DELETE on grants.vote_voter',
+  ...['key_hash', 'link_state', 'links_sent', 'link_sent_at'].map(
+    (column) => `UPDATE on column grants.vote_voter.${column}`,
+  ),
   'EXECUTE on function grants.works_on_application(uuid,uuid,uuid)',
   'SELECT on grants.message_notification',
   ...['status', 'error_code', 'sent_at'].map(

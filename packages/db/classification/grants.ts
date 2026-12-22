@@ -49,6 +49,12 @@ const personal: FieldClassification = {
   sensitivity: 'personal',
   retention: { kind: 'tenant_lifetime' },
 };
+/** A year from joining at most: the worker takes it sooner, by the vote's own setting. */
+const voter: FieldClassification = {
+  sensitivity: 'internal',
+  retention: { kind: 'fixed', days: 365, from: 'created_at' },
+};
+const voterPersonal: FieldClassification = { ...voter, sensitivity: 'personal' };
 const special: FieldClassification = {
   sensitivity: 'special_category',
   retention: { kind: 'tenant_lifetime' },
@@ -838,6 +844,101 @@ export const grants = {
     created_by: internal,
     created_at: internal,
   },
+  // Community votes (0431, ADR 0068). A voter is an address or a printed
+  // code, and nobody this organisation holds as a party. The register goes
+  // keep_voters_days after voting closes and a year after a voter joined at
+  // the latest, and its marks with it. A ballot says nothing about who cast it.
+  'grants.vote': {
+    tenant_id: internal,
+    id: internal,
+    round_id: internal,
+    title: shown,
+    introduction: shown,
+    eligibility: shown,
+    kind: internal,
+    max_choices: internal,
+    budget_minor: internal,
+    opens_at: internal,
+    closes_at: internal,
+    timezone: internal,
+    sign_up: internal,
+    postcode_areas: internal,
+    keep_voters_days: internal,
+    status: internal,
+    outcome_note: shown,
+    reminded_at: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'grants.vote_option': {
+    tenant_id: internal,
+    id: internal,
+    vote_id: internal,
+    application_id: internal,
+    position: internal,
+    title: shown,
+    summary: shown,
+    cost_minor: internal,
+    agreed: internal,
+    goes_forward: internal,
+    outcome_reason: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'grants.vote_voter': {
+    tenant_id: voter,
+    id: voter,
+    vote_id: voter,
+    route: voter,
+    email: voterPersonal,
+    email_key: voterPersonal,
+    name: voterPersonal,
+    batch: voter,
+    key_hash: voterPersonal,
+    link_state: voter,
+    links_sent: voter,
+    link_sent_at: voter,
+    removed: voter,
+    created_at: voter,
+    created_by: voter,
+  },
+  'grants.vote_mark': {
+    tenant_id: internal,
+    id: internal,
+    vote_id: internal,
+    voter_id: internal,
+  },
+  'grants.vote_ballot': {
+    tenant_id: internal,
+    id: internal,
+    vote_id: internal,
+    choices: internal,
+  },
+  'grants.vote_day': {
+    tenant_id: internal,
+    id: internal,
+    vote_id: internal,
+    day: internal,
+    ballots: internal,
+  },
+  'grants.vote_count': {
+    tenant_id: internal,
+    id: internal,
+    vote_id: internal,
+    number: internal,
+    voters: internal,
+    marks: internal,
+    ballots: internal,
+    audited: internal,
+    results: internal,
+    digest: internal,
+    counted_at: internal,
+    counted_by: internal,
+  },
   // A programme's case (#208): the funder's own planning, about no person.
   'grants.programme_case': {
     tenant_id: internal,
@@ -1061,6 +1162,14 @@ export const grantsSubjects: SubjectPathRegistry = {
     column: 'fellowship_id',
     table: 'grants.fellowship',
   },
+  'grants.vote_option': throughApplication,
+  'grants.vote_voter': {
+    kind: 'unlinked',
+    reason:
+      'People who asked, or were asked, to vote. They are an address or a printed code and no party, and go within a year.',
+  },
+  // grants.vote, vote_ballot, vote_day and vote_count name no voter;
+  // vote_mark holds a voter's id alone and goes with them.
   // grants.label, grants.saved_view, grants.reminder_setting,
   // grants.audit_sample, grants.programme_case, grants.round_entry and
   // grants.task_template are configuration, about no subject.
@@ -1206,6 +1315,20 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   ]),
   'grants.fellowship_review': application('grant_monitoring', 'contract'),
   'grants.fellowship_change': application('grant_monitoring', 'contract'),
+  'grants.vote': setUp,
+  'grants.vote_option': application('decisions', 'contract'),
+  // Voters are visitors: the link goes to the mail provider.
+  'grants.vote_voter': {
+    purpose: 'decisions',
+    legalBasis: 'legitimate_interests',
+    processors: [...stored, 'email'],
+    dataSubjects: ['visitor'],
+    dataCategories: ['identity', 'contact', 'online_identifiers'],
+  },
+  'grants.vote_mark': setUp,
+  'grants.vote_ballot': setUp,
+  'grants.vote_day': setUp,
+  'grants.vote_count': setUp,
   'grants.task_template': setUp,
   // The reminder names its draft or review to the mail provider.
   'grants.reminder_email': {

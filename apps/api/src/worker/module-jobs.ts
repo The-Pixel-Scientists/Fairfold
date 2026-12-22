@@ -10,6 +10,7 @@ import { csvExportJob } from '../csv-exports.ts';
 import { releaseEmailJob } from '../decision-emails.ts';
 import { messageNotificationJob } from '../message-notifications.ts';
 import { reminderScanJob, reminderSendJob } from '../reminders.ts';
+import { voteLinkJob, voteLinksJob } from '../vote-emails.ts';
 import { auditLogExportJob } from '../platform/audit-log/index.ts';
 import { warehouseFeedJobs } from '../platform/warehouse/feeds/jobs.ts';
 import { feedKeys } from '../platform/warehouse/feeds/seal.ts';
@@ -39,6 +40,8 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         messageNotificationJob(mail),
         reminderScanJob(),
         reminderSendJob(mail),
+        voteLinksJob(),
+        voteLinkJob(mail),
         erasureJob({ contributions: composed.erasure, target: partyErasureTarget }),
         subjectAccessJob({ contributions: composed.subjectData, mergeSet: partyMergeSet, outputs }),
         auditLogExportJob(outputs),

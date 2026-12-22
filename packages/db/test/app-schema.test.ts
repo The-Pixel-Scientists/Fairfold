@@ -111,6 +111,10 @@ describe('the app schema', () => {
         // the relay's function reads the tenant and its switches, migration 0295.
         'app_mail_log USAGE',
         'owner_crm_receive_logged_email USAGE',
+        // The public voting page, asking for a link and casting a ballot, migration 0431.
+        'owner_grants_public_vote USAGE',
+        'owner_grants_join_vote USAGE',
+        'owner_grants_cast_vote USAGE',
       ].sort(),
     });
   });
@@ -178,6 +182,10 @@ describe('app.current_tenant_id()', () => {
         // those the relay's function reads, migration 0295.
         'app_mail_log',
         'owner_crm_receive_logged_email',
+        // The tenant policies on the tables a vote's public functions use, migration 0431.
+        'owner_grants_public_vote',
+        'owner_grants_join_vote',
+        'owner_grants_cast_vote',
       ]
         .map((role) => `${role} EXECUTE`)
         .sort(),
