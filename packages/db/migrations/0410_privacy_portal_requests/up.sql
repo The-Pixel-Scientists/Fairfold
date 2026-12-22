@@ -53,7 +53,7 @@ SELECT app.deny_command('privacy.request_message', 'UPDATE');
 SELECT app.deny_command('privacy.request_message', 'DELETE');
 CREATE TRIGGER set_created_at BEFORE INSERT ON privacy.request_message
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
-CREATE TRIGGER refuse_erased_text BEFORE INSERT ON privacy.request_message
+CREATE TRIGGER refuse_erased_text BEFORE INSERT OR UPDATE OF body ON privacy.request_message
   FOR EACH ROW EXECUTE FUNCTION privacy.refuse_erased_text('body');
 GRANT SELECT, INSERT (tenant_id, request_id, side, body, author_id)
    ON privacy.request_message TO app_api;

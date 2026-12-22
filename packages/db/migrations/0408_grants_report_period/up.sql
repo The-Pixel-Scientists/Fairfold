@@ -12,3 +12,5 @@ ALTER TABLE grants.progress_report
     CHECK (num_nulls(covers_from, covers_to) IN (0, 2)
            AND (covers_from IS NULL OR covers_from <= covers_to));
 GRANT INSERT (covers_from, covers_to) ON grants.progress_report TO app_api;
+-- The export of what is held about a person reads the period with the report.
+GRANT SELECT (covers_from, covers_to) ON grants.progress_report TO app_worker;
