@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Checks for every pull request and every push to main (ADRs 0001 and 0002):
+# Checks for every pull request and every push to main or a release branch,
+# such as release/1.0 (ADRs 0001 and 0002):
 # typecheck, lint, formatting and unit tests; migrations and database tests
 # on PostgreSQL 16; end-to-end and axe tests, in shards, against the dev
 # servers and production builds; the stack's release images, with the same
 # tests run against them; licences; pnpm audit; Semgrep; gitleaks; Trivy; and
 # SBOMs from Syft. A draft pull request runs the browser tests in Chromium
 # only, on fewer shards; marking it ready for review runs the full set, as
-# does every push to main. Every night, `pnpm check` runs on Windows, and the licence
-# check, pnpm audit and Trivy run again, so a new advisory against an
-# unchanged lockfile is caught.
+# does every push to main or a release branch. Every night, `pnpm check` runs
+# on Windows, and the licence check, pnpm audit and Trivy run again, so a new
+# advisory against an unchanged lockfile is caught.
 #
 # Hardening: actions are pinned by commit SHA and images by digest; every
 # downloaded tool is checked against a committed SHA-256, and against its
@@ -25,7 +26,7 @@ on:
     # ready_for_review runs the full browser set once a draft is marked ready.
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   schedule:
     - cron: '23 2 * * *'
   workflow_dispatch:
@@ -35,15 +36,15 @@ permissions:
 
 # On a pull request only the newest run is worth finishing, so a new push
 # cancels the one in progress. The organisation's runners are shared with
-# other repositories, and a run here takes about 35 of them. On main a run
-# in progress always finishes: merges land faster than a run takes, so
-# cancelling there left main with no finished run from one day to the next
+# other repositories, and a run here takes about 35 of them. On main and the
+# release branches a run in progress always finishes: merges land faster than
+# a run takes, so cancelling there left main with no finished run from one day to the next
 # (20 to 21 Dec). GitHub keeps only the newest run waiting behind it, so
 # main costs at most one run at a time. The nightly run has a group of its
 # own, so a push to main never holds it up and it never holds up a push.
 concurrency:
   group: ci-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') }}
 
 # A step with no shell runs as `bash -e`, without pipefail, so a failure
 # before a pipe (the stack's specs go through `tee`) would pass.
