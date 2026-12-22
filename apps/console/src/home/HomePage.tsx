@@ -18,8 +18,8 @@ import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { AwardedPaidYears } from '@pixel-scientists/grants/console';
 
 import type { NavigationSession } from '../shell/navigation.ts';
-import { HOME_DASHBOARDS, loadHome } from './home.ts';
-import type { Home, Task } from './home.ts';
+import { HOME_DASHBOARDS, HOME_REPORTS, loadHome } from './home.ts';
+import type { Figures, Home, Task } from './home.ts';
 
 /** Whole units of the base currency, such as £187,500 (#144). */
 const pounds = (minor: number, currency: string) =>
@@ -140,6 +140,59 @@ function Grants({ home }: { home: Home }) {
   );
 }
 
+/** A few figures from one tool the member works in, with the way to the page behind them (#412). */
+function ToolFigures({ figures }: { figures: Figures }) {
+  const id = `home-${figures.key}`;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id={id} className="text-lg font-semibold tracking-tight text-ink">
+          {figures.title}
+        </h2>
+        <Link to={figures.to}>{figures.action}</Link>
+      </div>
+      <Stats label={`${figures.title} at a glance`} items={[...figures.items]} />
+    </section>
+  );
+}
+
+/** The reports that changed most lately, so someone who builds reports picks up where they left off. */
+function Reports({ home }: { home: Home }) {
+  const reports = home.reports;
+  if (reports === null || reports.length === 0) return null;
+  const shown = reports.slice(0, HOME_REPORTS);
+  return (
+    <section aria-labelledby="home-reports" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="home-reports" className="text-lg font-semibold tracking-tight text-ink">
+          Reports changed lately
+        </h2>
+        <Link to="/insight?view=reports">
+          {reports.length > shown.length
+            ? `See all ${reports.length.toLocaleString('en-GB')} reports`
+            : 'See the reports'}
+        </Link>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {shown.map((report) => (
+          <li
+            key={report.id}
+            className="flex min-w-0 flex-col gap-1 rounded-lg border border-divider bg-surface p-3 sm:p-4"
+          >
+            <Link to={`/insight?view=report&id=${report.id}`} className="font-semibold">
+              {report.name}
+            </Link>
+            {report.description !== null && (
+              <p className="text-sm text-muted">{report.description}</p>
+            )}
+            <p className="text-sm text-muted">Changed on {report.changed}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The dashboards the member may open, so someone who reads reports starts from one. */
 function Dashboards({ home }: { home: Home }) {
   const dashboards = home.dashboards;
@@ -217,7 +270,11 @@ function HomeFor({ session }: { session: SessionData }) {
           <>
             <Tasks tasks={home.tasks} grants={grants} />
             <Grants home={home} />
+            {home.figures.map((figures) => (
+              <ToolFigures key={figures.key} figures={figures} />
+            ))}
             <Dashboards home={home} />
+            <Reports home={home} />
           </>
         )}
       </WhenLoaded>
