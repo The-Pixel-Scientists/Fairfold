@@ -106,7 +106,17 @@
     "repaymentId": "@absent",
     "kindId": "@absent",
     "colleagueId": "@absent",
-    "handoverId": "@absent"
+    "handoverId": "@absent",
+    "profileId": "@absent",
+    "detailId": "@absent",
+    "entryId": "@absent",
+    "yearId": "@absent",
+    "accountId": "@absent",
+    "shareId": "@absent",
+    "receivedId": "@absent",
+    "funderId": "@absent",
+    "gapId": "@absent",
+    "themeId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -121,7 +131,9 @@
       "finance": "/payments",
       "governance": "/governance",
       "engage": "/communications",
-      "connect": "/integrations"
+      "connect": "/integrations",
+      "passport": "/organisation-profile",
+      "atlas": "/funding-map"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }
