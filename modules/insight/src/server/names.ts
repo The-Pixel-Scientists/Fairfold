@@ -26,6 +26,12 @@ const named: Readonly<Record<string, readonly [table: WarehouseTableName, name: 
   checklist_id: ['assure_checklist', 'name'],
   mailing_id: ['engage_mailing', 'name'],
   event_id: ['engage_event', 'title'],
+  fund_id: ['funds_fund', 'name'],
+  from_fund_id: ['funds_fund', 'name'],
+  to_fund_id: ['funds_fund', 'name'],
+  period_id: ['funds_period', 'name'],
+  from_period_id: ['funds_period', 'name'],
+  to_period_id: ['funds_period', 'name'],
   role_id: ['volunteer_role', 'title'],
 };
 

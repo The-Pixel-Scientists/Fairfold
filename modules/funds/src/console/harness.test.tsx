@@ -1,0 +1,262 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Test helpers: the member's session, the Fund Accounting pages and a
+// stand-in for the API that records every request, so nothing unexpected is
+// sent.
+
+import { Router, SessionProvider } from '@pixel-scientists/ui';
+import type { RouteDefinition, SessionData } from '@pixel-scientists/ui';
+import { configure, render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { Fund, FundRow, Move, Period, UseDetail } from '../contracts/index.ts';
+import Landing, { fundsConsoleRoutes } from './index.ts';
+import { FUNDS_PATH } from './paths.ts';
+
+/** Each page loads its code when first opened, which a busy machine can slow past a second. */
+configure({ asyncUtilTimeout: 5000 });
+
+export const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+const northfield = { id: id(900), tenant: { slug: 'northfield', name: 'Northfield Foundation' } };
+
+export function session(permissions: string[] = []): SessionData & { modules: string[] } {
+  return {
+    mfa: 'complete',
+    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    user: { email: 'ada@example.org' },
+    permissions: ['funds.records.read', ...permissions],
+    activeMembership: northfield,
+    memberships: [northfield],
+    modules: ['funds'],
+  };
+}
+
+export const manager = session(['funds.funds.manage', 'funds.uses.manage', 'funds.moves.request']);
+export const approver = session(['funds.moves.approve']);
+
+const routes: readonly RouteDefinition[] = [
+  { path: FUNDS_PATH, title: 'Fund Accounting', component: Landing },
+  ...fundsConsoleRoutes,
+];
+
+interface Reply {
+  status: number;
+  body?: unknown;
+}
+export type Handler = Reply | ((body: unknown) => Reply);
+
+/** Answers fetch for the keys given, such as `GET /funds`, and records every request. */
+export function stubFetch(handlers: Record<string, Handler>) {
+  const sent: { key: string; body: unknown }[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init: RequestInit) => {
+      const { pathname, searchParams } = new URL(url, window.location.origin);
+      // Only what was asked for: a list's query is sent with each default filled in.
+      for (const [name, value] of [...searchParams]) {
+        if (value === '' || (name === 'page' && value === '1')) searchParams.delete(name);
+      }
+      const search = searchParams.size === 0 ? '' : `?${searchParams.toString()}`;
+      const key = `${init.method ?? 'GET'} ${pathname.replace(/^\/api\/console/, '')}${search}`;
+      const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
+      sent.push({ key, body });
+      const handler = handlers[key];
+      if (handler === undefined) return Promise.reject(new Error(`Unexpected request: ${key}`));
+      const reply = typeof handler === 'function' ? handler(body) : handler;
+      return Promise.resolve(
+        new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
+          status: reply.status,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+    }),
+  );
+  return {
+    /** What was sent under a key, in order. */
+    to: (key: string) => sent.filter((request) => request.key === key).map(({ body }) => body),
+  };
+}
+
+export const ok = (body: unknown): Reply => ({ status: 200, body });
+
+/** What the API answers when it refuses, with what is wrong in each field where it names any. */
+export const refused = (detail: string, errors?: { field: string; message: string }[]): Reply => {
+  const status = errors === undefined ? 409 : 400;
+  return {
+    status,
+    body: { type: 'about:blank', title: 'Problem', status, detail, requestId: 'test', errors },
+  };
+};
+
+export function open(path: string, signedIn: SessionData): void {
+  window.history.replaceState(null, '', path);
+  render(
+    <SessionProvider load={() => Promise.resolve(signedIn)} signOut={() => Promise.resolve()}>
+      <Router routes={routes} />
+    </SessionProvider>,
+  );
+}
+
+export const GENERAL = id(1);
+export const COAST = id(2);
+export const YEAR = id(10);
+export const LAST_YEAR = id(11);
+export const AWARD = id(20);
+export const PAYMENT = id(21);
+export const MOVE = id(30);
+
+export const period = (overrides: Partial<Period> = {}): Period => ({
+  id: YEAR,
+  name: '2026 to 2027',
+  startsOn: '2026-04-01',
+  endsOn: '2027-03-31',
+  closedAt: null,
+  current: true,
+  ...overrides,
+});
+
+export const lastYear = period({
+  id: LAST_YEAR,
+  name: '2025 to 2026',
+  startsOn: '2025-04-01',
+  endsOn: '2026-03-31',
+  current: false,
+});
+
+export const figures = (budget: number | null, spent = 0, promised = 0) => ({
+  budgetMinor: budget,
+  spentMinor: spent,
+  promisedMinor: promised,
+  freeMinor: budget === null ? null : budget - spent - promised,
+});
+
+const unrestricted = {
+  key: 'unrestricted',
+  label: 'Unrestricted',
+  treatment: 'unrestricted',
+} as const;
+const restricted = { key: 'gift', label: 'Named gift', treatment: 'restricted' } as const;
+
+export const general = (overrides: Partial<FundRow> = {}): FundRow => ({
+  id: GENERAL,
+  name: 'General fund',
+  code: '100',
+  type: unrestricted,
+  currency: 'GBP',
+  spendBy: null,
+  daysLeft: null,
+  closedAt: null,
+  figures: figures(1_000_000, 400_000, 100_000),
+  undatedMinor: 0,
+  ...overrides,
+});
+
+export const coast = (overrides: Partial<FundRow> = {}): FundRow => ({
+  ...general(),
+  id: COAST,
+  name: 'Coast fund',
+  code: null,
+  type: restricted,
+  spendBy: '2027-02-28',
+  daysLeft: 68,
+  figures: figures(200_000, 150_000, 80_000),
+  ...overrides,
+});
+
+export const fundPage = (funds: FundRow[], total = funds.length) => ({
+  period: period(),
+  funds,
+  total,
+  page: 1,
+  pageSize: 25,
+  totals: [{ currency: 'GBP', ...figures(1_200_000, 550_000, 180_000), undatedMinor: 0 }],
+});
+
+export const settings = {
+  types: [
+    { ...unrestricted, description: 'Spend it on anything we are for.', archived: false },
+    { ...restricted, description: '', archived: false },
+  ],
+  warnDays: 90,
+};
+
+export const fund = (overrides: Partial<Fund> = {}): Fund => ({
+  ...coast(),
+  description: '',
+  restriction: 'To help people on the coast get online.',
+  donor: { id: id(40), name: 'Tideline Trust' },
+  uses: ['grants'],
+  programmes: [],
+  spendFrom: null,
+  createdAt: '2026-04-01T09:00:00.000Z',
+  updatedAt: '2026-04-01T09:00:00.000Z',
+  ...overrides,
+});
+
+const share = (row: FundRow, amountMinor: number) => ({
+  fundId: row.id,
+  fundName: row.name,
+  amountMinor,
+  warnings: [],
+  reason: '',
+});
+
+export const award = (overrides: Partial<UseDetail> = {}): UseDetail => ({
+  id: AWARD,
+  name: 'Larkspur Community Hall',
+  use: 'grants',
+  programme: { id: id(50), title: 'Digital Inclusion Fund' },
+  path: `/grants/${AWARD}`,
+  currency: 'GBP',
+  amountMinor: 500_000,
+  allocatedMinor: 500_000,
+  state: 'matched',
+  closed: false,
+  funds: [share(general(), 500_000)],
+  undatedMinor: 0,
+  payments: [
+    {
+      id: PAYMENT,
+      on: '2027-01-15',
+      amountMinor: 250_000,
+      state: 'promised',
+      own: false,
+      funds: [share(general(), 250_000)],
+    },
+  ],
+  ...overrides,
+});
+
+const place = (row: FundRow) => ({
+  fundId: row.id,
+  fundName: row.name,
+  periodId: YEAR,
+  periodName: '2026 to 2027',
+});
+
+export const move = (overrides: Partial<Move> = {}): Move => ({
+  id: MOVE,
+  from: place(general()),
+  to: place(coast()),
+  amountMinor: 300_000,
+  currency: 'GBP',
+  reason: 'The coast fund is short this year.',
+  warnings: [],
+  status: 'requested',
+  approval: { approvals: 0, requiredApprovals: 1, canDecide: true, canWithdraw: false },
+  requestedBy: 'Ada Example',
+  createdAt: '2026-12-01T10:00:00.000Z',
+  settledBy: null,
+  settledAt: null,
+  ...overrides,
+});
+
+describe('the stand-in for the API', () => {
+  it('refuses a request no test expects', async () => {
+    stubFetch({});
+    await expect(fetch('/api/console/funds', { method: 'GET' })).rejects.toThrow(
+      'Unexpected request: GET /funds',
+    );
+  });
+});

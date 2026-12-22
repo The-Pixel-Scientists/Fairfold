@@ -3,10 +3,10 @@
 // The data contract registry (ADR 0016): one slot for each module that
 // feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
 // governance since December 2026, finance (Payments) since v0.5.0, and crm,
-// assure, privacy, engage and volunteers since v1.1.0; each other module's
-// slot stays empty until its contribution fills it. Every class here matches the
-// classification map (packages/db/classification.ts), which the insight
-// contracts' tests check.
+// assure, privacy, engage, funds and volunteers since v1.1.0; each other
+// module's slot stays empty until its contribution fills it. Every class
+// here matches the classification map (packages/db/classification.ts), which
+// the insight contracts' tests check.
 
 import type { ModuleId } from '../platform/modules.ts';
 import { defineDataContract, type DataContract } from './contract.ts';
@@ -597,6 +597,56 @@ const engageContract = defineDataContract('engage', 1, {
   },
 });
 
+const fundsContract = defineDataContract('funds', 1, {
+  funds_period: {
+    id: 'internal',
+    name: 'internal',
+    starts_on: 'internal',
+    ends_on: 'internal',
+    closed_at: 'internal',
+  },
+  funds_fund: {
+    id: 'internal',
+    name: 'internal',
+    code: 'internal',
+    fund_type: 'internal',
+    treatment: 'internal',
+    currency: 'internal',
+    spend_from: 'internal',
+    spend_by: 'internal',
+    closed_at: 'internal',
+    created_at: 'internal',
+  },
+  funds_budget: {
+    id: 'internal',
+    fund_id: 'internal',
+    period_id: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+  },
+  funds_allocation: {
+    id: 'internal',
+    fund_id: 'internal',
+    used_by: 'internal',
+    source_kind: 'internal',
+    source_id: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+    created_at: 'internal',
+  },
+  funds_budget_move: {
+    id: 'internal',
+    from_fund_id: 'internal',
+    from_period_id: 'internal',
+    to_fund_id: 'internal',
+    to_period_id: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+    status: 'internal',
+    created_at: 'internal',
+    settled_at: 'internal',
+  },
+});
 const volunteersContract = defineDataContract('volunteers', 1, {
   volunteer_role: {
     id: 'internal',
@@ -671,7 +721,7 @@ export const dataContracts = {
   engage: engageContract,
   connect: null,
   dca: null,
-  funds: null,
+  funds: fundsContract,
   people: null,
   volunteers: volunteersContract,
   field: null,

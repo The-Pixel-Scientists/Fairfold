@@ -1,0 +1,283 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+  Button,
+  CheckboxGroup,
+  DateInput,
+  ErrorSummary,
+  FormField,
+  Input,
+  Link,
+  PageHeader,
+  Panel,
+  PartyField,
+  Select,
+  Textarea,
+  useCan,
+  useLoad,
+  useNavigate,
+  useSubmit,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
+import type { FoundParty } from '@pixel-scientists/ui';
+import { currencyName } from '@pixel-scientists/domain/platform';
+import { useState } from 'react';
+
+import { fundUseLabels, fundUses, isBound, treatmentHints } from '../contracts/index.ts';
+import type { FundInput, FundUse } from '../contracts/index.ts';
+import { loadFundForm, saveFund } from './loaders.ts';
+import { FundsScreen, useParam } from './parts.tsx';
+import { fundPath, FUNDS_PATH, SETTINGS_PATH } from './paths.ts';
+
+const FIELDS = [
+  'name',
+  'code',
+  'typeKey',
+  'currency',
+  'restriction',
+  'description',
+  'donorId',
+  'uses',
+  'programmeIds',
+  'spendFrom',
+  'spendBy',
+];
+
+function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>> }) {
+  const { choices, fund } = loaded;
+  const navigate = useNavigate();
+  const [name, setName] = useState(fund?.name ?? '');
+  const [code, setCode] = useState(fund?.code ?? '');
+  const [typeKey, setTypeKey] = useState(fund?.type.key ?? choices.types[0]?.key ?? '');
+  const [currency, setCurrency] = useState(fund?.currency ?? choices.currencies[0] ?? 'GBP');
+  const [restriction, setRestriction] = useState(fund?.restriction ?? '');
+  const [description, setDescription] = useState(fund?.description ?? '');
+  const [donor, setDonor] = useState<FoundParty | null>(fund?.donor ?? null);
+  const [uses, setUses] = useState<string[]>(fund?.uses ?? [...fundUses]);
+  const [programmeIds, setProgrammeIds] = useState<string[]>(
+    fund?.programmes.map((programme) => programme.id) ?? [],
+  );
+  const [spendFrom, setSpendFrom] = useState(fund?.spendFrom ?? null);
+  const [spendBy, setSpendBy] = useState(fund?.spendBy ?? null);
+
+  // An archived type stays on the fund that has it, and is offered to no other.
+  const types =
+    fund === null || choices.types.some((type) => type.key === fund.type.key)
+      ? choices.types
+      : [...choices.types, { ...fund.type, description: '', archived: true }];
+  const type = types.find((each) => each.key === typeKey);
+  const bound = type !== undefined && isBound(type.treatment);
+
+  const form = useSubmit(FIELDS, async () => {
+    const body: FundInput = {
+      name,
+      code: code.trim() === '' ? null : code,
+      typeKey,
+      currency,
+      description,
+      restriction,
+      donorId: donor?.id ?? null,
+      uses: uses as FundUse[],
+      programmeIds,
+      spendFrom,
+      spendBy,
+    };
+    const saved = await saveFund(fund?.id ?? null, body);
+    navigate(fundPath(saved.id));
+  });
+
+  return (
+    <form noValidate onSubmit={form.onSubmit} className="flex max-w-3xl flex-col gap-stack">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      <Panel title="The fund">
+        <div className="flex flex-col gap-5">
+          <FormField id="name" label="Name" error={form.errorFor('name')}>
+            <Input
+              value={name}
+              onChange={(event) => {
+                setName(event.currentTarget.value);
+              }}
+            />
+          </FormField>
+          <FormField
+            id="typeKey"
+            label="Type"
+            hint={
+              type === undefined ? undefined : type.description || treatmentHints[type.treatment]
+            }
+            error={form.errorFor('typeKey')}
+          >
+            <Select
+              value={typeKey}
+              onChange={(event) => {
+                setTypeKey(event.currentTarget.value);
+              }}
+            >
+              {types.map((each) => (
+                <option key={each.key} value={each.key}>
+                  {each.label}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField
+            id="code"
+            label="Code in your accounts"
+            optional
+            hint="What your finance system knows this fund by."
+            error={form.errorFor('code')}
+          >
+            <Input
+              value={code}
+              autoComplete="off"
+              className="max-w-64"
+              onChange={(event) => {
+                setCode(event.currentTarget.value);
+              }}
+            />
+          </FormField>
+          <FormField
+            id="currency"
+            label="Currency"
+            hint="It stays as it is once the fund has a budget or an award draws on it."
+            error={form.errorFor('currency')}
+          >
+            <Select
+              value={currency}
+              onChange={(event) => {
+                setCurrency(event.currentTarget.value as typeof currency);
+              }}
+            >
+              {[...new Set([currency, ...choices.currencies])].map((each) => (
+                <option key={each} value={each}>
+                  {currencyName(each)}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField
+            id="description"
+            label="Description"
+            optional
+            hint="For your colleagues. Leave out names and personal details."
+            error={form.errorFor('description')}
+          >
+            <Textarea
+              rows={3}
+              value={description}
+              onChange={(event) => {
+                setDescription(event.currentTarget.value);
+              }}
+            />
+          </FormField>
+        </div>
+      </Panel>
+      <Panel title="What it may be spent on">
+        <div className="flex flex-col gap-5">
+          <FormField
+            id="restriction"
+            label={bound ? 'What the donor asked for' : 'What it is set aside for'}
+            optional={!bound}
+            hint="In the words of the gift or the decision. It shows at the top of the fund's page and beside every award that draws on it. Leave out names and personal details."
+            error={form.errorFor('restriction')}
+          >
+            <Textarea
+              rows={5}
+              value={restriction}
+              onChange={(event) => {
+                setRestriction(event.currentTarget.value);
+              }}
+            />
+          </FormField>
+          <PartyField
+            id="donorId"
+            label="Donor"
+            hint="Optional. Search the shared record for the person or organisation that gave it."
+            party={donor}
+            onChange={setDonor}
+            error={form.errorFor('donorId')}
+          />
+          <CheckboxGroup
+            id="uses"
+            name="uses"
+            legend="It may pay for"
+            values={uses}
+            onValuesChange={setUses}
+            options={fundUses.map((use) => ({ value: use, label: fundUseLabels[use] }))}
+            error={form.errorFor('uses')}
+          />
+          {choices.programmes.length > 0 && (
+            <CheckboxGroup
+              id="programmeIds"
+              name="programmeIds"
+              legend="Only for these programmes"
+              hint="Tick none and it may pay for any programme."
+              values={programmeIds}
+              onValuesChange={setProgrammeIds}
+              options={choices.programmes.map((programme) => ({
+                value: programme.id,
+                label: programme.title,
+              }))}
+              error={form.errorFor('programmeIds')}
+            />
+          )}
+          <DateInput
+            id="spendFrom"
+            legend="First day it may be spent (optional)"
+            value={spendFrom ?? ''}
+            onChange={setSpendFrom}
+            error={form.errorFor('spendFrom')}
+          />
+          <DateInput
+            id="spendBy"
+            legend="Last day it may be spent (optional)"
+            hint="You are told as this day comes up."
+            value={spendBy ?? ''}
+            onChange={setSpendBy}
+            error={form.errorFor('spendBy')}
+          />
+          <p className="text-body text-muted">
+            An award that breaks one of these limits is not stopped. Whoever chooses its funds sees
+            what is wrong and has to say why they are going ahead, and both stay on the record.
+          </p>
+        </div>
+      </Panel>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+          {fund === null ? 'Add fund' : 'Save fund'}
+        </Button>
+        <Link to={fund === null ? FUNDS_PATH : fundPath(fund.id)}>Cancel</Link>
+        <Link to={SETTINGS_PATH}>Change the types of fund</Link>
+      </div>
+    </form>
+  );
+}
+
+/** Adds a fund, or changes one. */
+export default function FundFormPage() {
+  const fundId = useParam('fundId');
+  const title = fundId === '' ? 'Add a fund' : 'Change a fund';
+  const { state, retry } = useLoad(loadFundForm, fundId);
+  const canManage = useCan('funds.funds.manage');
+  return (
+    <FundsScreen title={title}>
+      <PageHeader
+        title={title}
+        breadcrumbs={[
+          { label: 'Fund Accounting', to: FUNDS_PATH },
+          ...(fundId === '' ? [] : [{ label: 'Fund', to: fundPath(fundId) }]),
+          { label: title },
+        ]}
+      />
+      {canManage ? (
+        <WhenLoaded state={state} label="Loading the form" retry={retry}>
+          {(loaded) => <FundForm key={fundId} loaded={loaded} />}
+        </WhenLoaded>
+      ) : (
+        <p className="text-body text-muted">
+          You can view funds and not change them. Ask an administrator if you need to.
+        </p>
+      )}
+    </FundsScreen>
+  );
+}

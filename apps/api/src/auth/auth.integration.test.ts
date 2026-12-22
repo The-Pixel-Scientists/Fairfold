@@ -9,7 +9,11 @@
 import { randomUUID } from 'node:crypto';
 
 import { createDatabase, type Kysely, type TenantId } from '@pixel-scientists/db';
-import { permissionsFor, type Permission } from '@pixel-scientists/domain/platform';
+import {
+  permissionsFor,
+  switchableModuleIds,
+  type Permission,
+} from '@pixel-scientists/domain/platform';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -33,9 +37,11 @@ import { createAuth, loadAuthSettings, type Auth } from './index.ts';
 import { onModulePermissions, onModules } from './routes.ts';
 import { issueSession } from './sessions.ts';
 
-/** The tools after grants, off for a tenant without their row (ADR 0024). */
-const WAVE_1 =
-  /^(crm|assure|forms|privacy|insight|impact|finance|governance|engage|connect|volunteers)\./;
+/** Whether a permission is of a tool other than grants: each is off for a tenant without its row (ADR 0024). */
+const ofAnotherTool = (permission: string): boolean => {
+  const tool = permission.split('.')[0];
+  return tool !== 'grants' && switchableModuleIds.some((id) => id === tool);
+};
 
 const CONSOLE = 'https://console.example.org';
 const PORTAL = 'https://apply.example.org';
@@ -182,7 +188,9 @@ describe('reading a session', { timeout: 30_000 }, () => {
       wording: [],
     });
     expect(body['permissions']).toEqual(
-      permissionsFor(['tenant_admin'], 'console').filter((permission) => !WAVE_1.test(permission)),
+      permissionsFor(['tenant_admin'], 'console').filter(
+        (permission) => !ofAnotherTool(permission),
+      ),
     );
     expect(body['recentAuthUntil']).not.toBeNull();
   });
@@ -232,7 +240,7 @@ describe('reading a session', { timeout: 30_000 }, () => {
 
   it('gives an administrator of a tenant with no module rows only what moduleOn() leaves on', async () => {
     const all = permissionsFor(['tenant_admin'], 'console');
-    expect(all.filter((permission) => WAVE_1.test(permission))).not.toEqual([]);
+    expect(all.filter(ofAnotherTool)).not.toEqual([]);
     const bare = await addMember(await createTestTenant());
     const { permissions, modules } = (await readSession(await addSession(bare))).json<{
       permissions: string[];
@@ -242,7 +250,7 @@ describe('reading a session', { timeout: 30_000 }, () => {
     expect(modules).toEqual([]);
     expect(permissions.some((permission) => permission.startsWith('grants.'))).toBe(false);
     expect(permissions.some((permission) => permission.startsWith('platform.'))).toBe(true);
-    expect(permissions.filter((permission) => WAVE_1.test(permission))).toEqual([]);
+    expect(permissions.filter(ofAnotherTool)).toEqual([]);
   });
 
   it('maps a session waiting for MFA, which holds nothing in any tenant', async () => {
@@ -329,7 +337,7 @@ describe('reading a session', { timeout: 30_000 }, () => {
     }>();
     expect(modules).toEqual([]);
     expect(permissions).toEqual(
-      all.filter((permission) => !permission.startsWith('grants.') && !WAVE_1.test(permission)),
+      all.filter((permission) => !permission.startsWith('grants.') && !ofAnotherTool(permission)),
     );
   });
 });
@@ -342,7 +350,7 @@ describe('keeping the permissions of modules that are on', () => {
     expect(of('forms')).not.toEqual([]);
     const kept = onModulePermissions(all, new Map([['forms', true]]));
     expect(kept).toEqual(expect.arrayContaining(of('forms')));
-    expect(kept.filter((permission) => WAVE_1.test(permission))).toEqual(of('forms'));
+    expect(kept.filter(ofAnotherTool)).toEqual(of('forms'));
     expect(onModulePermissions(all, new Map([['forms', false]]))).not.toEqual(
       expect.arrayContaining(of('forms')),
     );

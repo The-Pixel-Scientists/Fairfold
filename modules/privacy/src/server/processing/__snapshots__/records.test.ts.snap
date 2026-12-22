@@ -262,6 +262,14 @@ engage.mailing | engage | communications | legitimate_interests | internal | ten
 engage.mailing_template | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
 engage.story | engage | communications | consent | internal | tenant_lifetime - | - | -
 engage.story_consent | engage | communications | consent | internal | tenant_lifetime - | other | engage.story_consent.person_id
+funds.allocation | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.budget | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.budget_move | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.fund | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | financial | funds.fund.donor_party_id
+funds.fund_programme | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.fund_task | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.period | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.settings | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 volunteers.booking | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | other | volunteers.booking.volunteer_id
 volunteers.evidence | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | other | volunteers.evidence.volunteer_id
 volunteers.expense_claim | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | financial,other | volunteers.expense_claim.volunteer_id

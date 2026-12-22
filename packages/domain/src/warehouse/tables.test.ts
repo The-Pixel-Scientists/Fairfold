@@ -36,7 +36,7 @@ function classify(level: string, levels: Record<string, string> = {}): Classific
 }
 
 describe('the warehouse model', () => {
-  it('has the shared tables, then the grants, forms, impact, Payments, Governance, CRM, Due Diligence, Data Protection, Communications and Volunteers tables', () => {
+  it('has the shared tables, then the grants, forms, impact, Payments, Governance, CRM, Due Diligence, Data Protection, Communications, Fund Accounting and Volunteers tables', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'organisation_identifier',
@@ -100,6 +100,11 @@ describe('the warehouse model', () => {
       'engage_story',
       'engage_event',
       'engage_event_attendee',
+      'funds_period',
+      'funds_fund',
+      'funds_budget',
+      'funds_allocation',
+      'funds_budget_move',
       'volunteer_role',
       'volunteer',
       'volunteer_involvement',
@@ -127,7 +132,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|volunteers)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }
@@ -310,6 +315,9 @@ describe('the warehouse model', () => {
       | 'engage_story'
       | 'engage_event'
       | 'engage_event_attendee'
+    >();
+    expectTypeOf<WarehouseTableOf<'funds'>>().toEqualTypeOf<
+      'funds_period' | 'funds_fund' | 'funds_budget' | 'funds_allocation' | 'funds_budget_move'
     >();
     expectTypeOf<WarehouseRow<'governance_decision'>['votes_for']>().toEqualTypeOf<number | null>();
     expectTypeOf<WarehouseRow<'grants_budget_line'>['contracted_minor']>().toEqualTypeOf<
