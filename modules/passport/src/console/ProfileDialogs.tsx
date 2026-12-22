@@ -5,7 +5,12 @@
 // one or, given one, changes it.
 
 import { call } from '@pixel-scientists/domain/api';
-import { isCurrency, minorDigitsOf } from '@pixel-scientists/domain/platform';
+import {
+  isCurrency,
+  minorDigitsOf,
+  plainAmount,
+  plainNumber,
+} from '@pixel-scientists/domain/platform';
 import {
   Checkbox,
   CurrencyInput,
@@ -240,9 +245,10 @@ function DocumentChoice({
 }
 
 const wholeOrNull = (text: string) => {
-  const clean = text.replace(/[,\s]/g, '');
-  // Anything that is not a number goes as one that the API refuses beside its box.
-  return clean === '' ? null : /^\d+$/.test(clean) ? Number(clean) : -1;
+  if (text.trim() === '') return null;
+  const plain = plainNumber(text.trim());
+  // Anything that is not a whole number goes as one that the API refuses beside its box.
+  return plain !== null && /^\d+$/.test(plain) ? Number(plain) : -1;
 };
 /** What an amount box holds: an amount, nothing, or whatever was typed that is not one. */
 type Typed = { readonly amountMinor: number } | string | null;
@@ -262,9 +268,9 @@ const amount = (typed: Typed): number =>
 function reservesOf(typed: Typed, currency: string): number | null {
   if (typed === null) return null;
   if (typeof typed === 'object') return typed.amountMinor;
-  const [, digits] = /^-\D?(\d+(?:\.\d{1,2})?)$/.exec(typed.replace(/[,\s]/g, '')) ?? [];
-  if (digits === undefined) return Number.NaN;
-  return -Math.round(Number(digits) * 10 ** (isCurrency(currency) ? minorDigitsOf(currency) : 2));
+  const plain = plainAmount(typed.trim());
+  if (plain === null || !/^-\d+(?:\.\d{1,2})?$/.test(plain)) return Number.NaN;
+  return Math.round(Number(plain) * 10 ** (isCurrency(currency) ? minorDigitsOf(currency) : 2));
 }
 
 function AmountBox({

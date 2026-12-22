@@ -5,6 +5,8 @@
 // right. The newest version is the one in use. What a document is called
 // and when it runs out are in the audit log; what a note says is not.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
+
 import {
   defaultDocumentKinds,
   documentCodes,
@@ -148,8 +150,8 @@ export async function readDocuments(
     .sort(
       (a, b) =>
         a.position - b.position ||
-        a.kind_name.localeCompare(b.kind_name, 'en-GB') ||
-        a.title.localeCompare(b.title, 'en-GB'),
+        a.kind_name.localeCompare(b.kind_name, LANGUAGE) ||
+        a.title.localeCompare(b.title, LANGUAGE),
     )
     .map((row) => ({
       id: row.id,
