@@ -20,7 +20,7 @@ import type { CatalogueTool } from './connect-mcp.ts';
 import type { InTenant, PublicTenants, TenantTransaction } from '../database.ts';
 import type { CounterStore, UploadCounters } from '../limits/store.ts';
 import type { insertConfigVersion, readConfigHistory } from '../platform/config-versions.ts';
-import type { FileService, JobFiles, JobOutputs } from '../platform/files/index.ts';
+import type { FileService, JobCopies, JobFiles, JobOutputs } from '../platform/files/index.ts';
 import type { membersWith } from '../platform/members.ts';
 import type { notesPlatform } from '../platform/notes/index.ts';
 import type { Contribution as ErasureContribution } from '../platform/erasure/index.ts';
@@ -109,6 +109,8 @@ export interface ModuleDependencies {
   readonly jobFiles: JobFiles;
   /** Keeps a job's output file; only the worker has it, and the API's fails when used. */
   readonly jobOutputs: JobOutputs;
+  /** Stores the bytes of a file the database copied; only the worker has it, and the API's fails when used. */
+  readonly jobCopies: JobCopies;
   readonly mail: Mail;
   readonly outbound: Outbound;
   readonly settings: ModuleSettings;

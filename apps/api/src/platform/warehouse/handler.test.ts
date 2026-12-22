@@ -176,6 +176,15 @@ describe('warehouseSnapshotHandler', () => {
       ),
     },
     {
+      module: 'passport',
+      tables: Object.fromEntries(
+        ['passport_document', 'passport_year', 'passport_share', 'passport_request'].map((name) => [
+          name,
+          () => Promise.resolve([]),
+        ]),
+      ),
+    },
+    {
       module: 'engage',
       tables: Object.fromEntries(
         [

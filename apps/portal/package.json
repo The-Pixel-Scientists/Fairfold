@@ -16,6 +16,7 @@
     "@pixel-scientists/grants": "workspace:*",
     "@pixel-scientists/impact": "workspace:*",
     "@pixel-scientists/party": "workspace:*",
+    "@pixel-scientists/passport": "workspace:*",
     "@pixel-scientists/ui": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1"

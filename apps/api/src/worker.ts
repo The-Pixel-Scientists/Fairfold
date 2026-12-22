@@ -21,6 +21,7 @@ import {
   createFileService,
   createFilesJob,
   createJobFiles,
+  createJobCopies,
   createJobOutputs,
   createScannerStorage,
   createStorage,
@@ -112,6 +113,7 @@ async function main(): Promise<void> {
           ),
           jobFiles: createJobFiles(settings.files, pinnedFetch(settings.files.storage.endpoint)),
           settings: settings.modules,
+          jobCopies: createJobCopies(settings.files, pinnedFetch(settings.files.storage.endpoint)),
           jobOutputs: createJobOutputs(
             settings.files,
             pinnedFetch(settings.files.storage.endpoint),

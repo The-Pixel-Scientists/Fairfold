@@ -95,6 +95,10 @@ describe('the star schema', () => {
       'fct_story',
       'dim_event',
       'fct_event_attendee',
+      'dim_profile_document',
+      'fct_profile_year',
+      'fct_share',
+      'fct_profile_request',
     ]);
   });
 

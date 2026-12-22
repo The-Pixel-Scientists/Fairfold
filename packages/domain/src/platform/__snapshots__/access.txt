@@ -97,6 +97,13 @@ governance.meetings.manage (console; tenant)
 governance.delegations.manage (console; tenant)
 governance.interests.read (console; tenant)
 governance.interests.manage (console; tenant)
+passport.profile.read (console; tenant)
+passport.profile.manage (console; tenant)
+passport.shares.approve (console; tenant)
+passport.settings.manage (console; tenant)
+passport.requests.manage (console; tenant)
+passport.requests.open (portal; own_application)
+passport.received.read (console; tenant)
 engage.mailings.read (console; tenant)
 engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
@@ -149,6 +156,12 @@ tenant_admin (console, "Administrator"):
   connect.clients.read
   connect.clients.manage
   connect.agents.authorise
+  passport.profile.read
+  passport.profile.manage
+  passport.shares.approve
+  passport.settings.manage
+  passport.requests.manage
+  passport.received.read
 
 programme_manager (console, "Programme manager"):
   platform.files.download
@@ -200,6 +213,9 @@ programme_manager (console, "Programme manager"):
   engage.stories.manage
   engage.events.manage
   connect.agents.authorise
+  passport.profile.read
+  passport.requests.manage
+  passport.received.read
 
 reviewer (console, "Reviewer"):
   platform.files.download
@@ -223,6 +239,8 @@ due_diligence_officer (console, "Due diligence officer"):
   assure.checklists.complete
   assure.visits.manage
   connect.agents.authorise
+  passport.requests.manage
+  passport.received.read
 
 data_protection_lead (console, "Data protection lead"):
   grants.monitoring.disclose
@@ -282,3 +300,4 @@ applicant (portal, "Applicant"):
   grants.applications.apply
   forms.responses.submit
   impact.figures.report
+  passport.requests.open

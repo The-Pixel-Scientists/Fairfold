@@ -9,7 +9,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { createDatabase, type Kysely, type TenantId } from '@pixel-scientists/db';
-import { permissionsFor, type Permission } from '@pixel-scientists/domain/platform';
+import { permissionsFor, readyModuleIds, type Permission } from '@pixel-scientists/domain/platform';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -34,7 +34,7 @@ import { onModulePermissions, onModules } from './routes.ts';
 import { issueSession } from './sessions.ts';
 
 /** The tools after grants, off for a tenant without their row (ADR 0024). */
-const WAVE_1 = /^(crm|assure|forms|privacy|insight|impact|finance|governance|engage|connect)\./;
+const WAVE_1 = new RegExp(`^(${readyModuleIds.filter((id) => id !== 'grants').join('|')})\\.`);
 
 const CONSOLE = 'https://console.example.org';
 const PORTAL = 'https://apply.example.org';

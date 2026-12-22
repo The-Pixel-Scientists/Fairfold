@@ -23,6 +23,7 @@ import * as financeFile from './classification/finance.ts';
 import * as impactFile from './classification/impact.ts';
 import * as insightFile from './classification/insight.ts';
 import * as partyFile from './classification/party.ts';
+import * as passportFile from './classification/passport.ts';
 import * as pgbossFile from './classification/pgboss.ts';
 import * as privacyFile from './classification/privacy.ts';
 
@@ -273,6 +274,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   governance: governanceFile.governance,
   engage: engageFile.engage,
   connect: connectFile.connect,
+  passport: passportFile.passport,
 });
 
 export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
@@ -288,6 +290,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   governance: governanceFile.governanceSubjects,
   engage: engageFile.engageSubjects,
   connect: connectFile.connectSubjects,
+  passport: passportFile.passportSubjects,
   forms: formsFile.formsSubjects,
 });
 
@@ -315,6 +318,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   governance: governanceFile,
   engage: engageFile,
   connect: connectFile,
+  passport: passportFile,
 };
 
 export const processing: ProcessingMap = mergeSchemaMaps(

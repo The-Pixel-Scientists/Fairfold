@@ -141,6 +141,7 @@ import {
   downloadJobFileHandler,
   type FileService,
   type JobFiles,
+  type JobCopies,
   type JobOutputs,
 } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
@@ -173,6 +174,7 @@ import { crmComposition } from './modules/crm.ts';
 import { engageComposition } from './modules/engage.ts';
 import { formsComposition } from './modules/forms.ts';
 import { insightComposition } from './modules/insight.ts';
+import { passportComposition } from './modules/passport.ts';
 import { privacyComposition } from './modules/privacy.ts';
 import type {
   AgentEndpoint,
@@ -353,6 +355,10 @@ const noJobOutputs: JobOutputs = {
   store: () => Promise.reject(new Error('This process was built without the job output store.')),
 };
 
+const noJobCopies: JobCopies = {
+  keep: () => Promise.reject(new Error('This process was built without the job copy store.')),
+};
+
 /** For callers with no module settings: every feature that needs one stays off. */
 const noSettings: ModuleSettings = {
   crm: undefined,
@@ -398,6 +404,7 @@ export interface ModuleInputs {
   /** A clean file's bytes for a job: the worker's only. */
   jobFiles?: JobFiles;
   jobOutputs?: JobOutputs;
+  jobCopies?: JobCopies;
   mail?: Mail;
   settings?: ModuleSettings;
   log?: PublicLog;
@@ -413,6 +420,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     files: inputs.files ?? noFiles,
     jobFiles: inputs.jobFiles ?? noJobFiles,
     jobOutputs: inputs.jobOutputs ?? noJobOutputs,
+    jobCopies: inputs.jobCopies ?? noJobCopies,
     mail: inputs.mail ?? noMail,
     outbound,
     settings: inputs.settings ?? noSettings,
@@ -435,6 +443,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   financeComposition,
   engageComposition,
   connectComposition,
+  passportComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */

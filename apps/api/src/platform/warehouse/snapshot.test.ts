@@ -111,6 +111,10 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
       ]),
     },
     {
+      module: 'passport',
+      tables: feed(['passport_document', 'passport_year', 'passport_share', 'passport_request']),
+    },
+    {
       module: 'engage',
       tables: feed([
         'engage_mailing',

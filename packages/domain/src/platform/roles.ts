@@ -61,6 +61,12 @@ export const roles = {
       'connect.clients.read',
       'connect.clients.manage',
       'connect.agents.authorise',
+      'passport.profile.read',
+      'passport.profile.manage',
+      'passport.shares.approve',
+      'passport.settings.manage',
+      'passport.requests.manage',
+      'passport.received.read',
     ],
   },
   programme_manager: {
@@ -116,6 +122,9 @@ export const roles = {
       'engage.stories.manage',
       'engage.events.manage',
       'connect.agents.authorise',
+      'passport.profile.read',
+      'passport.requests.manage',
+      'passport.received.read',
     ],
   },
   reviewer: {
@@ -143,6 +152,8 @@ export const roles = {
       'assure.checklists.complete',
       'assure.visits.manage',
       'connect.agents.authorise',
+      'passport.requests.manage',
+      'passport.received.read',
     ],
   },
   /**
@@ -234,6 +245,7 @@ export const roles = {
       'grants.applications.apply',
       'forms.responses.submit',
       'impact.figures.report',
+      'passport.requests.open',
     ],
   },
 } as const satisfies Record<
