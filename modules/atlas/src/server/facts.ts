@@ -16,11 +16,12 @@ import {
   type FactsQuery,
   type GapGrid,
   type YearsQuery,
+  sizeName,
 } from '../contracts/index.ts';
 import { atlasDb, num, type Args, type AtlasDependencies, type Tx } from './context.ts';
 import { csvOf } from './csv.ts';
 import { addUp, ownFacts, type OwnFact } from './own.ts';
-import { credits, named, others, sizeName, totalOf, viewOf, yearName, type View } from './view.ts';
+import { credits, named, others, totalOf, viewOf, yearName, type View } from './view.ts';
 
 const MOST_FUNDERS = 100;
 

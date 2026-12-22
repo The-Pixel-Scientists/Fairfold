@@ -29,6 +29,7 @@ const about: Record<ReadyModuleId, string> = {
   connect: 'API clients and signed webhooks for your own systems.',
   passport:
     "Your organisation's details, people and policies, given once and shared with each funder you choose.",
+  atlas: 'Who funds what, and where, from open grants data, beside your own grants.',
 };
 
 function ModuleList({ initial }: { initial: readonly ModuleState[] }) {

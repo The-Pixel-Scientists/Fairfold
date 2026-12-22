@@ -10,4 +10,5 @@ export * from './facts.ts';
 export * from './messages.ts';
 export * from './places.ts';
 export * from './routes.ts';
+export * from './sizes.ts';
 export * from './workspace.ts';

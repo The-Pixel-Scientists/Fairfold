@@ -6,8 +6,6 @@
 // same choice show the same figure. The rows come from row-level security's
 // view of each source's current load.
 
-import { currencyOf, formatMoney } from '@pixel-scientists/domain/platform';
-
 import { defaultSettings, PLACE_UNKNOWN, type Credit, type MapQuery } from '../contracts/index.ts';
 import { atlasDb, iso, num, type AtlasDependencies, type Tx } from './context.ts';
 
@@ -167,15 +165,6 @@ export async function totalOf(grants: ReturnType<typeof others>, currency: strin
 export function sizeOf(amountMinor: number, edges: readonly number[]): number {
   const index = edges.findIndex((edge) => amountMinor < edge);
   return index === -1 ? edges.length : index;
-}
-
-/** "Under £1,000", "£1,000 to £10,000" and "£1,000,000 or more". */
-export function sizeName(size: number, edges: readonly number[], currency: string): string {
-  const money = (amountMinor: number) =>
-    formatMoney({ amountMinor, currency: currencyOf(currency) });
-  const [low, high] = [edges[size - 1], edges[size]];
-  if (high === undefined) return `${money(low ?? 0)} or more`;
-  return low === undefined ? `Under ${money(high)}` : `${money(low)} to ${money(high)}`;
 }
 
 /** The credit each source showing something asks for, in the operator's order. */

@@ -49,6 +49,12 @@ export const factsQuerySchema = z
   .refine(inOrder, yearsProblem);
 export type FactsQuery = z.infer<typeof factsQuerySchema>;
 
+/** What a page of the map keeps in its own address: its choices, and which table it shows. */
+export const mapViewSchema = z
+  .strictObject({ ...mapFilters, by: z.enum(dimensions).optional() })
+  .refine(inOrder, yearsProblem);
+export type MapView = z.infer<typeof mapViewSchema>;
+
 const count = z.number().int().min(0);
 
 /** Others' grants from open data beside the workspace's own, never added together. */

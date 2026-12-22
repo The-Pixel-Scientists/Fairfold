@@ -14,6 +14,7 @@ import {
   type GrantsQuery,
   type OpenGrant,
   type OpenGrantSummary,
+  sizeName,
 } from '../contracts/index.ts';
 import { atlasDb, iso, num, type Args, type AtlasDependencies, type Tx } from './context.ts';
 import { byPlace, bySize, byYear, liveThemes } from './facts.ts';
@@ -24,7 +25,6 @@ import {
   openGrants,
   others,
   readSettings,
-  sizeName,
   totalOf,
   viewOf,
   yearName,
