@@ -36,7 +36,7 @@ spec:
               value: 0.0.0.0
             - name: TPS_API_PORT
               value: '3000'
-            # Only the edge, and any embed server, may reach the API (networkpolicies.yaml).
+            # Only the servers that networkpolicies.yaml names may reach the API.
             - name: TPS_API_TRUST_PROXY
               value: {{ join "," .Values.api.trustProxy | quote }}
             - name: TPS_CONSOLE_ORIGIN
