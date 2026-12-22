@@ -13,6 +13,7 @@ import type { RunLogger } from '../job-logger.ts';
 import { idempotencyPurgeHandler } from './idempotency-purge.ts';
 import { jobRequestExpiryHandler } from './job-request-expiry.ts';
 import { auditPurgeHandler, retentionSweepHandler } from './retention.ts';
+import { openGrantsHandler, type OpenGrantsDependencies } from './open-grants.ts';
 import { sanctionsListHandler, type SanctionsListDependencies } from './sanctions-list.ts';
 
 /** Tenant queues the hourly fan-out may send to; each is registered in app.job_queue. */
@@ -27,6 +28,9 @@ export const fileFanOutQueue = defineFanOut('platform.file_fan_out', ['platform.
 
 /** With no list address the daily sanctions list job runs and does nothing. */
 const NO_SANCTIONS_LIST: SanctionsListDependencies = { url: undefined, fetcher: fetch };
+
+/** With no source the daily open grants load withdraws any there once were. */
+const NO_OPEN_GRANTS: OpenGrantsDependencies = { sources: [], fetcherFor: () => fetch };
 
 /** Migration 0312's hourly fan-out, which sends each tenant insight's scan of scheduled reports. */
 export const reportFanOutQueue = defineFanOut('platform.report_fan_out', [
@@ -60,6 +64,7 @@ export function platformHandlers(
   files?: FilesJobDependencies,
   esign?: EsignJobDependencies,
   sanctions: SanctionsListDependencies = NO_SANCTIONS_LIST,
+  openGrants: OpenGrantsDependencies = NO_OPEN_GRANTS,
 ): readonly JobHandler<unknown>[] {
   return [
     fanOutHandler(fanOutQueue, logger),
@@ -73,6 +78,7 @@ export function platformHandlers(
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),
     sanctionsListHandler(sanctions),
+    openGrantsHandler(openGrants),
     ...(files === undefined
       ? []
       : [

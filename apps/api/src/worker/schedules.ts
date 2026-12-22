@@ -6,6 +6,7 @@
 // a tenant. The nightly retention job runs at 03:30, clear of the hour a clock
 // change repeats or skips. The sanctions list download runs each morning at
 // 06:15, so screening that day works from a list no more than a day old.
+// Open grants data is loaded at 04:45, before anybody is looking at the map.
 // Warehouse feeds are looked at hourly at 40 minutes past, clear of the
 // hour's other jobs; a daily feed runs at the first look a day after its last.
 // Logged email is sent its job as it arrives; every 15 minutes each tenant is
@@ -28,6 +29,7 @@ import {
   privacyFanOutQueue,
 } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
+import { openGrantsQueue } from './jobs/open-grants.ts';
 import { sanctionsListQueue } from './jobs/sanctions-list.ts';
 
 export const schedules: readonly JobSchedule[] = [
@@ -39,6 +41,7 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(fileFanOutQueue, '0 2 * * *', { target: 'platform.file_scan' }),
   defineSchedule(auditPurgeQueue, '30 3 * * *', { target: retentionSweepQueue.name }),
   defineSchedule(connectFanOutQueue, '20 4 * * *', { target: 'connect.sweep' }),
+  defineSchedule(openGrantsQueue, '45 4 * * *', {}),
   defineSchedule(sanctionsListQueue, '15 6 * * *', {}),
   defineSchedule(warehouseFanOutQueue, '*/5 * * * *', { target: 'platform.warehouse_scan' }),
   defineSchedule(mailLogFanOutQueue, '*/15 * * * *', { target: 'crm.mail_log' }),

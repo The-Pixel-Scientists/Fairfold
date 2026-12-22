@@ -116,7 +116,12 @@ DECLARE
     'owner_passport_open_request',             -- passport.open_request() (ADR 0084)
     'owner_passport_deliver_share',            -- passport.deliver_share() (ADR 0084)
     'owner_passport_copy_shared_file',         -- passport.copy_shared_file() (ADR 0084)
-    'owner_passport_ask_again'                 -- passport.ask_again() (ADR 0084)
+    'owner_passport_ask_again',                -- passport.ask_again() (ADR 0084)
+    'owner_atlas_set_open_sources',            -- atlas.set_open_sources() (ADR 0086)
+    'owner_atlas_start_open_load',             -- atlas.start_open_load() (ADR 0086)
+    'owner_atlas_add_open_grants',             -- atlas.add_open_grants() (ADR 0086)
+    'owner_atlas_finish_open_load',            -- atlas.finish_open_load() (ADR 0086)
+    'owner_atlas_record_open_check'            -- atlas.record_open_check() (ADR 0086)
   ];
   all_roles CONSTANT text[] := login_roles || worker_set_roles || owner_roles;
   admin record;

@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The daily load of open grants data (ADR 0009, ADR 0086). apps/api defines
+// the platform queue `atlas.open_grants_refresh` and passes in, for each
+// source, a client pinned to its host. Sources are read one at a time. A
+// file is read as it arrives and its grants stored in batches, each in a
+// transaction of its own, so nothing is held idle while the file comes down.
+// Only the last step shows the new grants, in place of the old ones. Any
+// failure is recorded against its source as a code, leaves the last good
+// copy in place and does not stop the sources after it. Nothing from a file,
+// an address or an error reaches a log.
+
+import type { LeftOutReason, LoadFailure } from '../contracts/index.ts';
+import type { Tx } from './context.ts';
+import { grantRow, type GrantRow } from './grant-row.ts';
+import { csvReader, jsonReader, UnreadableFile } from './read-file.ts';
+import type { GrantsSource } from './sources.ts';
+import {
+  addOpenGrants,
+  finishOpenLoad,
+  lastEtag,
+  recordOpenCheck,
+  setOpenSources,
+  startOpenLoad,
+} from './load-store.ts';
+
+export const MAX_FILE_BYTES = 1024 * 1024 * 1024;
+export const TIMEOUT_MS = 30 * 60 * 1000;
+const BATCH = 1000;
+
+export type Fetcher = typeof fetch;
+
+/** A running SHA-256, which the browser's own library cannot do in pieces. */
+export interface RunningHash {
+  update(bytes: Uint8Array): unknown;
+  digest(): Uint8Array;
+}
+
+/** Runs `work` in a new transaction, committed when it returns. */
+export type InTransaction = <T>(work: (tx: Tx) => Promise<T>) => Promise<T>;
+
+export interface RefreshDependencies {
+  readonly sources: readonly GrantsSource[];
+  /** The client pinned to one source's host. */
+  readonly fetcherFor: (url: URL) => Fetcher;
+  readonly hash: () => RunningHash;
+  readonly limits?: { readonly bytes: number; readonly ms: number };
+}
+
+export interface RefreshOutcome {
+  readonly source: string;
+  readonly outcome: 'loaded' | 'unchanged' | LoadFailure;
+}
+
+class LoadFailed extends Error {
+  readonly reason: LoadFailure;
+  constructor(reason: LoadFailure) {
+    super(reason);
+    this.name = 'LoadFailed';
+    this.reason = reason;
+  }
+}
+
+/** What a server may call each format. A web page, which an outage often answers with, is neither. */
+const TYPES = {
+  json: /^\s*(application\/([\w.+-]*\+)?json|text\/plain|application\/octet-stream|text\/json)\b/i,
+  csv: /^\s*(text\/csv|text\/plain|application\/(csv|octet-stream|vnd\.ms-excel))\b/i,
+};
+
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
+const MAX_REDIRECTS = 3;
+
+/** The answer to a GET, following redirects only on the source's own host. */
+async function open(
+  source: GrantsSource,
+  fetcher: Fetcher,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<Response> {
+  let url = source.url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const response = await fetcher(url, { method: 'GET', headers, redirect: 'manual', signal });
+    if (!REDIRECTS.has(response.status)) return response;
+    await response.body?.cancel();
+    const next = URL.parse(response.headers.get('location') ?? '', url);
+    if (next?.protocol !== 'https:' || next.host !== source.url.host) break;
+    url = next;
+  }
+  throw new LoadFailed('refused');
+}
+
+async function* pieces(
+  response: Response,
+  hash: RunningHash,
+  maxBytes: number,
+): AsyncGenerator<string> {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let size = 0;
+  for await (const chunk of (response.body ?? []) as AsyncIterable<Uint8Array>) {
+    size += chunk.byteLength;
+    if (size > maxBytes) throw new LoadFailed('too_large');
+    hash.update(chunk);
+    let text: string;
+    try {
+      text = decoder.decode(chunk, { stream: true });
+    } catch {
+      throw new LoadFailed('unreadable');
+    }
+    yield text;
+  }
+}
+
+async function refreshOne(
+  source: GrantsSource,
+  deps: RefreshDependencies,
+  inTransaction: InTransaction,
+): Promise<'loaded' | 'unchanged' | 'too_few'> {
+  const limits = deps.limits ?? { bytes: MAX_FILE_BYTES, ms: TIMEOUT_MS };
+  const etag = await inTransaction((tx) => lastEtag(tx, source.key));
+  const response = await open(
+    source,
+    deps.fetcherFor(source.url),
+    {
+      Accept: source.format === 'json' ? 'application/json' : 'text/csv',
+      ...(etag === null ? {} : { 'If-None-Match': etag }),
+    },
+    AbortSignal.timeout(limits.ms),
+  );
+  if (response.status === 304 && etag !== null) return 'unchanged';
+  if (!response.ok) throw new LoadFailed('unavailable');
+  if (!TYPES[source.format].test(response.headers.get('content-type') ?? '')) {
+    await response.body?.cancel();
+    throw new LoadFailed('refused');
+  }
+
+  const loadId = await inTransaction((tx) => startOpenLoad(tx, source.key));
+  const reader = source.format === 'json' ? jsonReader() : csvReader();
+  const hash = deps.hash();
+  const leftOut: Partial<Record<LeftOutReason, number>> = {};
+  let batch: GrantRow[] = [];
+  const store = async () => {
+    const rows = batch;
+    batch = [];
+    if (rows.length > 0) await inTransaction((tx) => addOpenGrants(tx, loadId, rows));
+  };
+  const take = async (grants: readonly unknown[]) => {
+    for (const grant of grants) {
+      const read = grantRow(grant, source.since);
+      if (read.row === undefined) leftOut[read.leftOut] = (leftOut[read.leftOut] ?? 0) + 1;
+      else batch.push(read.row);
+      if (batch.length >= BATCH) await store();
+    }
+  };
+  for await (const text of pieces(response, hash, limits.bytes)) await take(reader.push(text));
+  await take(reader.end());
+  await store();
+  const newEtag = response.headers.get('etag');
+  return inTransaction((tx) =>
+    finishOpenLoad(tx, loadId, {
+      sha256: hash.digest(),
+      etag: newEtag !== null && newEtag.length <= 200 && newEtag !== '' ? newEtag : null,
+      leftOut,
+    }),
+  );
+}
+
+export function openGrantsRefresh(deps: RefreshDependencies) {
+  return async (inTransaction: InTransaction): Promise<readonly RefreshOutcome[]> => {
+    await inTransaction((tx) => setOpenSources(tx, deps.sources));
+    const outcomes: RefreshOutcome[] = [];
+    for (const source of deps.sources) {
+      let outcome: RefreshOutcome['outcome'];
+      try {
+        outcome = await refreshOne(source, deps, inTransaction);
+      } catch (error) {
+        outcome =
+          error instanceof LoadFailed
+            ? error.reason
+            : error instanceof UnreadableFile
+              ? 'unreadable'
+              : 'unavailable';
+      }
+      if (outcome !== 'loaded' && outcome !== 'too_few') {
+        const failure = outcome === 'unchanged' ? null : outcome;
+        await inTransaction((tx) => recordOpenCheck(tx, source.key, failure));
+      }
+      outcomes.push({ source: source.key, outcome });
+    }
+    return outcomes;
+  };
+}

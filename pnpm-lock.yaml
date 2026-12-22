@@ -285,6 +285,9 @@ importers:
       '@pixel-scientists/assure':
         specifier: workspace:*
         version: link:../../modules/assure
+      '@pixel-scientists/atlas':
+        specifier: workspace:*
+        version: link:../../modules/atlas
       '@pixel-scientists/connect':
         specifier: workspace:*
         version: link:../../modules/connect
@@ -370,6 +373,9 @@ importers:
       '@pixel-scientists/assure':
         specifier: workspace:*
         version: link:../../modules/assure
+      '@pixel-scientists/atlas':
+        specifier: workspace:*
+        version: link:../../modules/atlas
       '@pixel-scientists/connect':
         specifier: workspace:*
         version: link:../../modules/connect
@@ -559,6 +565,28 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
+
+  modules/atlas:
+    dependencies:
+      '@pixel-scientists/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pixel-scientists/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@pixel-scientists/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
 
   modules/connect:
     dependencies:

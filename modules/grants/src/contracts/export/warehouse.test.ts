@@ -484,6 +484,21 @@ describe('the warehouse columns the classification map lets through', () => {
         'opened_at',
         'answered_at',
       ],
+      atlas_gap: [
+        'id',
+        'place',
+        'theme',
+        'stage',
+        'closed',
+        'review_on',
+        'currency',
+        'grants_then',
+        'amount_then_minor',
+        'own_grants_then',
+        'own_amount_then_minor',
+        'created_at',
+        'closed_at',
+      ],
     });
   });
 });
