@@ -2330,6 +2330,7 @@ export const hollinsea: Wave1Tenant = {
     'field',
     'passport',
     'people',
+    'membership',
   ],
   staff: [
     ['Maeve', 'Robson', 'tenant_admin'],

@@ -60,6 +60,7 @@ import { writePaymentRuns } from './scenarios/demo/runs.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
 import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
 import { writeVolunteers } from './scenarios/demo/volunteers.ts';
+import { writeMembership } from './scenarios/demo/membership.ts';
 import { writeRecruitment } from './scenarios/demo/recruitment.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
 import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
@@ -132,6 +133,7 @@ export async function writeDemo(
     const den = await writeTenant(client, charity, password);
     await writeProfiles(writer, partWriter(client, charity, den, {}));
     await writeRecruitment(writer);
+    await writeMembership(writer);
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {
