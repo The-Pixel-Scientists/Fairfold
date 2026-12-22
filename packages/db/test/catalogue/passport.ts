@@ -179,6 +179,8 @@ export const passport: SchemaCatalogue = {
         owner: 'owner_passport_deliver_share',
         rights: [
           ...bothSides,
+          'USAGE on schema party',
+          'EXECUTE on function party.is_erased(uuid,uuid)',
           ...columns('SELECT', 'passport.document_version', ['tenant_id', 'id', 'approved_on']),
           ...columns('SELECT', 'passport.funder_connection', [
             'tenant_id',
@@ -190,6 +192,7 @@ export const passport: SchemaCatalogue = {
           ...columns('SELECT', 'passport.profile_request', [
             'tenant_id',
             'id',
+            'organisation_id',
             'closes_on',
             'status',
             'opened_at',

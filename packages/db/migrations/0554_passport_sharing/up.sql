@@ -131,7 +131,7 @@ BEGIN
     RAISE EXCEPTION 'A request that has been answered or cancelled does not change.'
       USING ERRCODE = 'object_not_in_prerequisite_state';
   END IF;
-  IF current_user = 'app_api' AND NEW.status <> OLD.status AND NEW.status <> 'cancelled' THEN
+  IF current_user IN ('app_api', 'app_worker') AND NEW.status <> OLD.status AND NEW.status <> 'cancelled' THEN
     RAISE EXCEPTION 'Only the organisation''s own answer closes a request.'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
@@ -146,10 +146,12 @@ GRANT SELECT,
               asked_from, created_by, updated_by),
       UPDATE (organisation_id, token_hash, token_expires_at, status, updated_by)
    ON passport.profile_request TO app_api;
-GRANT SELECT ON passport.profile_request TO app_worker;
+-- Erasing the organisation cancels a request it has not answered.
+GRANT SELECT, UPDATE (status, token_hash, token_expires_at)
+   ON passport.profile_request TO app_worker;
 
--- The funder's copy of what an organisation approved. Nothing here is ever
--- updated. source_tenant_id says whose workspace it came from, for
+-- The funder's copy of what an organisation approved. It never changes, but
+-- for what goes when the funder erases the organisation. source_tenant_id says whose workspace it came from, for
 -- ask_again() alone: no app role may read it, and no key names it, so one
 -- workspace never holds another one's row in place.
 CREATE TABLE passport.received_profile (
@@ -174,10 +176,49 @@ CREATE INDEX received_profile_newest ON passport.received_profile (tenant_id, re
 CREATE INDEX received_profile_source ON passport.received_profile (source_tenant_id);
 SELECT app.enable_tenant_rls('passport.received_profile');
 SELECT app.deny_command('passport.received_profile', 'INSERT');
-SELECT app.deny_command('passport.received_profile', 'UPDATE');
 SELECT app.deny_command('passport.received_profile', 'DELETE');
+
+-- How to reach an organisation, its bank details and its answers to extra
+-- questions go once this tenant has erased it, and nothing else ever does.
+-- Its open requests are cancelled then, so nothing more can be delivered;
+-- an insert is refused here all the same.
+CREATE FUNCTION passport.keep_received_profile()
+  RETURNS trigger
+  LANGUAGE plpgsql
+  SECURITY INVOKER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+DECLARE
+  organisation uuid;
+  erased boolean;
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.shared_content IS NOT DISTINCT FROM OLD.shared_content THEN
+    RETURN NEW;
+  END IF;
+  SELECT r.organisation_id INTO organisation FROM passport.profile_request r
+   WHERE r.tenant_id = NEW.tenant_id AND r.id = NEW.request_id;
+  erased := party.is_erased(NEW.tenant_id, organisation);
+  IF TG_OP = 'INSERT' THEN
+    IF erased THEN
+      RAISE EXCEPTION 'Nothing new is kept about an erased organisation.'
+        USING ERRCODE = 'object_not_in_prerequisite_state';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF NOT erased OR NEW.shared_content IS DISTINCT FROM
+     OLD.shared_content || '{"contact": null, "bank": null, "extraDetails": null}' THEN
+    RAISE EXCEPTION 'A profile that was received is fixed, and loses its contact details only when the organisation is erased.'
+      USING ERRCODE = 'object_not_in_prerequisite_state';
+  END IF;
+  RETURN NEW;
+END
+$function$;
+REVOKE ALL ON FUNCTION passport.keep_received_profile() FROM PUBLIC;
+CREATE TRIGGER keep_received_profile BEFORE INSERT OR UPDATE ON passport.received_profile
+  FOR EACH ROW EXECUTE FUNCTION passport.keep_received_profile();
 GRANT SELECT (tenant_id, id, request_id, sections, shared_content, received_at)
    ON passport.received_profile TO app_api, app_worker;
+GRANT UPDATE (shared_content) ON passport.received_profile TO app_worker;
 
 ALTER TABLE passport.profile_request
   ADD FOREIGN KEY (tenant_id, asked_from) REFERENCES passport.received_profile (tenant_id, id)
@@ -220,18 +261,29 @@ CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF person_id
   EXECUTE FUNCTION party.refuse_erased_party('person_id');
 
 -- A name on either side of a share only ever goes, and only for a person
--- this tenant has erased.
+-- this tenant has erased, or in a copy from an organisation it has erased.
 CREATE FUNCTION passport.keep_name()
   RETURNS trigger
   LANGUAGE plpgsql
   SECURITY INVOKER
   SET search_path = pg_catalog, pg_temp
 AS $function$
+DECLARE
+  organisation uuid;
 BEGIN
-  IF NEW.name IS DISTINCT FROM OLD.name
-     AND (NEW.name IS NOT NULL OR OLD.person_id IS NULL
-          OR NOT party.is_erased(OLD.tenant_id, OLD.person_id)) THEN
-    RAISE EXCEPTION 'A shared person''s name is fixed, and goes only when they are erased.'
+  IF NEW.name IS NOT DISTINCT FROM OLD.name THEN
+    RETURN NEW;
+  END IF;
+  IF TG_TABLE_NAME = 'received_person' THEN
+    SELECT r.organisation_id INTO organisation
+      FROM passport.received_profile p
+      JOIN passport.profile_request r ON r.tenant_id = p.tenant_id AND r.id = p.request_id
+     WHERE p.tenant_id = OLD.tenant_id AND p.id = (pg_catalog.to_jsonb(OLD) ->> 'received_id')::uuid;
+  END IF;
+  IF NEW.name IS NOT NULL
+     OR NOT (party.is_erased(OLD.tenant_id, OLD.person_id)
+             OR party.is_erased(OLD.tenant_id, organisation)) THEN
+    RAISE EXCEPTION 'A shared person''s name is fixed, and goes only when they or the organisation are erased.'
       USING ERRCODE = 'object_not_in_prerequisite_state';
   END IF;
   RETURN NEW;
@@ -646,7 +698,11 @@ BEGIN
   RETURN true;
 END
 $function$;
-GRANT USAGE ON SCHEMA app, passport TO owner_passport_deliver_share;
+GRANT USAGE ON SCHEMA app, party, passport TO owner_passport_deliver_share;
+-- Its insert runs keep_received_profile(), which asks.
+SET LOCAL ROLE owner_party_is_erased;
+GRANT EXECUTE ON FUNCTION party.is_erased(uuid, uuid) TO owner_passport_deliver_share;
+RESET ROLE;
 GRANT EXECUTE ON FUNCTION app.current_tenant_id() TO owner_passport_deliver_share;
 GRANT SELECT (id, name, status) ON app.tenant TO owner_passport_deliver_share;
 GRANT SELECT (tenant_id, module, enabled) ON app.tenant_module TO owner_passport_deliver_share;
@@ -663,7 +719,8 @@ GRANT SELECT (tenant_id, share_id, position, name, role, is_trustee, is_main_con
 GRANT SELECT (tenant_id, id, share_id, position, version_id, title, expires_on)
    ON passport.share_document TO owner_passport_deliver_share;
 GRANT SELECT (tenant_id, id, approved_on) ON passport.document_version TO owner_passport_deliver_share;
-GRANT SELECT (tenant_id, id, status, opened_at, closes_on), UPDATE (status, answered_at)
+GRANT SELECT (tenant_id, id, organisation_id, status, opened_at, closes_on),
+      UPDATE (status, answered_at)
    ON passport.profile_request TO owner_passport_deliver_share;
 GRANT INSERT (tenant_id, id, request_id, source_tenant_id, sections, shared_content)
    ON passport.received_profile TO owner_passport_deliver_share;

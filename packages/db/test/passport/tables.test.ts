@@ -3,7 +3,8 @@
 // What the passport tables themselves refuse (migrations 0553 and 0554): an
 // answered share and a funder's copy never change, a name goes only for
 // somebody erased, only the organisation's own answer closes a request, and
-// the worker writes nothing but a reminder's outcome and an erased name.
+// the worker writes nothing but a reminder's outcome and what an erasure
+// takes away.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -205,6 +206,21 @@ describe('the worker', () => {
         entry,
       ]),
     ).toBe(STAYS);
+    // A copy loses its contact details only when the organisation is erased.
+    expect(
+      await as(
+        'app_worker',
+        `UPDATE passport.received_profile SET shared_content = '{"contact": null}' WHERE id = $1`,
+        [held.received],
+      ),
+    ).toBe(STAYS);
+    expect(
+      await as(
+        'app_worker',
+        `UPDATE passport.profile_request SET status = 'refused' WHERE id = $1`,
+        [held.request],
+      ),
+    ).toBe(DENIED);
     for (const text of [
       `UPDATE passport.received_person SET role = 'Chair' WHERE id = $1`,
       `UPDATE passport.share SET reason = 'x' WHERE id = $1`,

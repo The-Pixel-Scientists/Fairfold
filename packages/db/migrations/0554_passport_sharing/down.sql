@@ -39,6 +39,9 @@ RESET ROLE;
 SET LOCAL ROLE owner_passport_deliver_share;
 DROP FUNCTION passport.deliver_share(uuid);
 RESET ROLE;
+SET LOCAL ROLE owner_party_is_erased;
+REVOKE EXECUTE ON FUNCTION party.is_erased(uuid, uuid) FROM owner_passport_deliver_share;
+RESET ROLE;
 SET LOCAL ROLE owner_passport_open_request;
 DROP FUNCTION passport.open_request(bytea);
 RESET ROLE;
@@ -72,6 +75,7 @@ DROP FUNCTION passport.link_received_file();
 DROP FUNCTION passport.keep_share_part();
 DROP FUNCTION passport.keep_share();
 DROP FUNCTION passport.keep_name();
+DROP FUNCTION passport.keep_received_profile();
 DROP FUNCTION passport.keep_request();
 
 REVOKE SELECT (id, name, status) ON app.tenant FROM owner_passport_ask_again;
