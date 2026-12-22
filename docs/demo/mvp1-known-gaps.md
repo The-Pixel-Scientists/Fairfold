@@ -29,10 +29,9 @@ and most of them are for whoever runs the install:
 
 ## By tool
 
-- **Grants.** A programme's set-up file holds its texts, emails, rounds,
-  stages, rubrics and forms, but not its flow, labels, saved views,
-  reminders, reviewer assignments or own fields: those are set up again by
-  hand. A ranked community vote is counted by points; transferable votes are
+- **Grants.** A programme's set-up file does not hold the settings of a
+  community vote, or the programme's business case, risks and partners: those
+  are set up again by hand. A ranked community vote is counted by points; transferable votes are
   not offered.
 - **CRM.** It links to no other system, such as Twenty or Salesforce, and
   sends none of its own tables to the warehouse.

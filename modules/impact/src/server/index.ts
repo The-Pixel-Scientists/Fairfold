@@ -19,7 +19,7 @@ import { targetHandlers } from './targets.ts';
 
 export type { ImpactContext, ImpactDependencies } from './context.ts';
 export { impactSubjectRules } from './audit.ts';
-export { reportFigureHandlers, type ReportFigures } from './report-figures.ts';
+export { openIndicators, reportFigureHandlers, type ReportFigures } from './report-figures.ts';
 export { impactWarehouse } from './warehouse.ts';
 
 export function impactHandlers(deps: ImpactDependencies) {

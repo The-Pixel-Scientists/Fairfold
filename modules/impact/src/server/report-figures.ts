@@ -27,6 +27,31 @@ export interface ReportFigures {
   }[];
 }
 
+/** Which of these indicators are here, in a framework nobody has archived. */
+export async function openIndicators(
+  tx: Tx,
+  asked: readonly { readonly frameworkId: string; readonly indicatorId: string }[],
+): Promise<ReadonlySet<string>> {
+  if (asked.length === 0) return new Set();
+  const rows = await impactDb(tx)
+    .selectFrom('impact.indicator as i')
+    .innerJoin('impact.framework as fw', 'fw.id', 'i.framework_id')
+    .select(['i.id', 'i.framework_id'])
+    .where(
+      'i.id',
+      'in',
+      asked.map(({ indicatorId }) => indicatorId),
+    )
+    .where('fw.archived_at', 'is', null)
+    .execute();
+  const frameworks = new Map(rows.map((row) => [row.id, row.framework_id]));
+  return new Set(
+    asked
+      .filter(({ frameworkId, indicatorId }) => frameworks.get(indicatorId) === frameworkId)
+      .map(({ indicatorId }) => indicatorId),
+  );
+}
+
 /** A figure as Impact keeps it, with up to 2 decimal places. */
 const rounded = (value: number) => Math.round(value * 100) / 100;
 

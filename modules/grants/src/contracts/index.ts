@@ -741,6 +741,12 @@ export {
   type ProgrammeImport,
 } from './programme/file.ts';
 export {
+  type FlowFile,
+  type LabelsFile,
+  type RemindersFile,
+  type ViewsFile,
+} from './programme/file-parts.ts';
+export {
   exportProgrammeFile,
   importProgrammeFile,
   programmeFileRoutes,

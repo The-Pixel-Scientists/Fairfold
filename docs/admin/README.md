@@ -67,6 +67,8 @@ looks after your servers.
     the registers your board answers for, and the trustees' own pages.
 20. [A public page of what you fund](public-page.md): released awards and
     published stories for anyone to read, and pictures in stories.
+21. [Copying a programme with a set-up file](programme-set-up-files.md): what
+    the file holds, and what is left out when it does not fit.
 
 ## What is not available yet
 

@@ -6,8 +6,13 @@
 
 import type { AuditChanges } from '@pixel-scientists/db';
 import type { EventDefinition } from '@pixel-scientists/domain/events';
-import type { MeasuredAnswer } from '@pixel-scientists/domain/forms';
-import type { Currency, FieldProblem, Wording } from '@pixel-scientists/domain/platform';
+import type { MeasuredAnswer, Measures } from '@pixel-scientists/domain/forms';
+import type {
+  Currency,
+  CustomField,
+  FieldProblem,
+  Wording,
+} from '@pixel-scientists/domain/platform';
 
 import type {
   ConfigDiff,
@@ -105,6 +110,19 @@ export interface GrantsDependencies {
    */
   readonly takeReportFigures?:
     ((tx: Tx, context: object, report: ReportFigures) => Promise<void>) | undefined;
+  /**
+   * Which of these indicators the funder keeps now, by id, for a set-up file
+   * whose report form asks for some. Left out, none.
+   */
+  readonly indicatorsHere?:
+    ((tx: Tx, asked: readonly Measures[]) => Promise<ReadonlySet<string>>) | undefined;
+  /**
+   * Adds fields to the funder's own, in the request's transaction and as the
+   * member who asked, once grants has checked that they may change the
+   * settings. Left out, a set-up file's new fields are left behind.
+   */
+  readonly addCustomFields?:
+    ((tx: Tx, context: object, fields: readonly CustomField[]) => Promise<void>) | undefined;
   /** The platform's tasks (issue 179). Left out, rounds make no tasks. */
   readonly tasks?: GrantsTasks | undefined;
   /** A failure that reads exactly as a missing record does. */

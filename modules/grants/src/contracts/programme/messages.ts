@@ -30,6 +30,11 @@ export const programmeMessages = {
   budget: 'Enter a budget the same as or more than the largest award.',
   ladderDays: 'Enter a whole number of days from 1 to 365.',
   stageNamesUnique: 'Give each stage a different name.',
+  fileStage:
+    'The file names a round or a stage it does not have. Download it again and import that.',
+  filePaths:
+    'Two paths join the same stages, a path goes nowhere, or a path does not say when it needs sign-off. Fix the file, or download it again.',
+  fileReminderWords: 'The file holds the words of a reminder, not its template.',
   listedOnce: 'List each one only once.',
   scale: 'Enter a lowest score that is less than the highest score.',
   mergeFields: 'Use only the merge fields listed for this email, written like {{given_name}}.',

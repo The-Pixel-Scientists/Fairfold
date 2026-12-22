@@ -31,11 +31,21 @@ Planned as `grants-v0.1.0`, the first release, for the wave 1 launch in March
 - Owners, labels and saved views for the submissions list.
 - CSV exports and board packs.
 - Browsing programmes before signing in.
+- Fellowships: awards to people for a set time, with hosts, supervisors,
+  reviews, extensions, pauses and a stipend.
+- Community votes: rounds where local people or members say what they would
+  fund, from the register to the results.
+- A programme's set-up file carries its kind, flow, labels, saved views,
+  reminders, reviewers, progress report form and the funder's own fields. An
+  import matches them to what the funder has, says what it left out, and never
+  gives a looser flow than the file's.
 
 ### Changed
 
 - Grants is off for a new funder until someone switches it on, like every
   tool. A one-off step keeps it on for funders that existed before.
+- A flow reads the questions of the round's application form, never those of
+  its equality monitoring form.
 - The 360Giving file publishes only identifiers staff have verified, and
   lists recipients without one.
 

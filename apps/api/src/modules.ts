@@ -156,6 +156,7 @@ import { notesPlatform } from './platform/notes/index.ts';
 import { recordTaskRouteList, taskRoutes, tasksPlatform } from './platform/tasks/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
 import { searchHandler } from './platform/search/index.ts';
+import { addCustomFields } from './platform/settings/fields.ts';
 import { settingsRoutes } from './platform/settings/index.ts';
 import { settingsTables } from './platform/settings/tables.ts';
 import { tenantWording } from './platform/settings/wording.ts';
@@ -177,7 +178,7 @@ import {
   reviewerInterests,
 } from './modules/governance-platform.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
-import { takeReportFigures } from './modules/grants-outcomes.ts';
+import { indicatorsHere, takeReportFigures } from './modules/grants-outcomes.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
 import { connectComposition } from './modules/connect.ts';
@@ -598,6 +599,10 @@ export function composeModules(
     publish: publishGrantsEvent(deps.jobs),
     payments: grantsPayments,
     takeReportFigures,
+    indicatorsHere,
+    // The context is the request's own, as the settings route gets it.
+    addCustomFields: (tx, context, fields) =>
+      addCustomFields(tx, context as Parameters<typeof addCustomFields>[1], fields),
     ...deps.mail,
   });
   const impact = impactHandlers({
@@ -744,7 +749,7 @@ export function composeModules(
       route(programmeFileRoutes.exportProgrammeFile, grants.exportProgrammeFile),
       route(programmeFileRoutes.importProgrammeFile, grants.importProgrammeFile, {
         bodyLimit: PROGRAMME_FILE_MAX_BYTES,
-        replay: ({ tx, id }) => grants.readProgrammeImport(tx, created(id)),
+        replay: ({ tx, id, input }) => grants.readProgrammeImport(tx, created(id), input.body),
       }),
       route(formRoutes.listFormVersions, grants.listFormVersions),
       route(formRoutes.createFormDraft, grants.createFormDraft, {

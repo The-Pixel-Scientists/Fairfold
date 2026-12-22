@@ -76,6 +76,43 @@ const states: State[] = [
     },
   },
   {
+    name: 'the programmes list with what an import left out',
+    stub: (page) =>
+      stubProgrammes(page, configured(), {
+        'POST /console/programme-files': {
+          status: 201,
+          body: {
+            id: ids.programme,
+            title: 'Community Spaces Fund',
+            rounds: 1,
+            leftOut: [
+              'Fields that only someone who can change your organisation’s settings can add: “Theme” and “Region”.',
+              'The flow of “Spring 2027”: when the path from “Panel” to “Decision” needs sign-off, so it now always does.',
+            ],
+          },
+        },
+      }),
+    open: async (page) => {
+      await page.goto('/northfield/programmes');
+      await expect(page.getByRole('table', { name: 'Programmes' })).toBeVisible();
+      const template = { subject: 'About {{programme_title}}', body: 'Dear {{given_name}},' };
+      await page.getByLabel('Programme set-up file to import').setInputFiles({
+        name: 'set-up.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(
+          JSON.stringify({
+            format: 'programme-configuration',
+            formatVersion: 1,
+            programme: { title: 'Community Spaces Fund', summary: 'For shared spaces.' },
+            emailTemplates: { accepted: template, waitlisted: template, declined: template },
+            rounds: [],
+          }),
+        ),
+      });
+      await expect(page.getByText('This list is not kept.')).toBeVisible();
+    },
+  },
+  {
     name: 'the programmes list while loading',
     open: async (page) => {
       await neverAnswer(page, '/api/console/programmes');
