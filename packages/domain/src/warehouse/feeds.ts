@@ -21,6 +21,7 @@ import { z } from 'zod';
 import { defineRoute } from '../api/route.ts';
 import { idSchema } from '../id.ts';
 import { catalogueParams } from '../platform/messages.ts';
+import { moduleSchema } from '../platform/modules.ts';
 
 /** Text that must match `pattern`, with words that say how. */
 const matching = (pattern: RegExp, message: string) =>
@@ -32,7 +33,8 @@ const matching = (pattern: RegExp, message: string) =>
 export const feedKinds = ['bigquery', 'postgres'] as const;
 export type FeedKind = (typeof feedKinds)[number];
 
-export const feedSchedules = ['hourly', 'daily', 'paused'] as const;
+/** `changes` sends within minutes of a record changing, and once a day whatever happens. */
+export const feedSchedules = ['changes', 'hourly', 'daily', 'paused'] as const;
 export type FeedSchedule = (typeof feedSchedules)[number];
 
 export const feedCredentials = ['key', 'hosting', 'password'] as const;
@@ -158,7 +160,7 @@ export type ChangeFeed = z.infer<typeof changeFeedSchema>;
 export const feedRunStatuses = ['waiting', 'succeeded', 'failed'] as const;
 export type FeedRunStatus = (typeof feedRunStatuses)[number];
 
-export const feedRunReasons = ['schedule', 'manual'] as const;
+export const feedRunReasons = ['schedule', 'manual', 'changes'] as const;
 
 /** Why a run failed, each with words a funder can act on (feedProblemMessages). */
 export const feedProblems = [
@@ -207,6 +209,11 @@ export const feedRunSchema = z.strictObject({
   rows: z.int().min(0).nullable(),
   /** True when every table was sent whole, as on a first run. */
   whole: z.boolean().nullable(),
+  /**
+   * The tools whose records it read again, all of them or those changed since
+   * the run before. Null while it waits, and for a run that never read any.
+   */
+  read: z.strictObject({ all: z.boolean(), tools: z.array(moduleSchema) }).nullable(),
   problem: z.enum(feedProblems).nullable(),
 });
 

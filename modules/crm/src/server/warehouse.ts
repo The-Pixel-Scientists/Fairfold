@@ -54,6 +54,7 @@ const partyOf = (organisations: ReadonlySet<string>, id: string) => {
 
 export const crmWarehouse: WarehouseContribution<'crm', Tx> = {
   module: 'crm',
+  alsoReads: ['party'],
   contractVersion: 1,
   tables: {
     async crm_list(tx) {

@@ -85,6 +85,11 @@ export interface WarehouseContribution<M extends ModuleId, Tx> {
   readonly module: M;
   /** The data contract version it emits; contributionProblems() checks it against the registry. */
   readonly contractVersion?: DataContractVersion<M>;
+  /**
+   * Other tools whose records its rows are built from, so a feed reads it
+   * again when theirs change (ADR 0085). A test holds this to what it reads.
+   */
+  readonly alsoReads?: readonly ModuleId[];
   readonly tables: {
     readonly [T in WarehouseTableOf<M>]: (
       tx: Tx,
@@ -122,8 +127,8 @@ export function sourceLevel(
 }
 
 /**
- * Public and internal values only. Personal data waits for a tenant's
- * opt-in, off by default and after MVP1; special category data never goes.
+ * Public and internal values only. Personal data a tenant has opted in to
+ * goes through personal.ts instead; special category data never goes.
  */
 const allowed: ReadonlySet<string> = new Set(['public', 'internal']);
 

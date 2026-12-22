@@ -101,11 +101,18 @@ totals.
 3. In **Question**, choose the question, such as **What is your age?**.
 4. In **Round**, choose the round. Only rounds with an equality monitoring
    form are listed; a round's form is chosen on the round's page.
-5. Save it, then choose **Run report**. It counts nothing until the round has
-   closed, and shows no figures for a round with too few answers.
+5. In **Break down by**, choose **Outcome** to compare who was awarded, or
+   **Stage reached** to see how far each group got. Leave it at nothing for
+   a total for each answer.
+6. Save it, then choose **Run report**. It counts nothing until the round has
+   closed, and shows no figures for a round with too few answers. A breakdown
+   also waits until every applicant in the round has been told the decision.
 
-A report cannot yet break the answers down by outcome or stage, or count
-more than one round.
+**Download CSV** saves the figures shown. The file hides the same numbers as the
+page, and the audit log records who took it. A report counts one round; it
+cannot yet cover a programme or a year.
+[Fair-funding monitoring reports](../../modules/insight/docs/monitoring-reports.md)
+explains what is hidden and why.
 
 ## Dashboards
 

@@ -20,13 +20,13 @@ submits. It never sends data anywhere by itself.
 - Starter dashboards in an optional BI service, run beside the platform
   ([BI service](../../infra/bi/README.md)).
 
-Keeping a funder's own warehouse (BigQuery or PostgreSQL) up to date hourly
-or daily is a platform feature on the **Data** page
-([ADR 0061](../../docs/adr/0061-warehouse-feeds.md)), not part of this tool.
+Keeping a funder's own warehouse (BigQuery or PostgreSQL) up to date soon
+after a change, hourly or daily is a platform feature on the **Data** page
+([ADR 0061](../../docs/adr/0061-warehouse-feeds.md),
+[ADR 0085](../../docs/adr/0085-feeds-soon-after-a-change.md)), not part of this tool.
 
 ## What comes later
 
-- Adding to the warehouse as records change. Each load replaces the last.
 - Personal data in the warehouse, which a funder would have to choose.
 
 ## Switching it on
