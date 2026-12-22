@@ -274,6 +274,16 @@ const contributions: Contribution[] = [
     }),
   },
   {
+    module: 'people',
+    tables: fed({
+      vacancy: [],
+      job_application: [],
+      job_application_move: [],
+      job_interview: [],
+      job_offer: [],
+    }),
+  },
+  {
     module: 'forms',
     tables: fed({ forms_form: forms, forms_response: responses, forms_answer: [] }),
   },

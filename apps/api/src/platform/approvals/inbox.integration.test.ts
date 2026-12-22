@@ -54,7 +54,7 @@ let other: TestTenant;
 let requester: Actor;
 let approver: Actor;
 let second: Actor;
-let admin: Actor;
+let bystander: Actor;
 let outsider: Actor;
 let party: string;
 
@@ -98,11 +98,11 @@ const decisions = async (id: string): Promise<number> =>
 
 beforeAll(async () => {
   [tenant, other] = await Promise.all([createTestTenant(), createTestTenant()]);
-  [requester, approver, second, admin, outsider] = await Promise.all([
+  [requester, approver, second, bystander, outsider] = await Promise.all([
     addActor(tenant, REQUESTER_ROLES),
     addActor(tenant),
     addActor(tenant),
-    addActor(tenant, ['tenant_admin']),
+    addActor(tenant, ['reviewer']),
     addActor(other),
   ]);
   for (const target of [tenant, other]) {
@@ -301,11 +301,13 @@ describe('deciding', () => {
     const id = await ask();
 
     for (const response of [
-      await call(admin, 'GET', ''),
-      await call(admin, 'GET', `/${id}`),
-      await call(admin, 'POST', `/${id}/approve`),
-      await call(admin, 'POST', `/${id}/reject`, { payload: { reasonCode: 'duplicate' } }),
-      await call(admin, 'POST', `/${id}/withdraw`, { payload: { reasonCode: 'made_in_error' } }),
+      await call(bystander, 'GET', ''),
+      await call(bystander, 'GET', `/${id}`),
+      await call(bystander, 'POST', `/${id}/approve`),
+      await call(bystander, 'POST', `/${id}/reject`, { payload: { reasonCode: 'duplicate' } }),
+      await call(bystander, 'POST', `/${id}/withdraw`, {
+        payload: { reasonCode: 'made_in_error' },
+      }),
     ]) {
       expect(response.statusCode).toBe(403);
     }

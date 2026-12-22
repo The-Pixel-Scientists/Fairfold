@@ -210,6 +210,14 @@ describe('warehouseSnapshotHandler', () => {
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
+    {
+      module: 'people',
+      tables: Object.fromEntries(
+        ['vacancy', 'job_application', 'job_application_move', 'job_interview', 'job_offer'].map(
+          (name) => [name, () => Promise.resolve([])],
+        ),
+      ),
+    },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

@@ -1,0 +1,1119 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Recruitment's routes through the whole API against the test database, as
+// app_api: the module switch, the policy, row-level security, the approval
+// service with the shipped vacancy workflow, uploads and the audit log, for
+// two organisations. The database keeps its own clock, so days are counted from
+// today. The
+// worker's jobs run as app_worker with a recorder for a mail server, and
+// every name and address is invented.
+
+import { randomUUID } from 'node:crypto';
+
+import { createDatabase, withTenant } from '@pixel-scientists/db';
+import { todayIn } from '@pixel-scientists/domain/platform';
+import {
+  peopleRefusals,
+  suggestedSettings,
+  type Candidate,
+  type CandidatePage,
+  type CandidateQuery,
+  type EqualityAnswer,
+  type EqualityQuestions,
+  type Figures,
+  type JobApplyState,
+  type MyApplication,
+  type MyApplications,
+  type MyScoringList,
+  type Overview,
+  type PersonRecruitment,
+  type PublicJobList,
+  type ScoreBoard,
+  type ScoringPage,
+  type Settings,
+  type SlotList,
+  type Vacancy,
+  type VacancyChoices,
+  type VacancyPage,
+} from '@pixel-scientists/people/contracts';
+import {
+  clearDueCandidates,
+  peopleErasure,
+  peopleRepoint,
+  peopleSubjectData,
+  peopleWarehouse,
+  recruitmentMonitoringCounts,
+  recruitmentMonitoringYears,
+  sendCandidateNotice,
+} from '@pixel-scientists/people/server';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../packages/db/test/connect.ts';
+import { addErasureRequest, erase } from '../../../packages/db/test/erasure/fixtures.ts';
+import { formRow, publishVersion, responseRow } from '../../../packages/db/test/forms/fixtures.ts';
+import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
+import {
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+  type TestTenant,
+} from '../../../packages/db/test/tenants.ts';
+import type { Email } from '../src/email/sender.ts';
+import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
+import { collectModuleData } from '../src/platform/subject-access/registry.ts';
+import { addActor } from './approvals-support.ts';
+import { switchModule } from './modules-on.ts';
+import {
+  answer,
+  rowsOf,
+  startProgrammeApi,
+  type Method,
+  type Problem,
+  type ProgrammeApi,
+} from './programme-api.ts';
+import { addMember, events, type Member } from './settings-api.ts';
+import { expectLooksMissing } from './support.ts';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+const BASE = '/console/recruitment';
+const MINE = '/portal/recruitment';
+const DAY = 86_400_000;
+const NOW = new Date();
+/** The time some days from now, and the day it falls on in an organisation on London time. */
+const at = (days: number): string => new Date(NOW.getTime() + days * DAY).toISOString();
+const day = (days: number): string => todayIn('Europe/London', new Date(at(days)));
+
+const PDF = Buffer.from('%PDF-1.7\nA synthetic document.\n%%EOF\n');
+
+type Signed = Member & { readonly token: Buffer };
+
+let t: ProgrammeApi;
+let recruiter: Signed;
+let approver: Signed;
+let ann: Signed;
+let ben: Signed;
+let settings: Settings;
+
+const connection = (role: 'app_api' | 'app_worker') => {
+  const { host, port, database, password } = databaseSettings(role, 2);
+  return { host, port, database, password };
+};
+const api = connection('app_api');
+const asApi = createDatabase<unknown>({
+  host: api.host,
+  port: api.port,
+  database: api.database,
+  password: api.password,
+  role: 'app_api',
+  applicationName: 'tps-api-tests',
+  maxConnections: 2,
+});
+const job = connection('app_worker');
+const worker = createDatabase<unknown>({
+  host: job.host,
+  port: job.port,
+  database: job.database,
+  password: job.password,
+  role: 'app_worker',
+  applicationName: 'tps-api-tests',
+  maxConnections: 2,
+});
+
+const signedMember = async (tenant: TestTenant, role: string, given?: string): Promise<Signed> => {
+  const actor = await addActor(tenant, [role]);
+  if (given !== undefined) {
+    await asMigratorIn(tenant.id, (client) =>
+      addPerson(client, tenant, {
+        user_id: actor.userId,
+        given_name: given,
+        family_name: 'Panellist',
+      }),
+    );
+  }
+  return { ...actor, membershipId: actor.id, app: 'console' };
+};
+
+const send = (
+  method: Method,
+  path: string,
+  body?: unknown,
+  member: Member = recruiter,
+  recent: Date | null = new Date(),
+) =>
+  t.send(
+    member,
+    method,
+    `${member.app === 'portal' ? MINE : BASE}${path}`,
+    body,
+    member.app,
+    recent,
+  );
+
+const get = <T>(path: string, member?: Member) => answer<T>(send('GET', path, undefined, member));
+
+const search = (body: CandidateQuery, member?: Member) =>
+  answer<CandidatePage>(send('POST', '/candidates/search', body, member));
+
+const refused = async (
+  response: ReturnType<typeof send>,
+  code: keyof typeof peopleRefusals,
+  /** 400 for a field that can be put right on the form it came from. */
+  status: 400 | 409 = 409,
+): Promise<void> => {
+  const answered = await response;
+  expect(answered.statusCode, answered.body).toBe(status);
+  expect(answered.json<Problem>().detail).toBe(peopleRefusals[code]);
+};
+
+const stage = (name: string) => {
+  const found = settings.stages.find((item) => item.name === name);
+  if (found === undefined) throw new Error(`No stage called ${name}.`);
+  return found.id;
+};
+const item = (name: string) => {
+  const found = settings.lists.find((entry) => entry.name === name);
+  if (found === undefined) throw new Error(`No list item called ${name}.`);
+  return found.id;
+};
+
+const vacancyBody = (change: object = {}) => ({
+  title: `Community organiser ${randomUUID().slice(0, 8)}`,
+  reference: 'CO-1',
+  summary: 'Bring neighbours together.',
+  description: 'You will run three events a year.',
+  place: 'The old library',
+  hours: '21 hours a week',
+  contractId: item('Fixed term'),
+  salaryFromMinor: 2_800_000,
+  salaryToMinor: 3_100_000,
+  salaryPer: 'year',
+  salaryNote: '',
+  posts: 1,
+  businessCase: 'The last organiser left in September.',
+  closesAt: at(14),
+  formId: null,
+  leadId: recruiter.membershipId,
+  documents: [],
+  ...change,
+});
+
+const criterion = (name: string, change: object = {}) => ({
+  id: null,
+  name,
+  guidance: '',
+  essential: true,
+  atSift: true,
+  atInterview: false,
+  weight: 1,
+  ...change,
+});
+
+const selection = (change: object = {}) => ({
+  blind: true,
+  scorersNeeded: 2,
+  hiddenFields: [],
+  criteria: [
+    criterion('Has organised events', { weight: 3 }),
+    criterion('Listens well', { atInterview: true }),
+  ],
+  panel: [ann, ben].map(({ membershipId }) => ({ membershipId, sifts: true, interviews: true })),
+  ...change,
+});
+
+/** Drafted, set up with a panel, approved by a second person and advertised. */
+const anOpenJob = async (change: object = {}, chosen: object = {}): Promise<Vacancy> => {
+  const { id } = await answer<Vacancy>(send('POST', '/vacancies', vacancyBody(change)), 201);
+  await answer(send('PUT', `/vacancies/${id}/selection`, selection(chosen)));
+  await answer(send('POST', `/vacancies/${id}/approval`));
+  await answer(send('POST', `/vacancies/${id}/decision`, { outcome: 'approve' }, approver));
+  return answer<Vacancy>(
+    send('POST', `/vacancies/${id}/status`, { status: 'open', goAhead: false }),
+  );
+};
+
+const aPerson = (tenant: TestTenant, given = 'Synthetic', family = 'Candidate') =>
+  asMigratorIn(tenant.id, (client) =>
+    addPerson(client, tenant, { given_name: given, family_name: family }),
+  );
+
+/** Someone added by staff. */
+const aCandidate = async (vacancy: Vacancy, given = 'Synthetic', family = 'Candidate') =>
+  answer<Candidate>(
+    send('POST', '/candidates', {
+      vacancyId: vacancy.id,
+      personId: await aPerson(t.tenantA, given, family),
+      heardId: null,
+      message: 'I ran the summer fair.',
+    }),
+    201,
+  );
+
+/** A portal account in tenant A with its own address and a person who has a name. */
+const anAccount = async (given = 'Portal'): Promise<Member & { personId: string }> => {
+  const member = {
+    ...(await addMember(t.tenantA, 'portal', 'applicant')),
+    email: `synthetic-${randomUUID()}@example.org`,
+  };
+  const personId = await asMigratorIn(t.tenantA.id, (client) =>
+    addPerson(client, t.tenantA, {
+      user_id: member.userId,
+      email: member.email,
+      given_name: given,
+      family_name: 'Applicant',
+    }),
+  );
+  return { ...member, personId };
+};
+
+const applies = (vacancy: Vacancy, member: Member, message = 'I ran the summer fair.') =>
+  answer<MyApplication>(
+    send('POST', `/jobs/${vacancy.id}/application`, { message, heardId: null }, member),
+  );
+
+const move = (candidateIds: readonly string[], to: string, change: object = {}) =>
+  send('POST', '/candidates/moves', {
+    candidateIds,
+    stageId: stage(to),
+    reasonId: null,
+    note: '',
+    tell: false,
+    goAhead: false,
+    ...change,
+  });
+
+const scores = (page: ScoringPage, score: number, change: object = {}) => ({
+  scores: page.criteria.map(({ id }) => ({ criterionId: id, score, note: '' })),
+  comment: '',
+  send: true,
+  ...change,
+});
+
+/** A member scores a candidate at a step, every criterion the same. */
+const score = async (candidateId: string, member: Member, value: number, step = 'sift') => {
+  const path = `/scoring/${candidateId}?step=${step}`;
+  const page = await get<ScoringPage>(path, member);
+  return answer<ScoringPage>(send('PUT', path, scores(page, value), member));
+};
+
+const close = (vacancy: Vacancy) =>
+  answer<Vacancy>(
+    send('POST', `/vacancies/${vacancy.id}/status`, { status: 'closed', goAhead: false }),
+  );
+
+const asWorker = <T>(work: Parameters<typeof withTenant<unknown, T>>[2]) =>
+  withTenant(worker, trustedTenantId(t.tenantA.id), work);
+
+beforeAll(async () => {
+  t = await startProgrammeApi(
+    '41491',
+    undefined,
+    createFileService(loadFileSettings(process.env)),
+    (database) => ({ database }),
+  );
+  await Promise.all([t.tenantA, t.tenantB].map((tenant) => switchModule(tenant, 'people')));
+  recruiter = await signedMember(t.tenantA, 'recruiter', 'Rhea');
+  approver = await signedMember(t.tenantA, 'tenant_admin', 'Ada');
+  ann = await signedMember(t.tenantA, 'reviewer', 'Ann');
+  ben = await signedMember(t.tenantA, 'reviewer', 'Ben');
+  settings = await answer<Settings>(send('POST', '/settings'));
+}, 60_000);
+
+afterAll(async () => {
+  await rowsOf(t.tenantA, "DELETE FROM pgboss.job WHERE name LIKE 'people.%'");
+  await asApi.destroy();
+  await worker.destroy();
+  await t.close();
+});
+
+describe('setting recruitment up', () => {
+  it('shows what Fairfold suggests first, and needs it set up before a vacancy is written', async () => {
+    const tenant = await createTestTenant();
+    const own = await signedMember(tenant, 'recruiter');
+    await switchModule(tenant, 'people');
+    const before = await get<Settings>('/settings', own);
+    expect(before.setUp).toBe(false);
+    expect(before.stages.map(({ name }) => name)).toEqual(
+      suggestedSettings.stages.map(({ name }) => name),
+    );
+    await refused(
+      send('POST', '/vacancies', vacancyBody({ contractId: null, leadId: null }), own),
+      'notSetUp',
+    );
+    expect((await get<Overview>('/overview', own)).setUp).toBe(false);
+    expect((await answer<Settings>(send('POST', '/settings', undefined, own))).setUp).toBe(true);
+    await refused(send('POST', '/settings', undefined, own), 'alreadySetUp');
+    const versions = await rowsOf(
+      tenant,
+      "SELECT 1 FROM app.config_version WHERE entity_type LIKE 'people.%'",
+    );
+    expect(versions.length).toBeGreaterThan(0);
+  });
+
+  it('refuses to take out a stage candidates are at', async () => {
+    const vacancy = await anOpenJob();
+    await aCandidate(vacancy);
+    const now = await get<Settings>('/settings');
+    const input = {
+      rules: now.rules,
+      stages: [
+        { id: null, name: 'First look', kind: 'sift', portalWords: '' },
+        ...now.stages
+          .filter(({ kind }) => kind !== 'sift')
+          .map(({ id, name, kind, portalWords }) => ({ id, name, kind, portalWords })),
+      ],
+      lists: now.lists,
+    };
+    await refused(send('PUT', '/settings', input), 'stageInUse');
+  });
+});
+
+describe('who may use it', () => {
+  it('lets only the roles that hold each permission in, and no one while the tool is off', async () => {
+    const off = await createTestTenant();
+    const own = await signedMember(off, 'recruiter');
+    expect((await send('GET', '/overview', undefined, own)).statusCode).toBe(404);
+
+    // A panel member scores and reads nothing else of the tool.
+    for (const path of ['/overview', '/vacancies', '/interviews', '/settings', '/figures']) {
+      expect((await send('GET', path, undefined, ann)).statusCode, path).toBe(403);
+    }
+    expect((await send('POST', '/candidates/search', {}, ann)).statusCode).toBe(403);
+    expect((await get<MyScoringList>('/scoring', ann)).scoring).toBeInstanceOf(Array);
+
+    // Whoever writes a vacancy cannot approve one, and approving needs a recent sign-in.
+    const { id } = await answer<Vacancy>(send('POST', '/vacancies', vacancyBody()), 201);
+    await answer(send('POST', `/vacancies/${id}/approval`));
+    const decision = `/vacancies/${id}/decision`;
+    expect((await send('POST', decision, { outcome: 'approve' })).statusCode).toBe(403);
+    expect((await send('POST', decision, { outcome: 'approve' }, approver, null)).statusCode).toBe(
+      403,
+    );
+  });
+
+  it('answers another organisation as if nothing were there', async () => {
+    const other = await signedMember(t.tenantB, 'recruiter');
+    await answer(send('POST', '/settings', undefined, other));
+    const vacancy = await anOpenJob();
+    const candidate = await aCandidate(vacancy);
+    for (const path of [
+      `/vacancies/${vacancy.id}`,
+      `/vacancies/${vacancy.id}/history`,
+      `/vacancies/${vacancy.id}/scores?step=sift`,
+      `/candidates/${candidate.id}`,
+      `/candidates/${candidate.id}/history`,
+      `/scoring/${candidate.id}?step=sift`,
+    ]) {
+      expectLooksMissing(
+        await send('GET', path, undefined, other),
+        await send(
+          'GET',
+          path.replace(vacancy.id, randomUUID()).replace(candidate.id, randomUUID()),
+          undefined,
+          other,
+        ),
+      );
+    }
+    expect((await search({}, other)).total).toBe(0);
+    expect((await get<VacancyPage>('/vacancies', other)).total).toBe(0);
+    expect((await search({ vacancy: vacancy.id }, other)).items).toEqual([]);
+  });
+});
+
+describe('a vacancy', () => {
+  it('is approved by a second person before it is advertised, and shows on the public page', async () => {
+    const draft = await answer<Vacancy>(send('POST', '/vacancies', vacancyBody()), 201);
+    const path = `/vacancies/${draft.id}`;
+    const open = () => send('POST', `${path}/status`, { status: 'open', goAhead: false });
+    await refused(open(), 'needsApproval');
+    await answer(send('PUT', `${path}/selection`, selection()));
+    const asked = await answer<Vacancy>(send('POST', `${path}/approval`));
+    expect(asked).toMatchObject({
+      status: 'asked',
+      approval: { standing: 'pending', mine: true, askedBy: 'Rhea Panellist' },
+    });
+    await refused(send('PUT', path, vacancyBody()), 'beingApproved');
+    const approved = await answer<Vacancy>(
+      send('POST', `${path}/decision`, { outcome: 'approve' }, approver),
+    );
+    expect(approved.status).toBe('approved');
+
+    // A bigger salary is a different ask.
+    const again = await answer<Vacancy>(
+      send('PUT', path, vacancyBody({ title: draft.title, salaryToMinor: 4_000_000 })),
+    );
+    expect(again.status).toBe('draft');
+    await answer(send('POST', `${path}/approval`));
+    await answer(send('POST', `${path}/decision`, { outcome: 'approve' }, approver));
+    expect((await answer<Vacancy>(open())).status).toBe('open');
+
+    const list = await answer<PublicJobList>(
+      t.send(undefined, 'GET', `/public/tenants/${t.tenantA.slug}/jobs`),
+    );
+    const advert = list.jobs.find((entry) => entry.id === draft.id);
+    expect(advert).toMatchObject({
+      title: draft.title,
+      contract: 'Fixed term',
+      salaryToMinor: 4_000_000,
+      essential: ['Has organised events', 'Listens well'],
+    });
+    // Why it is needed, who runs it and who scores stay inside.
+    expect(JSON.stringify(advert)).not.toContain('September');
+    expect(JSON.stringify(advert)).not.toContain('Panellist');
+
+    // How it was approved and what the panel is shown are fixed from here.
+    await refused(send('PUT', `${path}/selection`, selection({ blind: false })), 'advertised');
+    await refused(send('PUT', path, vacancyBody({ posts: 4 })), 'advertised');
+    for (const action of ['people.vacancy.approved', 'people.vacancy.opened']) {
+      expect((await events(t.tenantA, action)).map((event) => event.entity_id)).toContain(draft.id);
+    }
+  });
+
+  it('goes back to a draft when it is refused or taken back, and is copied once it is over', async () => {
+    const { id } = await answer<Vacancy>(send('POST', '/vacancies', vacancyBody()), 201);
+    const path = `/vacancies/${id}`;
+    await answer(send('PUT', `${path}/selection`, selection()));
+    await answer(send('POST', `${path}/approval`));
+    expect((await answer<Vacancy>(send('DELETE', `${path}/approval`))).status).toBe('draft');
+    await answer(send('POST', `${path}/approval`));
+    const no = await answer<Vacancy>(
+      send('POST', `${path}/decision`, { outcome: 'reject' }, approver),
+    );
+    expect(no).toMatchObject({ status: 'draft', approval: { standing: 'rejected' } });
+    await answer(send('POST', `${path}/status`, { status: 'cancelled', goAhead: false }));
+    await refused(send('PUT', path, vacancyBody()), 'vacancyCancelled');
+    const copy = await answer<Vacancy>(send('POST', `${path}/copies`), 201);
+    expect(copy).toMatchObject({ status: 'draft', approval: null, applied: 0 });
+    expect(copy.criteria.map(({ name }) => name)).toEqual(['Has organised events', 'Listens well']);
+    expect(copy.panel).toHaveLength(2);
+    expect((await send('DELETE', `/vacancies/${copy.id}`)).statusCode).toBe(204);
+    expect((await send('GET', `/vacancies/${copy.id}`)).statusCode).toBe(404);
+  });
+
+  it('offers only what it can use, and refuses the rest by field', async () => {
+    const choices = await get<VacancyChoices>('/vacancy-choices');
+    expect(choices.scorers.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(['Ann Panellist', 'Ben Panellist']),
+    );
+    await refused(
+      send('POST', '/vacancies', vacancyBody({ contractId: item('CV') })),
+      'itemGone',
+      400,
+    );
+    await refused(send('POST', '/vacancies', vacancyBody({ formId: randomUUID() })), 'noForm', 400);
+    await refused(
+      send('POST', '/vacancies', vacancyBody({ leadId: ann.membershipId })),
+      'noMember',
+      400,
+    );
+    const upside = await send('POST', '/vacancies', vacancyBody({ salaryToMinor: 1 }));
+    expect(upside.statusCode).toBe(400);
+  });
+});
+
+describe('applying on the portal', () => {
+  it('takes a message and files once, and shows where it stands in the organisation’s words', async () => {
+    const vacancy = await anOpenJob({ documents: [{ itemId: item('CV'), required: true }] });
+    const applicant = await anAccount();
+    const state = await get<JobApplyState>(`/jobs/${vacancy.id}/application`, applicant);
+    expect(state).toMatchObject({ applicationId: null, blind: true, formId: null });
+    await refused(
+      send('POST', `/jobs/${vacancy.id}/application`, { message: '', heardId: null }, applicant),
+      'sayMore',
+      400,
+    );
+    const mine = await applies(vacancy, applicant);
+    expect(mine).toMatchObject({
+      kind: 'sift',
+      standing: suggestedSettings.stages[0]?.portalWords,
+      toDo: ['documents'],
+      documentsOpen: true,
+      canWithdraw: true,
+    });
+    await refused(
+      send(
+        'POST',
+        `/jobs/${vacancy.id}/application`,
+        { message: 'Again', heardId: null },
+        applicant,
+      ),
+      'alreadyApplied',
+    );
+
+    const upload = (itemId: string, member: Member = applicant) =>
+      t.upload(member, `${MINE}/applications/${mine.id}/documents/${itemId}/files`, 'cv.pdf', PDF);
+    await refused(upload(item('Covering letter')), 'documentKind');
+    const file = await answer<{ id: string }>(upload(item('CV')), 201);
+    const after = await get<MyApplication>(`/applications/${mine.id}`, applicant);
+    expect(after.toDo).toEqual([]);
+    expect(after.documents.map(({ name }) => name)).toEqual(['cv.pdf']);
+    // Staff can open it, and so may nobody else on the portal.
+    const down = await send('GET', `/candidates/${mine.id}/files/${file.id}`);
+    expect(down.statusCode).toBe(200);
+    const other = await anAccount();
+    expectLooksMissing(
+      await send('GET', `/applications/${mine.id}`, undefined, other),
+      await send('GET', `/applications/${randomUUID()}`, undefined, other),
+    );
+    expect(
+      (await send('GET', `/applications/${mine.id}/files/${file.id}`, undefined, other)).statusCode,
+    ).toBe(404);
+    expect((await get<MyApplications>('/applications', other)).applications).toEqual([]);
+
+    const gone = await answer<MyApplication>(
+      send('POST', `/applications/${mine.id}/withdraw`, undefined, applicant),
+    );
+    expect(gone).toMatchObject({ kind: 'withdrawn', ended: true });
+    expect(
+      (await send('DELETE', `/applications/${mine.id}/files/${file.id}`, undefined, applicant))
+        .statusCode,
+    ).toBe(409);
+  });
+
+  it('asks for the form’s answers first, and shows the panel only what it may see', async () => {
+    await switchModule(t.tenantA, 'forms');
+    const applicant = await anAccount('Zebedee');
+    const parts = await asMigratorIn(t.tenantA.id, async (client) => {
+      const form = await insertRow(
+        client,
+        'forms.form',
+        formRow(t.tenantA, recruiter.membershipId, { respondents: 'signed_in' }),
+      );
+      const version = await publishVersion(client, t.tenantA, form, recruiter.membershipId);
+      return { member: applicant.membershipId, form, version };
+    });
+    const vacancy = await anOpenJob({ formId: parts.form }, { hiddenFields: ['f_venue'] });
+    expect(vacancy.formQuestions.find(({ id }) => id === 'f_venue')?.hidden).toBe(true);
+    const path = `/jobs/${vacancy.id}/application`;
+    await refused(send('POST', path, { message: '', heardId: null }, applicant), 'answerFirst');
+    await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(
+        client,
+        'forms.response',
+        responseRow(t.tenantA, { ...parts, person: applicant.personId }),
+      ),
+    );
+    expect((await get<JobApplyState>(path, applicant)).answered).toBe(true);
+    const mine = await applies(vacancy, applicant, '');
+
+    const panel = await get<ScoringPage>(`/scoring/${mine.id}?step=sift`, ann);
+    expect(panel.name).toBeNull();
+    expect(panel.answers?.answers).not.toHaveProperty('f_venue');
+    expect(JSON.stringify(panel)).not.toContain('Zebedee');
+    expect(panel.answers?.hidden).toBeGreaterThan(0);
+    const staff = await get<Candidate>(`/candidates/${mine.id}`);
+    expect(staff.answers?.answers).toHaveProperty('f_venue', 'north');
+    expect(staff.person?.name).toBe('Zebedee Applicant');
+  });
+
+  it('reads a job that is not advertised as a missing one', async () => {
+    const applicant = await anAccount();
+    const draft = await answer<Vacancy>(send('POST', '/vacancies', vacancyBody()), 201);
+    expectLooksMissing(
+      await send('GET', `/jobs/${draft.id}/application`, undefined, applicant),
+      await send('GET', `/jobs/${randomUUID()}/application`, undefined, applicant),
+    );
+  });
+});
+
+describe('shortlisting', () => {
+  it('hides who candidates are from someone who scores blind, whatever else they may do', async () => {
+    const vacancy = await anOpenJob(
+      {},
+      {
+        panel: [recruiter, ann].map(({ membershipId }) => ({
+          membershipId,
+          sifts: true,
+          interviews: true,
+        })),
+      },
+    );
+    const family = `Quill${randomUUID().slice(0, 6)}`;
+    const candidate = await aCandidate(vacancy, 'Odette', family);
+    expect(candidate.person).toBeNull();
+    expect(JSON.stringify(await get(`/vacancies/${vacancy.id}`))).not.toContain(family);
+    expect(JSON.stringify(await search({ vacancy: vacancy.id }))).not.toContain(family);
+    expect(JSON.stringify(await get('/overview'))).not.toContain(family);
+    // Finding them by name would say which number they are.
+    expect((await search({ words: family })).total).toBe(0);
+    await refused(send('GET', `/candidates/${candidate.id}/history`), 'siftGoing');
+    // Someone who is not on the panel is not kept in the dark.
+    expect((await search({ words: family }, approver)).total).toBe(1);
+  });
+
+  it('still hides someone whom the caller may name in another job', async () => {
+    const both = {
+      panel: [recruiter, ann].map(({ membershipId }) => ({
+        membershipId,
+        sifts: true,
+        interviews: true,
+      })),
+    };
+    const hiding = await anOpenJob({}, both);
+    const naming = await anOpenJob({}, { ...both, blind: false });
+    const family = `Tarn${randomUUID().slice(0, 6)}`;
+    const personId = await aPerson(t.tenantA, 'Odette', family);
+    const [unnamed, named] = [
+      await answer<Candidate>(
+        send('POST', '/candidates', {
+          vacancyId: hiding.id,
+          personId,
+          heardId: null,
+          message: 'One',
+        }),
+        201,
+      ),
+      await answer<Candidate>(
+        send('POST', '/candidates', {
+          vacancyId: naming.id,
+          personId,
+          heardId: null,
+          message: 'Two',
+        }),
+        201,
+      ),
+    ];
+    const everywhere = [
+      ...(await get<MyScoringList>('/scoring')).scoring.flatMap(({ candidates }) => candidates),
+      ...(await search({})).items,
+    ];
+    const namesOf = (id: string) =>
+      new Set(everywhere.flatMap((row) => (row.id === id ? [row.name] : [])));
+    expect(namesOf(named.id)).toEqual(new Set([`Odette ${family}`]));
+    expect(namesOf(unnamed.id)).toEqual(new Set([null]));
+
+    // Interviewed, then put back to shortlisting: the time stays on record without a name.
+    await answer(move([unnamed.id, named.id], 'Interview', { goAhead: true }));
+    for (const { vacancy, id } of [
+      { vacancy: hiding, id: unnamed.id },
+      { vacancy: naming, id: named.id },
+    ]) {
+      const { slots } = await answer<SlotList>(
+        send('POST', `/vacancies/${vacancy.id}/interviews`, {
+          stageId: stage('Interview'),
+          startsAt: '2099-11-24T09:00:00.000Z',
+          minutes: 45,
+          gap: 0,
+          count: 1,
+          place: '',
+        }),
+        201,
+      );
+      await answer(
+        send('POST', `/interviews/${slots[0]?.id ?? ''}/candidate`, {
+          candidateId: id,
+          tell: false,
+        }),
+      );
+    }
+    await answer(move([unnamed.id], 'Shortlisting', { goAhead: true }));
+    const { slots } = await get<SlotList>('/interviews');
+    const inSlot = (id: string) => slots.find(({ candidate }) => candidate?.id === id)?.candidate;
+    expect(inSlot(named.id)?.name).toBe(`Odette ${family}`);
+    expect(inSlot(unnamed.id)).toMatchObject({ number: unnamed.number, name: null });
+  });
+
+  it('keeps each scorer’s sheet from the others until they send their own', async () => {
+    const vacancy = await anOpenJob();
+    const candidate = await aCandidate(vacancy);
+    const path = `/scoring/${candidate.id}?step=sift`;
+    const first = await score(candidate.id, ann, 4);
+    expect(first).toMatchObject({ others: [], nextId: null });
+    expect(first.mine.sentAt).not.toBeNull();
+
+    const waiting = await get<ScoringPage>(path, ben);
+    expect(waiting.others).toEqual([]);
+    const half = scores(waiting, 2);
+    await refused(
+      send('PUT', path, { ...half, scores: half.scores.slice(1) }, ben),
+      'scoreAll',
+      400,
+    );
+    const sent = await answer<ScoringPage>(send('PUT', path, half, ben));
+    expect(sent.others).toMatchObject([{ scorer: 'Ann Panellist', average: 4 }]);
+    await refused(send('PUT', path, half, ben), 'sheetSent');
+
+    const board = await get<ScoreBoard>(`/vacancies/${vacancy.id}/scores?step=sift`);
+    expect(board.candidates[0]).toMatchObject({ average: 3 });
+    const record = await get<Candidate>(`/candidates/${candidate.id}`);
+    expect(record.sheets).toHaveLength(2);
+    await answer(
+      send('POST', `/candidates/${candidate.id}/sheets/${record.sheets[0]?.id ?? ''}/return`),
+    );
+    expect((await get<Candidate>(`/candidates/${candidate.id}`)).sheets).toHaveLength(1);
+  });
+
+  it('warns about too few scores, records why someone was not taken further, and fixes scores at the end', async () => {
+    const vacancy = await anOpenJob();
+    const [one, two] = [await aCandidate(vacancy), await aCandidate(vacancy)];
+    await refused(move([two.id], 'Not shortlisted'), 'reasonNeeded', 400);
+    const reasonId = item('Did not show the essential criteria');
+    await refused(move([one.id, two.id], 'Not shortlisted', { reasonId }), 'notScored', 400);
+    await score(one.id, ann, 3);
+    await answer(
+      move([two.id], 'Not shortlisted', { reasonId, goAhead: true, note: 'No examples given.' }),
+    );
+    const record = await get<Candidate>(`/candidates/${two.id}`);
+    expect(record.moves).toContainEqual(
+      expect.objectContaining({
+        to: 'Not shortlisted',
+        by: 'Rhea Panellist',
+        reason: 'Did not show the essential criteria',
+        note: 'No examples given.',
+      }),
+    );
+
+    const sift = (goAhead: boolean) => send('POST', `/vacancies/${vacancy.id}/sift`, { goAhead });
+    await refused(sift(true), 'siftOpen');
+    await close(vacancy);
+    await refused(sift(false), 'notScored', 400);
+    expect((await answer<Vacancy>(sift(true))).siftFinishedAt).not.toBeNull();
+    const path = `/scoring/${one.id}?step=sift`;
+    const page = await get<ScoringPage>(path, ann);
+    expect(page).toMatchObject({ open: false, name: 'Synthetic Candidate' });
+    await refused(send('PUT', path, scores(page, 3), ann), 'siftOver');
+  });
+});
+
+describe('interviews and offers', () => {
+  it('goes from a time chosen on the portal to a job accepted, with checks recorded as seen', async () => {
+    const vacancy = await anOpenJob();
+    const applicant = await anAccount('Iris');
+    const mine = await applies(vacancy, applicant);
+    await score(mine.id, ann, 4);
+    await score(mine.id, ben, 3);
+    await answer(move([mine.id], 'Interview', { tell: true }));
+    const times = await answer<SlotList>(
+      send('POST', `/vacancies/${vacancy.id}/interviews`, {
+        stageId: stage('Interview'),
+        startsAt: at(5),
+        minutes: 45,
+        gap: 15,
+        count: 3,
+        place: 'Room 2',
+      }),
+      201,
+    );
+    // Forty-five minutes each, with a quarter of an hour between.
+    expect(times.slots.map(({ startsAt }) => startsAt)).toEqual([
+      at(5),
+      at(5 + 1 / 24),
+      at(5 + 2 / 24),
+    ]);
+    const choosing = await get<MyApplication>(`/applications/${mine.id}`, applicant);
+    expect(choosing).toMatchObject({ toDo: ['interview'], interview: null });
+    expect(choosing.slots).toHaveLength(3);
+    const wanted = choosing.slots[1]?.id ?? '';
+    const chosen = await answer<MyApplication>(
+      send('POST', `/applications/${mine.id}/interviews/${wanted}`, undefined, applicant),
+    );
+    expect(chosen).toMatchObject({ toDo: [], interview: { id: wanted, place: 'Room 2' } });
+
+    const rival = await anAccount();
+    const theirs = await applies(vacancy, rival);
+    await answer(move([theirs.id], 'Interview', { goAhead: true }));
+    await refused(
+      send('POST', `/applications/${theirs.id}/interviews/${wanted}`, undefined, rival),
+      'slotTaken',
+    );
+    await refused(
+      send('POST', `/interviews/${wanted}/outcome`, { outcome: 'came' }),
+      'slotStarted',
+    );
+    await refused(send('DELETE', `/interviews/${wanted}`), 'slotBooked');
+    await score(mine.id, ann, 4, 'interview');
+
+    const offered = await answer<Candidate>(
+      send('POST', `/candidates/${mine.id}/offers`, {
+        salaryMinor: 3_000_000,
+        salaryPer: 'year',
+        startsOn: day(40),
+        replyBy: day(7),
+        terms: 'Six months’ probation.',
+        why: 'The strongest example of running an event.',
+        tell: true,
+      }),
+      201,
+    );
+    expect(offered.stage.kind).toBe('offer');
+    const reading = await get<MyApplication>(`/applications/${mine.id}`, applicant);
+    expect(reading).toMatchObject({
+      toDo: ['offer'],
+      offer: { status: 'made', salaryMinor: 3_000_000, terms: 'Six months’ probation.' },
+    });
+    // Why them, and what the panel thought, are not theirs to read here.
+    expect(JSON.stringify(reading)).not.toContain('strongest');
+    const yes = { answer: 'accept', note: '' };
+    const offerPath = `/applications/${mine.id}/offer`;
+    expect(
+      (await answer<MyApplication>(send('POST', offerPath, yes, applicant))).offer?.status,
+    ).toBe('accepted');
+    await refused(send('POST', offerPath, yes, applicant), 'offerDone');
+
+    const check = item('Criminal record check');
+    await refused(
+      send('PUT', `/candidates/${mine.id}/checks/${check}`, { seenOn: day(2), level: '' }),
+      'futureDay',
+      400,
+    );
+    const checked = await answer<Candidate>(
+      send('PUT', `/candidates/${mine.id}/checks/${check}`, { seenOn: day(0), level: 'Enhanced' }),
+    );
+    expect(checked.checks.find(({ itemId }) => itemId === check)).toMatchObject({
+      seenOn: day(0),
+      seenBy: 'Rhea Panellist',
+      level: 'Enhanced',
+    });
+    await answer(move([mine.id], 'Hired'));
+    expect((await get<Vacancy>(`/vacancies/${vacancy.id}`)).hired).toBe(1);
+    const history = await get<{ events: { action: string }[] }>(`/candidates/${mine.id}/history`);
+    expect(history.events.map(({ action }) => action)).toEqual(
+      expect.arrayContaining([
+        'people.candidate.applied',
+        'people.slot.booked',
+        'people.offer.answered',
+        'people.offer_check.recorded',
+      ]),
+    );
+  });
+
+  it('emails a candidate that there is news and nothing of what it is', async () => {
+    const vacancy = await anOpenJob();
+    const applicant = await anAccount('Noor');
+    const mine = await applies(vacancy, applicant);
+    const [notice] = await rowsOf<{ id: string }>(
+      t.tenantA,
+      'SELECT id FROM people.notice WHERE candidate_id = $1',
+      [mine.id],
+    );
+    const emails: Email[] = [];
+    const deliver = sendCandidateNotice({
+      recipient: () => Promise.resolve({ email: 'noor@example.org', givenName: 'Noor' }),
+      organisation: () => Promise.resolve('Riverside'),
+      link: () => Promise.resolve('https://portal.example.org/riverside/job-applications'),
+      send: (email) => {
+        emails.push(email);
+        return Promise.resolve({ sent: true });
+      },
+      transient: () => false,
+    });
+    const run = () =>
+      asWorker((tx) => deliver(tx, { noticeId: notice?.id ?? '', requestId: randomUUID() }));
+    expect(await run()).toBe('done');
+    expect(await run()).toBe('done');
+    expect(emails).toHaveLength(1);
+    expect(emails[0]?.text).toContain('Riverside');
+    expect(emails[0]?.text).not.toContain(vacancy.title);
+    // Someone staff added has no page to read, so nothing is written for them.
+    const added = await aCandidate(vacancy);
+    await answer(move([added.id], 'Interview', { tell: true, goAhead: true }));
+    expect(
+      await rowsOf(t.tenantA, 'SELECT id FROM people.notice WHERE candidate_id = $1', [added.id]),
+    ).toEqual([]);
+  });
+});
+
+describe('equality questions', () => {
+  it('are asked under their own consent, kept from staff, and removed when consent is withdrawn', async () => {
+    const vacancy = await anOpenJob();
+    const applicant = await anAccount();
+    const mine = await applies(vacancy, applicant);
+    expect(mine.asksMonitoring).toBe(true);
+    const path = `/applications/${mine.id}/equality`;
+    const asked = await get<EqualityQuestions>(
+      `/applications/${mine.id}/equality-questions`,
+      applicant,
+    );
+    const fields = asked.definition.sections.flatMap((section) => section.fields);
+    const [field] = fields;
+    if (field === undefined || !('options' in field)) throw new Error('No question to answer.');
+    const chosen = field.options.at(-1)?.value ?? '';
+    const body = {
+      questions: fields.map(({ id }) => id),
+      answers: { [field.id]: field.type === 'multiple_choice' ? [chosen] : chosen },
+      privacyNoticeVersion: asked.privacyNoticeVersion,
+      consent: true,
+    };
+    await refused(
+      send('PUT', path, { ...body, questions: ['other'] }, applicant),
+      'questionsChanged',
+    );
+    await refused(
+      send('PUT', path, { ...body, privacyNoticeVersion: '0.1' }, applicant),
+      'privacyNotice',
+    );
+    await answer<EqualityAnswer>(send('PUT', path, body, applicant), 201);
+    await refused(send('PUT', path, body, applicant), 'monitoringAnswered');
+    expect((await get<EqualityAnswer>(path, applicant)).response?.answers).toEqual(body.answers);
+
+    // Staff are told neither what they said nor that they answered.
+    const record = JSON.stringify(await get(`/candidates/${mine.id}`));
+    expect(record).not.toContain('monitoring');
+    const history = await get<{ events: { action: string }[] }>(`/candidates/${mine.id}/history`);
+    expect(history.events.filter(({ action }) => action.includes('monitoring'))).toEqual([]);
+
+    // Counted once the financial year its shortlisting finished in is over.
+    await close(vacancy);
+    await answer(send('POST', `/vacancies/${vacancy.id}/sift`, { goAhead: true }));
+    const other = await anAccount();
+    expect((await send('GET', path, undefined, other)).statusCode).toBe(404);
+    await withTenant(asApi, trustedTenantId(t.tenantA.id), async (tx) => {
+      expect(await recruitmentMonitoringYears(tx, new Date())).toEqual([]);
+      const later = new Date(at(400));
+      const year = (await recruitmentMonitoringYears(tx, later)).at(-1);
+      expect(year?.title).toMatch(/^April \d{4} to March \d{4}$/);
+      const counted = await recruitmentMonitoringCounts(tx, year?.id ?? '', later);
+      expect(counted?.responses).toBe(1);
+      expect(
+        counted?.questions
+          .find(({ fieldId }) => fieldId === field.id)
+          ?.options.find(({ value }) => value === chosen)?.count,
+      ).toBe(1);
+    });
+    expect((await send('DELETE', path, undefined, applicant)).statusCode).toBe(204);
+    expect((await get<EqualityAnswer>(path, applicant)).response).toBeNull();
+    await refused(send('PUT', path, body, applicant), 'monitoringClosed');
+  });
+});
+
+describe('the landing page and the figures', () => {
+  it('counts what is waiting, how far people got and how long a job took to fill', async () => {
+    const tenant = await createTestTenant();
+    const own = await signedMember(tenant, 'recruiter', 'Oona');
+    await switchModule(tenant, 'people');
+    await answer(send('POST', '/settings', undefined, own));
+    const empty = await get<Overview>('/overview', own);
+    expect(empty).toMatchObject({ setUp: true, now: { openVacancies: 0, candidates: 0 } });
+    expect((await get<Figures>('/figures', own)).months).toHaveLength(12);
+
+    const overview = await get<Overview>('/overview');
+    expect(overview.waiting.toSift).toBeGreaterThan(0);
+    expect(overview.now.offersOut).toBe(0);
+    expect(overview.vacancies.length).toBeGreaterThan(0);
+    const figures = await get<Figures>('/figures');
+    const reached = (kind: string) =>
+      figures.reached.find((row) => row.kind === kind)?.candidates ?? 0;
+    expect(reached('sift')).toBeGreaterThan(reached('interview'));
+    expect(reached('hired')).toBe(1);
+    expect(figures).toMatchObject({ filled: 1, offersAnswered: 1, offersAccepted: 1 });
+    expect(figures.reasons).toContainEqual({
+      reason: 'Did not show the essential criteria',
+      candidates: 1,
+    });
+    // A job's own figures are a part of the whole.
+    const [filled] = figures.vacancies.filter(({ hired }) => hired === 1);
+    const one = await get<Figures>(`/figures?vacancy=${filled?.id ?? ''}`);
+    expect(one.vacancies).toEqual([filled]);
+  });
+});
+
+describe('the person behind it', () => {
+  const settled = async (monthsAgo: number) => {
+    const vacancy = await anOpenJob();
+    const candidate = await aCandidate(vacancy, 'Perdita');
+    await answer(
+      move([candidate.id], 'Not shortlisted', {
+        reasonId: item('Did not show the essential criteria'),
+        goAhead: true,
+        note: 'Perdita was unsure.',
+      }),
+    );
+    await rowsOf(
+      t.tenantA,
+      `UPDATE people.candidate
+          SET ended_at = now() - make_interval(months => $2) WHERE id = $1`,
+      [candidate.id, monthsAgo],
+    );
+    return { vacancy, candidate };
+  };
+
+  it('is deleted once the organisation’s time is up, and not before', async () => {
+    const [due, kept] = [await settled(7), await settled(2)];
+    const cleared: string[] = [];
+    await asWorker((tx) =>
+      clearDueCandidates(tx, (_tx, id) => {
+        cleared.push(id);
+        return Promise.resolve();
+      }),
+    );
+    expect(cleared).toEqual([due.candidate.id]);
+    const after = await get<Candidate>(`/candidates/${due.candidate.id}`);
+    expect(JSON.stringify(after)).not.toContain('Perdita');
+    expect(after.person).toBeNull();
+    await refused(move([due.candidate.id], 'Interview', { goAhead: true }), 'cleared');
+    expect((await get<Candidate>(`/candidates/${kept.candidate.id}`)).person?.name).toBe(
+      'Perdita Candidate',
+    );
+    // The figures still count them.
+    expect((await get<Vacancy>(`/vacancies/${due.vacancy.id}`)).applied).toBe(1);
+  });
+
+  it('is erased at once, which frees their interview time', async () => {
+    const vacancy = await anOpenJob();
+    const candidate = await aCandidate(vacancy, 'Leontes');
+    await answer(move([candidate.id], 'Interview', { goAhead: true }));
+    const { slots } = await answer<SlotList>(
+      send('POST', `/vacancies/${vacancy.id}/interviews`, {
+        stageId: stage('Interview'),
+        startsAt: '2099-11-24T09:00:00.000Z',
+        minutes: 45,
+        gap: 0,
+        count: 1,
+        place: '',
+      }),
+      201,
+    );
+    const slotId = slots[0]?.id ?? '';
+    await answer(
+      send('POST', `/interviews/${slotId}/candidate`, { candidateId: candidate.id, tell: false }),
+    );
+    const party = candidate.person?.personId ?? '';
+    const request = await asMigratorIn(t.tenantA.id, (client) =>
+      addErasureRequest(client, t.tenantA, recruiter.membershipId, party),
+    );
+    // The platform erases the shared record first, then asks each tool.
+    expect(await erase(t.tenantA, party, request)).toHaveProperty('row');
+    const counts = await asWorker((tx) =>
+      peopleErasure.erase(tx, [
+        { partyId: party, givenName: null, familyName: null, email: null, accountId: null },
+      ]),
+    );
+    expect(counts).toEqual({ 'people.candidate': 1 });
+    const after = await get<SlotList>(`/interviews?vacancy=${vacancy.id}`);
+    expect(after.slots).toMatchObject([{ id: slotId, candidate: null }]);
+  });
+
+  it('is merged, handed over whole in a subject access request, and named nowhere in the warehouse', async () => {
+    const { vacancy, candidate } = await settled(0);
+    const loserId = candidate.person?.personId ?? '';
+    const survivorId = await aPerson(t.tenantA, 'Hermione');
+    const merge = (tenant: TestTenant) =>
+      withTenant(asApi, trustedTenantId(tenant.id), (tx) =>
+        peopleRepoint.repoint(tx, { loserId, survivorId, kind: 'person' }),
+      );
+    expect(await merge(t.tenantB)).toEqual({ ok: true, rows: [] });
+    expect(await merge(t.tenantA)).toMatchObject({ ok: true, rows: [{ rowId: candidate.id }] });
+    const about = await answer<PersonRecruitment>(
+      send('POST', '/people/search', { person: survivorId }),
+    );
+    expect(about.candidates.map(({ id }) => id)).toEqual([candidate.id]);
+
+    const data = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      collectModuleData(tx, [peopleSubjectData], [survivorId]),
+    );
+    const text = JSON.stringify(data);
+    expect(text).toContain('Perdita was unsure.');
+    expect(text).toContain('people.candidate.message');
+
+    await withTenant(asApi, trustedTenantId(t.tenantA.id), async (tx) => {
+      const tenant = { timezone: 'Europe/London', fiscalYearStartMonth: 4 };
+      const applications = await peopleWarehouse.tables.job_application(tx, tenant);
+      expect(applications.some((row) => row.vacancy_id === vacancy.id)).toBe(true);
+      expect(JSON.stringify(applications)).not.toContain(survivorId);
+      expect(
+        JSON.stringify(await peopleWarehouse.tables.job_application_move(tx, tenant)),
+      ).toContain('Did not show the essential criteria');
+    });
+  });
+});

@@ -682,6 +682,7 @@ describe('the policy before the transaction', () => {
       '/console/probes/finance-bank-details-reveal',
       '/console/probes/finance-payment-runs-release',
       '/console/probes/connect-clients-manage',
+      '/console/probes/people-vacancies-approve',
     ]);
     const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
     for (const contract of stepUp) {

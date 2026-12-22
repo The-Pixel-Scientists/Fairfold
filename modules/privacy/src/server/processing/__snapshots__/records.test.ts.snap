@@ -286,5 +286,23 @@ volunteers.shift | volunteers | volunteering | legitimate_interests | internal |
 volunteers.stage | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
 volunteers.stage_move | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | other | volunteers.stage_move.involvement_id
 volunteers.thanks | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | other | volunteers.thanks.volunteer_id
-volunteers.volunteer | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | identity,other | volunteers.volunteer.person_id"
+volunteers.volunteer | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | identity,other | volunteers.volunteer.person_id
+people.candidate | people | recruitment | legitimate_interests | personal | tenant_lifetime - | identity,other | people.candidate.person_id
+people.criterion | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
+people.document | people | recruitment | legitimate_interests | internal | tenant_lifetime - | identity,contact,other | people.document.candidate_id
+people.list_item | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
+people.monitoring_response | people | recruitment | consent | special_category | tenant_lifetime - | other | people.monitoring_response.candidate_id
+people.notice | people | recruitment | legitimate_interests | internal | tenant_lifetime - | other | people.notice.candidate_id
+people.offer | people | recruitment | legitimate_interests | personal | tenant_lifetime - | financial,other | people.offer.candidate_id
+people.offer_check | people | recruitment | legitimate_interests | internal | tenant_lifetime - | other | people.offer_check.candidate_id
+people.panel_member | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
+people.question | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
+people.score | people | recruitment | legitimate_interests | personal | tenant_lifetime - | other | people.score.sheet_id
+people.setting | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
+people.sheet | people | recruitment | legitimate_interests | personal | tenant_lifetime - | other | people.sheet.candidate_id
+people.slot | people | recruitment | legitimate_interests | internal | tenant_lifetime - | other | people.slot.candidate_id
+people.stage | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
+people.stage_move | people | recruitment | legitimate_interests | personal | tenant_lifetime - | other | people.stage_move.candidate_id
+people.vacancy | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
+people.wanted_document | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -"
 `;

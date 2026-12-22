@@ -33,6 +33,7 @@ const permissions = {
   connect: 'connect.clients.read',
   funds: 'funds.records.read',
   volunteers: 'volunteers.records.read',
+  people: 'people.vacancies.read',
 } as const;
 
 const contracts = readyModuleIds.map((module) =>
