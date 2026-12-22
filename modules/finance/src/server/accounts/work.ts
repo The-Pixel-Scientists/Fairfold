@@ -10,6 +10,7 @@
 // package that refuses a record leaves that one refused and the rest go
 // on. One that refuses the link stops it, and what was waiting waits.
 
+import { accountsRecordAction } from '../audit.ts';
 import { iso, financeDb, type AccountsWork, type Tx } from '../context.ts';
 import {
   isAccountsProblem,
@@ -274,13 +275,14 @@ async function send(
         .set({
           status: 'failed',
           problem,
-          problem_detail: detail,
+          // The package's own words may name whom it is for, so none are kept once they are erased.
+          ...(row.party_id === null || names.has(row.party_id) ? { problem_detail: detail } : {}),
           attempts: row.attempts + 1,
         })
         .where('id', '=', row.id)
         .execute();
       await deps.audit({
-        action: 'finance.accounts_record.refused',
+        action: accountsRecordAction('finance.accounts_record.refused', row.party_id),
         entityId: row.id,
         changes: {
           [`${RECORD}.status`]: { before: 'waiting', after: 'failed' },
@@ -310,7 +312,7 @@ async function send(
         (await client.create({
           ...outgoing,
           contactId:
-            kind === 'award' || row.settles_id !== null || row.party_id === null
+            kind === 'award' || row.settles_id !== null
               ? null
               : await contactFor(tx, client, linkId, { id: row.party_id, name: partyName }),
         }));
@@ -325,7 +327,7 @@ async function send(
         .where('id', '=', row.id)
         .execute();
       await deps.audit({
-        action: 'finance.accounts_record.sent',
+        action: accountsRecordAction('finance.accounts_record.sent', row.party_id),
         entityId: row.id,
         changes: {
           [`${RECORD}.status`]: { before: 'waiting', after: 'sent' },
@@ -345,23 +347,26 @@ async function contactFor(
   tx: Tx,
   client: AccountsClient,
   linkId: string,
-  party: { readonly id: string; readonly name: string },
+  party: { readonly id: string | null; readonly name: string },
 ): Promise<string> {
+  const { id, name } = party;
+  if (id === null) throw new AccountsFailure('no_payee', 'refused');
   const db = financeDb(tx);
   const known = await db
     .selectFrom('finance.accounts_contact')
     .select('external_id')
     .where('link_id', '=', linkId)
-    .where('party_id', '=', party.id)
+    .where('party_id', '=', id)
     .executeTakeFirst();
   if (known !== undefined) return known.external_id;
-  const externalId = await client.contact(party);
+  if (name === '') throw new AccountsFailure('no_payee', 'refused');
+  const externalId = await client.contact({ id, name });
   await db
     .insertInto('finance.accounts_contact')
     .values((eb) => ({
       tenant_id: eb.fn<string>('app.current_tenant_id', []),
       link_id: linkId,
-      party_id: party.id,
+      party_id: id,
       external_id: externalId,
     }))
     .execute();
@@ -382,7 +387,7 @@ async function check(
   // Asked once a day at most, or sooner for one that has never been asked about.
   const rows = await db
     .selectFrom(RECORD)
-    .select(['id', 'kind', 'external_id', 'settles_id', 'ledger_status'])
+    .select(['party_id', 'id', 'kind', 'external_id', 'settles_id', 'ledger_status'])
     .where('link_id', '=', linkId)
     .where('status', '=', 'sent')
     .where((eb) =>
@@ -427,7 +432,7 @@ async function check(
         .execute();
       if (standing.status === row.ledger_status) continue;
       await deps.audit({
-        action: 'finance.accounts_record.status_read',
+        action: accountsRecordAction('finance.accounts_record.status_read', row.party_id),
         entityId: row.id,
         changes: {
           [`${RECORD}.ledger_status`]: { before: row.ledger_status, after: standing.status },

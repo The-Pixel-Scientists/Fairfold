@@ -148,6 +148,8 @@ export const accountsProblems = {
     'The bill or invoice this settles is still waiting for approval in your accounts package. Approve it there, then try again.',
   settled_gone:
     'The bill or invoice this settles has been removed from your accounts package. Record the payment there by hand and leave this out.',
+  no_payee:
+    'The person this is for has been erased, so there is no name to send. Record it in your accounts package by hand and leave this out.',
   no_bank: 'Choose the bank account for the link, then try again.',
   other: 'Something went wrong. Try again.',
 } as const;

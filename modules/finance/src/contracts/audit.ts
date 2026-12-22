@@ -65,6 +65,8 @@ export const financeAuditActions = defineAuditActions('finance', [
   'finance.accounts_record.put_back',
   'finance.accounts_record.sent',
   'finance.accounts_record.refused',
+  // Any of the above for a payment to someone erased since, whom the record cannot name.
+  'finance.accounts_record.unnamed_changed',
   // The package now says something else about a record it was sent.
   'finance.accounts_record.status_read',
 ]);

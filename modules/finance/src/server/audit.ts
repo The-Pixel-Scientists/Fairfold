@@ -70,6 +70,16 @@ const recordParty: SubjectRule = {
     )?.party_id ?? null,
 };
 
+const unnamedRecord: SubjectRule = {
+  none: 'The person it was for has been erased, so the record names nobody.',
+};
+
+type RecordAction = Extract<FinanceAuditAction, `finance.accounts_record.${string}`>;
+
+/** The action to record against an accounts record: its own, unless the record names nobody. */
+export const accountsRecordAction = (action: RecordAction, partyId: string | null): RecordAction =>
+  partyId === null ? 'finance.accounts_record.unnamed_changed' : action;
+
 const link: SubjectRule = { none: "The tenant's link to its accounts package, about no one." };
 
 const run: SubjectRule = { none: 'A payment run pays many payees; each request names its own.' };
@@ -120,5 +130,6 @@ export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRul
   'finance.accounts_record.put_back': recordParty,
   'finance.accounts_record.sent': recordParty,
   'finance.accounts_record.refused': recordParty,
+  'finance.accounts_record.unnamed_changed': unnamedRecord,
   'finance.accounts_record.status_read': recordParty,
 };

@@ -30,6 +30,7 @@ import {
   type FinanceDependencies,
   type Tx,
 } from '../context.ts';
+import { accountsRecordAction } from '../audit.ts';
 import { readableLines, sourceKey } from './coding.ts';
 import type { linkHandlers } from './link.ts';
 import { packageLink } from './packages.ts';
@@ -107,7 +108,13 @@ export function recordHandlers(
     reason: string | null,
   ): Promise<number> {
     let kept = 0;
+    // Someone erased since they were paid has no name left, and the record names nobody.
+    const named = await namesOf(
+      tx,
+      entries.map(({ entry }) => entry.partyId),
+    );
     for (const { entry, coded } of entries) {
+      const partyId = named.has(entry.partyId) ? entry.partyId : null;
       const row = await financeDb(tx)
         .insertInto(RECORD)
         .values((eb) => ({
@@ -116,7 +123,7 @@ export function recordHandlers(
           kind: entry.kind,
           source_id: entry.sourceId,
           turn: entry.turn,
-          party_id: entry.partyId,
+          party_id: partyId,
           number: numberFrom(deps.newId()),
           dated: entry.dated,
           due_on: entry.dueOn,
@@ -139,16 +146,18 @@ export function recordHandlers(
       if (row === undefined) continue;
       kept += 1;
       await context.audit.record({
-        action:
+        action: accountsRecordAction(
           reason === null ? 'finance.accounts_record.queued' : 'finance.accounts_record.left_out',
+          partyId,
+        ),
         entityId: row.id,
         changes: {
+          [`${RECORD}.status`]: { after: reason === null ? 'waiting' : 'left_out' },
           [`${RECORD}.kind`]: { after: entry.kind },
           [`${RECORD}.source_id`]: { after: entry.sourceId },
           [`${RECORD}.amount_minor`]: { after: entry.amountMinor },
           ...(reason === null ? {} : { [`${RECORD}.reason`]: {} }),
         },
-        subjectPartyId: entry.partyId,
       });
     }
     return kept;
@@ -278,7 +287,7 @@ export function recordHandlers(
       .set({
         status: 'waiting',
         problem: null,
-        problem_detail: null,
+        ...(record.problemDetail === null ? {} : { problem_detail: null }),
         dated: entry.dated,
         due_on: entry.dueOn,
         amount_minor: entry.amountMinor,
@@ -290,13 +299,12 @@ export function recordHandlers(
       .where('id', '=', record.id)
       .execute();
     await context.audit.record({
-      action: 'finance.accounts_record.queued',
+      action: accountsRecordAction('finance.accounts_record.queued', record.partyId),
       entityId: record.id,
       changes: {
         [`${RECORD}.status`]: { before: 'failed', after: 'waiting' },
         [`${RECORD}.amount_minor`]: { before: record.amountMinor, after: entry.amountMinor },
       },
-      subjectPartyId: entry.partyId,
     });
     await sendSoon(tx, context, link.id);
     return detail(tx, record.id);
@@ -321,10 +329,9 @@ export function recordHandlers(
     if (row.status !== 'left_out' && row.status !== 'failed') throw refuse('accountsNotLeftOut');
     // Recorded first, because the record names who the entry is about.
     await context.audit.record({
-      action: 'finance.accounts_record.put_back',
+      action: accountsRecordAction('finance.accounts_record.put_back', row.party_id),
       entityId: recordId,
       changes: { [`${RECORD}.status`]: { before: row.status, after: null } },
-      ...(row.party_id === null ? {} : { subjectPartyId: row.party_id }),
     });
     await financeDb(tx).deleteFrom(RECORD).where('id', '=', recordId).execute();
     return overview(tx);

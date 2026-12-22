@@ -213,7 +213,7 @@ const schedule = (contingent: number) =>
   });
 
 /** A payment the bank has made, as a finished run leaves it. */
-const pay = (source: string, amountMinor: number, paidOn: string): Promise<string> =>
+const pay = (source: string, amountMinor: number, paidOn: string, payee = trust): Promise<string> =>
   asMigratorIn(tenantA.id, async (client) => {
     const triggers = ['check_payment_request_insert', 'check_payment_request_again'];
     for (const name of triggers) {
@@ -221,7 +221,7 @@ const pay = (source: string, amountMinor: number, paidOn: string): Promise<strin
     }
     const id = await insertRow(client, 'finance.payment_request', {
       tenant_id: tenantA.id,
-      payee_party_id: trust,
+      payee_party_id: payee,
       amount_minor: amountMinor,
       base_amount_minor: amountMinor,
       base_currency: 'GBP',
@@ -591,5 +591,31 @@ describe('Xero', () => {
       call(clerk, 'POST', `${LINK}/records/${failed?.id ?? ''}/retry`),
       accountsHolds.no_account,
     );
+  });
+
+  it('names nobody in a record for someone erased since, and says it goes in by hand', async () => {
+    const { link } = await overview();
+    await save(
+      {
+        sends: ['payments'],
+        paymentsAs: 'spend',
+        accounts: { grants: '300', payable: '840', bank: standInBank, returned: null },
+        fundCategoryId: null,
+      },
+      link,
+    );
+    const person = await asMigratorIn(tenantA.id, (client) =>
+      insertRow(client, 'party.party', { tenant_id: tenantA.id, kind: 'person' }),
+    );
+    const paid = await pay(randomUUID(), 50_000, daysAgo(1), person);
+    await asMigratorIn(tenantA.id, async (client) => {
+      await client.query("UPDATE party.party SET status = 'erased' WHERE id = $1", [person]);
+    });
+    const mine = (await ready()).filter((entry) => entry.sourceId === paid);
+    expect(mine).toMatchObject([{ kind: 'payment', partyName: null, holds: [] }]);
+    expect(await send(mine)).toEqual({ queued: 1, skipped: 0 });
+    await work('send');
+    const [failed] = (await records('?show=failed')).filter((entry) => entry.sourceId === paid);
+    expect(failed).toMatchObject({ problem: 'no_payee', partyName: null, problemDetail: null });
   });
 });

@@ -374205,6 +374205,7 @@
                                     "refused",
                                     "waits_for_approval",
                                     "settled_gone",
+                                    "no_payee",
                                     "no_bank",
                                     "other"
                                   ]
@@ -374641,6 +374642,7 @@
                                     "refused",
                                     "waits_for_approval",
                                     "settled_gone",
+                                    "no_payee",
                                     "no_bank",
                                     "other"
                                   ]
@@ -375088,6 +375090,7 @@
                                     "refused",
                                     "waits_for_approval",
                                     "settled_gone",
+                                    "no_payee",
                                     "no_bank",
                                     "other"
                                   ]
@@ -375525,6 +375528,7 @@
                                     "refused",
                                     "waits_for_approval",
                                     "settled_gone",
+                                    "no_payee",
                                     "no_bank",
                                     "other"
                                   ]
@@ -375912,6 +375916,7 @@
                                     "refused",
                                     "waits_for_approval",
                                     "settled_gone",
+                                    "no_payee",
                                     "no_bank",
                                     "other"
                                   ]
@@ -376299,6 +376304,7 @@
                                     "refused",
                                     "waits_for_approval",
                                     "settled_gone",
+                                    "no_payee",
                                     "no_bank",
                                     "other"
                                   ]
@@ -378299,6 +378305,7 @@
                                   "refused",
                                   "waits_for_approval",
                                   "settled_gone",
+                                  "no_payee",
                                   "no_bank",
                                   "other"
                                 ]
@@ -378758,6 +378765,7 @@
                             "refused",
                             "waits_for_approval",
                             "settled_gone",
+                            "no_payee",
                             "no_bank",
                             "other"
                           ]
@@ -379642,6 +379650,7 @@
                             "refused",
                             "waits_for_approval",
                             "settled_gone",
+                            "no_payee",
                             "no_bank",
                             "other"
                           ]
@@ -380060,6 +380069,7 @@
                                     "refused",
                                     "waits_for_approval",
                                     "settled_gone",
+                                    "no_payee",
                                     "no_bank",
                                     "other"
                                   ]

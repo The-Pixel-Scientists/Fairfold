@@ -200,9 +200,11 @@ CREATE TABLE finance.accounts_contact (
 CREATE INDEX accounts_contact_party ON finance.accounts_contact (tenant_id, party_id);
 SELECT app.enable_tenant_rls('finance.accounts_contact');
 SELECT app.deny_command('finance.accounts_contact', 'UPDATE');
+SELECT app.deny_command('finance.accounts_contact', 'DELETE');
 CREATE TRIGGER set_created_at BEFORE INSERT ON finance.accounts_contact
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
-CREATE TRIGGER refuse_erased_party BEFORE INSERT ON finance.accounts_contact
+CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF party_id
+  ON finance.accounts_contact
   FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('party_id');
 GRANT SELECT ON finance.accounts_contact TO app_api;
 GRANT SELECT, INSERT (tenant_id, link_id, party_id, external_id)
@@ -294,6 +296,12 @@ CREATE TRIGGER set_created_at BEFORE INSERT ON finance.accounts_record
   FOR EACH ROW EXECUTE FUNCTION app.set_created_at();
 CREATE TRIGGER set_updated_at BEFORE INSERT OR UPDATE ON finance.accounts_record
   FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
+
+-- Erased is final (ADR 0027): a record made after its payee was erased names
+-- nobody, and one already made takes no more words about them.
+CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF party_id, problem_detail
+  ON finance.accounts_record
+  FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('party_id');
 
 -- What was agreed is fixed once it is sent. Before that a failed record may
 -- be put right and tried again. Only a record the package never took goes.
