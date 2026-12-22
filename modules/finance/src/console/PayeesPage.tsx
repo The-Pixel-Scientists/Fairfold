@@ -16,6 +16,7 @@ import { payeeStates } from '../contracts/index.ts';
 import type { Payee, PayeeState } from '../contracts/index.ts';
 import { loadPayees } from './loaders.ts';
 import { PAYMENTS_PATH, payeePath } from './paths.ts';
+import { Sections } from './Sections.tsx';
 import { ending, plainAmount, pounds } from './words.ts';
 
 const tones = {
@@ -152,7 +153,9 @@ export default function PayeesPage() {
         title="Payees and bank details"
         description="Who you pay, and whether their bank details are ready. One person enters a payee's details and someone else checks them with the payee before they can be used."
         breadcrumbs={[{ label: 'Payments', to: PAYMENTS_PATH }, { label: 'Payees' }]}
-      />
+      >
+        <Sections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading payees" retry={retry}>
         {({ payees, currency }) =>
           payees.length === 0 ? (
