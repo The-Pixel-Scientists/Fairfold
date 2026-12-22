@@ -786,7 +786,7 @@ export const grants = {
     updated_by: internal,
     updated_at: internal,
   },
-  // Fellowships (0430): where someone works, when and who supports them. A
+  // Fellowships (0403): where someone works, when and who supports them. A
   // review's note is staff's words about the fellow, so it is personal and
   // erasure clears it. A change holds a reason key and no words of its own.
   'grants.fellowship': {

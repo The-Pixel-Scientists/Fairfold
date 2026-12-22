@@ -21,7 +21,7 @@
 // lets app_worker only take answers away, and only an erased grantee's. Their
 // equality monitoring answers are deleted last, after the steps that refuse
 // until the applicant is erased, and only the count is returned (ADR 0032).
-// Staff's notes on a fellow's progress reviews go too (migration 0430).
+// Staff's notes on a fellow's progress reviews go too (migration 0403).
 // It runs whether or not the tenant has the module switched on.
 
 import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';

@@ -10,7 +10,7 @@
 // 0283) move too, and a person's places as a colleague on an application
 // (migration 0381), unless both people work on one application. A
 // fellowship's host and the people who support its fellow move (migration
-// 0430). Only the
+// 0403). Only the
 // party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
 // application was submitted with stay as they were (ADR 0017). Both refusals

@@ -279,7 +279,7 @@ export const subjectTables: Readonly<
       ...internal('application_id', 'organisation_id', 'person_id', 'role', 'share_minor', 'note'),
     ],
   },
-  // A person's own fellowship, and where they support someone else's (migration 0430).
+  // A person's own fellowship, and where they support someone else's (migration 0403).
   'grants.fellowship': {
     column: 'application_id',
     parent: 'grants.application',
