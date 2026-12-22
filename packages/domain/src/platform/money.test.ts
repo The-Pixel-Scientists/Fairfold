@@ -7,8 +7,10 @@ import {
   currencyName,
   formatMoney,
   majorUnits,
+  MAX_MONEY_MINOR,
   moneySchema,
   rateSchema,
+  splitMinor,
   totalsByCurrency,
 } from './money.ts';
 
@@ -108,5 +110,26 @@ describe('other currencies (#144)', () => {
       { amountMinor: 150, currency: 'GBP' },
       { amountMinor: 200, currency: 'EUR' },
     ]);
+  });
+});
+
+describe('splitMinor', () => {
+  it('gives what is left over to the first parts', () => {
+    expect(splitMinor(10_000, [1, 1, 1])).toEqual([3334, 3333, 3333]);
+    expect(splitMinor(5, [1, 1, 1])).toEqual([2, 2, 1]);
+  });
+
+  it('gives nothing to a weight of nothing, even from what is left over', () => {
+    expect(splitMinor(100, [0, 1, 2])).toEqual([0, 34, 66]);
+  });
+
+  it('stays exact at the largest amount the service records', () => {
+    const parts = splitMinor(MAX_MONEY_MINOR, [MAX_MONEY_MINOR - 1, 1, 7]);
+    expect(parts.reduce((sum, part) => sum + part, 0)).toBe(MAX_MONEY_MINOR);
+  });
+
+  it('refuses weights that share nothing out', () => {
+    expect(() => splitMinor(100, [0, 0])).toThrow(RangeError);
+    expect(() => splitMinor(100, [2, -1])).toThrow(RangeError);
   });
 });

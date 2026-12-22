@@ -552,6 +552,31 @@ export const permissions = {
     label: 'Record, change and remove declared interests',
     scopes: ['tenant'],
   },
+  'funds.records.read': {
+    app: 'console',
+    label: 'View funds, budgets and what each award draws on',
+    scopes: ['tenant'],
+  },
+  'funds.funds.manage': {
+    app: 'console',
+    label: 'Set up funds, their types, periods and budgets',
+    scopes: ['tenant'],
+  },
+  'funds.uses.manage': {
+    app: 'console',
+    label: 'Choose which funds an award or a payment draws on',
+    scopes: ['tenant'],
+  },
+  'funds.moves.request': {
+    app: 'console',
+    label: 'Ask to move money between budgets',
+    scopes: ['tenant'],
+  },
+  'funds.moves.approve': {
+    app: 'console',
+    label: 'Approve moves between budgets',
+    scopes: ['tenant'],
+  },
   'engage.mailings.read': {
     app: 'console',
     label: 'View mailings, who they went to, stories and events',
@@ -629,6 +654,7 @@ export const decidingPermissions = [
   'finance.bank_details.approve',
   'finance.payment_runs.approve',
   'finance.payment_runs.release',
+  'funds.moves.approve',
 ] as const satisfies readonly Permission[];
 
 /** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */

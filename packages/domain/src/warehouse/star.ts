@@ -257,6 +257,30 @@ export const starTables = {
     refs: { event_id: 'engage_event', organisation_id: 'organisation' },
     at: 'starts_on',
   },
+  funds_period: { kind: 'dim', entity: 'fund_period' },
+  funds_fund: { kind: 'dim', entity: 'fund' },
+  funds_budget: {
+    kind: 'fct',
+    entity: 'fund_budget',
+    refs: { fund_id: 'funds_fund', period_id: 'funds_period' },
+  },
+  funds_allocation: {
+    kind: 'fct',
+    entity: 'fund_allocation',
+    refs: { fund_id: 'funds_fund' },
+    at: 'created_at',
+  },
+  funds_budget_move: {
+    kind: 'fct',
+    entity: 'fund_budget_move',
+    refs: {
+      from_fund_id: 'funds_fund',
+      from_period_id: 'funds_period',
+      to_fund_id: 'funds_fund',
+      to_period_id: 'funds_period',
+    },
+    at: 'created_at',
+  },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

@@ -106,7 +106,10 @@
     "repaymentId": "@absent",
     "kindId": "@absent",
     "colleagueId": "@absent",
-    "handoverId": "@absent"
+    "handoverId": "@absent",
+    "fundId": "@absent",
+    "periodId": "@absent",
+    "awardId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -121,7 +124,8 @@
       "finance": "/payments",
       "governance": "/governance",
       "engage": "/communications",
-      "connect": "/integrations"
+      "connect": "/integrations",
+      "funds": "/funds"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

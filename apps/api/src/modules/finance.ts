@@ -24,16 +24,15 @@ import {
   financeWarehouse,
   paymentTasks,
 } from '@pixel-scientists/finance/server';
-import { organisationNames, partyNames } from '@pixel-scientists/party/server';
 
 import type { ModuleSettings } from '../config.ts';
-import type { TenantTransaction } from '../database.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
 import { financeRepoint } from './finance-repoint.ts';
 import { grantsLedgerSources } from './grants-payments.ts';
 import { bankDetailsVault, sha256, type BankDetailKeys } from './finance-seal.ts';
+import { partyLabels } from './party-labels.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** The keys as the module takes them: each version's secret in the clear, in this process alone. */
@@ -46,31 +45,16 @@ function keysOf(settings: ModuleSettings['finance']): BankDetailKeys | undefined
   };
 }
 
-/** The name of each id that is an organisation or a person of the tenant. */
-async function payeeNames(
-  tx: TenantTransaction,
-  partyIds: readonly string[],
-): Promise<ReadonlyMap<string, string>> {
-  const ids = [...new Set(partyIds)];
-  const names = new Map(await organisationNames(tx, ids));
-  for (const id of ids) {
-    if (names.has(id)) continue;
-    const own = (await partyNames.names(tx, id))?.find((name) => name.partyId === id);
-    if (own !== undefined) names.set(id, own.name);
-  }
-  return names;
-}
-
 export const financeComposition: ModuleFactory = ({ platform, settings }) => {
   const keys = keysOf(settings.finance);
-  const payments = paymentTasks(payeeNames);
+  const payments = paymentTasks(partyLabels);
   const handlers = financeHandlers({
     notFound: platform.notFound,
     refuse: platform.refuse,
     vault: keys === undefined ? undefined : bankDetailsVault(keys),
     sha256,
     newId: randomUUID,
-    payeeNames,
+    payeeNames: partyLabels,
     ledger: grantsLedgerSources,
   });
 
