@@ -28,6 +28,24 @@ held back, so improvements reach every funder that uses it.
 - Changes to authentication, row-level security, the audit log, migrations
   and data export always get a line-by-line review from a maintainer.
 
+## Release branches
+
+New features go to `main`. A released minor version is kept on its own
+branch, such as `release/1.0`, which takes fixes alone, and its tags are cut
+from that branch.
+
+- Open a fix for 1.0 against `release/1.0`. Once it has merged, carry it to
+  `main` in a second pull request, from a new branch that cherry-picks it.
+  Never open a pull request from the release branch itself: GitHub deletes a
+  merged pull request's branch.
+- Carry every fix to `main` before the release that holds it is tagged, so
+  the next minor version never loses it.
+- A 1.0 fix with a migration takes a number from 0392 to 0399, and keeps it
+  on `main`. Migrations run in number order and none may be added below one a
+  database has already run, so this works only until 1.1 is released. A
+  development database that has run a higher number needs dropping and
+  migrating again.
+
 ## Sign your commits (DCO)
 
 Every commit needs a sign-off certifying the
