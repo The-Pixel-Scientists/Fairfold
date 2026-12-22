@@ -1,6 +1,6 @@
 # ADR 0075: Supporters, gifts and Gift Aid
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** Aaron Gardner
 - **Builds on:** [ADR 0033](0033-consent-and-communications.md),
