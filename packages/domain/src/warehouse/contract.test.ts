@@ -265,6 +265,73 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  funds: {
+    1: {
+      funds_period: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal funds.period.id',
+          name: 'text internal funds.period.name',
+          starts_on: 'date internal funds.period.starts_on',
+          ends_on: 'date internal funds.period.ends_on',
+          closed_at: 'timestamptz? internal funds.period.closed_at',
+        },
+      },
+      funds_fund: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal funds.fund.id',
+          name: 'text internal funds.fund.name',
+          code: 'text? internal funds.fund.code',
+          fund_type: 'text internal funds.fund.type_key,funds.settings.types',
+          treatment: 'text internal funds.fund.type_key,funds.settings.types',
+          currency: 'text internal funds.fund.currency',
+          spend_from: 'date? internal funds.fund.spend_from',
+          spend_by: 'date? internal funds.fund.spend_by',
+          closed_at: 'timestamptz? internal funds.fund.closed_at',
+          created_at: 'timestamptz internal funds.fund.created_at',
+        },
+      },
+      funds_budget: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal funds.budget.id',
+          fund_id: 'uuid internal funds.budget.fund_id',
+          period_id: 'uuid internal funds.budget.period_id',
+          amount_minor: 'bigint internal funds.budget.amount_minor',
+          currency: 'text internal funds.budget.currency',
+        },
+      },
+      funds_allocation: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal funds.allocation.id',
+          fund_id: 'uuid internal funds.allocation.fund_id',
+          used_by: 'text internal funds.allocation.source_module',
+          source_kind: 'text internal funds.allocation.source_kind',
+          source_id: 'uuid internal funds.allocation.source_id',
+          amount_minor: 'bigint internal funds.allocation.amount_minor',
+          currency: 'text internal funds.allocation.currency',
+          created_at: 'timestamptz internal funds.allocation.created_at',
+        },
+      },
+      funds_budget_move: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal funds.budget_move.id',
+          from_fund_id: 'uuid internal funds.budget_move.from_fund_id',
+          from_period_id: 'uuid internal funds.budget_move.from_period_id',
+          to_fund_id: 'uuid internal funds.budget_move.to_fund_id',
+          to_period_id: 'uuid internal funds.budget_move.to_period_id',
+          amount_minor: 'bigint internal funds.budget_move.amount_minor',
+          currency: 'text internal funds.budget_move.currency',
+          status: 'text internal funds.budget_move.status',
+          created_at: 'timestamptz internal funds.budget_move.created_at',
+          settled_at: 'timestamptz? internal funds.budget_move.settled_at',
+        },
+      },
+    },
+  },
   forms: {
     1: {
       forms_form: {
@@ -464,7 +531,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance and governance at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance, governance and funds at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -510,6 +577,14 @@ describe('the data contract registry', () => {
       'governance_vote',
       'governance_decision_organisation',
       'governance_delegation_rule',
+    ]);
+    expect(dataContracts.funds.version).toBe(1);
+    expect(Object.keys(dataContracts.funds.tables)).toEqual([
+      'funds_period',
+      'funds_fund',
+      'funds_budget',
+      'funds_allocation',
+      'funds_budget_move',
     ]);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([
@@ -562,7 +637,8 @@ describe('the data contract registry', () => {
   });
 
   it('calls a programme a programme, never by its retired name (ADR 0016)', () => {
-    for (const contract of contracts) {
+    // In Fund Accounting a fund is a fund: the pot of money, never a programme.
+    for (const contract of contracts.filter(({ module }) => module !== 'funds')) {
       for (const [name, table] of Object.entries(contract.tables)) {
         expect(name).not.toMatch(/(?:^|_)fun[d](?:_|$)/);
         for (const column of Object.keys(table.columns))

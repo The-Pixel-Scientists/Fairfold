@@ -165,6 +165,7 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
       'privacy',
       'finance',
       'engage',
+      'funds',
     ]);
   });
 

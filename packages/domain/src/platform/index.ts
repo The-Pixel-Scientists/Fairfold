@@ -86,6 +86,7 @@ export {
   formatMoney,
   isCurrency,
   majorUnits,
+  MAX_MONEY_MINOR,
   minorDigitsOf,
   moneySchema,
   RATE_PLACES,
@@ -93,6 +94,7 @@ export {
   totalsByCurrency,
   type Currency,
   type Money,
+  splitMinor,
 } from './money.ts';
 export { addDays, todayIn } from './today.ts';
 export {

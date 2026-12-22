@@ -170,6 +170,7 @@ import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
 import { engageComposition } from './modules/engage.ts';
 import { formsComposition } from './modules/forms.ts';
+import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
 import { privacyComposition } from './modules/privacy.ts';
 import type {
@@ -433,6 +434,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   financeComposition,
   engageComposition,
   connectComposition,
+  fundsComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */

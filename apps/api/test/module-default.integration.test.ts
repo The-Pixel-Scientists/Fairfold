@@ -36,6 +36,7 @@ const permissions = {
   governance: 'governance.records.read',
   engage: 'engage.mailings.read',
   connect: 'connect.clients.read',
+  funds: 'funds.records.read',
 } as const;
 
 /** A tool that is registered and still being built. Its row can only be written behind the platform's back. */

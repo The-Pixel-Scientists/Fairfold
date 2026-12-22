@@ -36,7 +36,7 @@ function classify(level: string, levels: Record<string, string> = {}): Classific
 }
 
 describe('the warehouse model', () => {
-  it('has the shared tables, then the grants, forms, impact, Payments and Governance tables', () => {
+  it('has the shared tables, then the grants, forms, impact, Payments, Governance and Fund Accounting tables', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'organisation_identifier',
@@ -76,6 +76,11 @@ describe('the warehouse model', () => {
       'governance_vote',
       'governance_decision_organisation',
       'governance_delegation_rule',
+      'funds_period',
+      'funds_fund',
+      'funds_budget',
+      'funds_allocation',
+      'funds_budget_move',
     ]);
   });
 
@@ -96,7 +101,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|funds)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }
@@ -227,6 +232,9 @@ describe('the warehouse model', () => {
       | 'governance_vote'
       | 'governance_decision_organisation'
       | 'governance_delegation_rule'
+    >();
+    expectTypeOf<WarehouseTableOf<'funds'>>().toEqualTypeOf<
+      'funds_period' | 'funds_fund' | 'funds_budget' | 'funds_allocation' | 'funds_budget_move'
     >();
     expectTypeOf<WarehouseRow<'governance_decision'>['votes_for']>().toEqualTypeOf<number | null>();
     expectTypeOf<WarehouseRow<'grants_budget_line'>['contracted_minor']>().toEqualTypeOf<
