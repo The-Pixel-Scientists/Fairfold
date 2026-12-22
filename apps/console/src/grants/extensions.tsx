@@ -12,7 +12,6 @@ import { AwardFundsPanel } from '@pixel-scientists/funds/console';
 import { GrantExtensions, SubmissionExtensions } from '@pixel-scientists/grants/console';
 import type {
   GrantExtension,
-  GrantPartProps,
   SubmissionExtension,
   SubmissionPartProps,
 } from '@pixel-scientists/grants/console';
