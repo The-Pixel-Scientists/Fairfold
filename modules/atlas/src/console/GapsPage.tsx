@@ -11,6 +11,7 @@ import {
   Tag,
   useCan,
   useLoad,
+  useLocation,
   useNavigate,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -22,7 +23,7 @@ import type { GapSummary } from '../contracts/index.ts';
 import { NoteGapDialog } from './GapDialogs.tsx';
 import { loadGaps, loadOverview } from './loaders.ts';
 import { Gate, LinkButton, More, None } from './Page.tsx';
-import { ATLAS_PATH, COMPARE_PATH, gapPath } from './paths.ts';
+import { ATLAS_PATH, COMPARE_PATH, gapPath, GAPS_PATH } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
 import { usePages } from './usePages.ts';
 import { formatDay } from './words.ts';
@@ -95,7 +96,10 @@ function NoteFromHere({ onClose }: { onClose: () => void }) {
 
 function Page() {
   const manage = useCan('atlas.gaps.manage');
-  const [show, setShow] = useState<(typeof gapStates)[number]>('open');
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  const asked = new URLSearchParams(search).get('show');
+  const show = gapStates.find((known) => known === asked) ?? 'open';
   const [noting, setNoting] = useState(false);
   const { state, items, more, retry } = usePages(loadGaps, show);
   const note = manage && (
@@ -123,7 +127,9 @@ function Page() {
           value={show}
           onChange={(event) => {
             const { value } = event.currentTarget;
-            setShow(gapStates.find((known) => known === value) ?? 'open');
+            navigate(value === 'open' ? GAPS_PATH : `${GAPS_PATH}?show=${value}`, {
+              replace: true,
+            });
           }}
         >
           {gapStates.map((value) => (

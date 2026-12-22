@@ -95,7 +95,7 @@ function Grid({ grid, onNote }: { grid: GapGrid; onNote: ((cell: GapCell) => voi
       role="region"
       aria-label="Grants for each theme in each place"
       tabIndex={0}
-      className="overflow-x-auto rounded-lg border border-divider bg-surface focus-visible:outline-2 focus-visible:outline-focus"
+      className="relative overflow-x-auto rounded-lg border border-divider bg-surface focus-visible:outline-2 focus-visible:outline-focus"
     >
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">
@@ -103,14 +103,17 @@ function Grid({ grid, onNote }: { grid: GapGrid; onNote: ((cell: GapCell) => voi
         </caption>
         <thead>
           <tr className="border-b border-divider">
-            <th scope="col" className="sticky left-0 bg-surface px-3 py-2 text-left font-medium">
+            <th
+              scope="col"
+              className="sticky left-0 z-10 bg-surface px-3 py-2 text-left font-medium"
+            >
               Theme
             </th>
             {mapPlaceCodes.map((place) => (
               <th
                 key={place}
                 scope="col"
-                className="min-w-20 px-2 py-2 text-right align-bottom font-medium text-ink"
+                className="min-w-16 px-1.5 py-2 text-right align-bottom text-xs font-medium text-ink"
               >
                 {mapPlaces[place].short}
               </th>
@@ -122,7 +125,7 @@ function Grid({ grid, onNote }: { grid: GapGrid; onNote: ((cell: GapCell) => voi
             <tr key={id} className="border-b border-divider last:border-b-0">
               <th
                 scope="row"
-                className="sticky left-0 max-w-40 min-w-32 bg-surface px-3 py-2 text-left font-medium text-ink"
+                className="sticky left-0 z-10 w-32 max-w-32 min-w-32 bg-surface px-3 py-2 text-left font-medium text-ink"
               >
                 {name}
               </th>
@@ -133,7 +136,7 @@ function Grid({ grid, onNote }: { grid: GapGrid; onNote: ((cell: GapCell) => voi
                   <td
                     key={place}
                     className={cx(
-                      'px-2 py-2 text-right align-top text-ink',
+                      'px-1.5 py-2 text-right align-top text-ink',
                       thin && 'bg-warning-soft',
                     )}
                   >

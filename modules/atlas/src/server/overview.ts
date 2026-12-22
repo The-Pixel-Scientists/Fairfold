@@ -4,7 +4,12 @@
 // headline figures for the years the workspace looks at. Its figures come
 // from the same questions as the map's, so the two never differ.
 
-import { mapPlaceCodes, type LoadFailure, type Overview } from '../contracts/index.ts';
+import {
+  mapPlaceCodes,
+  type AtlasTodo,
+  type LoadFailure,
+  type Overview,
+} from '../contracts/index.ts';
 import { atlasDb, num, type Args, type AtlasDependencies, type Tx } from './context.ts';
 import { byPlace, byYear, liveThemes, themeByPlace } from './facts.ts';
 import { addUp, ownFacts } from './own.ts';
@@ -14,12 +19,8 @@ import { isSetUp } from './workspace.ts';
 const STALE_AFTER_MS = 3 * 86_400_000;
 const THINNEST = 8;
 
-/** Gaps to look at again, open ones, and places nobody has put on the map. Home asks for these too. */
-export async function atlasTodo(
-  tx: Tx,
-  today: string,
-  membershipId: string,
-): Promise<Overview['todo']> {
+/** Gaps to look at again, open ones, and places nobody has put on the map. */
+async function atlasTodo(tx: Tx, today: string, membershipId: string): Promise<AtlasTodo> {
   const db = atlasDb(tx);
   const sources = await db
     .selectFrom('atlas.source as s')
@@ -70,6 +71,8 @@ export async function atlasTodo(
 
 export function overviewHandlers(deps: AtlasDependencies) {
   return {
+    getAtlasTodo: async ({ tx, context }: Pick<Args<unknown>, 'tx' | 'context'>) =>
+      atlasTodo(tx, await deps.today(tx), context.membership.id),
     getOverview: async ({
       tx,
       context,

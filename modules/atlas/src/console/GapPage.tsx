@@ -72,6 +72,9 @@ function movement({ then, now, since }: Gap): string {
   }
   if (more > 0) return `Other funders have added ${count(more, 'grant')} since it was noted.`;
   if (more < 0) return `${count(-more, 'grant')} fewer is on record than when it was noted.`;
+  if (now.amountMinor !== then.amountMinor) {
+    return 'The number of grants is the same as when it was noted, and the money has changed.';
+  }
   return 'Nothing has changed since it was noted.';
 }
 

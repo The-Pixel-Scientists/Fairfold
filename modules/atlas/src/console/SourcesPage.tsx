@@ -130,10 +130,10 @@ function UnplacedPlaces() {
   }
 
   const placeOf = (row: Unplaced) => (row.key in chosen ? (chosen[row.key] ?? null) : row.place);
-  const columns: readonly Column<Unplaced>[] = [
+  const columnsFor = (header: string): readonly Column<Unplaced>[] => [
     {
       key: 'name',
-      header: 'Place, as the file gives it',
+      header,
       rowHeader: true,
       cell: (row) => (
         <span className="block max-w-80 min-w-40 break-words whitespace-normal">{row.name}</span>
@@ -174,7 +174,7 @@ function UnplacedPlaces() {
     <Panel title="Places we could not put on the map">
       <Said notice={notice} problem={problem} />
       <WhenLoaded state={state} label="Loading places" retry={retry}>
-        {({ silent }) => (
+        {({ silent, own }) => (
           <div className="flex flex-col gap-4">
             <p className="max-w-prose text-body text-ink">
               Fairfold never guesses.{' '}
@@ -186,13 +186,32 @@ function UnplacedPlaces() {
             <DataTable
               caption="Places with no spot on the map, most grants first"
               captionHidden
-              columns={columns}
+              columns={columnsFor('Place, as the file gives it')}
               rows={items}
               rowKey={(row) => row.key}
               empty="None. Every place given is on the map."
             />
             {more !== null && (
               <More pending={more.pending} problem={more.problem} onMore={more.read} />
+            )}
+            {own !== null && (own.places.length > 0 || own.silent > 0) && (
+              <>
+                <h3 className="pt-2 text-body font-semibold text-ink">Our own grants</h3>
+                <p className="max-w-prose text-body text-ink">
+                  Ours go on the map by the recipient&rsquo;s postcode. Some postcodes cross two
+                  regions, so somebody has to say which.
+                  {own.silent > 0 &&
+                    ` ${count(own.silent, 'grant')} went to somebody with no UK postcode on record.`}
+                </p>
+                <DataTable
+                  caption="Postcodes of our own grants, most grants first"
+                  captionHidden
+                  columns={columnsFor('Postcode')}
+                  rows={own.places}
+                  rowKey={(row) => row.key}
+                  empty="None. Every postcode is on the map."
+                />
+              </>
             )}
           </div>
         )}

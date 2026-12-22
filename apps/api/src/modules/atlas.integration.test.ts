@@ -482,7 +482,9 @@ describe('the map and its table', () => {
     const choice = { key: 'nowhereshire', place: 'E12000009' };
     await ok('PUT', `${AT}/unplaced`, choice);
     expect(row(await facts('place'), 'South West')).toMatchObject({ grants: 1 });
-    expect((await read<Overview>()).todo.unplaced).toBe(0);
+    const { todo } = await read<Overview>();
+    expect(todo.unplaced).toBe(0);
+    expect(await read('/todo')).toEqual(todo);
     const [made] = await events(tenant, 'atlas.place_choice.made');
     expect(made).toBeDefined();
     await ok('PUT', `${AT}/unplaced`, { ...choice, place: null });
@@ -492,9 +494,23 @@ describe('the map and its table', () => {
     );
   });
 
-  it("sets the workspace's own grants beside everyone else's, never added in", async () => {
+  it("places the workspace's own grants by postcode, and by what staff say of one it cannot", async () => {
+    expect((await read<UnplacedList>('/unplaced')).own).toBeNull();
     await switchModule(tenant, 'grants');
-    await asMigratorIn(tenant.id, (client) => addReleased(client, tenant));
+    await asMigratorIn(tenant.id, async (client) => {
+      await addReleased(client, tenant);
+      await client.query("UPDATE party.organisation SET address_postcode = 'NF1 0AA'");
+    });
+    const nf1 = { key: 'postcode nf1', name: 'Postcodes in NF1', grants: 1, place: null };
+    expect((await read<UnplacedList>('/unplaced')).own).toEqual({ places: [nf1], silent: 0 });
+    expect(row(await facts('place'), 'Place not known')).toMatchObject({ ownGrants: 1 });
+    await ok('PUT', `${AT}/unplaced`, { key: nf1.key, place: 'E12000001' });
+    expect(row(await facts('place'), 'North East')).toMatchObject({ grants: 1, ownGrants: 1 });
+    await ok('PUT', `${AT}/unplaced`, { key: nf1.key, place: null });
+    expect(row(await facts('place'), 'North East')).toMatchObject({ grants: 1, ownGrants: 0 });
+  });
+
+  it("sets the workspace's own grants beside everyone else's, never added in", async () => {
     const found = await facts('year');
     expect(found.hasOwn).toBe(true);
     expect(found.total).toMatchObject({

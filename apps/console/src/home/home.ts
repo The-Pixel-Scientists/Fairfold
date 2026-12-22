@@ -15,6 +15,7 @@ import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
 import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/grants/contracts';
 import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts';
 import { listDashboards } from '@pixel-scientists/insight/contracts';
+import { getAtlasTodo } from '@pixel-scientists/atlas/contracts';
 import { getProfile } from '@pixel-scientists/passport/contracts';
 import type { TodoKind } from '@pixel-scientists/passport/contracts';
 import {
@@ -97,6 +98,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     dpias,
     governance,
     profile,
+    fundingMap,
     dashboards,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
@@ -127,6 +129,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       : null,
     // Only a member who looks after the organisation's own profile is asked to mend it.
     on('passport') && can('passport.profile.manage') ? settle(callApi(getProfile, {})) : null,
+    on('atlas') && can('atlas.map.read') ? settle(callApi(getAtlasTodo, {})) : null,
     on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
   ]);
 
@@ -351,6 +354,31 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       to: '/organisation-profile/documents?status=running_out',
       action: 'Renew them',
     });
+  }
+  if (fundingMap !== null) {
+    add({
+      key: 'gaps_due',
+      tone: 'warning',
+      count: fundingMap.myGapsDue,
+      one: 'funding gap of yours is due another look',
+      other: 'funding gaps of yours are due another look',
+      detail: 'See who funds the place and cause now, and move the gap on.',
+      to: '/funding-map/gaps?show=due',
+      action: 'Look again',
+    });
+    // Only whoever keeps the settings can ask for a source to be put right.
+    if (can('atlas.settings.manage')) {
+      add({
+        key: 'grants_data_failing',
+        tone: 'info',
+        count: fundingMap.failing.length,
+        one: 'source of open grants data did not load',
+        other: 'sources of open grants data did not load',
+        detail: 'The Funding Map still shows the last good copy.',
+        to: '/funding-map/sources',
+        action: 'See why',
+      });
+    }
   }
   if (ladder !== null) {
     const late = ladder.counts.overdue + ladder.counts.escalate;

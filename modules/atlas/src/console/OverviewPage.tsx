@@ -37,7 +37,7 @@ import {
   withChoices,
 } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
-import { count, failureWords, money, number, shortMoney, span } from './words.ts';
+import { count, failureWords, money, number, shortMoney, shortYear, span } from './words.ts';
 
 interface Todo {
   readonly key: string;
@@ -59,7 +59,7 @@ function todoOf({ todo, hasSources }: Overview, manage: boolean): Todo[] {
               myGapsDue === 0
                 ? 'The day set for each has come.'
                 : `The day set for each has come. ${number(myGapsDue)} ${myGapsDue === 1 ? 'is' : 'are'} yours.`,
-            to: GAPS_PATH,
+            to: `${GAPS_PATH}?show=due`,
           },
         ]),
     ...(hasSources ? failing : []).map(({ id, title, reason }) => ({
@@ -200,7 +200,8 @@ function Years({ overview }: { overview: Overview }) {
           values: { others: amountMinor },
         }))}
         format={(value) => shortMoney(value, currency)}
-        formatMonth={(name) => name}
+        formatMonth={shortYear}
+        nameMonth={(name) => name}
       />
     </ChartPanel>
   );

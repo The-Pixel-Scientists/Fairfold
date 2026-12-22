@@ -43,6 +43,7 @@ import {
 } from './context.ts';
 import { usualStages, usualThemes } from './defaults.ts';
 import { decodeCursor, PAGE_SIZE, toPage } from './page.ts';
+import { ownUnplaced } from './own.ts';
 import { openGrants, readSettings } from './view.ts';
 
 const MOST_VIEWS = 50;
@@ -227,7 +228,9 @@ export function workspaceHandlers(deps: AtlasDependencies) {
 
   const readUnplaced = async (tx: Tx, key: string): Promise<Unplaced | null> => {
     const row = await unplaced(tx).where('g.place_key', '=', key).executeTakeFirst();
-    return row === undefined ? null : unplacedOf(row);
+    if (row !== undefined) return unplacedOf(row);
+    const own = await ownUnplaced(tx, deps);
+    return own?.places.find((place) => place.key === key) ?? null;
   };
 
   const unplaced = (tx: Tx) =>
@@ -513,7 +516,8 @@ export function workspaceHandlers(deps: AtlasDependencies) {
         .where('g.place_key', 'is', null)
         .executeTakeFirstOrThrow();
       const { items, nextCursor } = toPage(rows.map(unplacedOf), offset);
-      return { places: items, nextCursor, silent: num(silent) };
+      const own = offset === 0 ? await ownUnplaced(tx, deps) : null;
+      return { places: items, nextCursor, silent: num(silent), own };
     },
     choosePlace: async ({ tx, context, input }: Args<{ body: PlaceChoice }>): Promise<Unplaced> => {
       const { key, place } = input.body;

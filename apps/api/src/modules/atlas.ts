@@ -74,6 +74,7 @@ export const atlasComposition: ModuleFactory = ({ platform }) => {
     subjectRules: atlasSubjectRules,
     routes: [
       route(routes.getOverview, handlers.getOverview),
+      route(routes.getAtlasTodo, handlers.getAtlasTodo),
       route(routes.setUp, handlers.setUp),
       route(routes.getFacts, handlers.getFacts),
       route(routes.getFactsFile, handlers.getFactsFile),

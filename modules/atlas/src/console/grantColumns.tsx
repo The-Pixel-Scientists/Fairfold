@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { ReactNode } from 'react';
+
 import { Link } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
@@ -15,8 +17,8 @@ export const grantTitle = (grant: Pick<OpenGrantSummary, 'title' | 'toIndividual
 export const recipientName = (grant: Pick<OpenGrantSummary, 'recipient' | 'toIndividual'>) =>
   grant.recipient ?? (grant.toIndividual ? 'A person, not named' : 'Not given');
 
-const wrapped = (words: string) => (
-  <span className="block max-w-80 min-w-40 whitespace-normal">{words}</span>
+const wrapped = (words: ReactNode) => (
+  <span className="block max-w-80 min-w-28 whitespace-normal">{words}</span>
 );
 
 /** A grant in a list, whether of all of them or of one funder's. */
@@ -30,7 +32,7 @@ export const grantColumns = (
         header: 'Grant',
         rowHeader: true,
         cell: (row) => (
-          <span className="block max-w-96 min-w-48 whitespace-normal">
+          <span className="block max-w-96 min-w-36 whitespace-normal">
             <Link to={grantPath(row.id)}>{grantTitle(row)}</Link>
           </span>
         ),
@@ -38,7 +40,7 @@ export const grantColumns = (
       {
         key: 'funder',
         header: 'Funder',
-        cell: (row) => <Link to={funderPath(row.funderId)}>{row.funder}</Link>,
+        cell: (row) => wrapped(<Link to={funderPath(row.funderId)}>{row.funder}</Link>),
       },
       { key: 'recipient', header: 'Went to', cell: (row) => wrapped(recipientName(row)) },
       {
@@ -48,6 +50,6 @@ export const grantColumns = (
         cell: (row) => money(row.amountMinor, row.currency),
       },
       { key: 'awarded', header: 'Awarded', cell: (row) => formatDay(row.awardedOn) },
-      { key: 'place', header: 'Place', cell: (row) => regionName(row.place) },
+      { key: 'place', header: 'Place', cell: (row) => wrapped(regionName(row.place)) },
     ] satisfies Column<OpenGrantSummary>[]
   ).filter(({ key }) => key !== leave);

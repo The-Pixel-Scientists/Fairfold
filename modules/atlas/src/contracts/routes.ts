@@ -40,6 +40,7 @@ import {
   gapSchema,
   gapUpdateSchema,
   gapsQuerySchema,
+  atlasTodoSchema,
   overviewSchema,
   placeChoiceSchema,
   savedViewInputSchema,
@@ -81,6 +82,15 @@ export const getOverview = defineRoute({
   path: at,
   summary: 'Read what needs doing and the headline figures',
   responses: { 200: overviewSchema },
+});
+
+/** Without the figures, so that Home need not add up every grant there is. */
+export const getAtlasTodo = defineRoute({
+  ...read,
+  method: 'GET',
+  path: `${at}/todo`,
+  summary: 'Read what needs doing',
+  responses: { 200: atlasTodoSchema },
 });
 
 export const setUp = defineRoute({
@@ -349,6 +359,7 @@ export const updateSettings = defineRoute({
 
 export const atlasRoutes = {
   getOverview,
+  getAtlasTodo,
   setUp,
   getFacts,
   getFactsFile,

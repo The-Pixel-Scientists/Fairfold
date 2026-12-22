@@ -346,8 +346,6 @@ interface DemoGap {
   readonly noted: number;
   readonly review: number | null;
   readonly closed?: number;
-  readonly grants: number;
-  readonly amountMinor: number;
   readonly notes: readonly (readonly [days: number, body: string])[];
 }
 
@@ -360,8 +358,6 @@ const gaps: readonly DemoGap[] = [
     stage: 'Looking into it',
     noted: -190,
     review: -4,
-    grants: 1,
-    amountMinor: 18_500_00,
     notes: [
       [
         -150,
@@ -378,8 +374,6 @@ const gaps: readonly DemoGap[] = [
     stage: 'Noted',
     noted: -33,
     review: 58,
-    grants: 1,
-    amountMinor: 9_000_00,
     notes: [],
   },
   {
@@ -391,8 +385,6 @@ const gaps: readonly DemoGap[] = [
     noted: -420,
     review: null,
     closed: -120,
-    grants: 74,
-    amountMinor: 1_310_000_00,
     notes: [[-121, 'Halls are now a priority in our own small grants. Closing this.']],
   },
 ];
@@ -401,6 +393,31 @@ const gaps: readonly DemoGap[] = [
 const yearOf = (day: Date) =>
   day.getUTCMonth() >= 3 ? day.getUTCFullYear() : day.getUTCFullYear() - 1;
 
+/** What the made-up grants held on the day a gap was noted, by the theme's words as the map counts. */
+function heldThen(gap: DemoGap, firstDay: string) {
+  const words = themes.find(([name]) => name === gap.theme)?.[2] ?? [];
+  const uses = new RegExp(`\\b(?:${words.join('|')})\\b`, 'i');
+  const noted = dateOn(gap.noted);
+  const held = openGrants().filter(
+    (grant) =>
+      (gap.region === null || grant['region_code'] === gap.region) &&
+      uses.test(`${String(grant['title'])} ${String(grant['description'])}`) &&
+      String(grant['awarded_on']) >= firstDay &&
+      String(grant['awarded_on']) <= noted,
+  );
+  return {
+    grants_then: held.length,
+    amount_then_minor: held.reduce((sum, grant) => sum + Number(grant['amount_minor']), 0),
+  };
+}
+
+/** Where staff said places the lookup cannot find belong. NF is no real postcode area. */
+const chosenPlaces = [
+  ...[1, 2, 3, 4].map((n) => [`NF${String(n)}`, 'E12000001'] as const),
+  ...[5, 6].map((n) => [`NF${String(n)}`, 'E12000003'] as const),
+  ['NF7', 'E12000002'],
+] as const;
+
 /** The open data, and what the funder has made of it. */
 export async function writeFundingMap(writer: PartWriter): Promise<void> {
   const { client, tenantId, insert, member } = writer;
@@ -408,6 +425,16 @@ export async function writeFundingMap(writer: PartWriter): Promise<void> {
   const admin = member('tenant_admin');
   const manager = member('programme_manager');
   const by = (who: string) => ({ created_by: who, updated_by: who });
+  await insert('atlas.setting', { tenant_id: tenantId, ...by(admin) });
+  for (const [district, region] of chosenPlaces) {
+    await insert('atlas.place_choice', {
+      tenant_id: tenantId,
+      place_key: `postcode ${district.toLowerCase()}`,
+      place_name: `Postcodes in ${district}`,
+      region_code: region,
+      ...by(admin),
+    });
+  }
   const themeIds = new Map<string, string>();
   for (const [name, description, words] of themes) {
     themeIds.set(
@@ -442,8 +469,7 @@ export async function writeFundingMap(writer: PartWriter): Promise<void> {
         first_year_on: `${String(last - 4)}-04-01`,
         last_year_on: `${String(last + 1)}-03-31`,
         currency: 'GBP',
-        grants_then: gap.grants,
-        amount_then_minor: gap.amountMinor,
+        ...heldThen(gap, `${String(last - 4)}-04-01`),
         own_grants_then: 0,
         own_amount_then_minor: 0,
         closed_at: gap.closed === undefined ? null : at(gap.closed),

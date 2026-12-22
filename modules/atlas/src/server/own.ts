@@ -3,11 +3,12 @@
 // The workspace's own announced grants, put in the same places, themes,
 // sizes and years as open data so that the two can stand side by side (ADR
 // 0086). They come from Grants, never from the open data, and only ever leave
-// here added up. A recipient's postcode gives the region and is dropped.
+// here added up. A recipient's postcode gives the region and is dropped. Where
+// its district is in two regions, or in none we know, staff say which it is.
 
-import { PLACE_UNKNOWN, type RegionCode } from '../contracts/index.ts';
-import { atlasDb, type AtlasDependencies, type Tx } from './context.ts';
-import { regionOfPostcode } from './places.ts';
+import { PLACE_UNKNOWN, type RegionCode, type Unplaced } from '../contracts/index.ts';
+import { atlasDb, type AtlasDependencies, type OwnGrant, type Tx } from './context.ts';
+import { districtOfPostcode, regionOfPostcode } from './places.ts';
 import { sizeOf, yearOf, type View } from './view.ts';
 
 export interface OwnFact {
@@ -37,6 +38,56 @@ async function themesOf(
   return found;
 }
 
+/** What staff place a grant by where its postcode gives no region: `postcode nf1`. */
+const keyOf = (district: string) => `postcode ${district.toLowerCase()}`;
+
+type Placer = (grant: OwnGrant) => { place: RegionCode | null; district: string | null };
+
+/** Puts own grants on the map, by postcode and then by what staff have said. */
+async function placer(tx: Tx): Promise<Placer> {
+  const rows = await atlasDb(tx)
+    .selectFrom('atlas.place_choice')
+    .select(['place_key', 'region_code'])
+    .where('place_key', 'like', 'postcode %')
+    .execute();
+  const said = new Map(rows.map((row) => [row.place_key, row.region_code as RegionCode]));
+  return ({ postcode }) => {
+    const region = postcode === null ? null : regionOfPostcode(postcode);
+    if (postcode === null || region !== null) return { place: region, district: null };
+    const district = districtOfPostcode(postcode);
+    return {
+      place: district === null ? null : (said.get(keyOf(district)) ?? null),
+      district,
+    };
+  };
+}
+
+/** Districts of the workspace's own grants that only staff can place, or null where Grants is off. */
+export async function ownUnplaced(
+  tx: Tx,
+  deps: AtlasDependencies,
+): Promise<{ places: Unplaced[]; silent: number } | null> {
+  const grants = await deps.ownGrants(tx, '1900-01-01', await deps.today(tx));
+  if (grants === null) return null;
+  const placeOf = await placer(tx);
+  const found = new Map<string, Unplaced>();
+  let silent = 0;
+  for (const grant of grants) {
+    const { place, district } = placeOf(grant);
+    if (district === null) {
+      if (place === null) silent += 1;
+      continue;
+    }
+    const key = keyOf(district);
+    const before = found.get(key)?.grants ?? 0;
+    found.set(key, { key, name: `Postcodes in ${district}`, grants: before + 1, place });
+  }
+  const places = [...found.values()].sort(
+    (a, b) => b.grants - a.grants || a.name.localeCompare(b.name, 'en-GB', { numeric: true }),
+  );
+  return { places, silent };
+}
+
 /** The workspace's own grants inside a view, or null where Grants is off. */
 export async function ownFacts(
   tx: Tx,
@@ -49,6 +100,7 @@ export async function ownFacts(
     tx,
     grants.map(({ about }) => about),
   );
+  const placeOf = await placer(tx);
   const { place, theme, funder, size } = view.query;
   return grants
     .map((grant) => {
@@ -56,7 +108,7 @@ export async function ownFacts(
       return {
         amountMinor: grant.amountMinor,
         counted,
-        place: grant.postcode === null ? null : regionOfPostcode(grant.postcode),
+        place: placeOf(grant).place,
         year: yearOf(grant.awardedOn, view.yearStart),
         size: counted ? sizeOf(grant.amountMinor, view.sizeEdges) : null,
         themes: themes.get(grant.about) ?? new Set<string>(),

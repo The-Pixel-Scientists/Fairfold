@@ -10,7 +10,7 @@ import {
   postcodeDistricts,
   splitDistricts,
 } from './lookup.ts';
-import { placeOf, regionOfCode, regionOfPostcode } from './places.ts';
+import { districtOfPostcode, placeOf, regionOfCode, regionOfPostcode } from './places.ts';
 
 describe('the lookup', () => {
   it('has every council once, under a region the map has', () => {
@@ -130,4 +130,9 @@ describe('placeOf', () => {
     });
     expect(placeOf([])).toEqual({ region: null, name: null, key: null });
   });
+});
+
+it('gives the district of a whole postcode, and nothing of anything else', () => {
+  expect(['nf1 0aa', 'EC1A1BB', 'M1 1AE'].map(districtOfPostcode)).toEqual(['NF1', 'EC1A', 'M1']);
+  expect(['NF1', '9999', '', 'NF1 0A'].map(districtOfPostcode)).toEqual([null, null, null, null]);
 });

@@ -70,3 +70,6 @@ export const leftOutWords = {
   no_amount: 'No amount, or no currency',
   too_old: 'Older than the first date kept',
 } as const satisfies Record<LeftOutReason, string>;
+
+/** A financial year without its century, as five full ones do not fit under a chart on a phone. */
+export const shortYear = (name: string): string => name.replace(/^20(\d\d\/\d\d)$/, '$1');

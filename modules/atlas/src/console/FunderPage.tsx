@@ -30,12 +30,15 @@ function Shares({
   heading,
   rows,
   currency,
+  ranked = false,
   takeaway,
 }: {
   title: string;
   heading: string;
   rows: readonly Share[];
   currency: string;
+  /** Largest first, where the rows have no order of their own. */
+  ranked?: boolean;
   takeaway: (largest: Share) => string;
 }) {
   const columns: readonly Column<Share>[] = [
@@ -48,8 +51,10 @@ function Shares({
       cell: (row) => money(row.amountMinor, currency),
     },
   ];
-  const given = rows.filter(({ grants }) => grants > 0);
-  const largest = [...given].sort((a, b) => b.amountMinor - a.amountMinor)[0];
+  const inOrder = rows.filter(({ grants }) => grants > 0);
+  const byAmount = [...inOrder].sort((a, b) => b.amountMinor - a.amountMinor);
+  const given = ranked ? byAmount : inOrder;
+  const largest = byAmount[0];
   if (largest === undefined) return null;
   return (
     <ChartPanel
@@ -156,6 +161,7 @@ function FunderView({ funder }: { funder: Funder }) {
           heading="Place"
           rows={funder.places}
           currency={currency}
+          ranked
           takeaway={(largest) =>
             `${largest.label} has had the most: ${money(largest.amountMinor, currency)}.`
           }
@@ -165,8 +171,9 @@ function FunderView({ funder }: { funder: Funder }) {
           heading="Theme"
           rows={funder.themes}
           currency={currency}
+          ranked
           takeaway={(largest) =>
-            `${largest.label} has had the most of your themes. A grant can have more than one.`
+            `Of your themes, the most money went to ${largest.label}. A grant can have more than one.`
           }
         />
         <Shares

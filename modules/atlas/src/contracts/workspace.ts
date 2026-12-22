@@ -113,9 +113,9 @@ export type Stage = z.infer<typeof stageSchema>;
 
 export const stageListSchema = z.strictObject({ stages: z.array(stageSchema) });
 
-/** A code or name that open data gives and the lookup cannot place. */
+/** A code, name or postcode district that the lookup cannot place. */
 export const unplacedSchema = z.strictObject({
-  /** The code, or the name in lower case. */
+  /** The code, the name in lower case, or `postcode` and a district. */
   key: z.string(),
   name: z.string(),
   grants: count,
@@ -131,6 +131,8 @@ export const unplacedListSchema = z.strictObject({
   nextCursor: cursorSchema.nullable(),
   /** Grants that say nothing about where they are, which nobody can place. */
   silent: count,
+  /** The workspace's own grants, by postcode district. Null where Grants is off, and past page one. */
+  own: z.strictObject({ places: z.array(unplacedSchema), silent: count }).nullable(),
 });
 export type UnplacedList = z.infer<typeof unplacedListSchema>;
 
@@ -303,6 +305,25 @@ export type SavedView = z.infer<typeof savedViewSchema>;
 
 export const savedViewListSchema = z.strictObject({ views: z.array(savedViewSchema) });
 
+/** What needs somebody, for the tool's first page and for Home. */
+export const atlasTodoSchema = z.strictObject({
+  /** Sources whose last check failed. */
+  failing: z.array(
+    z.strictObject({ id: idSchema, title: z.string(), reason: z.enum(loadFailures) }),
+  ),
+  /** Sources with no good load in the last three days, failing or not. */
+  stale: count,
+  /** Codes and names nobody has placed, and the grants behind them. */
+  unplaced: count,
+  unplacedGrants: count,
+  /** Open gaps whose day to look again has come. */
+  gapsDue: count,
+  /** Those of them given to the caller. */
+  myGapsDue: count,
+  openGaps: count,
+});
+export type AtlasTodo = z.infer<typeof atlasTodoSchema>;
+
 /** What needs doing and the headline figures, for the tool's first page. */
 export const overviewSchema = z.strictObject({
   /** False until somebody with the right sets the themes and stages up. */
@@ -318,22 +339,7 @@ export const overviewSchema = z.strictObject({
   hasOwn: z.boolean(),
   ownGrants: count,
   ownAmountMinor: count,
-  todo: z.strictObject({
-    /** Sources whose last check failed. */
-    failing: z.array(
-      z.strictObject({ id: idSchema, title: z.string(), reason: z.enum(loadFailures) }),
-    ),
-    /** Sources with no good load in the last three days, failing or not. */
-    stale: count,
-    /** Codes and names nobody has placed, and the grants behind them. */
-    unplaced: count,
-    unplacedGrants: count,
-    /** Open gaps whose day to look again has come. */
-    gapsDue: count,
-    /** Those of them given to the caller. */
-    myGapsDue: count,
-    openGaps: count,
-  }),
+  todo: atlasTodoSchema,
   /** Every year shown, others' grants and the workspace's own. */
   years: z.array(
     z.strictObject({

@@ -33,7 +33,7 @@ import { SavedViews } from './SavedViews.tsx';
 import { SectionNav } from './SectionNav.tsx';
 import { measures, measureWords, TileMap, type Measure } from './TileMap.tsx';
 import { useChoices } from './useChoices.ts';
-import { count, dimensionWords, money, shortMoney, span } from './words.ts';
+import { count, dimensionWords, money, shortMoney, shortYear, span } from './words.ts';
 
 /** The table's facts, and the map's: every place, whichever one is picked. */
 async function loadMap(search: string) {
@@ -62,7 +62,8 @@ function Chart({ facts }: { facts: Facts }) {
           values: { others: row.amountMinor },
         }))}
         format={(value) => shortMoney(value, currency)}
-        formatMonth={(year) => year}
+        formatMonth={shortYear}
+        nameMonth={(year) => year}
       />
     );
   }

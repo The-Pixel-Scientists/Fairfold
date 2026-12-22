@@ -41,7 +41,7 @@ const bands = [
 ] as const;
 
 const bandOf = (value: number, max: number) =>
-  bands.find(({ to }) => value <= to * max) ?? bands[bands.length - 1];
+  bands.find(({ to }) => value <= to * max) ?? bands[4];
 
 const at: Readonly<Record<MapPlace, string>> = {
   S92000003: 'col-start-3 row-start-1',
@@ -79,25 +79,50 @@ export function TileMap({
   const short = (amount: number) => (isMoney ? shortMoney(amount, currency) : number(amount));
   const long = (amount: number) => (isMoney ? money(amount, currency) : count(amount, 'grant'));
 
-  const button = (place: string, name: string, shown: string, look: string) => (
+  /** `letters` stand for the name where a tile is too small for words, as on a phone. */
+  const button = (
+    place: string,
+    name: string,
+    shown: string,
+    look: string,
+    letters: string | null = null,
+  ) => (
     <button
       type="button"
       aria-pressed={chosen === place}
-      aria-label={`${name}: ${long(value(place))}`}
       title={`${name}: ${long(value(place))}`}
       onClick={() => {
         onChoose(chosen === place ? null : place);
       }}
       className={cx(
-        'flex h-full w-full min-w-0 flex-col items-start justify-between gap-1 rounded-sm p-1.5 text-left sm:p-2',
+        'relative flex h-full w-full min-w-0 flex-col items-start justify-between gap-1 rounded-sm p-1.5 text-left sm:p-2',
         'hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
         look,
         chosen === place && 'ring-2 ring-ink ring-offset-2 ring-offset-surface',
         chosen !== undefined && chosen !== place && 'opacity-60',
       )}
     >
-      <span className="w-full text-xs leading-tight break-words">{shown}</span>
-      <span className="text-sm font-semibold tabular-nums sm:text-body">{short(value(place))}</span>
+      {letters !== null && (
+        <span aria-hidden="true" className="m-auto text-xs font-semibold sm:hidden">
+          {letters}
+        </span>
+      )}
+      <span
+        className={cx(
+          'w-full text-xs leading-tight break-words',
+          letters !== null && 'sr-only sm:not-sr-only',
+        )}
+      >
+        {shown}{' '}
+      </span>
+      <span
+        className={cx(
+          'text-sm font-semibold tabular-nums sm:text-body',
+          letters !== null && 'sr-only sm:not-sr-only',
+        )}
+      >
+        {short(value(place))}
+      </span>
     </button>
   );
 
@@ -115,6 +140,7 @@ export function TileMap({
               mapPlaces[place].name,
               mapPlaces[place].short,
               bandOf(value(place), max).tile,
+              mapPlaces[place].letters,
             )}
           </li>
         ))}

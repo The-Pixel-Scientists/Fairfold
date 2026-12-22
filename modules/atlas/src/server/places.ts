@@ -93,6 +93,13 @@ export function regionOfPostcode(postcode: string): RegionCode | null {
   return byDistrict.get(district) ?? byDistrict.get(whole) ?? byArea.get(area) ?? null;
 }
 
+/** The part of a postcode before the space, which names no address. Null where it is not one. */
+export function districtOfPostcode(postcode: string): string | null {
+  const [, area = '', rest = '', inward] =
+    POSTCODE.exec(postcode.toUpperCase().replace(/\s+/g, '')) ?? [];
+  return inward === undefined ? null : `${area}${rest}`;
+}
+
 /** What a grant says about one place. Any of it may be missing. */
 export interface PlaceGiven {
   readonly name?: string | undefined;
