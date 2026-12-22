@@ -277,6 +277,7 @@ volunteers.expense_item | volunteers | volunteering | legitimate_interests | per
 volunteers.hours | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | other | volunteers.hours.volunteer_id
 volunteers.involvement | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | other | volunteers.involvement.volunteer_id
 volunteers.list_item | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
+volunteers.notice | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | other | volunteers.notice.volunteer_id
 volunteers.reminder | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
 volunteers.requirement | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
 volunteers.role | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -

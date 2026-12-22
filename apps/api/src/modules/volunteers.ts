@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The Volunteers composition (ADR 0016, ADR 0076): its routes, the worker's
-// reminder jobs, and its erasure, merge, subject access and warehouse
-// contributions. Every signed-in handler runs in the request's transaction,
-// so row-level security keeps each answer in the caller's organisation, and
-// the platform has checked the module switch, the permission and the step-up
-// window before it runs. The two public routes set no tenant: they read
-// through volunteers.public_roles() alone (migration 0412), and everything
-// that must read as not found gets the same 404.
+// reminders and emails to volunteers, and its erasure, merge, subject access
+// and warehouse contributions. Every signed-in handler runs in the request's
+// transaction, so row-level security keeps each answer in the caller's
+// organisation, and the platform has checked the module switch, the
+// permission and the step-up window before it runs. The two public routes set
+// no tenant: they read through volunteers.public_roles() alone (migration
+// 0412), and everything that must read as not found gets the same 404.
 //
 // Names come through the party module's server and members' names from their
 // own person records. The forms a role may ask for are read as a mailing's
@@ -33,6 +33,7 @@ import {
 } from '@pixel-scientists/volunteers/contracts';
 import {
   scanVolunteerReminders,
+  sendVolunteerNotice,
   sendVolunteerReminder,
   volunteersErasure,
   volunteersHandlers,
@@ -50,6 +51,7 @@ import { consoleLink, memberContact } from '../platform/members/contact.ts';
 import { route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { formInvitations, latestResponse } from './forms-invitations.ts';
+import { personEmails } from './person-email.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** Migration 0411's queues: the morning scan holds a slot, the send one reminder row's id. */
@@ -57,6 +59,13 @@ export const volunteerReminderScanQueue = defineQueue(
   'volunteers.reminder_scan',
   'tenant',
   z.strictObject({ slot: idSchema }),
+);
+
+/** Migration 0418's queue: one notice row's id. */
+export const volunteerNoticeQueue = defineQueue(
+  'volunteers.notice_send',
+  'tenant',
+  z.strictObject({ noticeId: idSchema }),
 );
 
 export const volunteerReminderSendQueue = defineQueue(
@@ -162,7 +171,7 @@ async function publicRoles(
 /** The module composed with `now` as the server clock, so a test can fix it. */
 export const volunteersCompositionAt =
   (now: () => Date): ModuleFactory =>
-  ({ platform, database, mail }) => {
+  ({ platform, database, jobs, mail }) => {
     const handlers = volunteersHandlers({
       notFound: platform.notFound,
       refuse: platform.refuse,
@@ -173,6 +182,15 @@ export const volunteersCompositionAt =
       memberNames,
       leads,
       forms: { ...formInvitations, latestResponse },
+      queueNotice: async (tx, noticeId, by) => {
+        await sendJob(
+          tx,
+          volunteerNoticeQueue,
+          { noticeId },
+          { sender: jobs, requestId: by.requestId, causingUserId: by.membershipId },
+          { singletonOn: ['noticeId'] },
+        );
+      },
       recordConfig: async (tx, authorId, entityType, entityId, changes) => {
         await platform.recordConfig(tx, authorId, entityType, entityId, changes);
       },
@@ -221,6 +239,21 @@ export const volunteersCompositionAt =
         if (!payload.success) throw new JobError('invalid_payload');
         const outcome = await sendReminder(trx, {
           reminderId: payload.data.reminderId,
+          requestId: job.context.requestId,
+        });
+        if (outcome === 'missing') throw new JobError('not_found');
+        if (outcome === 'retry') throw new JobError('internal');
+      },
+    };
+
+    const sendNotice = sendVolunteerNotice(personEmails(mail, 'volunteering'));
+    const noticeJob: ModuleJob = {
+      queue: volunteerNoticeQueue,
+      handler: async (trx, job) => {
+        const payload = volunteerNoticeQueue.data.safeParse(job.data);
+        if (!payload.success) throw new JobError('invalid_payload');
+        const outcome = await sendNotice(trx, {
+          noticeId: payload.data.noticeId,
           requestId: job.context.requestId,
         });
         if (outcome === 'missing') throw new JobError('not_found');
@@ -353,7 +386,7 @@ export const volunteersCompositionAt =
         route(portal.changeMyClaim, handlers.changeMyClaim),
         route(portal.withdrawMyClaim, handlers.withdrawMyClaim),
       ],
-      jobs: [reminderScanJob, reminderSendJob],
+      jobs: [reminderScanJob, reminderSendJob, noticeJob],
       erasure: [volunteersErasure],
       warehouse: [volunteersWarehouse],
       subjectData: [volunteersSubjectData],

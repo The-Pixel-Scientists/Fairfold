@@ -62,6 +62,7 @@ const TENANT = [
   'platform.warehouse_scan',
   'platform.warehouse_feed',
   'crm.mail_log',
+  'volunteers.notice_send',
   'volunteers.reminder_scan',
   'volunteers.reminder_send',
   'people.clear_scan',

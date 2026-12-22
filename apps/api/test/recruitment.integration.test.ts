@@ -888,15 +888,17 @@ describe('interviews and offers', () => {
       [mine.id],
     );
     const emails: Email[] = [];
-    const deliver = sendCandidateNotice({
-      recipient: () => Promise.resolve({ email: 'noor@example.org', givenName: 'Noor' }),
-      organisation: () => Promise.resolve('Riverside'),
-      link: () => Promise.resolve('https://portal.example.org/riverside/job-applications'),
-      send: (email) => {
-        emails.push(email);
-        return Promise.resolve({ sent: true });
-      },
-      transient: () => false,
+    const deliver = sendCandidateNotice((_tx, { requestId, words }) => {
+      emails.push({
+        to: 'noor@example.org',
+        requestId,
+        ...words({
+          organisation: 'Riverside',
+          givenName: 'Noor',
+          link: 'https://portal.example.org/riverside/job-applications',
+        }),
+      });
+      return Promise.resolve({ status: 'sent', code: null });
     });
     const run = () =>
       asWorker((tx) => deliver(tx, { noticeId: notice?.id ?? '', requestId: randomUUID() }));

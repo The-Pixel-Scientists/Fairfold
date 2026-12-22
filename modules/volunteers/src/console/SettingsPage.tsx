@@ -111,6 +111,7 @@ interface Draft {
     cancelNoticeHours: string;
     remindDays: string;
     takesExpenses: boolean;
+    emailsVolunteers: boolean;
   };
   stages: readonly StageDraft[];
   requirements: readonly RequirementDraft[];
@@ -279,6 +280,13 @@ function Form({
               checked={draft.rules.takesExpenses}
               onCheckedChange={(takesExpenses) => {
                 rule({ takesExpenses });
+              }}
+            />
+            <Checkbox
+              label="Email volunteers when a shift of theirs changes, and when there is news of an application or a claim"
+              checked={draft.rules.emailsVolunteers}
+              onCheckedChange={(emailsVolunteers) => {
+                rule({ emailsVolunteers });
               }}
             />
           </div>

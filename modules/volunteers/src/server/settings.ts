@@ -31,6 +31,7 @@ export async function readRules(tx: Tx) {
         'cancel_notice_hours',
         'remind_days',
         'takes_expenses',
+        'emails_volunteers',
       ])
       .executeTakeFirst()) ?? null
   );
@@ -124,6 +125,7 @@ export async function toSettings(tx: Tx): Promise<Settings> {
       cancelNoticeHours: rules.cancel_notice_hours,
       remindDays: rules.remind_days,
       takesExpenses: rules.takes_expenses,
+      emailsVolunteers: rules.emails_volunteers,
     },
     stages: stages
       .filter((stage) => stage.archived_at === null)
@@ -268,6 +270,7 @@ export function settingsHandlers(deps: VolunteersDependencies) {
     cancel_notice_hours: rules.cancelNoticeHours,
     remind_days: rules.remindDays,
     takes_expenses: rules.takesExpenses,
+    emails_volunteers: rules.emailsVolunteers,
   });
 
   async function getVolunteerSettings({ tx }: Args<unknown>): Promise<Settings> {
@@ -337,6 +340,10 @@ export function settingsHandlers(deps: VolunteersDependencies) {
         'volunteers.setting.takes_expenses': {
           before: before.rules.takesExpenses,
           after: body.rules.takesExpenses,
+        },
+        'volunteers.setting.emails_volunteers': {
+          before: before.rules.emailsVolunteers,
+          after: body.rules.emailsVolunteers,
         },
       },
     });

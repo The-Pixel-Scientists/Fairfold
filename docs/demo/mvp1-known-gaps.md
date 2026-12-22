@@ -75,10 +75,8 @@ and most of them are for whoever runs the install:
 
 These are not part of v1.0. They go into the releases after it.
 
-- **Volunteers.** Volunteers are not emailed when a shift is moved or
-  cancelled, or when their application moves on: they see it on the portal.
-  An expense claim takes no receipts, and there is no calendar feed of
-  someone's shifts. Records are kept until the person is erased, with no
+- **Volunteers.** An expense claim takes no receipts, and there is no calendar
+  feed of someone's shifts. Records are kept until the person is erased, with no
   retention period of their own. Fairfold records that a criminal record
   check was seen, and never carries one out.
 - **Recruitment.** Jobs are advertised on your own portal, and Fairfold does

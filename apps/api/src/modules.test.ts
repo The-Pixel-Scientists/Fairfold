@@ -546,6 +546,7 @@ describe('the module compositions', () => {
       'connect.sweep',
       'volunteers.reminder_scan',
       'volunteers.reminder_send',
+      'volunteers.notice_send',
       'people.clear_scan',
       'people.notice_send',
     ]);

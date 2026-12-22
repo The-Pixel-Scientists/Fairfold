@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the volunteers schema (migrations 0410 and 0411,
+// Field classification for the volunteers schema (migrations 0410, 0411 and 0418,
 // ADR 0016, ADR 0076). How an organisation runs volunteering, its roles and
 // its shifts are its own words and must not name a person; the screens say
 // so beside the box. volunteers.volunteer names one person in the shared
@@ -51,6 +51,7 @@ export const volunteers = {
     cancel_notice_hours: internal,
     remind_days: internal,
     takes_expenses: internal,
+    emails_volunteers: internal,
     ...changed,
   },
   'volunteers.stage': {
@@ -237,6 +238,17 @@ export const volunteers = {
     created_at: internal,
     updated_at: internal,
   },
+  'volunteers.notice': {
+    ...key,
+    volunteer_id: internal,
+    kind: internal,
+    shift_id: internal,
+    shifts: internal,
+    status: internal,
+    outcome_code: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
 } satisfies ClassificationRegistry;
 
 const viaVolunteer = {
@@ -259,6 +271,7 @@ export const volunteersSubjects: SubjectPathRegistry = {
   'volunteers.booking': viaVolunteer,
   'volunteers.hours': viaVolunteer,
   'volunteers.expense_claim': viaVolunteer,
+  'volunteers.notice': viaVolunteer,
   'volunteers.expense_item': {
     kind: 'join',
     column: 'claim_id',
@@ -299,4 +312,5 @@ export const volunteersProcessing: ProcessingRegistry<typeof volunteers> = {
   'volunteers.expense_claim': about('financial', 'other'),
   'volunteers.expense_item': about('financial', 'other'),
   'volunteers.reminder': { ...setUp, processors: ['hosting', 'backup', 'email'] },
+  'volunteers.notice': { ...about('other'), processors: ['hosting', 'backup', 'email'] },
 };

@@ -37,6 +37,7 @@ import {
 } from '@pixel-scientists/volunteers/contracts';
 import {
   scanVolunteerReminders,
+  sendVolunteerNotice,
   sendVolunteerReminder,
   volunteersErasure,
   volunteersRepoint,
@@ -75,12 +76,12 @@ vi.setConfig({ testTimeout: 30_000 });
 
 const BASE = '/console/volunteering';
 const MINE = '/portal/volunteering';
-/** A date far from a clock change, in an organisation on London time. */
 /** What the settings routes answer with and do not take back. */
 function without<T extends object, K extends keyof T>(item: T, field: K): Omit<T, K> {
   return Object.fromEntries(Object.entries(item).filter(([key]) => key !== field)) as Omit<T, K>;
 }
 
+/** A date far from a clock change, in an organisation on London time. */
 const TODAY = '2026-11-18';
 const NOW = new Date(`${TODAY}T10:00:00.000Z`);
 
@@ -877,6 +878,156 @@ describe('shifts', () => {
   });
 });
 
+describe('emails to volunteers', () => {
+  interface Notice {
+    readonly id: string;
+    readonly kind: string;
+    readonly shift_id: string | null;
+    readonly shifts: number;
+  }
+  const noticesOf = (volunteerId: string) =>
+    rowsOf<Notice>(
+      t.tenantA,
+      `SELECT id, kind, shift_id, shifts FROM volunteers.notice
+        WHERE volunteer_id = $1 ORDER BY created_at, id`,
+      [volunteerId],
+    );
+  const book = (shift: Shift, volunteer: Volunteer) =>
+    answer<Shift>(
+      send('POST', `/shifts/${shift.id}/bookings`, { volunteerId: volunteer.id, goAhead: false }),
+    );
+  /** What the worker sends for a notice, or nothing once it is sent. */
+  const sends = async (notice: Notice | undefined): Promise<Email[]> => {
+    const emails: Email[] = [];
+    const deliver = sendVolunteerNotice((_tx, { requestId, words }) => {
+      emails.push({
+        to: 'volunteer@example.org',
+        requestId,
+        ...words({
+          organisation: 'Riverside',
+          givenName: 'Noor',
+          link: 'https://portal.example.org/riverside/volunteering',
+        }),
+      });
+      return Promise.resolve({ status: 'sent', code: null });
+    });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const outcome = await withTenant(worker, trustedTenantId(t.tenantA.id), (tx) =>
+        deliver(tx, { noticeId: notice?.id ?? '', requestId: randomUUID() }),
+      );
+      expect(outcome).toBe('done');
+    }
+    return emails;
+  };
+
+  it('say when a shift is and nothing about the role, once for each change', async () => {
+    const role = await aRole({ place: 'Synthetic refuge' });
+    const volunteer = await aVolunteer(role);
+    const shift = await aShift(role);
+    const booked = await book(shift, volunteer);
+    const change = {
+      startsAt: '2026-11-26T18:30:00.000Z',
+      endsAt: '2026-11-26T20:00:00.000Z',
+      place: shift.place,
+      note: 'Bring gloves.',
+      places: 3,
+      selfBooking: true,
+    };
+    await answer(send('PUT', `/shifts/${shift.id}`, change));
+    // More places, or a different note, is nothing to write about.
+    await answer(send('PUT', `/shifts/${shift.id}`, { ...change, places: 4, note: '' }));
+    await answer(
+      send('POST', `/shifts/${shift.id}/attendance`, {
+        people: [{ bookingId: booked.bookings[0]?.id, status: 'cancelled', minutes: null }],
+      }),
+    );
+    const notices = await noticesOf(volunteer.id);
+    expect(notices.map(({ kind }) => kind)).toEqual(['place_given', 'shift_moved', 'place_taken']);
+    const emails = await sends(notices[1]);
+    expect(emails).toHaveLength(1);
+    expect(emails[0]?.subject).toBe('A shift of yours has changed: Riverside');
+    expect(emails[0]?.text).toContain('Thursday 26 November 2026 at 6:30pm');
+    expect(emails[0]?.text).not.toContain(role.title);
+    expect(emails[0]?.text).not.toContain('garden');
+  });
+
+  it('are one for a whole series, and none for people who gave up their place', async () => {
+    const role = await aRole();
+    const volunteer = await aVolunteer(role);
+    const gaveUp = await aVolunteer(role);
+    const first = await aShift(role, {
+      weeks: 3,
+      startsAt: '2026-12-01T09:00:00.000Z',
+      endsAt: '2026-12-01T10:00:00.000Z',
+    });
+    const all = await get<ShiftPage>(`/shifts?from=2026-12-01&to=2026-12-31&role=${role.id}`);
+    expect(all.items).toHaveLength(3);
+    for (const { id } of all.items) await book({ ...first, id }, volunteer);
+    const booked = await book(first, gaveUp);
+    await answer(
+      send('POST', `/shifts/${first.id}/attendance`, {
+        people: [
+          {
+            bookingId: booked.bookings.find(({ volunteerId }) => volunteerId === gaveUp.id)?.id,
+            status: 'cancelled',
+            minutes: null,
+          },
+        ],
+      }),
+    );
+    await answer(send('POST', `/shifts/${first.id}/cancel`, { series: true }));
+    const cancelled = (await noticesOf(volunteer.id)).filter(
+      ({ kind }) => kind === 'shift_cancelled',
+    );
+    expect(cancelled).toMatchObject([{ shift_id: first.id, shifts: 3 }]);
+    expect((await noticesOf(gaveUp.id)).map(({ kind }) => kind)).toEqual([
+      'place_given',
+      'place_taken',
+    ]);
+    const [email] = await sends(cancelled[0]);
+    expect(email?.text).toContain(
+      '3 shifts you had a place on are cancelled. The first was on Tuesday 1 December 2026 at 9am.',
+    );
+  });
+
+  it('tell someone who applied on the portal that there is news, and stop when switched off', async () => {
+    const role = await aRole();
+    const account = await anAccount();
+    const applied = await answer<MyVolunteering>(
+      send('POST', `/roles/${role.id}/application`, { message: '' }, account),
+    );
+    const part = applied.roles[0]?.id ?? '';
+    const moved = await answer<Volunteer>(
+      send('POST', `/involvements/${part}/move`, {
+        stageId: stage('Active'),
+        note: 'Synthetic note.',
+        goAhead: true,
+      }),
+    );
+    const [notice] = await noticesOf(moved.id);
+    expect(notice?.kind).toBe('application');
+    const [email] = await sends(notice);
+    expect(email?.text).toContain('Sign in to read it.');
+    expect(email?.text).not.toContain(role.title);
+    expect(email?.text).not.toContain('Synthetic note');
+
+    const { rules } = settings;
+    const save = (emailsVolunteers: boolean) => {
+      const body = {
+        rules: { ...rules, emailsVolunteers },
+        stages: settings.stages.map((entry) => without(entry, 'people')),
+        requirements: settings.requirements.map((entry) => without(entry, 'roles')),
+        lists: settings.lists,
+      };
+      return answer<Settings>(send('PUT', '/settings', body));
+    };
+    expect((await save(false)).rules.emailsVolunteers).toBe(false);
+    await book(await aShift(role), moved);
+    expect(await noticesOf(moved.id)).toHaveLength(1);
+    settings = await save(true);
+  });
+});
+
 describe('hours', () => {
   it('are logged on the portal, confirmed or sent back by staff, and never confirmed by the person who gave them', async () => {
     const role = await aRole();
@@ -1205,6 +1356,7 @@ describe('the person behind it', () => {
       'volunteers.hours': 1,
       'volunteers.expense_claim': 1,
       'volunteers.expense_item': 1,
+      'volunteers.notice': 1,
     });
 
     const rows = await withTenant(worker, trustedTenantId(t.tenantA.id), async (tx) => {

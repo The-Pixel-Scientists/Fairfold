@@ -93,6 +93,14 @@ says how many checks or courses lapse soon or have lapsed, with a link to the
 list. It names no one, because a mailbox is a poorer place for that than the
 list.
 
+### An email about a shift says when, and no more
+
+A volunteer is emailed when staff change a place of theirs or a shift they
+have a place on. The email gives the day and time, because somebody may be
+about to set off. It leaves out the role and the place, which can say who the
+organisation helps. News of an application or a claim is read on the portal.
+An organisation can switch these emails off.
+
 ### Nothing anyone wrote reaches the warehouse
 
 Roles, parts in roles, shifts, places, hours and claims are fed to the shared

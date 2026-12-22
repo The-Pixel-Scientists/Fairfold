@@ -139,7 +139,7 @@ describe('migrations', { timeout: 300_000 }, () => {
                          volunteers.volunteer, volunteers.involvement, volunteers.stage_move,
                          volunteers.evidence, volunteers.thanks, volunteers.shift,
                          volunteers.booking, volunteers.hours, volunteers.expense_claim,
-                         volunteers.expense_item, volunteers.reminder,
+                         volunteers.expense_item, volunteers.reminder, volunteers.notice,
                          people.setting, people.stage, people.list_item, people.vacancy,
                          people.panel_member, people.criterion, people.wanted_document,
                          people.question, people.candidate, people.stage_move, people.sheet,

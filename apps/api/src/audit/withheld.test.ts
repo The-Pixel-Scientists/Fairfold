@@ -10,7 +10,7 @@ import {
   type Permission,
 } from '@pixel-scientists/domain/platform';
 import { grantsAuditActions } from '@pixel-scientists/grants/contracts';
-import { peopleSubjectRules } from '@pixel-scientists/people/server';
+import { peopleAuditActions } from '@pixel-scientists/people/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { withheldEntityTypes } from './withheld.ts';
@@ -44,8 +44,8 @@ describe('withheldEntityTypes', () => {
   });
 
   it('covers every equality monitoring action', () => {
-    const monitoring = [...grantsAuditActions, ...Object.keys(peopleSubjectRules)].filter(
-      (action) => action.includes('.monitoring.'),
+    const monitoring = [...grantsAuditActions, ...peopleAuditActions].filter((action) =>
+      action.includes('.monitoring.'),
     );
     expect(new Set(monitoring.map((action) => action.split('.')[0]))).toEqual(
       new Set(['grants', 'people']),

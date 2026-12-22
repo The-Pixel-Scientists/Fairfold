@@ -34,6 +34,7 @@ import {
   type VolunteersContext,
   type VolunteersDependencies,
 } from './context.ts';
+import { volunteerTeller } from './notices.ts';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -120,6 +121,7 @@ export async function lockShift(tx: Tx, shiftId: string) {
       'series_id',
       'starts_at',
       'ends_at',
+      'place',
       'places',
       'self_booking',
       'status',
@@ -166,7 +168,8 @@ export async function giveUpShifts(
 
 /** Books a place on a locked shift, or says why it cannot be. */
 export function placeTaker(deps: VolunteersDependencies) {
-  const { refuse } = helpers(deps);
+  const { refuse, now } = helpers(deps);
+  const tell = volunteerTeller(deps);
   return async function takePlace(
     tx: Tx,
     context: VolunteersContext,
@@ -216,12 +219,28 @@ export function placeTaker(deps: VolunteersDependencies) {
       entityId: id,
       changes: { 'volunteers.booking.shift_id': { after: shift.id } },
     });
+    if (source === 'staff' && shift.starts_at > now()) {
+      await tell(tx, context, [{ volunteerId, kind: 'place_given', shiftId: shift.id }]);
+    }
   };
 }
 
 export function shiftHandlers(deps: VolunteersDependencies) {
   const { refuse, field, place, now, personOf } = helpers(deps);
   const takePlace = placeTaker(deps);
+  const tell = volunteerTeller(deps);
+
+  /** Everyone with a place on any of these shifts. */
+  const holders = (tx: Tx, shiftIds: readonly string[]) =>
+    volunteersDb(tx)
+      .selectFrom('volunteers.booking as b')
+      .innerJoin('volunteers.shift as s', 's.id', 'b.shift_id')
+      .select(['b.volunteer_id', 'b.shift_id'])
+      .where('b.shift_id', 'in', [...shiftIds])
+      .where('b.status', '=', 'booked')
+      .orderBy('s.starts_at')
+      .orderBy('b.id')
+      .execute();
 
   /** Shifts with their role and how many places are taken. */
   const summaries = (tx: Tx) =>
@@ -543,6 +562,14 @@ export function shiftHandlers(deps: VolunteersDependencies) {
         'volunteers.shift.places': { before: row.places, after: body.places },
       },
     });
+    if (new Date(body.startsAt) > now() && (moved || row.place !== body.place)) {
+      const people = await holders(tx, [shiftId]);
+      await tell(
+        tx,
+        context,
+        people.map((entry) => ({ volunteerId: entry.volunteer_id, kind: 'shift_moved', shiftId })),
+      );
+    }
     return toShift(tx, shiftId);
   }
 
@@ -572,6 +599,25 @@ export function shiftHandlers(deps: VolunteersDependencies) {
         changes: { 'volunteers.shift.status': { before: 'planned', after: 'cancelled' } },
       });
     }
+    // One email each, however many of a series they had a place on.
+    const lost = new Map<string, { shiftId: string; shifts: number }>();
+    const people = await holders(
+      tx,
+      cancelled.map(({ id }) => id),
+    );
+    for (const { volunteer_id: id, shift_id: shiftId } of people) {
+      const first = lost.get(id);
+      lost.set(id, { shiftId: first?.shiftId ?? shiftId, shifts: (first?.shifts ?? 0) + 1 });
+    }
+    await tell(
+      tx,
+      context,
+      [...lost].map(([volunteerId, places]) => ({
+        volunteerId,
+        kind: 'shift_cancelled',
+        ...places,
+      })),
+    );
     return toShift(tx, row.id);
   }
 
@@ -634,6 +680,11 @@ export function shiftHandlers(deps: VolunteersDependencies) {
           entityId: row.id,
           changes: { 'volunteers.booking.status': { before: row.status, after: entry.status } },
         });
+        if (!started && entry.status === 'cancelled') {
+          await tell(tx, context, [
+            { volunteerId: row.volunteer_id, kind: 'place_taken', shiftId: shift.id },
+          ]);
+        }
       }
       const minutes = entry.status === 'attended' ? entry.minutes : null;
       if (minutes === null) {

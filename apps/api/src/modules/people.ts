@@ -21,7 +21,6 @@ import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import type { Kysely } from '@pixel-scientists/db';
 import { idSchema } from '@pixel-scientists/domain';
 import {
-  contactDetails,
   ensurePersonForUser,
   peopleByIds,
   peopleMatching,
@@ -62,6 +61,7 @@ import {
   formResponse,
   latestResponse,
 } from './forms-invitations.ts';
+import { personEmails } from './person-email.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** Migration 0415's queues: the daily scan holds a slot, the send one notice row's id. */
@@ -77,14 +77,6 @@ export const candidateNoticeQueue = defineQueue(
   z.strictObject({ noticeId: idSchema }),
 );
 
-/** Mail server failures worth another try. */
-const TRANSIENT = new Set(['connection_failed', 'timeout']);
-
-/** The address party gives an erased person. */
-const ERASED_ADDRESS = /@erased\.invalid$/;
-
-type Tables = { 'app.tenant': { slug: string; name: string } };
-
 /** The members with a permission, by name. One with no name yet cannot be told apart, so is left out. */
 const membersNamed =
   (permission: Permission) =>
@@ -94,13 +86,6 @@ const membersNamed =
       .flatMap(([id, name]) => (name === null ? [] : [{ id, name }]))
       .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   };
-
-const tenantRow = (tx: TenantTransaction) =>
-  tx
-    .$extendTables<Tables>()
-    .selectFrom('app.tenant')
-    .select(['slug', 'name'])
-    .executeTakeFirstOrThrow();
 
 interface PublicJobRow {
   vacancy_id: string;
@@ -241,17 +226,7 @@ export const peopleCompositionAt =
         );
       },
     };
-    const sendNotice = sendCandidateNotice({
-      recipient: async (tx, personId) => {
-        const contact = await contactDetails(tx, personId);
-        return contact === null || ERASED_ADDRESS.test(contact.email) ? null : contact;
-      },
-      organisation: async (tx) => (await tenantRow(tx)).name,
-      link: async (tx) =>
-        `${mail.portalOrigin}/${encodeURIComponent((await tenantRow(tx)).slug)}/job-applications`,
-      send: (email) => mail.sender.send(email),
-      transient: (code) => TRANSIENT.has(code),
-    });
+    const sendNotice = sendCandidateNotice(personEmails(mail, 'job-applications'));
     const noticeJob: ModuleJob = {
       queue: candidateNoticeQueue,
       handler: async (trx, job) => {
