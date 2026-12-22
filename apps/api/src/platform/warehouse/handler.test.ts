@@ -177,6 +177,14 @@ describe('warehouseSnapshotHandler', () => {
     },
     { module: 'atlas', tables: { atlas_gap: () => Promise.resolve([]) } },
     {
+      module: 'finder',
+      tables: {
+        finder_opportunity: () => Promise.resolve([]),
+        finder_bid: () => Promise.resolve([]),
+        finder_report: () => Promise.resolve([]),
+      },
+    },
+    {
       module: 'passport',
       tables: Object.fromEntries(
         ['passport_document', 'passport_year', 'passport_share', 'passport_request'].map((name) => [

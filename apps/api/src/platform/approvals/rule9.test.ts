@@ -62,6 +62,13 @@ const HANDLERS = [
   'modules/grants/src/server/decisions/tables.ts',
   // Subject access lists the column that names it, and reads it alone.
   'modules/grants/src/server/subject-data.ts',
+  // Bid Manager (ADR 0087): a member asks for a bid to be signed off, signs it
+  // off, sends it back or withdraws the request.
+  'modules/finder/src/server/bids.ts',
+  'modules/finder/src/server/sign-off.ts',
+  // Reads alone: where a bid's request stands, and the types it is read with.
+  'modules/finder/src/server/overview.ts',
+  'modules/finder/src/server/context.ts',
 ];
 
 describe('who can change an approval', () => {

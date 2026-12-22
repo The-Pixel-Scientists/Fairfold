@@ -134,6 +134,7 @@ import {
 import { partyResolvers } from '@pixel-scientists/party/server';
 import { passportSubjectRules } from '@pixel-scientists/passport/server';
 import { atlasSubjectRules } from '@pixel-scientists/atlas/server';
+import { finderSubjectRules } from '@pixel-scientists/finder/server';
 import { privacySubjectRules } from '@pixel-scientists/privacy/server';
 import { assureRoutes } from '@pixel-scientists/assure/contracts';
 import { defineQueue } from '@pixel-scientists/db/jobs';
@@ -185,7 +186,8 @@ describe('composeModules', () => {
             contract.module !== 'insight' &&
             contract.module !== 'connect' &&
             contract.module !== 'passport' &&
-            contract.module !== 'atlas',
+            contract.module !== 'atlas' &&
+            contract.module !== 'finder',
         ),
     ).toEqual([
       listAuditEvents,
@@ -400,10 +402,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Organisation Profile and Funding Map', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Organisation Profile, Funding Map and Bid Manager', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(11);
+    expect(compositions).toHaveLength(12);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -471,6 +473,7 @@ describe('the module compositions', () => {
       'privacy',
       'finance',
       'passport',
+      'finder',
     ]);
     expect(workerModuleJobs(mail).map(({ queue }) => queue.name)).toEqual([
       'grants.release_email',
@@ -615,6 +618,7 @@ describe('the module compositions', () => {
       'finance',
       'engage',
       'passport',
+      'finder',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
@@ -627,6 +631,7 @@ describe('the module compositions', () => {
       'finance',
       'engage',
       'passport',
+      'finder',
     ]);
     expect(Object.keys(composed.subjectRules)).toEqual([
       ...Object.keys(privacySubjectRules),
@@ -635,6 +640,7 @@ describe('the module compositions', () => {
       ...connectAuditActions,
       ...Object.keys(passportSubjectRules),
       ...Object.keys(atlasSubjectRules),
+      ...Object.keys(finderSubjectRules),
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });

@@ -3,8 +3,8 @@
 // The data contract registry (ADR 0016): one slot for each module that
 // feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
 // governance since December 2026, finance (Payments) since v0.5.0, and crm,
-// assure, privacy, engage, passport and atlas since v1.1.0; each other module's slot
-// stays empty until its contribution fills it. Every class here matches the
+// assure, privacy, engage, passport, atlas and finder since v1.1.0; each other
+// module's slot stays empty until its contribution fills it. Every class here matches the
 // classification map (packages/db/classification.ts), which the insight
 // contracts' tests check.
 
@@ -650,6 +650,47 @@ const atlasContract = defineDataContract('atlas', 1, {
   },
 });
 
+const finderContract = defineDataContract('finder', 1, {
+  finder_opportunity: {
+    id: 'internal',
+    funder: 'internal',
+    name: 'internal',
+    currency: 'internal',
+    smallest_minor: 'internal',
+    largest_minor: 'internal',
+    opens_on: 'internal',
+    closes_on: 'internal',
+    fit_score: 'internal',
+    ruled_out: 'internal',
+    fit_decision: 'internal',
+    checked_at: 'internal',
+    created_at: 'internal',
+    archived_at: 'internal',
+  },
+  finder_bid: {
+    id: 'internal',
+    opportunity_id: 'internal',
+    funder: 'internal',
+    stage: 'internal',
+    state: 'internal',
+    currency: 'internal',
+    asked_minor: 'internal',
+    awarded_minor: 'internal',
+    deadline_on: 'internal',
+    sent_on: 'internal',
+    expected_on: 'internal',
+    decided_on: 'internal',
+    reason: 'internal',
+    created_at: 'internal',
+  },
+  finder_report: {
+    id: 'internal',
+    bid_id: 'internal',
+    due_on: 'internal',
+    sent_on: 'internal',
+  },
+});
+
 /** Null until the module's contribution is built. */
 export const dataContracts = {
   party: partyContract,
@@ -669,7 +710,7 @@ export const dataContracts = {
   people: null,
   volunteers: null,
   field: null,
-  finder: null,
+  finder: finderContract,
   fundraising: null,
   cases: null,
   membership: null,

@@ -32,6 +32,7 @@ const permissions = {
   engage: 'engage.mailings.read',
   connect: 'connect.clients.read',
   atlas: 'atlas.map.read',
+  finder: 'finder.bids.read',
   passport: 'passport.profile.read',
 } as const;
 

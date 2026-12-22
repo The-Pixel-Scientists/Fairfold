@@ -48,6 +48,7 @@ export const navigationPages = {
   engage: 'relationships',
   forms: 'relationships',
   passport: 'relationships',
+  finder: 'relationships',
   insight: 'insight',
   impact: 'insight',
   atlas: 'insight',

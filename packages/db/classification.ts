@@ -21,6 +21,7 @@ import * as formsFile from './classification/forms.ts';
 import * as governanceFile from './classification/governance.ts';
 import * as grantsFile from './classification/grants.ts';
 import * as financeFile from './classification/finance.ts';
+import * as finderFile from './classification/finder.ts';
 import * as impactFile from './classification/impact.ts';
 import * as insightFile from './classification/insight.ts';
 import * as partyFile from './classification/party.ts';
@@ -275,6 +276,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   governance: governanceFile.governance,
   engage: engageFile.engage,
   connect: connectFile.connect,
+  finder: finderFile.finder,
   atlas: atlasFile.atlas,
   passport: passportFile.passport,
 });
@@ -292,6 +294,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   governance: governanceFile.governanceSubjects,
   engage: engageFile.engageSubjects,
   connect: connectFile.connectSubjects,
+  finder: finderFile.finderSubjects,
   atlas: atlasFile.atlasSubjects,
   passport: passportFile.passportSubjects,
   forms: formsFile.formsSubjects,
@@ -321,6 +324,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   governance: governanceFile,
   engage: engageFile,
   connect: connectFile,
+  finder: finderFile,
   atlas: atlasFile,
   passport: passportFile,
 };

@@ -35,6 +35,8 @@ describe('team schemas', () => {
       'payments_preparer',
       'payments_approver',
       'payments_releaser',
+      'bid_manager',
+      'bid_signatory',
     ]);
   });
 

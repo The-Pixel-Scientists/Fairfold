@@ -111,6 +111,7 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
       ]),
     },
     { module: 'atlas', tables: feed(['atlas_gap']) },
+    { module: 'finder', tables: feed(['finder_opportunity', 'finder_bid', 'finder_report']) },
     {
       module: 'passport',
       tables: feed(['passport_document', 'passport_year', 'passport_share', 'passport_request']),
