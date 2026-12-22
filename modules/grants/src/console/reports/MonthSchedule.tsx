@@ -5,6 +5,7 @@
 // each month's reports one click away.
 
 import { Link, Tag } from '@pixel-scientists/ui';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import { ladderSteps } from '../../contracts/index.ts';
 import type { LadderEntry, LadderStep } from '../../contracts/index.ts';
@@ -15,7 +16,7 @@ import { stepTones } from './words.ts';
 /** The steps counted in each month's row, most urgent first. */
 const COUNTED: readonly LadderStep[] = ['escalate', 'overdue', 'due_soon', 'to_review', 'upcoming'];
 
-const monthWords = new Intl.DateTimeFormat('en-GB', {
+const monthWords = dateFormatOf({
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',

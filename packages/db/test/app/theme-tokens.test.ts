@@ -139,6 +139,7 @@ describe('app.public_tenant() with tokens', { timeout: 30_000 }, () => {
         name: 'Test tenant',
         theme: { brandColour: '#0b5394', preset: 'rounded', hasLogo: false },
         tokens: TOKENS,
+        formats: 'en-GB',
       };
       expect(await publicTenant(api, themed.slug)).toEqual(expected);
       expect(await publicTenant(auth, themed.slug)).toEqual(expected);
@@ -153,6 +154,7 @@ describe('app.public_tenant() with tokens', { timeout: 30_000 }, () => {
       name: 'Test tenant',
       theme: { brandColour: '#1b1d21', preset: 'standard', hasLogo: false },
       tokens: null,
+      formats: 'en-GB',
     });
   });
 

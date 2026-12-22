@@ -19,7 +19,7 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
-import { formatDay } from '../contracts/index.ts';
+import { formatDay, shiftTimes } from '../contracts/index.ts';
 import type { RoleSummary, ShiftSummary } from '../contracts/index.ts';
 import { aDay, anId, FilterSelect, oneOf, useFilters } from './filters.tsx';
 import { loadRoles, pageOfShifts } from './loaders.ts';
@@ -49,22 +49,15 @@ export function mondayOf(day: string): string {
 }
 
 const dayName = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {
-    timeZone: 'UTC',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
+  formatDay(day, { weekday: 'short', day: 'numeric', month: 'short' });
 
 function ShiftCard({ shift, timeZone }: { shift: ShiftSummary; timeZone: string }) {
-  const [from, to] = [shift.startsAt, shift.endsAt].map((at) =>
-    localAt(timeZone, new Date(at)).slice(11),
-  );
+  const { from, to } = shiftTimes(shift, timeZone);
   const cancelled = shift.status === 'cancelled';
   return (
     <div className="flex flex-col gap-1.5 rounded-md border border-divider bg-surface p-2.5 text-sm">
       <Link to={shiftPath(shift.id)} className="font-semibold">
-        <span className="tabular-nums">{`${from ?? ''} to ${to ?? ''}`}</span>
+        <span className="tabular-nums">{`${from} to ${to}`}</span>
         <span className="block font-medium wrap-anywhere">{shift.role.title}</span>
       </Link>
       {shift.place !== '' && <span className="text-muted wrap-anywhere">{shift.place}</span>}

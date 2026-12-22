@@ -11,6 +11,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { StorySummary } from '../contracts/index.ts';
 import { loadStories } from './loaders.ts';
@@ -43,7 +44,7 @@ const columns: readonly Column<StorySummary>[] = [
       row.people === 0 ? (
         <None words="No one recorded yet" />
       ) : (
-        `${row.consenting.toLocaleString('en-GB')} of ${row.people.toLocaleString('en-GB')} agreed`
+        `${formatNumber(row.consenting)} of ${formatNumber(row.people)} agreed`
       ),
   },
   {

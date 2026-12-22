@@ -13,7 +13,7 @@
 // is no longer queued is left alone. Making a pack changes no status, stage,
 // decision, owner or record (rule 9).
 
-import { attempt, tenantRoleRows, type AuditChanges } from '@pixel-scientists/db';
+import { attempt, tenantRoleRows, type AuditChanges, funderFormats } from '@pixel-scientists/db';
 import { idSchema } from '@pixel-scientists/domain';
 import { funderRolesFrom, permissionsFor } from '@pixel-scientists/domain/platform';
 import { readOrganisationSnapshotNames } from '@pixel-scientists/party/server';
@@ -135,7 +135,14 @@ export function makeBoardPack(deps: BoardPackJobDependencies) {
       }
       const timeZone = await deps.tenantTimeZone(tx, await tenantOf(tx));
       const now = new Date();
-      const model = buildModel(template, requester, applications, organisations, timeZone);
+      const model = buildModel(
+        template,
+        requester,
+        applications,
+        organisations,
+        timeZone,
+        await funderFormats(tx),
+      );
       const fileId = await deps.store(tx, {
         chunks: deps.render(model, now),
         fileName: `board-pack-${now.toISOString().slice(0, 10)}.pdf`,

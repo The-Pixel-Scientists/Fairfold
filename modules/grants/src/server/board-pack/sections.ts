@@ -20,7 +20,15 @@ import {
   type TemplateVersion,
 } from '@pixel-scientists/domain/documents';
 import { fieldsOf, type FormField } from '@pixel-scientists/domain/forms';
-import { currencyOf, formatMoney, moneySchema } from '@pixel-scientists/domain/platform';
+import {
+  DEFAULT_FORMATS,
+  momentWords,
+  formatNumber,
+  currencyOf,
+  formatMoney,
+  moneySchema,
+  type FormatCountry,
+} from '@pixel-scientists/domain/platform';
 
 import { outcomes } from '../../contracts/index.ts';
 import {
@@ -62,10 +70,14 @@ function labelOf(field: FormField, value: unknown): string {
 }
 
 /** An answer as plain text: an option by its label, money and an address written out, files and table rows counted. */
-export function answerText(field: FormField, value: unknown): string {
+export function answerText(
+  field: FormField,
+  value: unknown,
+  country: FormatCountry = DEFAULT_FORMATS,
+): string {
   if (value === null || value === undefined) return NO_ANSWER;
   if (typeof value === 'string') return plain(labelOf(field, value)) || NO_ANSWER;
-  if (typeof value === 'number') return value.toLocaleString('en-GB');
+  if (typeof value === 'number') return formatNumber(value, {}, country);
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (Array.isArray(value)) {
     if (field.type === 'file') return `${String(value.length)} files attached`;
@@ -74,21 +86,19 @@ export function answerText(field: FormField, value: unknown): string {
     return plain(labels) || NO_ANSWER;
   }
   const money = moneySchema.safeParse(value);
-  if (money.success) return formatMoney(money.data);
+  if (money.success) return formatMoney(money.data, country);
   const address = Object.values(value as Record<string, unknown>)
     .filter((part): part is string => typeof part === 'string' && part !== '')
     .join(', ');
   return plain(address) || NO_ANSWER;
 }
 
-const longDate = (value: Date, timeZone: string): string =>
-  new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone }).format(value);
-
 function details(
   requester: Requester,
   application: SelectedApplication,
   organisation: string | undefined,
   timeZone: string,
+  country: FormatCountry,
 ): string[][] {
   const rows = [
     ['Programme', plain(application.programmeTitle)],
@@ -96,7 +106,7 @@ function details(
     ['Status', STATUSES[application.status] ?? 'Not submitted'],
   ];
   if (application.submittedAt !== null) {
-    rows.push(['Submitted', longDate(application.submittedAt, timeZone)]);
+    rows.push(['Submitted', momentWords(application.submittedAt, timeZone, country).day]);
   }
   if (showsOrganisation(requester) && organisation !== undefined) {
     rows.push(['Organisation', plain(organisation)]);
@@ -107,7 +117,10 @@ function details(
     if (amountMinor !== null) {
       rows.push([
         'Amount',
-        formatMoney({ amountMinor: Number(amountMinor), currency: currencyOf(currency ?? 'GBP') }),
+        formatMoney(
+          { amountMinor: Number(amountMinor), currency: currencyOf(currency ?? 'GBP') },
+          country,
+        ),
       ]);
     }
   }
@@ -120,6 +133,7 @@ function body(
   template: TemplateVersion,
   requester: Requester,
   application: SelectedApplication,
+  country: FormatCountry,
 ): BoardPackBlock[] {
   const fields = new Map(fieldsOf(application.definition).map((field) => [field.id, field]));
   const allowed = allowedMergeFields(template, requester, application);
@@ -138,7 +152,7 @@ function body(
           const field = fields.get(part.field);
           return field === undefined || !allowed.includes(part.field)
             ? NOT_SHOWN
-            : answerText(field, values[part.field]);
+            : answerText(field, values[part.field], country);
         })
         .join(''),
     );
@@ -175,6 +189,7 @@ export function buildModel(
   applications: readonly SelectedApplication[],
   organisations: ReadonlyMap<string, string>,
   timeZone: string,
+  country: FormatCountry = DEFAULT_FORMATS,
 ): BoardPackModel {
   return {
     title: plain(template.title),
@@ -184,9 +199,15 @@ export function buildModel(
         {
           type: 'table',
           header: ['Detail', 'Value'],
-          rows: details(requester, application, organisations.get(application.id), timeZone),
+          rows: details(
+            requester,
+            application,
+            organisations.get(application.id),
+            timeZone,
+            country,
+          ),
         },
-        ...body(template, requester, application),
+        ...body(template, requester, application, country),
       ],
     })),
   };

@@ -5,6 +5,7 @@
 
 import { z } from 'zod';
 
+import { formatCountrySchema } from '../formats.ts';
 import { LOGO_MAX_BYTES } from '../logo.ts';
 import { messages } from '../messages.ts';
 import { readyModuleIds } from '../modules.ts';
@@ -37,6 +38,8 @@ export const settingsSchema = z.strictObject({
   timeZone: timeZoneSchema,
   /** 1 is January. */
   fiscalYearStartMonth: z.int().min(1).max(12),
+  /** The country whose number and date formats the funder uses (ADR 0064). Left out, it stays as it is. */
+  formats: formatCountrySchema.optional(),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
@@ -46,6 +49,8 @@ export const settingsResponseSchema = z.object({
   name: z.string(),
   timeZone: z.string(),
   fiscalYearStartMonth: z.int(),
+  /** Left out by a server that does not report them. */
+  formats: formatCountrySchema.optional(),
 });
 
 const hexColour = z.string().regex(/^#[0-9a-f]{6}$/);
@@ -103,6 +108,8 @@ export const moduleListSchema = z.object({ modules: z.array(moduleStateSchema) }
 export const publicTenantSchema = z.object({
   name: z.string(),
   theme: themeTokensSchema,
+  /** The country whose number and date formats the funder's pages use. Left out by a server that does not report it. */
+  formats: formatCountrySchema.optional(),
   /**
    * The tools with something anyone can read now, such as an open round or a
    * volunteering role. A tool that is off and one with nothing open are left

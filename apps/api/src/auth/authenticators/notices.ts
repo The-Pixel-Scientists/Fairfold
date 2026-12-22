@@ -5,14 +5,14 @@
 // can never act for anyone. A failed send never undoes the change; the
 // sender logs its failure code.
 
-import { productName } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, productName } from '@pixel-scientists/domain/platform';
 
 import type { RouteDependencies } from '../routes.ts';
 
 export type AccountNotice =
   'totp_changed' | 'totp_removed' | 'password_changed' | 'passkey_removed';
 
-const when = new Intl.DateTimeFormat('en-GB', {
+const when = dateFormatOf({
   dateStyle: 'long',
   timeStyle: 'short',
   timeZone: 'UTC',

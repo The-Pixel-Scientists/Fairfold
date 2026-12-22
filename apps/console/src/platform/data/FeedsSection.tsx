@@ -7,7 +7,12 @@
 // it is them first. A key or password is typed once and never shown again.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { messageForIssue, modules } from '@pixel-scientists/domain/platform';
+import {
+  formatNumber,
+  LANGUAGE,
+  messageForIssue,
+  modules,
+} from '@pixel-scientists/domain/platform';
 import {
   archiveWarehouseFeed,
   changeFeedSchema,
@@ -81,7 +86,7 @@ export function runWords(run: FeedRun): string {
   if (run.status === 'waiting') return 'Waiting to send';
   if (run.status === 'failed') return feedProblemMessages[run.problem ?? 'internal'];
   if (run.rows === 0) return 'Nothing had changed';
-  const rows = `${(run.rows ?? 0).toLocaleString('en-GB')} ${run.rows === 1 ? 'row' : 'rows'}`;
+  const rows = `${formatNumber(run.rows ?? 0)} ${run.rows === 1 ? 'row' : 'rows'}`;
   return run.whole === true ? `Sent everything: ${rows}` : `Sent ${rows} that changed`;
 }
 
@@ -98,7 +103,7 @@ export function readWords(run: FeedRun): string | null {
   const names = run.read.tools.map((id) => modules[id].label);
   return names.length === 0
     ? 'No tool had changed'
-    : `Checked ${new Intl.ListFormat('en-GB').format(names)}`;
+    : `Checked ${new Intl.ListFormat(LANGUAGE).format(names)}`;
 }
 
 const runTone = (run: FeedRun) =>

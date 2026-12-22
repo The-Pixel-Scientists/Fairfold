@@ -14,7 +14,9 @@
 // sends it again on the retry. Nothing here changes an application, an
 // assignment or a decision (architecture rule 9).
 
+import { funderFormats } from '@pixel-scientists/db';
 import { contactDetails, organisationName, personIdForUser } from '@pixel-scientists/party/server';
+import { formatDay } from '@pixel-scientists/domain/platform';
 
 import {
   closingTimeWords,
@@ -137,7 +139,7 @@ async function draftValues(
       programme_title: app.programme_title,
       round_title: app.round_title,
       portal_link: await applicationsLink(tx, portalOrigin),
-      closing_time: closingTimeWords(closes, app.timezone),
+      closing_time: closingTimeWords(closes, app.timezone, await funderFormats(tx)),
     },
   };
 }
@@ -190,13 +192,6 @@ async function reviewValues(
   }
   return { values: { programme_title: found.programme_title, round_title: found.round_title } };
 }
-
-const longDate = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
 
 const DAY_MS = 86_400_000;
 
@@ -284,7 +279,7 @@ async function reportValues(
     programme_title: found.programme_title,
     round_title: found.round_title,
     report_title: found.title,
-    due_date: longDate.format(new Date(`${found.due_on}T00:00:00Z`)),
+    due_date: formatDay(found.due_on, undefined, await funderFormats(tx)),
   };
   return {
     values: grantee

@@ -12,6 +12,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { ProgrammeList, ThreeSixtyGivingExport } from '../../contracts/index.ts';
 import { PROGRAMMES_PATH } from '../programme/paths.ts';
@@ -47,7 +48,7 @@ function Outcome({ result }: { result: Made }) {
       {unverifiedRecipients.length > 0 && (
         <Notice
           tone="warning"
-          title={`${unverifiedRecipients.length.toLocaleString('en-GB')} ${
+          title={`${formatNumber(unverifiedRecipients.length)} ${
             unverifiedRecipients.length === 1 ? 'recipient has' : 'recipients have'
           } an identifier nobody has verified`}
         >

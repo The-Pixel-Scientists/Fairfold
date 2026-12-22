@@ -126,6 +126,19 @@ describe('sending an application back for changes', () => {
     ).toBe(409);
   });
 
+  it('refuses to submit it a second time, and changes nothing', async () => {
+    const application = await submitted();
+    await answer(
+      t.send(t.managerA, 'POST', revisions(application.id), { reason: 'Add your accounts.' }),
+    );
+    const before = await stored(application.id);
+
+    const again = await t.submit(t.ann, application);
+    expect(again.statusCode).toBe(409);
+    expect(again.body).toContain('sent back for changes');
+    expect(await stored(application.id)).toEqual(before);
+  });
+
   it('refuses a blank reason, and an applicant sending an application back', async () => {
     const application = await submitted();
     expect(

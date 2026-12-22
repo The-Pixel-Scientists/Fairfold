@@ -7,6 +7,7 @@
 // what its gate does, never its name.
 
 import { idSchema } from '@pixel-scientists/domain';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { says, volunteersMessages } from './messages.ts';
@@ -111,7 +112,7 @@ export type Rules = z.infer<typeof rulesSchema>;
 function repeated(names: readonly string[]): number {
   const seen = new Set<string>();
   return names.findIndex((name) => {
-    const key = name.toLocaleLowerCase('en-GB');
+    const key = name.toLocaleLowerCase(LANGUAGE);
     if (seen.has(key)) return true;
     seen.add(key);
     return false;

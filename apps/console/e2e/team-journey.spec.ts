@@ -13,7 +13,7 @@
 //                           up. The first run sets it up and prints the
 //                           key, which the next runs need.
 
-import { expect, test } from '../../../scripts/e2e/fixtures.ts';
+import { expect, newPage, test } from '../../../scripts/e2e/fixtures.ts';
 import type { Page } from '@playwright/test';
 
 import { nextCode } from './auth-totp.ts';
@@ -107,7 +107,7 @@ test.describe('the team journey against the real API', () => {
     // They open the link signed out, create an account and set up MFA in a new
     // tab, and come back to the invitation's tab to accept, without the link again.
     const context = await browser.newContext();
-    const person = await context.newPage();
+    const person = await newPage(context);
     await openEmailedLink(person, address, '/invitation');
     await expect(h1(person, 'Join Northfield Foundation')).toBeVisible();
     await expect(person.getByText(/create an account or sign in/)).toBeVisible();

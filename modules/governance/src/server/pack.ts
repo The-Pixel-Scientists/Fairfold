@@ -14,6 +14,8 @@
 // interest beyond the fact of one, and writes nothing. The API adds any
 // figures another tool holds and renders it.
 
+import { funderFormats } from '@pixel-scientists/db';
+import { formatDay, type FormatCountry } from '@pixel-scientists/domain/platform';
 import {
   DELEGATION_WARNING_DAYS,
   voteChoiceLabels,
@@ -57,15 +59,8 @@ export interface MeetingPack {
 const STATUS = { planned: 'Planned', held: 'Held', cancelled: 'Cancelled' } as const;
 
 /** "Tuesday 1 December 2026", from an ISO date, with no time zone in it. */
-export function packDay(isoDate: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${isoDate}T00:00:00Z`));
-}
+export const packDay = (isoDate: string, country?: FormatCountry): string =>
+  formatDay(isoDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, country);
 
 /**
  * Free text as paragraphs, one per line: a pack holds no control character, so the line breaks of
@@ -118,20 +113,13 @@ const DAY = 86_400_000;
 const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 
-/** "1 December 2026", from an ISO date. */
-const shortDay = (isoDate: string) =>
-  new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${isoDate}T00:00:00Z`));
-
 /** How far back a group's first meeting looks for its committees' decisions. */
 const FIRST_MEETING_LOOKBACK_DAYS = 365;
 
 /** What a pack's "since the last meeting" sections are made from. */
 export interface PackContext {
+  /** The country its dates are written for: the funder's. */
+  readonly formats?: FormatCountry;
   readonly meeting: Pick<Meeting, 'heldOn'>;
   readonly board: Pick<Board, 'id' | 'parentId'>;
   /** The group's latest meeting before this one that was not cancelled, if any. */
@@ -152,7 +140,10 @@ export interface PackContext {
 }
 
 /** The last meeting: when it was, and its minutes, to approve here or as approved. */
-function lastMeetingSection(previous: PackContext['previous']): PackSection {
+function lastMeetingSection(
+  previous: PackContext['previous'],
+  formats: FormatCountry | undefined,
+): PackSection {
   if (previous === null) {
     return {
       heading: 'The last meeting',
@@ -160,13 +151,13 @@ function lastMeetingSection(previous: PackContext['previous']): PackSection {
     };
   }
   const blocks: PackBlock[] = [
-    { type: 'paragraph', text: `${previous.title}, ${packDay(previous.heldOn)}.` },
+    { type: 'paragraph', text: `${previous.title}, ${packDay(previous.heldOn, formats)}.` },
   ];
   if (previous.minutesApprovedAt !== null) {
     blocks.push(
       {
         type: 'paragraph',
-        text: `Minutes approved on ${shortDay(previous.minutesApprovedAt.slice(0, 10))}.`,
+        text: `Minutes approved on ${formatDay(previous.minutesApprovedAt.slice(0, 10), undefined, formats)}.`,
       },
       ...paragraphs(previous.minutes),
     );
@@ -187,9 +178,10 @@ function lastMeetingSection(previous: PackContext['previous']): PackSection {
  * renewing. Pure, so a test can read every case without a database.
  */
 export function sinceLastMeeting(context: PackContext): PackSection[] {
-  const { meeting, board, previous, committees, rules } = context;
+  const { meeting, board, previous, committees, rules, formats } = context;
+  const shortDay = (date: string) => formatDay(date, undefined, formats);
   const from = previous?.heldOn ?? addDays(meeting.heldOn, -FIRST_MEETING_LOOKBACK_DAYS);
-  const sections = [lastMeetingSection(previous)];
+  const sections = [lastMeetingSection(previous, formats)];
 
   const reports = committees.flatMap(({ board: committee, decisions }) => {
     const since = decisions
@@ -297,7 +289,9 @@ export function packHandlers(deps: GovernanceDependencies) {
     const committeeBoards = (
       await boards.listBoards({ tx, context, input: undefined })
     ).boards.filter((group) => group.parentId === board.id && group.archivedAt === null);
+    const formats = await funderFormats(tx);
     const since = sinceLastMeeting({
+      formats,
       meeting,
       board,
       previous: await previousMeeting({ tx, context, input }, meeting),
@@ -317,7 +311,7 @@ export function packHandlers(deps: GovernanceDependencies) {
     });
 
     const details = [
-      `Date: ${packDay(meeting.heldOn)}`,
+      `Date: ${packDay(meeting.heldOn, formats)}`,
       ...(meeting.location === '' ? [] : [`Place: ${meeting.location}`]),
       `Status: ${STATUS[meeting.status]}`,
       ...(board.quorum === null ? [] : [`Quorum: ${String(board.quorum)}`]),

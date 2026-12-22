@@ -6,6 +6,7 @@ import '../jitless/index.ts';
 
 export {
   changePassword,
+  chooseFormats,
   completeEmailChange,
   confirmTotpChange,
   emailChangeLinkPath,

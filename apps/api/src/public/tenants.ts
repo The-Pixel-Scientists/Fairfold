@@ -8,7 +8,7 @@
 // The stylesheet is built from the tenant's own tokens when it has them, and
 // from its preset look when it has none or they no longer pass the checks.
 
-import { defaultTheme, type TokenSet } from '@pixel-scientists/domain/platform';
+import { defaultTheme, formatCountryOf, type TokenSet } from '@pixel-scientists/domain/platform';
 import {
   themeCss,
   type getLogo,
@@ -67,7 +67,12 @@ export function publicHandlers(
     const open = await Promise.all(
       [grants, ...openToAll].map(async (tool) => ((await tool.open(slug)) ? [tool.module] : [])),
     );
-    return { name: found.name, theme: found.theme, open: open.flat() };
+    return {
+      name: found.name,
+      theme: found.theme,
+      formats: formatCountryOf(found.formats),
+      open: open.flat(),
+    };
   };
 
   const getThemeCssHandler: Handler<typeof getThemeCss> = async ({ input }) => {

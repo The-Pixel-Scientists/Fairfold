@@ -4,6 +4,7 @@
 // could take. A shift that overlaps one of theirs says so, and taking it asks
 // first. The server decides who gets the last place.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   formatShift,
   giveUpShift,
@@ -116,7 +117,7 @@ function Shifts({ first }: { first: MyShiftList }) {
   const mine = shifts.filter((shift) => shift.mine);
   const open = shifts.filter((shift) => !shift.mine);
   const roles = [...new Map(open.map(({ role }) => [role.id, role])).values()].sort((a, b) =>
-    a.title.localeCompare(b.title, 'en-GB'),
+    a.title.localeCompare(b.title, LANGUAGE),
   );
   const wanted = open.filter(({ role }) => roleId === '' || role.id === roleId);
   return (

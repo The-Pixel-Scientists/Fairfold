@@ -6,6 +6,7 @@
 
 import { Button, Link, PageHeader, Panel, Tag, WhenLoaded, useLoad } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import type { Visit } from '../../contracts/index.ts';
 import { Gate } from '../Gate.tsx';
@@ -23,7 +24,7 @@ interface Summary {
 }
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const MONTH_NAMES = new Intl.DateTimeFormat('en-GB', {
+const MONTH_NAMES = dateFormatOf({
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',

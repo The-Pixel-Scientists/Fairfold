@@ -19,11 +19,11 @@ describe('app.tenant', { timeout: 30_000 }, () => {
     }));
   });
 
-  it('starts active, in Europe/London, with an April financial year', async () => {
+  it('starts active, in Europe/London, with an April financial year and British formats', async () => {
     const tenant = await createTestTenant();
     const { rows } = await asRoleIn('app_api', tenant.id, (client) =>
       client.query(
-        `SELECT slug, status, timezone, fiscal_year_start_month, created_at = updated_at AS same
+        `SELECT slug, status, timezone, fiscal_year_start_month, formats, created_at = updated_at AS same
            FROM app.tenant`,
       ),
     );
@@ -33,17 +33,18 @@ describe('app.tenant', { timeout: 30_000 }, () => {
         status: 'active',
         timezone: 'Europe/London',
         fiscal_year_start_month: 4,
+        formats: 'en-GB',
         same: true,
       },
     ]);
   });
 
-  it('lets app_api change only the name, time zone, financial year, wording and default stages', async () => {
+  it('lets app_api change only the name, time zone, financial year, formats, wording and default stages', async () => {
     const tenant = await createTestTenant();
     await asRoleIn('app_api', tenant.id, async (client) => {
       const changed = await client.query(
         `UPDATE app.tenant SET name = 'Northfield Trust', timezone = 'Europe/Dublin',
-                fiscal_year_start_month = 1,
+                fiscal_year_start_month = 1, formats = 'de-CH',
                 wording = '{"role.reviewer": "Assessor"}', default_stages = '["Sift", "Panel"]'
           RETURNING name, updated_at > created_at AS touched`,
       );
@@ -83,6 +84,7 @@ describe('app.tenant', { timeout: 30_000 }, () => {
     ['refuses a blank name', { name: '   ' }, '23514'],
     ['refuses a name of 201 characters', { name: 'n'.repeat(201) }, '23514'],
     ['refuses an unknown status', { status: 'closed' }, '23514'],
+    ['refuses formats that are not a tag', { formats: 'de_CH' }, '23514'],
     ['refuses a time zone with a space', { timezone: 'Europe/London; x' }, '23514'],
     ['refuses month 0', { fiscal_year_start_month: 0 }, '23514'],
     ['refuses month 13', { fiscal_year_start_month: 13 }, '23514'],

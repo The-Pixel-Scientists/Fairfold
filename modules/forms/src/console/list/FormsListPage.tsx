@@ -18,6 +18,7 @@ import {
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { Column } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { formKinds, listForms } from '../../contracts/index.ts';
 import type { Form, FormKind } from '../../contracts/index.ts';
@@ -106,7 +107,7 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
         '0'
       ) : (
         <Link to={responsesPath(row.id)} aria-label={responsesLabel(row)}>
-          {row.responses.toLocaleString('en-GB')}
+          {formatNumber(row.responses)}
         </Link>
       ),
   },
@@ -124,7 +125,7 @@ function Wraps({ children }: { children: ReactNode }) {
 }
 
 const responsesLabel = (row: Row) =>
-  `${row.responses.toLocaleString('en-GB')} ${row.responses === 1 ? 'response' : 'responses'} to ${row.title}`;
+  `${formatNumber(row.responses)} ${row.responses === 1 ? 'response' : 'responses'} to ${row.title}`;
 
 const create = (
   <>

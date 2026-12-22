@@ -7,7 +7,12 @@
 // Aggregate-only answers are never in it.
 
 import { call } from '@pixel-scientists/domain/api';
-import { csvText, formatMoney, type CsvCell } from '@pixel-scientists/domain/platform';
+import {
+  formatNumber,
+  csvText,
+  formatMoney,
+  type CsvCell,
+} from '@pixel-scientists/domain/platform';
 import { asProblem, Button, useTenantTimeZone } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -97,8 +102,8 @@ export function DownloadResponses({ formId, filters }: { formId: string; filters
       saveText(`responses-${new Date().toISOString().slice(0, 10)}.csv`, downloadText(found, zone));
       setNote(
         found.more
-          ? `Downloaded the newest ${MAX_SUMMARY_RESPONSES.toLocaleString('en-GB')} responses. Narrow the dates to download the rest.`
-          : `Downloaded ${found.responses.length.toLocaleString('en-GB')} ${found.responses.length === 1 ? 'response' : 'responses'}.`,
+          ? `Downloaded the newest ${formatNumber(MAX_SUMMARY_RESPONSES)} responses. Narrow the dates to download the rest.`
+          : `Downloaded ${formatNumber(found.responses.length)} ${found.responses.length === 1 ? 'response' : 'responses'}.`,
       );
     } catch (error) {
       setNote(asProblem(error)?.detail ?? 'The download did not work. Try again.');

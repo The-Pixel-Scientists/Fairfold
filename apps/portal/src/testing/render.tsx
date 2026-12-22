@@ -3,6 +3,7 @@
 // Test helpers: open the portal at an address, and put the page back
 // between tests. Not part of the app.
 
+import { setFormats } from '@pixel-scientists/domain/platform';
 import { cleanup, configure, render, waitFor } from '@testing-library/react';
 import type { RenderResult } from '@testing-library/react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
@@ -46,6 +47,7 @@ export function setUpPortalTests(): void {
   afterEach(() => {
     cleanup();
     forgetDrafts();
+    setFormats({ funder: null, member: null });
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.useRealTimers();

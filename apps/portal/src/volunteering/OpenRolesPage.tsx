@@ -3,6 +3,7 @@
 // The roles an organisation wants volunteers for, for anyone, before signing
 // in: `/volunteer`.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { formatDay, listPublicVolunteerRoles } from '@pixel-scientists/volunteers/contracts';
 import type { PublicVolunteerRole } from '@pixel-scientists/volunteers/contracts';
 import { FormField, Input, Link, buttonClassName } from '@pixel-scientists/ui';
@@ -26,7 +27,7 @@ const MANY = 8;
 
 const matches = (role: PublicVolunteerRole, wanted: string): boolean =>
   [role.title, role.summary, role.place, role.commitment].some((text) =>
-    text.toLocaleLowerCase('en-GB').includes(wanted),
+    text.toLocaleLowerCase(LANGUAGE).includes(wanted),
   );
 
 function Role({ role }: { role: PublicVolunteerRole }) {
@@ -67,7 +68,7 @@ function Role({ role }: { role: PublicVolunteerRole }) {
 
 function Roles({ roles }: { roles: readonly PublicVolunteerRole[] }) {
   const [search, setSearch] = useState('');
-  const wanted = search.trim().toLocaleLowerCase('en-GB');
+  const wanted = search.trim().toLocaleLowerCase(LANGUAGE);
   const shown = wanted === '' ? roles : roles.filter((role) => matches(role, wanted));
   return (
     <>

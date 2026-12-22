@@ -3,7 +3,12 @@
 // The words and colours the pages use for what the code knows by kind. The
 // organisation's own stage, check and list names are shown as it wrote them.
 
-import { currencySchema, formatMoney } from '@pixel-scientists/domain/platform';
+import {
+  currencySchema,
+  formatDay,
+  formatMoney,
+  formatNumber,
+} from '@pixel-scientists/domain/platform';
 import type { TagTone } from '@pixel-scientists/ui';
 
 import type {
@@ -93,7 +98,7 @@ export const claimWords: Readonly<Record<ClaimStatus, Said>> = {
   withdrawn: { label: 'Withdrawn', tone: 'neutral' },
 };
 
-export const count = (n: number): string => n.toLocaleString('en-GB');
+export const count = (n: number): string => formatNumber(n);
 
 /** "1 person", "24 people". */
 export const counted = (n: number, one: string, other: string): string =>
@@ -105,11 +110,7 @@ export function money(amountMinor: number, currency: string): string {
 }
 
 const month = (value: string, how: 'short' | 'long') =>
-  new Date(`${value}-01T00:00:00Z`).toLocaleDateString('en-GB', {
-    timeZone: 'UTC',
-    month: how,
-    ...(how === 'long' ? { year: 'numeric' } : {}),
-  });
+  formatDay(`${value}-01`, { month: how, ...(how === 'long' ? { year: 'numeric' } : {}) });
 
 /** "Mar". */
 export const shortMonth = (value: string): string => month(value, 'short');

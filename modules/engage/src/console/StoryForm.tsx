@@ -13,6 +13,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { createStory, MAX_STORY, updateStory } from '../contracts/index.ts';
 import type { Story } from '../contracts/index.ts';
@@ -81,7 +82,7 @@ export function StoryForm({ story }: { story?: Story }) {
       <FormField
         id="words"
         label="The story"
-        hint={`Plain text, up to ${MAX_STORY.toLocaleString('en-GB')} characters. Leave a blank line between paragraphs. Say only what the people in it have agreed to.`}
+        hint={`Plain text, up to ${formatNumber(MAX_STORY)} characters. Leave a blank line between paragraphs. Say only what the people in it have agreed to.`}
         error={form.errorFor('words')}
       >
         <Textarea

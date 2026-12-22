@@ -161,6 +161,7 @@ describe('a tenant’s name and theme', () => {
     expect(response.json()).toEqual({
       name: 'Test tenant',
       theme: { brandColour: defaultTheme.brandColour, preset: 'standard', hasLogo: false },
+      formats: 'en-GB',
       open: [],
     });
   });
@@ -171,6 +172,7 @@ describe('a tenant’s name and theme', () => {
     expect(response.json()).toEqual({
       name: 'Test tenant',
       theme: { brandColour: '#0b5394', preset: 'rounded', hasLogo: true },
+      formats: 'en-GB',
       open: [],
     });
     expect(response.body).not.toContain(themed.id);
@@ -241,6 +243,7 @@ describe('the stylesheet of a tenant with its own tokens', () => {
     expect(response.json()).toEqual({
       name: 'Test tenant',
       theme: { brandColour: '#0b5394', preset: 'rounded', hasLogo: false },
+      formats: 'en-GB',
       open: [],
     });
   });

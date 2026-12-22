@@ -41,6 +41,7 @@ export {
   formatShift,
   hoursText,
   minutesOf,
+  shiftTimes,
   wholeHours,
 } from './format.ts';
 export {

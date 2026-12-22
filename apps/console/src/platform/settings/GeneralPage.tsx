@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatCountryOf, type FormatCountry } from '@pixel-scientists/domain/platform';
 import { getSettings, timeZones, updateSettings } from '@pixel-scientists/domain/platform/settings';
 import {
   Button,
@@ -7,7 +8,10 @@ import {
   FormField,
   Input,
   Select,
+  formatOptions,
+  formatsExample,
   useLeaveGuard,
+  useSession,
   useSubmit,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -18,7 +22,7 @@ import { useTenantLook } from './look.tsx';
 import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
 import { useLoad } from './useLoad.ts';
 
-const FIELDS = ['name', 'timeZone', 'fiscalYearStartMonth'] as const;
+const FIELDS = ['name', 'timeZone', 'fiscalYearStartMonth', 'formats'] as const;
 
 const months = [
   'January',
@@ -46,33 +50,39 @@ interface Saved {
   name: string;
   timeZone: string;
   fiscalYearStartMonth: number;
+  formats?: FormatCountry | undefined;
 }
 
 function GeneralForm({ initial }: { initial: Saved }) {
   const { refresh } = useTenantLook();
+  const { refresh: refreshSession } = useSession();
   const [saved, setSaved] = useState(initial);
   const [name, setName] = useState(initial.name);
   const [timeZone, setTimeZone] = useState(initial.timeZone);
   const [month, setMonth] = useState(String(initial.fiscalYearStartMonth));
+  const [formats, setFormats] = useState(formatCountryOf(initial.formats));
   const [done, setDone] = useState(false);
 
   const dirty =
     name !== saved.name ||
     timeZone !== saved.timeZone ||
-    month !== String(saved.fiscalYearStartMonth);
+    month !== String(saved.fiscalYearStartMonth) ||
+    formats !== formatCountryOf(saved.formats);
   useLeaveGuard(dirty);
 
   const form = useSubmit(FIELDS, async () => {
     const result = await callApi(updateSettings, {
-      body: { name, timeZone, fiscalYearStartMonth: Number(month) },
+      body: { name, timeZone, fiscalYearStartMonth: Number(month), formats },
     });
     setSaved(result);
     setName(result.name);
     setTimeZone(result.timeZone);
     setMonth(String(result.fiscalYearStartMonth));
+    setFormats(formatCountryOf(result.formats));
     setDone(true);
-    // The header shows the new name; if it cannot be read now, the next page load shows it.
-    await refresh().catch(() => undefined);
+    // The header shows the new name, and every page the new formats; if they
+    // cannot be read now, the next page load shows them.
+    await Promise.allSettled([refresh(), refreshSession()]);
   });
 
   function edit(change: () => void) {
@@ -142,6 +152,24 @@ function GeneralForm({ initial }: { initial: Saved }) {
             ))}
           </Select>
         </FormField>
+        <FormField
+          id="formats"
+          label="Number and date formats"
+          hint={`Used on every page, in emails and in documents. Anyone can choose their own for what they see. Example: ${formatsExample(formats)}`}
+          error={form.errorFor('formats')}
+        >
+          <Select
+            name="formats"
+            value={formats}
+            onChange={(event) => {
+              edit(() => {
+                setFormats(formatCountryOf(event.target.value));
+              });
+            }}
+          >
+            {formatOptions}
+          </Select>
+        </FormField>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
             Save settings
@@ -166,7 +194,7 @@ function General() {
   );
 }
 
-/** The funder's name, time zone, financial year and days off. */
+/** The funder's name, time zone, financial year, formats and days off. */
 export default function GeneralPage() {
   return (
     <SettingsFrame title="General settings">

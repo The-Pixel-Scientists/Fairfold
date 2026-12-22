@@ -7,6 +7,7 @@
 // into the base currency only by a rate someone recorded, never silently.
 
 import { z } from 'zod';
+import { formatNumber, LANGUAGE, type FormatCountry } from './formats.ts';
 
 import { messages } from './messages.ts';
 
@@ -105,23 +106,27 @@ export function majorUnits(money: Money): number {
   return money.amountMinor / 10 ** minorDigits[money.currency];
 }
 
-/** As the content style guide writes it: "£25,000", with pence only when there are some. */
-export function formatMoney(money: Money): string {
+/** As the content style guide writes it: "£25,000", with pence only when there are some, in the country's own figures. */
+export function formatMoney(money: Money, country?: FormatCountry): string {
   const digits = minorDigits[money.currency];
   const scale = 10 ** digits;
   const fractionDigits = money.amountMinor % scale === 0 ? 0 : digits;
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: money.currency,
-    currencyDisplay: 'symbol',
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  }).format(money.amountMinor / scale);
+  return formatNumber(
+    money.amountMinor / scale,
+    {
+      style: 'currency',
+      currency: money.currency,
+      currencyDisplay: 'symbol',
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
+    },
+    country,
+  );
 }
 
 /** The currency in words, for a picker: "EUR, Euro". */
 export function currencyName(currency: Currency): string {
-  const name = new Intl.DisplayNames(['en-GB'], { type: 'currency' }).of(currency);
+  const name = new Intl.DisplayNames([LANGUAGE], { type: 'currency' }).of(currency);
   return name === undefined || name === currency ? currency : `${currency}, ${name}`;
 }
 

@@ -4,51 +4,51 @@
 // the organisation's own time zone. Nothing here reads the device's zone: a
 // shift starts when the organisation says it does, wherever it is read.
 
-import { localAt } from '@pixel-scientists/domain/platform';
-
-/** "3 March 2027". */
-export const formatDay = (day: string): string =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+import {
+  dateFormatOf,
+  formatDay,
+  formatNumber,
+  localAt,
+  momentWords,
+} from '@pixel-scientists/domain/platform';
 
 /** The day a moment fell on: "3 March 2027". */
 export const formatInstantDay = (instant: string, timeZone: string): string =>
-  formatDay(localAt(timeZone, new Date(instant)).slice(0, 10));
+  momentWords(new Date(instant), timeZone).day;
 
 /** "Wed 3 Mar 2027". A shift says its weekday, since that is how people remember it. */
 const shiftDay = (instant: string, timeZone: string): string =>
-  new Date(instant)
-    .toLocaleDateString('en-GB', {
-      timeZone,
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    })
-    .replace(',', '');
+  dateFormatOf({
+    timeZone,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(instant));
 
-/** "Wed 3 Mar 2027, 09:30 to 12:00", with the second day named where it ends on another. */
+/** When a shift starts and ends on the clock: "9:30am" and "12pm". */
+export function shiftTimes(
+  shift: Readonly<{ startsAt: string; endsAt: string }>,
+  timeZone: string,
+): { readonly from: string; readonly to: string } {
+  const time = (at: string) => momentWords(new Date(at), timeZone).time;
+  return { from: time(shift.startsAt), to: time(shift.endsAt) };
+}
+
+/** "Wed 3 Mar 2027, 9:30am to 12pm", with the second day named where it ends on another. */
 export function formatShift(
   shift: Readonly<{ startsAt: string; endsAt: string }>,
   timeZone: string,
 ): string {
-  const [starts, ends] = [shift.startsAt, shift.endsAt].map((at) =>
-    localAt(timeZone, new Date(at)),
-  );
-  const time = (value = '') => value.slice(11);
+  const { from, to } = shiftTimes(shift, timeZone);
+  const day = (at: string) => localAt(timeZone, new Date(at)).slice(0, 10);
   const last =
-    starts?.slice(0, 10) === ends?.slice(0, 10)
-      ? time(ends)
-      : `${shiftDay(shift.endsAt, timeZone)}, ${time(ends)}`;
-  return `${shiftDay(shift.startsAt, timeZone)}, ${time(starts)} to ${last}`;
+    day(shift.startsAt) === day(shift.endsAt) ? to : `${shiftDay(shift.endsAt, timeZone)}, ${to}`;
+  return `${shiftDay(shift.startsAt, timeZone)}, ${from} to ${last}`;
 }
 
 const counted = (n: number, one: string): string =>
-  `${n.toLocaleString('en-GB')} ${n === 1 ? one : `${one}s`}`;
+  `${formatNumber(n)} ${n === 1 ? one : `${one}s`}`;
 
 /** Time given: "2 hours 30 minutes", "45 minutes", "1,204 hours". */
 export function hoursText(minutes: number): string {
@@ -75,3 +75,5 @@ export function minutesOf(hours: string, minutes: string): number | null {
   }
   return h < 0 || m < 0 || m > 59 ? null : h * 60 + m;
 }
+
+export { formatDay };

@@ -3,9 +3,10 @@
 // How the question bank's pages say counts.
 
 import type { BankQuestion } from '@pixel-scientists/domain/platform/questions';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 const counted = (count: number, one: string, other: string) =>
-  `${count.toLocaleString('en-GB')} ${count === 1 ? one : other}`;
+  `${formatNumber(count)} ${count === 1 ? one : other}`;
 
 /** How many forms ask the question, of every kind. */
 export const usesOf = (question: Pick<BankQuestion, 'uses'>) =>
