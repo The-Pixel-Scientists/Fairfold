@@ -3,7 +3,7 @@
 // A list read a page at a time: the first page when it opens or its key
 // changes, then more on request.
 
-import { asProblem } from '@pixel-scientists/ui';
+import { asProblem } from '../index.ts';
 import { useCallback, useEffect, useState } from 'react';
 
 export interface Page<T> {

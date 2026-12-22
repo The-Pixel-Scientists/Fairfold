@@ -2,7 +2,7 @@
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
 import { stepUp } from '@pixel-scientists/domain/auth';
-import { confirmedSession, StepUpDialog, useSession } from '@pixel-scientists/ui';
+import { confirmedSession, StepUpDialog, useSession } from '../index.ts';
 import { useCallback, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 

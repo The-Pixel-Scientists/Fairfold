@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./form-builder": "./src/form-builder/index.ts",
+    "./tool": "./src/tool/index.ts",
     "./*.css": "./src/*.css"
   },
   "dependencies": {

@@ -21,6 +21,15 @@ import {
   useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import {
+  ConfirmDialog,
+  LinkButton,
+  None,
+  PagedTable,
+  count,
+  usePaged,
+  useParam,
+} from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import {
@@ -33,9 +42,7 @@ import {
 } from '../contracts/index.ts';
 import type { Role } from '../contracts/index.ts';
 import { loadRole, pageOfShifts, pageOfVolunteers } from './loaders.ts';
-import { usePaged } from './paged.ts';
-import { PagedTable } from './PagedTable.tsx';
-import { ConfirmDialog, Gate, LinkButton, None, useParam } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import {
   APPLICATIONS_PATH,
   editRolePath,
@@ -49,7 +56,7 @@ import {
 } from './paths.ts';
 import { VolunteerLink } from './PersonName.tsx';
 import { shiftColumns } from './tables.tsx';
-import { count, roleStatusWords } from './words.ts';
+import { roleStatusWords } from './words.ts';
 
 function History({ roleId }: { roleId: string }) {
   const load = useCallback(

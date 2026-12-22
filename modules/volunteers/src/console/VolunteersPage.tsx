@@ -13,19 +13,27 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import {
+  FilterSelect,
+  LinkButton,
+  None,
+  PagedTable,
+  anId,
+  count,
+  oneOf,
+  useFilters,
+  usePaged,
+} from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { formatDay, volunteerStates, wholeHours } from '../contracts/index.ts';
 import type { RoleSummary, VolunteerSummary } from '../contracts/index.ts';
-import { anId, FilterSelect, oneOf, useFilters } from './filters.tsx';
 import { loadRoles, pageOfVolunteers } from './loaders.ts';
-import { usePaged } from './paged.ts';
-import { PagedTable } from './PagedTable.tsx';
-import { Gate, LinkButton, None } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { NEW_VOLUNTEER_PATH, rolePath } from './paths.ts';
 import { VolunteerLink } from './PersonName.tsx';
 import { SectionNav } from './SectionNav.tsx';
-import { count, stageTones, volunteerStateWords } from './words.ts';
+import { stageTones, volunteerStateWords } from './words.ts';
 
 const known = { state: oneOf(volunteerStates), role: anId };
 

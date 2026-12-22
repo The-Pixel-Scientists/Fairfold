@@ -26,6 +26,20 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import {
+  AreaField,
+  ConfirmDialog,
+  FormDialog,
+  None,
+  TextField,
+  count,
+  counted,
+  money,
+  naming,
+  topField,
+  useParam,
+  useStepUp,
+} from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import {
@@ -40,14 +54,11 @@ import {
 } from '../contracts/index.ts';
 import type { Claim, ClaimItem, Settings } from '../contracts/index.ts';
 import { ClaimForm } from './ClaimForm.tsx';
-import { AreaField, TextField } from './fields.tsx';
 import { loadClaimPage } from './loaders.ts';
-import { ConfirmDialog, FormDialog, Gate, None, useParam } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { CLAIMS_PATH, volunteerPath, VOLUNTEERS_PATH } from './paths.ts';
 import { nameOf } from './PersonName.tsx';
-import { naming, topField } from './problems.ts';
-import { useStepUp } from './useStepUp.tsx';
-import { claimWords, count, counted, money } from './words.ts';
+import { claimWords } from './words.ts';
 
 interface DialogProps {
   claim: Claim;

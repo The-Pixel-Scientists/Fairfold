@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Chooses a person from the shared record through the platform search, so a
-// volunteer is never an id someone typed. The term goes in the request
+// record never names an id someone typed. The term goes in the request
 // body and is never kept.
 
 import { call } from '@pixel-scientists/domain/api';
@@ -10,7 +10,7 @@ import {
   normaliseSearchTerm,
   searchTerm,
 } from '@pixel-scientists/domain/platform/search';
-import { Combobox, asProblem } from '@pixel-scientists/ui';
+import { Combobox, asProblem } from '../index.ts';
 import { useEffect, useState } from 'react';
 
 export interface FoundPerson {
