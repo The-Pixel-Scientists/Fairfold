@@ -11,7 +11,7 @@
 // an address or an error reaches a log.
 
 import type { LeftOutReason, LoadFailure } from '../contracts/index.ts';
-import type { Tx } from './context.ts';
+import { atlasDb, type Tx } from './context.ts';
 import { grantRow, type GrantRow } from './grant-row.ts';
 import { csvReader, jsonReader, UnreadableFile } from './read-file.ts';
 import type { GrantsSource } from './sources.ts';
@@ -188,4 +188,14 @@ export function openGrantsRefresh(deps: RefreshDependencies) {
     }
     return outcomes;
   };
+}
+
+/** Marks every source in use as checked and unchanged, for a demo's made-up ones. */
+export async function keepOpenGrants(tx: Tx): Promise<void> {
+  const sources = await atlasDb(tx)
+    .selectFrom('atlas.source')
+    .select('key')
+    .where('withdrawn_at', 'is', null)
+    .execute();
+  for (const { key } of sources) await recordOpenCheck(tx, key, null);
 }

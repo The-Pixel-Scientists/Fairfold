@@ -6,11 +6,18 @@
 // worker's connection, a client pinned to each source's host and the hash.
 // A source that fails is marked on its own row, so the job does not fail
 // with it: trying a file of this size again straight away would help nobody.
-// A deployment with no TPS_OPEN_GRANTS_SOURCES withdraws any it once had.
+// A deployment with no TPS_OPEN_GRANTS_SOURCES withdraws any it once had, but
+// for a demo, whose seed loads made-up grants that no address serves: those
+// are marked as checked and left alone.
 
 import { createHash } from 'node:crypto';
 
-import { openGrantsRefresh, type RefreshDependencies } from '@pixel-scientists/atlas/server';
+import {
+  keepOpenGrants,
+  openGrantsRefresh,
+  type RefreshDependencies,
+} from '@pixel-scientists/atlas/server';
+import { isDemoDatabase } from '@pixel-scientists/db';
 import { defineHandler, defineQueue, type JobHandler } from '@pixel-scientists/db/jobs';
 import { z } from 'zod';
 
@@ -27,6 +34,10 @@ export const openGrantsHandler = (deps: OpenGrantsDependencies): JobHandler<unkn
   return defineHandler<unknown, (typeof openGrantsQueue)['data'], 'platform'>(
     openGrantsQueue,
     async (db) => {
+      if (deps.sources.length === 0 && (await isDemoDatabase(db))) {
+        await db.transaction().execute(keepOpenGrants);
+        return;
+      }
       await refresh((work) => db.transaction().execute(work));
     },
   );

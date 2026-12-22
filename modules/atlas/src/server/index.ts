@@ -16,7 +16,12 @@ import { workspaceHandlers } from './workspace.ts';
 export type { AtlasContext, AtlasDependencies, OwnGrant } from './context.ts';
 export { atlasSubjectRules } from './audit.ts';
 export { suggestFunders } from './grants.ts';
-export { openGrantsRefresh, type RefreshDependencies, type RefreshOutcome } from './refresh.ts';
+export {
+  keepOpenGrants,
+  openGrantsRefresh,
+  type RefreshDependencies,
+  type RefreshOutcome,
+} from './refresh.ts';
 export { readSources, SOURCES, type GrantsSource } from './sources.ts';
 export { atlasWarehouse } from './warehouse.ts';
 
