@@ -4,7 +4,11 @@
 // release email, message notification and reminder jobs send through the mail server the worker is given.
 // The rest come from the module compositions (apps/api/src/modules/).
 
-import { partyErasureTarget, partyMergeSet } from '@pixel-scientists/party/server';
+import {
+  partyErasureTarget,
+  partyMergeSet,
+  partyPersonalData,
+} from '@pixel-scientists/party/server';
 
 import { csvExportJob } from '../csv-exports.ts';
 import { releaseEmailJob } from '../decision-emails.ts';
@@ -53,6 +57,7 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         csvExportJob({ outputs, tenantTimeZone }),
         ...warehouseFeedJobs({
           contributions: composed.warehouse,
+          personal: partyPersonalData,
           keys: warehouse?.secret === undefined ? undefined : feedKeys(warehouse.secret),
           hostingIdentity: warehouse?.hostingIdentity ?? false,
           privateNetwork: warehouse?.privateNetwork ?? false,

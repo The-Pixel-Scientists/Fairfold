@@ -42,6 +42,14 @@ and `/portal`, follow the same import rules as every module's (see the
 [party module](../party/README.md#entry-points)), and `pnpm check` enforces
 them.
 
+## What reaches the warehouse
+
+Each tool's data contract sets what it sends to the shared warehouse. This
+module sends its mailings with what became of each email, its stories and its
+events as codes, counts and dates, and never who was written to or came.
+[Data contracts](../insight/docs/data-contracts.md#contracts-in-this-release)
+lists every contract in this release.
+
 ## What is built
 
 - **Mailings.** Staff write a draft, choose who it goes to and what those

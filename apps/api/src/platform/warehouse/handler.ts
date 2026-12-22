@@ -11,9 +11,11 @@ import {
   MAX_SNAPSHOT_BYTES,
   warehouseTables,
   type getWarehouseSnapshot,
+  type PersonalContribution,
   type WarehouseTableName,
 } from '@pixel-scientists/domain/warehouse';
 
+import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
 import { settingsTables } from '../settings/tables.ts';
@@ -36,6 +38,8 @@ export const countField = (table: WarehouseTableName): string => {
 
 export function warehouseSnapshotHandler(deps: {
   readonly contributions: readonly Contribution[];
+  /** Read only once the funder has chosen to send personal data. */
+  readonly personal?: PersonalContribution<TenantTransaction>;
   /** For tests; the contract's limit otherwise. */
   readonly maxBytes?: number;
   readonly now?: () => Date;
@@ -58,6 +62,7 @@ export function warehouseSnapshotHandler(deps: {
         tenant: { timezone: row.timezone, fiscalYearStartMonth: row.fiscal_year_start_month },
         contributions: await switchedOn(tx, deps.contributions),
         classification,
+        ...(deps.personal === undefined ? {} : { personal: deps.personal }),
         at,
         maxBytes: deps.maxBytes ?? MAX_SNAPSHOT_BYTES,
       });
@@ -71,12 +76,20 @@ export function warehouseSnapshotHandler(deps: {
     await context.audit.record({
       action: 'platform.warehouse.exported',
       entityId: tenantId,
-      changes: Object.fromEntries(
-        Object.entries(built.counts).map(([table, rows]) => [
-          countField(table as WarehouseTableName),
-          { before: null, after: rows },
-        ]),
-      ),
+      changes: {
+        ...Object.fromEntries(
+          Object.entries(built.counts)
+            .filter(([table]) => Object.hasOwn(warehouseTables, table))
+            .map(([table, rows]) => [
+              countField(table as WarehouseTableName),
+              { before: null, after: rows },
+            ]),
+        ),
+        // Said only of a file that holds personal data, which the funder chose.
+        ...(built.personal
+          ? { 'app.warehouse_personal_choice.allowed': { before: null, after: true } }
+          : {}),
+      },
     });
     return {
       type: 'application/sql',

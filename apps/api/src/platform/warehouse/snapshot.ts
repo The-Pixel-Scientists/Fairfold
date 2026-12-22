@@ -13,6 +13,7 @@ import {
   warehouseTableNames,
   warehouseTables,
   type ClassificationLookup,
+  type PersonalContribution,
   type WarehouseTableName,
   type WarehouseTenant,
 } from '@pixel-scientists/domain/warehouse';
@@ -35,6 +36,7 @@ import {
   referencedDimensions,
   type PublishedTable,
 } from './publish.ts';
+import { readPersonalTables } from './personal.ts';
 import { writeScript } from './script.ts';
 
 type Rows = readonly Readonly<Record<string, unknown>>[];
@@ -42,6 +44,8 @@ type Rows = readonly Readonly<Record<string, unknown>>[];
 /** What a module's server exports to feed the warehouse (WarehouseContribution). */
 export interface Contribution {
   readonly module: ModuleId;
+  /** Other tools whose records its rows are built from (WarehouseContribution). */
+  readonly alsoReads?: readonly ModuleId[];
   readonly tables: Readonly<
     Partial<
       Record<WarehouseTableName, (tx: TenantTransaction, tenant: WarehouseTenant) => Promise<Rows>>
@@ -127,12 +131,28 @@ export function publishTables(input: {
   });
 }
 
-/** Every kept version of every table that keeps history. */
+/** Every kept version of every table that keeps history, or those written after `after`. */
 export async function readAllVersions(
   tx: TenantTransaction,
+  options: { readonly after?: string } = {},
 ): Promise<Map<WarehouseTableName, Version[]>> {
   const all = new Map<WarehouseTableName, Version[]>();
   for (const name of warehouseTableNames) {
+    if (keepsHistory(name)) all.set(name, await readVersions(tx, name, options));
+  }
+  return all;
+}
+
+/**
+ * What publishTables() needs whole to publish a feed's changes: the versions
+ * of each dimension a table refers to, and of commitment, which the rollups
+ * add up. The rest are not read.
+ */
+export async function readReferencedVersions(
+  tx: TenantTransaction,
+): Promise<Map<WarehouseTableName, Version[]>> {
+  const all = new Map<WarehouseTableName, Version[]>();
+  for (const name of new Set<WarehouseTableName>([...referencedDimensions(), 'commitment'])) {
     if (keepsHistory(name)) all.set(name, await readVersions(tx, name));
   }
   return all;
@@ -181,17 +201,25 @@ export async function buildSnapshot(
     readonly classification: ClassificationLookup;
     readonly at: Date;
     readonly maxBytes: number;
+    /** Read only once the funder has chosen to send personal data. */
+    readonly personal?: PersonalContribution<TenantTransaction>;
   },
-): Promise<ReturnType<typeof writeScript>> {
+): Promise<ReturnType<typeof writeScript> & { readonly personal: boolean }> {
   await captureWarehouse(tx, input);
-  return writeScript({
+  const personal = await readPersonalTables(tx, input.personal, input.classification);
+  const written = writeScript({
     tenantId: input.tenantId,
     at: input.at,
-    tables: publishTables({
-      all: await readAllVersions(tx),
-      tenant: input.tenant,
-      classification: input.classification,
-    }),
+    tables: [
+      ...publishTables({
+        all: await readAllVersions(tx),
+        tenant: input.tenant,
+        classification: input.classification,
+      }),
+      ...personal,
+    ],
+    personal: personal.length > 0,
     maxBytes: input.maxBytes,
   });
+  return { ...written, personal: personal.length > 0 };
 }

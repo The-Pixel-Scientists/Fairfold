@@ -33,8 +33,7 @@ and most of them are for whoever runs the install:
   community vote, or the programme's business case, risks and partners: those
   are set up again by hand. A ranked community vote is counted by points;
   transferable votes are not offered.
-- **CRM.** It links to no other system, such as Twenty or Salesforce, and
-  sends none of its own tables to the warehouse.
+- **CRM.** It links to no other system, such as Twenty or Salesforce.
 - **Due Diligence.** No politically exposed person or adverse-media checks,
   and no offline app for visits. Screening reads the UK sanctions list only
   where the operator has set `TPS_SANCTIONS_LIST_URL`, and a register lookup
@@ -46,10 +45,13 @@ and most of them are for whoever runs the install:
   Closed requests and breaches go after six years unless a funder sets its
   own period; that length is our judgement, so ask your adviser. Impact
   assessments and records of processing are kept for good.
-- **Reporting.** The warehouse is replaced whole at each load rather than
-  added to as records change, and holds no personal data. A live feed to
-  BigQuery is not built. An equality monitoring report counts one question
-  for one round, with no breakdown by outcome or stage yet.
+- **Reporting.** Personal data goes to a funder's warehouse only if it
+  chooses, and then only names, contact details and addresses, without
+  anyone's choices about being contacted. A feed to BigQuery or PostgreSQL
+  can run within about ten minutes of a change, not the instant one happens,
+  and the demo sends to neither. An equality monitoring report counts one
+  question for one round, not a programme or a year, and in a small round a
+  breakdown hides most of its figures.
 - **Payments.** No link to the funder's accounting system and no money owed
   to the funder. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the

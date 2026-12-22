@@ -30,6 +30,7 @@ export { SEND_BATCH, mailingSender, type SendChecked, type SendOutcome } from '.
 export { engageRepoint } from './repoint.ts';
 export { readTemplate } from './templates.ts';
 export { engageSubjectData } from './subject-data.ts';
+export { engageWarehouse } from './warehouse.ts';
 
 export function engageHandlers(deps: EngageDependencies) {
   return {

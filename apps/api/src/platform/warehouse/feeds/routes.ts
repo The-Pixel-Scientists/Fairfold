@@ -12,6 +12,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { sendJob, type JobSender } from '@pixel-scientists/db/jobs';
+import type { ModuleId } from '@pixel-scientists/domain/platform';
 import {
   archiveWarehouseFeed,
   changeWarehouseFeed,
@@ -63,6 +64,8 @@ const runColumns = [
   'finished_at',
   'row_count',
   'whole',
+  'read_all',
+  'read_tools',
   'problem',
 ] as const;
 
@@ -87,6 +90,8 @@ type RunRecord = {
   finished_at: Date | string | null;
   row_count: number | null;
   whole: boolean | null;
+  read_all: boolean | null;
+  read_tools: string[] | null;
   problem: string | null;
 };
 
@@ -101,6 +106,10 @@ function runShape(row: RunRecord): FeedRun {
     finishedAt: row.finished_at === null ? null : iso(row.finished_at),
     rows: row.row_count,
     whole: row.whole,
+    read:
+      row.read_all === null || row.read_tools === null
+        ? null
+        : { all: row.read_all, tools: row.read_tools as ModuleId[] },
     problem: row.problem as FeedProblem | null,
   };
 }
