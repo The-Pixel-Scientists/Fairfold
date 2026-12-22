@@ -113,7 +113,10 @@
     "yearId": "@absent",
     "accountId": "@absent",
     "shareId": "@absent",
-    "receivedId": "@absent"
+    "receivedId": "@absent",
+    "funderId": "@absent",
+    "gapId": "@absent",
+    "themeId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -129,7 +132,8 @@
       "governance": "/governance",
       "engage": "/communications",
       "connect": "/integrations",
-      "passport": "/organisation-profile"
+      "passport": "/organisation-profile",
+      "atlas": "/funding-map"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }
