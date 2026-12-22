@@ -32,7 +32,8 @@ Last updated 21 December 2026.
   Funding Map: who funds what, and where, from the grants funders publish, with
   your own beside them.
 - **After v1.0:** independent security and accessibility testing before any
-  real personal data, then waves 3 and 4.
+  real personal data. The tools of waves 3 and 4 are being built now, for v1.1
+  and the releases after it.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -95,6 +96,9 @@ comes out in v1.1:
 - **Number and date formats**: each funder chooses the country whose formats it
   uses, and each person can choose their own
   ([guide](admin/settings-and-theme.md)).
+- **Fund Accounting** has its first version: restricted and unrestricted
+  funds, budgets, which funds each award draws on, and moves between budgets
+  with approval.
 
 ## After v1.0
 

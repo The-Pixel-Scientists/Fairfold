@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Fund Accounting's composition (ADR 0016, ADR 0072): its routes and audit
+// rules, built from the platform's dependencies. Every handler runs in the
+// request's transaction, so row-level security keeps each answer in the
+// caller's organisation, and the platform has checked the module switch,
+// the permission and the step-up window before it runs.
+//
+// Fund Accounting reads no other tool's tables. What draws on its funds
+// comes through each tool that is switched on: grants tells it the awards
+// that have been released, with their payments. A donor's name comes
+// through the party module's own server.
+
+import { funderToday } from '@pixel-scientists/db';
+import { fundsRoutes } from '@pixel-scientists/funds/contracts';
+import {
+  fundsHandlers,
+  fundsRepoint,
+  fundsSubjectData,
+  fundsSubjectRules,
+  fundsWarehouse,
+  fundTasks,
+  type FundsDependencies,
+  type SourceUse,
+} from '@pixel-scientists/funds/server';
+import { awardFunding, programmeTitles } from '@pixel-scientists/grants/server';
+
+import { recordHistory } from '../platform/audit-log/index.ts';
+import { memberNames } from '../platform/members/names.ts';
+import { recordTaskRouteList } from '../platform/tasks/index.ts';
+import { route } from '../routes/register.ts';
+import { grantsPayments } from './grants-payments.ts';
+import { partyLabels } from './party-labels.ts';
+import { switchedOn } from './switched-on.ts';
+import type { ModuleFactory } from './types.ts';
+
+const AWARD = { module: 'grants', kind: 'award', paymentKind: 'award_payment' } as const;
+
+const awards: FundsDependencies['uses'] = async (tx, id) => {
+  if (!(await switchedOn(tx, 'grants'))) return [];
+  const found = await awardFunding(tx, grantsPayments, id);
+  return found.map((award): SourceUse => ({
+    ...award,
+    source: AWARD,
+    use: 'grants',
+    path: `/grants/${award.id}`,
+  }));
+};
+
+export const fundsComposition: ModuleFactory = ({ platform }) => {
+  const handlers = fundsHandlers({
+    notFound: platform.notFound,
+    refuse: platform.refuse,
+    partyNames: partyLabels,
+    programmes: async (tx) => ((await switchedOn(tx, 'grants')) ? programmeTitles(tx) : []),
+    uses: awards,
+    memberNames,
+    today: funderToday,
+  });
+
+  return {
+    routes: [
+      route(fundsRoutes.getFundsOverview, handlers.getFundsOverview),
+      route(fundsRoutes.getFundSettings, handlers.getFundSettings),
+      route(fundsRoutes.setFundSettings, handlers.setFundSettings),
+      route(fundsRoutes.listPeriods, handlers.listPeriods),
+      route(fundsRoutes.createPeriod, handlers.createPeriod, {
+        replay: ({ tx, context, id }) =>
+          handlers.getPeriod({
+            tx,
+            context,
+            input: { params: { periodId: platform.created(id) } },
+          }),
+      }),
+      route(fundsRoutes.updatePeriod, handlers.updatePeriod),
+      route(fundsRoutes.closePeriod, handlers.closePeriod),
+      route(fundsRoutes.reopenPeriod, handlers.reopenPeriod),
+      route(fundsRoutes.getPeriodBudgets, handlers.getPeriodBudgets),
+      route(fundsRoutes.listFunds, handlers.listFunds),
+      route(fundsRoutes.getFundChoices, handlers.getFundChoices),
+      route(fundsRoutes.createFund, handlers.createFund, {
+        replay: ({ tx, context, id }) =>
+          handlers.getFund({ tx, context, input: { params: { fundId: platform.created(id) } } }),
+      }),
+      route(fundsRoutes.getFund, handlers.getFund),
+      route(fundsRoutes.updateFund, handlers.updateFund),
+      route(fundsRoutes.closeFund, handlers.closeFund),
+      route(fundsRoutes.reopenFund, handlers.reopenFund),
+      route(fundsRoutes.getFundHistory, recordHistory('funds.fund', 'fundId')),
+      route(fundsRoutes.getFundMonths, handlers.getFundMonths),
+      route(fundsRoutes.getFundBudgets, handlers.getFundBudgets),
+      route(fundsRoutes.setFundBudget, handlers.setFundBudget),
+      route(fundsRoutes.listFundUses, handlers.listFundUses),
+      route(fundsRoutes.listAwardFunds, handlers.listAwardFunds),
+      route(fundsRoutes.getAwardFunds, handlers.getAwardFunds),
+      route(fundsRoutes.checkAwardFunds, handlers.checkAwardFunds),
+      route(fundsRoutes.setAwardFunds, handlers.setAwardFunds),
+      route(fundsRoutes.setPaymentFunds, handlers.setPaymentFunds),
+      route(fundsRoutes.listMoves, handlers.listMoves),
+      route(fundsRoutes.getMove, handlers.getMove),
+      route(fundsRoutes.requestMove, handlers.requestMove, {
+        replay: ({ tx, context, id }) =>
+          handlers.getMove({ tx, context, input: { params: { moveId: platform.created(id) } } }),
+      }),
+      route(fundsRoutes.approveMove, handlers.approveMove),
+      route(fundsRoutes.rejectMove, handlers.rejectMove),
+      route(fundsRoutes.withdrawMove, handlers.withdrawMove),
+      ...recordTaskRouteList(
+        { list: fundsRoutes.listFundTasks, add: fundsRoutes.addFundTask },
+        'fundId',
+        fundTasks,
+      ),
+    ],
+    subjectRules: fundsSubjectRules,
+    taskOwners: [fundTasks],
+    repoints: [fundsRepoint],
+    warehouse: [fundsWarehouse],
+    subjectData: [fundsSubjectData],
+  };
+};

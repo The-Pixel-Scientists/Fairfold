@@ -118,3 +118,4 @@ export {
   type LedgerGrant,
   type LedgerRepayment,
 } from './finance/ledger.ts';
+export { awardFunding, type AwardFlow, type AwardFunding } from './finance/funding.ts';

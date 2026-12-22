@@ -97,6 +97,11 @@ governance.meetings.manage (console; tenant)
 governance.delegations.manage (console; tenant)
 governance.interests.read (console; tenant)
 governance.interests.manage (console; tenant)
+funds.records.read (console; tenant)
+funds.funds.manage (console; tenant)
+funds.uses.manage (console; tenant)
+funds.moves.request (console; tenant)
+funds.moves.approve (console; tenant)
 passport.profile.read (console; tenant)
 passport.profile.manage (console; tenant)
 passport.shares.approve (console; tenant)
@@ -156,6 +161,10 @@ tenant_admin (console, "Administrator"):
   governance.delegations.manage
   governance.interests.read
   governance.interests.manage
+  funds.records.read
+  funds.funds.manage
+  funds.uses.manage
+  funds.moves.request
   connect.clients.read
   connect.clients.manage
   connect.agents.authorise
@@ -213,6 +222,8 @@ programme_manager (console, "Programme manager"):
   governance.records.read
   governance.meetings.manage
   governance.interests.read
+  funds.records.read
+  funds.uses.manage
   engage.mailings.read
   engage.mailings.manage
   engage.mailings.send
@@ -267,6 +278,7 @@ analyst (console, "Analyst"):
   atlas.map.read
   atlas.gaps.manage
   governance.records.read
+  funds.records.read
   engage.mailings.read
   connect.agents.authorise
 
@@ -304,6 +316,27 @@ payments_releaser (console, "Release payments"):
   finance.payees.read
   finance.payments.read
   finance.payment_runs.release
+
+funds_manager (console, "Look after funds and budgets"):
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  party.records.read
+  platform.approvals.read
+  funds.records.read
+  funds.funds.manage
+  funds.uses.manage
+  funds.moves.request
+
+funds_approver (console, "Approve moves between budgets"):
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  party.records.read
+  platform.approvals.read
+  platform.approvals.decide
+  funds.records.read
+  funds.moves.approve
 
 applicant (portal, "Applicant"):
   party.profile.manage

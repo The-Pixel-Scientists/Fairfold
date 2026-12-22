@@ -27,6 +27,7 @@ const about: Record<ReadyModuleId, string> = {
   governance: 'Boards, meetings, decisions and who may approve what.',
   engage: 'Mailings and stories, sent and published only with consent.',
   connect: 'API clients and signed webhooks for your own systems.',
+  funds: 'Your funds and budgets, and which fund each award is paid from.',
   passport:
     "Your organisation's details, people and policies, given once and shared with each funder you choose.",
   atlas: 'Who funds what, and where, from open grants data, beside your own grants.',

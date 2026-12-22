@@ -43,8 +43,9 @@ function Page() {
             </LinkButton>
           )
         }
-      />
-      <SectionNav current="requests" />
+      >
+        <SectionNav />
+      </PageHeader>
       <FormField id="status" label="Status">
         <Select
           className="max-w-60"

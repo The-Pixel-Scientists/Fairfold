@@ -42,7 +42,6 @@ import { PersonField } from './PersonPicker.tsx';
 import type { FoundPerson } from './PersonPicker.tsx';
 import { naming, topField } from './problems.ts';
 import { refuse } from './refuse.ts';
-import { SectionNav } from './SectionNav.tsx';
 import { SharedProfile } from './SharedProfile.tsx';
 import { formatDay, sectionWords } from './words.ts';
 
@@ -349,7 +348,6 @@ function Page() {
           { label: title },
         ]}
       />
-      <SectionNav />
       <Said notice={notice} problem="" />
       <WhenLoaded state={state} label="Loading the profile" retry={retry}>
         {(received) => (

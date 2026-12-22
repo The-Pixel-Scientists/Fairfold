@@ -290,5 +290,13 @@ engage.event_attendee | engage | communications | legitimate_interests | interna
 engage.mailing | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
 engage.mailing_template | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
 engage.story | engage | communications | consent | internal | tenant_lifetime - | - | -
-engage.story_consent | engage | communications | consent | internal | tenant_lifetime - | other | engage.story_consent.person_id"
+engage.story_consent | engage | communications | consent | internal | tenant_lifetime - | other | engage.story_consent.person_id
+funds.allocation | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.budget | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.budget_move | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.fund | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | financial | funds.fund.donor_party_id
+funds.fund_programme | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.fund_task | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.period | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.settings | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -"
 `;

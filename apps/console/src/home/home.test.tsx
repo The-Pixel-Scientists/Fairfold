@@ -147,6 +147,36 @@ describe('the console home', () => {
     );
   });
 
+  it('tells whoever looks after funds which are over budget and which awards need one', async () => {
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['funds_manager'], modules: ['funds'] })),
+      'GET /console/funds-overview': ok({
+        period: null,
+        totals: [],
+        openFunds: 6,
+        todo: {
+          awardsUnfunded: 3,
+          awardsUneven: 1,
+          fundsOver: 1,
+          fundsEnding: 1,
+          fundsUnbudgeted: 0,
+          movesWaiting: 0,
+        },
+        warnDays: 90,
+      }),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles[0]).toContain('1 fund is over its budget');
+    expect(titles[1]).toContain('4 awards need their funds put right');
+    expect(titles).toHaveLength(2);
+    expect(waiting.getByRole('link', { name: 'Choose funds' }).getAttribute('href')).toBe(
+      '/northfield/funds/awards',
+    );
+  });
+
   it('shows a reviewer only their own reviews, and asks for nothing else', async () => {
     const sent = stubApi({
       [SESSION]: ok(consoleSession({ roles: ['reviewer'] })),

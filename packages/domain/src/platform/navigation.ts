@@ -53,6 +53,7 @@ export const navigationPages = {
   impact: 'insight',
   atlas: 'insight',
   governance: 'running',
+  funds: 'running',
   my_tasks: 'running',
   approvals: 'running',
   privacy: 'running',

@@ -169,6 +169,11 @@ describe('migrations', { timeout: 300_000 }, () => {
                          impact.result, impact.result_evidence,
                          impact.reported_figure, impact.reported_figure_evidence,
                          impact.learning_note`.execute(trx);
+      // And 0409's down refuses while any funds table holds a row, which the
+      // funds tests leave behind.
+      await sql`TRUNCATE funds.settings, funds.period, funds.fund, funds.fund_programme,
+                         funds.budget, funds.allocation, funds.budget_move,
+                         funds.fund_task`.execute(trx);
       // And 0163's and 0164's downs refuse while any governance table holds
       // a row, which the governance tests leave behind; programme cases
       // (0286) and award decisions (0387) name board decisions, and what

@@ -21,6 +21,7 @@ import * as formsFile from './classification/forms.ts';
 import * as governanceFile from './classification/governance.ts';
 import * as grantsFile from './classification/grants.ts';
 import * as financeFile from './classification/finance.ts';
+import * as fundsFile from './classification/funds.ts';
 import * as impactFile from './classification/impact.ts';
 import * as insightFile from './classification/insight.ts';
 import * as partyFile from './classification/party.ts';
@@ -144,6 +145,7 @@ export const PROCESSING_PURPOSES = [
   'data_protection',
   'payments',
   'communications',
+  'fund_accounting',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -184,7 +186,7 @@ export type ProcessorRole = (typeof PROCESSOR_ROLES)[number];
  * `visitor` is anyone whose request or sign-in attempt reaches the service,
  * known or not. `organisation_officer` is a trustee, director or other
  * officer a public register names; `listed_person` is someone a published
- * sanctions list names.
+ * sanctions list names. `donor` is anyone who gives the tenant money.
  */
 export const DATA_SUBJECTS = [
   'applicant',
@@ -194,6 +196,7 @@ export const DATA_SUBJECTS = [
   'visitor',
   'organisation_officer',
   'listed_person',
+  'donor',
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
 
@@ -275,6 +278,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   governance: governanceFile.governance,
   engage: engageFile.engage,
   connect: connectFile.connect,
+  funds: fundsFile.funds,
   atlas: atlasFile.atlas,
   passport: passportFile.passport,
 });
@@ -292,6 +296,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   governance: governanceFile.governanceSubjects,
   engage: engageFile.engageSubjects,
   connect: connectFile.connectSubjects,
+  funds: fundsFile.fundsSubjects,
   atlas: atlasFile.atlasSubjects,
   passport: passportFile.passportSubjects,
   forms: formsFile.formsSubjects,
@@ -321,6 +326,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   governance: governanceFile,
   engage: engageFile,
   connect: connectFile,
+  funds: fundsFile,
   atlas: atlasFile,
   passport: passportFile,
 };
