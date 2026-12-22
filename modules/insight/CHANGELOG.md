@@ -24,6 +24,11 @@ Planned as `insight-v0.1.0`, the first release, for the wave 1 launch in March
 - Equality monitoring reports broken down by outcome or by the furthest stage
   reached, with each figure's share of its group, and a CSV file of what the
   report shows (#369).
+- Warehouse feeds that send soon after a change and read only the tools that
+  changed (migration 0405, #367).
+- Names, contact details and addresses in a funder's own warehouse, in tables
+  of their own, if the funder turns it on. It is off until then, and turning it
+  off empties those tables (migration 0406, #368).
 
 ### Changed
 
@@ -37,6 +42,7 @@ Planned as `insight-v0.1.0`, the first release, for the wave 1 launch in March
 ### Security
 
 - Every table is isolated by tenant in the database.
-- Personal and special category data never enter the warehouse.
+- Special category data never enters the warehouse. Names, contact details and
+  addresses are sent only if a funder turns that on (#368).
 - Equality monitoring figures are counted inside the console only, and each
   run is recorded.

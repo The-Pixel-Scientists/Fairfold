@@ -75,12 +75,12 @@ Option 2, with events by option 4 and the warehouse by option 8.
 
 ### Modules
 
-| Module                         | Schemas                 | Owns                                                                                                                          | Per tenant                |
-| ------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| Platform                       | `app`, `auth`           | Tenants, memberships, roles, accounts and sessions, audit, configuration versions, theme, module settings, the warehouse feed | Always on                 |
-| Party                          | `party`                 | Organisations, people, relationships, consent                                                                                 | Always on                 |
-| Grants                         | `grants`                | Programmes through to released decisions                                                                                      | Switchable, on by default |
-| CRM, DCA, finance (after MVP1) | `crm`, `dca`, `finance` | Interactions and pipelines; projects, partners, contracts, milestones and outcomes; payments, income and receivables          | Switchable                |
+| Module | Schemas | Owns | Per tenant |
+| --- | --- | --- | --- |
+| Platform | `app`, `auth` | Tenants, memberships, roles, accounts and sessions, audit, configuration versions, theme, module settings, the warehouse feed | Always on |
+| Party | `party` | Organisations, people, relationships, consent | Always on |
+| Grants | `grants` | Programmes through to released decisions | Switchable, on by default |
+| CRM, DCA, finance (after MVP1) | `crm`, `dca`, `finance` | Interactions and pipelines; projects, partners, contracts, milestones and outcomes; payments, income and receivables | Switchable |
 
 ### Repository layout
 
