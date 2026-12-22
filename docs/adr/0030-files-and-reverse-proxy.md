@@ -145,12 +145,10 @@ Paths and bodies:
   the path the API routes, byte for byte. Matching is case-sensitive, like
   the API's; a request that slips past a rule meets the smaller body limit
   and the API's own 404.
-- Bodies: at most 10 MiB for `POST` to a path under `/api/` that ends in
-  `/files`, ADR 0047's ceiling, which no tenant can raise. At most 1 MiB for
-  any other API request, above the API's largest JSON limit. None to the web
-  servers. A contract check makes every raw upload route's path end in
-  `/files`. The API keeps its own limit on each route; the proxy's is a
-  first layer.
+- Bodies: at most 10 MiB for `POST` to an upload path under `/api/`, ADR
+  0047's ceiling, which no tenant can raise. At most 1 MiB for any other API
+  request. None to the web servers. The API keeps its own limit on each
+  route; the proxy's is a first layer. (Amended 22 Dec 2026, below.)
 - The session comes before an upload body. For an upload, the proxy first
   sends an `auth_request` to `GET /api/auth/session` (on a single host,
   `/<prefix>/api/auth/session` for a console upload) with the request's
@@ -183,8 +181,8 @@ API groups an IPv6 /64 as one address where the proxy cannot:
 | What                                          | Keyed by       | Limit                      |
 | --------------------------------------------- | -------------- | -------------------------- |
 | Requests under `/api/`                        | Client address | 20 a second, bursts of 100 |
-| `POST` to `/api/…/files`                      | Client address | 30 a minute, bursts of 10  |
-| `POST` to `/api/…/files`                      | Client address | 2 at once                  |
+| Uploads                                       | Client address | 30 a minute, bursts of 10  |
+| Uploads and bulk loading                      | Client address | 2 at once                  |
 | Connections                                   | Client address | 64 at once                 |
 | Requests in flight for the web servers' files | Client address | 256 at once                |
 
@@ -196,6 +194,15 @@ connection, and one console page asks for some 60 script files at once, so
 two people behind one address opening it together could be refused a
 script and get a page that never starts. The web servers' files, which are
 reads only, now take 256 at once; everything else keeps 64.
+
+Amended 22 Dec 2026: this ADR first said an upload path ends in `/files` and
+that a contract check held every route to that. The check was never written,
+and nine routes that take more than 1 MiB had other paths, so the proxy
+refused their larger files. An upload path now ends in `/files`, `-files` or
+`/evidence`. Bulk loading (historic files, and pages of grants history) has
+the same 10 MiB, session check and 2 at once, but not the 30 a minute, since
+the console sends those one after another. A unit test reads every route's
+limit and the proxy's configuration, and fails if the proxy allows less.
 
 TLS and HSTS:
 

@@ -197,6 +197,20 @@ test('refuses bodies over 1 MiB, and uploads over 10 MiB, before the API', async
     ],
     // At the limit, the upload goes on to the session check.
     ['POST', '/api/grants/applications/x/files', { 'content-length': String(10 * MiB) }, '', 401],
+    // The other shapes of upload path, and bulk loading (#379).
+    ...[
+      '/api/console/visit-files',
+      '/api/portal/applications/x/figures/y/evidence',
+      '/api/console/historic-files/x',
+      '/api/console/history-imports/x/load',
+    ].flatMap(
+      (path) =>
+        [
+          ['POST', path, { 'content-length': String(10 * MiB) }, '', 401],
+          ['POST', path, { 'content-length': String(10 * MiB + 1) }, '', 413],
+          ['PUT', path, { 'content-length': String(MiB + 1) }, '', 413],
+        ] as const,
+    ),
   ] as const;
   for (const [method, path, headers, extra, status] of cases) {
     const name = `${method} ${path} ${JSON.stringify(headers)}`;
