@@ -96,6 +96,8 @@ export async function submitDraft(
   route: SubmissionRoute,
 ): Promise<void> {
   checkDraft(deps, application, basedOn);
+  // One sent back for changes keeps its stage and its submission: it is resubmitted instead.
+  if (application.inRevision) throw deps.refuse(409, refusals.sentBack);
   const applicationId = application.id;
 
   const round = await closing(tx, application);

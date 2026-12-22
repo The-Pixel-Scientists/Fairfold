@@ -178,9 +178,10 @@ export const changeBankQuestionHandler: Handler<typeof changeBankQuestion> = asy
   }
   const before = questionOf(row.question);
   const { label, hint, topic } = input.body;
-  const after: Question = { ...before, label };
-  if (hint === null) delete after.hint;
-  else after.hint = hint;
+  // Changed in what is stored, not in what is read: reading fills in defaults
+  // a question saved before them lacks, and the database would refuse those.
+  // With no hint, `undefined` leaves the key out of the JSON.
+  const after = { ...(row.question as Question), label, hint: hint ?? undefined };
   const worded = before.label !== label || (before.hint ?? null) !== hint;
   if (!worded && row.topic === topic)
     return shape(row, (await useCounts(tx)).byQuestion.get(row.id));

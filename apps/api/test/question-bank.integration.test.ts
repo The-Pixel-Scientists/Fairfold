@@ -171,6 +171,34 @@ describe('the question bank', () => {
     ).rejects.toThrow('keeps its type and answers');
   });
 
+  it('changes the wording of a question saved before a default was added to questions', async () => {
+    const saved = await answer<Banked>(
+      save({ question: { ...venue, id: 'f_older', conditions: [] }, topic: null }),
+      201,
+    );
+    // The row as an older version left it: without the keys reading fills in.
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      await client.query('ALTER TABLE app.question_bank DISABLE TRIGGER keep_question_bank_shape');
+      await client.query(
+        "UPDATE app.question_bank SET question = question - 'conditions' - 'audiences' WHERE id = $1",
+        [saved.id],
+      );
+      await client.query('ALTER TABLE app.question_bank ENABLE TRIGGER keep_question_bank_shape');
+    });
+    const changed = await answer<Banked>(
+      t.send(t.managerA, 'PUT', `/console/question-bank/${saved.id}`, {
+        label: 'Where does your group meet now?',
+        hint: 'The place you use most.',
+        topic: null,
+        version: 1,
+      }),
+    );
+    expect(changed).toMatchObject({
+      version: 2,
+      question: { label: 'Where does your group meet now?', hint: 'The place you use most.' },
+    });
+  });
+
   it('retires a question, refuses changes to it, and restores it', async () => {
     const saved = await answer<Banked>(
       save({ question: { ...venue, id: 'f_retire', conditions: [] }, topic: null }),
