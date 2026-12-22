@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
-import { messages } from '@pixel-scientists/domain/platform';
+import { formatNumber, messages } from '@pixel-scientists/domain/platform';
 import {
   Button,
   DataTable,
@@ -57,7 +57,7 @@ import { OrganisationField, PersonField, type FoundPerson } from './PersonPicker
 import { naming, topField } from './problems.ts';
 import { formatMoment } from './words.ts';
 
-const count = (n: number) => n.toLocaleString('en-GB');
+const count = (n: number) => formatNumber(n);
 
 const sourceWords = { staff: 'Added by staff', registration_form: 'Registration form' } as const;
 

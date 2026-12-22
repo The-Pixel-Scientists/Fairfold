@@ -8,7 +8,7 @@
 // The stylesheet is built from the tenant's own tokens when it has them, and
 // from its preset look when it has none or they no longer pass the checks.
 
-import { defaultTheme, type TokenSet } from '@pixel-scientists/domain/platform';
+import { defaultTheme, formatCountryOf, type TokenSet } from '@pixel-scientists/domain/platform';
 import {
   themeCss,
   type getLogo,
@@ -54,7 +54,7 @@ export function publicHandlers(tenants: PublicTenants, log?: PublicLog) {
   const getPublicTenantHandler: Handler<typeof getPublicTenant> = async ({ input }) => {
     const found = await tenants.tenant(input.params.slug);
     if (found === undefined) throw notFound();
-    return { name: found.name, theme: found.theme };
+    return { name: found.name, theme: found.theme, formats: formatCountryOf(found.formats) };
   };
 
   const getThemeCssHandler: Handler<typeof getThemeCss> = async ({ input }) => {

@@ -9,6 +9,7 @@
 // request, its audit event and its job are written in the request's
 // transaction. Only the member who asked reads the request.
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   csvExportRequestSchema,
   EXPORT_READ_PERMISSION,
@@ -24,7 +25,7 @@ import { csvExportDb } from './tables.ts';
 export const CSV_EXPORT_KIND = 'view_csv_export';
 
 const UNUSABLE = 'This view can no longer be used. Ask the member who saved it to save it again.';
-const TOO_MANY = `This view holds more than ${MAX_EXPORT_ROWS.toLocaleString('en-GB')} submissions. Narrow its filters and export it again.`;
+const TOO_MANY = `This view holds more than ${formatNumber(MAX_EXPORT_ROWS)} submissions. Narrow its filters and export it again.`;
 
 interface Args<I> {
   readonly tx: Tx;

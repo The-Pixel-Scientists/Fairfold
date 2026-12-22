@@ -130,6 +130,8 @@ export const app = {
     award_currencies: internal,
     // Bank holidays and other days the funder is closed, which working-day deadlines skip.
     days_off: internal,
+    // The country whose number and date formats the tenant uses, seen on its public pages.
+    formats: publicField,
   },
   'app.membership': {
     tenant_id: internal,
@@ -141,6 +143,8 @@ export const app = {
     created_by: internal,
     updated_at: internal,
     updated_by: internal,
+    // The member's own choice of number and date formats.
+    formats: internal,
   },
   'app.tenant_module': {
     tenant_id: internal,

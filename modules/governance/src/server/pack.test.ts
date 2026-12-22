@@ -73,7 +73,7 @@ describe('a board pack, before the meeting’s own business', () => {
   it('gives the last meeting’s draft minutes to approve', () => {
     const last = section(sinceLastMeeting(context()), 'The last meeting');
     expect(last?.blocks).toEqual([
-      { type: 'paragraph', text: 'Autumn board meeting, Thursday, 8 October 2026.' },
+      { type: 'paragraph', text: 'Autumn board meeting, Thursday 8 October 2026.' },
       { type: 'heading', level: 3, text: 'Draft minutes, to approve at this meeting' },
       { type: 'paragraph', text: 'The board agreed the autumn round.' },
     ]);

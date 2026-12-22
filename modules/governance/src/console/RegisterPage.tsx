@@ -18,6 +18,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import { getDecisionRegister } from '../contracts/index.ts';
 import type { DecisionRegister, RegisterEntry } from '../contracts/index.ts';
@@ -37,7 +38,7 @@ const subjectsText = (entry: RegisterEntry) =>
   entry.subjects.map((subject) => subject.name ?? 'A removed organisation').join(', ');
 
 const unique = (values: readonly string[]) =>
-  [...new Set(values)].sort((a, b) => a.localeCompare(b, 'en-GB'));
+  [...new Set(values)].sort((a, b) => a.localeCompare(b, LANGUAGE));
 
 const columns: readonly Column<RegisterEntry>[] = [
   {

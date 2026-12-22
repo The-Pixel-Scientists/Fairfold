@@ -3,7 +3,7 @@
 // The log's facts in the content style's words: dates as 14 October 2026,
 // 2:05pm, codes as plain names, and values as text.
 
-import { modules } from '@pixel-scientists/domain/platform';
+import { momentWords, modules } from '@pixel-scientists/domain/platform';
 import type { AuditEvent } from '@pixel-scientists/domain/platform/audit-log';
 
 const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -11,31 +11,10 @@ const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.s
 /** Words for a code's part: `form_version` is "Form version". */
 const spaced = (code: string): string => sentence(code.replaceAll('_', ' '));
 
-function formatterFor(timeZone: string | undefined): Intl.DateTimeFormat {
-  const options: Intl.DateTimeFormatOptions = {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  };
-  try {
-    return new Intl.DateTimeFormat('en-GB', { ...options, ...(timeZone && { timeZone }) });
-  } catch {
-    return new Intl.DateTimeFormat('en-GB', options);
-  }
-}
-
 /** `2026-10-14T13:05:00.000Z` as "14 October 2026, 2:05pm", in the funder's time zone, or the browser's without one. */
 export function formatWhen(iso: string, timeZone?: string): string {
-  const part = new Map(
-    formatterFor(timeZone)
-      .formatToParts(new Date(iso))
-      .map((p) => [p.type, p.value]),
-  );
-  const period = (part.get('dayPeriod') ?? '').toLowerCase();
-  return `${part.get('day') ?? ''} ${part.get('month') ?? ''} ${part.get('year') ?? ''}, ${part.get('hour') ?? ''}:${part.get('minute') ?? ''}${period}`;
+  const { day, time } = momentWords(new Date(iso), timeZone, undefined, true);
+  return `${day}, ${time}`;
 }
 
 /** Who acted. Only staff are named, and an applicant is never. */

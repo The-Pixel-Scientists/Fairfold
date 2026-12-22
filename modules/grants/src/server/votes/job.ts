@@ -9,6 +9,8 @@
 // who voted in between. Nothing here counts a ballot or moves a vote on
 // (architecture rule 9).
 
+import { funderFormats } from '@pixel-scientists/db';
+
 import type { MailSender } from '../decisions/context.ts';
 import { portalBase } from '../portal-link.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -100,6 +102,7 @@ export async function sendVoterLink(
       opensAt: vote.opens_at,
       closesAt: vote.closes_at,
       timeZone: vote.timezone,
+      formats: await funderFormats(tx),
     },
     `${await portalBase(tx, portalOrigin)}/votes/${vote.id}`,
     fresh.key,

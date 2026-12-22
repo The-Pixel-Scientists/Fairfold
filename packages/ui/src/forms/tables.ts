@@ -3,6 +3,7 @@
 // What the table question and the table answer share: reading rows and cells,
 // naming a row, and writing a total.
 
+import { numberFormatOf } from '@pixel-scientists/domain/platform';
 import type { FormHelpers, FormMoney, TableColumnDefinition } from './types.ts';
 
 export type Row = Readonly<Record<string, unknown>>;
@@ -47,7 +48,7 @@ export function totalLabel(column: TableColumnDefinition): string {
 }
 
 /** Rounds off the noise in a sum of decimals, so 0.1 and 0.2 make 0.3. */
-const totalFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 8 });
+const totalFormat = numberFormatOf({ maximumFractionDigits: 8 });
 
 /** A total as people read it, or null when it could not be worked out. */
 export function totalText(

@@ -17,6 +17,7 @@ import { createHmac } from 'node:crypto';
 import type { Browser, Page } from '@playwright/test';
 
 import { currentDevNames } from '../../../scripts/dev-names.ts';
+import { newPage } from '../../../scripts/e2e/fixtures.ts';
 
 const EMAIL = process.env['TPS_E2E_MANAGER_EMAIL'];
 const PASSWORD = process.env['TPS_E2E_MANAGER_PASSWORD'];
@@ -72,7 +73,7 @@ async function api(page: Page, method: string, path: string, body?: unknown): Pr
 
 /** The manager, signed in to the console with a password and a code. */
 export async function signInManager(browser: Browser): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
+  const page = await newPage(await browser.newContext());
   await page.goto(`${CONSOLE}/northfield/sign-in`);
   await api(page, 'POST', '/auth/tenants/northfield/sign-in', { email: EMAIL, password: PASSWORD });
   await api(page, 'POST', '/auth/totp/verify', { code: await code() });

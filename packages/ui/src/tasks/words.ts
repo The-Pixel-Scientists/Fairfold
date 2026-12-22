@@ -4,10 +4,11 @@
 
 import type { Task } from '@pixel-scientists/domain/tasks';
 import { dueWords } from '@pixel-scientists/domain/tasks';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import type { TagTone } from '../layout/Tag.tsx';
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', {
+const dayFormat = dateFormatOf({
   day: 'numeric',
   month: 'short',
   year: 'numeric',

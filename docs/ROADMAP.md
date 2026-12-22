@@ -91,13 +91,16 @@ comes out in v1.1:
 - **Community votes** on a round: who may vote, one secret ballot each, four
   ways of voting, the count and its checks, and results published once every
   applicant has heard ([guide](admin/community-votes.md)).
+- **Number and date formats**: each funder chooses the country whose formats it
+  uses, and each person can choose their own
+  ([guide](admin/settings-and-theme.md)).
 
 ## After v1.0
 
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)
 cover what is planned but not in v1.0: the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
-folder in [`modules/`](../modules) says what it will do), SAML sign-in, number and date formats other than British ones, and
+folder in [`modules/`](../modules) says what it will do), SAML sign-in and
 larger uploads.
 
 Real personal data waits for an independent penetration test, Cyber

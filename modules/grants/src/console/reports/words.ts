@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { TagTone } from '@pixel-scientists/ui';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import type { LadderStep } from '../../contracts/index.ts';
 
@@ -21,7 +22,7 @@ export function lateness(daysLate: number): string {
   return daysLate < 0 ? `Due in ${days(-daysLate)}` : `${days(daysLate)} late`;
 }
 
-const stampFormat = new Intl.DateTimeFormat('en-GB', {
+const stampFormat = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

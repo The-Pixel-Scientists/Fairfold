@@ -6,6 +6,7 @@
 // as they stood. Audit events name the wording that changed, never the
 // wording.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   addMonths,
   governanceMessages,
@@ -334,7 +335,7 @@ export function riskHandlers(deps: GovernanceDependencies) {
             (b.closedOn ?? '').localeCompare(a.closedOn ?? '') ||
             b.score - a.score ||
             (a.nextReviewOn ?? '9').localeCompare(b.nextReviewOn ?? '9') ||
-            a.title.localeCompare(b.title, 'en-GB'),
+            a.title.localeCompare(b.title, LANGUAGE),
         ),
       RISK_PAGE_SIZE,
       query.page,
@@ -353,7 +354,7 @@ export function riskHandlers(deps: GovernanceDependencies) {
             return one === null ? [] : [[one.id, one] as const];
           }),
         ).values(),
-      ].sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
+      ].sort((a, b) => a.name.localeCompare(b.name, LANGUAGE));
     return {
       today,
       settings,
@@ -374,7 +375,7 @@ export function riskHandlers(deps: GovernanceDependencies) {
       grid: [...grid.values()],
       picture: pictureOf(risks, ratings, settings, today),
       categories: [...new Set(all.map((row) => row.category))].sort((a, b) =>
-        a.localeCompare(b, 'en-GB'),
+        a.localeCompare(b, LANGUAGE),
       ),
       owners: named((row) => row.owner),
       boards: named((row) => row.board),

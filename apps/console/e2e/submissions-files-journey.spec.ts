@@ -17,7 +17,7 @@ import { readFile } from 'node:fs/promises';
 
 import type { Browser, Page } from '@playwright/test';
 
-import { expect, test } from '../../../scripts/e2e/fixtures.ts';
+import { expect, newPage, test } from '../../../scripts/e2e/fixtures.ts';
 import {
   answerQuestions,
   createApplicant,
@@ -53,7 +53,7 @@ const scanned = expect.configure({ timeout: 90_000 });
 /** A new applicant attaches a PDF to the documents question, sends the application, and gives the submission's id. */
 async function applyWithFile(browser: Browser): Promise<string> {
   const context = await browser.newContext({ baseURL: process.env['TPS_E2E_PORTAL_URL'] });
-  const page = await context.newPage();
+  const page = await newPage(context);
   await createApplicant(page);
   await startApplication(page);
   await passEligibility(page);
@@ -102,7 +102,7 @@ async function downloadEvents(browser: Browser, origin: string, fileId: string) 
   if (ADMIN_EMAIL === undefined || ADMIN_PASSWORD === undefined || ADMIN_TOTP_KEY === undefined) {
     return null;
   }
-  const page = await (await browser.newContext({ ignoreHTTPSErrors: true })).newPage();
+  const page = await newPage(await browser.newContext({ ignoreHTTPSErrors: true }));
   await page.goto(`${origin}/northfield/sign-in`);
   const send = async (path: string, body: unknown) =>
     page.request.post(`${origin}/api${path}`, { data: body });

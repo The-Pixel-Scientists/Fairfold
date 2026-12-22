@@ -8,7 +8,7 @@
 // read.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import {
   askForVariation,
   getApplication,
@@ -69,9 +69,7 @@ const problemOf = (error: unknown) =>
     : notSent;
 
 const dayWords = (day: string) =>
-  new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(`${day}T00:00Z`),
-  );
+  dateFormatOf({ dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00Z`));
 
 const kindOptions = Object.entries(variationRequestKinds).map(([value, kind]) => ({
   value,

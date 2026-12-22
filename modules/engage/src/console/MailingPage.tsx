@@ -19,6 +19,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   BOUNCE_WINDOW_DAYS,
@@ -51,7 +52,7 @@ import {
   stateWords,
 } from './words.ts';
 
-const count = (value: number) => value.toLocaleString('en-GB');
+const count = (value: number) => formatNumber(value);
 
 const reasonColumns = <Row extends { people: number }>(
   words: (row: Row) => string,

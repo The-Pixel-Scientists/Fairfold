@@ -7,6 +7,7 @@
 // written so that it sorts as text in the order it happened: `2026-03`,
 // `2026-Q1`, `2026` and `2025-04/2026-03`.
 
+import { wallClock } from '@pixel-scientists/domain/platform';
 import type { TimeBucket } from '../contracts/index.ts';
 
 type Value = string | number | boolean | null;
@@ -19,13 +20,8 @@ function yearMonth(value: string, timeZone: string): [number, number] | null {
   if (day !== null) return [Number(day[1]), Number(day[2])];
   const at = new Date(value);
   if (Number.isNaN(at.getTime())) return null;
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-  }).formatToParts(at);
-  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  return [part('year'), part('month')];
+  const [year, month] = wallClock(at, timeZone).split('-');
+  return [Number(year), Number(month)];
 }
 
 const pad = (value: number, width: number) => String(value).padStart(width, '0');

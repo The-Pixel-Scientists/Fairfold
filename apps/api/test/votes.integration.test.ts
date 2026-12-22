@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 
 import { withTenant } from '@pixel-scientists/db';
 import {
+  closingTimeWords,
   publicVoteMessages,
   voteMessages,
   type PublicVote,
@@ -312,6 +313,32 @@ describe('the public page', () => {
 });
 
 describe('listed voters', () => {
+  it('writes the closing time the way the funder chose, to somebody listed and somebody who asked', async () => {
+    const formats = (to: string) =>
+      asMigratorIn(t.managerA.tenant.id, (client) =>
+        client.query('UPDATE app.tenant SET formats = $2 WHERE id = $1', [
+          t.managerA.tenant.id,
+          to,
+        ]),
+      );
+    await formats('en-US');
+    try {
+      const { id } = await open(1, { signUp: true, eligibility: 'I live here.' });
+      await answer(post(id, '/voters', { voters: [{ email: 'listed@example.net' }] }));
+      await answer(post(id, '/links', { to: 'waiting' }));
+      await emailLinks();
+      await signUp(id, 'asked@example.net');
+      const { closesAt, timeZone } = await read(id);
+      const closes = closingTimeWords(new Date(closesAt), timeZone, 'en-US');
+      expect(closes).not.toBe(closingTimeWords(new Date(closesAt), timeZone));
+      for (const address of ['listed@example.net', 'asked@example.net']) {
+        expect(emailsTo(address)[0]?.text, address).toContain(closes);
+      }
+    } finally {
+      await formats('en-GB');
+    }
+  });
+
   it('emails a link to each once, reminds those who have not voted, and shows staff neither who nor when', async () => {
     const { id, options } = await open();
     const list = [

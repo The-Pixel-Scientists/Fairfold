@@ -8,18 +8,19 @@
 // waiting. Jordan has asked for more time to finish, which waits for the
 // grants team on the grant page, with the ask on the application's thread.
 
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 import type { PartWriter } from '../wave1/write.ts';
 import { addPerson, personEmail } from '../wave1/write.ts';
 
 const DAY = 86_400_000;
 const dateFromNow = (days: number) => new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
 const longDay = (date: string) =>
-  new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', {
+  dateFormatOf({
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
-  });
+  }).format(new Date(`${date}T12:00:00Z`));
 
 const COLLEAGUE = ['Priya', 'Ramsden'] as const;
 const INVITED = ['Sam', 'Whitby'] as const;

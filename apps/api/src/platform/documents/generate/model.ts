@@ -9,6 +9,7 @@
 // properties but its title and language: no author, no tenant, no version.
 
 import { z } from 'zod';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 const MAX_TEXT = 20_000;
 
@@ -52,7 +53,7 @@ export const documentModelSchema = z.strictObject({
 export type DocumentModel = z.infer<typeof documentModelSchema>;
 
 /** The document's language: UK English. */
-export const DOCUMENT_LANGUAGE = 'en-GB';
+export const DOCUMENT_LANGUAGE = LANGUAGE;
 
 /**
  * A renderer returns the PDF as a stream of pieces, so no step holds the

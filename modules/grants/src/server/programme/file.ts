@@ -10,6 +10,7 @@
 // stay drafts for staff to check and publish. A monitoring form must be
 // published to be chosen, so it is published, which opens nothing.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import type {
   FormVersion,
   Programme,
@@ -182,7 +183,7 @@ export function programmeFileHandlers(
           // The funder's own name wins where it already has one for this kind.
           const named = await reviewKindNames(tx);
           const taken = [...named.values()].some(
-            (name) => name.toLocaleLowerCase('en-GB') === kindName.toLocaleLowerCase('en-GB'),
+            (name) => name.toLocaleLowerCase(LANGUAGE) === kindName.toLocaleLowerCase(LANGUAGE),
           );
           if (!named.has(reviewKind) && !taken) {
             await run(steps.nameReviewKind, { body: { key: reviewKind, name: kindName } });

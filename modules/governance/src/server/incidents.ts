@@ -5,6 +5,7 @@
 // title and dates alone. Audit events name the wording that changed, never
 // the wording.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   addMonths,
   governanceMessages,
@@ -237,9 +238,9 @@ export function incidentHandlers(deps: GovernanceDependencies) {
       }),
       kinds: [...kinds]
         .map(([kind, count]) => ({ kind, count }))
-        .sort((a, b) => b.count - a.count || a.kind.localeCompare(b.kind, 'en-GB')),
+        .sort((a, b) => b.count - a.count || a.kind.localeCompare(b.kind, LANGUAGE)),
       allKinds: [...new Set(incidents.map((incident) => incident.kind))].sort((a, b) =>
-        a.localeCompare(b, 'en-GB'),
+        a.localeCompare(b, LANGUAGE),
       ),
     };
   }

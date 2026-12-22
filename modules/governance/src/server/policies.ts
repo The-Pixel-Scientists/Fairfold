@@ -7,6 +7,7 @@
 
 import { fileRefusalMessages, fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import type { FileView } from '@pixel-scientists/domain/files';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   addMonths,
@@ -307,7 +308,7 @@ export function policyHandlers(deps: GovernanceDependencies) {
         read: sum((row) => row.read),
       },
       categories: [...new Set(all.map(({ row }) => row.category))].sort((a, b) =>
-        a.localeCompare(b, 'en-GB'),
+        a.localeCompare(b, LANGUAGE),
       ),
     };
   }
@@ -380,7 +381,7 @@ export function policyHandlers(deps: GovernanceDependencies) {
         .sort(
           (a, b) =>
             Number(a.readAt !== null) - Number(b.readAt !== null) ||
-            (a.name ?? '').localeCompare(b.name ?? '', 'en-GB'),
+            (a.name ?? '').localeCompare(b.name ?? '', LANGUAGE),
         ),
     };
   }

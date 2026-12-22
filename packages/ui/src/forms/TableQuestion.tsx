@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { FieldProblemLike } from '../auth/problems.ts';
 import { Button } from '../Button.tsx';
@@ -347,7 +348,7 @@ export function TableQuestion({
           </div>
         ) : (
           <p className="text-body text-muted">
-            You can add up to {maxRows.toLocaleString('en-GB')} {plural(noun)}.
+            You can add up to {formatNumber(maxRows)} {plural(noun)}.
           </p>
         )}
         {lines.length > 0 && rows.length > 0 && <Totals lines={lines} />}

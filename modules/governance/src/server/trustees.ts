@@ -11,6 +11,7 @@
 // they hold an open seat on. With no access, or no seat, a page reads as
 // missing, whatever the account's roles say.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { addMonths, governanceMessages, governanceRefusals } from '../contracts/index.ts';
 import type {
   JoinBoard,
@@ -196,7 +197,7 @@ export function trusteeAccessHandlers(deps: GovernanceDependencies) {
             confirmationDue: due === null || due <= today,
           };
         })
-        .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'en-GB')),
+        .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', LANGUAGE)),
     };
   }
 

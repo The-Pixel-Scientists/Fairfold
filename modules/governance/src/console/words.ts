@@ -2,7 +2,14 @@
 //
 // Dates, amounts and choices in the words the screens use.
 
-import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
+import {
+  dateFormatOf,
+  editableNumber,
+  formatNumber,
+  plainAmount,
+  formatMoney,
+  type Currency,
+} from '@pixel-scientists/domain/platform';
 
 import { MAX_CEILING_MINOR, voteChoiceLabels, voteChoices } from '../contracts/index.ts';
 import type { Decision, HolderKind, MeetingStatus } from '../contracts/index.ts';
@@ -19,7 +26,7 @@ export const holderKindWords = {
   board: 'A board or group',
 } as const satisfies Record<HolderKind, string>;
 
-const days = new Intl.DateTimeFormat('en-GB', {
+const days = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',
@@ -43,20 +50,19 @@ export function formatCeiling(ceilingMinor: number | null, currency: Currency = 
 
 /** A ceiling as it is typed into a box: pounds, without a sign or separators. */
 export function ceilingText(ceilingMinor: number | null): string {
-  return ceilingMinor === null ? '' : String(ceilingMinor / 100);
+  return ceilingMinor === null ? '' : editableNumber(ceilingMinor / 100);
 }
 
 export type Parsed<T> = { value: T } | { problem: string };
 
 /** Pounds typed in a box as minor units. An empty box is no ceiling. */
 export function parseCeiling(text: string): Parsed<number | null> {
-  const clean = text.replace(/[£,\s]/g, '');
-  if (clean === '') return { value: null };
+  if (text.trim() === '') return { value: null };
+  const clean = plainAmount(text) ?? '';
   const value = /^\d+(\.\d{1,2})?$/.test(clean) ? Math.round(Number(clean) * 100) : Number.NaN;
   return Number.isNaN(value) || value > MAX_CEILING_MINOR
     ? {
-        problem:
-          'Enter an amount up to 1,000,000,000, such as 25000, or leave it empty for any amount.',
+        problem: `Enter an amount up to ${formatNumber(1_000_000_000)}, such as 25000, or leave it empty for any amount.`,
       }
     : { value };
 }

@@ -21,6 +21,8 @@ type SettingsTables = {
     name: string;
     timezone: string;
     fiscal_year_start_month: number;
+    /** A country's tag: read it with formatCountryOf(). */
+    formats: string;
     /** Unchecked jsonb: read it with readWording() before use. Written as JSON text. */
     wording: { __select__: unknown; __insert__: never; __update__: string };
     /** Unchecked jsonb: read it with readDefaultStages() before use. Written as JSON text. */

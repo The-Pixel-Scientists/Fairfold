@@ -26,6 +26,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   MAX_DOCUMENT_HOSTS,
@@ -37,7 +38,7 @@ import { formatDate } from '../assessment/words.ts';
 import { DocumentsGuard } from './Guard.tsx';
 import { historicImportPath, loadHistoricImports, loadHosts } from './words.ts';
 
-const count = (value: number) => value.toLocaleString('en-GB');
+const count = (value: number) => formatNumber(value);
 
 const matchWords: Record<HistoricMatch, string> = {
   application: 'Grants',

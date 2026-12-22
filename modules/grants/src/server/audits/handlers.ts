@@ -8,6 +8,7 @@
 // pool, so the draw can be repeated and shown to be fair. Outcomes are
 // audited with keys only, never the note.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { applicantNames } from '../applicants.ts';
 import { AUDIT_METHOD, auditMessages, auditRulesSchema } from '../../contracts/index.ts';
 import type {
@@ -317,7 +318,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     return {
       population: pool.length,
       awardedMinor: pool.reduce((sum, row) => sum + Number(row.amount_minor), 0),
-      programmes: [...programmes.values()].sort((a, b) => a.title.localeCompare(b.title, 'en-GB')),
+      programmes: [...programmes.values()].sort((a, b) => a.title.localeCompare(b.title, LANGUAGE)),
       years: [...new Set(made.map((row) => row.recorded_at.getUTCFullYear()))].sort(
         (a, b) => b - a,
       ),

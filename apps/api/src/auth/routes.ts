@@ -24,10 +24,12 @@ import {
   readyModuleIds,
   wordingEntries,
   type App,
+  type FormatCountry,
   type NavigationLayout,
   type Permission,
   type ReadyModuleId,
   type WordingEntry,
+  formatCountryOf,
 } from '@pixel-scientists/domain/platform';
 
 import type { MfaState, RequestContext, RequestSession } from '../context.ts';
@@ -78,6 +80,7 @@ interface Active {
   readonly permissions: Permission[];
   readonly modules: ReadyModuleId[];
   readonly timeZone: string;
+  readonly formats: { readonly organisation: FormatCountry; readonly own: FormatCountry | null };
   readonly wording: WordingEntry[];
   readonly navigation: NavigationLayout;
   /** The member's name on their record at this funder, if it has one. */
@@ -128,7 +131,17 @@ async function activeMembership(
     const row = await db
       .selectFrom('app.membership as m')
       .innerJoin('app.tenant as t', 't.id', 'm.tenant_id')
-      .select(['m.id', 'm.roles', 't.slug', 't.name', 't.timezone', 't.wording', 't.navigation'])
+      .select([
+        'm.id',
+        'm.roles',
+        'm.formats as own_formats',
+        't.slug',
+        't.name',
+        't.timezone',
+        't.formats',
+        't.wording',
+        't.navigation',
+      ])
       .where('m.user_id', '=', userId)
       .where('m.status', '=', 'active')
       .where('t.status', '=', 'active')
@@ -154,6 +167,10 @@ async function activeMembership(
       permissions: onModulePermissions(permissionsFor(held, app, funder), stored),
       modules: onModules(stored),
       timeZone: row.timezone,
+      formats: {
+        organisation: formatCountryOf(row.formats),
+        own: row.own_formats === null ? null : formatCountryOf(row.own_formats, row.formats),
+      },
       wording: wordingEntries(readWording(row.wording)),
       navigation: readNavigation(row.navigation),
       name: name === '' ? null : name,
@@ -226,6 +243,7 @@ export async function sessionBody(api: Kysely<unknown>, view: SessionView): Prom
     modules: active?.modules ?? [],
     ...(active && {
       timeZone: active.timeZone,
+      formats: active.formats,
       wording: active.wording,
       navigation: active.navigation,
     }),
