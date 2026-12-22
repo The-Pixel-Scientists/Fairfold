@@ -415,6 +415,10 @@ export const withheld = {
       "Tasks on an application are staff's own work, not shown to applicants, and name a staff member.",
     'grants.application_label':
       'Labels on an application are staff triage, not shown to applicants.',
+    'grants.vote_option':
+      'Going on a ballot shows how far an application has moved, and what the vote came to stays private until every decision is released. The words voters read are on the public page.',
+    'grants.vote_voter':
+      "Voters are an address or a printed code, with no link to a person's record, and go within a year. Staff find and remove one by its address on the vote's own page.",
     'grants.adjustment':
       'Its reason codes are not shown to applicants, and it is about the organisation, not the person.',
     'grants.monitoring_response':
