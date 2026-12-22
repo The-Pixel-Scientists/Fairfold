@@ -49,7 +49,7 @@ export const privacyFanOutQueue = defineFanOut('platform.privacy_fan_out', [
   'privacy.request_reminder_scan',
 ]);
 
-/** Migration 0462's daily fan-out, which sends each tenant its look at the accounts package (ADR 0073). */
+/** Migration 0405's daily fan-out, which sends each tenant its look at the accounts package (ADR 0073). */
 export const financeFanOutQueue = defineFanOut('platform.finance_fan_out', [
   'finance.accounts_scan',
 ]);

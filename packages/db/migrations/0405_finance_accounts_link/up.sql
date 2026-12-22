@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0462, up: the link to the funder's accounts package (ADR 0041,
+-- Migration 0405, up: the link to the funder's accounts package (ADR 0041,
 -- ADR 0073, issue 389). The package stays the book of record: nothing here
 -- is a balance, and what it says about a record is kept only to be shown.
 --

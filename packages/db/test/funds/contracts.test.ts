@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migration 0460 copy lists and caps from the funds
+// The checks in migration 0403 copy lists and caps from the funds
 // contracts. This reads each check back from the database and compares it
 // with what it copies, so neither can change alone. packages/db has no
 // dependency on a module, so the contracts are loaded by path at run time
@@ -46,7 +46,7 @@ function check(name: string): string {
 const literals = (name: string) =>
   [...check(name).matchAll(/'((?:[^']|'')*)'::text/g)].map((match) => match[1] ?? '');
 
-describe('the funds checks in migration 0460', () => {
+describe('the funds checks in migration 0403', () => {
   it('copy what a fund may pay for, the states of a move and its workflow', () => {
     expect(literals('fund_uses')).toEqual(funds.fundUses);
     expect(literals('budget_move_status')).toEqual(funds.moveStatuses);

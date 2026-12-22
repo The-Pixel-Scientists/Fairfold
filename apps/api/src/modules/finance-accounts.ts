@@ -27,7 +27,7 @@ import { partyLabels } from './party-labels.ts';
 import { switchedOn } from './switched-on.ts';
 import type { ModuleDependencies } from './types.ts';
 
-/** One piece of work on one link (migration 0462). */
+/** One piece of work on one link (migration 0405). */
 export const accountsWorkQueue = defineQueue(
   'finance.accounts_work',
   'tenant',

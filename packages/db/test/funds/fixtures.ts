@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the funds tests (migration 0460), with plainly synthetic
+// Fixtures for the funds tests (migration 0403), with plainly synthetic
 // values. Funds, periods and budgets are added as migrator with the tenant
 // set; a move is asked for through a member's session, because its approval
 // link takes the member from the session.

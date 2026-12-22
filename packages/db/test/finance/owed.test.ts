@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Money owed (migration 0461): each table refuses another tenant's rows,
+// Money owed (migration 0404): each table refuses another tenant's rows,
 // the dates agreed add up to what is owed, no more is received than that,
 // and nothing is written off unless another member approved it. The link to
 // a task is tested with the other tools' in ../app/tasks.test.ts.

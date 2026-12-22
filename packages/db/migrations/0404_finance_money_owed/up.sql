@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0461, up: money owed to the organisation (ADR 0041, ADR 0073,
+-- Migration 0404, up: money owed to the organisation (ADR 0041, ADR 0073,
 -- issue 390): unspent grant to come back, an overpayment, a recoverable
 -- grant. A receivable is tracked and chased and never lent: no table here
 -- holds an interest rate, a fee or a balance.
