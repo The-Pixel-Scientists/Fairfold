@@ -109,3 +109,8 @@ Once a share is approved, you and the funder each hold a copy and each answer
 for your own. Erasing somebody in one workspace does not erase them in the
 other. If you are asked to erase a trustee, tell the funders you shared with:
 **Funders** lists them.
+
+If you are the funder and you erase an organisation, the copy you hold loses
+its contact details, bank details, extra answers and everybody's name. What it
+does and its yearly figures stay, as the record behind your decisions, and any
+request it has not answered is cancelled.

@@ -16,7 +16,9 @@ import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { addErasureRequest } from '../../../../packages/db/test/erasure/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
+  addFunderParts,
   addReceivedParts,
+  requestRow,
   addShareParts,
   profilePersonRow,
   receivedPersonRow,
@@ -206,6 +208,8 @@ describe('passportErasure', { timeout: 60_000 }, () => {
     expect(await inWorker(a, (tx) => passportErasure.erase(tx, [subject(a.person)]))).toEqual({
       'passport.share_person': 0,
       'passport.received_person': 0,
+      'passport.profile_request': 0,
+      'passport.received_profile': 0,
     });
   });
 
@@ -219,7 +223,7 @@ describe('passportErasure', { timeout: 60_000 }, () => {
       await partyErasure.erase(tx, subjects);
       return passportErasure.erase(tx, subjects);
     });
-    expect(counts).toEqual({ 'passport.share_person': 1, 'passport.received_person': 1 });
+    expect(counts).toMatchObject({ 'passport.share_person': 1, 'passport.received_person': 1 });
     for (const table of NAMED) {
       const rows = await stored(a, table);
       expect(rows.find((row) => row.person_id === a.person)).toMatchObject({
@@ -229,6 +233,71 @@ describe('passportErasure', { timeout: 60_000 }, () => {
       expect(rows.find((row) => row.person_id === a.bystander)?.name).toBe('Ada Example');
     }
     const again = await inWorker(a, (tx) => passportErasure.erase(tx, [subject(a.person)]));
-    expect(again).toEqual({ 'passport.share_person': 0, 'passport.received_person': 0 });
+    expect(again).toMatchObject({ 'passport.share_person': 0, 'passport.received_person': 0 });
+  });
+
+  it("clears an erased organisation's contact details and names, and cancels what it was asked", async () => {
+    const tenant = await createTestTenant();
+    const content = {
+      name: 'Synthetic community trust',
+      details: null,
+      contact: {
+        email: 'hello@trust.example',
+        phone: null,
+        website: null,
+        addressLine1: '1 Synthetic Street',
+        addressLine2: null,
+        town: 'Harbourton',
+        postcode: 'NE1 7RU',
+        country: 'GB',
+      },
+      figures: [],
+      bank: [{ accountName: 'Ada Example', bankName: 'Synthetic Bank', lastFour: '0000' }],
+      extraDetails: [{ label: 'Step-free', answer: 'Ask Ada' }],
+    };
+    const parts = await asMigratorIn(tenant.id, async (client) => {
+      const held = await addReceivedParts(client, tenant, {
+        shared_content: JSON.stringify(content),
+      });
+      const { member, organisation, received } = held;
+      const matched = await addPerson(client, tenant);
+      for (const [position, person_id] of [null, matched].entries()) {
+        await insertRow(
+          client,
+          'passport.received_person',
+          receivedPersonRow(tenant, received, { position, person_id }),
+        );
+      }
+      await insertRow(client, 'passport.profile_request', requestRow(tenant, member, organisation));
+      await addFunderParts(client, tenant);
+      await addErasureRequest(client, tenant, member, organisation);
+      return held;
+    });
+    const counts = await withTenant(worker, trustedTenantId(tenant.id), async (tx) => {
+      const target = await partyErasureTarget(tx, parts.organisation);
+      const subjects = target?.subjects ?? [];
+      await partyErasure.erase(tx, subjects);
+      return passportErasure.erase(tx, subjects);
+    });
+    const rows = await asMigratorIn(tenant.id, async (client) => ({
+      copies: (await client.query('SELECT shared_content FROM passport.received_profile')).rows,
+      names: (await client.query('SELECT name FROM passport.received_person')).rows,
+      requests: (
+        await client.query<{ status: string; mine: boolean }>(
+          'SELECT status, organisation_id = $1 AS mine FROM passport.profile_request',
+          [parts.organisation],
+        )
+      ).rows,
+    }));
+    expect(rows.copies).toEqual([
+      { shared_content: { ...content, contact: null, bank: null, extraDetails: null } },
+    ]);
+    expect(rows.names).toEqual([{ name: null }, { name: null }]);
+    expect(rows.requests.filter(({ mine }) => mine).map(({ status }) => status)).not.toContain(
+      'open',
+    );
+    // The other organisation's request is still waiting.
+    expect(rows.requests.filter(({ mine }) => !mine)).toEqual([{ status: 'open', mine: false }]);
+    expect(counts).toMatchObject({ 'passport.received_profile': 1, 'passport.received_person': 2 });
   });
 });

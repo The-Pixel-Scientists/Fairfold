@@ -100,7 +100,9 @@ Each side answers for its own copy, as separate controllers.
   the funder's has each copy where a member matched the name to that person.
 - **Erasure.** The person goes from the profile, and their name from the
   organisation's record of what it shared. The funder's copy is the funder's
-  to answer for: erasing a matched person there clears the name.
+  to answer for: erasing a matched person there clears the name. Erasing an
+  organisation there clears its contact details, bank details, extra answers
+  and every name in the copy, and cancels a request it has not answered.
 - **Merging.** Places in the profile, shares and matches move to the surviving
   record, and so do requests when two organisations are merged.
 

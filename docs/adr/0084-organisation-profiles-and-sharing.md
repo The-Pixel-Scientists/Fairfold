@@ -145,8 +145,10 @@ for its own decisions, under its own retention. In the funder's tenant the
 people in a received profile are names until a member links one to a person
 on record, as registry officers are
 ([ADR 0031](0031-registry-lookups-and-sanctions-data.md)). From then on
-subject access and erasure reach that row. The guide tells each side what it
-must answer for.
+subject access and erasure reach that row. A funder that erases the
+organisation itself clears the contact details, bank details, extra answers
+and every name from its copy, matched or not, and cancels a request that has
+not been answered. The guide tells each side what it must answer for.
 
 ## Consequences
 

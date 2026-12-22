@@ -330,6 +330,7 @@ export interface ReceivedParts extends FunderParts {
 export async function addReceivedParts(
   client: pg.ClientBase,
   tenant: TestTenant,
+  change: Row = {},
 ): Promise<ReceivedParts> {
   const parts = await addFunderParts(client, tenant);
   const received = await insertRow(client, 'passport.received_profile', {
@@ -338,6 +339,7 @@ export async function addReceivedParts(
     source_tenant_id: await addOtherTenant(client, tenant),
     sections: ['details'],
     shared_content: '{}',
+    ...change,
   });
   return { ...parts, received };
 }
