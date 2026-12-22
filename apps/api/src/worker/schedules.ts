@@ -11,7 +11,9 @@
 // Logged email is sent its job as it arrives; every 15 minutes each tenant is
 // sent another, which logs any message a failed run left waiting.
 // Scheduled reports are scanned at ten past each hour, so a report due at
-// the hour goes out within a few minutes of it.
+// the hour goes out within a few minutes of it. Rights requests due within a
+// week or late are looked for at 07:45, so their reminders are waiting when
+// the working day starts.
 
 import { defineSchedule, type JobSchedule } from '@pixel-scientists/db/jobs';
 
@@ -22,6 +24,7 @@ import {
   mailLogFanOutQueue,
   warehouseFanOutQueue,
   reportFanOutQueue,
+  privacyFanOutQueue,
 } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
 import { sanctionsListQueue } from './jobs/sanctions-list.ts';
@@ -39,4 +42,5 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(warehouseFanOutQueue, '40 * * * *', { target: 'platform.warehouse_scan' }),
   defineSchedule(mailLogFanOutQueue, '*/15 * * * *', { target: 'crm.mail_log' }),
   defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
+  defineSchedule(privacyFanOutQueue, '45 7 * * *', { target: 'privacy.request_reminder_scan' }),
 ];

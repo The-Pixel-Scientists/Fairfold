@@ -44,6 +44,11 @@ export const warehouseFanOutQueue = defineFanOut('platform.warehouse_fan_out', [
 /** Migration 0295's fan-out, which looks for logged email a missed job left waiting (ADR 0062). */
 export const mailLogFanOutQueue = defineFanOut('crm.mail_log_fan_out', ['crm.mail_log']);
 
+/** Migration 0390's daily fan-out, which sends each tenant privacy's scan for rights requests to remind people of. */
+export const privacyFanOutQueue = defineFanOut('platform.privacy_fan_out', [
+  'privacy.request_reminder_scan',
+]);
+
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
   logger: RunLogger,
@@ -57,6 +62,7 @@ export function platformHandlers(
     fanOutHandler(warehouseFanOutQueue, logger),
     fanOutHandler(mailLogFanOutQueue, logger),
     fanOutHandler(reportFanOutQueue, logger),
+    fanOutHandler(privacyFanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),

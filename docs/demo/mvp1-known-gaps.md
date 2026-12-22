@@ -43,7 +43,7 @@ and most of them are for whoever runs the install:
   is set. Do not rely on screening alone to clear anyone.
 - **Forms.** A form cannot be embedded on a funder's own website.
 - **Data Protection.** Requests arrive by hand, not from the applicant
-  portal, and nothing reminds anyone of a deadline except the overview.
+  portal.
   Statutory retention periods for privacy records are not set. The request
   clock counts weekends and the days off a funder records in settings.
 - **Reporting.** The warehouse is replaced whole at each load rather than
@@ -57,8 +57,7 @@ and most of them are for whoever runs the install:
   report it came from, and indicators are not yet a question type in Forms.
 - **Governance.** Declared interests are not checked against the
   applications a reviewer is asked to score. There is no trustees' view in
-  the portal, no register of risks, policies or incidents, and nothing in
-  the warehouse.
+  the portal, and no register of risks, policies or incidents.
 - **Communications.** A mailing's purposes are the shared record's own list,
   not the funder's. There is no public page of what a funder funds, and
   stories take no pictures.

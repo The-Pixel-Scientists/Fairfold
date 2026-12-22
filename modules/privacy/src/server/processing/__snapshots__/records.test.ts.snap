@@ -237,6 +237,7 @@ privacy.processing_activity | privacy | data_protection | legal_obligation | int
 privacy.processing_activity_processor | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | -
 privacy.processor | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | -
 privacy.request_clock_event | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | other | privacy.request_clock_event.request_id
+privacy.request_reminder | privacy | data_protection | legal_obligation | internal | tenant_lifetime - | - | privacy.request_reminder.request_id
 privacy.request_task | privacy | data_protection | legal_obligation | personal | tenant_lifetime - | other | privacy.request_task.request_id
 privacy.rights_request | privacy | data_protection | legal_obligation | special_category | tenant_lifetime - | identity,other | privacy.rights_request.subject_person_id
 finance.bank_account_verification | finance | payments | contract | internal | tenant_lifetime - | - | finance.bank_account_verification.version_id

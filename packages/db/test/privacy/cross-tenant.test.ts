@@ -56,6 +56,16 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     const member = await memberOf(client, tenant);
     return taskRow(tenant, await newRequest(client, tenant, member), member);
   },
+  'privacy.request_reminder': async (client, tenant) => {
+    const member = await memberOf(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      request_id: await newRequest(client, tenant, member),
+      kind: 'due_soon',
+      due_on: '2026-12-24',
+      recipient_membership_id: member,
+    };
+  },
   'privacy.breach': async (client, tenant) => breachRow(tenant, await memberOf(client, tenant)),
   'privacy.breach_assessment': async (client, tenant) => {
     const member = await memberOf(client, tenant);

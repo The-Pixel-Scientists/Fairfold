@@ -84,6 +84,18 @@ export const privacy = {
     completed_at: internal,
     ...changed,
   },
+  // Emailed reminders of a request's due date (migration 0390): ids, codes and dates.
+  'privacy.request_reminder': {
+    ...key,
+    request_id: internal,
+    kind: internal,
+    due_on: internal,
+    recipient_membership_id: internal,
+    status: internal,
+    outcome_code: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
   'privacy.breach': {
     ...key,
     became_aware_at: internal,
@@ -190,6 +202,7 @@ export const privacySubjects: SubjectPathRegistry = {
   'privacy.rights_request': { kind: 'party', column: 'subject_person_id' },
   'privacy.request_clock_event': throughRequest,
   'privacy.request_task': throughRequest,
+  'privacy.request_reminder': throughRequest,
   'privacy.breach': incident,
   'privacy.breach_assessment': incident,
   'privacy.dpia': {
@@ -229,6 +242,7 @@ export const privacyProcessing: ProcessingRegistry<typeof privacy> = {
   'privacy.rights_request': withText(['identity', 'other']),
   'privacy.request_clock_event': duties(['other']),
   'privacy.request_task': duties(['other']),
+  'privacy.request_reminder': duties([]),
   'privacy.breach': withText(['other']),
   'privacy.breach_assessment': withText(['other']),
   'privacy.processing_activity': duties([]),

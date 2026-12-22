@@ -90,6 +90,23 @@ done** beside a task when it is finished. A request can have up to 100 tasks.
 Choose **Close request**, then say how it ended: Completed, Refused, Withdrawn
 by the person, or Identity not confirmed. A closed request cannot change.
 
+## Reminder emails
+
+Every morning at 07:45 UK time, Fairfold emails everyone who may manage rights
+requests about each open request that is due within 7 days, and again once it
+is overdue. Who that is follows your roles: anyone whose role has **Log
+and track data protection requests** gets the emails, so change the role to change who is told.
+
+Each person gets one email when a request comes within 7 days of its due date
+and one more if it passes that date while still open. If the due date moves,
+because the clock was stopped and restarted or the deadline extended, the
+reminders start again for the new date. A request closed before its email goes
+out sends nothing.
+
+The email names the kind of request, its due date and a link to it. It does
+not name the person the request is about or what they asked: that stays in
+Fairfold. The link opens the request after you sign in.
+
 ## What is recorded
 
 Every change to the clock, and every time someone opens a request, writes an

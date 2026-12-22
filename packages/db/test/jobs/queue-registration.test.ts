@@ -24,6 +24,7 @@ const PLATFORM = [
   'platform.warehouse_fan_out',
   'crm.mail_log_fan_out',
   'platform.report_fan_out',
+  'platform.privacy_fan_out',
 ];
 const TENANT = [
   'platform.file_scan',
@@ -45,6 +46,8 @@ const TENANT = [
   'assure.screening',
   'crm.import_parse',
   'privacy.deadline_reminder',
+  'privacy.request_reminder_scan',
+  'privacy.request_reminder_send',
   'insight.publication_prepare',
   'insight.report_schedule_scan',
   'insight.report_email_send',
