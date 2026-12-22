@@ -89,6 +89,7 @@ export {
   type Money,
 } from './money.ts';
 export { addDays, todayIn } from './today.ts';
+export { instantAt, localAt } from './clock.ts';
 export {
   changeableRoles,
   CUSTOM_ROLE_PREFIX,

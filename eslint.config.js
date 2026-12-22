@@ -42,6 +42,7 @@ export const MODULES = new Map([
   ['finance', ['finance']],
   ['governance', ['governance']],
   ['engage', ['engage']],
+  ['volunteers', ['volunteers']],
   ['connect', ['connect']],
 ]);
 const ENTRY_POINTS = ['contracts', 'server', 'console', 'portal'];

@@ -324,6 +324,9 @@ importers:
       '@pixel-scientists/privacy':
         specifier: workspace:*
         version: link:../../modules/privacy
+      '@pixel-scientists/volunteers':
+        specifier: workspace:*
+        version: link:../../modules/volunteers
       '@smithy/signature-v4':
         specifier: 5.7.5
         version: 5.7.5
@@ -403,6 +406,9 @@ importers:
       '@pixel-scientists/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@pixel-scientists/volunteers':
+        specifier: workspace:*
+        version: link:../../modules/volunteers
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -467,6 +473,9 @@ importers:
       '@pixel-scientists/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@pixel-scientists/volunteers':
+        specifier: workspace:*
+        version: link:../../modules/volunteers
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -850,6 +859,31 @@ importers:
         version: 19.3.1
 
   modules/privacy:
+    dependencies:
+      '@pixel-scientists/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pixel-scientists/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@pixel-scientists/party':
+        specifier: workspace:*
+        version: link:../party
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@pixel-scientists/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+
+  modules/volunteers:
     dependencies:
       '@pixel-scientists/db':
         specifier: workspace:*

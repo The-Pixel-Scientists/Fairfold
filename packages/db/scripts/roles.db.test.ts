@@ -219,7 +219,7 @@ describe('roles.sql', () => {
       await resetRoles();
     }
     expect(problems).toEqual([
-      'role app_queue was not set up by roles script version 9',
+      'role app_queue was not set up by roles script version 10',
       `role ${BACKUP_ROLE} does not bypass row-level security, so a backup would miss rows`,
       `role ${role} can log in`,
       `role ${role} bypasses row-level security`,

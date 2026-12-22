@@ -56,6 +56,12 @@ export const roles = {
       'connect.clients.read',
       'connect.clients.manage',
       'connect.agents.authorise',
+      'volunteers.records.read',
+      'volunteers.records.manage',
+      'volunteers.roles.manage',
+      'volunteers.expenses.check',
+      'volunteers.expenses.approve',
+      'volunteers.settings.manage',
     ],
   },
   programme_manager: {
@@ -218,6 +224,28 @@ export const roles = {
       'finance.payment_runs.release',
     ],
   },
+  volunteer_coordinator: {
+    label: 'Volunteer coordinator',
+    app: 'console',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'platform.files.download',
+      'party.records.read',
+      'party.records.manage',
+      'crm.records.read',
+      'forms.responses.read',
+      'platform.approvals.read',
+      'platform.approvals.decide',
+      'volunteers.records.read',
+      'volunteers.records.manage',
+      'volunteers.roles.manage',
+      'volunteers.expenses.check',
+      'volunteers.expenses.approve',
+      'volunteers.settings.manage',
+    ],
+  },
   // No role holds platform.break_glass.use yet. ADR 0037's "Safeguarding
   // lead" role joins here in the same change that adds it to the database's
   // membership and invitation role checks; tenant_admin never holds it.
@@ -229,6 +257,7 @@ export const roles = {
       'grants.applications.apply',
       'forms.responses.submit',
       'impact.figures.report',
+      'volunteers.own.manage',
     ],
   },
 } as const satisfies Record<

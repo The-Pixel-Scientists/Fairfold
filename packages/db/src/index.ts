@@ -3,7 +3,7 @@
 // The database package's public entry point. trustedTenantId() is left out
 // on purpose: only the trusted tenant sources may create a TenantId.
 
-export type { ExpressionBuilder, Generated, Kysely, Transaction } from 'kysely';
+export type { ExpressionBuilder, Generated, Kysely, StringReference, Transaction } from 'kysely';
 
 export {
   insertAuditEvent,

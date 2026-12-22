@@ -26,4 +26,5 @@ export const toolNames = {
   governance: 'Governance',
   engage: 'Communications',
   connect: 'Integrations',
+  volunteers: 'Volunteers',
 } as const;
