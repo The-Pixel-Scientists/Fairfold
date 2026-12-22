@@ -48,7 +48,7 @@ export async function addCodes(
   { codes, batch }: { readonly codes: number; readonly batch: string },
   by: string,
 ): Promise<{ voters: string[]; codes: string[] }> {
-  const made = Array.from({ length: codes }, newCode);
+  const made = await Promise.all(Array.from({ length: codes }, newCode));
   const rows = await voteDb(tx)
     .insertInto('grants.vote_voter')
     .values((eb) =>

@@ -63,6 +63,7 @@ import { PortalShell } from './shell/PortalShell.tsx';
 import { productName } from './product.ts';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
 import { UnsubscribeApp, isUnsubscribePath } from './unsubscribe/index.tsx';
+import { VoteRouter, isVotePath } from './votes/VoteRouter.tsx';
 
 /**
  * Pages outside any funder's address. The first segment of each path must be
@@ -199,9 +200,12 @@ function FunderRouter({ slug }: { slug: string }) {
       />
     );
   }
-  // A form anyone can answer reads no session and sets no cookie.
+  // A form anyone can answer, and a vote, read no session and set no cookie.
   if (isPublicFormPath(slug, window.location.pathname)) {
     return <PublicFormRouter slug={slug} embedded={false} layout={TopLayout} />;
+  }
+  if (isVotePath(slug, window.location.pathname)) {
+    return <VoteRouter slug={slug} layout={TopLayout} />;
   }
   return (
     <SessionProvider load={loadSession} signOut={endSession}>

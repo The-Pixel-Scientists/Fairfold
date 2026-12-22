@@ -74,7 +74,7 @@ export async function sendVoterLink(
     .where('id', '=', job.voterId)
     .forUpdate()
     .executeTakeFirst();
-  if (voter?.email == null) return 'done';
+  if (voter === undefined || voter.email === null) return 'done';
   if (job.to === 'waiting' && voter.link_state !== 'waiting') return 'done';
   const vote = await voteById(tx, voter.vote_id);
   if (vote === undefined) return 'done';
@@ -92,7 +92,7 @@ export async function sendVoterLink(
     .selectFrom('app.tenant')
     .select('name')
     .executeTakeFirstOrThrow();
-  const fresh = newLinkKey();
+  const fresh = await newLinkKey();
   const email = linkEmail(
     {
       funder,

@@ -5,36 +5,38 @@
 // SHA-256 of either and never the key, which is random enough that a slow
 // hash would add nothing.
 
-import { createHash, randomBytes, randomInt } from 'node:crypto';
-
 import { CODE_ALPHABET, CODE_LENGTH, isLinkKey, readCode } from '../../contracts/index.ts';
 
-const hash = (key: string): Buffer => createHash('sha256').update(key, 'utf8').digest();
+const { crypto } = globalThis;
+
+export const sha256 = async (text: string): Promise<Buffer> =>
+  Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 
 export interface NewKey {
   readonly key: string;
   readonly hash: Buffer;
 }
 
-export function newLinkKey(): NewKey {
-  const key = randomBytes(32).toString('base64url');
-  return { key, hash: hash(key) };
+export async function newLinkKey(): Promise<NewKey> {
+  const key = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
+  return { key, hash: await sha256(key) };
 }
 
 /** A code, printed in groups of four: `K7QM-3XRW-9TBE`. */
-export function newCode(): NewKey {
+export async function newCode(): Promise<NewKey> {
+  // The alphabet has 32 characters, so 256 divides by it and none comes up more often.
   const code = Array.from(
-    { length: CODE_LENGTH },
-    () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)],
+    crypto.getRandomValues(new Uint8Array(CODE_LENGTH)),
+    (byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length],
   ).join('');
-  return { key: code.replace(/(.{4})(?=.)/g, '$1-'), hash: hash(code) };
+  return { key: code.replace(/(.{4})(?=.)/g, '$1-'), hash: await sha256(code) };
 }
 
 /** The hash to look a voter up by, or null for something that was never a key. */
-export function hashOf(typed: string): Buffer | null {
-  if (isLinkKey(typed)) return hash(typed);
+export async function hashOf(typed: string): Promise<Buffer | null> {
+  if (isLinkKey(typed)) return sha256(typed);
   const code = readCode(typed);
-  return code === null ? null : hash(code);
+  return code === null ? null : sha256(code);
 }
 
 /** One address, one voter: lower case, and without the `+tag` one inbox can have many of. */

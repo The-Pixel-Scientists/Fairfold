@@ -81,13 +81,12 @@ const linkKey = /^[A-Za-z0-9_-]{43}$/;
 /** A printed code's letters and digits, with none that look alike. */
 export const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const CODE_LENGTH = 12;
+const printedCode = new RegExp(`^[${CODE_ALPHABET}]{${String(CODE_LENGTH)}}$`);
 
 /** A code as someone may type it, back to how it was printed. Null for anything else. */
 export function readCode(typed: string): string | null {
   const code = typed.toUpperCase().replaceAll(/[\s-]/g, '');
-  return code.length === CODE_LENGTH && [...code].every((c) => CODE_ALPHABET.includes(c))
-    ? code
-    : null;
+  return printedCode.test(code) ? code : null;
 }
 
 /** A link's key or a printed code, however it is typed. Anything else is a voter we do not know. */
@@ -160,3 +159,7 @@ export const castBallot = defineRoute({
 
 /** Every route with no permission here, for the API's checks and review. */
 export const publicVoteRoutes = { getPublicVote, checkVoter, signUpToVote, castBallot } as const;
+
+export type CheckVoterBody = z.output<typeof checkVoter.body>;
+export type SignUpToVoteBody = z.output<typeof signUpToVote.body>;
+export type CastBallotBody = z.output<typeof castBallot.body>;

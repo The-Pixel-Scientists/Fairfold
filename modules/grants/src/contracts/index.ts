@@ -1272,6 +1272,7 @@ export {
 } from './fellowships/routes.ts';
 export {
   countBallots,
+  passedOver,
   FEW_BALLOTS,
   voteKinds,
   type CountedOption,
@@ -1342,6 +1343,11 @@ export {
   type VoterRoute,
   type VotersInput,
   type VoteState,
+  type CodesBody,
+  type VoteBody,
+  type VoteOptionBody,
+  type VoteOutcomeBody,
+  type VotersBody,
 } from './votes/routes.ts';
 export {
   castBallot,
@@ -1356,5 +1362,8 @@ export {
   publicVoteSchema,
   readCode,
   signUpToVote,
+  type CastBallotBody,
+  type CheckVoterBody,
   type PublicVote,
+  type SignUpToVoteBody,
 } from './votes/public.ts';

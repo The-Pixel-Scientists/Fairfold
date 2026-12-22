@@ -305,6 +305,7 @@ export const voteInputSchema = z
     }
   });
 export type VoteInput = z.input<typeof voteInputSchema>;
+export type VoteBody = z.output<typeof voteInputSchema>;
 
 export const voteOptionInputSchema = z.strictObject({
   title: z.string().trim().min(1, voteMessages.title).max(200, voteMessages.title),
@@ -314,6 +315,7 @@ export const voteOptionInputSchema = z.strictObject({
   agreed: z.boolean().default(false),
 });
 export type VoteOptionInput = z.input<typeof voteOptionInputSchema>;
+export type VoteOptionBody = z.output<typeof voteOptionInputSchema>;
 
 /** A submission in the vote's round that could go on the ballot. */
 export const voteCandidateSchema = z.object({
@@ -380,6 +382,7 @@ export const votersInputSchema = z.strictObject({
     .max(VOTE_LIMITS.addAtOnce),
 });
 export type VotersInput = z.input<typeof votersInputSchema>;
+export type VotersBody = z.output<typeof votersInputSchema>;
 
 export const codesInputSchema = z.strictObject({
   codes: z.int().min(1).max(VOTE_LIMITS.codesAtOnce),
@@ -387,6 +390,7 @@ export const codesInputSchema = z.strictObject({
   batch: z.string().trim().max(100).default(''),
 });
 export type CodesInput = z.input<typeof codesInputSchema>;
+export type CodesBody = z.output<typeof codesInputSchema>;
 
 export const voteMoveSchema = z.discriminatedUnion('to', [
   /** Voting opens at its time, and what voters see is fixed. */
@@ -415,6 +419,7 @@ export const voteOutcomeSchema = z.strictObject({
   note: z.string().trim().max(2000).default(''),
 });
 export type VoteOutcome = z.input<typeof voteOutcomeSchema>;
+export type VoteOutcomeBody = z.output<typeof voteOutcomeSchema>;
 
 const staff = { audience: 'console', module: 'grants', scope: 'tenant' } as const;
 const read = { ...staff, permission: 'grants.applications.read' } as const;

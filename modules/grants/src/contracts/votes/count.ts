@@ -56,5 +56,22 @@ export function countBallots(
     .sort((a, b) => a.place - b.place);
 }
 
+/**
+ * The options passed over: not going forward while one placed below them
+ * does. Each needs a reason, since it departs from the count.
+ */
+export function passedOver(
+  results: readonly Pick<CountedOption, 'optionId' | 'place'>[],
+  forward: ReadonlySet<string>,
+): string[] {
+  const last = Math.max(
+    0,
+    ...results.filter(({ optionId }) => forward.has(optionId)).map(({ place }) => place),
+  );
+  return results
+    .filter(({ optionId, place }) => !forward.has(optionId) && place < last)
+    .map(({ optionId }) => optionId);
+}
+
 /** Below this, a count can show how somebody voted, so the console says so. */
 export const FEW_BALLOTS = 10;

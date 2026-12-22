@@ -8,35 +8,32 @@
 //
 // Nothing here records or releases a decision (architecture rule 9).
 
-import { createHash } from 'node:crypto';
-
 import type { AuditChanges } from '@pixel-scientists/db';
 import { messages } from '@pixel-scientists/domain/platform';
 import { applicantsMatching } from '@pixel-scientists/party/server';
-import type { z } from 'zod';
 
-import { countBallots, VOTE_LIMITS, voteMessages } from '../../contracts/index.ts';
+import { countBallots, passedOver, VOTE_LIMITS, voteMessages } from '../../contracts/index.ts';
 import type {
-  CodesInput,
-  codesInputSchema,
+  CodesBody,
   CountedOption,
   GrantsAuditAction,
   VoteCandidate,
   VoteDetail,
   VoteList,
   VoteMove,
-  voteInputSchema,
-  voteOptionInputSchema,
-  voteOutcomeSchema,
+  VoteBody,
+  VoteOptionBody,
+  VoteOutcomeBody,
   VoteQuery,
   VoterList,
   VoterQuery,
-  votersInputSchema,
+  VotersBody,
 } from '../../contracts/index.ts';
 import { applicantNames, applicantParty } from '../applicants.ts';
 import type { GrantsContext, GrantsDependencies } from '../programme/context.ts';
 import { instantAt, localAt } from '../programme/time.ts';
 import type { Tx } from '../programme/tables.ts';
+import { sha256 } from './keys.ts';
 import { databaseClock, optionsOf, registerOf, voteById, voteDetail, voteList } from './read.ts';
 import { addCodes, addListed, listRegister, takeOff } from './register.ts';
 import { toFinish, votersMayJoin, voteState } from './state.ts';
@@ -44,7 +41,6 @@ import { voteDb, type VoteRecord } from './tables.ts';
 
 type OneVote = { params: { voteId: string } };
 type OneOption = { params: { voteId: string; voteOptionId: string } };
-type OptionBody = z.output<typeof voteOptionInputSchema>;
 
 export interface VoteArgs<I> {
   readonly tx: Tx;
@@ -83,28 +79,12 @@ const BALLOTS = 'grants.vote_count.ballots';
 const DAY = 24 * 60 * 60 * 1000;
 
 /** SHA-256 over the vote and its ballots in one fixed order, so the same ballots always give the same digest. */
-export function ballotDigest(voteId: string, ballots: readonly (readonly string[])[]): Buffer {
+export function ballotDigest(
+  voteId: string,
+  ballots: readonly (readonly string[])[],
+): Promise<Buffer> {
   const lines = ballots.map((choices) => choices.join(',')).sort();
-  return createHash('sha256')
-    .update([voteId, ...lines].join('\n'), 'utf8')
-    .digest();
-}
-
-/**
- * The options passed over: not going forward while one placed below them
- * does. Each needs a reason, since it departs from the count.
- */
-export function passedOver(
-  results: readonly Pick<CountedOption, 'optionId' | 'place'>[],
-  forward: ReadonlySet<string>,
-): string[] {
-  const last = Math.max(
-    0,
-    ...results.filter(({ optionId }) => forward.has(optionId)).map(({ place }) => place),
-  );
-  return results
-    .filter(({ optionId, place }) => !forward.has(optionId) && place < last)
-    .map(({ optionId }) => optionId);
+  return sha256([voteId, ...lines].join('\n'));
 }
 
 export function voteHandlers(deps: VoteDependencies) {
@@ -136,7 +116,7 @@ export function voteHandlers(deps: VoteDependencies) {
   ) => context.audit.record({ action, entityId: voteId, changes });
 
   /** The body as columns, with its times read on the clock voters use. */
-  function columns(body: z.output<typeof voteInputSchema>, zone: string) {
+  function columns(body: VoteBody, zone: string) {
     const opens = instantAt(zone, body.opensAt);
     const closes = instantAt(zone, body.closesAt);
     if (opens === null || closes === null) {
@@ -170,7 +150,7 @@ export function voteHandlers(deps: VoteDependencies) {
     input: { params, body },
   }: VoteArgs<{
     params: { roundId: string };
-    body: z.output<typeof voteInputSchema>;
+    body: VoteBody;
   }>): Promise<VoteDetail> {
     const db = voteDb(tx);
     const round = await db
@@ -202,7 +182,7 @@ export function voteHandlers(deps: VoteDependencies) {
     tx,
     context,
     input: { params, body },
-  }: VoteArgs<OneVote & { body: z.output<typeof voteInputSchema> }>): Promise<VoteDetail> {
+  }: VoteArgs<OneVote & { body: VoteBody }>): Promise<VoteDetail> {
     const vote = await draft(tx, params.voteId);
     await voteDb(tx)
       .updateTable('grants.vote')
@@ -354,7 +334,7 @@ export function voteHandlers(deps: VoteDependencies) {
     };
   }
 
-  const optionColumns = (vote: VoteRecord, body: OptionBody) => ({
+  const optionColumns = (vote: VoteRecord, body: VoteOptionBody) => ({
     title: body.title,
     summary: body.summary,
     cost_minor: vote.kind === 'budget' && body.costMinor !== null ? String(body.costMinor) : null,
@@ -365,7 +345,7 @@ export function voteHandlers(deps: VoteDependencies) {
     tx,
     context,
     input: { params, body },
-  }: VoteArgs<OneVote & { body: OptionBody & { submissionId: string } }>): Promise<VoteDetail> {
+  }: VoteArgs<OneVote & { body: VoteOptionBody & { submissionId: string } }>): Promise<VoteDetail> {
     const vote = await draft(tx, params.voteId);
     const options = await optionsOf(tx, vote.id);
     if (options.length >= VOTE_LIMITS.options) throw refuseState(voteMessages.optionsFull);
@@ -452,7 +432,7 @@ export function voteHandlers(deps: VoteDependencies) {
     tx,
     context,
     input: { params, body },
-  }: VoteArgs<OneOption & { body: OptionBody }>): Promise<VoteDetail> {
+  }: VoteArgs<OneOption & { body: VoteOptionBody }>): Promise<VoteDetail> {
     const vote = await draft(tx, params.voteId);
     const option = await optionOf(tx, vote, params.voteOptionId);
     await voteDb(tx)
@@ -504,7 +484,7 @@ export function voteHandlers(deps: VoteDependencies) {
     tx,
     context,
     input: { params, body },
-  }: VoteArgs<OneVote & { body: z.output<typeof votersInputSchema> }>): Promise<{
+  }: VoteArgs<OneVote & { body: VotersBody }>): Promise<{
     added: number;
     already: number;
   }> {
@@ -521,7 +501,7 @@ export function voteHandlers(deps: VoteDependencies) {
     tx,
     context,
     input: { params, body },
-  }: VoteArgs<OneVote & { body: Required<CodesInput> & z.output<typeof codesInputSchema> }>) {
+  }: VoteArgs<OneVote & { body: CodesBody }>) {
     const { vote, room } = await openRegister(tx, params.voteId);
     if (body.codes > room) throw refuseState(voteMessages.registerFull);
     const { voters, codes } = await addCodes(tx, vote.id, body, context.membership.id);
@@ -644,6 +624,7 @@ export function voteHandlers(deps: VoteDependencies) {
     ]);
     const papers = ballots.map(({ choices }) => choices);
     const number = (last?.number ?? 0) + 1;
+    const digest = await ballotDigest(vote.id, papers);
     await db
       .insertInto('grants.vote_count')
       .values((eb) => ({
@@ -662,7 +643,7 @@ export function voteHandlers(deps: VoteDependencies) {
             papers,
           ),
         ),
-        digest: ballotDigest(vote.id, papers),
+        digest,
         counted_by: context.membership.id,
       }))
       .execute();
@@ -684,7 +665,7 @@ export function voteHandlers(deps: VoteDependencies) {
     tx,
     context,
     input: { params, body },
-  }: VoteArgs<OneVote & { body: z.output<typeof voteOutcomeSchema> }>): Promise<VoteDetail> {
+  }: VoteArgs<OneVote & { body: VoteOutcomeBody }>): Promise<VoteDetail> {
     const vote = await found(tx, params.voteId, true);
     if (vote.status === 'published') throw refuseState(voteMessages.published);
     if (vote.status !== 'counted' && vote.status !== 'confirmed') {

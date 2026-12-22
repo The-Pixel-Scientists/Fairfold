@@ -8,10 +8,13 @@
 // Asking for a link answers the same, and as fast, whoever asks: the email
 // goes after the answer does.
 
-import type { z } from 'zod';
-
 import { outwardCode, publicVoteMessages, publicVoteSchema } from '../../contracts/index.ts';
-import type { castBallot, checkVoter, PublicVote, signUpToVote } from '../../contracts/index.ts';
+import type {
+  CastBallotBody,
+  CheckVoterBody,
+  PublicVote,
+  SignUpToVoteBody,
+} from '../../contracts/index.ts';
 import type { MailSender } from '../decisions/context.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import { linkEmail, noLinkEmail, votePage, type VoteFacts } from './emails.ts';
@@ -84,7 +87,6 @@ interface PublicVoteArgs<I> {
   /** The network the request came from, which only a limit's counter sees. */
   readonly client: string;
 }
-type Body<R extends { readonly body: z.ZodType }> = z.output<R['body']>;
 interface Params {
   readonly params: VoteAddress;
 }
@@ -113,8 +115,9 @@ export function publicVoteHandlers(deps: PublicVoteDependencies) {
   }: Pick<PublicVoteArgs<Params>, 'input'>): Promise<PublicVote> {
     const page = await deps.votes.read(canonical(input.params), null);
     if (page === null) throw deps.notFound();
-    const { voter: _voter, ...shown } = page;
-    const parsed = publicVoteSchema.safeParse(shown);
+    const parsed = publicVoteSchema.safeParse(
+      Object.fromEntries(Object.entries(page).filter(([name]) => name !== 'voter')),
+    );
     // The page's own words stay out of the log: a schema message can quote a value.
     if (!parsed.success) throw new Error('A public vote did not pass its schema.');
     return parsed.data;
@@ -123,11 +126,11 @@ export function publicVoteHandlers(deps: PublicVoteDependencies) {
   async function checkVoterHandler({
     input,
     client,
-  }: PublicVoteArgs<Params & { body: Body<typeof checkVoter> }>): Promise<{
+  }: PublicVoteArgs<Params & { body: CheckVoterBody }>): Promise<{
     voter: 'ready' | 'voted' | 'unknown';
   }> {
     await slowDownOver('vote_key', client);
-    const hash = hashOf(input.body.key);
+    const hash = await hashOf(input.body.key);
     const page = await deps.votes.read(canonical(input.params), hash);
     if (page === null) throw deps.notFound();
     return { voter: page.voter === 'ready' || page.voter === 'voted' ? page.voter : 'unknown' };
@@ -137,7 +140,7 @@ export function publicVoteHandlers(deps: PublicVoteDependencies) {
     context,
     input: { params, body },
     client,
-  }: PublicVoteArgs<Params & { body: Body<typeof signUpToVote> }>): Promise<{ asked: true }> {
+  }: PublicVoteArgs<Params & { body: SignUpToVoteBody }>): Promise<{ asked: true }> {
     await slowDownOver('vote_sign_up', client);
     const vote = canonical(params);
     const page = await deps.votes.read(vote, null);
@@ -150,7 +153,7 @@ export function publicVoteHandlers(deps: PublicVoteDependencies) {
     const { over } = await limit('vote_address', `${vote.voteId}\0${key}`);
     if (over !== null) return { asked: true };
 
-    const fresh = newLinkKey();
+    const fresh = await newLinkKey();
     const joined = await deps.votes.join(vote, {
       email: body.email,
       emailKey: key,
@@ -181,9 +184,9 @@ export function publicVoteHandlers(deps: PublicVoteDependencies) {
     context,
     input: { params, body },
     client,
-  }: PublicVoteArgs<Params & { body: Body<typeof castBallot> }>): Promise<{ cast: true }> {
+  }: PublicVoteArgs<Params & { body: CastBallotBody }>): Promise<{ cast: true }> {
     await slowDownOver('vote_ballot', client);
-    const hash = hashOf(body.key);
+    const hash = await hashOf(body.key);
     if (hash === null) throw refuse('body.key', publicVoteMessages.unknown);
     const code = await deps.votes.cast(canonical(params), {
       keyHash: hash,
