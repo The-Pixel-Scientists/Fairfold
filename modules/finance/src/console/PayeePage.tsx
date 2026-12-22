@@ -33,6 +33,7 @@ import type { SummaryItem, TagTone } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
 import { countryChoices } from '@pixel-scientists/party/contracts';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   bankAccountKinds,
@@ -114,7 +115,7 @@ const kindHints: Record<BankAccountKind, string> = {
 
 /** The country's name in the reader's words, or its code where it has none. */
 export function countryName(code: string): string {
-  return new Intl.DisplayNames('en-GB', { type: 'region' }).of(code) ?? code;
+  return new Intl.DisplayNames(LANGUAGE, { type: 'region' }).of(code) ?? code;
 }
 
 /** What the form holds, as the API takes it, for the kind of account chosen. */

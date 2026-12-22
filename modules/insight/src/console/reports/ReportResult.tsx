@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
+import { formatNumber, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import { DataTable } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
@@ -22,11 +22,7 @@ interface Line {
 }
 
 const show = (value: Cell): string =>
-  value === null
-    ? 'None'
-    : typeof value === 'number'
-      ? value.toLocaleString('en-GB')
-      : String(value);
+  value === null ? 'None' : typeof value === 'number' ? formatNumber(value) : String(value);
 
 /** A stored choice such as `charitable_incorporated_organisation`, in words; anything else as it is. */
 const STORED_CHOICE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
@@ -93,7 +89,7 @@ const showMeasure = (value: Cell, measure: string, currency?: Cell): string =>
   typeof value === 'number' && isMinorUnits(measure)
     ? typeof currency === 'string' && isCurrency(currency) && Number.isInteger(value)
       ? formatMoney({ amountMinor: value, currency })
-      : (value / 100).toLocaleString('en-GB', {
+      : formatNumber(value / 100, {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         })
@@ -115,7 +111,7 @@ export interface Bar {
 }
 
 /** A bar's figure in words: money in its currency, anything else as a number. */
-const barText = ({ text, value }: Bar): string => text ?? value.toLocaleString('en-GB');
+const barText = ({ text, value }: Bar): string => text ?? formatNumber(value);
 
 /**
  * The measure a chart draws (#287): the first that adds up money, where the
@@ -211,7 +207,7 @@ export function Columns({ label, bars }: { label: string; bars: readonly Bar[] }
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm text-muted tabular-nums">
-        {`Highest: ${highest === undefined ? most.toLocaleString('en-GB') : barText(highest)}`}
+        {`Highest: ${highest === undefined ? formatNumber(most) : barText(highest)}`}
       </p>
       <ol aria-label={label} className="flex h-40 items-end gap-px border-b border-edge">
         {shown.map((bar, index) => {

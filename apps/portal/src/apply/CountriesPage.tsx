@@ -28,6 +28,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import { callApi } from '../api.ts';
 import { useRead } from '../party/useRead.ts';
@@ -76,7 +77,7 @@ function Back({ applicationId }: { applicationId: string }) {
 /** A country's name in English, or its code where the browser has none. */
 function useCountryNames(): (code: string) => string {
   return useMemo(() => {
-    const names = new Intl.DisplayNames('en-GB', { type: 'region' });
+    const names = new Intl.DisplayNames(LANGUAGE, { type: 'region' });
     return (code: string) => names.of(code) ?? code;
   }, []);
 }

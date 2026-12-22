@@ -7,7 +7,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { problem, signedOut, stubApi } from '../testing/api.ts';
+import { FUNDER, funderReply, problem, signedOut, stubApi } from '../testing/api.ts';
 import { ok, signedIn } from '../testing/party.ts';
 import { openPortal, setUpPortalTests } from '../testing/render.tsx';
 
@@ -45,6 +45,18 @@ function sentTo(url: string): RequestInit | undefined {
 }
 
 describe('open grants', () => {
+  it("writes amounts and times the way the funder's country does", async () => {
+    stubApi({
+      'GET /auth/session': signedOut,
+      [FUNDER]: funderReply({ formats: 'de-DE' }),
+      [LIST]: list(round),
+    });
+    openPortal('/northfield/open-grants');
+
+    expect(await screen.findByText('5.000 £ to 25.000 £')).toBeTruthy();
+    expect(screen.getByText('17:00 on 14 January 2027 (UK time)')).toBeTruthy();
+  });
+
   it('lists each round in the order sent, with no credentials', async () => {
     stubApi({
       'GET /auth/session': signedOut,

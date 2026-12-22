@@ -14,6 +14,7 @@ import type {
   NewParty,
   NewPartyPermission,
 } from '@pixel-scientists/party/contracts';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import type { SimilarRecord } from '../contracts/index.ts';
 import type { Args, CrmDependencies, Tx } from './context.ts';
@@ -45,7 +46,7 @@ const strength: readonly DuplicateSignal[] = [
 const strongest = (signals: readonly DuplicateSignal[]) =>
   Math.min(...signals.map((signal) => strength.indexOf(signal)));
 
-const plain = (text: string) => text.trim().toLocaleLowerCase('en-GB');
+const plain = (text: string) => text.trim().toLocaleLowerCase(LANGUAGE);
 
 /** The name staff typed for the new record, as its label would read. */
 function typedLabel(party: NewParty): string {

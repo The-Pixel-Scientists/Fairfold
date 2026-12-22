@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { wordFor, wordingOf, type WordingKey } from '@pixel-scientists/domain/platform';
+import { setFormats, wordFor, wordingOf, type WordingKey } from '@pixel-scientists/domain/platform';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -31,6 +31,11 @@ function stateFor(session: SessionData | null, previous: SessionState): SessionS
   return { status: 'signed-out', reason: previous.status === 'ready' ? 'timeout' : null };
 }
 
+/** Numbers and dates follow the session before anything is drawn from it (ADR 0064). */
+function useFormatsOf(session: SessionData | null) {
+  setFormats({ member: session?.formats?.own ?? session?.formats?.organisation ?? null });
+}
+
 export interface SessionProviderProps {
   /**
    * Reads the session: the session, or null when nobody is signed in. Throw
@@ -50,6 +55,7 @@ export interface SessionProviderProps {
  */
 export function SessionProvider({ load, signOut: endSession, children }: SessionProviderProps) {
   const [state, setState] = useState<SessionState>({ status: 'loading' });
+  useFormatsOf(state.status === 'ready' ? state.session : null);
 
   const refresh = useCallback(async () => {
     const session = await load();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { describe, expect, it } from 'vitest';
+import { setFormats } from '@pixel-scientists/domain/platform';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { dateAnswer, dateParts } from './dates.ts';
 import { amountAnswer, amountText, numberAnswer, numberText } from './numbers.ts';
@@ -23,7 +24,7 @@ describe('numberAnswer', () => {
     expect(numberAnswer('   ')).toBeNull();
   });
 
-  it.each(['abc', '12.', '1,25', '1e3', '12 000', '--1', '.5', '£5'])(
+  it.each(['abc', '12.', '1,25', '1e3', '12 00', '--1', '.5', '£5'])(
     'passes %j on as typed, so the engine can refuse it',
     (typed) => {
       expect(numberAnswer(typed)).toBe(typed);
@@ -117,5 +118,27 @@ describe('dateParts', () => {
     expect(dateParts(5)).toEqual(empty);
     expect(dateParts('27 March')).toEqual(empty);
     expect(dateParts('1-2-3-4')).toEqual(empty);
+  });
+});
+
+describe('in a country that writes a comma before decimals', () => {
+  afterEach(() => {
+    setFormats({ member: null });
+  });
+
+  it('reads what a person there types, and shows it back the same way', () => {
+    setFormats({ member: 'de-DE' });
+    expect(numberAnswer('1.250,5')).toBe(1250.5);
+    expect(amountAnswer('25.000,50 €', 'EUR')).toEqual({ amountMinor: 2_500_050, currency: 'EUR' });
+    expect(amountAnswer('1.250')).toEqual({ amountMinor: 125_000, currency: 'GBP' });
+    expect(amountAnswer('25.000 €', 'GBP')).toBe('25.000 €');
+    expect(numberText(12.5)).toBe('12,5');
+    expect(amountText({ amountMinor: 2_500_050, currency: 'GBP' })).toBe('25000,50');
+  });
+
+  it('passes on an amount typed the British way, never reading pence as thousands', () => {
+    setFormats({ member: 'de-DE' });
+    expect(amountAnswer('1250.50')).toBe('1250.50');
+    expect(numberAnswer('1,250.5')).toBe('1,250.5');
   });
 });

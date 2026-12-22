@@ -37,6 +37,7 @@
 // demo-part.ts adds what grants alone does not: contact history in crm and
 // monitoring visits in assure, some with follow-ups overdue.
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import { communitySpacesFund } from '../../configured.ts';
 import type { Application, Criterion, Round } from '../../scenario.ts';
 import { fictionalPostcode } from '../../synthetic.ts';
@@ -210,7 +211,7 @@ const roundForm = (focus: Focus, minMinor: number, maxMinor: number) =>
   applicationForm(focus, {
     minMinor,
     maxMinor,
-    hint: `Between £${(minMinor / 100).toLocaleString('en-GB')} and £${(maxMinor / 100).toLocaleString('en-GB')}.`,
+    hint: `Between £${formatNumber(minMinor / 100)} and £${formatNumber(maxMinor / 100)}.`,
   });
 
 const JORDAN = ['Jordan', 'Heslop'] as const;

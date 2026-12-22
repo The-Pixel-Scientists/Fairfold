@@ -4,6 +4,7 @@
 // thing. Colour only ever backs the words up.
 
 import type { TagTone } from '@pixel-scientists/ui';
+import { dateFormatOf, numberFormatOf } from '@pixel-scientists/domain/platform';
 
 import { assignmentStatuses } from '../../contracts/index.ts';
 import type { AssignmentStatus, ReviewSummary } from '../../contracts/index.ts';
@@ -63,7 +64,7 @@ export const reviewActions: Readonly<Record<ReviewState, string>> = {
   submitted: 'View review',
 };
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', {
+const dayFormat = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',
@@ -72,7 +73,7 @@ const dayFormat = new Intl.DateTimeFormat('en-GB', {
 /** "21 January 2027", in the browser's time zone. */
 export const formatDay = (iso: string): string => dayFormat.format(new Date(iso));
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
+const dateFormat = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',
@@ -97,7 +98,7 @@ export const isOverdue = (
   review.stage.reviewsDueOn !== null &&
   review.stage.reviewsDueOn < on;
 
-const scoreFormat = new Intl.NumberFormat('en-GB', {
+const scoreFormat = numberFormatOf({
   minimumFractionDigits: 1,
   maximumFractionDigits: 2,
 });

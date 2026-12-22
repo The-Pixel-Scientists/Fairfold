@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatClock } from '@pixel-scientists/domain/platform';
 import {
   asProblem,
   Button,
@@ -55,9 +56,9 @@ function ordinal(day: number): string {
   return `${String(day)}${['th', 'st', 'nd', 'rd'][day % 10] ?? 'th'}`;
 }
 
-const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+const clock = (hour: number) => formatClock(hour, 0);
 
-/** "every Monday at 09:00" or "on the 1st of each month at 09:00". */
+/** "every Monday at 9am" or "on the 1st of each month at 9am". */
 export function scheduleWords(schedule: Pick<Schedule, 'frequency' | 'day' | 'hour'>): string {
   const when =
     schedule.frequency === 'weekly'

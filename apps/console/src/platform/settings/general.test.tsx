@@ -96,6 +96,13 @@ describe('the general settings page', { timeout: 20_000 }, () => {
     await user.type(nameField(), 'Northfield Community Trust');
     await user.selectOptions(zoneField(), 'Europe/Paris');
     await user.selectOptions(monthField(), 'January');
+    const formats = screen.getByRole<HTMLSelectElement>('combobox', {
+      name: 'Number and date formats',
+    });
+    expect(formats.value).toBe('en-GB');
+    expect(screen.getByText(/25,000\.50; £1,200; 1 April 2027; 4:30pm$/)).toBeTruthy();
+    await user.selectOptions(formats, 'Netherlands');
+    expect(screen.getByText(/25\.000,50; .*; 1 April 2027; 16:30$/)).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Save settings' }));
 
@@ -104,6 +111,7 @@ describe('the general settings page', { timeout: 20_000 }, () => {
       name: 'Northfield Community Trust',
       timeZone: 'Europe/Paris',
       fiscalYearStartMonth: 1,
+      formats: 'nl-NL',
     });
     await waitFor(() => {
       expect(

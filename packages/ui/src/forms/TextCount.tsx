@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useEffect, useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { FormHelpers } from './types.ts';
 
@@ -28,7 +29,7 @@ function line(unit: 'word' | 'character', used: number, max: number): Line {
   const plural = difference === 1 ? unit : `${unit}s`;
   return {
     unit,
-    text: `You have ${difference.toLocaleString('en-GB')} ${plural} ${over ? 'too many' : 'left'}`,
+    text: `You have ${formatNumber(difference)} ${plural} ${over ? 'too many' : 'left'}`,
     over,
   };
 }

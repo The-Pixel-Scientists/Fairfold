@@ -5,11 +5,12 @@
 // look; it never decides anything.
 
 import { Link, Tag } from '@pixel-scientists/ui';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import type { Signal } from '../../contracts/index.ts';
 import { formatDay, incomeSourceWords, money, signalTitles } from '../words.ts';
 
-const regions = new Intl.DisplayNames('en-GB', { type: 'region' });
+const regions = new Intl.DisplayNames(LANGUAGE, { type: 'region' });
 
 export const countryName = (code: string): string => regions.of(code) ?? code;
 

@@ -25,6 +25,7 @@ import type { Column, TagTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   financeRoutes,
@@ -119,7 +120,7 @@ function MakeRun({ waiting }: { waiting: readonly PaymentRequest[] }) {
 }
 
 const runsCount = (count: number): string =>
-  `${count.toLocaleString('en-GB')} ${count === 1 ? 'run' : 'runs'}`;
+  `${formatNumber(count)} ${count === 1 ? 'run' : 'runs'}`;
 
 /** Every payment run, newest first, a page at a time, filtered by where it stands (#276). */
 function RunsPanel({ first }: { first: PaymentRunList }) {
@@ -175,7 +176,7 @@ function RunsPanel({ first }: { first: PaymentRunList }) {
         </FormField>
         <p className="text-body text-muted" aria-live="polite">
           {list.runs.length < list.totals.runs
-            ? `The newest ${list.runs.length.toLocaleString('en-GB')} of ${runsCount(list.totals.runs)}`
+            ? `The newest ${formatNumber(list.runs.length)} of ${runsCount(list.totals.runs)}`
             : runsCount(list.totals.runs)}
         </p>
       </div>

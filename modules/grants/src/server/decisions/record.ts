@@ -16,6 +16,7 @@
 // the request where the person changing it asked for it, and is refused
 // where someone else did.
 
+import { funderFormats } from '@pixel-scientists/db';
 import { formatMoney, messages, type FieldProblem } from '@pixel-scientists/domain/platform';
 
 import type {
@@ -114,7 +115,8 @@ export function recordHandlers(deps: DecisionDependencies) {
       );
     };
 
-    const range = `Enter an amount between ${formatMoney(round.awardMinimum)} and ${formatMoney(round.awardMaximum)}.`;
+    const formats = await funderFormats(tx);
+    const range = `Enter an amount between ${formatMoney(round.awardMinimum, formats)} and ${formatMoney(round.awardMaximum, formats)}.`;
     const outOfRange: FieldProblem[] = [];
     const unfit: FieldProblem[] = [];
     for (const { submissionId, decision, field } of items) {
