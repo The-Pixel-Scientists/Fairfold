@@ -40,7 +40,11 @@ import {
   policySchema,
   policyToReadSchema,
 } from './policies.ts';
-import { registerSettingsInputSchema, registerSettingsSchema } from './registers.ts';
+import {
+  registerChoicesSchema,
+  registerSettingsInputSchema,
+  registerSettingsSchema,
+} from './registers.ts';
 import {
   riskCloseSchema,
   riskInputSchema,
@@ -167,6 +171,30 @@ export const reopenRisk = defineRoute({
   path: '/console/board-risks/:riskId/reopen',
   summary: 'Open a closed risk again',
   responses: { 200: riskSchema },
+});
+
+export const listRiskChoices = defineRoute({
+  ...risks,
+  method: 'GET',
+  path: '/console/board-risk-choices',
+  summary: 'List who may own a risk and the groups that may watch it',
+  responses: { 200: registerChoicesSchema },
+});
+
+export const listPolicyChoices = defineRoute({
+  ...policies,
+  method: 'GET',
+  path: '/console/policy-choices',
+  summary: 'List who may own a policy and the groups that may approve it',
+  responses: { 200: registerChoicesSchema },
+});
+
+export const listIncidentChoices = defineRoute({
+  ...incidents,
+  method: 'GET',
+  path: '/console/incident-choices',
+  summary: 'List who may deal with an incident and the open risks it may be about',
+  responses: { 200: registerChoicesSchema },
 });
 
 export const listPolicies = defineRoute({
@@ -532,6 +560,9 @@ export const registerRoutes = {
   listTrusteeAccess,
   inviteTrustee,
   endTrusteeAccess,
+  listRiskChoices,
+  listPolicyChoices,
+  listIncidentChoices,
   listRiskTasks,
   addRiskTask,
   listIncidentTasks,

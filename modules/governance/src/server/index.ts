@@ -22,7 +22,7 @@ import { ownInterestHandlers } from './own-interests.ts';
 import { packHandlers } from './pack.ts';
 import { policyHandlers } from './policies.ts';
 import { riskHandlers } from './risks.ts';
-import { settingsHandlers } from './settings.ts';
+import { choiceHandlers, settingsHandlers } from './settings.ts';
 import { trusteePageHandlers } from './trustee-pages.ts';
 import { trusteeAccessHandlers } from './trustees.ts';
 
@@ -57,6 +57,7 @@ export function governanceHandlers(deps: GovernanceDependencies) {
     ...packHandlers(deps),
     ...oversightHandlers(deps),
     ...settingsHandlers(),
+    ...choiceHandlers(deps),
     ...riskHandlers(deps),
     ...policyHandlers(deps),
     ...incidentHandlers(deps),

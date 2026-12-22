@@ -5,11 +5,19 @@
 
 import { registerDefaults } from '../contracts/index.ts';
 import type {
+  RegisterChoices,
   RegisterSettings,
   RegisterSettingsInput,
   ReviewConflictRule,
 } from '../contracts/index.ts';
-import { changesBetween, governanceDb, type Args, type Tx } from './context.ts';
+import {
+  changesBetween,
+  governanceDb,
+  type Args,
+  type GovernanceDependencies,
+  type Tx,
+} from './context.ts';
+import { UNNAMED } from './names.ts';
 
 const columns = [
   'id',
@@ -84,6 +92,42 @@ const LISTS = [
   'policy_categories',
   'incident_kinds',
 ] as const;
+
+export function choiceHandlers(deps: GovernanceDependencies) {
+  const listChoices =
+    (withRisks: boolean) =>
+    async ({ tx }: Args<unknown>): Promise<RegisterChoices> => {
+      const db = governanceDb(tx);
+      const [members, boards, risks] = await Promise.all([
+        deps.members(tx),
+        db
+          .selectFrom('governance.board')
+          .select(['id', 'name'])
+          .where('archived_at', 'is', null)
+          .orderBy('name')
+          .orderBy('id')
+          .execute(),
+        withRisks
+          ? db
+              .selectFrom('governance.risk')
+              .select(['id', 'title as name'])
+              .where('closed_on', 'is', null)
+              .orderBy('title')
+              .orderBy('id')
+              .execute()
+          : [],
+      ]);
+      const people = members
+        .map(({ id, name }) => ({ id, name: name ?? UNNAMED }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'en-GB'));
+      return { people, boards, risks };
+    };
+  return {
+    listRiskChoices: listChoices(false),
+    listPolicyChoices: listChoices(false),
+    listIncidentChoices: listChoices(true),
+  };
+}
 
 export function settingsHandlers() {
   const getRegisterSettings = ({ tx }: Args<unknown>): Promise<RegisterSettings> =>

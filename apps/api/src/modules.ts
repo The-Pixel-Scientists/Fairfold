@@ -1294,6 +1294,9 @@ export function composeModules(
       route(governanceRoutes.listTrusteeAccess, governance.listTrusteeAccess),
       route(governanceRoutes.inviteTrustee, governance.inviteTrustee),
       route(governanceRoutes.endTrusteeAccess, governance.endTrusteeAccess),
+      route(governanceRoutes.listRiskChoices, governance.listRiskChoices),
+      route(governanceRoutes.listPolicyChoices, governance.listPolicyChoices),
+      route(governanceRoutes.listIncidentChoices, governance.listIncidentChoices),
       ...recordTaskRouteList(
         { list: governanceRoutes.listRiskTasks, add: governanceRoutes.addRiskTask },
         'riskId',

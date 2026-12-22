@@ -8,7 +8,7 @@ import type { GovernanceMessage, Named } from '../contracts/index.ts';
 import { governanceDb, type GovernanceDependencies, type Tx } from './context.ts';
 
 /** Shown for a member with no name on record. */
-const UNNAMED = 'Name not on record';
+export const UNNAMED = 'Name not on record';
 
 const present = (ids: readonly (string | null)[]): string[] => [
   ...new Set(ids.filter((id) => id !== null)),

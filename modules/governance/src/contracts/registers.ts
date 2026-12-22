@@ -10,7 +10,7 @@
 import { z } from 'zod';
 
 import { governanceMessages, says } from './messages.ts';
-import { choice, line, whole } from './schemas.ts';
+import { choice, line, namedSchema, whole } from './schemas.ts';
 
 export const LEVELS = [1, 2, 3, 4, 5] as const;
 export const SEVERITIES = [1, 2, 3, 4] as const;
@@ -119,6 +119,14 @@ export const registerDefaults: RegisterSettings = {
   interestsMonths: 12,
   reviewConflictRule: 'warn',
 };
+
+/** What a form on a register offers: who may own a record, the open groups, and for an incident the open risks. */
+export const registerChoicesSchema = z.object({
+  people: z.array(namedSchema),
+  boards: z.array(namedSchema),
+  risks: z.array(namedSchema),
+});
+export type RegisterChoices = z.infer<typeof registerChoicesSchema>;
 
 export const riskBands = ['high', 'medium', 'low'] as const;
 export type RiskBand = (typeof riskBands)[number];

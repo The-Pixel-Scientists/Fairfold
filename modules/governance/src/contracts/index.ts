@@ -181,6 +181,7 @@ export {
   reviewConflictRuleLabels,
   registerSettingsInputSchema,
   registerSettingsSchema,
+  registerChoicesSchema,
   registerDefaults,
   riskBands,
   riskBandLabels,
@@ -189,6 +190,7 @@ export {
   type ReviewConflictRule,
   type RegisterSettingsInput,
   type RegisterSettings,
+  type RegisterChoices,
   type RiskBand,
 } from './registers.ts';
 export {
@@ -300,6 +302,7 @@ export {
 export {
   getRegisterSettings,
   setRegisterSettings,
+  listRiskChoices,
   listRisks,
   getRisk,
   getRiskHistory,
@@ -308,6 +311,7 @@ export {
   reviewRisk,
   closeRisk,
   reopenRisk,
+  listPolicyChoices,
   listPolicies,
   getPolicy,
   getPolicyHistory,
@@ -324,6 +328,7 @@ export {
   readPolicy,
   downloadPolicy,
   confirmPolicyRead,
+  listIncidentChoices,
   listIncidents,
   getIncident,
   getIncidentHistory,
