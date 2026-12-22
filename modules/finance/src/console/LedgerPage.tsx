@@ -21,6 +21,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { dateFormatOf, formatNumber } from '@pixel-scientists/domain/platform';
 
 import { MAX_LEDGER_ROWS, paymentLedgerQuerySchema } from '../contracts/index.ts';
 import type { PaymentLedger, PaymentLedgerQuery, PaymentRequest } from '../contracts/index.ts';
@@ -59,12 +60,12 @@ export function spans(day: string): Record<string, { label: string; from?: strin
   };
 }
 
-const monthFormat = new Intl.DateTimeFormat('en-GB', {
+const monthFormat = dateFormatOf({
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
 });
-const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+const shortMonth = dateFormatOf({ month: 'short', timeZone: 'UTC' });
 const monthName = (month: string) => monthFormat.format(new Date(`${month}-01T00:00Z`));
 const tickName = (month: string) => {
   const name = shortMonth.format(new Date(`${month}-01T00:00Z`));
@@ -236,8 +237,8 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
       )}
       {ledger.truncated && (
         <Notice tone="warning" title="Only the newest payments are listed">
-          More than {MAX_LEDGER_ROWS.toLocaleString('en-GB')} payments were made in this span. The
-          totals and the chart count every one; pick a shorter span to list them all.
+          More than {formatNumber(MAX_LEDGER_ROWS)} payments were made in this span. The totals and
+          the chart count every one; pick a shorter span to list them all.
         </Notice>
       )}
       <Panel title="Payments made">

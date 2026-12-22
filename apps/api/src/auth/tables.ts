@@ -87,6 +87,8 @@ export type TenantTables = {
     status: Generated<string>;
     created_by: string | null;
     updated_by: string | null;
+    /** The member's own formats, a country's tag, or null to follow the tenant's. */
+    formats: Generated<string | null>;
   };
   'app.invitation': {
     tenant_id: string;
@@ -106,6 +108,8 @@ export type TenantTables = {
     name: string;
     status: string;
     timezone: string;
+    /** A country's tag: read it with formatCountryOf(). */
+    formats: string;
     /** Unchecked jsonb: read it with readWording() before use. */
     wording: unknown;
     /** Unchecked jsonb: read it with readNavigation() before use. */

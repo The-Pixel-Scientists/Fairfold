@@ -6,6 +6,7 @@
 // scores refer to cannot be removed: the database refuses it, and the
 // request answers 409 and changes nothing.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   configDiff,
   reviewKinds,
@@ -263,7 +264,7 @@ export function stageHandlers(deps: GrantsDependencies) {
     return {
       kinds: [...names]
         .map(([key, name]) => ({ key, name }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'en-GB')),
+        .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE)),
     };
   }
 
@@ -284,12 +285,12 @@ export function stageHandlers(deps: GrantsDependencies) {
     const actor = context.membership.id;
     const before = (await reviewKindNames(tx)).get(key) ?? null;
     if (before === name) return { key, name };
-    const lower = name.toLocaleLowerCase('en-GB');
+    const lower = name.toLocaleLowerCase(LANGUAGE);
     // A shipped kind's name counts as taken too, so no two kinds read alike.
     const taken =
       [...(await reviewKindNames(tx))].some(
-        ([other, word]) => other !== key && word.toLocaleLowerCase('en-GB') === lower,
-      ) || Object.values(reviewKinds).some((label) => label.toLocaleLowerCase('en-GB') === lower);
+        ([other, word]) => other !== key && word.toLocaleLowerCase(LANGUAGE) === lower,
+      ) || Object.values(reviewKinds).some((label) => label.toLocaleLowerCase(LANGUAGE) === lower);
     if (taken) throw deps.refuse(409, NAME_TAKEN);
     try {
       await db

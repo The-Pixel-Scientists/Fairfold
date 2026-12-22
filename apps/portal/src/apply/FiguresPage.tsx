@@ -43,6 +43,7 @@ import {
   useParams,
 } from '@pixel-scientists/ui';
 import { useCallback, useId, useState } from 'react';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import { callApi } from '../api.ts';
 import { useRead } from '../party/useRead.ts';
@@ -58,7 +59,7 @@ interface Loaded {
 
 type Problem = { fieldId: string; message: string };
 
-const dates = new Intl.DateTimeFormat('en-GB', {
+const dates = dateFormatOf({
   day: 'numeric',
   month: 'long',
   year: 'numeric',

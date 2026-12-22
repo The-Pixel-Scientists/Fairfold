@@ -18,6 +18,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import type { CommitmentMonth, CommitmentSchedule } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
@@ -30,13 +31,13 @@ import { grantPath } from './paths.ts';
 type Row = CommitmentSchedule['months'][number];
 type Instalment = CommitmentMonth['instalments'][number];
 
-const monthFormat = new Intl.DateTimeFormat('en-GB', {
+const monthFormat = dateFormatOf({
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
 });
 
-const shortMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+const shortMonth = dateFormatOf({ month: 'short', timeZone: 'UTC' });
 
 /** `2027-04` as "April 2027". */
 export const monthName = (month: string) => monthFormat.format(new Date(`${month}-01T00:00Z`));

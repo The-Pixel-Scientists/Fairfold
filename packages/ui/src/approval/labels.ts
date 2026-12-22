@@ -7,6 +7,7 @@ import type {
   DecisionOutcome,
   RequestStatus,
 } from '@pixel-scientists/domain/workflow';
+import { momentWords } from '@pixel-scientists/domain/platform';
 
 export const rejectionReasonLabels = {
   incorrect_details: 'The details are incorrect',
@@ -43,19 +44,6 @@ export function stepLabel({ stepId }: Pick<ApprovalRequestDetail, 'stepId'>): st
 
 /** `2026-11-20T14:05:00.000Z` as "20 November 2026, 2:05pm" in UK time. */
 export function formatTime(iso: string, timeZone = 'Europe/London'): string {
-  const part = new Map(
-    new Intl.DateTimeFormat('en-GB', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-      timeZone,
-    })
-      .formatToParts(new Date(iso))
-      .map(({ type, value }) => [type, value]),
-  );
-  const period = (part.get('dayPeriod') ?? '').toLowerCase();
-  return `${part.get('day') ?? ''} ${part.get('month') ?? ''} ${part.get('year') ?? ''}, ${part.get('hour') ?? ''}:${part.get('minute') ?? ''}${period}`;
+  const { day, time } = momentWords(new Date(iso), timeZone, undefined, true);
+  return `${day}, ${time}`;
 }

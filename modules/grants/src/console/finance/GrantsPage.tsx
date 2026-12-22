@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { recordListDownload, type CustomField } from '@pixel-scientists/domain/platform';
+import {
+  formatNumber,
+  recordListDownload,
+  type CustomField,
+} from '@pixel-scientists/domain/platform';
 import {
   Button,
   Checkbox,
@@ -127,7 +131,7 @@ function DownloadRegister({ query, total }: { query: GrantQuery; total: number }
             );
         }}
       >
-        Download CSV <span className="sr-only">of {total.toLocaleString('en-GB')} grants</span>
+        Download CSV <span className="sr-only">of {formatNumber(total)} grants</span>
       </Button>
     </div>
   );
@@ -445,7 +449,7 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-body text-muted">
-              {totals.grants.toLocaleString('en-GB')} {totals.grants === 1 ? 'grant' : 'grants'}
+              {formatNumber(totals.grants)} {totals.grants === 1 ? 'grant' : 'grants'}
             </p>
             <DownloadRegister query={query} total={totals.grants} />
           </div>

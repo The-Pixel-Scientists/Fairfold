@@ -18,6 +18,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { createResult, removeResult, updateResult } from '../contracts/index.ts';
 import type {
@@ -490,7 +491,7 @@ export function ResultsSection({
     try {
       const file = await exportTheResults(framework.id, indicatorId, programmeId);
       saveText(file.filename, file.csv, 'text/csv');
-      const count = `${file.count.toLocaleString('en-GB')} ${file.count === 1 ? 'result' : 'results'}`;
+      const count = `${formatNumber(file.count)} ${file.count === 1 ? 'result' : 'results'}`;
       setTaken(
         file.truncated
           ? `Downloaded the latest ${count}, the most one file holds.${indicatorId === '' ? ' Choose one indicator to take out the rest.' : ''}`

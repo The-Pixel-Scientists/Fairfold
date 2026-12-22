@@ -5,7 +5,7 @@
 // it asks and how it is answered stay as saved, so every answer to it can be
 // counted together. Totals only: never one person's answer.
 
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatNumber, formatMoney } from '@pixel-scientists/domain/platform';
 import type {
   BankQuestion,
   BankQuestionDetail,
@@ -60,8 +60,8 @@ function amount(question: BankQuestion['question'], value: number, average = fal
     return formatMoney({ amountMinor: Math.round(value), currency: question.currency });
   }
   // Averages to one place, so a column of them lines up (15.6, 15.8, not 15.56, 15.8).
-  return value.toLocaleString(
-    'en-GB',
+  return formatNumber(
+    value,
     average ? { minimumFractionDigits: 1, maximumFractionDigits: 1 } : { maximumFractionDigits: 2 },
   );
 }
@@ -73,7 +73,7 @@ function Share({ count, of }: { count: number; of: number }) {
     <span className="flex min-w-24 flex-col gap-1">
       <span className="tabular-nums">
         <span className="font-medium text-ink">{percent(count, of)}</span>{' '}
-        <span className="text-sm text-muted">({count.toLocaleString('en-GB')})</span>
+        <span className="text-sm text-muted">({formatNumber(count)})</span>
       </span>
       <span aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-divider">
         <span
@@ -114,7 +114,7 @@ function Compared({ detail }: { detail: BankQuestionDetail }) {
       key: 'answered',
       header: 'Answered',
       align: 'end',
-      cell: (use) => hidden(use) ?? use.answered.toLocaleString('en-GB'),
+      cell: (use) => hidden(use) ?? formatNumber(use.answered),
     },
     ...(options ?? []).map((option): Column<QuestionUse> => ({
       key: `option-${option.value}`,
@@ -355,7 +355,7 @@ function QuestionView({ loaded }: { loaded: BankQuestionDetail }) {
           { label: 'Asked in', value: String(usesOf(question)), detail: usesText(question.uses) },
           {
             label: 'Answers',
-            value: answered.toLocaleString('en-GB'),
+            value: formatNumber(answered),
             detail: answeredText(answered),
           },
           {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
-import { messages } from '@pixel-scientists/domain/platform';
+import { formatNumber, messages } from '@pixel-scientists/domain/platform';
 import {
   Button,
   ErrorSummary,
@@ -253,7 +253,7 @@ export function EventForm({ event, choices }: { event?: Event; choices: EventCho
       <FormField
         id="description"
         label="Description (optional)"
-        hint={`What it is for and who it is for, up to ${MAX_EVENT_DESCRIPTION.toLocaleString('en-GB')} characters. Do not write about any one person here.`}
+        hint={`What it is for and who it is for, up to ${formatNumber(MAX_EVENT_DESCRIPTION)} characters. Do not write about any one person here.`}
         error={form.errorFor('description')}
       >
         <Textarea

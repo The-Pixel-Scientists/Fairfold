@@ -6,6 +6,7 @@
 // the top stay still while someone narrows the list.
 
 import { funderToday } from '@pixel-scientists/db';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   addDays,
@@ -57,7 +58,7 @@ function byStanding(a: Built, b: Built): number {
   return (
     place(a) - place(b) ||
     over * (a.row.endsOn ?? '').localeCompare(b.row.endsOn ?? '') ||
-    a.row.fellow.localeCompare(b.row.fellow, 'en-GB')
+    a.row.fellow.localeCompare(b.row.fellow, LANGUAGE)
   );
 }
 
@@ -82,7 +83,7 @@ function cohortsOf(all: readonly Built[]): FellowshipCohort[] {
         hosts: new Set(members.flatMap(({ hostId }) => (hostId === null ? [] : [hostId]))).size,
       };
     })
-    .sort((a, b) => b.cohort.localeCompare(a.cohort, 'en-GB', { numeric: true }));
+    .sort((a, b) => b.cohort.localeCompare(a.cohort, LANGUAGE, { numeric: true }));
 }
 
 export async function listFellowships({

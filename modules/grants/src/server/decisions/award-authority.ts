@@ -5,6 +5,7 @@
 // rules, and naming the board's decision that approves an award a board
 // decides. Both are for an unreleased award only, and both are audited.
 
+import { funderFormats } from '@pixel-scientists/db';
 import { formatMoney } from '@pixel-scientists/domain/platform';
 
 import type {
@@ -111,7 +112,7 @@ export function awardAuthorityHandlers(deps: DecisionDependencies) {
   }: DecisionArgs<One>): Promise<AwardAuthority> {
     const award = await awardOf(tx, input.params.submissionId);
     const answer = await answerFor(context, award);
-    const amount = formatMoney(money(award.amount_minor, award.currency));
+    const amount = formatMoney(money(award.amount_minor, award.currency), await funderFormats(tx));
     if (answer === null) throw deps.refuse(409, refusals.ungoverned);
     if (answer === 'none') throw deps.refuse(409, heldBackWords('nobody', amount));
     if (answer.approvers === null) throw deps.refuse(409, refusals.board);

@@ -80,7 +80,9 @@ and most of them are for whoever runs the install:
 
 - **Single sign-on** works with OpenID Connect providers, such as Microsoft
   Entra ID, Google Workspace and Okta. SAML is not built.
-- **Dates and numbers** are written the British way for every funder.
+- **Dates, times and numbers** follow the country a funder chooses, and each
+  person can choose their own. Every word on the screens is still English, so
+  a date in the German format reads "1 April 2027" in words.
 - **Uploads** go through the API and are capped at 10 MB. Larger files
   straight to storage are not built.
 - **The database connection** inside an install is not encrypted. It runs on

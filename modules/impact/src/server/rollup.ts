@@ -5,6 +5,7 @@
 // rule exactly as the summary combines them (summary.ts). Programme titles
 // and grant names come through grants' own server (ADR 0016).
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   MAX_ROLLUP_GRANTS,
   type FrameworkRollup,
@@ -178,7 +179,7 @@ export function rollupHandlers(deps: ImpactDependencies) {
     const used = new Set([...resultRows, ...targetRows].map((row) => row.programme_id));
     const titles = (await deps.programmeTitles(tx))
       .filter(({ id }) => used.has(id))
-      .sort((a, b) => a.title.localeCompare(b.title, 'en-GB'));
+      .sort((a, b) => a.title.localeCompare(b.title, LANGUAGE));
     const programmes = [
       ...titles.map(({ id, title }) => ({ id, title })),
       ...(used.has(null) ? [{ id: null, title: null }] : []),
