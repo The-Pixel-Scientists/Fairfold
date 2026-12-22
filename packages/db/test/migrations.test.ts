@@ -174,7 +174,7 @@ describe('migrations', { timeout: 300_000 }, () => {
       // with party and membership.
       await sql`DELETE FROM pgboss.job
                  WHERE name LIKE 'finance.%' OR name LIKE 'platform.finance_%'`.execute(trx);
-      // And 0403's down refuses while any funds table holds a row, which the
+      // And 0405's down refuses while any funds table holds a row, which the
       // funds tests leave behind.
       await sql`TRUNCATE funds.settings, funds.period, funds.fund, funds.fund_programme,
                          funds.budget, funds.allocation, funds.budget_move,
