@@ -19,6 +19,7 @@ const base = [
   { to: '/settings/fields', label: 'Your own fields' },
   { to: '/settings/purposes', label: 'Contact purposes' },
   { to: '/settings/modules', label: 'Modules' },
+  { to: '/settings/websites', label: 'Websites' },
   { to: '/settings/currencies', label: 'Currencies' },
   { to: '/settings/approvals', label: 'Approvals' },
 ] as const;

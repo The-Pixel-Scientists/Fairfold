@@ -118,6 +118,7 @@ import {
   libraryRoutes as formsLibraryRoutes,
   portalFormRoutes,
   publicFormRoutes,
+  sharingRoutes as formsSharingRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
 import { engageRoutes } from '@pixel-scientists/engage/contracts';
@@ -299,6 +300,7 @@ describe('composeModules', () => {
       ...Object.values(assureRoutes),
       ...Object.values(formsFormRoutes),
       ...Object.values(formsLibraryRoutes),
+      ...Object.values(formsSharingRoutes),
       ...Object.values(formsTemplateRoutes),
       ...formsResponseRoutes,
       ...Object.values(portalFormRoutes),

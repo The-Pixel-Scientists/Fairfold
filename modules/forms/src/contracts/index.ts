@@ -133,6 +133,13 @@ export {
 } from './responses.ts';
 export { formsRoutes } from './routes.ts';
 export {
+  formSharingSchema,
+  getFormSharing,
+  sharingRoutes,
+  type FormEmbed,
+  type FormSharing,
+} from './sharing.ts';
+export {
   fieldClassesOf,
   formKinds,
   formStatuses,

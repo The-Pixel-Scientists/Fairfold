@@ -110,6 +110,8 @@ export interface ModuleDependencies {
   /** Keeps a job's output file; only the worker has it, and the API's fails when used. */
   readonly jobOutputs: JobOutputs;
   readonly mail: Mail;
+  /** The origin forms are framed from on a funder's website (ADR 0035), or null when none is configured. */
+  readonly embedOrigin: string | null;
   readonly outbound: Outbound;
   readonly settings: ModuleSettings;
   readonly platform: PlatformHelpers;

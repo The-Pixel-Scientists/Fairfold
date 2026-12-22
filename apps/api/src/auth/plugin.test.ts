@@ -11,6 +11,7 @@ import { issueClientToken } from '@pixel-scientists/connect/contracts';
 import { createDatabase } from '@pixel-scientists/db';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { authRoutes } from '@pixel-scientists/domain/auth';
+import { listFeedbackTemplates, publicFormRoutes } from '@pixel-scientists/forms/contracts';
 import { attachmentRoutes } from '@pixel-scientists/grants/contracts';
 import { confirmUnsubscribe } from '@pixel-scientists/party/contracts';
 import type { FastifyInstance } from 'fastify';
@@ -21,6 +22,7 @@ import { captureLogs } from '../../test/support.ts';
 import { buildApp } from '../app.ts';
 import { ConfigError, Secret } from '../config.ts';
 import { createLogger } from '../logger.ts';
+import { ApiError } from '../problems.ts';
 import type { AgentEndpoint } from '../modules/types.ts';
 import { route, type Route } from '../routes/register.ts';
 import { createBetterAuth } from './better-auth.ts';
@@ -317,6 +319,57 @@ describe('the request guard', () => {
     expect(
       Object.keys(preflight.headers).filter((name) => name.startsWith('access-control-')),
     ).toEqual([]);
+  });
+});
+
+describe('the embed host', () => {
+  const EMBED = 'https://funder-forms.example.net';
+  const FORM = '/api/public/tenants/northfield/forms/0b8f3a52-6c1d-4e7a-9f20-3d5c8e1b7a64';
+  const host = 'funder-forms.example.net';
+  const settings = { ...env, TPS_EMBED_ORIGIN: EMBED };
+  // Refusing with a code of its own shows a request got past the guard.
+  const reached = () => Promise.reject(new ApiError(404, undefined, { reason: 'reached' }));
+  const routes = [
+    route(publicFormRoutes.getPublicForm, reached),
+    route(publicFormRoutes.submitPublicResponse, reached),
+    route(listFeedbackTemplates, reached),
+  ];
+
+  it("reads a tenant's public routes, and nothing else, whatever cookie comes with it", async () => {
+    const { app, logs } = await start({ settings, routes });
+    await app.inject({ url: FORM, headers: { host } });
+    expect(reason(logs)).toBe('reached');
+
+    const cookie = `__Host-tps_console_session=${newToken()}`;
+    for (const url of ['/api/auth/session', '/api/console/form-templates']) {
+      const refused = await app.inject({ url, headers: { host, cookie } });
+      expect(refused.statusCode, url).toBe(404);
+      expect(reason(logs), url).toBe('unknown_host');
+    }
+  });
+
+  it('takes a response from its own pages only, as JSON', async () => {
+    const { app, logs } = await start({ settings, routes });
+    const send = (headers: Record<string, string>) =>
+      app.inject({
+        method: 'POST',
+        url: `${FORM}/responses`,
+        headers: { host, 'content-type': 'application/json', ...headers },
+        payload: '{}',
+      });
+    for (const origin of [undefined, PORTAL, CONSOLE, 'https://www.funder.example']) {
+      const refused = await send(origin === undefined ? {} : { origin });
+      expect(refused.statusCode, origin).toBe(403);
+      expect(reason(logs), origin).toBe('origin');
+    }
+    expect((await send({ origin: EMBED, 'content-type': 'text/plain' })).statusCode).toBe(415);
+    expect((await send({ origin: EMBED })).statusCode).toBe(400);
+  });
+
+  it('is a host like any other that is not configured when it is not set', async () => {
+    const { app, logs } = await start({ routes });
+    expect((await app.inject({ url: FORM, headers: { host } })).statusCode).toBe(404);
+    expect(reason(logs)).toBe('unknown_host');
   });
 });
 

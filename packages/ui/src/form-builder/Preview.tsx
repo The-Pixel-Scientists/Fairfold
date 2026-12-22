@@ -75,7 +75,7 @@ export function Preview({ definition }: { definition: FormDefinition }) {
     <div ref={top} className="flex max-w-prose flex-col gap-stack">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-muted">
         <Tag tone="info">Preview</Tag>
-        <span>This is how applicants see the form. Nothing you enter here is saved.</span>
+        <span>This is how people filling in the form see it. Nothing you enter here is saved.</span>
       </p>
       {fieldsOf(definition).some((field) => field.type === 'file') && (
         <p className="text-body text-muted">

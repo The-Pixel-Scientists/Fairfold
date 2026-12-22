@@ -189,8 +189,9 @@ frame-ancestors {the tenant's origins, or 'none'}
   contradict it. Every browser the portal supports (ADR 0006) obeys
   `frame-ancestors`. A browser too old for it could frame an embed from any
   site; the clickjacking rule below is the guard in that case.
-- An embed page tells its parent page only its content height, so the
-  parent can size the frame, and listens to no message from the parent.
+- An embed page tells its parent page only its content height and whether a
+  new step of the form has just begun, so the parent can size the frame and
+  bring its top back into view, and listens to no message from the parent.
 
 Clickjacking: an embed page always shows the tenant's name, never acts on
 load, and submits only on an explicit button press ("Submit response").
@@ -389,6 +390,40 @@ under the tenant's slug and their own routes on the forwarding list:
   routes), S12-64 (the portal's browsing screen), S12-65 (the settings
   field) and S12-75 (the embed mode, the proxy's embed host, Compose and
   Helm, and the load balancer rules).
+
+## As built (22 December 2026)
+
+What the first release that serves embeds does, where it says more than the
+decision above or differs from it:
+
+- **The same-site check** compares the part of each host someone registers:
+  its last two labels, or three under the UK's shared endings such as
+  `org.uk`. The API refuses to start on a match, and `./fairfold` and the Helm
+  chart refuse before that, so a running install is not taken down by the
+  setting. An ending the short list leaves out makes the check refuse a pair it
+  could have allowed, never the reverse.
+- **The API's part.** `TPS_EMBED_ORIGIN` names the embed host. On it the API
+  answers only the routes under `/public/tenants/{slug}` that need no session,
+  and takes a `POST` only from the embed origin itself and only as JSON. Every
+  other route is the same 404 as an unknown host. The proxy refuses them first.
+- **The frame's height.** `embed.js`, served from the embed host, is the one
+  script a funder adds to its own page. It listens only to frames from the host
+  it came from, sets their height and sends nothing. Without it the frame keeps
+  the height in its own code and scrolls.
+- **Focus.** The form takes no focus when it opens, because the person is
+  still reading the page around it. Once they are in it, each step moves focus
+  to its heading as in the portal.
+- **Answers on the device.** ADR 0036's forms now keep unsent answers in the
+  browser's storage, so "nothing is kept" above no longer holds. The page says
+  so beside the control that clears them, and that it is for this website only,
+  because browsers keep a frame's storage apart for each website around it.
+- **Staff screens.** `GET /console/forms/{form id}/sharing` gives the form's
+  link and, where there is an embed host, its address, the script and the
+  websites listed, to staff who may build forms. The list itself is under
+  Settings, Websites.
+- **Where it is served.** The Compose kit (`TPS_EMBED_HOST`) and the Helm chart
+  (`hosts.embed`), each running the portal's image a second time. The Google
+  Cloud module and the hosted demo do not serve embeds yet.
 
 ## Dependency check
 

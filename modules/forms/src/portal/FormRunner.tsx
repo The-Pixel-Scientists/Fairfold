@@ -22,6 +22,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { helpers } from './helpers.ts';
+import { useFormsHost } from './host.tsx';
 import { failureOf, fieldProblemsOf, wordsFor } from './problems.ts';
 import type { FieldProblem } from './problems.ts';
 
@@ -96,6 +97,7 @@ export function FormRunner({
   reviewNote,
 }: FormRunnerProps) {
   const { answers } = store;
+  const { embedded } = useFormsHost();
   const [step, setStep] = useState<Step>(
     reviewNote !== undefined ? { name: 'review' } : { name: 'intro' },
   );
@@ -129,10 +131,13 @@ export function FormRunner({
 
   const stepKey = step.name === 'section' ? `section-${String(step.index)}` : step.name;
   useEffect(() => {
+    // On another website the form opens somewhere down a page the person is
+    // still reading, so it takes no focus until they are in it.
+    if (embedded && !document.hasFocus()) return;
     const target = goTo.current === null ? null : document.getElementById(goTo.current);
     goTo.current = null;
     (target ?? top.current?.querySelector<HTMLElement>('h1'))?.focus();
-  }, [stepKey]);
+  }, [embedded, stepKey]);
 
   /** What the server reads: answers to shown questions only. */
   const sendable = (): Answers => {

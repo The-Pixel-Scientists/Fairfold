@@ -400,6 +400,8 @@ export interface ModuleInputs {
   jobFiles?: JobFiles;
   jobOutputs?: JobOutputs;
   mail?: Mail;
+  /** The embed host's origin, where one is configured (ADR 0035). */
+  embedOrigin?: string | undefined;
   settings?: ModuleSettings;
   log?: PublicLog;
   /** The console's address and the auth module's account check, for agent access (ADR 0056). */
@@ -415,6 +417,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     jobFiles: inputs.jobFiles ?? noJobFiles,
     jobOutputs: inputs.jobOutputs ?? noJobOutputs,
     mail: inputs.mail ?? noMail,
+    embedOrigin: inputs.embedOrigin ?? null,
     outbound,
     settings: inputs.settings ?? noSettings,
     platform,
@@ -614,7 +617,7 @@ export function composeModules(
       ...ssoAdminRoutes(inputs.auth?.sso === undefined ? noSso : { sso: inputs.auth.sso }),
       ...teamsRoutes(),
       ...taskRoutes(composed.taskOwners),
-      ...settingsRoutes,
+      ...settingsRoutes({ servesEmbeds: deps.embedOrigin !== null }),
       ...retentionRoutes,
       ...erasureRoutes(deps.jobs),
       route(

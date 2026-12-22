@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { challengeReply, publicForm } from '../testing/forms.ts';
@@ -94,6 +94,26 @@ describe('the embed entry', () => {
     expect(screen.getByText(/saved on this device for this website only/)).toBeTruthy();
     expect(screen.queryByRole('link', { name: /sign in/i })).toBeNull();
     expect(sent.some(({ key }) => key.includes('/auth/'))).toBe(false);
+  });
+
+  it('leaves focus on the page around it until the person is in the form', async () => {
+    stubApi({
+      [FORM]: { status: 200, body: publicForm() },
+      [`${FORM}/challenge`]: { status: 200, body: challengeReply() },
+    });
+    window.history.replaceState(null, '', `/northfield/forms/${FORM_ID}`);
+    const inFrame = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+
+    render(<EmbedApp />);
+    await screen.findByRole('heading', { level: 1, name: 'Funder A feedback' });
+    expect(document.activeElement).toBe(document.body);
+
+    inFrame.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => {
+      expect(document.activeElement?.tagName).toBe('H1');
+    });
+    inFrame.mockRestore();
   });
 
   it('sends no cookie on any call', async () => {

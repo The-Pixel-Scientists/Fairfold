@@ -4,12 +4,15 @@
 #
 #   docker compose --file compose.stack.yaml --file compose.embed.yaml up
 #
-# Embeds are off unless this file is added. It adds one service, `embed`:
-# the portal's image, from the same Dockerfile and build argument, run as
-# the web server in embed mode, so there is no second image. The proxy
-# gains the embed host, with its own certificate, and sends its public
-# tenant routes to the API and everything else to `embed`
-# (infra/proxy/embed/).
+# scripts/stack.ts always adds it, so CI's stack serves embedded forms; the
+# self-hosting kit's own overlay (selfhost/compose.embed.yaml) is added only
+# when its operator names an embed host. It adds one service, `embed`: the
+# portal's image, from the same Dockerfile and build argument, run as the
+# web server in embed mode, so there is no second image. The proxy gains the
+# embed host, on the portal's port and with the stack's certificate, and
+# sends its public tenant routes to the API and everything else to `embed`
+# (infra/proxy/embed/). The API is told the embed host, so that it answers
+# there, for those routes alone.
 #
 # Networks, neither with a way out:
 # - `embed`: the proxy and the embed server, which no one else can reach.
@@ -45,7 +48,7 @@ services:
       - --api
       - http://api:3000
       - --embed
-      - https://embed.localhost:${TPS_STACK_EMBED_PORT:?Run pnpm stack}
+      - &embed-origin https://embed.localhost:${TPS_STACK_PORTAL_PORT:?Run pnpm stack}
     networks: [embed, web]
     healthcheck:
       test:
@@ -57,27 +60,28 @@ services:
       timeout: 5s
       retries: 30
 
+  api:
+    environment:
+      TPS_EMBED_ORIGIN: *embed-origin
+
   proxy:
     environment:
       NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/proxy/templates-embed
       TPS_PROXY_EMBED_HOST: embed.localhost
-      TPS_PROXY_EMBED_PORT: ${TPS_STACK_EMBED_PORT:?Run pnpm stack}
+      TPS_PROXY_EMBED_PORT: ${TPS_STACK_PORTAL_PORT:?Run pnpm stack}
     secrets:
       - { source: embed_certificate, uid: '101', gid: '101', mode: 0400 }
       - { source: embed_key, uid: '101', gid: '101', mode: 0400 }
     networks: [embed]
-    ports:
-      - 127.0.0.1:${TPS_STACK_EMBED_PORT:?Run pnpm stack}:8443
     depends_on:
       embed:
         condition: service_healthy
 
 secrets:
-  # The embed host's own certificate and key, for embed.localhost alone.
   embed_certificate:
-    environment: TPS_STACK_EMBED_CERTIFICATE
+    environment: TPS_STACK_PROXY_CERTIFICATE
   embed_key:
-    environment: TPS_STACK_EMBED_KEY
+    environment: TPS_STACK_PROXY_KEY
 
 networks:
   embed:
