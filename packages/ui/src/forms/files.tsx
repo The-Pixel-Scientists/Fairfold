@@ -4,12 +4,13 @@
 // name as a link to download it. File names are shown as text and never put in
 // an address.
 
+import { LANGUAGE, formatNumber } from '@pixel-scientists/domain/platform';
 import type { AnswerHelpers, AttachedFile } from './types.ts';
 
 type Labels = AnswerHelpers['fileTypeLabels'];
 
 const UNITS = ['B', 'KB', 'MB', 'GB'] as const;
-const typeList = new Intl.ListFormat('en-GB', { type: 'disjunction' });
+const typeList = new Intl.ListFormat(LANGUAGE, { type: 'disjunction' });
 
 /**
  * "834 KB", "1.2 MB" or "12 MB". Rounds to the nearest by default. Say a limit
@@ -23,7 +24,7 @@ export function fileSize(bytes: number, round: (value: number) => number = Math.
     unit += 1;
   }
   const scale = unit > 0 && value < 10 ? 10 : 1;
-  return `${(round(value * scale) / scale).toLocaleString('en-GB')} ${UNITS[unit] ?? 'B'}`;
+  return `${formatNumber(round(value * scale) / scale)} ${UNITS[unit] ?? 'B'}`;
 }
 
 /** File types in words: "PDF or Word document". A type with no label shows as itself. */

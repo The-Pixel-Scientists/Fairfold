@@ -7,6 +7,7 @@
 
 import { DataTable, Link, Panel, Tag, useLoad } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { AttendanceEntry, AttendanceList } from '../contracts/index.ts';
 import { attendanceTones, useAttendanceWord, useEventKindWord } from './eventWords.ts';
@@ -14,7 +15,7 @@ import { loadOrganisationEvents, loadPersonEvents } from './loaders.ts';
 import { eventPath } from './paths.ts';
 import { formatDay } from './words.ts';
 
-const count = (n: number) => n.toLocaleString('en-GB');
+const count = (n: number) => formatNumber(n);
 
 function summaryText({ events, came, spoke }: AttendanceList): string {
   const parts = [`${count(events)} ${events === 1 ? 'event' : 'events'}`, `came to ${count(came)}`];

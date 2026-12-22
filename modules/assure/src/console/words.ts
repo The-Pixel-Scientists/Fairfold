@@ -3,6 +3,12 @@
 // Registers, matches, reasons and dates in the words the screens use. Nothing
 // here says a match is a sanction or a block: a member decides.
 
+import {
+  formatDay as writeDay,
+  momentWords,
+  numberFormatOf,
+  formatNumber,
+} from '@pixel-scientists/domain/platform';
 import type {
   MatchOutcome,
   MatchReason,
@@ -84,22 +90,6 @@ export function age(iso: string, now?: number): string {
   return days === 0 ? 'Today' : days === 1 ? '1 day' : `${String(days)} days`;
 }
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
-
-/** "4 March 2024" for `2024-03-04`; a year or a month alone stays as written. */
 const DAY = 86_400_000;
 
 /** How far `date` is from `today`, both calendar dates: "Today", "In 3 days", "2 days ago". */
@@ -113,28 +103,17 @@ export function untilWords(today: string, date: string): string {
   return days > 0 ? `In ${String(days)} days` : `${String(-days)} days ago`;
 }
 
+/** "4 March 2024" for `2024-03-04`, "March 2024" for a month, and a year as written. */
 export function formatDay(date: string): string {
-  const [year = '', month, day] = date.split('-');
-  if (month === undefined) return year;
-  const name = MONTHS[Number(month) - 1] ?? month;
-  return day === undefined ? `${name} ${year}` : `${String(Number(day))} ${name} ${year}`;
+  return /^\d{4}-\d{2}$/.test(date)
+    ? writeDay(`${date}-01`, { month: 'long', year: 'numeric' })
+    : writeDay(date);
 }
-
-const moment = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
 
 /** "3 December 2026 at 14:05" in the browser's time zone, which is the member's own. */
 export function formatMoment(iso: string): string {
-  const parts = Object.fromEntries(
-    moment.formatToParts(new Date(iso)).map(({ type, value }) => [type, value]),
-  );
-  return `${parts['day'] ?? ''} ${parts['month'] ?? ''} ${parts['year'] ?? ''} at ${parts['hour'] ?? ''}:${parts['minute'] ?? ''}`;
+  const { day, time } = momentWords(new Date(iso), undefined, undefined, true);
+  return `${day} at ${time}`;
 }
 
 export const percent = (similarity: number): string => `${String(Math.round(similarity * 100))}%`;
@@ -167,14 +146,14 @@ export const visitTypeWords = {
 export function money(minor: number, currency: string): string {
   try {
     const whole = minor % 100 === 0;
-    return new Intl.NumberFormat('en-GB', {
+    return numberFormatOf({
       style: 'currency',
       currency,
       minimumFractionDigits: whole ? 0 : 2,
       maximumFractionDigits: whole ? 0 : 2,
     }).format(minor / 100);
   } catch {
-    return `${(minor / 100).toFixed(2)} ${currency}`;
+    return `${formatNumber(minor / 100, { minimumFractionDigits: 2 })} ${currency}`;
   }
 }
 

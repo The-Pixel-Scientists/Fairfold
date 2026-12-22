@@ -21,6 +21,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
+import { formatNumber, formatMoney } from '@pixel-scientists/domain/platform';
 
 import {
   MAX_CASE_WRITING,
@@ -179,7 +180,12 @@ function CaseForm({
         programmeCaseInputSchema,
         body,
         typed
-          ? [{ field: 'body.budgetMinor', message: 'Enter the budget in pounds, like £250,000.' }]
+          ? [
+              {
+                field: 'body.budgetMinor',
+                message: `Enter the budget in pounds, like ${formatMoney({ amountMinor: 25_000_000, currency: 'GBP' })}.`,
+              },
+            ]
           : [],
         rank,
       );
@@ -225,7 +231,7 @@ function CaseForm({
           key={key}
           id={key}
           label={label}
-          hint={`${hint} Up to ${MAX_CASE_WRITING.toLocaleString('en-GB')} characters.`}
+          hint={`${hint} Up to ${formatNumber(MAX_CASE_WRITING)} characters.`}
           error={form.errorFor(key)}
         >
           <Textarea

@@ -89,6 +89,9 @@ comes out in v1.1:
 - **Fellowships** as a kind of programme: the host, dates, supervisors and
   mentors, reviews, extensions and pauses, the stipend, and each year's cohort
   ([guide](admin/fellowships.md)).
+- **Number and date formats**: each funder chooses the country whose formats it
+  uses, and each person can choose their own
+  ([guide](admin/settings-and-theme.md)).
 - **Fund Accounting** has its first version: restricted and unrestricted
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.
@@ -101,9 +104,8 @@ comes out in v1.1:
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)
 cover what is planned but not in v1.0: the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
-folder in [`modules/`](../modules) says what it will do), participatory
-voting, SAML sign-in, number and date formats other than British ones, and
-larger uploads.
+folder in [`modules/`](../modules) says what it will do), participatory voting
+as a kind of programme, SAML sign-in and larger uploads.
 
 Real personal data waits for an independent penetration test, Cyber
 Essentials Plus, an accessibility audit and a data protection impact

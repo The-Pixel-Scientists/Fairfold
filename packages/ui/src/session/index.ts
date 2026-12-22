@@ -8,5 +8,7 @@ export {
   useWording,
 } from './SessionProvider.tsx';
 export type { SessionContextValue, SessionProviderProps } from './SessionProvider.tsx';
+export { formatOptions, FormatsForm, formatsExample } from './formats.tsx';
+export type { FormatsFormProps } from './formats.tsx';
 export { hasPermission } from './types.ts';
 export type { SessionData, SessionMembership, SessionState } from './types.ts';

@@ -5,6 +5,7 @@
 // then the incomes on record and the rating history one click away. A
 // member gives the rating; the signals only suggest one.
 
+import { plainAmount } from '@pixel-scientists/domain/platform';
 import { ProblemError } from '@pixel-scientists/domain/api';
 import {
   Button,
@@ -136,8 +137,9 @@ function IncomeForm({
   const [yearEnd, setYearEnd] = useState<string | null>(null);
   const [source, setSource] = useState<IncomeInput['source']>('annual_accounts');
   const form = useSubmit(INCOME_BOXES, async () => {
-    const pounds = Number(amount.replace(/[£,\s]/g, ''));
-    if (amount.trim() === '' || !Number.isFinite(pounds) || pounds < 0) {
+    const plain = plainAmount(amount);
+    const pounds = Number(plain);
+    if (plain === null || pounds < 0) {
       throw new ProblemError(400, 'Check the income and try again.', {
         errors: [
           { field: 'income-amount', message: 'Enter the income as a number, such as 250000.' },

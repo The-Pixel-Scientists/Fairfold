@@ -32,7 +32,7 @@ export const entryMessages = {
   access: 'Choose who can apply.',
   interestRound: 'Choose another round of this programme, or none.',
   reapply: 'Enter a whole number of months from 1 to 120, or leave it empty.',
-  note: `Keep the note to ${MAX_INVITATION_NOTE.toLocaleString('en-GB')} characters, without hidden characters.`,
+  note: `Keep the note to ${MAX_INVITATION_NOTE} characters, without hidden characters.`,
   organisation: 'Choose an organisation from your records.',
   invitedAlready: 'This organisation is already invited to this round.',
   revoked: 'This invitation was already withdrawn.',

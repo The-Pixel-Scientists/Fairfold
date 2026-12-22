@@ -19,6 +19,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import { Needs } from '../Needs.tsx';
 import { changePath, loadChanges, stateTones } from './api.ts';
@@ -32,7 +33,7 @@ const loaders: Record<Shown, () => ReturnType<typeof loadChanges>> = {
 };
 
 const dateOf = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
+  dateFormatOf({ dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
 
 const columns: readonly Column<ChangeRequestSummary>[] = [
   {

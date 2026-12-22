@@ -11,6 +11,7 @@ import {
 import type { SessionData } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
+import { PREFERENCES_PATH } from '../account/preferences/paths.ts';
 import { ACCOUNT_SECURITY_PATH } from '../account/security/paths.ts';
 import { useTenantLook } from '../platform/settings/look.tsx';
 import { useTenantSlug } from '../tenant.ts';
@@ -62,6 +63,9 @@ export function AccountControls({ session }: { session: SessionData }) {
           Switch funder
         </Button>
       )}
+      <Link to={PREFERENCES_PATH} className={buttonClassName('quiet')}>
+        Your preferences
+      </Link>
       <Link to={ACCOUNT_SECURITY_PATH} className={buttonClassName('quiet')}>
         Account security
       </Link>

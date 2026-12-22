@@ -14,11 +14,37 @@ The page has these sections: **General**, **Look**, **Wording**, **Menu**,
    - **Time zone**. Dates and deadlines use it. Choose a place, such as
      `Europe/London`.
    - **Financial year starts in**. Choose a month.
+   - **Number and date formats**. Choose a country. An example under the list
+     shows how it writes an amount, a date and a time.
 3. Choose **Save settings**. The page says "Settings saved." and the header
    shows the new name.
 
 A name must contain at least one letter or number, and at most 100 characters.
 It cannot contain line breaks or hidden characters.
+
+## Choose how numbers, dates and times are written
+
+**Number and date formats** sets the marks between thousands, the decimal
+mark, where the currency sign goes, the order of a short date and whether a
+time reads "5pm" or "17:00". People type amounts the same way. The words on
+the screen stay in English.
+
+Your organisation's choice applies to:
+
+- every staff screen, unless a member has chosen their own;
+- your applicant portal and public pages;
+- emails, letters, board packs and other documents, always.
+
+Files for other systems do not change: CSV exports, the 360Giving file and the
+warehouse keep one fixed format, so an import that works today still works.
+
+Each person can choose their own for the screens they see:
+
+1. Choose **Your preferences** in the account controls. In the applicant
+   portal, open your account.
+2. Under **Number and date formats**, choose a country, or your organisation's
+   choice.
+3. Choose **Save formats**.
 
 ## Record your days off
 

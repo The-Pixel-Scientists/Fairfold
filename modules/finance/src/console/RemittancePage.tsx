@@ -19,7 +19,7 @@ import {
   useSession,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import { csvText, isCurrency, minorDigitsOf } from '@pixel-scientists/domain/platform';
+import { LANGUAGE, csvText, isCurrency, minorDigitsOf } from '@pixel-scientists/domain/platform';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
@@ -59,7 +59,7 @@ export function advicesOf(items: readonly PaymentRunItem[]): Advice[] {
         totalMinor: sorted.reduce((sum, item) => sum + item.amountMinor, 0),
       };
     })
-    .sort((a, b) => a.payeeName.localeCompare(b.payeeName, 'en-GB'));
+    .sort((a, b) => a.payeeName.localeCompare(b.payeeName, LANGUAGE));
 }
 
 /** An amount as a mail merge reads it: "750.50", with as many decimal places as the currency has. */

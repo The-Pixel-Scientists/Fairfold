@@ -3,6 +3,7 @@
 // Where linked documents and historic files live in the console, how their
 // states read, and the calls their screens make.
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import { apiBasePath, call } from '@pixel-scientists/domain/api';
 import { fileRefusalMessages, fileRefusals } from '@pixel-scientists/domain/files';
 import type { TagTone } from '@pixel-scientists/ui';
@@ -50,7 +51,7 @@ export function sizeText(bytes: number | null): string {
   if (bytes === null) return '';
   if (bytes < 1024) return `${String(bytes)} bytes`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${formatNumber(bytes / (1024 * 1024), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
 }
 
 /** A record as the documents query names it, from a key that does not change identity. */

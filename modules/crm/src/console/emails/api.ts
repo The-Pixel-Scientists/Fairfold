@@ -3,6 +3,7 @@
 // The calls behind emails logged against records (#212), and how they read.
 
 import { apiBasePath, call } from '@pixel-scientists/domain/api';
+import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import {
   changeMailLog,
@@ -72,7 +73,7 @@ export const matchWords: Record<LoggedEmail['grants'][number]['matchedBy'], stri
 };
 
 export const formatSent = (iso: string) =>
-  new Intl.DateTimeFormat('en-GB', {
+  dateFormatOf({
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: 'Europe/London',
