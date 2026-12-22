@@ -80,7 +80,7 @@ function fakeApi() {
   return {
     api,
     sent,
-    offer(other: Packet) {
+    offer: (other: Packet) => {
       next = other;
     },
   };
@@ -296,17 +296,23 @@ describe('checking in', () => {
 
 describe('storage that fails', () => {
   it('says a change was not saved, and saves it with the next one', async () => {
-    const store = memoryStore();
-    const { phone } = await setUp(store);
-    const put = store.putRecord;
-    store.putRecord = () => Promise.reject(new DOMException('Full', 'QuotaExceededError'));
+    const memory = memoryStore();
+    let full = false;
+    const { phone } = await setUp({
+      ...memory,
+      putRecord: (record) =>
+        full
+          ? Promise.reject(new DOMException('Full', 'QuotaExceededError'))
+          : memory.putRecord(record),
+    });
+    full = true;
     write(phone, 'Lost?');
     await phone.write();
     expect(open(phone).saving).toBe('failed');
-    store.putRecord = put;
+    full = false;
     write(phone, 'Lost? No.');
     await phone.write();
     expect(open(phone).saving).toBe('saved');
-    expect(await store.records()).toMatchObject([{ id: ONE, unsent: true }]);
+    expect(await memory.records()).toMatchObject([{ id: ONE, unsent: true }]);
   });
 });

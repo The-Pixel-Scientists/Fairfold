@@ -30,17 +30,17 @@ export interface SealedPhoto extends Sealed {
 }
 
 export interface PhoneStore {
-  readSetup(): Promise<Setup | null>;
-  writeSetup(setup: Setup): Promise<void>;
-  records(): Promise<SealedRecord[]>;
-  putRecord(record: SealedRecord): Promise<void>;
+  readonly readSetup: () => Promise<Setup | null>;
+  readonly writeSetup: (setup: Setup) => Promise<void>;
+  readonly records: () => Promise<SealedRecord[]>;
+  readonly putRecord: (record: SealedRecord) => Promise<void>;
   /** The record and every photo of it. */
-  removeRecord(id: string): Promise<void>;
-  readPhoto(id: string): Promise<SealedPhoto | null>;
-  putPhoto(photo: SealedPhoto): Promise<void>;
-  removePhoto(id: string): Promise<void>;
+  readonly removeRecord: (id: string) => Promise<void>;
+  readonly readPhoto: (id: string) => Promise<SealedPhoto | null>;
+  readonly putPhoto: (photo: SealedPhoto) => Promise<void>;
+  readonly removePhoto: (id: string) => Promise<void>;
   /** Everything, the key with it. */
-  wipe(): Promise<void>;
+  readonly wipe: () => Promise<void>;
 }
 
 export function memoryStore(): PhoneStore {

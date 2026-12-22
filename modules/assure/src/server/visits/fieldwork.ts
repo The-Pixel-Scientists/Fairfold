@@ -166,18 +166,16 @@ export function changedVisit(visit: Visit, change: FieldChange): VisitUpdate {
     return typeof given === 'string' ? given : now;
   };
   const items = new Map(visit.checklist?.version.items.map((item) => [item.id, item.kind]) ?? []);
-  const answers: Record<string, NonNullable<VisitUpdate['checklistAnswers']>[string]> = {
-    ...visit.checklistAnswers,
-  };
+  const answers = new Map(Object.entries(visit.checklistAnswers));
   for (const [fieldId, value] of Object.entries(change.answers)) {
     if (!fieldId.startsWith(ITEM) || typeof value !== 'string') continue;
     const itemId = fieldId.slice(ITEM.length);
     const kind = items.get(itemId);
-    if (value === '') delete answers[itemId];
+    if (value === '') answers.delete(itemId);
     else if (kind === 'yes_no') {
       const answer = yesNoValues.find((known) => known === value);
-      if (answer !== undefined) answers[itemId] = { kind, value: answer };
-    } else if (kind === 'date' || kind === 'short_text') answers[itemId] = { kind, value };
+      if (answer !== undefined) answers.set(itemId, { kind, value: answer });
+    } else if (kind === 'date' || kind === 'short_text') answers.set(itemId, { kind, value });
   }
   const added = change.answers['followUps'];
   return {
@@ -202,7 +200,7 @@ export function changedVisit(visit: Visit, change: FieldChange): VisitUpdate {
         itemId: fieldId?.startsWith(ITEM) === true ? fieldId.slice(ITEM.length) : null,
       })),
     ],
-    checklistAnswers: answers,
+    checklistAnswers: Object.fromEntries(answers),
   };
 }
 

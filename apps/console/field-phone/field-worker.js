@@ -9,7 +9,8 @@
 /* global self, caches, fetch, URL, AbortSignal */
 
 (() => {
-  const page = new URL(self.registration.scope).pathname;
+  const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
+  const page = new URL(worker.registration.scope).pathname;
   const cacheName = `fairfold-field:${page}`;
   /** A weak signal can hold a request for minutes, so the kept page is shown after this long. */
   const PATIENCE_MS = 4000;
@@ -37,18 +38,18 @@
     }
   };
 
-  self.addEventListener('install', () => {
-    void self.skipWaiting();
+  worker.addEventListener('install', () => {
+    void worker.skipWaiting();
   });
 
-  self.addEventListener('activate', (event) => {
-    event.waitUntil(self.clients.claim());
+  worker.addEventListener('activate', (event) => {
+    event.waitUntil(worker.clients.claim());
   });
 
-  self.addEventListener('fetch', (event) => {
+  worker.addEventListener('fetch', (event) => {
     const { request } = event;
     const url = new URL(request.url);
-    if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+    if (request.method !== 'GET' || url.origin !== worker.location.origin) return;
     if (request.mode === 'navigate') {
       if (url.pathname.replace(/\/$/, '') === page) event.respondWith(openPage());
       return;

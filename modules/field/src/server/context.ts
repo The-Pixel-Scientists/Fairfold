@@ -9,6 +9,7 @@ import type { DB } from '@pixel-scientists/db/generated/field';
 import type { Permission, SwitchableModuleId } from '@pixel-scientists/domain/platform';
 
 import type { FieldAuditAction } from '../contracts/index.ts';
+import type { Sha256 } from './merge.ts';
 import type { FieldSource } from './source.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
@@ -46,6 +47,7 @@ export interface FieldDependencies<Context extends FieldContext> {
   readonly notFound: () => Error;
   /** A failure the caller can fix or retry, in plain words that show nothing they sent. */
   readonly refuse: (status: 400 | 409, detail: string) => Error;
+  readonly sha256: Sha256;
   /** Every kind of record a tool offers, read when a request runs. */
   readonly sources: () => readonly FieldSource<Tx, Context>[];
   /** The tools switched on for the tenant. */

@@ -6,8 +6,6 @@
 // The phone's is applied when nobody else touched the answer or both gave
 // the same one. Otherwise it clashes. Lines to add and photos never clash.
 
-import { createHash } from 'node:crypto';
-
 import {
   MAX_ADDITION,
   type FieldAnswer,
@@ -20,17 +18,26 @@ const text = (answer: FieldAnswer | undefined): string => JSON.stringify(answer 
 export const sameAnswer = (a: FieldAnswer | undefined, b: FieldAnswer | undefined): boolean =>
   text(a) === text(b);
 
-/** An answer's digest, salted with the packet's own id so two packets' digests never match. */
-export const digest = (packetId: string, fieldId: string, answer: FieldAnswer): string =>
-  createHash('sha256')
-    .update(`${packetId}\n${fieldId}\n${text(answer)}`)
-    .digest('base64url');
+/** SHA-256 of a text, in base64url, which the API gives this module. */
+export type Sha256 = (text: string) => string;
 
-export const digests = (packetId: string, answers: FieldAnswers): Record<string, string> =>
+/** An answer's digest, salted with the packet's own id so two packets' digests never match. */
+export const digest = (
+  sha256: Sha256,
+  packetId: string,
+  fieldId: string,
+  answer: FieldAnswer,
+): string => sha256(`${packetId}\n${fieldId}\n${text(answer)}`);
+
+export const digests = (
+  sha256: Sha256,
+  packetId: string,
+  answers: FieldAnswers,
+): Record<string, string> =>
   Object.fromEntries(
     Object.entries(answers).map(([fieldId, answer]) => [
       fieldId,
-      digest(packetId, fieldId, answer),
+      digest(sha256, packetId, fieldId, answer),
     ]),
   );
 
@@ -82,7 +89,9 @@ export function merge(input: {
   readonly base: Readonly<Record<string, string>>;
   readonly now: Readonly<Record<string, FieldAnswer>>;
   readonly sent: FieldAnswers;
+  readonly sha256: Sha256;
 }): Merged {
+  const { packetId, sha256 } = input;
   const kinds = new Map(input.fields.map(({ id, kind }) => [id, kind]));
   const clean: FieldAnswers = {};
   const additions: FieldAnswers = {};
@@ -95,7 +104,7 @@ export function merge(input: {
     const now = input.now[fieldId] ?? '';
     if (sameAnswer(now, value)) continue;
     // A field with no digest was not on the form when it was taken out, so what it held then is unknown.
-    if (input.base[fieldId] === digest(input.packetId, fieldId, now)) clean[fieldId] = value;
+    if (input.base[fieldId] === digest(sha256, packetId, fieldId, now)) clean[fieldId] = value;
     else clashed.push(fieldId);
   }
   return { clean, additions, clashed };

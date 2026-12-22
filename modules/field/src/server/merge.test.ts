@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { createHash } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
 
 import type { FieldDefinition } from '../contracts/index.ts';
 import { answers, digest, digests, merge } from './merge.ts';
 
+const sha256 = (text: string) => createHash('sha256').update(text).digest('base64url');
 const PACKET = '00000000-0000-4000-8000-000000000001';
 
 const field = (change: Partial<FieldDefinition> & Pick<FieldDefinition, 'id' | 'kind'>) => ({
@@ -21,11 +24,11 @@ const fields = [
   field({ id: 'day', kind: 'date' }),
   field({ id: 'actions', kind: 'additions' }),
 ];
-const base = digests(PACKET, { findings: 'Quiet', day: '2026-12-01' });
+const base = digests(sha256, PACKET, { findings: 'Quiet', day: '2026-12-01' });
 
 describe('merge', () => {
   const run = (now: Record<string, string>, sent: Record<string, string | string[]>) =>
-    merge({ packetId: PACKET, fields, base, now, sent });
+    merge({ sha256, packetId: PACKET, fields, base, now, sent });
 
   it("applies the phone's answer when nobody else touched it", () => {
     expect(run({ findings: 'Quiet', day: '2026-12-02' }, { findings: 'Busy' })).toEqual({
@@ -58,17 +61,18 @@ describe('merge', () => {
   it('holds an answer to a question that was not there when it was taken out', () => {
     const more = [...fields, field({ id: 'new', kind: 'line' })];
     expect(
-      merge({ packetId: PACKET, fields: more, base, now: { new: '' }, sent: { new: 'x' } }).clashed,
+      merge({ sha256, packetId: PACKET, fields: more, base, now: { new: '' }, sent: { new: 'x' } })
+        .clashed,
     ).toEqual(['new']);
   });
 });
 
 describe('digest', () => {
   it('differs by packet and by question, so two copies cannot be matched up', () => {
-    const one = digest(PACKET, 'a', 'Yes');
+    const one = digest(sha256, PACKET, 'a', 'Yes');
     expect(one).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(digest('00000000-0000-4000-8000-000000000002', 'a', 'Yes')).not.toBe(one);
-    expect(digest(PACKET, 'b', 'Yes')).not.toBe(one);
+    expect(digest(sha256, '00000000-0000-4000-8000-000000000002', 'a', 'Yes')).not.toBe(one);
+    expect(digest(sha256, PACKET, 'b', 'Yes')).not.toBe(one);
   });
 });
 

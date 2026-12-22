@@ -116,6 +116,7 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
     const sent = storedAnswers(row.answers);
     const known = new Set(record.fields.map(({ id }) => id));
     return merge({
+      sha256: deps.sha256,
       packetId: row.packet_id,
       fields: record.fields,
       base: base as Record<string, string>,
@@ -233,6 +234,7 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
     }
 
     const { clean, additions, clashed } = merge({
+      sha256: deps.sha256,
       packetId,
       fields: record.fields,
       base: packet.base as Record<string, string>,

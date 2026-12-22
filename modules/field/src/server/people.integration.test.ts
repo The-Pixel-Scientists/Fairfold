@@ -127,7 +127,7 @@ describe('a party in the Field App', { timeout: 60_000 }, () => {
       await addPerson(client, tenant),
       await addPerson(client, tenant),
     ]);
-    const merge = { loserId: loser ?? '', survivorId: survivor ?? '', kind: 'person' as const };
+    const merge = { loserId: loser, survivorId: survivor, kind: 'person' as const };
     const work = await addWork(merge.loserId);
     const moved = await inApi((tx) => fieldRepoint.repoint(tx, merge));
     const rows = moved.ok ? moved.rows : [];

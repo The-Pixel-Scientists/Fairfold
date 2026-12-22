@@ -153,7 +153,7 @@ export function visitHandlers(deps: VisitDependencies) {
   ) {
     const before = held?.checklist ?? null;
     const id = body.checklistId === undefined ? (before?.id ?? null) : body.checklistId;
-    let version = before?.id === id ? (before?.version ?? null) : null;
+    let version = before?.id === id ? before.version : null;
     if (id !== null && version === null) {
       const newest = await currentVersions(db)
         .where('c.id', '=', id)
@@ -163,7 +163,8 @@ export function visitHandlers(deps: VisitDependencies) {
       version = toVersion(newest);
     }
     const answers =
-      body.checklistAnswers ?? (before?.id === id ? (held?.checklistAnswers ?? {}) : {});
+      body.checklistAnswers ??
+      (held !== null && held.checklist?.id === id ? held.checklistAnswers : {});
     const kinds = new Map(version?.items.map((item) => [item.id, item.kind]) ?? []);
     if (
       Object.entries(answers).some(([itemId, { kind }]) => kinds.get(itemId) !== kind) ||

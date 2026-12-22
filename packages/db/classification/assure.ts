@@ -390,7 +390,11 @@ export const assureProcessing: ProcessingRegistry<typeof assure> = {
   'assure.checklist_response_file': dueDiligence(['applicant', 'applicant_contact']),
   'assure.monitoring_visit': monitoring,
   'assure.visit_attendee': monitoring,
-  'assure.visit_member': { ...monitoring, dataSubjects: ['staff_member'], dataCategories: ['other'] },
+  'assure.visit_member': {
+    ...monitoring,
+    dataSubjects: ['staff_member'],
+    dataCategories: ['other'],
+  },
   'assure.visit_evidence': monitoring,
   'assure.duplicate_flag': dueDiligence(['applicant', 'applicant_contact']),
   'assure.risk_setting': dueDiligence([]),

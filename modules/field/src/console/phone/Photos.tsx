@@ -35,12 +35,9 @@ function Picture({ phone, photo }: { phone: Phone; photo: HeldPhoto }) {
     return <p className="text-body font-medium text-danger">This photo could not be shown.</p>;
   }
   return (
-    <canvas
-      ref={canvas}
-      role="img"
-      aria-label={photo.caption === '' ? 'Photo with no description' : photo.caption}
-      className="max-h-60 max-w-full self-start rounded-md border border-divider"
-    />
+    <div role="img" aria-label={photo.caption === '' ? 'Photo with no description' : photo.caption}>
+      <canvas ref={canvas} className="max-h-60 max-w-full rounded-md border border-divider" />
+    </div>
   );
 }
 

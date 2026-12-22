@@ -119,7 +119,7 @@ export async function openVault(passcode: string, parts: VaultParts): Promise<Va
 
 /** At least 8 characters and not only digits, or what to change. */
 export function passcodeProblem(passcode: string): string | null {
-  if ([...passcode.normalize('NFKC')].length < 8) return 'Use at least 8 characters.';
+  if (Array.from(passcode.normalize('NFKC')).length < 8) return 'Use at least 8 characters.';
   if (/^[\p{Nd}\s]+$/u.test(passcode)) return 'Use some letters as well as numbers.';
   return null;
 }

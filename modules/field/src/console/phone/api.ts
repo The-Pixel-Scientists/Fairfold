@@ -24,15 +24,19 @@ import type {
 } from '../../contracts/index.ts';
 
 export interface PhoneApi {
-  setUp(name: string): Promise<PhoneState>;
-  checkIn(deviceId: string): Promise<PhoneState>;
-  stop(deviceId: string): Promise<void>;
-  work(): Promise<readonly WorkItem[]>;
-  takeOut(input: TakeOutInput): Promise<Packet>;
-  remove(packetId: string): Promise<void>;
+  readonly setUp: (name: string) => Promise<PhoneState>;
+  readonly checkIn: (deviceId: string) => Promise<PhoneState>;
+  readonly stop: (deviceId: string) => Promise<void>;
+  readonly work: () => Promise<readonly WorkItem[]>;
+  readonly takeOut: (input: TakeOutInput) => Promise<Packet>;
+  readonly remove: (packetId: string) => Promise<void>;
   /** Uploads a photo and answers with the server's id for it. A repeat with the same `key` uploads nothing twice. */
-  upload(packetId: string, key: string, bytes: Uint8Array<ArrayBuffer>): Promise<string>;
-  send(packetId: string, body: SendInput): Promise<Submission>;
+  readonly upload: (
+    packetId: string,
+    key: string,
+    bytes: Uint8Array<ArrayBuffer>,
+  ) => Promise<string>;
+  readonly send: (packetId: string, body: SendInput) => Promise<Submission>;
 }
 
 export const serverApi: PhoneApi = {

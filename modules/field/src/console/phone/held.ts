@@ -57,10 +57,13 @@ const edited = (held: Held): Held => ({ ...held, finishedAt: null, sendId: null,
 
 /** The record with one answer given. An answer put back as it was is no longer a change. */
 export function withAnswer(held: Held, field: FieldDefinition, answer: FieldAnswer): Held {
-  const { [field.id]: _old, ...others } = held.changes;
   const before = held.packet.answers[field.id] ?? '';
   const unchanged = same(answer, before) || (isEmpty(answer) && isEmpty(before));
-  return edited({ ...held, changes: unchanged ? others : { ...others, [field.id]: answer } });
+  const others = Object.entries(held.changes).filter(([id]) => id !== field.id);
+  return edited({
+    ...held,
+    changes: Object.fromEntries(unchanged ? others : [...others, [field.id, answer]]),
+  });
 }
 
 export const withPhotos = (held: Held, photos: readonly HeldPhoto[]): Held =>

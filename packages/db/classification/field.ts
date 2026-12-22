@@ -94,7 +94,8 @@ export const field = {
 export const fieldSubjects: SubjectPathRegistry = {
   'field.device': {
     kind: 'none',
-    reason: "The tenant's own phones, by the membership that uses them. The account holds who that is.",
+    reason:
+      "The tenant's own phones, by the membership that uses them. The account holds who that is.",
   },
   'field.packet': { kind: 'party', column: 'subject_party_id' },
   'field.submission': { kind: 'party', column: 'subject_party_id' },

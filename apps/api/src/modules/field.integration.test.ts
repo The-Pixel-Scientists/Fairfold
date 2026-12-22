@@ -185,8 +185,11 @@ const change = (visit: VisitView, values: object) =>
   ok(send(colleague, 'PUT', `/console/visits/${visit.id}`, { ...base, ...values }));
 
 const phone = async (member: Member = officer) =>
-  (await ok<{ deviceId: string }>(send(member, 'POST', '/console/my-phones', { name: 'Work phone' })))
-    .deviceId;
+  (
+    await ok<{ deviceId: string }>(
+      send(member, 'POST', '/console/my-phones', { name: 'Work phone' }),
+    )
+  ).deviceId;
 
 const take = (deviceId: string, recordId: string, member: Member = officer) =>
   send(member, 'POST', '/console/field-packets', { deviceId, kind: 'assure.visit', recordId });
@@ -222,13 +225,12 @@ const upload = (packetId: string, bytes = png()) =>
     payload: bytes,
   });
 
-const [hall, photoItem] = [0, 1].map((index) => () => `item.${checklist.version.items[index]?.id ?? ''}`) as [
-  () => string,
-  () => string,
-];
+const [hall, photoItem] = [0, 1].map(
+  (index) => () => `item.${checklist.version.items[index]?.id ?? ''}`,
+) as [() => string, () => string];
 
 describe('taking a visit out', () => {
-  it('lists the planned visits the member is going on, and no one else\'s', async () => {
+  it("lists the planned visits the member is going on, and no one else's", async () => {
     const visit = await plan();
     const mine = await ok<{ items: { recordId: string; kindLabel: string }[] }>(
       send(officer, 'GET', '/console/field-work'),
@@ -297,7 +299,9 @@ describe('taking a visit out', () => {
     const visit = await plan();
     const deviceId = await phone();
     await switchModule(tenant, 'assure', false);
-    expect((await ok<{ items: [] }>(send(officer, 'GET', '/console/field-work'))).items).toEqual([]);
+    expect((await ok<{ items: [] }>(send(officer, 'GET', '/console/field-work'))).items).toEqual(
+      [],
+    );
     await refused(take(deviceId, visit.id), 404);
     await switchModule(tenant, 'assure');
     const rules = { holdDays: 7, lockMinutes: 10, passcodeTries: 10, photos: true };
@@ -328,7 +332,12 @@ describe('sending a visit back', () => {
     };
     const photos = [{ fileId, fieldId: photoItem(), caption: 'The main hall' }];
     const sent = await ok<Submission>(sendBack(packet.id, answers, { sendId, photos }));
-    expect(sent).toMatchObject({ status: 'applied', clashCount: 0, photoCount: 1, canSettle: false });
+    expect(sent).toMatchObject({
+      status: 'applied',
+      clashCount: 0,
+      photoCount: 1,
+      canSettle: false,
+    });
     expect(sent.changed.every(({ outcome }) => outcome === 'applied')).toBe(true);
 
     const now = await read(visit);
@@ -342,9 +351,9 @@ describe('sending a visit back', () => {
     expect(Object.values(now.checklistAnswers)).toEqual([{ kind: 'yes_no', value: 'yes' }]);
 
     // The phone tries again after a lost reply: the same send, and then a different one.
-    expect(
-      (await ok<Submission>(sendBack(packet.id, answers, { sendId, photos }))).id,
-    ).toBe(sent.id);
+    expect((await ok<Submission>(sendBack(packet.id, answers, { sendId, photos }))).id).toBe(
+      sent.id,
+    );
     await refused(sendBack(packet.id, { findings: 'More' }), 409, fieldRefusals.sentBefore);
   });
 
@@ -375,13 +384,23 @@ describe('sending a visit back', () => {
       409,
       fieldRefusals.movedOn,
     );
-    await change(visit, { findings: 'Closed on Mondays.', followUps: held.followUps.map(({ action }) => ({ action, dueOn: null, done: false })) });
+    await change(visit, {
+      findings: 'Closed on Mondays.',
+      followUps: held.followUps.map(({ action }) => ({ action, dueOn: null, done: false })),
+    });
     await refused(settle('Closed when I rang.', 'Open and busy.'), 409, fieldRefusals.movedOn);
     const settled = await ok<Submission>(
       settle('Closed on Mondays.', 'Open and busy. Closed on Mondays.'),
     );
-    expect(settled).toMatchObject({ status: 'applied', clashes: [], waiting: [], canSettle: false });
-    expect(settled.changed.find(({ fieldId }) => fieldId === 'findings')?.outcome).toBe('rewritten');
+    expect(settled).toMatchObject({
+      status: 'applied',
+      clashes: [],
+      waiting: [],
+      canSettle: false,
+    });
+    expect(settled.changed.find(({ fieldId }) => fieldId === 'findings')?.outcome).toBe(
+      'rewritten',
+    );
     expect(await read(visit)).toMatchObject({
       planned: false,
       findings: 'Open and busy. Closed on Mondays.',
@@ -429,7 +448,7 @@ describe('sending a visit back', () => {
 });
 
 describe('who sees what was sent', () => {
-  it('shows a member their own, everyone\'s to those who oversee them, and nothing across tenants', async () => {
+  it("shows a member their own, everyone's to those who oversee them, and nothing across tenants", async () => {
     const visit = await plan();
     const packet = await ok<Packet>(take(await phone(), visit.id));
     const sent = await ok<Submission>(sendBack(packet.id, { findings: 'Seen.' }));

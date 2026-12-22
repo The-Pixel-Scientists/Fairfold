@@ -5,8 +5,6 @@
 // answer so a change made meanwhile can be told when it comes back. Only a
 // record the tool offers this member can go, one at a time.
 
-import { randomUUID } from 'node:crypto';
-
 import {
   fieldRefusals,
   MAX_PHOTOS,
@@ -146,7 +144,7 @@ export function packetHandlers<Context extends FieldContext>(deps: FieldDependen
       .where('closed_at', 'is', null)
       .execute();
     const { rules } = await readSettings(tx);
-    const id = randomUUID();
+    const id = globalThis.crypto.randomUUID();
     const row = await db
       .insertInto('field.packet')
       .values((eb) => ({
@@ -157,7 +155,7 @@ export function packetHandlers<Context extends FieldContext>(deps: FieldDependen
         record_kind: kind,
         record_id: recordId,
         subject_party_id: record.subjectPartyId,
-        base: JSON.stringify(digests(id, record.answers)),
+        base: JSON.stringify(digests(deps.sha256, id, record.answers)),
         expires_at: new Date(Date.now() + rules.holdDays * DAY_MS),
       }))
       .returning(['id', 'record_id', 'created_at', 'expires_at'])
@@ -189,7 +187,7 @@ export function packetHandlers<Context extends FieldContext>(deps: FieldDependen
     if (source === undefined || record === null) throw deps.notFound();
     await fieldDb(tx)
       .updateTable('field.packet')
-      .set({ base: JSON.stringify(digests(id, record.answers)) })
+      .set({ base: JSON.stringify(digests(deps.sha256, id, record.answers)) })
       .where('id', '=', id)
       .execute();
     await source.recordRead(tx, context, packet.record_id, record.subjectPartyId);

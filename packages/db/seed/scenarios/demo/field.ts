@@ -187,9 +187,7 @@ export async function writeField(writer: PartWriter): Promise<void> {
           name,
           created_at: at(from, 9, 12),
           last_seen_at: at(seen, 16, 40),
-          ...(stopped === undefined
-            ? {}
-            : { stopped_at: at(stopped, 8, 55), stopped_by: member }),
+          ...(stopped === undefined ? {} : { stopped_at: at(stopped, 8, 55), stopped_by: member }),
         });
       const lost = await device(staff.officer, 'Old work phone', -340, -201, -200);
       const phones = {

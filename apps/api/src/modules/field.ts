@@ -9,9 +9,13 @@
 // keeps each answer in the caller's tenant. A photo is scanned and stored
 // by the file service before the send that links it.
 
-import { modules,
+import { createHash } from 'node:crypto';
+
+import {
+  modules,
   switchableModuleIds,
-  type SwitchableModuleId } from '@pixel-scientists/domain/platform';
+  type SwitchableModuleId,
+} from '@pixel-scientists/domain/platform';
 import { fileRefusalMessages, MAX_FILE_BYTES, type FileView } from '@pixel-scientists/domain/files';
 import { fieldRoutes } from '@pixel-scientists/field/contracts';
 import {
@@ -52,6 +56,7 @@ export const fieldComposition: ModuleFactory = ({ platform, fieldSources }) => {
   const handlers = fieldHandlers<MemberContext>({
     notFound: platform.notFound,
     refuse: platform.refuse,
+    sha256: (text) => createHash('sha256').update(text).digest('base64url'),
     sources: fieldSources,
     async toolsOn(tx) {
       const rows = await tx

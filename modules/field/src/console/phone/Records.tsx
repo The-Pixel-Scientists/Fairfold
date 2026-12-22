@@ -185,7 +185,7 @@ function TakeOut({
           {problem}
         </p>
       )}
-      <ul>
+      <ul role="list">
         {items.map((item) => {
           const others = item.phones.filter((other) => other !== name);
           return (
@@ -262,7 +262,7 @@ export function Records({
       <Unsent phone={phone} state={state} connection={connection} />
       {sent.length > 0 && (
         <Panel title="Sent just now">
-          <ul className="flex flex-col gap-2">
+          <ul role="list" className="flex flex-col gap-2">
             {sent.map((record) => (
               <li key={record.packetId} className="text-body text-ink">
                 <span className="font-medium">{record.title}</span>
@@ -280,7 +280,7 @@ export function Records({
             Nothing yet. Take out what you need below, while you have a signal.
           </p>
         ) : (
-          <ul>
+          <ul role="list">
             {records.map((held) => (
               <RecordRow key={held.packet.id} held={held} now={now} />
             ))}

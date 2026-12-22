@@ -114,7 +114,10 @@ export const visitAnswersInputSchema = z
   .record(
     idSchema,
     z.discriminatedUnion('kind', [
-      z.strictObject({ kind: z.literal('yes_no'), value: choice(yesNoValues, assureMessages.yesNo) }),
+      z.strictObject({
+        kind: z.literal('yes_no'),
+        value: choice(yesNoValues, assureMessages.yesNo),
+      }),
       z.strictObject({ kind: z.literal('date'), value: dateSchema }),
       z.strictObject({
         kind: z.literal('short_text'),

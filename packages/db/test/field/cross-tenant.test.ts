@@ -74,12 +74,12 @@ describe('field foreign keys', { timeout: 60_000 }, () => {
     const cases: [string, string, Row][] = [
       ['membership', 'field.device', deviceRow(a, other.parts.member)],
       ['phone', 'field.packet', packetRow(a, { ...own.parts, device: other.parts.device })],
-      ["a colleague's phone", 'field.packet', packetRow(a, { ...own.parts, member: own.colleague })],
       [
-        'party',
+        "a colleague's phone",
         'field.packet',
-        packetRow(a, own.parts, { subject_party_id: other.organisation }),
+        packetRow(a, { ...own.parts, member: own.colleague }),
       ],
+      ['party', 'field.packet', packetRow(a, own.parts, { subject_party_id: other.organisation })],
       ['packet', 'field.submission', submissionRow(a, own.parts, other.packet)],
     ];
     for (const [what, table, row] of cases) {
