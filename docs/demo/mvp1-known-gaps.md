@@ -42,10 +42,11 @@ and most of them are for whoever runs the install:
   `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key,
   or for OSCR and CCNI the address of its download, is set. Do not rely on screening alone to clear anyone.
 - **Forms.** A form cannot be embedded on a funder's own website.
-- **Data Protection.** Requests arrive by hand, not from the applicant
-  portal.
-  Statutory retention periods for privacy records are not set. The request
-  clock counts weekends and the days off a funder records in settings.
+- **Data Protection.** People send a request from the applicant portal, but
+  the export does not come back to them there: staff check it and send it.
+  Closed requests and breaches go after six years unless a funder sets its
+  own period; that length is our judgement, so ask your adviser. Impact
+  assessments and records of processing are kept for good.
 - **Reporting.** The warehouse is replaced whole at each load rather than
   added to as records change, and holds no personal data. A live feed to
   BigQuery is not built. An equality monitoring report counts one question

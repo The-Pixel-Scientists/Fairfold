@@ -22,7 +22,11 @@ const moduleOf = (table: string): ModuleId => moduleOfSchema(table.slice(0, tabl
 
 /** How long a rule keeps a value, and a rule that never ends as the longest. */
 const keptDays = (rule: RetentionRule): number | null =>
-  rule.kind === 'fixed' ? rule.days : rule.kind === 'tenant_policy' ? rule.minimumDays : null;
+  rule.kind === 'fixed'
+    ? rule.days
+    : rule.kind === 'tenant_policy'
+      ? (rule.defaultDays ?? rule.minimumDays)
+      : null;
 
 /** The rule that keeps a table's data longest: a table is kept as long as its longest-kept column. */
 function longestRetention(columns: RegisterEntry['columns']): Entry['retention'] {

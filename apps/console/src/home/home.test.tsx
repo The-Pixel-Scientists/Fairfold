@@ -174,6 +174,10 @@ describe('the console home', () => {
         dueLater: 0,
         paused: 0,
         closedLast90Days: 3,
+        awaitingReply: 1,
+        awaitingFirst: ids.programme,
+        holdsOpen: 3,
+        holdsToReview: 2,
         soonest: [],
       }),
       'GET /console/privacy-overview/breaches': ok({
@@ -219,9 +223,14 @@ describe('the console home', () => {
     expect(titles[1]).toContain('1 breach may need reporting to the ICO');
     expect(titles[1]).toContain('the first has 20 hours left of its 72');
     expect(titles[2]).toContain('2 rights requests are due this week');
-    expect(titles[3]).toContain('1 impact assessment is due for review');
-    expect(titles[4]).toContain('2 meetings to finish');
-    expect(titles[4]).toContain('The oldest was on 4 November 2026.');
+    expect(titles[3]).toContain('1 person is waiting for your reply about their data');
+    expect(waiting.getByRole('link', { name: 'Reply to them' }).getAttribute('href')).toBe(
+      `/northfield/privacy?view=request&id=${ids.programme}`,
+    );
+    expect(titles[4]).toContain('2 legal holds are due to be looked at again');
+    expect(titles[5]).toContain('1 impact assessment is due for review');
+    expect(titles[6]).toContain('2 meetings to finish');
+    expect(titles[6]).toContain('The oldest was on 4 November 2026.');
     // One breach opens on itself.
     expect(waiting.getByRole('link', { name: 'Act on them' }).getAttribute('href')).toBe(
       `/northfield/privacy?view=breach&id=${ids.round}`,

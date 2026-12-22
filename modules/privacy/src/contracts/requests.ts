@@ -14,6 +14,10 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import {
+  auditEventPageSchema,
+  recordHistoryQuerySchema,
+} from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
 import { clockStates } from './deadline.ts';
@@ -31,7 +35,8 @@ export const requestKinds = [
   'complaint',
 ] as const;
 
-export const requestChannels = [
+/** How a request staff log can have arrived. */
+export const loggedChannels = [
   'email',
   'post',
   'phone',
@@ -40,6 +45,9 @@ export const requestChannels = [
   'social_media',
   'other',
 ] as const;
+
+/** Every channel: one sent from the portal logs itself (portal-requests.ts). */
+export const requestChannels = [...loggedChannels, 'portal'] as const;
 
 export const identityChecks = [
   'not_started',
@@ -77,11 +85,12 @@ export const rightsRequestInputSchema = z.strictObject({
    */
   receivedAt: timestampSchema,
   ...detailsShape,
+  channel: choice(loggedChannels, m.requestChannel),
 });
 
 export type RightsRequestInput = z.infer<typeof rightsRequestInputSchema>;
 
-/** A request keeps its subject and received time; log a new one to change them. */
+/** A request keeps its subject and received time, and one from the portal its channel; log a new one to change them. */
 export const rightsRequestUpdateSchema = z.strictObject(detailsShape);
 
 export type RightsRequestUpdate = z.infer<typeof rightsRequestUpdateSchema>;
@@ -163,6 +172,7 @@ export type RightsRequest = z.infer<typeof rightsRequestSchema>;
 export const rightsRequestQuerySchema = z.strictObject({
   kind: choice(requestKinds, m.requestKind).optional(),
   state: choice(clockStates, m.clockState).optional(),
+  channel: choice(requestChannels, m.requestChannel).optional(),
   /** Due on or before today plus this many days, in the tenant's time zone. */
   dueWithinDays: z
     .string()
@@ -203,7 +213,7 @@ export const listRightsRequests = defineRoute({
   ...manage,
   method: 'GET',
   path: '/console/rights-requests',
-  summary: 'List rights requests by kind, status and due date, a page at a time',
+  summary: 'List rights requests by kind, status, channel and due date, a page at a time',
   query: rightsRequestQuerySchema,
   responses: { 200: rightsRequestPageSchema },
 });
@@ -225,6 +235,16 @@ export const getRightsRequest = defineRoute({
   path: '/console/rights-requests/:requestId',
   summary: 'Read a rights request with its clock',
   responses: { 200: rightsRequestSchema },
+});
+
+export const getRightsRequestHistory = defineRoute({
+  ...manage,
+  method: 'GET',
+  path: '/console/rights-requests/:requestId/history',
+  summary: 'Read the changes to a rights request, newest first',
+  params: requestParamsSchema,
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
 });
 
 export const updateRightsRequest = defineRoute({
@@ -277,6 +297,7 @@ export const rightsRequestRoutes = {
   listRightsRequests,
   createRightsRequest,
   getRightsRequest,
+  getRightsRequestHistory,
   updateRightsRequest,
   pauseRightsRequest,
   resumeRightsRequest,

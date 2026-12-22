@@ -143,7 +143,7 @@ import { teamsRoutes } from './platform/teams/index.ts';
 import { insertConfigVersion, readConfigHistory } from './platform/config-versions.ts';
 import { documentsErasure } from './platform/documents/erasure.ts';
 import { documentsSubjectData } from './platform/documents/subject-data.ts';
-import { erasureRoutes } from './platform/erasure/index.ts';
+import { erasureRoutes, heldBy } from './platform/erasure/index.ts';
 import {
   downloadJobFileHandler,
   type FileService,
@@ -433,6 +433,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     platform,
     log: inputs.log,
     repoints: () => [],
+    erasure: () => [],
     routes: () => [],
     agents: inputs.agents ?? noAgents,
   };
@@ -506,6 +507,7 @@ export function mergeCompositions(
       all.flatMap(({ erasure = [] }) => erasure),
       'erasure contribution of',
     ),
+    holds: all.flatMap(({ holds = [] }) => holds),
     warehouse: byModule(
       all.flatMap(({ warehouse = [] }) => warehouse),
       'warehouse contribution of',
@@ -540,6 +542,7 @@ export const composedFor = (
   const deps = {
     ...moduleDependencies(inputs),
     repoints: () => composed.repoints,
+    erasure: () => composed.erasure,
     routes: routes ?? (() => composed.routes),
   };
   const composed: Composed = mergeCompositions(factories.map((factory) => factory(deps)));
@@ -637,7 +640,7 @@ export function composeModules(
       ...taskRoutes(composed.taskOwners),
       ...settingsRoutes,
       ...retentionRoutes,
-      ...erasureRoutes(deps.jobs),
+      ...erasureRoutes(deps.jobs, heldBy(composed.holds)),
       route(getWarehouseSnapshot, warehouseSnapshotHandler({ contributions: composed.warehouse })),
       ...warehouseFeedRouteList({
         jobs: deps.jobs,

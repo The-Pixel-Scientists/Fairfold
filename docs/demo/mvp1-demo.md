@@ -561,9 +561,11 @@ A role gives a right only while its tool is on.
 
 - **On for:** the Administrator (Bethan), who holds the request, export and
   erase rights. Each asks to confirm it is you.
-- **Show:** log a rights request, check the identity, export one synthetic
-  person's data, and note that the file is removed after 7 days. Show the
-  screens for breaches, DPIAs and processing records.
+- **Show:** as an applicant, ask for a copy of your data under **Your data and
+  your rights**, and answer it from the console. Then log a rights request,
+  check the identity, export one synthetic person's data, and note that the
+  file is removed after 7 days. Place a legal hold and show that the erasure
+  is refused. Show the screens for breaches, DPIAs and processing records.
 - **Avoid:** erasing anyone you want to keep in the demo: erasure is permanent.
   Keep this tool off for any funder that holds real data until the
   [gate list](mvp1-known-gaps.md) says it is safe.

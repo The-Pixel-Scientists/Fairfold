@@ -71,6 +71,8 @@ privacy.overview.read (console; tenant)
 privacy.requests.manage (console; tenant)
 privacy.requests.export (console; tenant, step-up for changes)
 privacy.requests.erase (console; tenant, step-up for changes)
+privacy.holds.manage (console; tenant)
+privacy.requests.send (portal; own_person)
 privacy.breaches.manage (console; tenant)
 privacy.dpias.manage (console; tenant)
 privacy.processing.manage (console; tenant)
@@ -146,6 +148,7 @@ tenant_admin (console, "Administrator"):
   privacy.requests.manage
   privacy.requests.export
   privacy.requests.erase
+  privacy.holds.manage
   privacy.breaches.manage
   privacy.dpias.manage
   privacy.processing.manage
@@ -319,8 +322,10 @@ applicant (portal, "Applicant"):
   forms.responses.submit
   impact.figures.report
   governance.boards.join
+  privacy.requests.send
 
 trustee (portal, "Trustee"):
   party.profile.manage
   governance.boards.join
   governance.boards.attend
+  privacy.requests.send

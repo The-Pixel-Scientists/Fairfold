@@ -24,6 +24,8 @@ import { ConsentPage } from './consent/ConsentPage.tsx';
 import { DpiaPage } from './dpia/DpiaPage.tsx';
 import { DpiasPage } from './dpia/DpiasPage.tsx';
 import { OverviewPage } from './overview/OverviewPage.tsx';
+import { HoldPage } from './holds/HoldPage.tsx';
+import { HoldsPage } from './holds/HoldsPage.tsx';
 import { UnsavedContext, useRead, ZoneContext } from './hooks.ts';
 import { loadTimeZone } from './loaders.ts';
 import { viewPath, views } from './paths.ts';
@@ -31,6 +33,7 @@ import type { View } from './paths.ts';
 import { ProcessingPage } from './processing/ProcessingPage.tsx';
 import { RequestPage } from './requests/RequestPage.tsx';
 import { RequestsPage } from './requests/RequestsPage.tsx';
+import { SettingsPage } from './settings/SettingsPage.tsx';
 
 interface Address {
   view: View | undefined;
@@ -56,9 +59,11 @@ const searchSchema: SearchSchema<Address> = {
 const sections = [
   { view: 'overview', label: 'Overview', permission: 'privacy.overview.read' },
   { view: 'requests', label: 'Requests', permission: 'privacy.requests.manage' },
+  { view: 'holds', label: 'Legal holds', permission: 'privacy.holds.manage' },
   { view: 'breaches', label: 'Breaches', permission: 'privacy.breaches.manage' },
   { view: 'dpias', label: 'DPIAs', permission: 'privacy.dpias.manage' },
   { view: 'processing', label: 'Records of processing', permission: 'privacy.processing.manage' },
+  { view: 'settings', label: 'Settings', permission: 'privacy.requests.manage' },
 ] as const satisfies readonly { view: View; label: string; permission: string }[];
 
 /** The section a screen belongs to, so its link in the navigation is marked as the current one. */
@@ -67,11 +72,14 @@ const sectionOf: Record<View, (typeof sections)[number]['view']> = {
   requests: 'requests',
   request: 'requests',
   consent: 'requests',
+  holds: 'holds',
+  hold: 'holds',
   breaches: 'breaches',
   breach: 'breaches',
   dpias: 'dpias',
   dpia: 'dpias',
   processing: 'processing',
+  settings: 'settings',
 };
 
 export default function Privacy() {
@@ -79,6 +87,7 @@ export default function Privacy() {
   const can = {
     'privacy.overview.read': useCan('privacy.overview.read'),
     'privacy.requests.manage': useCan('privacy.requests.manage'),
+    'privacy.holds.manage': useCan('privacy.holds.manage'),
     'privacy.breaches.manage': useCan('privacy.breaches.manage'),
     'privacy.dpias.manage': useCan('privacy.dpias.manage'),
     'privacy.processing.manage': useCan('privacy.processing.manage'),
@@ -118,6 +127,12 @@ export default function Privacy() {
     case 'consent':
       if (id !== undefined && id !== 'new') page = <ConsentPage personId={id} />;
       break;
+    case 'holds':
+      page = <HoldsPage />;
+      break;
+    case 'hold':
+      if (id !== undefined && id !== 'new') page = <HoldPage holdId={id} />;
+      break;
     case 'breaches':
       page = <BreachesPage />;
       break;
@@ -132,6 +147,9 @@ export default function Privacy() {
       break;
     case 'processing':
       page = <ProcessingPage />;
+      break;
+    case 'settings':
+      page = <SettingsPage />;
       break;
   }
 

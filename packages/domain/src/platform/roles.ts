@@ -48,6 +48,7 @@ export const roles = {
       'privacy.requests.manage',
       'privacy.requests.export',
       'privacy.requests.erase',
+      'privacy.holds.manage',
       'privacy.breaches.manage',
       'privacy.dpias.manage',
       'privacy.processing.manage',
@@ -265,6 +266,7 @@ export const roles = {
       'forms.responses.submit',
       'impact.figures.report',
       'governance.boards.join',
+      'privacy.requests.send',
     ],
   },
   /**
@@ -274,7 +276,12 @@ export const roles = {
   trustee: {
     label: 'Trustee',
     app: 'portal',
-    permissions: ['party.profile.manage', 'governance.boards.join', 'governance.boards.attend'],
+    permissions: [
+      'party.profile.manage',
+      'governance.boards.join',
+      'governance.boards.attend',
+      'privacy.requests.send',
+    ],
   },
 } as const satisfies Record<
   string,

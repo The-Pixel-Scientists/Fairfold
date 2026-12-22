@@ -111,6 +111,7 @@ describe('permissionsFor', () => {
       'forms.responses.submit',
       'impact.figures.report',
       'governance.boards.join',
+      'privacy.requests.send',
     ]);
     expect(permissionsFor(['applicant'], 'console')).toEqual([]);
   });

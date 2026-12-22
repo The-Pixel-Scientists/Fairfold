@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabase, withTenant } from '@pixel-scientists/db';
 import { grantsErasure } from '@pixel-scientists/grants/server';
 import { partyErasure, partyErasureTarget } from '@pixel-scientists/party/server';
+import { privacyHold } from '@pixel-scientists/privacy/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../../../packages/db/src/tenant-context.ts';
@@ -42,7 +43,7 @@ import { composeModules, erasureContributions } from '../../modules.ts';
 import { workerModuleJobs } from '../../worker/module-jobs.ts';
 import { schedules } from '../../worker/schedules.ts';
 import { sweepTenant } from '../files/index.ts';
-import { erasureJob, type Contribution } from './index.ts';
+import { erasureJob, heldBy, type Contribution } from './index.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -190,11 +191,14 @@ const runJob = (
   contributions: readonly Contribution[] = erasureContributions(),
 ) =>
   withTenant(worker, trustedTenantId(tenant.id), (trx) =>
-    erasureJob({ contributions, target: partyErasureTarget }).handler(trx, {
-      id: randomUUID(),
-      data: { jobRequest: requestId },
-      context: { sender: t.jobs, requestId: randomUUID(), causingUserId: t.adminA.membershipId },
-    }),
+    erasureJob({ contributions, held: heldBy([privacyHold]), target: partyErasureTarget }).handler(
+      trx,
+      {
+        id: randomUUID(),
+        data: { jobRequest: requestId },
+        context: { sender: t.jobs, requestId: randomUUID(), causingUserId: t.adminA.membershipId },
+      },
+    ),
   );
 
 const requestsFor = (party: string) =>
@@ -693,6 +697,8 @@ describe('nothing erases without a request', () => {
     expect(erasure.map(({ contract }) => `${contract.method} ${contract.path}`)).toEqual([
       'POST /console/erasure-requests',
       'GET /console/erasure-requests/:requestId',
+      // What it would keep, read before anyone starts it.
+      'GET /console/rights-requests/:requestId/erasure-preview',
       // A rights request starts the same erasure, as a named member after step-up.
       'POST /console/rights-requests/:requestId/erasure',
       'GET /console/rights-requests/:requestId/erasure',

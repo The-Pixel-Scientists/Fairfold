@@ -32,7 +32,7 @@ import {
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
 import type { Tx } from './context.ts';
-import { financeErasure } from './erasure.ts';
+import { financeErasure, keptUntil } from './erasure.ts';
 import { financeSubjectData, SEALED } from './subject-data.ts';
 
 interface Fixture {
@@ -48,6 +48,7 @@ interface Fixture {
 }
 
 let worker: ReturnType<typeof createDatabase<unknown>>;
+let api: ReturnType<typeof createDatabase<unknown>>;
 let a: Fixture;
 let b: Fixture;
 
@@ -98,23 +99,30 @@ const subject = (partyId: string) => ({
   accountId: null,
 });
 
-beforeAll(async () => {
-  const settings = databaseSettings('app_worker', 4);
-  worker = createDatabase<unknown>({
+function connect(role: 'app_worker' | 'app_api') {
+  const settings = databaseSettings(role, 4);
+  return createDatabase<unknown>({
     host: settings.host,
     port: settings.port,
     database: settings.database,
     password: settings.password,
-    role: 'app_worker',
+    role,
     maxConnections: 4,
     applicationName: 'tps-db-tests',
   });
+}
+
+beforeAll(async () => {
+  worker = connect('app_worker');
+  // Staff read what stays before they start an erasure, so the API's role reads it.
+  api = connect('app_api');
   a = await addFixture();
   b = await addFixture();
 }, 180_000);
 
 afterAll(async () => {
   await worker.destroy();
+  await api.destroy();
 });
 
 describe('financeSubjectData', { timeout: 60_000 }, () => {
@@ -160,6 +168,30 @@ describe('financeErasure', { timeout: 60_000 }, () => {
       'finance.bank_account_version': 0,
     });
     expect((await versions(a)).every((row) => row.details_deleted_at === null)).toBe(true);
+  });
+
+  it('says it keeps what a payment run used, with no end while that run is unpaid', async () => {
+    const kept = (fixture: Fixture, ids: readonly string[]) =>
+      withTenant(
+        api,
+        trustedTenantId(fixture.tenant.id),
+        async (tx: Tx) => (await financeErasure.kept?.(tx, ids)) ?? [],
+      );
+    const paid = {
+      basis: 'payment_records',
+      table: 'finance.bank_account_version',
+      count: 1,
+      until: null,
+    };
+    expect(await kept(a, [a.person])).toEqual([paid]);
+    expect(await kept(a, [a.bystander])).toEqual([]);
+    expect(await kept(a, [])).toEqual([]);
+    expect(await kept(b, [a.person])).toEqual([]);
+  });
+
+  it('keeps them for seven years from the last payment, a leap day included', () => {
+    expect(keptUntil('2026-12-22')).toBe('2033-12-22');
+    expect(keptUntil('2028-02-29')).toBe('2035-03-01');
   });
 
   it('deletes the details no run used, keeps the ones a run paid to, and a repeat deletes nothing', async () => {

@@ -10,7 +10,7 @@
 // table. The database writes the ledger row inside each approved function.
 // A request that cannot be erased (a requester who is no longer an active
 // member holding the permission, an unknown party, a person who still has a
-// membership) is checked before anything changes, and is marked failed with
+// membership or is under a legal hold) is checked before anything changes, and is marked failed with
 // a code and `platform.erasure.failed`. The erasure itself runs in a
 // savepoint: if anything goes wrong in it, all of it is rolled back and the
 // request is marked failed with the code `internal` in the same commit, with
@@ -23,7 +23,10 @@ import { attempt, tenantRoleRows, type Transaction } from '@pixel-scientists/db'
 import { defineQueue, JobError, type JobErrorCode } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import { funderRolesFrom, permissionsFor } from '@pixel-scientists/domain/platform';
-import { erasureRequestSchema } from '@pixel-scientists/domain/platform/subject-access';
+import {
+  erasureRequestSchema,
+  type ErasureHold,
+} from '@pixel-scientists/domain/platform/subject-access';
 import type { ErasureTarget } from '@pixel-scientists/party/server';
 import { z } from 'zod';
 
@@ -42,6 +45,8 @@ export const erasureQueue = defineQueue(
 
 export interface ErasureDependencies {
   readonly contributions: readonly Contribution[];
+  /** Whether a legal hold stops these parties being erased (ADR 0070). */
+  readonly held: ErasureHold<Transaction<unknown>>;
   /** The party module's contract: the named party and its merge set. */
   readonly target: (tx: Transaction<unknown>, partyId: string) => Promise<ErasureTarget | null>;
 }
@@ -143,6 +148,8 @@ export function erasureJob(deps: ErasureDependencies): ModuleJob<(typeof erasure
       }
       const accounts = target.subjects.flatMap((s) => (s.accountId === null ? [] : [s.accountId]));
       if (await holdsMembership(trx, accounts)) return fail('precondition_failed', partyId);
+      const parties = target.subjects.map((subject) => subject.partyId);
+      if (await deps.held(trx, parties)) return fail('precondition_failed', partyId);
 
       const erased = await attempt(trx, async () => {
         await db

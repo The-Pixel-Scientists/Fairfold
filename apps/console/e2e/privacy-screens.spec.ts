@@ -7,7 +7,7 @@
 // register, records of processing and the consent audit. The `@a11y` specs
 // run axe over each screen and dialog.
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 import { problem } from './auth-api.ts';
@@ -17,6 +17,8 @@ import {
   TODAY,
   breach,
   dpia,
+  hold,
+  listedHold,
   person,
   permissions,
   requests,
@@ -40,6 +42,32 @@ const slow = { timeout: 15_000 };
 
 async function fixClock(page: Page, time = TODAY) {
   await page.clock.install({ time: new Date(time) });
+}
+
+/** The platform search, which finds one person. */
+const findsThePerson: Record<string, Handler> = {
+  'POST /console/search': ok({
+    audience: 'staff',
+    groups: [
+      {
+        module: 'party',
+        results: [
+          {
+            kind: 'party.person',
+            id: person.id,
+            label: 'Sam Taylor',
+          },
+        ],
+        more: false,
+      },
+    ],
+  }),
+};
+
+async function choosePerson(form: Locator) {
+  await form.getByRole('combobox', { name: 'Person' }).fill('Sam');
+  await form.getByRole('option', { name: /Sam Taylor/ }).click();
+  await expect(form.getByText('Person: Sam Taylor')).toBeVisible();
 }
 
 test.describe('rights requests and the clock', () => {
@@ -80,13 +108,16 @@ test.describe('rights requests and the clock', () => {
     const stub = await stubPrivacy(
       page,
       {},
-      { 'POST /console/rights-requests': { status: 201, body: rightsRequest(10) } },
+      {
+        'POST /console/rights-requests': { status: 201, body: rightsRequest(10) },
+        ...findsThePerson,
+      },
     );
     await page.goto(REQUESTS);
     await page.getByRole('button', { name: 'Record request' }).first().click();
 
     const form = dialog(page, 'Record request');
-    await form.getByLabel("Person's record ID").fill(person.id);
+    await choosePerson(form);
     await form.getByLabel('Summary').fill('Asked for a copy of their data.');
     await form.getByRole('button', { name: 'Record request' }).click();
     await expect(form).toBeHidden();
@@ -289,6 +320,47 @@ test.describe('export and erasure', () => {
     );
     expect(sends).toHaveLength(2);
     for (const send of sends) expect(send.body).toEqual({ confirm: true });
+  });
+
+  test('says what the law keeps before an erasure, with the source of each', async ({ page }) => {
+    await stubPrivacy(
+      page,
+      {},
+      {
+        [`GET /console/rights-requests/${uid(2)}/erasure-preview`]: ok({
+          onHold: false,
+          kept: [
+            {
+              basis: 'payment_records',
+              table: 'finance.bank_account_version',
+              count: 1,
+              until: '2033-06-01',
+            },
+          ],
+        }),
+      },
+    );
+    await page.goto(screen('request', uid(2)));
+    const stays = page.getByRole('region', { name: 'What stays' });
+    await expect(stays).toContainText(
+      'Bank details that money was paid to, until 1 June 2033.',
+      slow,
+    );
+    await expect(stays).toContainText('Charities Act 2011, section 131');
+    await expect(page.getByRole('button', { name: "Erase this person's data" })).toBeVisible();
+  });
+
+  test('offers no erasure while a legal hold is open, and says why', async ({ page }) => {
+    await stubPrivacy(
+      page,
+      {},
+      {
+        [`GET /console/rights-requests/${uid(2)}/erasure-preview`]: ok({ onHold: true, kept: [] }),
+      },
+    );
+    await page.goto(screen('request', uid(2)));
+    await expect(page.getByText('A legal hold stops this erasure')).toBeVisible(slow);
+    await expect(page.getByRole('button', { name: "Erase this person's data" })).toHaveCount(0);
   });
 
   test('offers no erasure to a member without the erasure permission', async ({ page }) => {
@@ -674,7 +746,186 @@ function consentAnswers(): Record<string, Handler> {
   };
 }
 
+test.describe('requests from the portal', () => {
+  const portal = (changes: Record<string, unknown> = {}) => ({
+    ...rightsRequest(1, { identityCheck: 'verified' }),
+    channel: 'portal',
+    ...changes,
+  });
+  const message = (n: number, side: 'person' | 'staff', body: string) => ({
+    id: uid(500 + n),
+    side,
+    body,
+    sentAt: '2027-01-03T10:00:00.000Z',
+    membershipId: null,
+  });
+
+  test('shows how the person was checked, and writes back to them', async ({ page }) => {
+    const path = `/console/rights-requests/${uid(1)}/messages`;
+    const first = message(1, 'person', 'Only the latest one, please.');
+    const stub = await stubPrivacy(
+      page,
+      {},
+      {
+        [`GET /console/rights-requests/${uid(1)}`]: ok(portal()),
+        [`GET ${path}`]: ok({ portal: true, messages: [first] }),
+        [`POST ${path}`]: {
+          status: 201,
+          body: { portal: true, messages: [first, message(2, 'staff', 'On its way.')] },
+        },
+      },
+    );
+    await page.goto(screen('request', uid(1)));
+    await expect(page.getByText('Verified: they confirmed their sign-in to send it')).toBeVisible(
+      slow,
+    );
+    await expect(page.getByText('Only the latest one, please.')).toBeVisible();
+    await page.getByLabel('Write to them').fill('On its way.');
+    await page.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.getByText('On its way.')).toBeVisible();
+    await expect(page.getByLabel('Write to them')).toHaveValue('');
+    expect(sentWith(stub, `POST ${path}`)?.body).toEqual({ body: 'On its way.' });
+
+    // Where it came from is a fact, so it is not offered as a choice.
+    await page.getByRole('button', { name: 'Edit request' }).click();
+    await expect(dialog(page, 'Edit request').getByLabel('How it arrived')).toHaveCount(0);
+  });
+
+  test('changes how the portal takes them', async ({ page }) => {
+    const path = '/console/rights-request-settings';
+    const setting = { takesRequests: true, staffCheck: false, introduction: '' };
+    const stub = await stubPrivacy(
+      page,
+      {},
+      { [`GET ${path}`]: ok(setting), [`PUT ${path}`]: ok({ ...setting, staffCheck: true }) },
+    );
+    await page.goto(`${HOME}?view=settings`);
+    await page.getByLabel('Check who they are ourselves as well').check(slow);
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.getByText('Saved.')).toBeVisible();
+    expect(sentWith(stub, `PUT ${path}`)?.body).toEqual({ ...setting, staffCheck: true });
+  });
+});
+
+const oneHold = {
+  'GET /console/legal-holds': ok({ holds: [listedHold(hold())], nextCursor: null }),
+  [`GET /console/legal-holds/${uid(400)}`]: ok(hold()),
+};
+
+test.describe('legal holds', () => {
+  test('places one on a person chosen from the record', async ({ page }) => {
+    const stub = await stubPrivacy(
+      page,
+      {},
+      {
+        ...findsThePerson,
+        ...oneHold,
+        'POST /console/legal-holds': { status: 201, body: hold() },
+      },
+    );
+    await page.goto(`${HOME}?view=holds`);
+    await expect(h1(page, 'Legal holds')).toBeVisible(slow);
+    await page.getByRole('button', { name: 'Place hold' }).click();
+    const form = dialog(page, 'Place a legal hold');
+    await choosePerson(form);
+    await form.getByLabel('Look at it again on').fill('2027-02-05');
+    await form.getByRole('button', { name: 'Place hold' }).click();
+
+    await expect(h1(page, 'Sam Taylor')).toBeVisible(slow);
+    expect(sentWith(stub, 'POST /console/legal-holds')?.body).toEqual({
+      personId: person.id,
+      reason: 'legal_claim',
+      details: '',
+      reviewOn: '2027-02-05',
+    });
+  });
+
+  test('asks whether one past its date is still needed, and lifts it', async ({ page }) => {
+    await stubPrivacy(
+      page,
+      {},
+      {
+        [`GET /console/legal-holds/${uid(400)}`]: ok(
+          hold({ state: 'review_due', reviewOn: '2027-01-01' }),
+        ),
+        [`POST /console/legal-holds/${uid(400)}/lifting`]: ok(
+          hold({ state: 'lifted', liftedAt: '2027-01-04T10:00:00.000Z', liftedBy: uid(2) }),
+        ),
+      },
+    );
+    await page.goto(screen('hold', uid(400)));
+    await expect(page.getByText('Is this hold still needed?')).toBeVisible(slow);
+    await page.getByRole('button', { name: 'Lift hold' }).click();
+    await dialog(page, 'Lift this hold').getByRole('button', { name: 'Lift hold' }).click();
+    await expect(page.getByText('It no longer stops an erasure.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Lift hold' })).toHaveCount(0);
+  });
+
+  test('are not shown to a member who may not manage them', async ({ page }) => {
+    const stub = await stubPrivacy(page, {
+      permissions: permissions.filter((name) => name !== 'privacy.holds.manage'),
+    });
+    await page.goto(screen('request', uid(1)));
+    await expect(h1(page, 'Access request')).toBeVisible(slow);
+    await expect(page.getByRole('link', { name: 'Legal holds' })).toHaveCount(0);
+    await expect(page.getByText('Legal hold')).toHaveCount(0);
+    expect(stub.sent.some(({ key }) => key.includes('legal-holds'))).toBe(false);
+  });
+});
+
 test.describe('accessibility', () => {
+  test('@a11y the legal holds, one of them and the form have no axe violations', async ({
+    page,
+  }) => {
+    await fixClock(page);
+    await stubPrivacy(page, {}, oneHold);
+    await page.goto(`${HOME}?view=holds`);
+    await page.getByRole('button', { name: 'Place hold' }).click(slow);
+    await expect(dialog(page, 'Place a legal hold')).toBeVisible();
+    await expectNoViolations(page);
+    await page.keyboard.press('Escape');
+    await expectNoViolations(page);
+    await page.getByRole('link', { name: 'Sam Taylor' }).click();
+    await expect(h1(page, 'Sam Taylor')).toBeVisible(slow);
+    await expectNoViolations(page);
+  });
+
+  test('@a11y a request from the portal and the settings have no axe violations', async ({
+    page,
+  }) => {
+    await fixClock(page);
+    await stubPrivacy(
+      page,
+      {},
+      {
+        [`GET /console/rights-requests/${uid(1)}`]: ok({ ...rightsRequest(1), channel: 'portal' }),
+        [`GET /console/rights-requests/${uid(1)}/messages`]: ok({
+          portal: true,
+          messages: [
+            {
+              id: uid(501),
+              side: 'person',
+              body: 'Only the latest one, please.',
+              sentAt: '2027-01-03T10:00:00.000Z',
+              membershipId: null,
+            },
+          ],
+        }),
+        'GET /console/rights-request-settings': ok({
+          takesRequests: true,
+          staffCheck: false,
+          introduction: '',
+        }),
+      },
+    );
+    await page.goto(screen('request', uid(1)));
+    await expect(page.getByText('Only the latest one, please.')).toBeVisible(slow);
+    await expectNoViolations(page);
+    await page.goto(`${HOME}?view=settings`);
+    await expect(h1(page, 'Data protection settings')).toBeVisible(slow);
+    await expectNoViolations(page);
+  });
+
   test('@a11y the overview has no axe violations', async ({ page }) => {
     await fixClock(page);
     await stubPrivacy(page);

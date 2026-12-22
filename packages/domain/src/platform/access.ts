@@ -428,6 +428,16 @@ export const permissions = {
     scopes: ['tenant'],
     stepUp: true,
   },
+  'privacy.holds.manage': {
+    app: 'console',
+    label: "Hold a person's records for a legal reason",
+    scopes: ['tenant'],
+  },
+  'privacy.requests.send': {
+    app: 'portal',
+    label: 'Send requests about their own data',
+    scopes: ['own_person'],
+  },
   'privacy.breaches.manage': {
     app: 'console',
     label: 'Record personal data breaches',

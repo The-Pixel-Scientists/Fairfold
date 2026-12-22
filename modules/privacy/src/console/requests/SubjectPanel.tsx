@@ -6,10 +6,12 @@
 // check that has not passed.
 
 import { call } from '@pixel-scientists/domain/api';
+import { keepBases } from '@pixel-scientists/domain/platform/subject-access';
 import {
   Button,
   FormField,
   Input,
+  Link,
   Notice,
   Panel,
   buttonClassName,
@@ -18,17 +20,18 @@ import {
 import { useState } from 'react';
 
 import {
+  getErasurePreview,
   getRequestErasure,
   getRequestExport,
   startRequestErasure,
   startRequestExport,
 } from '../../contracts/index.ts';
-import type { RightsRequest } from '../../contracts/index.ts';
-import { usePolled, useZone } from '../hooks.ts';
+import type { ErasurePreview, RightsRequest } from '../../contracts/index.ts';
+import { usePolled, useRead, useZone } from '../hooks.ts';
 import { ActionDialog, refuse, text } from '../parts.tsx';
-import { downloadPath } from '../paths.ts';
+import { downloadPath, viewPath } from '../paths.ts';
 import { useStepUp } from '../useStepUp.tsx';
-import { formatMoment } from '../words.ts';
+import { formatDate, formatMoment } from '../words.ts';
 
 /** The word to type when the person's name cannot be read. */
 const FALLBACK_WORD = 'erase';
@@ -110,11 +113,42 @@ function ErasureStatus({ requestId }: { requestId: string }) {
     case 'failed':
       return (
         <Notice tone="danger" title="The erasure could not finish">
-          <p>Ask a colleague who manages the service to check it.</p>
+          <p>
+            Nothing was erased. A legal hold, or a role the person still has with you, stops an
+            erasure. If there is neither, ask a colleague who manages the service to check it.
+          </p>
         </Notice>
       );
   }
 }
+
+const loadPreview = (requestId: string) => call(getErasurePreview, { params: { requestId } });
+
+/** What the law keeps and why, for staff to pass on to the person. It names tables to nobody. */
+function Kept({ preview, erased }: { preview: ErasurePreview; erased: boolean }) {
+  if (preview.kept.length === 0) return null;
+  return (
+    <section aria-label="What stays" className="flex flex-col gap-2">
+      <h3 className="text-body font-semibold text-ink">
+        {erased ? 'What we kept' : 'What an erasure leaves in place'}
+      </h3>
+      <ul className="flex list-disc flex-col gap-2 pl-5 text-body text-ink">
+        {preview.kept.map(({ basis, table, until }) => (
+          <li key={`${basis}-${table}`}>
+            {keepBases[basis].label}
+            {until === null ? '' : `, until ${formatDate(until)}`}.{' '}
+            <span className="text-muted">
+              {keepBases[basis].why} ({keepBases[basis].source})
+            </span>
+          </li>
+        ))}
+      </ul>
+      {!erased && <p className="text-body text-muted">Tell the person what stays and why.</p>}
+    </section>
+  );
+}
+
+const noPreview = () => Promise.resolve(null);
 
 interface Props {
   request: RightsRequest;
@@ -126,6 +160,7 @@ interface Props {
 export function SubjectPanel({ request, person, onStarted }: Props) {
   const canExport = useCan('privacy.requests.export');
   const canErase = useCan('privacy.requests.erase');
+  const canHold = useCan('privacy.holds.manage');
   const stepUp = useStepUp();
   const [dialog, setDialog] = useState<'export' | 'erase' | null>(null);
 
@@ -134,6 +169,12 @@ export function SubjectPanel({ request, person, onStarted }: Props) {
   const exportable = canExport && open && identityPassed;
   const erasable = canErase && open && identityPassed && request.kind === 'erasure';
   const { exportRequestId, erasureRequestId } = request;
+  const { state: read } = useRead(
+    erasable || (canErase && erasureRequestId !== null) ? loadPreview : noPreview,
+    request.id,
+  );
+  const preview = read.status === 'ready' ? read.value : null;
+  const held = erasable && preview?.onHold === true;
   if (!exportable && !erasable && exportRequestId === null && erasureRequestId === null) {
     return null;
   }
@@ -158,7 +199,7 @@ export function SubjectPanel({ request, person, onStarted }: Props) {
               Export this person's data
             </Button>
           )}
-          {erasable && (
+          {erasable && preview !== null && !held && (
             <Button
               variant="danger"
               onClick={() => {
@@ -171,7 +212,16 @@ export function SubjectPanel({ request, person, onStarted }: Props) {
         </>
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
+        {held && (
+          <Notice tone="warning" title="A legal hold stops this erasure">
+            <p>
+              Nobody can erase this person until the hold is lifted. Tell them you cannot erase
+              their data yet, and why.{' '}
+              {canHold && <Link to={viewPath('holds')}>See the legal holds</Link>}
+            </p>
+          </Notice>
+        )}
         {exportRequestId !== null && <ExportStatus key={exportRequestId} requestId={request.id} />}
         {erasureRequestId !== null && (
           <ErasureStatus key={erasureRequestId} requestId={request.id} />
@@ -181,6 +231,7 @@ export function SubjectPanel({ request, person, onStarted }: Props) {
             Nothing has been exported or erased for this request.
           </p>
         )}
+        {preview !== null && <Kept preview={preview} erased={erasureRequestId !== null} />}
       </div>
       <ActionDialog
         open={dialog === 'export'}

@@ -15,16 +15,21 @@ it('gives each privacy audit action a rule, and a reason where it has no subject
   }
 });
 
-it('gives a subject to every action on a rights request, a task or a consent history, and to no other', () => {
+it('gives a subject to every action on a request, its tasks and messages, a hold or a consent history, and to no other', () => {
   const about = Object.entries(privacySubjectRules)
     .filter(([, rule]) => 'subject' in rule)
     .map(([action]) => action.split('.')[1]);
 
-  expect(new Set(about)).toEqual(new Set(['rights_request', 'request_task', 'consent_history']));
+  const entities = [
+    'rights_request',
+    'request_task',
+    'request_message',
+    'legal_hold',
+    'consent_history',
+  ];
+  expect(new Set(about)).toEqual(new Set(entities));
   for (const action of privacyAuditActions) {
     const entity = action.split('.')[1] ?? '';
-    expect('subject' in privacySubjectRules[action]).toBe(
-      ['rights_request', 'request_task', 'consent_history'].includes(entity),
-    );
+    expect('subject' in privacySubjectRules[action]).toBe(entities.includes(entity));
   }
 });

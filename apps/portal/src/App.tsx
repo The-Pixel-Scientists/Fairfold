@@ -12,6 +12,7 @@ import { applyRoutes } from './apply/routes.ts';
 import JoinBoardPage from './board/JoinBoardPage.tsx';
 import { BOARD_JOIN_PATH } from './board/paths.ts';
 import { boardRoutes } from './board/routes.ts';
+import { yourDataRoutes } from './your-data/routes.ts';
 import { PublicFormRouter, isPublicFormPath } from './embed/PublicFormRouter.tsx';
 import { formsRoutes } from './forms/routes.tsx';
 import AccountPage from './account/AccountPage.tsx';
@@ -61,7 +62,7 @@ import {
   SIGN_UP_PATH,
 } from './paths.ts';
 import { routesFor, toolRoutes } from './shell/gate.tsx';
-import { boardModule, formsModule, grantsModule } from './shell/modules.ts';
+import { boardModule, formsModule, grantsModule, yourDataModule } from './shell/modules.ts';
 import { PortalShell } from './shell/PortalShell.tsx';
 import { productName } from './product.ts';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
@@ -156,6 +157,7 @@ const tools = [
   toolRoutes(grantsModule, applyRoutes),
   toolRoutes(formsModule, formsRoutes),
   toolRoutes(boardModule, boardRoutes),
+  toolRoutes(yourDataModule, yourDataRoutes),
 ];
 
 function TenantNotFound() {

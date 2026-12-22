@@ -181,13 +181,15 @@ export const app: SchemaCatalogue = {
       {
         owner: 'owner_app_apply_retention',
         // Its targets are the crm import tables (migration 0064) and form
-        // responses and their tokens (migration 0113). It reads the tenant's
+        // responses and their tokens (migration 0113), and closed rights
+        // requests, lifted legal holds and old breaches (migration 0439). It reads the tenant's
         // settings, writes its own event, and releases a deleted job's file;
         // never a column the database sets.
         rights: [
           'USAGE on schema app',
           'USAGE on schema crm',
           'USAGE on schema forms',
+          'USAGE on schema privacy',
           'EXECUTE on function app.current_tenant_id()',
           'EXECUTE on function app.release_file(uuid)',
           ...['tenant_id', 'policy', 'days'].map(
@@ -205,9 +207,22 @@ export const app: SchemaCatalogue = {
             (column) => `SELECT on column forms.respondent_token.${column}`,
           ),
           'DELETE on forms.respondent_token',
-          ...['tenant_id', 'id', 'retain_until'].map(
+          ...['tenant_id', 'id', 'retain_until', 'respondent_person_id'].map(
             (column) => `SELECT on column forms.response.${column}`,
           ),
+          ...Object.entries({
+            rights_request: ['tenant_id', 'id', 'subject_person_id', 'clock_state'],
+            request_clock_event: ['tenant_id', 'request_id', 'kind', 'created_at'],
+            request_task: ['tenant_id', 'request_id'],
+            request_message: ['tenant_id', 'request_id'],
+            request_reminder: ['tenant_id', 'request_id'],
+            legal_hold: ['tenant_id', 'id', 'person_id', 'lifted_at'],
+            breach: ['tenant_id', 'id', 'updated_at'],
+            breach_assessment: ['tenant_id', 'breach_id', 'created_at'],
+          }).flatMap(([table, columns]) => [
+            ...columns.map((column) => `SELECT on column privacy.${table}.${column}`),
+            `DELETE on privacy.${table}`,
+          ]),
           'DELETE on forms.response',
           ...['tenant_id', 'id', 'released_at'].map(
             (column) => `SELECT on column app.file.${column}`,
@@ -228,6 +243,16 @@ export const app: SchemaCatalogue = {
           'crm.import_job policy retention_delete',
           'forms.respondent_token policy retention_delete',
           'forms.response policy retention_delete',
+          ...[
+            'rights_request',
+            'request_clock_event',
+            'request_task',
+            'request_message',
+            'request_reminder',
+            'legal_hold',
+            'breach',
+            'breach_assessment',
+          ].map((table) => `privacy.${table} policy retention_delete`),
           'app.audit_event policy retention_insert',
         ],
       },

@@ -252,6 +252,31 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       to: '/privacy?view=requests',
       action: 'Answer them',
     });
+    add({
+      key: 'requests_reply',
+      tone: 'warning',
+      count: requests.awaitingReply,
+      one: 'person is waiting for your reply about their data',
+      other: 'people are waiting for your reply about their data',
+      detail: 'They wrote to you last, from the portal.',
+      to:
+        requests.awaitingFirst === null
+          ? '/privacy?view=requests'
+          : `/privacy?view=request&id=${requests.awaitingFirst}`,
+      action: 'Reply to them',
+    });
+    if (can('privacy.holds.manage')) {
+      add({
+        key: 'holds_review',
+        tone: 'warning',
+        count: requests.holdsToReview,
+        one: 'legal hold is due to be looked at again',
+        other: 'legal holds are due to be looked at again',
+        detail: 'Lift each one that has done its job, or set a new date.',
+        to: '/privacy?view=holds',
+        action: 'Look at them',
+      });
+    }
   }
   if (breaches !== null) {
     const first = breaches.clockRunning[0];

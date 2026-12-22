@@ -59,9 +59,15 @@ export type RetentionRule =
     }
   /**
    * A period each tenant sets under `policy` in its retention settings,
-   * never shorter than `minimumDays`, which only a migration can lower.
+   * never shorter than `minimumDays`, which only a migration can lower. A
+   * tenant that has set none keeps them `defaultDays`, or the minimum.
    */
-  | { readonly kind: 'tenant_policy'; readonly policy: string; readonly minimumDays: number }
+  | {
+      readonly kind: 'tenant_policy';
+      readonly policy: string;
+      readonly minimumDays: number;
+      readonly defaultDays?: number;
+    }
   /** Kept while the tenant is a customer, and deleted when it leaves. */
   | { readonly kind: 'tenant_lifetime' }
   /** Kept while the person's account exists, and deleted with it. */

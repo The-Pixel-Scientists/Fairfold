@@ -45,6 +45,7 @@ export const configEntityTypes = [
   'insight.report_definition',
   'insight.disclosure_rule',
   'impact.framework',
+  'privacy.portal_setting',
 ] as const;
 
 export type ConfigEntityType = (typeof configEntityTypes)[number];
@@ -179,6 +180,16 @@ export const configDiffSchemas = {
     ),
     1002,
   ),
+  // How the portal takes requests about people's own data (ADR 0070).
+  'privacy.portal_setting': z
+    .array(
+      z.discriminatedUnion('field', [
+        change('takesRequests', z.boolean()),
+        change('staffCheck', z.boolean()),
+        change('introduction', text),
+      ]),
+    )
+    .min(1),
 } as const satisfies Record<ConfigEntityType, z.ZodType>;
 
 export type ConfigDiff<T extends ConfigEntityType> = z.infer<(typeof configDiffSchemas)[T]>;

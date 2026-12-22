@@ -19,6 +19,9 @@ import {
   type Tx,
 } from '../context.ts';
 
+/** The index that keeps one open request of a kind for each sender (migration 0437). */
+export const SENT_ONCE = 'rights_request_sent_once';
+
 /** What the clock is judged against, read once for a request. */
 export interface ClockEnv {
   readonly zone: string;
@@ -58,6 +61,7 @@ export const selectRequests = (db: PrivacyDb) =>
       eb.cast<string | null>('r.due_on', 'text').as('due_on'),
       'r.export_job_request_id',
       'r.erasure_job_request_id',
+      'r.sent_by',
       'r.created_at',
       'r.updated_at',
     ]);

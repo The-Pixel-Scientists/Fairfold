@@ -11,9 +11,15 @@ keeps a record of each job and gives no legal advice.
   the step they wait for, impact assessments due for review, and consent
   over time.
 - Rights requests with their deadlines: one month, extensions, and stopping
-  the clock while you wait for the person.
+  the clock while you wait for the person. Reminder emails before the date
+  and after it.
+- People asking from the applicant portal, checked by their own sign-in, with
+  messages both ways.
 - Exporting or erasing a person's data across every tool, each started by a
-  named person.
+  named person. What the law keeps shows before anyone erases.
+- Legal holds, which stop an erasure while a claim or an investigation needs
+  a person's records.
+- A set time after which closed requests and breaches are deleted.
 - A breach log with the 72-hour clock, and a record of who was told.
 - Data protection impact assessments: screening, assessment, sign-off and a
   template.
@@ -23,11 +29,10 @@ keeps a record of each job and gives no legal advice.
 
 ## What comes later
 
-- People sending a request through the applicant portal. Until then you log
-  each request by hand.
-- Statutory retention periods for privacy records.
-- Reminders about request, breach and review deadlines. Until then the
-  overview shows what is due first.
+- Handing the export to the person through the portal. Until then a member of
+  staff checks it and sends it.
+- Reminder emails about breach deadlines, impact assessment reviews and legal
+  hold reviews. Until then the overview shows what is due first.
 
 ## Switching it on
 
@@ -65,10 +70,10 @@ lists every contract in this release.
 
 | Import                                | Holds                                                                                                                                     |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `@pixel-scientists/privacy/contracts` | Route and data contracts for requests and their tasks, deadlines, breaches, impact assessments, records of processing and consent history |
-| `@pixel-scientists/privacy/server`    | Routes and services, the module's audit rules, and its part in erasure                                                                    |
-| `@pixel-scientists/privacy/console`   | Staff screens: requests, breaches, impact assessments, records of processing and consent history                                          |
-| `@pixel-scientists/privacy/portal`    | Empty in the first release                                                                                                                |
+| `@pixel-scientists/privacy/contracts` | Route and data contracts for requests and their tasks and messages, legal holds, deadlines, breaches, impact assessments, records of processing and consent history |
+| `@pixel-scientists/privacy/server`    | Routes and services, the module's audit rules, its part in erasure and whether a legal hold stops one                                                                    |
+| `@pixel-scientists/privacy/console`   | Staff screens: requests, legal holds, breaches, impact assessments, records of processing and consent history                                          |
+| `@pixel-scientists/privacy/portal`    | Nothing yet: the portal's own pages about a person's data are in `apps/portal/src/your-data`                                                                                                                |
 
 Each entry point imports only what the
 [grants module's rules](../grants/README.md#entry-points) allow, and

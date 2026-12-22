@@ -23,6 +23,16 @@ import type { ErasureContribution } from '@pixel-scientists/domain/platform/subj
 
 import { financeDb, type Tx } from './context.ts';
 
+/** ADR 0043: at least this long from the payment. */
+const KEPT_YEARS = 7;
+
+/** The day the details of a payment made on `paidOn` may go. 29 February runs on to 1 March. */
+export function keptUntil(paidOn: string): string {
+  const day = new Date(`${paidOn}T00:00:00Z`);
+  day.setUTCFullYear(day.getUTCFullYear() + KEPT_YEARS);
+  return day.toISOString().slice(0, 10);
+}
+
 async function isErased(tx: Tx, partyId: string): Promise<boolean> {
   const { erased } = await tx
     .selectNoFrom((eb) =>
@@ -65,5 +75,37 @@ export const financeErasure: ErasureContribution<'finance', Tx> = {
       deleted += rows.length;
     }
     return { 'finance.bank_account_version': deleted };
+  },
+  /** The details a payment run used (ADR 0070), until seven years after the last of those payments. */
+  async kept(tx, partyIds) {
+    if (partyIds.length === 0) return [];
+    const row = await financeDb(tx)
+      .selectFrom('finance.bank_account_version as v')
+      .innerJoin('finance.payment_run_item as i', (join) =>
+        join
+          .onRef('i.tenant_id', '=', 'v.tenant_id')
+          .onRef('i.bank_account_version_id', '=', 'v.id'),
+      )
+      .innerJoin('finance.payment_run as r', (join) =>
+        join.onRef('r.tenant_id', '=', 'i.tenant_id').onRef('r.id', '=', 'i.run_id'),
+      )
+      .select((eb) => [
+        eb.fn.count<string>('v.id').distinct().as('count'),
+        eb.fn.countAll<string>().filterWhere('r.paid_on', 'is', null).as('unpaid'),
+        eb.cast<string | null>(eb.fn.max('r.paid_on'), 'text').as('paid_on'),
+      ])
+      .where('v.payee_party_id', 'in', [...partyIds])
+      .where('v.details_deleted_at', 'is', null)
+      .executeTakeFirstOrThrow();
+    return Number(row.count) === 0
+      ? []
+      : [
+          {
+            basis: 'payment_records',
+            table: 'finance.bank_account_version',
+            count: Number(row.count),
+            until: Number(row.unpaid) > 0 || row.paid_on === null ? null : keptUntil(row.paid_on),
+          },
+        ];
   },
 };

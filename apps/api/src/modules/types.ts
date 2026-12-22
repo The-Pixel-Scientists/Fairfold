@@ -24,6 +24,7 @@ import type { FileService, JobFiles, JobOutputs } from '../platform/files/index.
 import type { membersWith } from '../platform/members.ts';
 import type { notesPlatform } from '../platform/notes/index.ts';
 import type { Contribution as ErasureContribution } from '../platform/erasure/index.ts';
+import type { ErasureHold } from '@pixel-scientists/domain/platform/subject-access';
 import type { Contribution as SubjectDataContribution } from '../platform/subject-access/index.ts';
 import type { Contribution as WarehouseContribution } from '../platform/warehouse/snapshot.ts';
 import type { ScopeResolvers } from '../policy/index.ts';
@@ -116,6 +117,8 @@ export interface ModuleDependencies {
   readonly log: PublicLog | undefined;
   /** Every module's party re-points, read when a merge runs: a module's own composition is built before the others'. */
   readonly repoints: () => readonly RepointParty<TenantTransaction>[];
+  /** Every module's erasure contribution, read when a request runs, for what an erasure would keep. */
+  readonly erasure: () => readonly ErasureContribution[];
   /** Every route of the process, read when a request runs, for the tools an agent may be offered. */
   readonly routes: () => readonly Route[];
   readonly agents: AgentPlatform;
@@ -129,6 +132,8 @@ export interface ModuleComposition {
   /** The worker's handlers, attached whether or not any tenant has the module on. */
   readonly jobs?: readonly ModuleJob[];
   readonly erasure?: readonly ErasureContribution[];
+  /** What stops a party being erased today, such as a legal hold (ADR 0070): any one is enough. */
+  readonly holds?: readonly ErasureHold<TenantTransaction>[];
   readonly warehouse?: readonly WarehouseContribution[];
   /** The module's rows about a party, for the subject access walk (ADR 0027). */
   readonly subjectData?: readonly SubjectDataContribution[];

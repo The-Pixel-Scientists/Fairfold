@@ -236,6 +236,9 @@ new application is half written. Show these on a phone, or at phone width.
 
 - The outcome page says it plainly, gives the funder's feedback and points to
   a fund that is still open.
+- Under **Your data and your rights**, Mark has asked for what the assessors
+  wrote about them, and answered a question. Sign in as **Maeve** to see the
+  same request waiting for a reply, with its clock running.
 
 ## Aileen Forsyth, chair of trustees
 

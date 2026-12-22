@@ -213,6 +213,9 @@ describe('migrations', { timeout: 300_000 }, () => {
       // And 0052's down refuses while a message notification waits, which
       // offering a grant agreement queues and no worker runs in the tests.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'grants.message_notification%'`.execute(trx);
+      // And 0390's down refuses while a rights request email waits, which
+      // sending a request from the portal queues.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'privacy.%'`.execute(trx);
       // And 0021's down refuses while a membership or an invitation holds a
       // wave 1 role, which the impact, search and assure tests leave behind.
       // Empty both and every table that refers to them.
