@@ -62,9 +62,9 @@ and most of them are for whoever runs the install:
   against applications only once staff link it to the organisation's record.
   Safeguarding concerns have no register yet: they wait for records that only
   named people may open.
-- **Communications.** A mailing's purposes are the shared record's own list,
-  not the funder's. There is no public page of what a funder funds, and
-  stories take no pictures.
+- **Communications.** The public page of what a funder funds is one page in a
+  fixed layout, with the funder's own words, look and choice of what it shows.
+  Stories take pictures and not video.
 - **Integrations.** API clients read and do not change. Agents read, and
   save drafts for a person to use; no tool proposes a change to a record.
   There is no software development kit, and nothing brings data in from the

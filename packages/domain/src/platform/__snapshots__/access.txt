@@ -114,6 +114,7 @@ engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
 engage.stories.manage (console; tenant)
 engage.events.manage (console; tenant)
+engage.page.manage (console; tenant)
 connect.clients.read (console; tenant)
 connect.clients.manage (console; tenant, step-up for changes)
 connect.agents.authorise (console; tenant)
@@ -220,6 +221,7 @@ programme_manager (console, "Programme manager"):
   engage.mailings.send
   engage.stories.manage
   engage.events.manage
+  engage.page.manage
   connect.agents.authorise
   governance.policies.read
   governance.interests.declare

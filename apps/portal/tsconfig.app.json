@@ -29,6 +29,9 @@
       "path": "../../modules/forms/tsconfig.web.json"
     },
     {
+      "path": "../../modules/engage/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/impact/tsconfig.web.json"
     },
     {

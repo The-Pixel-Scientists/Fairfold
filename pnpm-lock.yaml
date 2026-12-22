@@ -451,6 +451,9 @@ importers:
       '@pixel-scientists/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@pixel-scientists/engage':
+        specifier: workspace:*
+        version: link:../../modules/engage
       '@pixel-scientists/forms':
         specifier: workspace:*
         version: link:../../modules/forms

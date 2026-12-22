@@ -641,6 +641,12 @@ export const permissions = {
     label: 'Make events and record who was invited and who came',
     scopes: ['tenant'],
   },
+  // It decides what anyone on the internet can read about the funder's awards.
+  'engage.page.manage': {
+    app: 'console',
+    label: 'Set up the public page of what you fund, and choose which awards it shows',
+    scopes: ['tenant'],
+  },
   'connect.clients.read': {
     app: 'console',
     label: 'View API clients, webhooks and their deliveries',

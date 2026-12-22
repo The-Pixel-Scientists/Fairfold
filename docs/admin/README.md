@@ -65,6 +65,8 @@ looks after your servers.
     members say what they would fund, from the register to the results.
 19. [Risks, policies, incidents and trustees' access](governance-registers.md):
     the registers your board answers for, and the trustees' own pages.
+20. [A public page of what you fund](public-page.md): released awards and
+    published stories for anyone to read, and pictures in stories.
 
 ## What is not available yet
 

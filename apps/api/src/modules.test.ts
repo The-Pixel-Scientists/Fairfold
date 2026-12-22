@@ -118,7 +118,7 @@ import {
   publicFormRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
-import { engageRoutes } from '@pixel-scientists/engage/contracts';
+import { engageRoutes, publicPageRoutes } from '@pixel-scientists/engage/contracts';
 import { engageSubjectRules } from '@pixel-scientists/engage/server';
 import { financeRoutes as paymentsRoutes } from '@pixel-scientists/finance/contracts';
 import { financeSubjectRules } from '@pixel-scientists/finance/server';
@@ -304,6 +304,7 @@ describe('composeModules', () => {
       ...Object.values(partyPreferenceRoutes),
       ...Object.values(paymentsRoutes),
       ...Object.values(engageRoutes),
+      ...Object.values(publicPageRoutes),
     ]);
   });
 
@@ -468,6 +469,7 @@ describe('the module compositions', () => {
       'forms',
       'privacy',
       'finance',
+      'engage',
     ]);
     expect(workerModuleJobs(mail).map(({ queue }) => queue.name)).toEqual([
       'grants.release_email',

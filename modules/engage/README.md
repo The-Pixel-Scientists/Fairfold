@@ -79,12 +79,28 @@ them.
   that holds and is still on the shared record. Withdrawing someone's
   consent takes a published story down at once, and the story keeps why.
   Published words never change, and a story taken down stays down.
+- **Pictures in stories.** Each one says in words what it shows, why the
+  funder may use it and who can be recognised in it. Agreeing to a picture is
+  asked for apart from agreeing to the words, and a story with a picture of
+  somebody who has not agreed cannot be published. Hidden details, such as
+  where a photograph was taken, are removed as it is uploaded.
+- **A public page of what the funder funds.** On the portal, for anyone, with
+  no account: released awards, with search, filters and totals, and published
+  stories. Staff choose what it shows, publish it, and can keep an award off
+  it with a reason. A person given an award is never named
+  ([ADR 0071](../../docs/adr/0071-a-public-page-of-what-a-funder-funds.md),
+  [guide](../../docs/admin/public-page.md)).
+- **What needs doing.** The first page says which mailings, stories and events
+  are waiting on somebody, and how many emails went out each month. Every
+  mailing, story, event and the public page has its history.
 - **Published stories outside the product.** The stories published now are
   a read an agent tool (`engage_list_published_stories`) can make, so a
   funder's own website or assistant can show them. A story whose person has
   since been erased drops out of that list straight away.
-- **Data protection.** A person's deliveries and story consents are in their
-  subject access export, and move with them when two records are merged.
+- **Data protection.** A person's deliveries, story consents and the pictures
+  they are in are in their subject access export, and move with them when two
+  records are merged. Erasing a person takes down the stories they are in,
+  clears the words and deletes the pictures of them.
 
 A server sends mailings only when the unsubscribe and suppression secrets are
 set (`TPS_UNSUBSCRIBE_SECRET` and `TPS_SUPPRESSION_SECRET`). Without them the
@@ -92,6 +108,6 @@ screens work and the send button says why it cannot send.
 
 ## Not built yet
 
-- A public page of what a funder funds, on the portal. Published stories
-  are ready for it.
-- Pictures in stories.
+- Video and sound in stories.
+- A choice of layouts for the public page.
+- Agreement given by a parent or guardian, recorded as theirs.

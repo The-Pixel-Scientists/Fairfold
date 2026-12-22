@@ -20,7 +20,7 @@ import type { CatalogueTool } from './connect-mcp.ts';
 import type { InTenant, PublicTenants, TenantTransaction } from '../database.ts';
 import type { CounterStore, UploadCounters } from '../limits/store.ts';
 import type { insertConfigVersion, readConfigHistory } from '../platform/config-versions.ts';
-import type { FileService, JobFiles, JobOutputs } from '../platform/files/index.ts';
+import type { FileService, JobFiles, JobOutputs, PublicFiles } from '../platform/files/index.ts';
 import type { membersWith } from '../platform/members.ts';
 import type { notesPlatform } from '../platform/notes/index.ts';
 import type { Contribution as ErasureContribution } from '../platform/erasure/index.ts';
@@ -106,6 +106,8 @@ export interface ModuleDependencies {
   /** The job sender, for the jobs a request queues (ADR 0009). */
   readonly jobs: JobSender;
   readonly files: FileService;
+  /** A picture on a public page, found by an approved function (ADR 0071). */
+  readonly publicFiles: PublicFiles;
   /** A clean file's bytes for a job, which the worker alone has the keys for. */
   readonly jobFiles: JobFiles;
   /** Keeps a job's output file; only the worker has it, and the API's fails when used. */

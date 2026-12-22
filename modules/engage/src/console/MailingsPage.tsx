@@ -15,11 +15,13 @@ import type { Column } from '@pixel-scientists/ui';
 
 import type { MailingSummary } from '../contracts/index.ts';
 import { loadMailings } from './loaders.ts';
-import { Gate, LinkButton, None } from './Page.tsx';
+import { Overview } from './Overview.tsx';
+import { Gate, LinkButton, None, Section } from './Page.tsx';
 import {
   EVENTS_PATH,
   mailingPath,
   NEW_MAILING_PATH,
+  PUBLIC_PAGE_PATH,
   STORIES_PATH,
   TEMPLATES_PATH,
 } from './paths.ts';
@@ -158,16 +160,18 @@ function MailingList({ mailings }: { mailings: readonly MailingSummary[] }) {
 function Mailings() {
   const { state, retry } = useLoad(loadMailings);
   const manage = useCan('engage.mailings.manage');
+  const page = useCan('engage.page.manage');
   return (
     <>
       <PageHeader
         title="Communications"
-        description="A mailing is an email you write once and send to a group of people, such as a newsletter or an invitation. It only goes to people who have agreed to hear from you."
+        description="Mailings to people who have agreed to hear from you, stories about the work you fund, your events and your public page."
         actions={
           <>
             <LinkButton to={EVENTS_PATH}>Events</LinkButton>
             <LinkButton to={STORIES_PATH}>Stories</LinkButton>
             <LinkButton to={TEMPLATES_PATH}>Templates</LinkButton>
+            {page && <LinkButton to={PUBLIC_PAGE_PATH}>Public page</LinkButton>}
             {manage && (
               <LinkButton to={NEW_MAILING_PATH} variant="primary">
                 New mailing
@@ -176,29 +180,32 @@ function Mailings() {
           </>
         }
       />
-      <WhenLoaded state={state} label="Loading mailings" retry={retry}>
-        {({ mailings }) =>
-          mailings.length === 0 ? (
-            <EmptyState
-              title="No mailings yet"
-              action={manage && <LinkButton to={NEW_MAILING_PATH}>Write a mailing</LinkButton>}
-            >
-              <p>
-                {manage
-                  ? 'Write a draft, choose who it goes to, and check who it would reach before you send it.'
-                  : 'Nothing has been written yet. Mailings appear here once someone who can write them starts one.'}
-              </p>
-            </EmptyState>
-          ) : (
-            <MailingList mailings={mailings} />
-          )
-        }
-      </WhenLoaded>
+      <Overview />
+      <Section title="All mailings">
+        <WhenLoaded state={state} label="Loading mailings" retry={retry}>
+          {({ mailings }) =>
+            mailings.length === 0 ? (
+              <EmptyState
+                title="No mailings yet"
+                action={manage && <LinkButton to={NEW_MAILING_PATH}>Write a mailing</LinkButton>}
+              >
+                <p>
+                  {manage
+                    ? 'Write a draft, choose who it goes to, and check who it would reach before you send it.'
+                    : 'Nothing has been written yet. Mailings appear here once someone who can write them starts one.'}
+                </p>
+              </EmptyState>
+            ) : (
+              <MailingList mailings={mailings} />
+            )
+          }
+        </WhenLoaded>
+      </Section>
     </>
   );
 }
 
-/** The funder's mailings, newest first. */
+/** What needs doing in Communications, and the funder's mailings, newest first. */
 export default function MailingsPage() {
   return (
     <Gate permission="engage.mailings.read" title="Communications">

@@ -4,7 +4,8 @@
 // and changed as a draft, consent is recorded against it for each person in
 // it, and it is published only while every person recorded has consent that
 // holds and is still on the shared record. Withdrawing a consent takes a
-// published story down in the same transaction. Audit events name the
+// published story down in the same transaction. Its pictures are handled in
+// pictures.ts. Audit events name the
 // story or the consent and the fields changed, never a story's words.
 
 import type {
@@ -24,11 +25,14 @@ import {
   iso,
   type Args,
   type ConsentParams,
+  type ConsentRow,
   type EngageDependencies,
   type PersonLabel,
   type StoryParams,
+  type StoryRow,
   type Tx,
 } from './context.ts';
+import { pictureHandlers, picturesOf } from './pictures.ts';
 
 /** The most stories a list answers. */
 const LISTED = 500;
@@ -51,31 +55,10 @@ const consentColumns = [
   'person_id',
   'given_on',
   'given_how',
+  'covers_pictures',
   'withdrawn_on',
   'withdrawal_reason',
 ] as const;
-
-interface StoryRow {
-  readonly id: string;
-  readonly title: string;
-  readonly body: string;
-  readonly state: string;
-  readonly published_at: Date | null;
-  readonly withdrawn_at: Date | null;
-  readonly withdrawal_reason: string | null;
-  readonly created_at: Date;
-  readonly updated_at: Date;
-}
-
-interface ConsentRow {
-  readonly id: string;
-  readonly story_id: string;
-  readonly person_id: string;
-  readonly given_on: string | Date;
-  readonly given_how: string;
-  readonly withdrawn_on: string | Date | null;
-  readonly withdrawal_reason: string | null;
-}
 
 /** A stored date as YYYY-MM-DD. */
 const day = (value: string | Date): string =>
@@ -150,9 +133,11 @@ export function storyHandlers(deps: EngageDependencies) {
         current: people.get(consent.person_id)?.current === true,
         givenOn: day(consent.given_on),
         givenHow: consent.given_how as StoryConsent['givenHow'],
+        coversPictures: consent.covers_pictures,
         withdrawnOn: consent.withdrawn_on === null ? null : day(consent.withdrawn_on),
         withdrawalReason: consent.withdrawal_reason as StoryConsent['withdrawalReason'],
       })),
+      pictures: await picturesOf(tx, row.id, consents, people),
     };
   }
 
@@ -286,7 +271,7 @@ export function storyHandlers(deps: EngageDependencies) {
     input,
   }: Args<StoryParams & { body: ConsentInput }>): Promise<Story> {
     const { storyId } = input.params;
-    const { personId, givenOn, givenHow } = input.body;
+    const { personId, givenOn, givenHow, coversPictures = false } = input.body;
     const story = await draft(tx, storyId, engageRefusals.storyPublished);
     const person = (await deps.people(tx, [personId])).get(personId);
     if (person?.current !== true) throw field('personId', engageRefusals.noPerson);
@@ -303,12 +288,17 @@ export function storyHandlers(deps: EngageDependencies) {
         person_id: personId,
         given_on: givenOn,
         given_how: givenHow,
+        covers_pictures: coversPictures,
         created_by: context.membership.id,
         updated_by: context.membership.id,
       }))
       .returning('id')
       .executeTakeFirstOrThrow();
-    await context.audit.record({ action: 'engage.story_consent.recorded', entityId: id });
+    await context.audit.record({
+      action: 'engage.story_consent.recorded',
+      entityId: id,
+      changes: { 'engage.story_consent.covers_pictures': { after: coversPictures } },
+    });
     return toStory(tx, story);
   }
 
@@ -386,6 +376,9 @@ export function storyHandlers(deps: EngageDependencies) {
     if (!consents.every((consent) => holds(consent, people.get(consent.person_id)))) {
       throw deps.refuse(409, engageRefusals.consentLapsed);
     }
+    if ((await picturesOf(tx, storyId, consents, people)).some((picture) => !picture.agreed)) {
+      throw deps.refuse(409, engageRefusals.pictureNotAgreed);
+    }
     const row = (await engageDb(tx)
       .updateTable('engage.story')
       .set({
@@ -407,7 +400,15 @@ export function storyHandlers(deps: EngageDependencies) {
     return toStory(tx, await takeDown(tx, context, storyId, 'staff_decision'));
   }
 
+  const pictures = pictureHandlers(deps, {
+    draft,
+    read: readRow,
+    toStory,
+    consents: (tx, storyId) => consentsOf(tx, [storyId]),
+  });
+
   return {
+    ...pictures,
     listStories,
     listPublishedStories,
     getStory,

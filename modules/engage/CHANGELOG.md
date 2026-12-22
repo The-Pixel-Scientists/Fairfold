@@ -1,5 +1,15 @@
 ## Unreleased
 
+- A public page of what the funder funds, on the portal: released awards and
+  published stories, set up and published by staff, who can keep an award off
+  it (migration 0440, ADR 0071).
+- Pictures in stories, each with the words that say what it shows, why the
+  funder may use it, and the consent of everybody who can be recognised.
+- What needs doing and the emails sent each month on the first page, filters
+  on the list of stories, and the history of each mailing, story and event.
+- Erasing a person takes down the stories they are in and clears their words.
+  Before this, a published story dropped out of the public list and its words
+  stayed on record.
 - Mailings: drafts, audiences from everyone who agreed, a CRM list or a CRM
   segment, an estimate of who a mailing would reach, sending through the
   consent-checked sender, stopping a mailing, and counts of what happened by

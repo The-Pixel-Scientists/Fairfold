@@ -37,8 +37,8 @@ export interface AboutParty {
  * versions, say, whose drafts and publishing are events on the version.
  */
 export interface WithParts {
-  /** The table that holds the parts, and its column naming the record. */
-  readonly parts: { readonly table: string; readonly column: string };
+  /** Each table that holds parts, and its column naming the record. */
+  readonly parts: readonly { readonly table: string; readonly column: string }[];
 }
 
 /**
@@ -59,15 +59,19 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
       .where('id', '=', id)
       .executeTakeFirst();
     if (found === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
-    const parts =
-      scope !== undefined && 'parts' in scope
-        ? await tx
-            .$extendTables<Record<string, { id: string } & Record<string, string>>>()
-            .selectFrom(scope.parts.table)
-            .select('id')
-            .where(scope.parts.column, '=', id)
-            .execute()
-        : [];
+    const parts: { id: string }[] = [];
+    for (const { table: partTable, column } of scope !== undefined && 'parts' in scope
+      ? scope.parts
+      : []) {
+      parts.push(
+        ...(await tx
+          .$extendTables<Record<string, { id: string } & Record<string, string>>>()
+          .selectFrom(partTable)
+          .select('id')
+          .where(column, '=', id)
+          .execute()),
+      );
+    }
     const about = scope !== undefined && 'module' in scope ? scope : undefined;
     const page = await readAuditPage(
       tx,

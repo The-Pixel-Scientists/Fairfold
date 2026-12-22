@@ -6,6 +6,7 @@ import { messages } from '@pixel-scientists/domain/platform';
 import { ProblemError } from '@pixel-scientists/domain/api';
 import {
   Button,
+  Checkbox,
   DataTable,
   FormField,
   Input,
@@ -34,10 +35,12 @@ import {
   withdrawStoryConsent,
 } from '../contracts/index.ts';
 import type { ConsentEnding, ConsentWay, Story, StoryConsent } from '../contracts/index.ts';
+import { StoryHistory } from './History.tsx';
 import { loadStory } from './loaders.ts';
 import { ConfirmDialog, FormDialog, Gate, LinkButton, None, Section, useParam } from './Page.tsx';
 import { editStoryPath, ENGAGE_PATH, STORIES_PATH } from './paths.ts';
 import { PersonField, type FoundPerson } from './PersonPicker.tsx';
+import { StoryPictures } from './pictures/StoryPictures.tsx';
 import { naming, topField } from './problems.ts';
 import {
   consentEndingLabels,
@@ -76,6 +79,7 @@ function AddConsent({
   const [person, setPerson] = useState<FoundPerson | null>(null);
   const [givenOn, setGivenOn] = useState(today);
   const [givenHow, setGivenHow] = useState('');
+  const [coversPictures, setCoversPictures] = useState(false);
   const form = useSubmit(
     ['personId', 'givenOn', 'givenHow'],
     naming(topField, async () => {
@@ -93,7 +97,7 @@ function AddConsent({
       onSaved(
         await call(addStoryConsent, {
           params: { storyId: story.id },
-          body: { personId: person.id, givenOn, givenHow: how },
+          body: { personId: person.id, givenOn, givenHow: how, coversPictures },
         }),
       );
     }),
@@ -131,6 +135,11 @@ function AddConsent({
           ))}
         </Select>
       </FormField>
+      <Checkbox
+        label="They also agreed to their picture being used"
+        checked={coversPictures}
+        onCheckedChange={setCoversPictures}
+      />
     </FormDialog>
   );
 }
@@ -227,7 +236,8 @@ function StoryView({ initial }: { initial: Story }) {
   };
   const params = { storyId: story.id };
   const draft = story.state === 'draft';
-  const ready = story.people > 0 && story.consenting === story.people;
+  const agreed = story.people > 0 && story.consenting === story.people;
+  const ready = agreed && story.pictures.every((picture) => picture.agreed);
 
   const columns: readonly Column<StoryConsent>[] = [
     {
@@ -242,6 +252,7 @@ function StoryView({ initial }: { initial: Story }) {
       header: 'Agreed',
       cell: (row) => `${formatDay(row.givenOn)}, ${consentWayLabels[row.givenHow].toLowerCase()}`,
     },
+    { key: 'pictures', header: 'Pictures', cell: (row) => (row.coversPictures ? 'Agreed' : 'No') },
     {
       key: 'ended',
       header: 'Why it ended',
@@ -338,7 +349,9 @@ function StoryView({ initial }: { initial: Story }) {
         <Notice tone="info" title="This story is not ready to publish">
           {story.people === 0
             ? 'Record the consent of each person in it first.'
-            : 'Someone in it has withdrawn consent or is no longer on record. Remove their entry, or write a new story without them.'}
+            : agreed
+              ? 'A picture shows someone who has not agreed to it, or no longer does. Change the picture or take it away.'
+              : 'Someone in it has withdrawn consent or is no longer on record. Remove their entry, or write a new story without them.'}
         </Notice>
       )}
       {story.state === 'withdrawn' && story.withdrawalReason !== null && (
@@ -384,6 +397,12 @@ function StoryView({ initial }: { initial: Story }) {
           </div>
         )}
       </Section>
+      <StoryPictures
+        story={story}
+        manage={manage && story.state !== 'withdrawn'}
+        onSaved={setStory}
+      />
+      <StoryHistory key={story.updatedAt} storyId={story.id} />
       {asking?.kind === 'add' && <AddConsent story={story} onSaved={saved} onClose={close} />}
       {asking?.kind === 'withdraw' && (
         <WithdrawConsent story={story} consent={asking.consent} onSaved={saved} onClose={close} />
@@ -407,7 +426,7 @@ function StoryView({ initial }: { initial: Story }) {
       {asking?.kind === 'publish' && (
         <ConfirmDialog
           title="Publish this story?"
-          description="Once published its words cannot be changed. It can be read by anyone your funder shares published stories with, such as your website, until it is taken down."
+          description="Once published its words cannot be changed. Anyone can read it on your public page, if that shows stories, and on any website you share stories with, until it is taken down."
           submit="Publish story"
           onClose={close}
           action={async () => {

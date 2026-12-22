@@ -42,6 +42,7 @@ import {
   useAttendanceWord,
   useEventKindWord,
 } from './eventWords.ts';
+import { EventHistory } from './History.tsx';
 import { loadEvent } from './loaders.ts';
 import { ConfirmDialog, FormDialog, Gate, LinkButton, None, Section, useParam } from './Page.tsx';
 import {
@@ -544,6 +545,7 @@ function EventView({ initial }: { initial: Event }) {
           />
         )}
       </Section>
+      <EventHistory eventId={event.id} />
       {asking?.kind === 'add' && <AddAttendee event={event} onSaved={saved} onClose={close} />}
       {asking?.kind === 'change' && (
         <ChangeAttendee event={event} attendee={asking.attendee} onSaved={saved} onClose={close} />

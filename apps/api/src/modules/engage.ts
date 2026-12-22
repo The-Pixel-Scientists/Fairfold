@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The engage module's composition (ADR 0016, ADR 0033): its routes, the
-// worker's send job, and its subject access and merge contributions. Every
+// worker's send job, and its subject access, erasure and merge contributions. Every
 // handler runs in the request's transaction, so row-level security keeps
 // each answer in the caller's tenant, and the platform has checked the
 // module switch and the permission before it runs.
@@ -20,6 +20,7 @@ import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import { engageRoutes } from '@pixel-scientists/engage/contracts';
 import {
+  engageErasure,
   engageHandlers,
   engageRepoint,
   engageSubjectData,
@@ -41,7 +42,11 @@ import {
   partyReadsForCrm,
   peopleByIds,
 } from '@pixel-scientists/party/server';
-import { programmeTitles } from '@pixel-scientists/grants/server';
+import {
+  countPublicAwards,
+  listPublicAwards,
+  programmeTitles,
+} from '@pixel-scientists/grants/server';
 import { z } from 'zod';
 
 import { signedInFormPath } from '@pixel-scientists/forms/contracts';
@@ -49,6 +54,8 @@ import { signedInFormPath } from '@pixel-scientists/forms/contracts';
 import { createCheckedSender } from '../email/checked.ts';
 import { suppressionKeys } from '../email/suppression-hash.ts';
 import { unsubscribeKeys } from '../email/unsubscribe-token.ts';
+import { recordHistory } from '../platform/audit-log/index.ts';
+import { fundingPublicRoutes } from '../public/funding.ts';
 import { route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { registrants, registrationForms } from './engage-events.ts';
@@ -85,6 +92,9 @@ const audiences: Audiences = {
     return [...people];
   },
 };
+
+/** The public page's history: nothing until the page has been saved once. */
+const pageHistory = recordHistory('engage.public_page', 'pageId');
 
 /** The code on a log line's object, which holds a code and a request id and nothing else. */
 const codeOf = (found: unknown): string =>
@@ -149,6 +159,35 @@ export const engageComposition: ModuleFactory = (deps) => {
     programmes: programmeTitles,
     registrationForms,
     registrants,
+    awards: {
+      on: async (tx) =>
+        (
+          await tx
+            .$extendTables<{ 'app.tenant_module': { module: string; enabled: boolean } }>()
+            .selectFrom('app.tenant_module')
+            .select('enabled')
+            .where('module', '=', 'grants')
+            .executeTakeFirst()
+        )?.enabled === true,
+      count: countPublicAwards,
+      list: listPublicAwards,
+    },
+    publicAddress: async (tx) => {
+      const { slug } = await tx
+        .$extendTables<{ 'app.tenant': { slug: string } }>()
+        .selectFrom('app.tenant')
+        .select('slug')
+        .executeTakeFirstOrThrow();
+      return `${deps.mail.portalOrigin}/${encodeURIComponent(slug)}/what-we-fund`;
+    },
+    timeZone: async (tx) => {
+      const { id } = await tx
+        .$extendTables<{ 'app.tenant': { id: string } }>()
+        .selectFrom('app.tenant')
+        .select('id')
+        .executeTakeFirstOrThrow();
+      return platform.tenantTimeZone(tx, id);
+    },
     canSend: settings.marketing !== undefined,
     queueSend: async (tx, mailingId, by) => {
       await sendJob(
@@ -221,6 +260,47 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.withdrawStoryConsent, handlers.withdrawStoryConsent),
       route(engageRoutes.publishStory, handlers.publishStory),
       route(engageRoutes.withdrawStory, handlers.withdrawStory),
+      route(
+        engageRoutes.getStoryHistory,
+        recordHistory('engage.story', 'storyId', {
+          parts: [
+            { table: 'engage.story_consent', column: 'story_id' },
+            { table: 'engage.story_picture', column: 'story_id' },
+          ],
+        }),
+      ),
+      route(engageRoutes.uploadStoryPicture, handlers.uploadStoryPicture, {
+        replay: async ({ tx, id }) => {
+          const file = await handlers.replayStoryPicture(tx, platform.created(id));
+          if (file === undefined) throw platform.notFound();
+          return file;
+        },
+      }),
+      route(engageRoutes.addStoryPicture, handlers.addStoryPicture),
+      route(engageRoutes.updateStoryPicture, handlers.updateStoryPicture),
+      route(engageRoutes.removeStoryPicture, handlers.removeStoryPicture),
+      route(engageRoutes.getStoryPicture, handlers.getStoryPicture),
+      route(engageRoutes.getEngageOverview, handlers.getEngageOverview),
+      route(engageRoutes.getMailingHistory, recordHistory('engage.mailing', 'mailingId')),
+      route(
+        engageRoutes.getEventHistory,
+        recordHistory('engage.event', 'eventId', {
+          parts: [{ table: 'engage.event_attendee', column: 'event_id' }],
+        }),
+      ),
+      route(engageRoutes.getPublicPage, handlers.getPublicPage),
+      route(engageRoutes.updatePublicPage, handlers.updatePublicPage),
+      // Publishing twice, or taking down twice, answers the page as it is, so neither needs a key.
+      route(engageRoutes.publishPublicPage, handlers.publishPublicPage),
+      route(engageRoutes.unpublishPublicPage, handlers.unpublishPublicPage),
+      route(engageRoutes.getPublicPageHistory, async ({ tx, context, input }) => {
+        const { id } = await handlers.getPublicPage({ tx, context, input });
+        if (id === null) return { events: [], nextCursor: null };
+        return pageHistory({ tx, context, input: { ...input, params: { pageId: id } } });
+      }),
+      route(engageRoutes.listPageAwards, handlers.listPageAwards),
+      route(engageRoutes.holdBackAward, handlers.holdBackAward),
+      route(engageRoutes.listAwardAgain, handlers.listAwardAgain),
       route(engageRoutes.listEvents, handlers.listEvents),
       route(engageRoutes.listEventChoices, handlers.listEventChoices),
       route(engageRoutes.listAttendance, handlers.listAttendance),
@@ -236,9 +316,11 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.changeAttendee, handlers.changeAttendee),
       route(engageRoutes.removeAttendee, handlers.removeAttendee),
       route(engageRoutes.takeRegistrations, handlers.takeRegistrations),
+      ...fundingPublicRoutes(deps),
     ],
     jobs: [sendJobHandler],
     subjectData: [engageSubjectData],
+    erasure: [engageErasure],
     repoints: [engageRepoint],
     subjectRules: engageSubjectRules,
   };

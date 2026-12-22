@@ -5,7 +5,10 @@
 // - who came to each board and committee meeting that was held (0308), so a
 //   meeting shows its attendance and a trustee their record;
 // - three stories, two published with the grantee's consent and one in
-//   draft (engage stories);
+//   draft (engage stories), and the public page of what the funder funds
+//   (0440), published, with one award kept off it. The seed stores no files,
+//   so no story has a picture; the people in two of them agreed to one, so a
+//   visitor can add it;
 // - a grantee's waiting request to change its organisation's details (0284);
 // - a business case for the Young Makers Fund (0286), which approvals.ts
 //   puts forward for approval;
@@ -71,6 +74,7 @@ const STORIES = [
     body: 'Every Tuesday a dozen men meet in the Ropewalk Yard workshop to bring old laptops back to life. Since the Digital Inclusion Fund grant, 140 refurbished machines have gone to families on the Brantmoor estate.\n\n“I came for the soldering and stayed for the company,” says one volunteer, who now runs the Thursday session.',
     person: 'Derek Pattinson',
     state: 'published',
+    pictures: false,
     daysAgo: 40,
   },
   {
@@ -78,6 +82,7 @@ const STORIES = [
     body: 'The Den opened in the old library annexe in the spring. Young people drop in after school for coding clubs, homework help and a quiet place to be.\n\nThe group reports that two thirds of regulars had no laptop at home before they came.',
     person: 'Jordan Heslop',
     state: 'published',
+    pictures: true,
     daysAgo: 12,
   },
   {
@@ -85,6 +90,7 @@ const STORIES = [
     body: 'How Low Fellgate Young Carers kept sessions going in the school holidays, and what they learnt about safeguarding online.',
     person: 'Claire Dobson',
     state: 'draft',
+    pictures: true,
     daysAgo: 3,
   },
 ] as const;
@@ -115,10 +121,43 @@ async function writeStories(writer: PartWriter, people: ReadonlyMap<string, stri
       person_id: person,
       given_on: day(-story.daysAgo - 7),
       given_how: published ? 'in_writing' : 'by_email',
+      covers_pictures: story.pictures,
       created_by: author,
       updated_by: author,
     });
   }
+}
+
+async function writePublicPage({ client, insert, tenantId, member }: PartWriter): Promise<void> {
+  const author = member('programme_manager');
+  await insert('engage.public_page', {
+    tenant_id: tenantId,
+    heading: 'What we fund',
+    introduction:
+      'We back people who make things better close to home: a workshop, a library, a lift to the doctor. These are the grants we have made and some of what came of them.',
+    show_stories: true,
+    show_awards: true,
+    show_amounts: true,
+    include_individuals: false,
+    published: true,
+    updated_by: author,
+  });
+  const { rows } = await client.query<{ id: string }>(
+    `SELECT a.id FROM grants.decision d
+       JOIN grants.application a ON a.id = d.application_id
+      WHERE d.tenant_id = $1 AND d.outcome = 'accepted' AND d.released_at IS NOT NULL
+        AND a.organisation_id IS NOT NULL
+      ORDER BY d.released_at DESC, d.id OFFSET 2 LIMIT 1`,
+    [tenantId],
+  );
+  const [award] = rows;
+  if (award === undefined) return;
+  await insert('engage.unlisted_award', {
+    tenant_id: tenantId,
+    application_id: award.id,
+    reason: 'They have asked us to wait until they have announced it themselves.',
+    created_by: author,
+  });
 }
 
 async function writeChangeRequest(writer: PartWriter): Promise<void> {
@@ -295,6 +334,7 @@ export async function writeWorking(
 ): Promise<void> {
   await writeAttendance(writer);
   await writeStories(writer, ids.person);
+  await writePublicPage(writer);
   await writeChangeRequest(writer);
   await writeProgrammeCase(writer, ids.programme);
   await writeRiskRatings(writer, ids.organisation);

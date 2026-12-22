@@ -124,6 +124,7 @@ export const roles = {
       'engage.mailings.send',
       'engage.stories.manage',
       'engage.events.manage',
+      'engage.page.manage',
       'connect.agents.authorise',
       'governance.policies.read',
       'governance.interests.declare',

@@ -115,6 +115,11 @@ describe('the app schema', () => {
         'owner_grants_public_vote USAGE',
         'owner_grants_join_vote USAGE',
         'owner_grants_cast_vote USAGE',
+        // The public page of what a funder funds and the erasure of a person's stories, migration 0440.
+        'owner_engage_public_funding USAGE',
+        'owner_engage_public_stories USAGE',
+        'owner_engage_public_story_picture USAGE',
+        'owner_engage_erase_subject USAGE',
       ].sort(),
     });
   });
@@ -186,6 +191,11 @@ describe('app.current_tenant_id()', () => {
         'owner_grants_public_vote',
         'owner_grants_join_vote',
         'owner_grants_cast_vote',
+        // The tenant policies on the tables the public page and a story's erasure read, migration 0440.
+        'owner_engage_public_funding',
+        'owner_engage_public_stories',
+        'owner_engage_public_story_picture',
+        'owner_engage_erase_subject',
       ]
         .map((role) => `${role} EXECUTE`)
         .sort(),

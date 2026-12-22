@@ -86,6 +86,12 @@ export {
 export { grantsSearch } from './search/index.ts';
 // For a module that keeps a programme's id, such as impact: whether the tenant has the programme, and the programmes to choose from.
 export { programmeExists, programmeTitles } from './programme/read.ts';
+export {
+  countPublicAwards,
+  listPublicAwards,
+  type PublicAward,
+  type PublicAwardFilter,
+} from './export/public-awards.ts';
 // For a module that keeps an application's id, such as impact: the programme of a submission the tenant has.
 export { reportTitles, sentReports, type SentReport } from './reports/published.ts';
 export { submissionProgramme } from './submissions/programme.ts';

@@ -149,6 +149,7 @@ import {
   type FileService,
   type JobFiles,
   type JobOutputs,
+  type PublicFiles,
 } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
@@ -358,6 +359,9 @@ const noDatabase: ModuleDatabase = {
 const noFiles: FileService = () => {
   throw new Error('This process was built without the file service.');
 };
+const noPublicFiles: PublicFiles = {
+  read: () => Promise.reject(new Error('This process was built without the file service.')),
+};
 const noJobFiles: JobFiles = {
   open: () => Promise.reject(new Error('This process was built without the job file reader.')),
 };
@@ -407,6 +411,8 @@ export interface ModuleInputs {
   /** The job sender, for the jobs a request queues (ADR 0009). */
   jobs?: JobSender;
   files?: FileService;
+  /** A picture on a public page: the API's only. */
+  publicFiles?: PublicFiles;
   /** A clean file's bytes for a job: the worker's only. */
   jobFiles?: JobFiles;
   jobOutputs?: JobOutputs;
@@ -425,6 +431,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     publicTenants: inputs.publicTenants ?? ({} as PublicTenants),
     jobs: inputs.jobs ?? noJobs,
     files: inputs.files ?? noFiles,
+    publicFiles: inputs.publicFiles ?? noPublicFiles,
     jobFiles: inputs.jobFiles ?? noJobFiles,
     jobOutputs: inputs.jobOutputs ?? noJobOutputs,
     mail: inputs.mail ?? noMail,

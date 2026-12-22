@@ -29,6 +29,7 @@ import {
 } from './platform/approvals/index.ts';
 import {
   createFileService,
+  createPublicFiles,
   createScannerStorage,
   createStorage,
   loadFileSettings,
@@ -178,6 +179,7 @@ async function main(): Promise<void> {
         jobs,
         database,
         files,
+        publicFiles: createPublicFiles(fileSettings, pinnedFetch(fileSettings.storage.endpoint)),
         settings: moduleSettings,
         limitKey: limitSettings.key,
         agents: {

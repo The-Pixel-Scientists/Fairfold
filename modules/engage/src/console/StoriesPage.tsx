@@ -7,6 +7,7 @@ import {
   PageHeader,
   Tag,
   useCan,
+  useListView,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -23,6 +24,7 @@ const columns: readonly Column<StorySummary>[] = [
     key: 'title',
     header: 'Story',
     rowHeader: true,
+    sortable: true,
     cell: (row) => (
       <span className="flex min-w-48 max-w-96 whitespace-normal">
         <Link to={storyPath(row.id)}>{row.title}</Link>
@@ -49,10 +51,77 @@ const columns: readonly Column<StorySummary>[] = [
   {
     key: 'published',
     header: 'Published',
+    sortable: true,
     cell: (row) =>
       row.publishedAt === null ? <None words="Not published" /> : formatMoment(row.publishedAt),
   },
 ];
+
+const states = Object.keys(storyStateWords) as StorySummary['state'][];
+
+/** Whether everyone in a story agrees, someone does not, or nobody is recorded. */
+function consentOf(row: StorySummary): 'all' | 'some' | 'none' {
+  if (row.people === 0) return 'none';
+  return row.consenting === row.people ? 'all' : 'some';
+}
+
+function StoryList({ stories }: { stories: readonly StorySummary[] }) {
+  const view = useListView({
+    list: 'stories',
+    noun: { one: 'story', other: 'stories' },
+    rows: stories,
+    search: { label: 'Story', text: (row) => row.title },
+    filters: [
+      {
+        key: 'status',
+        label: 'Status',
+        all: 'Every status',
+        options: states.map((state) => ({ value: state, label: storyStateWords[state].label })),
+        matches: (row, value) => row.state === value,
+      },
+      {
+        key: 'consent',
+        label: 'Consent',
+        all: 'Any',
+        options: [
+          { value: 'all', label: 'Everyone agreed' },
+          { value: 'some', label: 'Someone has not' },
+          { value: 'none', label: 'No one recorded' },
+        ],
+        matches: (row, value) => consentOf(row) === value,
+      },
+    ],
+    sorts: {
+      title: (row) => row.title,
+      published: (row) => row.publishedAt ?? '',
+    },
+    csv: [
+      { header: 'Story', value: (row) => row.title },
+      { header: 'Status', value: (row) => storyStateWords[row.state].label },
+      { header: 'People recorded', value: (row) => row.people },
+      { header: 'People who agree now', value: (row) => row.consenting },
+      { header: 'Published', value: (row) => row.publishedAt ?? '' },
+      { header: 'Taken down', value: (row) => row.withdrawnAt ?? '' },
+      { header: 'Last changed', value: (row) => row.updatedAt },
+    ],
+  });
+  return (
+    <div className="flex flex-col gap-4">
+      {view.toolbar}
+      <DataTable
+        caption="Stories"
+        captionHidden
+        columns={columns}
+        rows={view.rows}
+        rowKey={(row) => row.id}
+        sort={view.sort}
+        onSortChange={view.onSortChange}
+        empty={<p className="text-body text-muted">No stories match.</p>}
+      />
+      {view.pager}
+    </div>
+  );
+}
 
 function Stories() {
   const { state, retry } = useLoad(loadStories);
@@ -85,13 +154,7 @@ function Stories() {
               </p>
             </EmptyState>
           ) : (
-            <DataTable
-              caption="Stories"
-              captionHidden
-              columns={columns}
-              rows={stories}
-              rowKey={(row) => row.id}
-            />
+            <StoryList stories={stories} />
           )
         }
       </WhenLoaded>

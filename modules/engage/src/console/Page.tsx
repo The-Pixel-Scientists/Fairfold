@@ -34,6 +34,10 @@ const denied = {
     title: 'You cannot write stories',
     advice: 'Ask an administrator at your funder to let you write stories.',
   },
+  'engage.page.manage': {
+    title: 'You cannot change the public page',
+    advice: 'Ask an administrator at your funder to let you look after the public page.',
+  },
   'engage.events.manage': {
     title: 'You cannot make events',
     advice: 'Ask an administrator at your funder to let you make events.',

@@ -29,6 +29,9 @@ export const FUTURE_FUNDING_PATH = '/future-funding';
 
 export const OPEN_GRANTS_PATH = '/open-grants';
 export const OPEN_GRANT_PATH = '/open-grants/:roundId';
+export const WHAT_WE_FUND_PATH = '/what-we-fund';
+export const FUNDED_STORIES_PATH = '/what-we-fund/stories';
+export const FUNDED_STORY_PATH = '/what-we-fund/stories/:storyId';
 export const FORM_RESPONSES_PATH = '/form-responses';
 
 export const PROGRAMMES_PATH = '/programmes';
@@ -174,4 +177,9 @@ export function reportsPath(applicationId: string): string {
 /** One progress report, on a page of its own. */
 export function reportPath(applicationId: string, reportId: string): string {
   return `${reportsPath(applicationId)}/${reportId}`;
+}
+
+/** One of the stories on the funder's public page. */
+export function fundedStoryPath(storyId: string): string {
+  return `${FUNDED_STORIES_PATH}/${segment(storyId)}`;
 }

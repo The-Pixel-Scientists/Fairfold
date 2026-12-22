@@ -74,7 +74,7 @@ SET LOCAL lock_timeout = '30s';
 
 DO $roles$
 DECLARE
-  roles_version CONSTANT text := '10';
+  roles_version CONSTANT text := '11';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
@@ -115,7 +115,11 @@ DECLARE
     'owner_crm_receive_logged_email',          -- crm.receive_logged_email() (ADR 0062)
     'owner_grants_public_vote',                -- grants.public_vote() (ADR 0068)
     'owner_grants_join_vote',                  -- grants.join_vote() (ADR 0068)
-    'owner_grants_cast_vote'                   -- grants.cast_vote() (ADR 0068)
+    'owner_grants_cast_vote',                  -- grants.cast_vote() (ADR 0068)
+    'owner_engage_public_funding',             -- engage.public_funding() (ADR 0071)
+    'owner_engage_public_stories',             -- engage.public_stories() (ADR 0071)
+    'owner_engage_public_story_picture',       -- engage.public_story_picture() (ADR 0071)
+    'owner_engage_erase_subject'               -- engage.erase_subject() (ADR 0071)
   ];
   all_roles CONSTANT text[] := login_roles || worker_set_roles || owner_roles;
   admin record;

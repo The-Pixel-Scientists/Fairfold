@@ -30,6 +30,7 @@ import SignUpPage from './auth/SignUpPage.tsx';
 import OpenGrantPage from './browse/OpenGrantPage.tsx';
 import OpenGrantsPage from './browse/OpenGrantsPage.tsx';
 import { FunderProvider, useFunder } from './funder.tsx';
+import { fundingRoutes } from './funding/routes.ts';
 import { PageColumn } from './PageColumn.tsx';
 import { pageLoadErrorPage } from './pages/PageLoadErrorPage.tsx';
 import StartPage from './pages/StartPage.tsx';
@@ -115,6 +116,7 @@ const ownRoutes: readonly RouteDefinition[] = [
     params: roundParams,
     component: OpenGrantPage,
   },
+  ...fundingRoutes,
   { path: SIGN_UP_PATH, title: 'Create your account', component: SignUpPage },
   { path: CHECK_EMAIL_PATH, title: 'Check your email', component: CheckEmailPage },
   { path: COMPLETE_SIGN_UP_PATH, title: 'Set your password', component: CompleteSignUpPage },

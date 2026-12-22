@@ -282,6 +282,10 @@ engage.event | engage | communications | legitimate_interests | internal | tenan
 engage.event_attendee | engage | communications | legitimate_interests | internal | tenant_lifetime - | other | engage.event_attendee.person_id
 engage.mailing | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
 engage.mailing_template | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
+engage.public_page | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
 engage.story | engage | communications | consent | internal | tenant_lifetime - | - | -
-engage.story_consent | engage | communications | consent | internal | tenant_lifetime - | other | engage.story_consent.person_id"
+engage.story_consent | engage | communications | consent | internal | tenant_lifetime - | other | engage.story_consent.person_id
+engage.story_picture | engage | communications | consent | internal | tenant_lifetime - | - | -
+engage.story_picture_person | engage | communications | consent | internal | tenant_lifetime - | other | engage.story_picture_person.consent_id
+engage.unlisted_award | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -"
 `;

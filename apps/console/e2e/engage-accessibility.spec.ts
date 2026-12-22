@@ -9,7 +9,7 @@ import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 import type { Page } from '@playwright/test';
 
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
-import { mailingId, storyId, stubEngage } from './engage-api.ts';
+import { draftStoryId, mailingId, storyId, stubEngage } from './engage-api.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
 const expect = strictExpect.configure({ timeout: 15_000 });
@@ -55,6 +55,43 @@ const states = [
       await stubEngage(page);
       await page.goto(`/northfield/communications/stories/${storyId}`);
       await page.getByRole('button', { name: "Withdraw Ffion Synthetic's consent" }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    },
+  },
+  {
+    name: 'a published story and its picture',
+    open: async (page: Page) => {
+      await stubEngage(page);
+      await page.goto(`/northfield/communications/stories/${storyId}`);
+      await expect(page.getByText('The first evening.')).toBeVisible();
+    },
+  },
+  {
+    name: 'the add a picture dialog with its problems',
+    open: async (page: Page) => {
+      await stubEngage(page);
+      await page.goto(`/northfield/communications/stories/${draftStoryId}`);
+      await page.getByRole('button', { name: 'Add a picture' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Add a picture' });
+      await dialog.getByLabel('Yes').check();
+      await dialog.getByRole('button', { name: 'Add picture' }).click();
+      await expect(dialog.getByRole('alert')).toBeVisible();
+    },
+  },
+  {
+    name: 'the public page settings',
+    open: async (page: Page) => {
+      await stubEngage(page);
+      await page.goto('/northfield/communications/public-page');
+      await expect(page.getByRole('table', { name: 'Awards on the page' })).toBeVisible();
+    },
+  },
+  {
+    name: 'keeping an award off the public page',
+    open: async (page: Page) => {
+      await stubEngage(page);
+      await page.goto('/northfield/communications/public-page');
+      await page.getByRole('button', { name: /^Keep off the page/ }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
     },
   },

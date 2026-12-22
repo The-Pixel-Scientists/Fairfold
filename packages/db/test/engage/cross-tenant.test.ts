@@ -24,6 +24,7 @@ import {
   mailingRow,
   type EngageParts,
 } from './fixtures.ts';
+import { addAward, addPictureFile, addStory as addPictured, pageRow } from './page-fixtures.ts';
 
 /** A draft story, written and last changed by the member. */
 const storyRow = (tenant: TestTenant, member: string): Row => ({
@@ -77,6 +78,37 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       given_how: 'in_writing',
       created_by: member,
       updated_by: member,
+    };
+  },
+  'engage.story_picture': async (client, tenant) => {
+    const { member, story } = await addStory(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      story_id: story,
+      file_id: await addPictureFile(client, tenant, member),
+      alt_text: 'A synthetic picture',
+      usage_right: 'own',
+      shows_people: false,
+      created_by: member,
+      updated_by: member,
+    };
+  },
+  'engage.story_picture_person': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    const { story, picture, consent } = await addPictured(client, tenant, member, {
+      namesPerson: false,
+      publish: false,
+    });
+    return { tenant_id: tenant.id, story_id: story, picture_id: picture, consent_id: consent };
+  },
+  'engage.public_page': async (client, tenant) => pageRow(tenant, await addMember(client, tenant)),
+  'engage.unlisted_award': async (client, tenant) => {
+    const { application, manager } = await addAward(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      application_id: application,
+      reason: 'Synthetic reason',
+      created_by: manager,
     };
   },
   'engage.event': async (client, tenant) => eventRow(tenant, await addMember(client, tenant)),

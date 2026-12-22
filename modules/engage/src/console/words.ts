@@ -16,6 +16,7 @@ import type {
   MailingState,
   StoryEnding,
   StoryState,
+  UsageRight,
 } from '../contracts/index.ts';
 
 export const stateWords: Readonly<Record<MailingState, { label: string; tone: TagTone }>> = {
@@ -69,6 +70,19 @@ export function reasonWords(state: DeliveryState, code: string | null): string {
   return state === 'failed' ? 'The email could not be sent' : 'Left out by the contact check';
 }
 
+/** `2026-04` as "Apr" under a column, or "April 2026" in full. */
+const monthFormat = (month: 'short' | 'long', year?: 'numeric') => {
+  const format = new Intl.DateTimeFormat('en-GB', {
+    month,
+    ...(year === undefined ? {} : { year }),
+    timeZone: 'UTC',
+  });
+  return (value: string) => format.format(new Date(`${value}-01T00:00:00Z`));
+};
+
+export const shortMonth = monthFormat('short');
+export const monthName = monthFormat('long', 'numeric');
+
 export const people = (count: number) =>
   `${count.toLocaleString('en-GB')} ${count === 1 ? 'person' : 'people'}`;
 
@@ -95,6 +109,12 @@ export const storyStateWords: Readonly<Record<StoryState, { label: string; tone:
   draft: { label: 'Draft', tone: 'neutral' },
   published: { label: 'Published', tone: 'success' },
   withdrawn: { label: 'Taken down', tone: 'warning' },
+};
+
+export const usageRightLabels: Readonly<Record<UsageRight, string>> = {
+  own: 'We took it, or it was made for us',
+  permission: 'Whoever owns it said we may use it',
+  licence: 'It has a licence that lets anyone use it',
 };
 
 export const consentWayLabels: Readonly<Record<ConsentWay, string>> = {
