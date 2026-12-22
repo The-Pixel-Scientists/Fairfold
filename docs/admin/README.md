@@ -59,6 +59,8 @@ looks after your servers.
     on a schedule.
 16. [Home](home.md): what each person sees first, and why a part may be
     missing.
+17. [Fellowships](fellowships.md): awards to people for a set time, with
+    hosts, supervisors, reviews, pauses and a stipend.
 
 ## What is not available yet
 

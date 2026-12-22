@@ -487,6 +487,7 @@ describe('grantsErasure', () => {
       'app.file': 0,
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
+      'grants.fellowship_review': 0,
       'app.note': 0,
       'app.message': 0,
       'grants.message_notification': 0,

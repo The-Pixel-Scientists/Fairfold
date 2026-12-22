@@ -29,7 +29,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   fellowshipChangeKinds,
@@ -579,12 +579,20 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
   const [view, setView] = useState(loaded);
   const [open, setOpen] = useState<Open>(null);
   const [said, setSaid] = useState('');
+  const [saves, setSaves] = useState(0);
+  const status = useRef<HTMLParagraphElement>(null);
   const [problem, setProblem] = useState('');
   const today = todayOnCalendar();
+  // The form and the button that saved it are gone, so the keyboard goes to
+  // the line that says what happened.
+  useEffect(() => {
+    if (saves > 0) status.current?.focus();
+  }, [saves]);
   const onSaved = (saved: FellowshipView, words: string) => {
     setView(saved);
     setOpen(null);
     setProblem('');
+    setSaves((count) => count + 1);
     setSaid(words);
   };
   const run = (request: Promise<FellowshipView>, words: string) => {
@@ -609,7 +617,7 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
   const { fellowship } = view;
   const messages = (
     <>
-      <p role="status" className="text-body text-ink empty:hidden">
+      <p ref={status} tabIndex={-1} role="status" className="text-body text-ink empty:hidden">
         {said}
       </p>
       {problem !== '' && (
@@ -684,7 +692,7 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
         <div className="flex flex-col gap-6">
           <DetailsPanel {...props} />
           <PeoplePanel {...props} />
-          <History key={said} submissionId={submissionId} />
+          <History key={saves} submissionId={submissionId} />
         </div>
       </div>
     </div>
