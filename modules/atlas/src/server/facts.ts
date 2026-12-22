@@ -147,7 +147,7 @@ async function rowsBy(
         Array.from({ length: view.sizeEdges.length + 1 }, (_, size) =>
           row(
             String(size),
-            sizeName(size, view.sizeEdges, view.currency),
+            sizeName(size, view.sizeEdges, view.currency, view.formats),
             found.get(size),
             ownWhere((fact) => fact.size === size),
           ),

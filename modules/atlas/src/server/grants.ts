@@ -340,7 +340,7 @@ export function grantHandlers(deps: AtlasDependencies) {
           const row = sizes.find(({ key }) => key === size);
           return share(
             String(size),
-            sizeName(size, view.sizeEdges, view.currency),
+            sizeName(size, view.sizeEdges, view.currency, view.formats),
             row?.grants,
             row?.amount,
           );
