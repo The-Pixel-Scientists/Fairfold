@@ -36,10 +36,10 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Seven tools fill their contract today: the people and organisations tool
+Eight tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the
 outcomes tool (`impact`), Payments (`finance`), Governance
-(`governance`) and Fund Accounting (`funds`). Other tools join as their contributions are built.
+(`governance`), Fund Accounting (`funds`) and Activities (`dca`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -116,6 +116,32 @@ What the less obvious columns mean:
 - Every column is internal. A funder with Forms switched off gets both tables
   empty.
 
+### `dca`, version 1
+
+| Table                  | One row for                                                                                                                | Columns                                                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dca_project`          | Each project of its own the organisation has, closed ones included                                                         | `id`, `reference`, `name`, `project_kind`, `stage`, `phase`, `activity`, `starts_on`, `ends_on`, `currency`, `closed_at`, `created_at`                |
+| `dca_milestone`        | Each milestone of a project                                                                                                | `id`, `project_id`, `name`, `due_on`, `done_on`                                                                                                       |
+| `dca_partner`          | Each organisation or person outside the staff on a project, once for each role                                             | `id`, `project_id`, `party_id`, `partner_role`, `from_on`, `to_on`                                                                                    |
+| `dca_budget_line`      | Each line of a project's budget                                                                                            | `id`, `project_id`, `category`, `support_cost`, `amount_minor`                                                                                        |
+| `dca_cost`             | Each cost recorded on a project, leaving out any taken out since. What is paid under a contract is in dca_contract_payment | `id`, `project_id`, `category`, `support_cost`, `spent_on`, `amount_minor`                                                                            |
+| `dca_contract`         | Each contract with a supplier, ended ones included                                                                         | `id`, `project_id`, `supplier_party_id`, `reference`, `title`, `category`, `value_minor`, `currency`, `signed_on`, `starts_on`, `ends_on`, `ended_on` |
+| `dca_contract_payment` | Each payment planned or made under a contract                                                                              | `id`, `contract_id`, `due_on`, `amount_minor`, `status`, `paid_on`                                                                                    |
+| `dca_support`          | Each time help was given to a grantee beside its money                                                                     | `id`, `grantee_party_id`, `grant_id`, `project_id`, `support_kind`, `given_on`, `minutes`                                                             |
+
+- `project_kind`, `stage`, `activity`, `partner_role`, `category` and
+  `support_kind` are the organisation's own words. `phase` says where a stage
+  falls in a project's life: `before`, `during` or `after`.
+- Amounts are in the project's currency, which is on `dca_project` and
+  `dca_contract`. `support_cost` is true where the category counts as a
+  support cost in the report on charitable activities.
+- What a project has cost is its `dca_cost` rows and the `dca_contract_payment`
+  rows that are `paid`, added together.
+- `grant_id` is the application's id in the grants tool. A payment asked for
+  through Payments is in `finance_payment` too, joined by its `source_id`.
+- Quotes, notes, reasons and the names of staff are left out. Every column is
+  internal.
+
 ### `finance`, version 1
 
 | Table                      | One row for                                             | Columns                                                                                                                                                        |
@@ -143,9 +169,10 @@ column is internal.
   report the fund: `unrestricted`, `designated`, `restricted` or `endowment`.
 - A budget now is its `amount_minor`, plus the `applied` moves to that fund
   and period, less the `applied` moves from them.
-- `source_id` is an award's or an instalment's id in the grants tool, as
-  `source_kind` says (`award` or `award_payment`). An award's payments are
-  shared between its funds in proportion unless a payment has rows of its own.
+- `source_id` is an award's or an instalment's id in the grants tool, or a
+  project's or one of its costs' in Activities, as `source_kind` says (`award`,
+  `award_payment`, `project` or `project_cost`). What is paid is shared between
+  the funds in proportion unless a payment has rows of its own.
 - Who gave a fund, what they asked for, and the reasons given for a warning
   or a move are left out. Every column is internal.
 

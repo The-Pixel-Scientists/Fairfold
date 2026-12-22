@@ -23,6 +23,7 @@
     "@pixel-scientists/connect": "workspace:*",
     "@pixel-scientists/crm": "workspace:*",
     "@pixel-scientists/db": "workspace:*",
+    "@pixel-scientists/dca": "workspace:*",
     "@pixel-scientists/domain": "workspace:*",
     "@pixel-scientists/engage": "workspace:*",
     "@pixel-scientists/finance": "workspace:*",

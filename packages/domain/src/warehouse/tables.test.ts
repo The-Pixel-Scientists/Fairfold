@@ -84,6 +84,14 @@ describe('the warehouse model', () => {
       'funds_budget',
       'funds_allocation',
       'funds_budget_move',
+      'dca_project',
+      'dca_milestone',
+      'dca_partner',
+      'dca_budget_line',
+      'dca_cost',
+      'dca_contract',
+      'dca_contract_payment',
+      'dca_support',
     ]);
   });
 
@@ -104,7 +112,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance|funds)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|funds|dca)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }

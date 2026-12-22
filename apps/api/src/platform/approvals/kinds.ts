@@ -8,6 +8,7 @@
 
 import type { WorkflowDefinition } from '@pixel-scientists/domain/workflow';
 import { financeApprovalKinds } from '@pixel-scientists/finance/server';
+import { dcaApprovalKinds } from '@pixel-scientists/dca/server';
 import { fundsApprovalKinds } from '@pixel-scientists/funds/server';
 import { grantsApprovalKinds } from '@pixel-scientists/grants/server';
 
@@ -53,4 +54,5 @@ export const approvalKinds: readonly ApprovalKind[] = [
   ...grantsApprovalKinds,
   ...financeApprovalKinds,
   ...fundsApprovalKinds,
+  ...dcaApprovalKinds,
 ];

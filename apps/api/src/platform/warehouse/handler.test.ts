@@ -152,6 +152,21 @@ describe('warehouseSnapshotHandler', () => {
         ),
       ),
     },
+    {
+      module: 'dca',
+      tables: Object.fromEntries(
+        [
+          'dca_project',
+          'dca_milestone',
+          'dca_partner',
+          'dca_budget_line',
+          'dca_cost',
+          'dca_contract',
+          'dca_contract_payment',
+          'dca_support',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

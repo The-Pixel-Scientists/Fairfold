@@ -225,6 +225,19 @@ const contributions: Contribution[] = [
     }),
   },
   {
+    module: 'dca',
+    tables: fed({
+      dca_project: [],
+      dca_milestone: [],
+      dca_partner: [],
+      dca_budget_line: [],
+      dca_cost: [],
+      dca_contract: [],
+      dca_contract_payment: [],
+      dca_support: [],
+    }),
+  },
+  {
     module: 'forms',
     tables: fed({ forms_form: forms, forms_response: responses, forms_answer: [] }),
   },

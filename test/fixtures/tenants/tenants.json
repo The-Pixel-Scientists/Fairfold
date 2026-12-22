@@ -111,7 +111,19 @@
     "owedId": "@absent",
     "receiptId": "@absent",
     "writeOffId": "@absent",
-    "recordId": "@absent"
+    "recordId": "@absent",
+    "projectId": "@absent",
+    "milestoneId": "@absent",
+    "teamMemberId": "@absent",
+    "costId": "@absent",
+    "purchaseId": "@absent",
+    "quoteId": "@absent",
+    "purchaseApprovalId": "@absent",
+    "supplierContractId": "@absent",
+    "contractPaymentId": "@absent",
+    "supportId": "@absent",
+    "sharedCostId": "@absent",
+    "granteeId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -127,7 +139,8 @@
       "governance": "/governance",
       "engage": "/communications",
       "connect": "/integrations",
-      "funds": "/funds"
+      "funds": "/funds",
+      "dca": "/activities"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

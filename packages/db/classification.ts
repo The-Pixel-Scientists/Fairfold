@@ -15,6 +15,7 @@ import * as assureFile from './classification/assure.ts';
 import * as authFile from './classification/auth.ts';
 import * as connectFile from './classification/connect.ts';
 import * as crmFile from './classification/crm.ts';
+import * as dcaFile from './classification/dca.ts';
 import * as engageFile from './classification/engage.ts';
 import * as formsFile from './classification/forms.ts';
 import * as governanceFile from './classification/governance.ts';
@@ -144,6 +145,7 @@ export const PROCESSING_PURPOSES = [
   'payments',
   'communications',
   'fund_accounting',
+  'charitable_activities',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -184,7 +186,8 @@ export type ProcessorRole = (typeof PROCESSOR_ROLES)[number];
  * `visitor` is anyone whose request or sign-in attempt reaches the service,
  * known or not. `organisation_officer` is a trustee, director or other
  * officer a public register names; `listed_person` is someone a published
- * sanctions list names. `donor` is anyone who gives the tenant money.
+ * sanctions list names. `donor` is anyone who gives the tenant money, and
+ * `supplier` anyone it buys from or works with on a project of its own.
  */
 export const DATA_SUBJECTS = [
   'applicant',
@@ -195,6 +198,7 @@ export const DATA_SUBJECTS = [
   'organisation_officer',
   'listed_person',
   'donor',
+  'supplier',
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
 
@@ -277,6 +281,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   engage: engageFile.engage,
   connect: connectFile.connect,
   funds: fundsFile.funds,
+  dca: dcaFile.dca,
 });
 
 export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
@@ -293,6 +298,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   engage: engageFile.engageSubjects,
   connect: connectFile.connectSubjects,
   funds: fundsFile.fundsSubjects,
+  dca: dcaFile.dcaSubjects,
   forms: formsFile.formsSubjects,
 });
 
@@ -321,6 +327,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   engage: engageFile,
   connect: connectFile,
   funds: fundsFile,
+  dca: dcaFile,
 };
 
 export const processing: ProcessingMap = mergeSchemaMaps(

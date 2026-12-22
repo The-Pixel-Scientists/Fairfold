@@ -52,6 +52,19 @@ export async function readFrameworkRow(
   return query.executeTakeFirst();
 }
 
+/** The frameworks not archived, by name, for another tool to choose one of. */
+export async function frameworksInUse(
+  tx: Tx,
+): Promise<readonly { readonly id: string; readonly name: string }[]> {
+  return impactDb(tx)
+    .selectFrom('impact.framework')
+    .select(['id', 'name'])
+    .where('archived_at', 'is', null)
+    .orderBy('name')
+    .orderBy('id')
+    .execute();
+}
+
 /** The framework's outcomes and indicators, each in the framework's order. */
 export async function readItems(
   tx: Tx,

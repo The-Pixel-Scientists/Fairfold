@@ -14,6 +14,7 @@ import { addApplication } from '../grants/application-fixtures.ts';
 import { addRound, addStage } from '../grants/fixtures.ts';
 import { addPayee, addRequest, addStaff } from '../finance/fixtures.ts';
 import { addOwed } from '../finance/owed-fixtures.ts';
+import { addProject } from '../dca/fixtures.ts';
 import { addFund } from '../funds/fixtures.ts';
 import { addGovernanceParts } from '../governance/fixtures.ts';
 import { addOrganisation } from '../party/fixtures.ts';
@@ -130,6 +131,13 @@ describe('the task tables', { timeout: 30_000 }, () => {
       tenant_id: on.id,
       task_id: await addTask(client, on),
       fund_id: await addFund(client, on, await addMember(client, on, ['programme_manager'])),
+    })));
+
+  it('denies dca.project_task across tenants', () =>
+    expectCrossTenantDenial('dca.project_task', async (client, on) => ({
+      tenant_id: on.id,
+      task_id: await addTask(client, on),
+      project_id: await addProject(client, on, await addMember(client, on, ['programme_manager'])),
     })));
 
   it('denies grants.task_template across tenants', () =>
@@ -266,6 +274,7 @@ describe('the links', { timeout: 30_000 }, () => {
       );
       expect(await outcome(client, 'DELETE FROM governance.meeting_task')).toBe('42501');
       expect(await outcome(client, 'DELETE FROM funds.fund_task')).toBe('42501');
+      expect(await outcome(client, 'DELETE FROM dca.project_task')).toBe('42501');
       return 'ok';
     });
   });

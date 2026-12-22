@@ -62,6 +62,10 @@ export const roles = {
       'funds.funds.manage',
       'funds.uses.manage',
       'funds.moves.request',
+      'dca.records.read',
+      'dca.projects.manage',
+      'dca.buying.manage',
+      'dca.settings.manage',
       'connect.clients.read',
       'connect.clients.manage',
       'connect.agents.authorise',
@@ -116,6 +120,9 @@ export const roles = {
       'governance.interests.read',
       'funds.records.read',
       'funds.uses.manage',
+      'dca.records.read',
+      'dca.projects.manage',
+      'dca.buying.manage',
       'engage.mailings.read',
       'engage.mailings.manage',
       'engage.mailings.send',
@@ -176,6 +183,7 @@ export const roles = {
       'impact.frameworks.read',
       'governance.records.read',
       'funds.records.read',
+      'dca.records.read',
       'engage.mailings.read',
       'connect.agents.authorise',
     ],
@@ -266,6 +274,40 @@ export const roles = {
       'funds.moves.approve',
     ],
   },
+  // Activities' two: whoever runs the work, and whoever approves what it buys (ADR 0074).
+  activities_manager: {
+    label: 'Run projects and buying',
+    app: 'console',
+    tool: 'dca',
+    permissions: [
+      'platform.files.download',
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'party.records.read',
+      'platform.approvals.read',
+      'dca.records.read',
+      'dca.projects.manage',
+      'dca.buying.manage',
+      'dca.settings.manage',
+    ],
+  },
+  purchasing_approver: {
+    label: 'Approve purchases',
+    app: 'console',
+    tool: 'dca',
+    permissions: [
+      'platform.files.download',
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'party.records.read',
+      'platform.approvals.read',
+      'platform.approvals.decide',
+      'dca.records.read',
+      'dca.purchases.approve',
+    ],
+  },
   // No role holds platform.break_glass.use yet. ADR 0037's "Safeguarding
   // lead" role joins here in the same change that adds it to the database's
   // membership and invitation role checks; tenant_admin never holds it.
@@ -294,8 +336,6 @@ export const roleSchema = z.enum(Object.keys(roles) as [Role, ...Role[]]);
  * and needs no migration.
  */
 export const plannedRoles: Readonly<Record<string, App>> = {
-  activities_manager: 'console',
-  purchasing_approver: 'console',
   fundraiser: 'console',
   gift_aid_claimer: 'console',
   volunteer_coordinator: 'console',

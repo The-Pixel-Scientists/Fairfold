@@ -45,6 +45,7 @@ export type {
 } from './context.ts';
 export { csvField, ledgerCsv } from './ledger-csv.ts';
 export {
+  baseOf,
   financePayments,
   type FinancePayments,
   type PaymentAsk,

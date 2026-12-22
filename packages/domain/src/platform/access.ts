@@ -598,6 +598,32 @@ export const permissions = {
     label: 'Approve moves between budgets',
     scopes: ['tenant'],
   },
+  'dca.records.read': {
+    app: 'console',
+    label: 'View projects, buying, contracts, support to grantees and the activity report',
+    scopes: ['tenant'],
+  },
+  'dca.projects.manage': {
+    app: 'console',
+    label: 'Run projects, record what they cost and the support given to grantees',
+    scopes: ['tenant'],
+  },
+  'dca.buying.manage': {
+    app: 'console',
+    label: 'Buy for projects and look after their contracts',
+    scopes: ['tenant'],
+  },
+  'dca.purchases.approve': {
+    app: 'console',
+    label: 'Approve purchases',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'dca.settings.manage': {
+    app: 'console',
+    label: 'Change the words and buying rules for Activities',
+    scopes: ['tenant'],
+  },
   'engage.mailings.read': {
     app: 'console',
     label: 'View mailings, who they went to, stories and events',
@@ -679,6 +705,8 @@ export const decidingPermissions = [
   // Where the organisation's accounting records go, and with whose credentials.
   'finance.accounts.manage',
   'funds.moves.approve',
+  // Spending: which supplier the organisation buys from, and for how much.
+  'dca.purchases.approve',
 ] as const satisfies readonly Permission[];
 
 /** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */

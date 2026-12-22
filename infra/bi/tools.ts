@@ -216,6 +216,19 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       }),
     },
     {
+      module: 'dca',
+      tables: fed({
+        dca_project: [],
+        dca_milestone: [],
+        dca_partner: [],
+        dca_budget_line: [],
+        dca_cost: [],
+        dca_contract: [],
+        dca_contract_payment: [],
+        dca_support: [],
+      }),
+    },
+    {
       module: 'forms',
       tables: fed({ forms_form: [], forms_response: [], forms_answer: [] }),
     },

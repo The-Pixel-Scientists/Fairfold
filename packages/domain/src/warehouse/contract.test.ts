@@ -370,6 +370,109 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  dca: {
+    1: {
+      dca_project: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal dca.project.id',
+          reference: 'text internal dca.project.reference',
+          name: 'text internal dca.project.name',
+          project_kind: 'text internal dca.project.kind_key,dca.settings.words',
+          stage: 'text internal dca.project.stage_key,dca.settings.words',
+          phase: 'text internal dca.project.stage_key,dca.settings.words',
+          activity: 'text? internal dca.project.activity_key,dca.settings.words',
+          starts_on: 'date? internal dca.project.starts_on',
+          ends_on: 'date? internal dca.project.ends_on',
+          currency: 'text internal dca.project.currency',
+          closed_at: 'timestamptz? internal dca.project.closed_at',
+          created_at: 'timestamptz internal dca.project.created_at',
+        },
+      },
+      dca_milestone: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal dca.milestone.id',
+          project_id: 'uuid internal dca.milestone.project_id',
+          name: 'text internal dca.milestone.name',
+          due_on: 'date internal dca.milestone.due_on',
+          done_on: 'date? internal dca.milestone.done_on',
+        },
+      },
+      dca_partner: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal dca.partner.id',
+          project_id: 'uuid internal dca.partner.project_id',
+          party_id: 'uuid internal dca.partner.party_id',
+          partner_role: 'text internal dca.partner.role_key,dca.settings.words',
+          from_on: 'date? internal dca.partner.from_on',
+          to_on: 'date? internal dca.partner.to_on',
+        },
+      },
+      dca_budget_line: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal dca.budget_line.id',
+          project_id: 'uuid internal dca.budget_line.project_id',
+          category: 'text internal dca.budget_line.category_key,dca.settings.words',
+          support_cost: 'boolean internal dca.budget_line.category_key,dca.settings.words',
+          amount_minor: 'bigint internal dca.budget_line.amount_minor',
+        },
+      },
+      dca_cost: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal dca.cost.id',
+          project_id: 'uuid internal dca.cost.project_id',
+          category: 'text internal dca.cost.category_key,dca.settings.words',
+          support_cost: 'boolean internal dca.cost.category_key,dca.settings.words',
+          spent_on: 'date internal dca.cost.spent_on',
+          amount_minor: 'bigint internal dca.cost.amount_minor',
+        },
+      },
+      dca_contract: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal dca.contract.id',
+          project_id: 'uuid internal dca.contract.project_id',
+          supplier_party_id: 'uuid internal dca.contract.supplier_party_id',
+          reference: 'text internal dca.contract.reference',
+          title: 'text internal dca.contract.title',
+          category: 'text internal dca.contract.category_key,dca.settings.words',
+          value_minor: 'bigint internal dca.contract.value_minor',
+          currency: 'text internal dca.contract.currency',
+          signed_on: 'date? internal dca.contract.signed_on',
+          starts_on: 'date internal dca.contract.starts_on',
+          ends_on: 'date? internal dca.contract.ends_on',
+          ended_on: 'date? internal dca.contract.ended_on',
+        },
+      },
+      dca_contract_payment: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal dca.contract_payment.id',
+          contract_id: 'uuid internal dca.contract_payment.contract_id',
+          due_on: 'date internal dca.contract_payment.due_on',
+          amount_minor: 'bigint internal dca.contract_payment.amount_minor',
+          status: 'text internal dca.contract_payment.status',
+          paid_on: 'date? internal dca.contract_payment.paid_on',
+        },
+      },
+      dca_support: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal dca.support.id',
+          grantee_party_id: 'uuid internal dca.support.grantee_party_id',
+          grant_id: 'uuid? internal dca.support.grant_id',
+          project_id: 'uuid? internal dca.support.project_id',
+          support_kind: 'text internal dca.support.kind_key,dca.settings.words',
+          given_on: 'date internal dca.support.given_on',
+          minutes: 'integer? internal dca.support.minutes',
+        },
+      },
+    },
+  },
   forms: {
     1: {
       forms_form: {
@@ -569,7 +672,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance, governance and funds at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance, governance, funds and dca at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -626,6 +729,17 @@ describe('the data contract registry', () => {
       'funds_budget',
       'funds_allocation',
       'funds_budget_move',
+    ]);
+    expect(dataContracts.dca.version).toBe(1);
+    expect(Object.keys(dataContracts.dca.tables)).toEqual([
+      'dca_project',
+      'dca_milestone',
+      'dca_partner',
+      'dca_budget_line',
+      'dca_cost',
+      'dca_contract',
+      'dca_contract_payment',
+      'dca_support',
     ]);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([

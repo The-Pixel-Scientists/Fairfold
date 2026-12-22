@@ -117,6 +117,8 @@ import {
 } from '@pixel-scientists/forms/contracts';
 import { engageRoutes } from '@pixel-scientists/engage/contracts';
 import { engageSubjectRules } from '@pixel-scientists/engage/server';
+import { dcaRoutes } from '@pixel-scientists/dca/contracts';
+import { dcaSubjectRules } from '@pixel-scientists/dca/server';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { fundsSubjectRules } from '@pixel-scientists/funds/server';
 import { financeRoutes as paymentsRoutes } from '@pixel-scientists/finance/contracts';
@@ -301,6 +303,7 @@ describe('composeModules', () => {
       ...Object.values(paymentsRoutes),
       ...Object.values(engageRoutes),
       ...Object.values(fundsRoutes),
+      ...Object.values(dcaRoutes),
     ]);
   });
 
@@ -394,10 +397,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations and Fund Accounting', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting and Activities', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(10);
+    expect(compositions).toHaveLength(11);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -464,6 +467,7 @@ describe('the module compositions', () => {
       'forms',
       'privacy',
       'finance',
+      'dca',
     ]);
     expect(workerModuleJobs(mail).map(({ queue }) => queue.name)).toEqual([
       'grants.release_email',
@@ -608,6 +612,7 @@ describe('the module compositions', () => {
       'finance',
       'engage',
       'funds',
+      'dca',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
@@ -620,6 +625,7 @@ describe('the module compositions', () => {
       'finance',
       'engage',
       'funds',
+      'dca',
     ]);
     expect(Object.keys(composed.subjectRules)).toEqual([
       ...Object.keys(privacySubjectRules),
@@ -627,6 +633,7 @@ describe('the module compositions', () => {
       ...Object.keys(engageSubjectRules),
       ...connectAuditActions,
       ...Object.keys(fundsSubjectRules),
+      ...Object.keys(dcaSubjectRules),
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });

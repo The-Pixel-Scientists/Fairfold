@@ -20,6 +20,7 @@ describe('the data contracts', () => {
       ['governance', 1],
       ['engage', null],
       ['connect', null],
+      ['dca', 1],
       ['funds', 1],
     ]);
     const impact = list.contracts.find(({ module }) => module === 'impact');

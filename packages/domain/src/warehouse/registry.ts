@@ -2,7 +2,7 @@
 //
 // The data contract registry (ADR 0016): one slot for each module that
 // feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
-// governance and funds since December 2026, and finance (Payments) since v0.5.0; each
+// governance, funds and dca since December 2026, and finance (Payments) since v0.5.0; each
 // other module's slot stays empty until its contribution task fills it. Every
 // class here matches the classification map (packages/db/classification.ts),
 // which the insight contracts' tests check.
@@ -454,6 +454,84 @@ const fundsContract = defineDataContract('funds', 1, {
   },
 });
 
+const dcaContract = defineDataContract('dca', 1, {
+  dca_project: {
+    id: 'internal',
+    reference: 'internal',
+    name: 'internal',
+    project_kind: 'internal',
+    stage: 'internal',
+    phase: 'internal',
+    activity: 'internal',
+    starts_on: 'internal',
+    ends_on: 'internal',
+    currency: 'internal',
+    closed_at: 'internal',
+    created_at: 'internal',
+  },
+  dca_milestone: {
+    id: 'internal',
+    project_id: 'internal',
+    name: 'internal',
+    due_on: 'internal',
+    done_on: 'internal',
+  },
+  dca_partner: {
+    id: 'internal',
+    project_id: 'internal',
+    party_id: 'internal',
+    partner_role: 'internal',
+    from_on: 'internal',
+    to_on: 'internal',
+  },
+  dca_budget_line: {
+    id: 'internal',
+    project_id: 'internal',
+    category: 'internal',
+    support_cost: 'internal',
+    amount_minor: 'internal',
+  },
+  dca_cost: {
+    id: 'internal',
+    project_id: 'internal',
+    category: 'internal',
+    support_cost: 'internal',
+    spent_on: 'internal',
+    amount_minor: 'internal',
+  },
+  dca_contract: {
+    id: 'internal',
+    project_id: 'internal',
+    supplier_party_id: 'internal',
+    reference: 'internal',
+    title: 'internal',
+    category: 'internal',
+    value_minor: 'internal',
+    currency: 'internal',
+    signed_on: 'internal',
+    starts_on: 'internal',
+    ends_on: 'internal',
+    ended_on: 'internal',
+  },
+  dca_contract_payment: {
+    id: 'internal',
+    contract_id: 'internal',
+    due_on: 'internal',
+    amount_minor: 'internal',
+    status: 'internal',
+    paid_on: 'internal',
+  },
+  dca_support: {
+    id: 'internal',
+    grantee_party_id: 'internal',
+    grant_id: 'internal',
+    project_id: 'internal',
+    support_kind: 'internal',
+    given_on: 'internal',
+    minutes: 'internal',
+  },
+});
+
 /** Null until the module's contribution is built (crm in S12-51, for example). */
 export const dataContracts = {
   party: partyContract,
@@ -468,7 +546,7 @@ export const dataContracts = {
   governance: governanceContract,
   engage: null,
   connect: null,
-  dca: null,
+  dca: dcaContract,
   funds: fundsContract,
   people: null,
   volunteers: null,

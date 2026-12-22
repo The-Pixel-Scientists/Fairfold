@@ -80,6 +80,14 @@ describe('the star schema', () => {
       'fct_fund_budget',
       'fct_fund_allocation',
       'fct_fund_budget_move',
+      'dim_project',
+      'fct_project_milestone',
+      'brg_project_partner',
+      'fct_project_budget_line',
+      'fct_project_cost',
+      'dim_supplier_contract',
+      'fct_supplier_contract_payment',
+      'fct_grantee_support',
     ]);
   });
 
