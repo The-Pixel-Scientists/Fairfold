@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Fixtures for money owed and the link to the accounts package (migrations
-// 0404 and 0405): money owed with its first plan, a link of practice
+// 0406 and 0407): money owed with its first plan, a link of practice
 // accounts, and the workflow a write-off is approved through.
 
 import { randomInt } from 'node:crypto';

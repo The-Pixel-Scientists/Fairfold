@@ -155,7 +155,7 @@ export const finance = {
     updated_at: internal,
     updated_by: internal,
   },
-  // Migration 0404: money owed back. A reason or a note is staff's own words
+  // Migration 0406: money owed back. A reason or a note is staff's own words
   // about the debt. A reminder is written to a person, so its words are personal.
   'finance.owed_settings': {
     ...key,
@@ -248,7 +248,7 @@ export const finance = {
     task_id: internal,
     owed_id: internal,
   },
-  // Migration 0405: the link to the accounts package. The package's own words
+  // Migration 0407: the link to the accounts package. The package's own words
   // for what is wrong with a record may repeat a name.
   'finance.accounts_link': {
     ...key,

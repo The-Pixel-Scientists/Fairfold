@@ -169,7 +169,7 @@ describe('migrations', { timeout: 300_000 }, () => {
                          impact.result, impact.result_evidence,
                          impact.reported_figure, impact.reported_figure_evidence,
                          impact.learning_note`.execute(trx);
-      // And 0404's and 0405's downs refuse while a job of theirs waits, which
+      // And 0406's and 0407's downs refuse while a job of theirs waits, which
       // the money owed and accounts link tests leave behind. Their rows went
       // with party and membership.
       await sql`DELETE FROM pgboss.job

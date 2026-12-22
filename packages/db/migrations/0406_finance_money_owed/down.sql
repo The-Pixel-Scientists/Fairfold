@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0404, down: no money owed. Dropping
+-- Migration 0406, down: no money owed. Dropping
 -- the tables would lose their rows, so this refuses, before it changes
 -- anything, while any of them holds one, and while its queues hold jobs.
 -- Row-level security hides every tenant's rows from migrator, but
@@ -25,7 +25,7 @@ BEGIN
                               finance_table);
   END LOOP;
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0404 cannot be rolled back while its tables hold rows: they would be lost.'
+  RAISE EXCEPTION 'Migration 0406 cannot be rolled back while its tables hold rows: they would be lost.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;
@@ -35,7 +35,7 @@ BEGIN
   IF EXISTS (SELECT FROM pgboss.job
               WHERE name IN ('finance.owed_email', 'finance.owed_email.dead')
                 AND state IN ('created', 'retry', 'active')) THEN
-    RAISE EXCEPTION 'The queues of migration 0404 hold jobs. Let the worker finish them before this rollback.';
+    RAISE EXCEPTION 'The queues of migration 0406 hold jobs. Let the worker finish them before this rollback.';
   END IF;
 END
 $check$;
