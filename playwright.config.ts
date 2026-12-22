@@ -73,11 +73,7 @@ const GALLERY_BUILD = '../../node_modules/.cache/tps/console-gallery';
 
 function viteServer(app: App, port: number) {
   return {
-    // Node 26 can abort while it measures a large response ("Lazy deopt after a
-    // fast API call"), which took the portal's server down with every test
-    // after it. The flag turns off the shortcut at fault, and NODE_OPTIONS
-    // does not take it.
-    command: `node --no-turbo-fast-api-calls node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${String(port)} --strictPort`,
+    command: `pnpm exec vite --host 127.0.0.1 --port ${String(port)} --strictPort`,
     cwd: `apps/${app}`,
     env: { TPS_API_ORIGIN: apiOrigin },
     // Vite serves its client script even before the app has a page.

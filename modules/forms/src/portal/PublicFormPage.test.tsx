@@ -267,7 +267,7 @@ describe('sending the answers', () => {
   it('asks for a new check once when the first is refused, then shows the words and Try again', async () => {
     const user = userEvent.setup();
     const sent = setUp(() => {
-      throw new ProblemError(400, 'x');
+      throw new ProblemError(400, 'x', { type: publicFormProblems.proofInvalid.type });
     });
     await toReview(user);
 
@@ -338,7 +338,11 @@ describe('sending the answers', () => {
     let attempts = 0;
     setUp(() => {
       attempts += 1;
-      if (attempts === 1) throw new ProblemError(409, 'Request failed.');
+      if (attempts === 1) {
+        throw new ProblemError(409, 'Request failed.', {
+          type: publicFormProblems.formChanged.type,
+        });
+      }
       return receipt;
     }, [publicForm(), publicForm(NEW_VERSION_ID)]);
     await toReview(user);
