@@ -80,6 +80,25 @@ export async function runningErasureRequest(tx: Tx, partyIds: readonly string[])
   return String(named['id']);
 }
 
+/**
+ * What app.erase_file() takes as its authority to erase a file of one of
+ * these parties: the running request that names one, or null in restore mode,
+ * where the party's own row in the erasure ledger is the authority and no
+ * request is running (ADR 0011).
+ */
+export async function fileErasureRequest(
+  tx: Tx,
+  partyIds: readonly string[],
+): Promise<string | null> {
+  const restoring = await tx
+    .$extendTables<Tables>()
+    .selectFrom('app.restore_mode')
+    .select('active')
+    .where('active', '=', true)
+    .executeTakeFirst();
+  return restoring === undefined ? runningErasureRequest(tx, partyIds) : null;
+}
+
 export const partyErasure: ErasureContribution<'party', Tx> = {
   module: 'party',
   async erase(tx, subjects) {

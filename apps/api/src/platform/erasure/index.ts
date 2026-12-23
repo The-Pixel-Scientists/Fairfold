@@ -21,4 +21,5 @@ export const erasureRoutes = (jobs: JobSender): readonly Route[] => [
 ];
 
 export { erasureJob, erasureQueue, type ErasureDependencies } from './job.ts';
+export { reapplyErasures, ToolFailed, type Reapplied } from './reapply.ts';
 export { runErasure, type Contribution } from './registry.ts';

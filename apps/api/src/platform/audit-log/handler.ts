@@ -195,7 +195,7 @@ export async function readAuditPage(
       entityId: row.entity_id,
       actor: actor(row),
       changes: readableChanges(
-        row.action === 'platform.erasure.completed'
+        row.action === 'platform.erasure.completed' || row.action === 'platform.erasure.reapplied'
           ? withoutMonitoringCount(row.changes, monitoringShown)
           : row.changes,
       ),

@@ -127,9 +127,9 @@ the target side is `pnpm tenant:create`.
    for re-applying the ledger for one tenant apply, with the cell in restore
    mode as described in
    [Restore the service from a backup](restore.md#re-apply-the-erasure-ledger).
-   Success: `app.reapply_erasure_ledger()` for the tenant reports entries seen
-   equal to the tenant's ledger rows, and writes
-   `platform.erasure_ledger.reapplied`.
+   Run the command there with `--tenant <new-tenant-id>`. Success: it counts as
+   many ledger rows as the tenant has, ends with "Done for 1 tenant", and has
+   written `platform.erasure.reapplied`.
 9. **Re-verify SSO domains in the target.** DNS tokens belong to a tenant and a
    cell, so the old tokens prove nothing. The funder's administrator signs in,
    goes to Settings, then Single sign-on, and for each domain publishes the new

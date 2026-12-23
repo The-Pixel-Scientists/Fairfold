@@ -48,10 +48,12 @@ export { isLoopbackHost, readSecret, readSetting, type Env } from './settings.ts
 export { nameSessionToken, TenantLeakError, withTenant, type TenantId } from './tenant-context.ts';
 export {
   createTenant,
+  currentRestore,
   publicTenant,
   publicTenantLogo,
   sessionMemberships,
   type PublicTenantRow,
+  type Restore,
   type SessionMembership,
   withTenantAt,
 } from './tenant-functions.ts';

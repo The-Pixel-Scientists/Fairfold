@@ -163,6 +163,11 @@ administrator's invitation again (#152), for a tenant with no active
 administrator: it finds the tenant through the worker's fan-out of tenant ids
 (`withTenantAt`), revokes the operator's pending invitations and sends a new
 one, all in one transaction, so a refused email changes nothing.
+`pnpm restore:erase-again [--tenant <id>]` runs after a restore, in restore
+mode only: for every tenant, whatever its status, it applies the erasure
+ledger again and then runs every module's erasure contribution for each person
+it lists ([the restore runbook](../../docs/runbooks/restore.md)). It prints
+tenant ids and counts only.
 
 A handler writes a configuration version for a change to settings, a theme or
 a module switch with `context.config.record(entityType, entityId, diff)`, in

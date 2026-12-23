@@ -25,6 +25,7 @@ const CLASSIFIED_DEFINITION = {
           type: 'short_text',
           label: 'Your ethnicity',
           classification: 'special_category',
+          audiences: 'aggregate_only',
         },
         { id: 'f_org', type: 'short_text', label: 'Your organisation', classification: 'public' },
       ],
