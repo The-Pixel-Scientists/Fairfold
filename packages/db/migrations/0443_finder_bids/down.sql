@@ -1,12 +1,12 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0553, down: refuses while any of it is in use (ADR 0003).
+-- Migration 0443, down: refuses while any of it is in use (ADR 0003).
 
 DO $refuse$
 BEGIN
   ALTER TABLE finder.bid ADD CONSTRAINT rollback_empty CHECK (false);
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0553 cannot be rolled back while Bid Manager keeps bids: they would be lost with the tables.'
+  RAISE EXCEPTION 'Migration 0443 cannot be rolled back while Bid Manager keeps bids: they would be lost with the tables.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

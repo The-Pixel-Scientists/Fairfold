@@ -661,7 +661,7 @@ async function writeIntegrations(writer: PartWriter): Promise<void> {
   );
 }
 
-/** The tools the administrator switched on, by their catalogue names: none carries personal data, and one only drafts. */
+/** The tools the administrator switched on, by their catalogue names: none carries personal data, and one only drafts. proposals.ts adds the ones that ask for a change. */
 const AGENT_TOOLS = [
   'impact_list_frameworks',
   'impact_read_framework_summary',
@@ -725,7 +725,7 @@ async function writeAgents(writer: PartWriter): Promise<void> {
       ['connect.agent_draft', 'check_agent_draft'],
     ],
     async () => {
-      const switchedOn = daysFromNow(-20);
+      const switchedOn = daysFromNow(-130);
       await insert('connect.agent_settings', {
         tenant_id: tenantId,
         enabled: true,
@@ -743,7 +743,7 @@ async function writeAgents(writer: PartWriter): Promise<void> {
           updated_by: admin,
         });
       }
-      const registered = daysFromNow(-19);
+      const registered = daysFromNow(-129);
       const agentId = await insert('connect.agent_client', {
         tenant_id: tenantId,
         name: 'Office assistant',

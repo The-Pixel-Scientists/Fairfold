@@ -124,9 +124,12 @@ function Choice({ asked, consent }: { asked: Asked; consent: Consent }) {
     const personal = asked.scope.includes('personal');
     return offered
       .filter((tool) =>
-        tool.carries === 'personal'
-          ? personal && (names.length === 0 || names.includes(tool.name))
-          : names.length === 0 || names.includes(tool.name),
+        // Asking for changes is more than reading, so the member ticks it themselves unless the agent named it.
+        tool.does === 'proposes' && !names.includes(tool.name)
+          ? false
+          : tool.carries === 'personal'
+            ? personal && (names.length === 0 || names.includes(tool.name))
+            : names.length === 0 || names.includes(tool.name),
       )
       .map((tool) => tool.name);
   });
@@ -197,9 +200,10 @@ function Choice({ asked, consent }: { asked: Asked; consent: Consent }) {
           <ErrorSummary key={attempt} errors={[{ fieldId: 'tools', message: failure }]} />
         )}
         <p>
-          {consent.client.name} is asking to read from Fairfold for you. It sees only what you can
-          already see, through the tools you choose here, and it never changes anything. Each thing
-          it reads is in the audit log under your name.
+          {consent.client.name} is asking to work in Fairfold for you. It sees only what you can
+          already see, through the tools you choose here, and it changes nothing by itself: a change
+          it asks for waits until a person decides. Each thing it reads or asks for is in the audit
+          log under your name.
         </p>
         <CheckboxGroup
           legend="What it may use"
@@ -209,7 +213,7 @@ function Choice({ asked, consent }: { asked: Asked; consent: Consent }) {
           onValuesChange={setChosen}
           options={offered.map((tool) => ({
             value: tool.name,
-            label: `${tool.title} (${moduleWords(tool.module)}${
+            label: `${tool.does === 'proposes' ? 'Ask for a change: ' : ''}${tool.title} (${moduleWords(tool.module)}${
               tool.carries === 'personal' ? ', carries personal data' : ''
             })`,
           }))}

@@ -32,6 +32,7 @@ import {
   bulkOwnerInputSchema,
   bulkTriageResultSchema,
   labelChangeInputSchema,
+  labelIdListSchema,
   labelInputSchema,
   labelListSchema,
   labelSchema,
@@ -53,6 +54,14 @@ export const setOwner = defineRoute({
   summary: "Set or clear a submission's owner",
   params: submission,
   body: ownerInputSchema,
+  // An agent proposes one, for a person to decide on (ADR 0082). Its title names a person and an applicant.
+  proposes: {
+    carries: 'personal',
+    tool: 'submission_owner',
+    title: "Change an application's owner",
+    change: ownerInputSchema,
+    fields: { ownerId: 'Owner' },
+  },
   responses: { 200: ownerAnswerSchema },
 });
 
@@ -72,6 +81,16 @@ export const changeLabels = defineRoute({
   summary: 'Add labels to a submission and remove others',
   params: submission,
   body: labelChangeInputSchema,
+  proposes: {
+    carries: 'internal',
+    tool: 'submission_labels',
+    title: "Change an application's labels",
+    change: z.strictObject({
+      add: labelIdListSchema.optional(),
+      remove: labelIdListSchema.optional(),
+    }),
+    fields: { labels: 'Labels' },
+  },
   responses: { 200: appliedLabelsSchema },
 });
 

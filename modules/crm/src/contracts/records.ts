@@ -181,6 +181,14 @@ export const recordInteraction = defineRoute({
   permission: 'crm.records.manage',
   method: 'POST',
   idempotent: true,
+  // An agent proposes one, for a person to decide on (ADR 0082).
+  proposes: {
+    carries: 'personal',
+    tool: 'interaction',
+    title: 'Add to a timeline',
+    change: interactionInputSchema,
+    fields: { kind: 'Kind', occurredAt: 'When', summary: 'What it says' },
+  },
   path: '/console/crm/parties/:partyId/interactions',
   summary: 'Record a note, call, meeting or email on a timeline',
   body: interactionInputSchema,

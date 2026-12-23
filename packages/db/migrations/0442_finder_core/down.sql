@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0552, down: refuses while any of it is in use (ADR 0003).
+-- Migration 0442, down: refuses while any of it is in use (ADR 0003).
 
 DO $refuse$
 BEGIN
@@ -12,7 +12,7 @@ BEGIN
   ALTER TABLE finder.fund ADD CONSTRAINT rollback_empty CHECK (false);
   ALTER TABLE finder.answer ADD CONSTRAINT rollback_empty CHECK (false);
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0552 cannot be rolled back while Bid Manager keeps funders, answers or settings: they would be lost with the tables.'
+  RAISE EXCEPTION 'Migration 0442 cannot be rolled back while Bid Manager keeps funders, answers or settings: they would be lost with the tables.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

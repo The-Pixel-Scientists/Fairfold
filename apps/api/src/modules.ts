@@ -86,6 +86,7 @@ import {
   sentReports,
   ownGrant,
   submissionProgramme,
+  triageProposals,
 } from '@pixel-scientists/grants/server';
 import { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import {
@@ -111,6 +112,7 @@ import {
   organisationNames,
   partyErasure,
   partyHandlers,
+  partyProposals,
   partyRecordHandlers,
   changeRequestHandlers,
   partyRepoint,
@@ -634,6 +636,8 @@ export function composeModules(
   const composed = composedFor(inputs, factories, () => modules.routes);
   const party = partyHandlers({ notFound, refuse });
   const records = partyRecordHandlers({ notFound, refuse });
+  const partyChanges = partyProposals({ notFound });
+  const triageChanges = triageProposals({ notFound });
   const changes = changeRequestHandlers({ notFound, refuse });
   const grants = grantsHandlers({
     notFound,
@@ -772,8 +776,12 @@ export function composeModules(
       route(partyRoutes.getPerson, party.getPerson),
       route(partyRoutes.getOrganisationFields, records.getOrganisationFields),
       route(partyRoutes.getPersonFields, records.getPersonFields),
-      route(partyRecordRoutes.updateOrganisation, records.updateOrganisation),
-      route(partyRecordRoutes.updatePerson, records.updatePerson),
+      route(partyRecordRoutes.updateOrganisation, records.updateOrganisation, {
+        proposal: partyChanges.organisation,
+      }),
+      route(partyRecordRoutes.updatePerson, records.updatePerson, {
+        proposal: partyChanges.person,
+      }),
       route(partyRecordRoutes.addIdentifier, records.addIdentifier, {
         replay: ({ tx, context, input, id }) =>
           records.replayIdentifier({ tx, context, input, id: created(id) }),
@@ -1152,9 +1160,9 @@ export function composeModules(
       route(awardRoutes.acceptApplicantAgreement, grants.acceptApplicantAgreement),
       route(awardRoutes.getApplicantSpend, grants.getApplicantSpend),
       route(awardRoutes.reportApplicantSpend, grants.reportApplicantSpend),
-      route(triageRoutes.setOwner, grants.setOwner),
+      route(triageRoutes.setOwner, grants.setOwner, { proposal: triageChanges.owner }),
       route(triageRoutes.setOwners, grants.setOwners),
-      route(triageRoutes.changeLabels, grants.changeLabels),
+      route(triageRoutes.changeLabels, grants.changeLabels, { proposal: triageChanges.labels }),
       route(triageRoutes.changeLabelsInBulk, grants.changeLabelsInBulk),
       route(triageRoutes.listLabels, grants.listLabels),
       route(triageRoutes.createLabel, grants.createLabel, {

@@ -3,6 +3,7 @@
 export {
   asMember,
   checkMember,
+  alsoMay,
   checkSession,
   STEP_UP_WINDOW_MS,
   type MemberRequest,

@@ -327,6 +327,14 @@ export const places: Readonly<Record<string, Place>> = {
   },
   '/console/field-sends/:submissionId': of('field.submission', { submissionId: 'id' }),
 
+  // Changes an agent proposed, which the member it acts for can take back.
+  '/console/agent-proposals/:proposalId': {
+    from: 'connect.agent_proposal',
+    ids: { proposalId: 'id' },
+    where: "state = 'waiting'",
+    membership: 'membership_id',
+  },
+
   // Case Management.
   '/console/cases/:caseId': of('cases.case', { caseId: 'id' }, onTheCase('id')),
   '/console/cases/:caseId/assessments/:assessmentId': onCase('cases.assessment', 'assessmentId'),

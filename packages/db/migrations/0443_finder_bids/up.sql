@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0553, up: bids (issue 366, ADR 0087). A bid names its funder, and
+-- Migration 0443, up: bids (issue 366, ADR 0087). A bid names its funder, and
 -- the fund where there is one. Its state is its stage's kind, held to it by a
 -- foreign key, so what a bid must say about itself follows from where it is:
 -- one with the funder has the day it was sent, and one that is over has the

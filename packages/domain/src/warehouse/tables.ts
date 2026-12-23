@@ -5,8 +5,9 @@
 
 import { moduleReady, type ModuleId } from '../platform/modules.ts';
 import { assureTables } from './assure.ts';
-import { casesTables } from './cases.ts';
 import { atlasTables } from './atlas.ts';
+import { casesTables } from './cases.ts';
+import { connectTables } from './connect.ts';
 import { crmTables } from './crm.ts';
 import { engageTables } from './engage.ts';
 import { fieldTables } from './field.ts';
@@ -26,7 +27,7 @@ import { sharedTables } from './shared.ts';
 import { volunteersTables } from './volunteers.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 23;
+export const warehouseModelVersion = 24;
 
 export const warehouseTables = {
   ...sharedTables,
@@ -46,6 +47,7 @@ export const warehouseTables = {
   ...peopleTables,
   ...casesTables,
   ...atlasTables,
+  ...connectTables,
   ...finderTables,
 } as const;
 

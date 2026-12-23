@@ -13,6 +13,8 @@
 // The fields are read as unknown: a cast or plain JavaScript can get past
 // the types.
 
+import { z } from 'zod';
+
 import {
   decides,
   permissions,
@@ -22,6 +24,7 @@ import {
   type Permission,
   type ScopeRule,
 } from '../platform/access.ts';
+import type { ModuleId } from '../platform/modules.ts';
 
 /**
  * The session an `auth` route needs: none (one that is present is ignored),
@@ -34,6 +37,7 @@ export type AuthSession = (typeof authSessions)[number];
 
 /** The fields of a route contract these rules read. */
 interface AccessFields {
+  readonly path: string;
   readonly method: string;
   readonly audience: string;
   readonly module: string;
@@ -43,6 +47,7 @@ interface AccessFields {
   readonly session?: unknown;
   readonly stepUp?: unknown;
   readonly outside?: unknown;
+  readonly proposes?: unknown;
 }
 
 export function accessProblems(route: AccessFields): string[] {
@@ -75,11 +80,17 @@ export function accessProblems(route: AccessFields): string[] {
       problems.push(`Changes under ${permission} need stepUp: true.`);
     }
     if (session !== undefined) problems.push('Only auth routes state a session.');
-    problems.push(...outsideProblems(route, permission as Permission));
+    problems.push(
+      ...outsideProblems(route, permission as Permission),
+      ...proposesProblems(route, permission as Permission),
+    );
     return problems;
   }
   if (Object.hasOwn(route, 'outside')) {
     problems.push(`No ${audience} route is marked for API clients or agent tools.`);
+  }
+  if (Object.hasOwn(route, 'proposes')) {
+    problems.push(`No agent proposes a change through a route of the ${audience} audience.`);
   }
   if (permission !== null || scope !== null || record !== undefined) {
     problems.push(`A ${audience} route has no permission, scope or record.`);
@@ -164,3 +175,106 @@ function outsideProblems(route: AccessFields, permission: Permission): string[] 
   }
   return problems;
 }
+
+/**
+ * The modules no agent ever proposes a change in, whatever a route says (ADR
+ * 0048, ADR 0082): who may do what and how the suite is set up, people's
+ * rights over their data, money, recruitment, and people's own cases.
+ */
+export const neverProposed = [
+  'platform',
+  'privacy',
+  'finance',
+  'connect',
+  'people',
+  'cases',
+  'assist',
+] as const satisfies readonly ModuleId[];
+
+/**
+ * The permissions an agent may propose a change under (ADR 0082): keeping a
+ * record straight, and nothing that awards, scores, pays, releases, exports
+ * or sends. A permission joins this list in the change that needs it, so
+ * that marking a route is never enough by itself.
+ */
+export const proposablePermissions = [
+  'party.records.manage',
+  'crm.records.manage',
+  'grants.applications.triage',
+  'assure.visits.manage',
+] as const satisfies readonly Permission[];
+
+/** The argument every proposing tool takes beside its change: why. */
+export const PROPOSAL_REASON = 'reason';
+
+/**
+ * The `proposes` mark (ADR 0082): only on a console change that needs no
+ * step-up, reaches no restrictable record, is open across the tenant and
+ * sits under one of the permissions above, in a module where a proposal is
+ * allowed at all.
+ */
+function proposesProblems(route: AccessFields, permission: Permission): string[] {
+  if (!Object.hasOwn(route, 'proposes')) return [];
+  const { proposes } = route;
+  if (typeof proposes !== 'object' || proposes === null) {
+    return ['proposes is an object naming the tool, or left out.'];
+  }
+  const { carries, tool, title, change, fields, ...rest } = proposes as Record<string, unknown>;
+  const problems: string[] = [];
+  if (!OUTSIDE_CEILINGS.includes(carries)) {
+    problems.push('proposes.carries is internal or personal: special category data never leaves.');
+  }
+  if (typeof tool !== 'string' || !TOOL_NAME.test(tool)) {
+    problems.push('proposes.tool is the tool\'s name, as lower case words joined by "_".');
+  }
+  if (typeof title !== 'string' || title.trim() === '') {
+    problems.push('proposes.title says what it proposes, for the person who decides.');
+  }
+  if (!(change instanceof z.ZodObject)) {
+    problems.push('proposes.change is an object schema of what the agent sends.');
+  } else {
+    const names = Object.keys(change.shape);
+    const taken = [...pathNames(route.path), PROPOSAL_REASON].filter((name) =>
+      names.includes(name),
+    );
+    if (names.length === 0) problems.push('proposes.change names something to change.');
+    if (taken.length > 0) {
+      problems.push(
+        `proposes.change may not name ${taken.join(', ')}, which the tool takes itself.`,
+      );
+    }
+  }
+  if (
+    typeof fields !== 'object' ||
+    fields === null ||
+    Object.values(fields).length === 0 ||
+    Object.values(fields).some((label) => typeof label !== 'string' || label.trim() === '')
+  ) {
+    problems.push('proposes.fields gives each part of the record a name a person reads.');
+  }
+  if (Object.keys(rest).length > 0) {
+    problems.push('proposes takes only carries, tool, title, change and fields.');
+  }
+  if (route.audience !== 'console' || !['POST', 'PUT', 'PATCH'].includes(route.method)) {
+    problems.push('Only a console POST, PUT or PATCH route can be proposed.');
+  }
+  if ((neverProposed as readonly string[]).includes(route.module)) {
+    problems.push(`No agent proposes a change in ${route.module}.`);
+  }
+  if (decides(permission) || !(proposablePermissions as readonly string[]).includes(permission)) {
+    problems.push(`${permission} is not one an agent may propose a change under.`);
+  }
+  if ('stepUp' in permissions[permission] || route.stepUp === true) {
+    problems.push('A change that needs step-up is never proposed.');
+  }
+  if (route.record !== undefined || route.scope !== 'tenant') {
+    problems.push('Only a change on a record open to the whole tenant is proposed.');
+  }
+  return problems;
+}
+
+const pathNames = (path: string): string[] =>
+  path
+    .split('/')
+    .filter((segment) => segment.startsWith(':'))
+    .map((segment) => segment.slice(1));

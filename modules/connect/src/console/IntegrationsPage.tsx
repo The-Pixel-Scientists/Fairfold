@@ -50,6 +50,7 @@ import { AgentAccess } from './AgentAccess.tsx';
 import { loadIntegrations, type Integrations } from './loaders.ts';
 import { MyConnections } from './MyConnections.tsx';
 import { MyDrafts } from './MyDrafts.tsx';
+import { ProposalsPanel } from './ProposalsPanel.tsx';
 import { ActionDialog, problemWords, text, texts, useStepUp, wholeNumber } from './parts.tsx';
 import { deliveriesPath } from './paths.ts';
 import {
@@ -589,7 +590,7 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
 const DESCRIPTION =
   'Let your own systems read from Fairfold and hear when something happens. Each client reads only what you choose, and every message is signed.';
 const MEMBER_DESCRIPTION =
-  'The AI agents that read from Fairfold for you. Each one sees only what you can already see.';
+  'The AI agents that work in Fairfold for you. Each one sees only what you can already see, and changes nothing unless a person says yes.';
 
 /**
  * The funder's API clients, webhooks and agent access, and the member's own
@@ -599,7 +600,8 @@ const MEMBER_DESCRIPTION =
 export default function IntegrationsPage() {
   const reads = useCan('connect.clients.read');
   const connects = useCan('connect.agents.authorise');
-  if (!reads && !connects) {
+  const decides = useCan('connect.proposals.decide');
+  if (!reads && !connects && !decides) {
     return (
       <div className="flex flex-col gap-stack">
         <PageHeading>Integrations</PageHeading>
@@ -614,6 +616,7 @@ export default function IntegrationsPage() {
   return (
     <div className="flex flex-col gap-stack">
       <PageHeader title="Integrations" description={reads ? DESCRIPTION : MEMBER_DESCRIPTION} />
+      {decides && <ProposalsPanel />}
       {reads && <Integrations />}
       {reads && <AgentAccess />}
       {connects && <MyConnections />}

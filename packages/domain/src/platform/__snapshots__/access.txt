@@ -141,6 +141,7 @@ engage.page.manage (console; tenant)
 connect.clients.read (console; tenant)
 connect.clients.manage (console; tenant, step-up for changes)
 connect.agents.authorise (console; tenant)
+connect.proposals.decide (console; tenant)
 volunteers.records.read (console; tenant)
 volunteers.records.manage (console; tenant)
 volunteers.roles.manage (console; tenant)
@@ -224,6 +225,7 @@ tenant_admin (console, "Administrator"):
   connect.clients.read
   connect.clients.manage
   connect.agents.authorise
+  connect.proposals.decide
   volunteers.records.read
   volunteers.records.manage
   volunteers.roles.manage
@@ -306,6 +308,7 @@ programme_manager (console, "Programme manager"):
   engage.events.manage
   engage.page.manage
   connect.agents.authorise
+  connect.proposals.decide
   field.work.use
   field.sends.oversee
   governance.policies.read
@@ -344,6 +347,7 @@ due_diligence_officer (console, "Due diligence officer"):
   assure.checklists.complete
   assure.visits.manage
   connect.agents.authorise
+  connect.proposals.decide
   field.work.use
   field.sends.oversee
   governance.policies.read

@@ -168,6 +168,23 @@ export async function addAgentParts(
   return { member, agentClient, connection };
 }
 
+/** A change an agent proposes, on a record that is not a person's unless the test says so. */
+export const proposalRow = (tenant: TestTenant, parts: AgentParts, more: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  connection_id: parts.connection,
+  membership_id: parts.member,
+  tool: 'grants_propose_submission_owner',
+  record_id: randomUUID(),
+  label: 'Synthetic group, Synthetic round',
+  path: '/submissions/00000000-0000-4000-8000-000000000001',
+  params: '{}',
+  change: '{"ownerId":null}',
+  was: '{"ownerId":"one"}',
+  becomes: '{"ownerId":null}',
+  agent_reason: 'A plainly synthetic reason.',
+  ...more,
+});
+
 export interface ConnectParts {
   readonly member: string;
   readonly client: string;

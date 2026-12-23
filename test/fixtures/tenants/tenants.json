@@ -44,6 +44,7 @@
     "breachId": "@absent",
     "checklistId": "@absent",
     "agentClientId": "@absent",
+    "proposalId": "@absent",
     "clientId": "@absent",
     "connectionId": "@absent",
     "dashboardId": "@absent",

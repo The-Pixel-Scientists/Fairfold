@@ -928,6 +928,16 @@ const atlasContract = defineDataContract('atlas', 1, {
   },
 });
 
+const connectContract = defineDataContract('connect', 1, {
+  agent_proposal: {
+    id: 'internal',
+    tool: 'internal',
+    state: 'internal',
+    created_at: 'internal',
+    expires_at: 'internal',
+    settled_at: 'internal',
+  },
+});
 const finderContract = defineDataContract('finder', 1, {
   finder_opportunity: {
     id: 'internal',
@@ -982,7 +992,7 @@ export const dataContracts = {
   finance: financeContract,
   governance: governanceContract,
   engage: engageContract,
-  connect: null,
+  connect: connectContract,
   dca: null,
   funds: fundsContract,
   people: peopleContract,

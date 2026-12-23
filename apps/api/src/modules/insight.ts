@@ -59,6 +59,7 @@ import { finderWarehouse } from '@pixel-scientists/finder/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { casesWarehouse } from '@pixel-scientists/cases/server';
+import { connectWarehouse } from '@pixel-scientists/connect/server';
 import { crmWarehouse } from '@pixel-scientists/crm/server';
 import { assureWarehouse } from '@pixel-scientists/assure/server';
 import { privacyWarehouse } from '@pixel-scientists/privacy/server';
@@ -110,6 +111,7 @@ export const reportContributions: readonly Contribution[] = [
   peopleWarehouse,
   casesWarehouse,
   atlasWarehouse,
+  connectWarehouse,
   finderWarehouse,
 ];
 

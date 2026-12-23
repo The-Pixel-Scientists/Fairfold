@@ -122,6 +122,30 @@ describe('the console home', () => {
     expect(chart).not.toContain('2021/22');
   });
 
+  it('counts the changes agents proposed that the member may decide on', async () => {
+    stubApi({
+      [SESSION]: ok(consoleSession({ modules: ['grants', 'connect'] })),
+      'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
+      'GET /console/agent-proposals/overview': ok({
+        waiting: 4,
+        endingSoon: 2,
+        oldestWaitingAt: '2026-11-01T09:00:00.000Z',
+        medianHours: null,
+        months: [],
+        agents: [],
+      }),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const [item] = waiting.getAllByRole('listitem');
+    expect(item?.textContent).toContain('4 changes agents proposed');
+    expect(item?.textContent).toContain('and 2 run out within 3 days.');
+    expect(waiting.getByRole('link', { name: 'Decide on them' }).getAttribute('href')).toBe(
+      '/northfield/integrations/proposals',
+    );
+  });
+
   it('says when nothing is waiting', async () => {
     stubApi({
       ...noTasks,

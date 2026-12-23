@@ -99,6 +99,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'privacy',
       'finance',
       'engage',
+      'connect',
       'funds',
       'volunteers',
       'field',
@@ -115,6 +116,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
     expect(Object.keys(data).sort()).toEqual([
       'assure',
       'cases',
+      'connect',
       'crm',
       'engage',
       'field',
@@ -154,6 +156,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
     expect(Object.keys(file.modules).sort()).toEqual([
       'assure',
       'cases',
+      'connect',
       'crm',
       'engage',
       'field',

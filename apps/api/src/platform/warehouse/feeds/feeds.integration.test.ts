@@ -16,6 +16,7 @@ import { asWarehouseReader, createDatabase, withTenant } from '@pixel-scientists
 import { connectOutside, type OutsideClient } from '@pixel-scientists/db/outside';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { casesWarehouse } from '@pixel-scientists/cases/server';
+import { connectWarehouse } from '@pixel-scientists/connect/server';
 import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { finderWarehouse } from '@pixel-scientists/finder/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
@@ -175,6 +176,7 @@ const deps = {
     peopleWarehouse,
     casesWarehouse,
     atlasWarehouse,
+    connectWarehouse,
     finderWarehouse,
   ],
   personal: partyPersonalData,

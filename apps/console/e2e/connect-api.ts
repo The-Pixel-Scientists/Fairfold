@@ -28,14 +28,67 @@ export const administrator = [
   'connect.clients.read',
   'connect.clients.manage',
   'connect.agents.authorise',
+  'connect.proposals.decide',
 ];
 /** Someone who may connect an agent and see nothing else of Integrations. */
 export const member = ['connect.agents.authorise'];
 
 const tools = [
-  { name: LIST, title: 'List submissions', module: 'grants', carries: 'internal' },
-  { name: READ, title: 'Read a submission', module: 'grants', carries: 'personal' },
+  { name: LIST, title: 'List submissions', module: 'grants', carries: 'internal', does: 'reads' },
+  { name: READ, title: 'Read a submission', module: 'grants', carries: 'personal', does: 'reads' },
+  {
+    name: 'party_propose_organisation_details',
+    title: "Change an organisation's details",
+    module: 'party',
+    carries: 'personal',
+    does: 'proposes',
+  },
 ];
+
+const proposal = (n: number, change: object = {}) => ({
+  id: uuid(40 + n),
+  tool: 'party_propose_organisation_details',
+  title: "Change an organisation's details",
+  label: `Synthetic organisation ${String(n)}`,
+  reason: 'Their last report gives a new web address.',
+  agent: { id: agentId, name: 'Synthetic assistant' },
+  member: { id: uuid(12), name: 'Synthetic Member' },
+  mine: n === 1,
+  state: 'waiting',
+  createdAt: STAMP,
+  expiresAt: '2099-01-30T09:00:00.000Z',
+  settledAt: null,
+  settledBy: null,
+  ...change,
+});
+
+/** A change to decide on, one whose record has moved on, and one already made. */
+export const proposalIds = { waiting: uuid(41), moved: uuid(42), made: uuid(43) };
+
+const settled = {
+  state: 'made',
+  settledAt: STAMP,
+  settledBy: { id: uuid(14), name: 'Synthetic Manager' },
+};
+
+const proposalDetail = (n: number, now: string | null, change: object = {}) => ({
+  ...proposal(n, change),
+  path: `/crm/organisations/${uuid(50)}`,
+  rows: [
+    {
+      field: 'website',
+      label: 'Website',
+      was: 'https://www.a-rather-long-synthetic-address.example/about-us',
+      becomes: 'https://www.another-rather-long-synthetic-address.example/',
+      now: now === null ? null : { value: now },
+    },
+    { field: 'phone', label: 'Phone', was: null, becomes: '01632 960001', now: null },
+  ],
+  blocked: null,
+  canDecline: true,
+  canWithdraw: n === 1,
+  note: null,
+});
 
 const connection = {
   id: uuid(11),
@@ -129,6 +182,7 @@ export async function stubConnect(
       tools: [
         { ...tools[0], enabled: true, personal: false },
         { ...tools[1], enabled: true, personal: true },
+        { ...tools[2], enabled: false, personal: false },
       ],
       clients: [
         {
@@ -147,7 +201,7 @@ export async function stubConnect(
     }),
     'GET /console/my-agent-connections': ok({
       connections: [connection],
-      tools: tools.map(({ name, title }) => ({ name, title })),
+      tools: tools.map(({ name, title, does }) => ({ name, title, does })),
     }),
     'GET /console/my-agent-drafts': ok({
       drafts: [
@@ -183,7 +237,50 @@ export async function stubConnect(
       tools: [
         { ...tools[0], personal: false },
         { ...tools[1], personal: true },
+        { ...tools[2], personal: true },
       ],
+    }),
+    'GET /console/agent-proposals/overview': ok({
+      waiting: 2,
+      endingSoon: 0,
+      oldestWaitingAt: STAMP,
+      medianHours: 9,
+      months: Array.from({ length: 12 }, (_, month) => ({
+        month: `2026-${String(month + 1).padStart(2, '0')}`,
+        proposed: month,
+        made: Math.floor(month / 2),
+        declined: Math.floor(month / 4),
+        dropped: 0,
+      })),
+      agents: [{ id: agentId, name: 'Synthetic assistant', proposed: 66, made: 30, declined: 15 }],
+    }),
+    'GET /console/agent-proposals': ok({
+      proposals: [proposal(1), proposal(2)],
+      total: 2,
+      nextCursor: null,
+      tools: [{ name: tools[2]?.name, title: tools[2]?.title }],
+    }),
+    [`GET /console/agent-proposals/${proposalIds.waiting}`]: ok(proposalDetail(1, null)),
+    [`GET /console/agent-proposals/${proposalIds.moved}`]: ok({
+      ...proposalDetail(2, 'https://www.a-third-synthetic-address.example/'),
+      blocked: 'changed',
+    }),
+    [`GET /console/agent-proposals/${proposalIds.made}`]: ok({
+      ...proposalDetail(3, null, settled),
+      blocked: 'settled',
+      canDecline: false,
+      note: 'Checked against the letter.',
+    }),
+    [`POST /console/agent-proposals/${proposalIds.waiting}/decision`]: ok({
+      ...proposalDetail(1, null, settled),
+      blocked: 'settled',
+      canDecline: false,
+      canWithdraw: false,
+    }),
+    'GET /console/agent-proposal-settings': ok({
+      proposalDays: 14,
+      secondPerson: false,
+      keepDays: 365,
     }),
     [`GET /console/webhooks/${webhookId}/deliveries`]: ok({
       deliveries: [

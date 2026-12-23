@@ -30,6 +30,7 @@ import { buildSnapshot } from './snapshot.ts';
 import { grantsWarehouse } from '@pixel-scientists/grants/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { casesWarehouse } from '@pixel-scientists/cases/server';
+import { connectWarehouse } from '@pixel-scientists/connect/server';
 import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { finderWarehouse } from '@pixel-scientists/finder/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
@@ -652,6 +653,7 @@ describe('the classification map', () => {
             peopleWarehouse,
             casesWarehouse,
             atlasWarehouse,
+            connectWarehouse,
             finderWarehouse,
           ],
           classification: map,

@@ -22,11 +22,11 @@ import { revokeMyAgentConnection } from '../contracts/index.ts';
 import type { AgentConnection, MyConnections as MyConnectionsData } from '../contracts/index.ts';
 import { loadMyConnections } from './loaders.ts';
 import { ActionDialog, useChanges } from './parts.tsx';
-import { connectionWords, formatDay } from './words.ts';
+import { connectionWords, formatDay, toolTitles } from './words.ts';
 
 function Loaded({ data, reload }: { data: MyConnectionsData; reload: () => void }) {
   const { connections } = data;
-  const titles = new Map(data.tools.map((tool) => [tool.name, tool.title]));
+  const titles = toolTitles(data.tools);
   const [ending, setEnding] = useState<AgentConnection | null>(null);
   const { send, failure, dialog } = useChanges(reload, () => {
     setEnding(null);

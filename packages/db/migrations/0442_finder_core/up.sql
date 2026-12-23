@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0552, up: Bid Manager's settings, funders, funds and answers
+-- Migration 0442, up: Bid Manager's settings, funders, funds and answers
 -- (issue 366, ADR 0087), for an organisation that applies for grants. Lists
 -- and caps copy the contracts in modules/finder/src/contracts;
 -- test/finder/contracts.test.ts reads them back. Bids come in the next one.

@@ -1,14 +1,35 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The party each connect audit event is about (ADR 0027): none. A client is
-// a program, a webhook is an address and a delivery is an event's id; the
-// member who acted is the event's actor, not its subject.
+// The party each connect audit event is about (ADR 0027). A change an agent
+// proposed is about whoever its record is, read from the proposal in the
+// request's transaction. The rest are about none: a client is a program, a
+// webhook is an address and a delivery is an event's id, and the member who
+// acted is the event's actor, not its subject.
 
 import type { ConnectAuditAction } from '../contracts/index.ts';
+import { connectDb, type Tx } from './context.ts';
 
-const none = { none: 'An API client, a webhook and a delivery name no person.' } as const;
+/** The party module's SubjectRule: how an action finds its subject, or why it has none. */
+type SubjectRule =
+  | {
+      readonly subject: (tx: Tx, event: { readonly entityId: string }) => Promise<string | null>;
+    }
+  | { readonly none: string };
 
-export const connectSubjectRules: Readonly<Record<ConnectAuditAction, typeof none>> = {
+const none: SubjectRule = { none: 'An API client, a webhook and a delivery name no person.' };
+
+const proposal: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await connectDb(tx)
+        .selectFrom('connect.agent_proposal')
+        .select('subject_party_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.subject_party_id ?? null,
+};
+
+export const connectSubjectRules: Readonly<Record<ConnectAuditAction, SubjectRule>> = {
   'connect.api_client.created': none,
   'connect.api_client.changed': none,
   'connect.api_client.revoked': none,
@@ -30,4 +51,8 @@ export const connectSubjectRules: Readonly<Record<ConnectAuditAction, typeof non
   'connect.agent_connection.revoked': none,
   'connect.agent_call.made': none,
   'connect.agent_draft.settled': none,
+  'connect.agent_proposal.created': proposal,
+  'connect.agent_proposal.viewed': proposal,
+  'connect.agent_proposal.settled': proposal,
+  'connect.agent_proposal_settings.changed': none,
 };
