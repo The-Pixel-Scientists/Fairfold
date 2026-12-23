@@ -7,6 +7,7 @@ import {
   ApprovalDecisionDialog,
   Button,
   DataTable,
+  Disclosure,
   formatTime,
   Link,
   LongText,
@@ -169,10 +170,10 @@ function Dates({ owed, onChange }: { owed: OwedDetail; onChange: (() => void) | 
         rowKey={(due) => due.dueOn}
       />
       {before.length > 0 && (
-        <details className="border-t border-divider pt-3">
-          <summary className="min-h-target cursor-pointer content-center text-sm font-medium text-muted">
-            {count(before.length, 'earlier plan')}
-          </summary>
+        <Disclosure
+          label={count(before.length, 'earlier plan')}
+          className="border-t border-divider pt-3"
+        >
           <div className="flex flex-col gap-4">
             {before.map((plan) => (
               <div key={plan.version} className="flex flex-col gap-2">
@@ -191,7 +192,7 @@ function Dates({ owed, onChange }: { owed: OwedDetail; onChange: (() => void) | 
               </div>
             ))}
           </div>
-        </details>
+        </Disclosure>
       )}
     </Panel>
   );
@@ -256,7 +257,6 @@ function Receipts({
             cell: (receipt: OwedReceipt) =>
               receipt.voided ? null : (
                 <Button
-                  variant="quiet"
                   onClick={() =>
                     void action.run(
                       () => voidReceipt(owed.id, receipt.id),
@@ -320,12 +320,9 @@ function Chases({ chases }: { chases: readonly OwedChase[] }) {
               )}
               {chase.way === 'email'
                 ? chase.subject !== null && (
-                    <details>
-                      <summary className="min-h-target cursor-pointer content-center text-body text-ink">
-                        {chase.subject}
-                      </summary>
+                    <Disclosure label={chase.subject}>
                       <LongText>{chase.body ?? ''}</LongText>
-                    </details>
+                    </Disclosure>
                   )
                 : chase.body !== null && <LongText>{chase.body}</LongText>}
             </li>
