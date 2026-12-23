@@ -70,7 +70,7 @@ describe('every console and portal route', () => {
     async () => {
       const problems: string[] = [];
       await withClient('migrator', async (client) => {
-        const records = recordsOf(client, world.first);
+        const records = recordsOf(client, world.first, world.order);
         for (const contract of contracts) {
           const request = await records.prepare(contract);
           prepared.set(keyOf(contract), request);
@@ -171,7 +171,7 @@ describe('every console and portal route', () => {
 
       const refused: string[] = [];
       await withClient('migrator', async (client) => {
-        const records = recordsOf(client, world.first);
+        const records = recordsOf(client, world.first, world.order);
         for (const contract of contracts.filter(namesRecord)) {
           const { path, made, membershipId } = await records.prepare(contract);
           const caller =

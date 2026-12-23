@@ -2,6 +2,7 @@
 
 import type { AuditEvent } from '@pixel-scientists/domain/platform/audit-log';
 import {
+  AccessAdvice,
   Button,
   buttonClassName,
   EmptyState,
@@ -231,7 +232,7 @@ function Cannot() {
     <>
       <PageHeading>Audit log</PageHeading>
       <EmptyState title="You cannot read the audit log">
-        <p>Ask an administrator at your funder to give you access.</p>
+        <AccessAdvice />
       </EmptyState>
     </>
   );

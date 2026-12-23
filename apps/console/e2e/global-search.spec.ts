@@ -120,6 +120,10 @@ test.describe('global search', () => {
   test('fits a 320 px wide screen', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page);
+    // On a phone the box opens from a button, onto a row of its own, with the cursor in it.
+    await expect(searchBox(page)).toBeHidden();
+    await page.getByRole('button', { name: 'Open search' }).click();
+    await expect(searchBox(page)).toBeFocused();
     await searchBox(page).fill(TERM);
     await expect(page.getByRole('option')).toBeVisible();
     await expectNoHorizontalScroll(page);
