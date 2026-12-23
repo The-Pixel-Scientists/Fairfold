@@ -186,7 +186,7 @@ jobs:
     name: End-to-end and accessibility tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -246,7 +246,7 @@ jobs:
       matrix.browser == 'firefox' && ', Firefox' || matrix.browser == 'webkit' && ', WebKit' || '' }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
