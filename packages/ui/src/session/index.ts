@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+export { AccessAdvice } from './AccessAdvice.tsx';
+export type { AccessAdviceProps } from './AccessAdvice.tsx';
+export { PermittedLink } from './PermittedLink.tsx';
+export type { PermittedLinkProps } from './PermittedLink.tsx';
 export {
   SessionProvider,
   useCan,

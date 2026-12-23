@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { EmptyState, PageHeading, useCan } from '@pixel-scientists/ui';
+import { AccessAdvice, EmptyState, PageHeading, useCan } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 interface GateProps {
@@ -18,7 +18,7 @@ export function Gate({ permission, title, heading, children }: GateProps) {
     <div className="flex flex-col gap-stack">
       <PageHeading>{heading}</PageHeading>
       <EmptyState title={title}>
-        <p>Ask an administrator at your funder to give you access.</p>
+        <AccessAdvice />
       </EmptyState>
     </div>
   );

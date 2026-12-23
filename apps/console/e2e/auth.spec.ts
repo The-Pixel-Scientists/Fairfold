@@ -389,6 +389,7 @@ test.describe('the console shell', () => {
     await page.goto('/northfield/');
     await expect(h1(page, 'Home')).toBeVisible();
 
+    await page.getByRole('button', { name: /, your account$/ }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
 
     await expect(h1(page, 'You have signed out')).toBeFocused();
@@ -419,6 +420,7 @@ test.describe('the console shell', () => {
     await page.goto('/northfield/');
     await expect(h1(page, 'Home')).toBeVisible();
 
+    await page.getByRole('button', { name: /, your account$/ }).click();
     await page.getByRole('button', { name: 'Switch funder' }).click();
     const dialog = page.getByRole('dialog', { name: 'Switch funder' });
     await expect(page.getByRole('button', { name: 'Switch to Eastmere Trust' })).toBeFocused();
@@ -440,6 +442,7 @@ test.describe('the console shell', () => {
     await expect(h1(page, 'Home')).toBeVisible();
     const opener = page.getByRole('button', { name: 'Switch funder' });
 
+    await page.getByRole('button', { name: /, your account$/ }).click();
     await opener.click();
     await expect(page.getByRole('dialog', { name: 'Switch funder' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -486,7 +489,7 @@ test.describe('staying signed in', () => {
     });
     await page.goto('/northfield/');
     await expect(h1(page, 'Home')).toBeVisible();
-    await page.getByRole('button', { name: 'Sign out' }).focus();
+    await page.getByRole('button', { name: /, your account$/ }).focus();
 
     await page.clock.fastForward('03:00');
 
@@ -506,7 +509,7 @@ test.describe('staying signed in', () => {
     await expect(dialog).toHaveCount(0);
     expect(sent.length).toBe(readsBefore + 1);
     expect(sent.at(-1)?.key).toBe('GET /auth/session');
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeFocused();
+    await expect(page.getByRole('button', { name: /, your account$/ })).toBeFocused();
   });
 
   test('signs the person out when time runs out, and the sign-in page says why', async ({

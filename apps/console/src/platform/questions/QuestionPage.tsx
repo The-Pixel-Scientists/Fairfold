@@ -12,12 +12,13 @@ import type {
   QuestionUse,
 } from '@pixel-scientists/domain/platform/questions';
 import {
+  PermittedLink,
+  AccessAdvice,
   Button,
   DataTable,
   EmptyState,
   FormField,
   Input,
-  Link,
   PageHeader,
   PageHeading,
   Panel,
@@ -51,6 +52,13 @@ const formPath = (use: QuestionUse) =>
     : use.kind === 'report'
       ? `/rounds/${use.id}/report-form`
       : `/forms/${use.id}`;
+
+/** What opens each kind of form. The question bank's keeper does not always hold it, and then the form's name is not a link. */
+const formPermission: Record<QuestionUse['kind'], string> = {
+  application: 'grants.programmes.manage',
+  report: 'grants.programmes.manage',
+  survey: 'forms.forms.manage',
+};
 
 const percent = (count: number, of: number) =>
   of === 0 ? '0%' : `${String(Math.round((count / of) * 100))}%`;
@@ -103,7 +111,9 @@ function Compared({ detail }: { detail: BankQuestionDetail }) {
           <span className="block text-xs font-medium tracking-wide text-muted uppercase">
             {kindWords[use.kind]}
           </span>
-          <Link to={formPath(use)}>{use.title}</Link>
+          <PermittedLink permission={formPermission[use.kind]} to={formPath(use)}>
+            {use.title}
+          </PermittedLink>
           {use.programme !== null && (
             <span className="block text-sm text-muted">{use.programme}</span>
           )}
@@ -405,7 +415,7 @@ export default function QuestionPage() {
         <>
           <PageHeading>Question bank</PageHeading>
           <EmptyState title="You cannot open the question bank">
-            <p>Ask an administrator at your funder to give you access.</p>
+            <AccessAdvice />
           </EmptyState>
         </>
       )}

@@ -82,6 +82,7 @@ test.describe('the account security page', () => {
   test('shows the five sections and is reached from the account controls', async ({ page }) => {
     await stubSecurity(page);
     await page.goto('/northfield/settings');
+    await page.getByRole('button', { name: /, your account$/ }).click();
     await page.getByRole('link', { name: 'Account security' }).click();
 
     await expect(h1(page, 'Account security')).toBeFocused();

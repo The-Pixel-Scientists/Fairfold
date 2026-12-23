@@ -3,9 +3,11 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { summary as review } from '../assessment/fixtures.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import { SESSION, ids, ok } from '../programme/fixtures.ts';
+import { visitWindow } from './home.ts';
 
 setUpConsoleTests();
 
@@ -159,6 +161,158 @@ describe('the console home', () => {
       sent.map(({ key }) => key).filter((key) => key.startsWith('GET /console')),
     );
     expect([...asked]).toEqual(['GET /console/reviews']);
+  });
+
+  /** The figures of a section of the home: each tile's label, value and detail run together. */
+  const figuresOf = async (name: string) => {
+    const section = within(await screen.findByRole('region', { name }));
+    const tiles = section.getByRole('group', { name: `${name} at a glance` });
+    return {
+      section,
+      tiles: within(tiles)
+        .getAllByRole('term')
+        .map((term) => term.parentElement?.textContent),
+    };
+  };
+
+  it('shows a reviewer how their reviews stand, with the next date', async () => {
+    const due = (reviewsDueOn: string | null) => ({ ...review(1).stage, reviewsDueOn });
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['reviewer'] })),
+      'GET /console/reviews': ok({
+        reviews: [
+          review(1, { stage: due('2027-01-15') }),
+          review(2, { stage: due('2027-01-08') }),
+          review(3, { status: 'submitted', submittedAt: '2026-12-01T10:00:00.000Z' }),
+          review(4, { status: 'submitted', submittedAt: '2026-12-02T10:00:00.000Z' }),
+          review(5, { status: 'submitted', submittedAt: '2026-12-03T10:00:00.000Z' }),
+        ],
+      }),
+    });
+    openConsole('/northfield/');
+
+    const { section, tiles } = await figuresOf('Your reviews');
+    expect(tiles).toEqual([
+      'Given to you5',
+      'Submitted3' + '2 still to score',
+      'Next due8 January 2027' + 'Community Spaces Fund, Autumn 2026',
+    ]);
+    expect(section.getByRole('link', { name: 'See your reviews' }).getAttribute('href')).toBe(
+      '/northfield/reviews',
+    );
+  });
+
+  it('shows someone who does due diligence the checks, the matches and the next visit', async () => {
+    const { from, to } = visitWindow();
+    const visit = (n: number, visitedOn: string, planned = true) => ({
+      id: `7a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
+      organisationId: ids.programme,
+      organisationName: `Organisation ${String(n)}`,
+      applicationId: null,
+      visitedOn,
+      planned,
+      type: 'in_person',
+      openFollowUps: 0,
+    });
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['due_diligence_officer'], modules: ['assure'] })),
+      'GET /console/tasks/mine': problem(503, 'The service is busy.'),
+      'GET /console/checks': ok({
+        checks: [],
+        counts: { in_progress: 2, complete: 7, expiring: 1, expired: 0 },
+        truncated: false,
+      }),
+      'GET /console/screening-matches?status=open': ok({ matches: [], nextCursor: null }),
+      [`GET /console/visits?from=${from}&to=${to}`]: ok({
+        visits: [visit(1, to), visit(2, from), visit(3, from, false)],
+        nextCursor: null,
+      }),
+    });
+    openConsole('/northfield/');
+
+    const { section, tiles } = await figuresOf('Due diligence');
+    expect(tiles.slice(0, 3)).toEqual([
+      'Checks under way2',
+      'Checks complete7' + '1 runs out soon',
+      'Possible matches to review0',
+    ]);
+    expect(tiles[3]).toMatch(/^Visits planned2The next is on \d+ \w+ \d{4}, to Organisation 2$/);
+    expect(section.getByRole('link', { name: 'Open due diligence' }).getAttribute('href')).toBe(
+      '/northfield/assure',
+    );
+  });
+
+  it('shows whoever manages the team its members, invitations and tools', async () => {
+    const member = (n: number, status = 'active') => ({
+      id: `8a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
+      userId: `9a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
+      name: `Member ${String(n)}`,
+      email: `member${String(n)}@example.org`,
+      roles: ['reviewer'],
+      status,
+    });
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['tenant_admin'], modules: ['grants', 'crm'] })),
+      'GET /console/team': ok({
+        members: [member(1), member(2), member(3, 'suspended')],
+        invitations: [
+          {
+            id: ids.round,
+            email: 'new@example.org',
+            roles: ['reviewer'],
+            expiresAt: '2027-01-09T12:00:00.000Z',
+          },
+        ],
+        ownRoles: [],
+      }),
+    });
+    openConsole('/northfield/');
+
+    const { section, tiles } = await figuresOf('Your team');
+    expect(tiles.slice(0, 2)).toEqual([
+      'Team members2' + '1 suspended',
+      'Invitations waiting1' + 'The first runs out on 9 January 2027',
+    ]);
+    expect(tiles[2]).toMatch(/^Tools switched on2Of the \d+ in Fairfold$/);
+    expect(section.getByRole('link', { name: 'Manage the team' }).getAttribute('href')).toBe(
+      '/northfield/team',
+    );
+  });
+
+  it('gives someone who reads reports the ones that changed lately, archived ones left out', async () => {
+    const report = (n: number, updatedAt: string, archivedAt: string | null = null) => ({
+      id: `6a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
+      kind: 'warehouse',
+      name: `Report ${String(n)}`,
+      description: n === 2 ? 'Awards by programme.' : null,
+      version: 1,
+      archivedAt,
+      updatedAt,
+    });
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['analyst'], modules: ['insight'] })),
+      'GET /console/dashboards': ok({ dashboards: [] }),
+      'GET /console/reports': ok({
+        reports: [
+          report(1, '2026-10-01T12:00:00.000Z'),
+          report(2, '2026-12-01T12:00:00.000Z'),
+          report(3, '2026-12-15T12:00:00.000Z', '2026-12-16T12:00:00.000Z'),
+        ],
+      }),
+    });
+    openConsole('/northfield/');
+
+    const section = within(await screen.findByRole('region', { name: 'Reports changed lately' }));
+    expect(section.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Report 2Awards by programme.Changed on 1 December 2026',
+      'Report 1' + 'Changed on 1 October 2026',
+    ]);
+    expect(section.getByRole('link', { name: 'Report 2' }).getAttribute('href')).toBe(
+      '/northfield/insight?view=report&id=6a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c82',
+    );
+    expect(section.getByRole('link', { name: 'See the reports' }).getAttribute('href')).toBe(
+      '/northfield/insight?view=reports',
+    );
   });
 
   it('tells an administrator about rights requests, breaches, assessments and meetings', async () => {

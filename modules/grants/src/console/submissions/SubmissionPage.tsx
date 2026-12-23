@@ -13,9 +13,10 @@ import {
   useSearch,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useState } from 'react';
 
 import { applicationTaskRoutes, submissionQuerySchema } from '../../contracts/index.ts';
-import type { Submission, SubmissionQuery } from '../../contracts/index.ts';
+import type { Stage, Submission, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignmentsPanel } from '../assessment/AssignmentsPanel.tsx';
 import { FlowPanel } from '../flow/FlowPanel.tsx';
 import { DecisionPanel } from '../decisions/DecisionPanel.tsx';
@@ -85,6 +86,24 @@ function About({ submission }: { submission: Submission }) {
   );
 }
 
+/**
+ * Where the submission stands in its round, for choosing the page's one main
+ * button: a stage that holds reviews wants reviewers first, the last stage
+ * wants a decision, and otherwise the way forward leads. Without the round's
+ * stages none of this is known, and no button is the main one.
+ */
+function standing(stages: readonly Stage[] | null | undefined, stageId: string) {
+  const ordered = [...(stages ?? [])].sort((a, b) => a.position - b.position);
+  const at = ordered.findIndex(({ id }) => id === stageId);
+  const stage = ordered[at];
+  return {
+    onward: at === -1 ? [] : ordered.slice(at + 1).map(({ id }) => id),
+    reviewStage:
+      stage !== undefined && (stage.criteria.length > 0 || (stage.questions ?? []).length > 0),
+    lastStage: stage !== undefined && ordered.at(-1)?.id === stageId,
+  };
+}
+
 function Detail({ submissionId }: { submissionId: string }) {
   const search = useSearch(submissionQuerySchema);
   const query = search.success ? search.data : NO_QUERY;
@@ -93,6 +112,8 @@ function Detail({ submissionId }: { submissionId: string }) {
   const name = loaded?.submission.organisation.name ?? 'Submission';
   useRecordTitle(loaded?.submission.organisation.name);
   const asked = useLocation().hash.slice(1);
+  // Told by the reviewers card when assigning reviewers is the thing to do next.
+  const [reviewersWanted, setReviewersWanted] = useState(false);
 
   return (
     <>
@@ -108,11 +129,59 @@ function Detail({ submissionId }: { submissionId: string }) {
         {loaded?.stages && <StagePath stages={loaded.stages} submission={loaded.submission} />}
       </PageHeader>
       <WhenLoaded state={state} label="Loading the submission" retry={retry}>
-        {({ submission, files }) => (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        {({ submission, files, stages }) => {
+          const { onward, reviewStage, lastStage } = standing(stages, submission.stage.id);
+          return (
             <Tabs
               label="Submission sections"
               {...(TABS.includes(asked) && { defaultTab: asked })}
+              aside={
+                // On a wide screen the cards stay in view beside a long application, what to
+                // do next first, and scroll on their own when they are taller than the screen.
+                <div className="flex flex-col gap-5 xl:sticky xl:top-4 xl:-m-1 xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto xl:p-1">
+                  {submission.status === 'submitted' && (
+                    <FlowPanel
+                      key={submission.stage.id}
+                      submissionId={submission.id}
+                      onMoved={retry}
+                      onward={onward}
+                      follows={reviewersWanted}
+                    />
+                  )}
+                  <AssignmentsPanel
+                    submission={submission}
+                    reviewStage={reviewStage}
+                    onWanted={setReviewersWanted}
+                  />
+                  <DecisionPanel
+                    submission={submission}
+                    lastStage={lastStage && !reviewersWanted}
+                  />
+                  <EntryLinksPanel submissionId={submission.id} />
+                  <RecordTasksPanel
+                    routes={applicationTaskRoutes}
+                    params={{ submissionId: submission.id }}
+                    record="this application"
+                  />
+                  <RevisionsPanel submission={submission} />
+                  <ColleaguesPanel submissionId={submission.id} />
+                  <AdjustmentsPanel submission={submission} />
+                  <SubmissionFields submissionId={submission.id} />
+                  <ReminderHistory load={loadSubmissionReminders} id={submission.id} />
+                  {submission.organisationSnapshot !== undefined && (
+                    <SnapshotPanel
+                      snapshot={submission.organisationSnapshot}
+                      {...(submission.currentOrganisation && {
+                        current: submission.currentOrganisation,
+                        ...(submission.currentOrganisation.href !== null && {
+                          currentHref: submission.currentOrganisation.href,
+                        }),
+                      })}
+                    />
+                  )}
+                  <Aside submission={submission} />
+                </div>
+              }
               tabs={[
                 {
                   id: 'application',
@@ -166,38 +235,8 @@ function Detail({ submissionId }: { submissionId: string }) {
                 },
               ]}
             />
-            <div className="flex flex-col gap-5">
-              {submission.status === 'submitted' && (
-                <FlowPanel key={submission.stage.id} submissionId={submission.id} onMoved={retry} />
-              )}
-              <AssignmentsPanel submission={submission} />
-              <DecisionPanel submission={submission} />
-              <EntryLinksPanel submissionId={submission.id} />
-              <RecordTasksPanel
-                routes={applicationTaskRoutes}
-                params={{ submissionId: submission.id }}
-                record="this application"
-              />
-              <RevisionsPanel submission={submission} />
-              <ColleaguesPanel submissionId={submission.id} />
-              <AdjustmentsPanel submission={submission} />
-              <SubmissionFields submissionId={submission.id} />
-              <ReminderHistory load={loadSubmissionReminders} id={submission.id} />
-              {submission.organisationSnapshot !== undefined && (
-                <SnapshotPanel
-                  snapshot={submission.organisationSnapshot}
-                  {...(submission.currentOrganisation && {
-                    current: submission.currentOrganisation,
-                    ...(submission.currentOrganisation.href !== null && {
-                      currentHref: submission.currentOrganisation.href,
-                    }),
-                  })}
-                />
-              )}
-              <Aside submission={submission} />
-            </div>
-          </div>
-        )}
+          );
+        }}
       </WhenLoaded>
     </>
   );
