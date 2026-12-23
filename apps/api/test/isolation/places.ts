@@ -556,6 +556,16 @@ export const places: Readonly<Record<string, Place>> = {
     'output_file_id IS NOT NULL',
   ),
 
+  // Funding Map.
+  '/console/funding-map/gaps/:gapId': of('atlas.gap', { gapId: 'id' }),
+  '/console/funding-map/stages/:stageId': of('atlas.gap_stage', { stageId: 'id' }),
+  '/console/funding-map/themes/:themeId': of('atlas.theme', { themeId: 'id' }),
+  '/console/funding-map/views/:viewId': {
+    from: 'atlas.saved_view',
+    ids: { viewId: 'id' },
+    membership: 'created_by',
+  },
+
   // Integrations.
   '/console/api-clients/:clientId': of('connect.api_client', { clientId: 'id' }),
   '/console/api-clients/:clientId/secrets/:secretId': of('connect.api_client_secret', {
@@ -685,6 +695,8 @@ export const places: Readonly<Record<string, Place>> = {
 
 /** What a body or a query calls an id that a path does not, by the name a path has for it. */
 export const alsoCalled: Readonly<Record<string, string>> = {
+  theme: 'themeId',
+  ownFunderId: 'funder',
   organisation: 'organisationId',
   hostOrganisationId: 'organisationId',
   person: 'personId',
@@ -757,5 +769,7 @@ export const named: Readonly<Record<string, Place>> = {
   reasonId: of('volunteers.list_item', { reasonId: 'id' }, "list = 'leaving_reason'"),
   bookingId: of('volunteers.booking', { bookingId: 'id' }),
   claimItemId: of('volunteers.expense_item', { claimItemId: 'id' }),
+  // A funder in open grants data, which every workspace on the install shares.
+  funder: of('atlas.setting', { funder: 'own_funder_id' }, 'own_funder_id IS NOT NULL'),
   bankQuestion: of('app.question_bank', { bankQuestion: 'id' }),
 };

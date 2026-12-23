@@ -39,7 +39,7 @@ import { createFileService, loadFileSettings } from '../../src/platform/files/in
 import type { Route } from '../../src/routes/register.ts';
 import { fileTestSettings, smtpTestSettings, testAuth, testSession } from '../support.ts';
 import { orderOf } from './order.ts';
-import { addMissing, seatTrustee, STORED } from './missing.ts';
+import { addMissing, nameOpenFunder, seatTrustee, STORED } from './missing.ts';
 import type { MadeRequest } from './requests.ts';
 
 export type MemberContract = Extract<RouteContract, { audience: 'console' | 'portal' }>;
@@ -210,6 +210,7 @@ export async function openWorld(port: string) {
   const secondStaff = await join(second, 'console', everyConsoleRole);
   const secondApplicant = await join(second, 'portal', ['applicant', 'trustee']);
   await asMigratorIn(second.id, (client) => seatTrustee(client, second, secondApplicant));
+  for (const tenant of [first, second]) await nameOpenFunder(tenant);
   await restore(first);
   await restore(second);
 
