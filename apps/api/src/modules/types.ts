@@ -9,7 +9,8 @@
 import type { TaskOwner, TasksPlatform } from '../platform/tasks/index.ts';
 import type { Kysely } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
-import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { FieldProblem, ReadyModuleId } from '@pixel-scientists/domain/platform';
+import type { FieldSource } from '@pixel-scientists/field/server';
 import type { GrantHandlers } from '@pixel-scientists/connect/server';
 import type { MailSender } from '@pixel-scientists/grants/server';
 import type { RepointParty } from '@pixel-scientists/party/contracts';
@@ -17,6 +18,7 @@ import type { SubjectRule } from '@pixel-scientists/party/server';
 
 import type { ModuleSettings } from '../config.ts';
 import type { CatalogueTool } from './connect-mcp.ts';
+import type { MemberContext } from '../context.ts';
 import type { InTenant, PublicTenants, TenantTransaction } from '../database.ts';
 import type { CounterStore, UploadCounters } from '../limits/store.ts';
 import type { insertConfigVersion, readConfigHistory } from '../platform/config-versions.ts';
@@ -110,15 +112,25 @@ export interface ModuleDependencies {
   /** Keeps a job's output file; only the worker has it, and the API's fails when used. */
   readonly jobOutputs: JobOutputs;
   readonly mail: Mail;
+  /** The origin forms are framed from on a funder's website (ADR 0035), or null when none is configured. */
+  readonly embedOrigin: string | null;
   readonly outbound: Outbound;
   readonly settings: ModuleSettings;
   readonly platform: PlatformHelpers;
   readonly log: PublicLog | undefined;
   /** Every module's party re-points, read when a merge runs: a module's own composition is built before the others'. */
   readonly repoints: () => readonly RepointParty<TenantTransaction>[];
+  /** Every kind of record a tool lets go on a phone, read when a request runs, for the Field App. */
+  readonly fieldSources: () => readonly FieldSource<TenantTransaction, MemberContext>[];
   /** Every route of the process, read when a request runs, for the tools an agent may be offered. */
   readonly routes: () => readonly Route[];
   readonly agents: AgentPlatform;
+}
+
+/** One module's answer to whether an active tenant has something of its own on show. It names nothing. */
+export interface OpenToAll {
+  readonly module: ReadyModuleId;
+  readonly open: (slug: string) => Promise<boolean>;
 }
 
 /** What one module adds to the platform. Each list may be left out. */
@@ -140,6 +152,10 @@ export interface ModuleComposition {
   readonly agents?: AgentEndpoint;
   /** What the module answers about the tasks on its records (issue 179), for My tasks. */
   readonly taskOwners?: readonly TaskOwner[];
+  /** The kinds of record the module lets go on a phone (ADR 0080), for the Field App. */
+  readonly fieldSources?: readonly FieldSource<TenantTransaction, MemberContext>[];
+  /** Whether the module has something anyone can read now, for the portal's front page. */
+  readonly openToAll?: readonly OpenToAll[];
 }
 
 export type ModuleFactory = (deps: ModuleDependencies) => ModuleComposition;

@@ -9,9 +9,9 @@
 // csp-console and csp-portal projects run this spec, so it also checks that
 // the app at baseURL cannot be framed and never carries the embed policy.
 //
-// With TPS_E2E_EMBED_URL set to the embed host of a stack started with
-// infra/compose/compose.embed.yaml, the last test checks the proxy's routes
-// and cookies there too.
+// On the stack, whose embed host is infra/compose/compose.embed.yaml's, the
+// last test checks the proxy's routes and cookies there too. A real form in a
+// frame from that host is the wave 1 forms journey's (e2e/wave1/).
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
@@ -21,6 +21,7 @@ import { join } from 'node:path';
 
 import { test as base, request, type Page } from '@playwright/test';
 
+import { currentDevNames } from '../dev-names.ts';
 import { apiOrigin, createEmbedServer, NONCE_PLACEHOLDER } from '../web-server.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -172,8 +173,9 @@ base('the app never sends the embed policy, even at an embed path', async ({ pag
 });
 
 base('through the proxy, forwards only the public routes and no cookie', async () => {
-  const embedURL = process.env['TPS_E2E_EMBED_URL'];
-  base.skip(embedURL === undefined, 'Needs a stack started with compose.embed.yaml.');
+  base.skip(process.env['TPS_E2E_STACK'] !== '1', 'Needs the stack: pnpm stack.');
+  // One HTTPS port serves every host; the proxy tells them apart by name.
+  const embedURL = `https://embed.localhost:${String(currentDevNames().ports.stackPortal)}`;
   // TLS on the embed host is the proxy's, as on the app hosts; this checks routing.
   const client = await request.newContext({
     baseURL: embedURL,

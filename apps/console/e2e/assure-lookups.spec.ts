@@ -35,6 +35,7 @@ const snapshot = (fetchedAt: string) => ({
   registry: 'charity_commission',
   identifier: '1000001',
   fetchedAt,
+  downloadedOn: null,
   outcome: 'found',
   details: {
     status: 'registered',
@@ -98,6 +99,7 @@ function stub(
     {
       [`GET ${LOOKUPS}`]: ok({
         snapshots: [snapshot('2026-10-01T10:00:00.000Z')],
+        neverLookedUp: ['ccni'],
         notSetUp: ['oscr'],
       }),
       'GET /console/screening-matches': ok({ matches: [summary], nextCursor: null }),
@@ -118,6 +120,7 @@ test.describe('registry panel', () => {
             snapshots: [
               snapshot(refreshed ? '2026-12-03T14:05:00.000Z' : '2026-10-01T10:00:00.000Z'),
             ],
+            neverLookedUp: [],
             notSetUp: [],
           },
         }),
@@ -161,6 +164,7 @@ test.describe('registry panel', () => {
               details: { ...snapshot('x').details, officerCount: 1 },
             },
           ],
+          neverLookedUp: [],
           notSetUp: [],
         }),
         [`GET /console/lookups/${uuid(10)}/officers`]: ok({

@@ -5,7 +5,8 @@
 // platform queues can be scheduled, one schedule each, and no payload names
 // a tenant. The nightly retention job runs at 03:30, clear of the hour a clock
 // change repeats or skips. The sanctions list download runs each morning at
-// 06:15, so screening that day works from a list no more than a day old.
+// 06:15, so screening that day works from a list no more than a day old, and
+// the charity register downloads follow at 06:30, for the same reason.
 // Warehouse feeds are looked at hourly at 40 minutes past, clear of the
 // hour's other jobs; a daily feed runs at the first look a day after its last.
 // Logged email is sent its job as it arrives; every 15 minutes each tenant is
@@ -13,8 +14,10 @@
 // Scheduled reports are scanned at ten past each hour, so a report due at
 // the hour goes out within a few minutes of it. Rights requests due within a
 // week or late are looked for at 07:45, so their reminders are waiting when
-// the working day starts. The accounts package is asked where each record
-// sent to it stands at 05:10, before anyone is at work in either.
+// the working day starts. Volunteers' checks and training that lapse follow at
+// 07:50.
+// The accounts package is asked where each record sent to it stands at 05:10,
+// before anyone is at work in either.
 
 import { defineSchedule, type JobSchedule } from '@pixel-scientists/db/jobs';
 
@@ -27,8 +30,10 @@ import {
   warehouseFanOutQueue,
   reportFanOutQueue,
   privacyFanOutQueue,
+  volunteersFanOutQueue,
 } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
+import { registerQueue } from './jobs/registers.ts';
 import { sanctionsListQueue } from './jobs/sanctions-list.ts';
 
 export const schedules: readonly JobSchedule[] = [
@@ -42,8 +47,10 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(connectFanOutQueue, '20 4 * * *', { target: 'connect.sweep' }),
   defineSchedule(financeFanOutQueue, '10 5 * * *', { target: 'finance.accounts_scan' }),
   defineSchedule(sanctionsListQueue, '15 6 * * *', {}),
+  defineSchedule(registerQueue, '30 6 * * *', {}),
   defineSchedule(warehouseFanOutQueue, '*/5 * * * *', { target: 'platform.warehouse_scan' }),
   defineSchedule(mailLogFanOutQueue, '*/15 * * * *', { target: 'crm.mail_log' }),
   defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
   defineSchedule(privacyFanOutQueue, '45 7 * * *', { target: 'privacy.request_reminder_scan' }),
+  defineSchedule(volunteersFanOutQueue, '50 7 * * *', { target: 'volunteers.reminder_scan' }),
 ];

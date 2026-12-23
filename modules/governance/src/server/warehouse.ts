@@ -2,10 +2,11 @@
 //
 // Governance's contribution to the shared warehouse (ADR 0016, #356): its
 // boards, seats, meetings and who attended, decisions with their named votes
-// and the organisations they were about, and the delegation rules, read in
-// the caller's transaction. Minutes, places, agenda notes, a decision's
-// wording, a board's description, a rule's note and the whole register of
-// interests stay behind.
+// and the organisations they were about, the delegation rules, and the
+// registers of risks, policies and incidents (#394), read in the caller's
+// transaction. Minutes, places, agenda notes, a decision's wording, a
+// board's description, a rule's note, a risk's or an incident's wording, who
+// read a policy and the whole register of interests stay behind.
 
 import type { WarehouseContribution } from '@pixel-scientists/domain/warehouse';
 
@@ -151,6 +152,74 @@ export const governanceWarehouse: WarehouseContribution<'governance', Tx> = {
         ...row,
         ceiling_minor: row.ceiling_minor === null ? null : Number(row.ceiling_minor),
       }));
+    },
+    async governance_risk(tx) {
+      return governanceDb(tx)
+        .selectFrom('governance.risk')
+        .select((eb) => [
+          'id',
+          'title',
+          'category',
+          'board_id',
+          'response',
+          'likelihood',
+          'impact',
+          'target_likelihood',
+          'target_impact',
+          eb.cast<string>('identified_on', 'text').as('identified_on'),
+          eb.cast<string | null>('next_review_on', 'text').as('next_review_on'),
+          eb.cast<string | null>('closed_on', 'text').as('closed_on'),
+        ])
+        .orderBy('identified_on')
+        .orderBy('id')
+        .execute();
+    },
+    async governance_risk_rating(tx) {
+      return governanceDb(tx)
+        .selectFrom('governance.risk_rating')
+        .select((eb) => [
+          'id',
+          'risk_id',
+          eb.cast<string>('rated_on', 'text').as('rated_on'),
+          'likelihood',
+          'impact',
+        ])
+        .orderBy('rated_on')
+        .orderBy('id')
+        .execute();
+    },
+    async governance_policy(tx) {
+      return governanceDb(tx)
+        .selectFrom('governance.policy')
+        .select((eb) => [
+          'id',
+          'title',
+          'category',
+          'board_id',
+          eb.cast<string | null>('next_review_on', 'text').as('next_review_on'),
+          'staff_read',
+          'trustees_read',
+          eb.cast<string | null>('retired_on', 'text').as('retired_on'),
+        ])
+        .orderBy('created_at')
+        .orderBy('id')
+        .execute();
+    },
+    async governance_incident(tx) {
+      return governanceDb(tx)
+        .selectFrom('governance.incident')
+        .select((eb) => [
+          'id',
+          'kind',
+          'severity',
+          eb.cast<string>('happened_on', 'text').as('happened_on'),
+          eb.cast<string>('reported_on', 'text').as('reported_on'),
+          'risk_id',
+          eb.cast<string | null>('closed_on', 'text').as('closed_on'),
+        ])
+        .orderBy('happened_on')
+        .orderBy('id')
+        .execute();
     },
   },
 };

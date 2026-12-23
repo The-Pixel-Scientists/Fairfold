@@ -489,6 +489,25 @@ export function decodeCursor(cursor: string): string | null {
 export const MAX_NAMED_APPLICANTS = 2000;
 
 /**
+ * Organisations' ids and names, and people's ids with the name a list shows
+ * for them, as queries another tool's list can order by without reading
+ * party's tables. They stay two queries: look each up by id, because a
+ * union of them is read whole for every row of the list.
+ */
+export function applicantNameRows(tx: Tx) {
+  const db = partyDb(tx);
+  return {
+    organisations: db.selectFrom('party.organisation as o').select(['o.id', 'o.name']),
+    people: db
+      .selectFrom('party.person as r')
+      .select((eb) => [
+        'r.id',
+        eb.fn<string>('concat_ws', [eb.val(' '), 'r.given_name', 'r.family_name']).as('name'),
+      ]),
+  };
+}
+
+/**
  * Organisations whose name holds the words, or with an identifier that is
  * them (a charity number, say), and people whose name holds them, for
  * another tool's list to filter on. Merged and erased records are left out.
@@ -518,18 +537,29 @@ export async function applicantsMatching(tx: Tx, search: string): Promise<readon
     .orderBy('o.id')
     .limit(MAX_NAMED_APPLICANTS)
     .execute();
-  const people = await db
+  return [...organisations.map((row) => row.id), ...(await peopleMatching(tx, words))];
+}
+
+/** People whose name holds the words, for another tool's list to filter on. */
+export async function peopleMatching(tx: Tx, search: string): Promise<readonly string[]> {
+  const words = search.trim();
+  if (words === '') return [];
+  const people = await partyDb(tx)
     .selectFrom('party.person as r')
     .innerJoin('party.party as p', 'p.id', 'r.id')
     .select('r.id')
     .where('p.status', 'not in', ['merged', 'erased'])
     .where((eb) =>
-      eb(eb.fn('concat_ws', [eb.val(' '), 'r.given_name', 'r.family_name']), 'ilike', pattern),
+      eb(
+        eb.fn('concat_ws', [eb.val(' '), 'r.given_name', 'r.family_name']),
+        'ilike',
+        `%${escapeLike(words)}%`,
+      ),
     )
     .orderBy('r.id')
     .limit(MAX_NAMED_APPLICANTS)
     .execute();
-  return [...organisations, ...people].map((row) => row.id);
+  return people.map((row) => row.id);
 }
 
 /**

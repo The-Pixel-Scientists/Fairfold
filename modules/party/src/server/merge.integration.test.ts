@@ -52,7 +52,9 @@ function stub(
     | 'finance'
     | 'governance'
     | 'engage'
-    | 'funds',
+    | 'funds'
+    | 'volunteers'
+    | 'field',
   result: RepointResult = { ok: true, rows: [] },
   restored: RepointResult = result,
 ): RepointParty<Tx> & Calls {
@@ -109,6 +111,8 @@ function merges(...extra: RepointParty<Tx>[]) {
       'governance',
       'engage',
       'funds',
+      'volunteers',
+      'field',
     ] as const
   )
     .filter((module) => !others.includes(module))

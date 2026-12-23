@@ -94,6 +94,7 @@ describe('warehouseSnapshotHandler', () => {
           'grants_variation',
           'grants_closeout',
           'grants_fellowship',
+          'grants_vote',
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
@@ -142,6 +143,10 @@ describe('warehouseSnapshotHandler', () => {
           'governance_vote',
           'governance_decision_organisation',
           'governance_delegation_rule',
+          'governance_risk',
+          'governance_risk_rating',
+          'governance_policy',
+          'governance_incident',
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
@@ -200,6 +205,21 @@ describe('warehouseSnapshotHandler', () => {
         ),
       ),
     },
+    {
+      module: 'volunteers',
+      tables: Object.fromEntries(
+        [
+          'volunteer_role',
+          'volunteer',
+          'volunteer_involvement',
+          'volunteer_shift',
+          'volunteer_booking',
+          'volunteer_hours',
+          'volunteer_expense',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
+    { module: 'field', tables: { field_submission: () => Promise.resolve([]) } },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

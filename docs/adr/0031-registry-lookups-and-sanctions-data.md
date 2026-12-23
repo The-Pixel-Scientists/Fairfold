@@ -247,7 +247,10 @@ three platform tables in schema `assure`, owned by the module:
 - `assure.register_entry`: one row per charity in a register download: list
   id, scheme, identifier, name, status, registration and removal dates, and
   the latest financial figures. A lookup copies the row into the tenant's
-  snapshot.
+  snapshot. (Added 22 December 2026: it holds no address, because OSCR's can
+  be a trustee's home. OSCR's file of former charities loads with its
+  register where the operator sets its address, so a lookup can say that a
+  charity has been removed and when.)
 
 These three tables are the one exception this ADR makes to rule 2. They have
 no `tenant_id` and no RLS. `app_api` and `app_worker` hold `SELECT` only.
@@ -258,7 +261,11 @@ handed over as [ADR 0023](0023-function-owner-memberships.md) sets out),
 with `EXECUTE` for `app_worker` only. It loads the rows in one transaction,
 makes them current, sets `superseded_at` on the version they replace, and
 deletes the `sanctions_entry` and `register_entry` rows of versions
-superseded more than 90 days ago. It never deletes a `reference_list` row. A
+superseded more than 90 days ago. (Amended 22 December 2026: a register's
+`register_entry` rows go as soon as a new version replaces them. A lookup
+copies the row and cites the version, so nothing refers to an old entry, and
+90 days of two daily registers would be millions of rows nobody reads.) It
+never deletes a `reference_list` row. A
 Semgrep rule allows calling it only from the download handler. S12-14 adds
 the tables, the function and their catalogue-test entry:
 

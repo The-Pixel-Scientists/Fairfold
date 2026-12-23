@@ -24,6 +24,7 @@ import { ActivityDialog } from './ActivityDialog.tsx';
 import { GeneratedRecord } from './GeneratedRecord.tsx';
 import { ProcessorDialog } from './ProcessorDialog.tsx';
 import { downloadRegister } from './register.ts';
+import { PrivacySections } from '../PrivacySections.tsx';
 
 const loadRecord = () => call(getProcessingRecord, {});
 
@@ -65,7 +66,9 @@ export function ProcessingPage() {
       <PageHeader
         title="Records of processing"
         description="What personal data you hold, why, on what lawful basis, for how long, and who processes it. Keep your own activities and processors here; the generated record after them comes from how every field is classified. Download the whole register to share with your trustees or the ICO."
-      />
+      >
+        <PrivacySections current="processing" />
+      </PageHeader>
       <p role="status" className="font-medium text-success empty:hidden">
         {saved}
       </p>

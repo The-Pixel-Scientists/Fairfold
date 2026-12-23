@@ -47,7 +47,7 @@ import {
 } from '../../contracts/index.ts';
 import type { Form } from '../../contracts/index.ts';
 import { FormsPage, LinkButton, orMissing, useParam } from '../Page.tsx';
-import { FORMS_PATH, responsesPath, settingsPath } from '../paths.ts';
+import { FORMS_PATH, responsesPath, settingsPath, sharePath } from '../paths.ts';
 import { respondentWords, statusWords } from '../words.ts';
 import { PreviewPanel } from './PreviewPanel.tsx';
 import { publishRefusal } from './refusal.ts';
@@ -249,6 +249,7 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
           <>
             <LinkButton to={settingsPath(form.id)}>Form settings</LinkButton>
             <LinkButton to={responsesPath(form.id)}>Responses</LinkButton>
+            <LinkButton to={sharePath(form.id)}>Share</LinkButton>
             <Button id="save-draft" aria-disabled={busy || undefined} onClick={() => void save()}>
               Save draft
             </Button>

@@ -24,6 +24,7 @@ import {
 import { isMissingReference, isRefusedByRule } from '../checklists/context.ts';
 import type { RegistryAdapters } from './adapters.ts';
 import type { QueueRefresh } from './refresh.ts';
+import { loadedRegisters } from './register-store.ts';
 import {
   latestSnapshot,
   linkOfficer,
@@ -94,15 +95,21 @@ export function registryHandlers(deps: RegistryDependencies) {
       const [organisation] = await organisationSummaries(tx, [organisationId]);
       if (organisation === undefined) throw deps.notFound();
       const snapshots = [];
+      const neverLookedUp: Registry[] = [];
+      const loaded = await loadedRegisters(tx);
+      const setUp = (registry: Registry) =>
+        deps.adapters[registry] !== undefined || loaded.includes(registry);
       for (const registry of registryIds) {
         const identifier = claimed(organisation.identifiers, registry);
         if (identifier === undefined) continue;
         const snapshot = await latestSnapshot(tx, organisationId, registry, identifier);
         if (snapshot !== null) snapshots.push(snapshot);
+        else if (setUp(registry)) neverLookedUp.push(registry);
       }
       return {
         snapshots,
-        notSetUp: registryIds.filter((registry) => deps.adapters[registry] === undefined),
+        neverLookedUp,
+        notSetUp: registryIds.filter((registry) => !setUp(registry)),
       };
     },
 

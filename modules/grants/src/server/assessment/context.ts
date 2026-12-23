@@ -14,6 +14,22 @@ import type { Tx } from '../programme/tables.ts';
 export interface AssessmentDependencies extends Pick<GrantsDependencies, 'notFound' | 'refuse'> {
   /** The ids of the tenant's active members whose roles give `permission`. */
   readonly membersWith: (tx: Tx, permission: Permission) => Promise<readonly string[]>;
+  /**
+   * Which of these members have declared an interest in one of these
+   * organisations, and the funder's rule for it, through Governance's own
+   * server (ADR 0069). Left out where nothing can answer.
+   */
+  readonly reviewerInterests?: (
+    tx: Tx,
+    membershipIds: readonly string[],
+    organisationIds: readonly string[],
+  ) => Promise<{
+    readonly rule: 'warn' | 'stop';
+    readonly interests: readonly {
+      readonly membershipId: string;
+      readonly organisationId: string;
+    }[];
+  }>;
 }
 
 /** What a handler reads from the request context. */

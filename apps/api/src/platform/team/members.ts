@@ -10,7 +10,7 @@
 // when it takes access away, other than the admin's own. Each change writes
 // its event, with role changes as values (D12).
 
-import { permissionsFor } from '@pixel-scientists/domain/platform';
+import { isRoleOf, permissionsFor } from '@pixel-scientists/domain/platform';
 import type {
   changeMemberRoles,
   reinstateMember,
@@ -117,21 +117,25 @@ const statusChange = (before: MembershipRow['status'], after: MembershipRow['sta
 export const changeMemberRolesHandler =
   (auth: TeamAuth): Handler<typeof changeMemberRoles> =>
   async (args) => {
-    const { roles } = args.input.body;
-    await checkRolesExist(args.tx, roles);
+    const { roles: chosen } = args.input.body;
+    await checkRolesExist(args.tx, chosen);
     const row = await change(
       auth,
       args,
       args.input.params.membershipId,
-      (target) =>
-        roles.length === target.roles.length && roles.every((role) => target.roles.includes(role))
+      (target) => {
+        // The team page knows only console roles; what the member may do in the portal stays.
+        const roles = [...chosen, ...target.roles.filter((role) => isRoleOf(role, 'portal'))];
+        return roles.length === target.roles.length &&
+          roles.every((role) => target.roles.includes(role))
           ? undefined
           : {
               change: { roles },
               action: 'platform.membership.roles_changed',
               changes: { 'app.membership.roles': { before: target.roles, after: roles } },
               revoke: 'roles_changed',
-            },
+            };
+      },
       { ownRoles: true },
     );
     return toMember(args.tx, row);

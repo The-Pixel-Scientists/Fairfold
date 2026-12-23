@@ -15,6 +15,8 @@
   accounts and tracking categories of their own.
 - Home and the Payments page say when money is ready to be chased, when a
   write-off is waiting and when the accounts refused something.
+- Due Diligence can ask which payees share an account. The answer names two
+  payees and a time, compared by fingerprint with nothing unsealed (#396).
 - Subject access exports include a payee's bank details versions, their
   approvals and checks, the payments asked for them and the run items that
   paid them. Sealed values show only that they are held.

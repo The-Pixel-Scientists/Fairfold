@@ -150,6 +150,8 @@ export interface AssureMatchDecision {
 
 export interface AssureMonitoringVisit {
   application_id: string | null;
+  checklist_answers: Generated<Json>;
+  checklist_version_id: string | null;
   created_at: Generated<Timestamp>;
   findings: Generated<string>;
   follow_ups: Generated<Json>;
@@ -195,6 +197,21 @@ export interface AssureReferenceList {
   sha256: Buffer;
   source: string;
   superseded_at: Timestamp | null;
+}
+
+export interface AssureRegisterEntry {
+  accounts_period_end: Timestamp | null;
+  currency: Generated<string>;
+  expenditure_minor: Int8 | null;
+  id: Generated<string>;
+  identifier: string;
+  income_minor: Int8 | null;
+  list_id: string;
+  name: string;
+  registered_on: Timestamp | null;
+  removed_on: Timestamp | null;
+  scheme: string;
+  status: string;
 }
 
 export interface AssureRiskSetting {
@@ -283,6 +300,15 @@ export interface AssureVisitEvidence {
   created_at: Generated<Timestamp>;
   file_id: string;
   id: Generated<string>;
+  item_id: string | null;
+  tenant_id: string;
+  visit_id: string;
+}
+
+export interface AssureVisitMember {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  membership_id: string;
   tenant_id: string;
   visit_id: string;
 }
@@ -301,10 +327,12 @@ export interface DB {
   'assure.organisation_income': AssureOrganisationIncome;
   'assure.organisation_rating': AssureOrganisationRating;
   'assure.reference_list': AssureReferenceList;
+  'assure.register_entry': AssureRegisterEntry;
   'assure.risk_setting': AssureRiskSetting;
   'assure.sanctions_entry': AssureSanctionsEntry;
   'assure.screening_match': AssureScreeningMatch;
   'assure.screening_run': AssureScreeningRun;
   'assure.visit_attendee': AssureVisitAttendee;
   'assure.visit_evidence': AssureVisitEvidence;
+  'assure.visit_member': AssureVisitMember;
 }

@@ -89,6 +89,34 @@ test.describe('working through submissions', () => {
     await expect(submissionRows(page)).toHaveCount(50);
   });
 
+  test('sorts by a heading, keeps the order in the address and focus on the heading, and pages in that order', async ({
+    page,
+  }) => {
+    const { held } = await stubSubmissions(page);
+    const names = held
+      .map(({ organisation }) => organisation.name)
+      .sort((a, b) => a.localeCompare(b));
+    await page.goto('/northfield/submissions');
+    const table = submissionsTable(page);
+    const submitted = table.getByRole('columnheader', { name: 'Submitted' });
+    await expect(submitted).toHaveAttribute('aria-sort', 'descending');
+
+    const heading = table.getByRole('columnheader', { name: 'Organisation' });
+    await heading.getByRole('button').click();
+    await expect(page).toHaveURL(/\?sort=organisation$/);
+    await expect(heading).toHaveAttribute('aria-sort', 'ascending');
+    await expect(heading.getByRole('button')).toBeFocused();
+    await expect(submissionRows(page).first()).toContainText(names[0] ?? '');
+
+    await heading.getByRole('button').click();
+    await expect(page).toHaveURL(/\?sort=organisation&dir=desc$/);
+    await expect(submissionRows(page).first()).toContainText(names.at(-1) ?? '');
+
+    await page.getByRole('link', { name: 'Next page' }).click();
+    await expect(submissionRows(page).first()).toContainText(names.at(-51) ?? '');
+    await expect(heading).toHaveAttribute('aria-sort', 'descending');
+  });
+
   test('folds the filters behind a Filters button on a phone, with how many are in use', async ({
     page,
   }) => {
@@ -135,7 +163,7 @@ test.describe('working through submissions', () => {
     await expect(rows).toHaveCount(50);
 
     // Tab reaches the table, its box for every row, and then the first row, which is the only row on the Tab path.
-    await submissionsTable(page).getByRole('checkbox', { name: 'Select all on this page' }).focus();
+    await submissionsTable(page).getByRole('button', { name: 'Submitted' }).focus();
     await page.keyboard.press('Tab');
     await expect(rows.nth(0)).toBeFocused();
     await page.keyboard.press('ArrowDown');

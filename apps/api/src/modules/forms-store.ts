@@ -26,6 +26,8 @@ type Json = {
 type FormsTables = Omit<DB, 'forms.form_version'> & {
   'forms.form_version': Omit<FormsFormVersion, 'definition'> & { definition: Json };
   'app.config_version': { id: string; entity_type: string; entity_id: string; version: number };
+  'app.tenant': { slug: string };
+  'app.embed_origin': { origin: string; created_at: Date };
 };
 
 type Db = ReturnType<typeof formsDb>;
@@ -101,6 +103,19 @@ const asDraft = (row: {
 
 const text = (definition: FormDefinition | null): string | null =>
   definition === null ? null : JSON.stringify(definition);
+
+/** The funder's slug, and the websites it lets show its embedded forms, oldest first (ADR 0035). */
+export async function embedFunder(tx: TenantTransaction) {
+  const db = formsDb(tx);
+  const { slug } = await db.selectFrom('app.tenant').select('slug').executeTakeFirstOrThrow();
+  const rows = await db
+    .selectFrom('app.embed_origin')
+    .select('origin')
+    .orderBy('created_at')
+    .orderBy('origin')
+    .execute();
+  return { slug, websites: rows.map(({ origin }) => origin) };
+}
 
 export function formsStore(tx: TenantTransaction): StaffStore {
   const db = formsDb(tx);

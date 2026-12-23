@@ -73,7 +73,7 @@ function Loaded({ data, reload }: { data: MyConnectionsData; reload: () => void 
       cell: (row) =>
         connectionWords(row).live && (
           <Button
-            variant="danger"
+            variant="dangerOutline"
             aria-label={`End your connection to ${row.client.name} approved on ${formatDay(row.createdAt)}`}
             onClick={() => {
               setEnding(row);

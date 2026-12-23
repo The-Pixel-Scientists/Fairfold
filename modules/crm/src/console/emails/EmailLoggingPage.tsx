@@ -27,6 +27,7 @@ import { Needs } from '../Needs.tsx';
 import { CRM_PATH } from '../paths.ts';
 import { useStepUp } from '../useStepUp.tsx';
 import { emailPath, formatSent, loadMailLog, problemWords, saveMailLog } from './api.ts';
+import { SectionNav } from '../SectionNav.tsx';
 
 type Recent = MailLogSettings['recent'][number];
 
@@ -216,7 +217,9 @@ function Settings() {
         ]}
         title="Email logging"
         description="Keep the emails your team sends and receives on the records and grants they are about."
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <p role="status" className="text-body font-medium text-success empty:hidden">
         {said}
       </p>

@@ -12,10 +12,16 @@ import type { Assigned, AssignInput, AssignmentList } from '../../contracts/inde
 import { isInUse, type Tx } from '../programme/tables.ts';
 import type { AssessmentArgs, AssessmentContext, AssessmentDependencies } from './context.ts';
 import { namesOf } from './names.ts';
+import { declaredInterests } from './interests.ts';
 import { activePool, lockSubmissions, stageRefusals } from './stage.ts';
 import { assessmentDb, isDuplicate } from './tables.ts';
 
 export const assignmentRefusals = {
+  interestStop:
+    'This reviewer has declared an interest in one of these applicants, so they cannot be chosen. Remove them.',
+  interestWarn:
+    'A reviewer you chose has declared an interest in one of these applicants. Choose someone else, or confirm that they should review it.',
+  interestOf: 'This reviewer has declared an interest in one of these applicants.',
   notInPool: 'This person is not in the pool, or can no longer review. Add them to the pool first.',
   conflicted: 'This reviewer declared a conflict on one of these submissions. Remove them.',
   assigned: 'This reviewer is already assigned to one of these submissions. Remove them.',
@@ -137,7 +143,7 @@ export function assignmentHandlers(deps: AssessmentDependencies) {
     input,
   }: AssessmentArgs<{ params: { stageId: string }; body: AssignInput }>): Promise<Assigned> {
     const { stageId } = input.params;
-    const { submissionIds, membershipIds } = input.body;
+    const { submissionIds, membershipIds, interestsConfirmed } = input.body;
     const { roundId } = await lockSubmissions(tx, deps, stageId, submissionIds);
     const pool = new Set(await activePool(tx, deps, roundId));
     const existing = await assessmentDb(tx)
@@ -146,6 +152,8 @@ export function assignmentHandlers(deps: AssessmentDependencies) {
       .where('application_id', 'in', submissionIds)
       .where('reviewer_membership_id', 'in', membershipIds)
       .execute();
+    const { rule, pairs } = await declaredInterests(tx, deps, submissionIds, membershipIds);
+    const interested = new Set(pairs.map((pair) => pair.membershipId));
     const problems = membershipIds.flatMap((id, index): FieldProblem[] => {
       const theirs = existing.filter((row) => row.reviewer_membership_id === id);
       const message = !pool.has(id)
@@ -154,10 +162,22 @@ export function assignmentHandlers(deps: AssessmentDependencies) {
           ? assignmentRefusals.conflicted
           : theirs.some((row) => row.stage_id === stageId)
             ? assignmentRefusals.assigned
-            : undefined;
+            : rule === 'stop' && interested.has(id)
+              ? assignmentRefusals.interestStop
+              : undefined;
       return message === undefined ? [] : [{ field: `body.membershipIds.${index}`, message }];
     });
     if (problems.length > 0) throw deps.refuse(409, stageRefusals.none, problems);
+    if (interested.size > 0 && !interestsConfirmed) {
+      throw deps.refuse(409, assignmentRefusals.interestWarn, [
+        { field: 'body.interestsConfirmed', message: assignmentRefusals.interestWarn },
+        ...membershipIds.flatMap((id, index): FieldProblem[] =>
+          interested.has(id)
+            ? [{ field: `body.membershipIds.${index}`, message: assignmentRefusals.interestOf }]
+            : [],
+        ),
+      ]);
+    }
 
     try {
       const assigned = await createAssignments(

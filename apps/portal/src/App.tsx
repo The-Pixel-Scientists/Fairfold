@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { idSchema } from '@pixel-scientists/domain';
 import { NotFoundPage, Router, SessionProvider, useSession } from '@pixel-scientists/ui';
-import type { PageDefinition, Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
+import type { PageDefinition, RouteDefinition } from '@pixel-scientists/ui';
 import { Suspense, lazy, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import { PREFERENCES_PATH, PreferencesPage } from '@pixel-scientists/party/portal';
 import { endSession, loadSession } from './api.ts';
 import { applyRoutes } from './apply/routes.ts';
+import JoinBoardPage from './board/JoinBoardPage.tsx';
+import { BOARD_JOIN_PATH } from './board/paths.ts';
+import { boardRoutes } from './board/routes.ts';
 import { PublicFormRouter, isPublicFormPath } from './embed/PublicFormRouter.tsx';
 import { formsRoutes } from './forms/routes.tsx';
 import AccountPage from './account/AccountPage.tsx';
@@ -27,6 +29,7 @@ import OpenGrantPage from './browse/OpenGrantPage.tsx';
 import OpenGrantsPage from './browse/OpenGrantsPage.tsx';
 import { FunderProvider, useFunder } from './funder.tsx';
 import { PageColumn } from './PageColumn.tsx';
+import { hasId } from './params.ts';
 import { pageLoadErrorPage } from './pages/PageLoadErrorPage.tsx';
 import StartPage from './pages/StartPage.tsx';
 import UnknownFunderPage from './pages/UnknownFunderPage.tsx';
@@ -56,13 +59,19 @@ import {
   SIGNED_OUT_PATH,
   SIGN_IN_PATH,
   SIGN_UP_PATH,
+  VOLUNTEER_ROLES_PATH,
+  VOLUNTEER_ROLE_PATH,
 } from './paths.ts';
 import { routesFor, toolRoutes } from './shell/gate.tsx';
-import { formsModule, grantsModule } from './shell/modules.ts';
+import { boardModule, formsModule, grantsModule, volunteersModule } from './shell/modules.ts';
 import { PortalShell } from './shell/PortalShell.tsx';
 import { productName } from './product.ts';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
 import { UnsubscribeApp, isUnsubscribePath } from './unsubscribe/index.tsx';
+import OpenRolePage from './volunteering/OpenRolePage.tsx';
+import OpenRolesPage from './volunteering/OpenRolesPage.tsx';
+import { volunteeringRoutes } from './volunteering/routes.ts';
+import { VoteRouter, isVotePath } from './votes/VoteRouter.tsx';
 
 /**
  * Pages outside any funder's address. The first segment of each path must be
@@ -81,21 +90,6 @@ export const topLevelRoutes: readonly RouteDefinition[] = [
   },
 ];
 
-/** Only a real id is an organisation's address, so `/organisations/new` and typing mistakes never reach it. */
-const organisationParams: SearchSchema<Params> = {
-  safeParse: (input) =>
-    idSchema.safeParse((input as Params)['organisationId']).success
-      ? { success: true, data: input as Params }
-      : { success: false, error: null },
-};
-
-const roundParams: SearchSchema<Params> = {
-  safeParse: (input) =>
-    idSchema.safeParse((input as Params)['roundId']).success
-      ? { success: true, data: input as Params }
-      : { success: false, error: null },
-};
-
 /**
  * Pages under `/<slug>/`, which the router sees without the slug. They are in
  * the main bundle, not loaded on demand, so a weak connection cannot stop an
@@ -107,8 +101,15 @@ const ownRoutes: readonly RouteDefinition[] = [
   {
     path: OPEN_GRANT_PATH,
     title: 'Open grant',
-    params: roundParams,
+    params: hasId('roundId'),
     component: OpenGrantPage,
+  },
+  { path: VOLUNTEER_ROLES_PATH, title: 'Volunteer', component: OpenRolesPage },
+  {
+    path: VOLUNTEER_ROLE_PATH,
+    title: 'Volunteering role',
+    params: hasId('roleId'),
+    component: OpenRolePage,
   },
   { path: SIGN_UP_PATH, title: 'Create your account', component: SignUpPage },
   { path: CHECK_EMAIL_PATH, title: 'Check your email', component: CheckEmailPage },
@@ -131,11 +132,12 @@ const ownRoutes: readonly RouteDefinition[] = [
   {
     path: ORGANISATION_PATH,
     title: 'Change organisation details',
-    params: organisationParams,
+    params: hasId('organisationId'),
     component: OrganisationPage,
   },
   { path: FUTURE_FUNDING_PATH, title: 'Future funding', component: FutureFundingPage },
   { path: PREFERENCES_PATH, title: 'How we contact you', component: PreferencesRoute },
+  { path: BOARD_JOIN_PATH, title: 'Join your board pages', component: JoinBoardPage },
 ];
 
 function PreferencesRoute() {
@@ -147,7 +149,12 @@ function PreferencesRoute() {
 }
 
 /** The tools whose pages come and go with the session. */
-const tools = [toolRoutes(grantsModule, applyRoutes), toolRoutes(formsModule, formsRoutes)];
+const tools = [
+  toolRoutes(grantsModule, applyRoutes),
+  toolRoutes(formsModule, formsRoutes),
+  toolRoutes(boardModule, boardRoutes),
+  toolRoutes(volunteersModule, volunteeringRoutes),
+];
 
 function TenantNotFound() {
   return (
@@ -199,9 +206,12 @@ function FunderRouter({ slug }: { slug: string }) {
       />
     );
   }
-  // A form anyone can answer reads no session and sets no cookie.
+  // A form anyone can answer, and a vote, read no session and set no cookie.
   if (isPublicFormPath(slug, window.location.pathname)) {
     return <PublicFormRouter slug={slug} embedded={false} layout={TopLayout} />;
+  }
+  if (isVotePath(slug, window.location.pathname)) {
+    return <VoteRouter slug={slug} layout={TopLayout} />;
   }
   return (
     <SessionProvider load={loadSession} signOut={endSession}>

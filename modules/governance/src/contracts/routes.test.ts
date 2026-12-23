@@ -4,33 +4,55 @@ import { checkRoute, type RouteContract } from '@pixel-scientists/domain/api';
 import { permissions, roles } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
+import { registerRoutes } from './register-routes.ts';
 import * as routes from './routes.ts';
+import { trusteeRoutes } from './trustee-routes.ts';
 
 const governanceRoutes: RouteContract[] = Object.values(routes.governanceRoutes);
 
 describe('governance routes', () => {
   it('keep every route rule, and are all listed in governanceRoutes', () => {
-    const exported = Object.values(routes).filter(
-      (value) => typeof value === 'object' && 'audience' in value,
-    );
+    const exported = [
+      ...Object.values(routes).filter((value) => typeof value === 'object' && 'audience' in value),
+      ...Object.values(registerRoutes),
+      ...Object.values(trusteeRoutes),
+    ];
     expect(new Set(exported)).toEqual(new Set(governanceRoutes));
     for (const route of governanceRoutes) expect(checkRoute(route), route.path).toEqual([]);
   });
 
-  it('are console routes over the whole tenant, under governance permissions only', () => {
+  it('are console routes over the whole tenant or trustee pages over their own groups, under governance permissions only', () => {
     for (const route of governanceRoutes) {
-      expect(route).toMatchObject({ audience: 'console', module: 'governance', scope: 'tenant' });
+      expect(route.module).toBe('governance');
       expect(Object.keys(permissions)).toContain(route.permission);
       expect(route.permission).toMatch(/^governance\./);
+      if (route.path === '/portal/board/join') {
+        expect(route).toMatchObject({ audience: 'portal', scope: 'own_person' });
+      } else if (route.path.startsWith('/portal/')) {
+        expect(route).toMatchObject({
+          audience: 'portal',
+          scope: 'own_board',
+          permission: 'governance.boards.attend',
+        });
+      } else {
+        expect(route).toMatchObject({ audience: 'console', scope: 'tenant' });
+      }
     }
   });
 
   it('change nothing under the read permission, and read with a GET', () => {
-    // Adding a task to a meeting is the one exception: whoever reads the meeting may add one
-    // if they also work on tasks, which the platform's handler checks (issue 179).
+    // Whoever reads a meeting, a risk or an incident may add a task to it if they also work
+    // on tasks, which the platform's handler checks (issue 179); and whoever reads a policy
+    // says so themselves.
+    const own: RouteContract[] = [
+      routes.addMeetingTask,
+      registerRoutes.addRiskTask,
+      registerRoutes.addIncidentTask,
+      registerRoutes.confirmPolicyRead,
+    ];
     for (const route of governanceRoutes) {
-      if (route === routes.addMeetingTask) continue;
-      if (route.permission?.endsWith('.read')) expect(route.method).toBe('GET');
+      if (own.includes(route)) continue;
+      if (route.permission?.endsWith('.read')) expect(route.method, route.path).toBe('GET');
     }
   });
 
@@ -53,11 +75,16 @@ describe('governance routes', () => {
       '/console/delegation-rules',
       '/console/boards/:boardId/members',
       '/console/declared-interests',
+      '/console/board-risks',
+      '/console/policies',
+      '/console/policy-files',
+      '/console/incidents',
     ]);
     for (const route of creates) expect(route.idempotent).toBe(true);
   });
 
-  it('give administrators every governance permission, and no reviewer or applicant any', () => {
+  it('give administrators every staff permission, a reviewer their own interests and the policies, and an applicant only the way to take up an invitation', () => {
+    const own = ['governance.policies.read', 'governance.interests.declare'];
     const governance = (role: keyof typeof roles) =>
       roles[role].permissions.filter((permission) => permission.startsWith('governance.'));
     expect(governance('tenant_admin')).toEqual([
@@ -67,15 +94,26 @@ describe('governance routes', () => {
       'governance.delegations.manage',
       'governance.interests.read',
       'governance.interests.manage',
+      'governance.interests.declare',
+      'governance.settings.manage',
+      'governance.risks.manage',
+      'governance.policies.read',
+      'governance.policies.manage',
+      'governance.incidents.read',
+      'governance.incidents.manage',
+      'governance.trustees.manage',
     ]);
     expect(governance('programme_manager')).toEqual([
       'governance.records.read',
       'governance.meetings.manage',
       'governance.interests.read',
+      ...own,
+      'governance.risks.manage',
+      'governance.policies.manage',
     ]);
-    expect(governance('analyst')).toEqual(['governance.records.read']);
-    for (const role of ['reviewer', 'applicant'] as const) {
-      expect(governance(role), role).toEqual([]);
-    }
+    expect(governance('analyst')).toEqual(['governance.records.read', ...own]);
+    expect(governance('reviewer')).toEqual(own);
+    expect(governance('trustee')).toEqual(['governance.boards.join', 'governance.boards.attend']);
+    expect(governance('applicant')).toEqual(['governance.boards.join']);
   });
 });

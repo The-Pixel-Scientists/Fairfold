@@ -8,11 +8,17 @@
 // that person as the subject. The console's search across tools is party's
 // own providers, so crm adds none.
 
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { normaliseSearchTerm } from '@pixel-scientists/domain/platform/search';
 import type { PartyKind } from '@pixel-scientists/party/contracts';
 
-import { normaliseOrcid, ORCID } from '../contracts/index.ts';
-import type { PartySearchPage, PartyStatus, VerificationState } from '../contracts/index.ts';
+import { normaliseOrcid, ORCID, SEARCH_PAGE_LIMIT } from '../contracts/index.ts';
+import type {
+  PartySearchPage,
+  PartySearchSort,
+  PartyStatus,
+  VerificationState,
+} from '../contracts/index.ts';
 import { crmDb, nextCursor, readCursor, type Args, type CrmDependencies } from './context.ts';
 
 /** The search body as the route's schema leaves it. */
@@ -22,12 +28,40 @@ export interface SearchBody {
   readonly statuses?: readonly PartyStatus[] | undefined;
   readonly verification?: VerificationState | undefined;
   readonly listId?: string | undefined;
+  readonly sort?: PartySearchSort | undefined;
+  readonly dir?: 'asc' | 'desc' | undefined;
   readonly limit: number;
   readonly cursor?: string | undefined;
 }
 
 /** The furthest a search reads into its results; a narrower term finds the rest. */
 const MAX_OFFSET = 1000;
+
+interface Hit {
+  readonly id: string;
+  readonly kind: PartyKind;
+  readonly label: string;
+  readonly status: PartyStatus;
+  readonly verification: VerificationState;
+  readonly score: number;
+}
+
+/** An organisation's identifier from the best known to none, then the people, who have none to check. */
+const VERIFICATION_ORDER = { verified: 0, claimed: 1, none: 2 } as const;
+
+const shownName = (hit: Hit) => (hit.status === 'erased' ? ERASED_LABEL : hit.label);
+
+const byName = (a: Hit, b: Hit) =>
+  shownName(a).localeCompare(shownName(b), LANGUAGE, { numeric: true });
+
+const sorts: Record<PartySearchSort, (a: Hit, b: Hit) => number> = {
+  name: byName,
+  kind: (a, b) => a.kind.localeCompare(b.kind),
+  status: (a, b) => a.status.localeCompare(b.status),
+  verification: (a, b) =>
+    VERIFICATION_ORDER[a.verification] - VERIFICATION_ORDER[b.verification] ||
+    a.kind.localeCompare(b.kind),
+};
 
 /** What an erased record shows: its status, and nothing it held. */
 const ERASED_LABEL = 'Erased record';
@@ -46,10 +80,16 @@ export function searchHandlers(deps: CrmDependencies) {
     context,
     input,
   }: Args<{ body: SearchBody }>): Promise<PartySearchPage> {
-    const { kinds, statuses, verification, listId, cursor, limit } = input.body;
+    const { kinds, statuses, verification, listId, sort, dir, cursor, limit } = input.body;
     const offset = readCursor(cursor, deps);
     if (offset > MAX_OFFSET) throw deps.refuse(400, 'Narrow your search to see more results.');
-    const size = offset + limit + 1;
+    // A sort or an identifier filter reads as far as a search goes before it
+    // picks the page, so neither works on the best few matches alone.
+    const size =
+      sort === undefined && verification === undefined
+        ? offset + limit + 1
+        : MAX_OFFSET + SEARCH_PAGE_LIMIT + 1;
+    const direction = dir === 'desc' ? -1 : 1;
 
     let among: string[] | undefined;
     if (listId !== undefined) {
@@ -86,7 +126,10 @@ export function searchHandlers(deps: CrmDependencies) {
 
     const page = [...found]
       .sort(
-        (a, b) => b.score - a.score || a.label.localeCompare(b.label) || a.id.localeCompare(b.id),
+        (a, b) =>
+          (sort === undefined ? b.score - a.score : direction * sorts[sort](a, b)) ||
+          byName(a, b) ||
+          a.id.localeCompare(b.id),
       )
       .slice(offset, offset + limit)
       .map((hit) => ({ ...hit, id: hit.mergedInto ?? hit.id }));

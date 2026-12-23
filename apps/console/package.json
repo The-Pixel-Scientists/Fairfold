@@ -16,6 +16,7 @@
     "@pixel-scientists/crm": "workspace:*",
     "@pixel-scientists/domain": "workspace:*",
     "@pixel-scientists/engage": "workspace:*",
+    "@pixel-scientists/field": "workspace:*",
     "@pixel-scientists/finance": "workspace:*",
     "@pixel-scientists/forms": "workspace:*",
     "@pixel-scientists/funds": "workspace:*",
@@ -25,6 +26,7 @@
     "@pixel-scientists/insight": "workspace:*",
     "@pixel-scientists/privacy": "workspace:*",
     "@pixel-scientists/ui": "workspace:*",
+    "@pixel-scientists/volunteers": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

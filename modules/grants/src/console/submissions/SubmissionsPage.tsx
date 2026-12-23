@@ -15,7 +15,7 @@ import {
   useNavigate,
   useSearch,
 } from '@pixel-scientists/ui';
-import type { ShortcutGroup } from '@pixel-scientists/ui';
+import type { ShortcutGroup, SortState } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { submissionQuerySchema } from '../../contracts/index.ts';
@@ -35,7 +35,15 @@ import { SavedViews } from './views/SavedViews.tsx';
 import type { OwnerMode } from './views/OwnerDialog.tsx';
 import type { LabelMode } from './views/LabelDialog.tsx';
 import { LABELS_PATH } from './views/paths.ts';
-import { searchOf, withCursor, withFilter } from './query.ts';
+import {
+  isFiltered,
+  orderOf,
+  searchOf,
+  sortOf,
+  withCursor,
+  withFilter,
+  withSort,
+} from './query.ts';
 import { AsksLink } from '../colleagues/AsksLink.tsx';
 import { ReadPage } from './ReadPage.tsx';
 import { SubmissionTable } from './SubmissionTable.tsx';
@@ -60,10 +68,11 @@ const noun = { one: 'submission', other: 'submissions' };
 interface ResultsProps {
   query: SubmissionQuery;
   page: SubmissionPage;
-  /** True when the person turned to this page, so it starts at its top. */
-  turnedHere: boolean;
+  /** Where focus goes when the person turned to this page or sorted the list: its top, or the heading pressed. */
+  arriving: 'top' | 'heading' | null;
   /** Called with the address of the page the person is turning to. */
   onTurn: (search: string) => void;
+  onSort: (sort: SortState) => void;
   /** Called once the page has taken focus, so going Back to it later does not. */
   onArrived: () => void;
   reload: () => void;
@@ -74,8 +83,9 @@ interface ResultsProps {
 function Results({
   query,
   page,
-  turnedHere,
+  arriving,
   onTurn,
+  onSort,
   onArrived,
   reload,
   onShortcuts,
@@ -91,6 +101,7 @@ function Results({
   const [owning, setOwning] = useState<OwnerMode | null>(null);
   const [notice, setNotice] = useState('');
   const summary = useRef<HTMLParagraphElement>(null);
+  const table = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
   const search = searchOf(query);
   const first = searchOf(withCursor(query, undefined));
@@ -98,10 +109,11 @@ function Results({
   const chosen = page.submissions.filter(({ id }) => selected.has(id));
 
   useEffect(() => {
-    if (!turnedHere) return;
-    summary.current?.focus();
+    if (arriving === null) return;
+    if (arriving === 'top') summary.current?.focus();
+    else table.current?.querySelector<HTMLElement>('th[aria-sort] button')?.focus();
     onArrived();
-  }, [turnedHere, onArrived]);
+  }, [arriving, onArrived]);
 
   useEffect(() => {
     if (notice !== '') status.current?.focus();
@@ -186,21 +198,25 @@ function Results({
       >
         {notice}
       </p>
-      <SubmissionTable
-        submissions={page.submissions}
-        search={search}
-        {...(canChoose && {
-          selection: {
-            selected,
-            onSelectedChange: setSelected,
-            label: (submission) => `Select ${submission.organisation.name}`,
-          },
-        })}
-        onOpen={(submission) => {
-          navigate(submissionPath(submission.id, search));
-        }}
-        onHelp={onShortcuts}
-      />
+      <div ref={table}>
+        <SubmissionTable
+          submissions={page.submissions}
+          search={search}
+          {...(canChoose && {
+            selection: {
+              selected,
+              onSelectedChange: setSelected,
+              label: (submission) => `Select ${submission.organisation.name}`,
+            },
+          })}
+          sort={sortOf(query)}
+          onSortChange={onSort}
+          onOpen={(submission) => {
+            navigate(submissionPath(submission.id, search));
+          }}
+          onHelp={onShortcuts}
+        />
+      </div>
       <nav aria-label="Pages of submissions" className="flex flex-wrap items-center gap-2">
         {query.cursor !== undefined && (
           <Link
@@ -271,18 +287,18 @@ function Submissions({ query }: { query: SubmissionQuery }) {
   const canAssign = useCan('grants.reviews.assign');
   const canManage = useCan('grants.programmes.manage');
   const [help, setHelp] = useState(false);
-  const [turnedTo, setTurnedTo] = useState<string | null>(null);
+  const [turnedTo, setTurnedTo] = useState<{ search: string; to: 'top' | 'heading' } | null>(null);
   const arrived = useCallback(() => {
     setTurnedTo(null);
   }, []);
   const search = searchOf(query);
-  const filtered = search !== '';
+  const filtered = isFiltered(query);
 
   const go = (next: SubmissionQuery) => {
     navigate(submissionsPath(searchOf(next)));
   };
   const clear = () => {
-    go({});
+    go(orderOf(query));
   };
 
   return (
@@ -412,8 +428,15 @@ function Submissions({ query }: { query: SubmissionQuery }) {
             key={search}
             query={query}
             page={state.value}
-            turnedHere={turnedTo === search}
-            onTurn={setTurnedTo}
+            arriving={turnedTo?.search === search ? turnedTo.to : null}
+            onTurn={(address) => {
+              setTurnedTo({ search: address, to: 'top' });
+            }}
+            onSort={(sort) => {
+              const sorted = searchOf(withSort(query, sort));
+              setTurnedTo({ search: sorted, to: 'heading' });
+              navigate(submissionsPath(sorted), { replace: true });
+            }}
             onArrived={arrived}
             reload={reload}
             onShortcuts={() => {
@@ -425,7 +448,7 @@ function Submissions({ query }: { query: SubmissionQuery }) {
         open={help}
         onOpenChange={setHelp}
         groups={shortcuts}
-        description="These work when a row of the table has focus. Press Tab to reach the table, then Tab again to reach its first row."
+        description="These work when a row of the table has focus. Press Tab to reach the table, then keep pressing it past the headings to reach the first row."
       />
     </>
   );

@@ -16,6 +16,11 @@ export interface SectionTabsProps {
   label: string;
   /** Only the sections this person may open, the tool's landing page first. */
   sections: readonly SectionTab[];
+  /**
+   * The `to` of the open section, for a tool whose pages share one path and
+   * differ in their search string. Left out, the open one is found by its path.
+   */
+  current?: string;
 }
 
 /**
@@ -25,7 +30,7 @@ export interface SectionTabsProps {
  * breadcrumbs lead back. The buttons beside the title are for actions. To
  * switch between panels of one page, use Tabs.
  */
-export function SectionTabs({ label, sections }: SectionTabsProps) {
+export function SectionTabs({ label, sections, current }: SectionTabsProps) {
   // One section goes nowhere.
   if (sections.length < 2) return null;
   return (
@@ -35,6 +40,9 @@ export function SectionTabs({ label, sections }: SectionTabsProps) {
           <li key={to} className="flex">
             <Link
               to={to}
+              {...(current === undefined
+                ? {}
+                : { 'aria-current': to === current ? 'page' : undefined })}
               className={cx(
                 tabLook,
                 'no-underline aria-[current=page]:font-semibold aria-[current=page]:text-ink',

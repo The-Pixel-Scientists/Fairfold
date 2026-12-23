@@ -7,6 +7,7 @@ import { moduleReady, type ModuleId } from '../platform/modules.ts';
 import { assureTables } from './assure.ts';
 import { crmTables } from './crm.ts';
 import { engageTables } from './engage.ts';
+import { fieldTables } from './field.ts';
 import { financeTables } from './finance.ts';
 import { formsTables } from './forms.ts';
 import { fundsTables } from './funds.ts';
@@ -17,9 +18,10 @@ import type { WarehouseColumn } from './model.ts';
 import { privacyTables } from './privacy.ts';
 import type { DataContractVersion } from './registry.ts';
 import { sharedTables } from './shared.ts';
+import { volunteersTables } from './volunteers.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 14;
+export const warehouseModelVersion = 18;
 
 export const warehouseTables = {
   ...sharedTables,
@@ -33,6 +35,8 @@ export const warehouseTables = {
   ...privacyTables,
   ...engageTables,
   ...fundsTables,
+  ...volunteersTables,
+  ...fieldTables,
 } as const;
 
 export type WarehouseTableName = keyof typeof warehouseTables;

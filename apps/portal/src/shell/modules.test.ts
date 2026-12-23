@@ -18,8 +18,14 @@ describe('the portal sections', () => {
     expect(new Set(portalModules.map(({ id }) => id)).size).toBe(portalModules.length);
   });
 
-  it('start with party, then grants, then forms', () => {
-    expect(portalModules.map(({ id }) => id)).toEqual(['party', 'grants', 'forms']);
+  it('start with party, then grants, then forms, then the board, then volunteering', () => {
+    expect(portalModules.map(({ id }) => id)).toEqual([
+      'party',
+      'grants',
+      'forms',
+      'governance',
+      'volunteers',
+    ]);
   });
 });
 
@@ -34,6 +40,15 @@ describe('visibleSections', () => {
       'grants',
       'forms',
     ]);
+  });
+
+  it('shows the board only to someone let into it, though any applicant may take up an invitation', () => {
+    const applicant = applicantSession({ modules: ['governance'] });
+    expect(applicant.permissions).toContain('governance.boards.join');
+    expect(ids(applicant)).toEqual(['party']);
+    expect(
+      ids({ ...applicant, permissions: [...applicant.permissions, 'governance.boards.attend'] }),
+    ).toEqual(['party', 'governance']);
   });
 
   it('hides a tool that is on but not permitted', () => {

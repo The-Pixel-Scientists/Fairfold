@@ -24,7 +24,8 @@ share a namespace.
 | `portal`  | portal  | The applicant portal's web server                                                                                                                                      |
 | `edge`    | edge    | The reverse proxy from `infra/proxy/`: TLS, HSTS, compression, logs, rate limits and the one upload route ([ADR 0030](../../docs/adr/0030-files-and-reverse-proxy.md)) |
 
-Three more are off until you turn them on: the nightly `backup` CronJob and
+Four more are off until you turn them on: `embed`, the portal's image serving
+forms on other websites while `hosts.embed` is set (below), the nightly `backup` CronJob and
 its `restore-drill` CronJob (below), and the `first-run` Job, which makes
 the first organisation ([Kubernetes](../../docs/self-hosting/kubernetes.md),
 step 4).
@@ -61,7 +62,7 @@ virus scanner.
 
 Create each Secret in the release's namespace before you install, and name
 it in `values.yaml` under `secrets`. Each holds its value under the key
-`value`, except `edgeTls`, which is a `kubernetes.io/tls` Secret. The schema
+`value`, except `edgeTls` and `embedTls`, which are `kubernetes.io/tls` Secrets. The schema
 refuses an install that leaves one out, except the optional ones below.
 
 | Value                     | Mounted by                 | What it is                                                                                                |
@@ -82,7 +83,8 @@ refuses an install that leaves one out, except the optional ones below.
 | `storageRemovalSecretKey` | worker                     | The removal key pair's secret                                                                             |
 | `smtpPassword`            | api, worker, first-run     | Only with `smtp.user`, for a relay that needs a login                                                     |
 | `smtpMailingPassword`     | api, worker, first-run     | Only with `smtp.mailingUser`, for a mailing relay with a login of its own                                 |
-| `edgeTls`                 | edge                       | The certificate and key for the two host names                                                            |
+| `edgeTls`                 | edge                       | The certificate and key for the host names                                                                |
+| `embedTls`                | edge                       | Only with `hosts.embed`, if that host has a certificate of its own                                        |
 
 Each pod mounts only its own, as files under `/run/secrets`, readable by
 group 1000 and no one else. A Secret per value means a node only ever holds
@@ -119,7 +121,12 @@ confirms the registers' terms.
   not reach the edge on 443.
 - `database`, `storage`, `smtp` and `clamd`: where each service is, and the
   network policy peer that reaches it.
-- `api.trustProxy`: the pod address ranges the edge runs in.
+- `hosts.embed`, if organisations may show forms on their own websites.
+- `api.trustProxy`: the pod address ranges the edge runs in, and the embed
+  server with it.
+- `api.saml: true`, if organisations may add SAML sign-in providers. Read
+  [SAML single sign-on](../../docs/self-hosting/install.md#saml-single-sign-on)
+  first.
 - `secrets`: the Secrets you made for this cell.
 
 The images stay the same in every cell.
@@ -128,14 +135,15 @@ The images stay the same in every cell.
 
 Every pod is denied all traffic in and out, then allowed only this:
 
-| Pod     | In                       | Out                                                                  |
-| ------- | ------------------------ | -------------------------------------------------------------------- |
-| migrate | nothing                  | DNS, PostgreSQL                                                      |
-| api     | the edge, on 3000        | DNS, PostgreSQL, storage, SMTP, clamd, and HTTPS to public addresses |
-| worker  | nothing                  | DNS, PostgreSQL, storage, SMTP, clamd                                |
-| console | the edge, on 8080        | DNS                                                                  |
-| portal  | the edge, on 8080        | DNS                                                                  |
-| edge    | anyone, on 8080 and 8443 | DNS, the API, the console and the portal                             |
+| Pod     | In                            | Out                                                                  |
+| ------- | ----------------------------- | -------------------------------------------------------------------- |
+| migrate | nothing                       | DNS, PostgreSQL                                                      |
+| api     | the edge (and embed), on 3000 | DNS, PostgreSQL, storage, SMTP, clamd, and HTTPS to public addresses |
+| worker  | nothing                       | DNS, PostgreSQL, storage, SMTP, clamd                                |
+| console | the edge, on 8080             | DNS                                                                  |
+| portal  | the edge, on 8080             | DNS                                                                  |
+| embed   | the edge, on 8080             | DNS, the API                                                         |
+| edge    | anyone, on 8080 and 8443      | DNS, the API, the console, the portal and embed                      |
 
 Public addresses leave out metadata, private, shared, loopback and reserved
 ranges. For IPv6 they are global unicast addresses (`2000::/3`) only, less
@@ -199,6 +207,22 @@ per address. The options:
    controller's forwarded address, a change to `infra/proxy/`.
 
 The chart builds option 1 only.
+
+## Forms on other websites
+
+Set `hosts.embed` to a host name on a **different domain** from the other two,
+such as `forms.example.net` beside `grants.example.org`, and organisations can
+show their published forms on the websites they list
+([ADR 0035](../../docs/adr/0035-embeds-and-custom-domains.md)). A browser keeps
+that page apart from people's sign-ins only when its domain is its own, so the
+chart refuses a host beside or under the others.
+
+The chart then runs the portal's image once more, as `embed`, and tells the
+edge and the API the host. The edge's certificate must name it, or put a
+certificate for it alone in a Secret and name that in `secrets.embedTls`. The
+embed server asks the API which websites each organisation allows, and passes
+on the visitor's address, so `api.trustProxy` must cover its pods as well as
+the edge's.
 
 ## Where the images come from
 

@@ -78,6 +78,7 @@ describe('auth routes', () => {
       'passkeyRegistrationOptions',
       'addPasskey',
       'removePasskey',
+      'readSamlMetadata',
       'addSsoProvider',
       'changeSsoProvider',
       'removeSsoProvider',

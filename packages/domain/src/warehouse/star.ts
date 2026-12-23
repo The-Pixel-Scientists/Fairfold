@@ -99,6 +99,12 @@ export const starTables = {
     refs: { host_organisation_id: 'organisation' },
     at: 'starts_on',
   },
+  grants_vote: {
+    kind: 'fct',
+    entity: 'community_vote',
+    refs: { round_id: 'grants_round' },
+    at: 'closes_at',
+  },
   forms_form: { kind: 'dim', entity: 'form' },
   forms_response: {
     kind: 'fct',
@@ -193,6 +199,20 @@ export const starTables = {
     kind: 'dim',
     entity: 'delegation_rule',
     refs: { holder_board_id: 'governance_board' },
+  },
+  governance_risk: { kind: 'dim', entity: 'risk', refs: { board_id: 'governance_board' } },
+  governance_risk_rating: {
+    kind: 'fct',
+    entity: 'risk_rating',
+    refs: { risk_id: 'governance_risk' },
+    at: 'rated_on',
+  },
+  governance_policy: { kind: 'dim', entity: 'policy', refs: { board_id: 'governance_board' } },
+  governance_incident: {
+    kind: 'fct',
+    entity: 'incident',
+    refs: { risk_id: 'governance_risk' },
+    at: 'happened_on',
   },
   crm_list: { kind: 'dim', entity: 'list' },
   crm_list_member: {
@@ -294,6 +314,38 @@ export const starTables = {
     },
     at: 'created_at',
   },
+  volunteer_role: { kind: 'dim', entity: 'volunteer_role' },
+  volunteer: { kind: 'dim', entity: 'volunteer', refs: { person_id: 'person' } },
+  volunteer_involvement: {
+    kind: 'fct',
+    entity: 'volunteer_involvement',
+    refs: { volunteer_id: 'volunteer', role_id: 'volunteer_role' },
+    at: 'created_at',
+  },
+  volunteer_shift: {
+    kind: 'fct',
+    entity: 'volunteer_shift',
+    refs: { role_id: 'volunteer_role' },
+    at: 'starts_at',
+  },
+  volunteer_booking: {
+    kind: 'brg',
+    entity: 'volunteer_booking',
+    refs: { volunteer_id: 'volunteer' },
+  },
+  volunteer_hours: {
+    kind: 'fct',
+    entity: 'volunteer_hours',
+    refs: { volunteer_id: 'volunteer', role_id: 'volunteer_role' },
+    at: 'worked_on',
+  },
+  volunteer_expense: {
+    kind: 'fct',
+    entity: 'volunteer_expense',
+    refs: { volunteer_id: 'volunteer' },
+    at: 'created_at',
+  },
+  field_submission: { kind: 'fct', entity: 'field_submission', at: 'created_at' },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

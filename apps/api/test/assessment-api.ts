@@ -72,8 +72,12 @@ export async function noContent(response: Promise<LightMyRequestResponse>): Prom
   expect(answered.statusCode, answered.body).toBe(204);
 }
 
-export async function startAssessmentApi(port: string, mail?: Mail) {
-  const t = await startApplicationsApi(port, mail);
+export async function startAssessmentApi(
+  port: string,
+  mail?: Mail,
+  modules?: Parameters<typeof startApplicationsApi>[3],
+) {
+  const t = await startApplicationsApi(port, mail, undefined, modules);
   const [grace, alan, edsger] = await Promise.all([
     addMember(t.tenantA, 'console', 'reviewer'),
     addMember(t.tenantA, 'console', 'reviewer'),
