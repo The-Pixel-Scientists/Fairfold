@@ -6,7 +6,7 @@
 // the term, the audience and a limit, never a tenant, a member or a
 // permission, and matches only on the fields searchableFields() allows that
 // audience. Each group is cut at the contract's cap and the whole answer at
-// SEARCH_TOTAL_LIMIT. The answer is checked against the audience's response
+// SEARCH_TOTAL_LIMIT, or in step when a page asks for longer groups. The answer is checked against the audience's response
 // schema before it leaves, so a provider that returns more than its audience
 // may see is refused, not filtered. Results of a provider that names a read
 // action are audited here, with ids only: never the term, never a label.
@@ -31,8 +31,9 @@ import {
 import type { RequestAudit } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 
-/** The most results in one answer, over every group. */
-export const SEARCH_TOTAL_LIMIT = 30;
+/** The most results in one answer, over every group: this many full groups. */
+const FULL_GROUPS = 3;
+export const SEARCH_TOTAL_LIMIT = FULL_GROUPS * SEARCH_GROUP_LIMIT;
 
 /** A module's provider, and the search that runs it in a request's transaction. */
 export interface SearchEntry {
@@ -47,6 +48,8 @@ export interface SearchRun {
   readonly term: SearchTerm;
   /** Only these modules, when given. */
   readonly modules?: readonly ModuleId[];
+  /** Results per module, when the caller lists them on a page. */
+  readonly limit?: number;
   readonly entries: readonly SearchEntry[];
 }
 
@@ -65,7 +68,7 @@ const refused = (): Error =>
   new Error('A search provider returned a result its audience may not see.');
 
 export async function runSearch(run: SearchRun): Promise<SearchResponse> {
-  const { tx, permissions, audit, term } = run;
+  const { tx, permissions, audit, term, limit = SEARCH_GROUP_LIMIT } = run;
   const switches = await tx
     .$extendTables<SwitchTables>()
     .selectFrom('app.tenant_module')
@@ -90,8 +93,15 @@ export async function runSearch(run: SearchRun): Promise<SearchResponse> {
 
   const byModule = new Map<ModuleId, { provider: SearchProvider; hits: SearchHit[] }[]>();
   for (const { provider, search } of eligible) {
-    const hits = await search(tx)({ term, audience, limit: SEARCH_GROUP_LIMIT + 1 });
-    if (hits.some((hit) => hit.kind !== provider.kind || hit.module !== provider.module)) {
+    const hits = await search(tx)({ term, audience, limit: limit + 1 });
+    if (
+      hits.some(
+        (hit) =>
+          hit.kind !== provider.kind ||
+          hit.module !== provider.module ||
+          (audience !== 'staff' && hit.detail !== undefined),
+      )
+    ) {
       throw refused();
     }
     byModule.set(provider.module, [
@@ -100,10 +110,10 @@ export async function runSearch(run: SearchRun): Promise<SearchResponse> {
     ]);
   }
 
-  let room = SEARCH_TOTAL_LIMIT;
+  let room = FULL_GROUPS * limit;
   const groups = [...byModule].flatMap(([module, found]) => {
     const merged = interleave(found.map(({ hits }) => hits));
-    const kept = merged.slice(0, Math.min(SEARCH_GROUP_LIMIT, room));
+    const kept = merged.slice(0, Math.min(limit, room));
     room -= kept.length;
     return merged.length === 0 ? [] : [{ module, hits: kept, more: merged.length > kept.length }];
   });
@@ -114,7 +124,12 @@ export async function runSearch(run: SearchRun): Promise<SearchResponse> {
           audience,
           groups: groups.map(({ module, hits, more }) => ({
             module,
-            results: hits.map(({ kind, id, label }) => ({ kind, id, label })),
+            results: hits.map(({ kind, id, label, detail }) => ({
+              kind,
+              id,
+              label,
+              ...(detail === undefined ? {} : { detail }),
+            })),
             more,
           })),
         }

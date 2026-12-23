@@ -17,6 +17,8 @@ export interface ComboboxGroup {
   id: string;
   /** The visible heading. */
   label: string;
+  /** Reads the heading out without showing it, for a group of one that says what it is. */
+  hideLabel?: boolean;
   options: readonly ComboboxOption[];
   /** Plain text after the group's options. It is not an option. */
   note?: string;
@@ -35,6 +37,8 @@ export interface ComboboxProps {
   /** One short line under the box, read out politely when it changes. */
   status?: string;
   onSelect: (optionId: string) => void;
+  /** Enter with nothing highlighted. Left out, it does nothing. */
+  onSubmit?: () => void;
   /** For moving focus into the box from elsewhere. */
   inputRef?: Ref<HTMLInputElement>;
   /**
@@ -60,6 +64,7 @@ export function Combobox({
   loading = false,
   status,
   onSelect,
+  onSubmit,
   inputRef,
   compact = false,
 }: ComboboxProps) {
@@ -143,6 +148,10 @@ export function Combobox({
     } else if (event.key === 'Enter' && visible && active >= 0) {
       event.preventDefault();
       choose(active);
+    } else if (event.key === 'Enter' && onSubmit !== undefined) {
+      event.preventDefault();
+      setOpen(false);
+      onSubmit();
     } else if (event.key === 'Escape') {
       if (visible) {
         event.preventDefault();
@@ -200,7 +209,10 @@ export function Combobox({
         aria-label={label}
         aria-busy={loading}
         hidden={!visible}
-        className="absolute top-full z-20 mt-1 max-h-80 w-full min-w-48 overflow-y-auto rounded-md border border-edge bg-surface py-1 shadow-lg"
+        className={cx(
+          'absolute top-full z-20 mt-1 w-full min-w-48 overflow-y-auto rounded-md border border-edge bg-surface py-1 shadow-lg',
+          compact ? 'max-h-[min(32rem,70dvh)]' : 'max-h-80',
+        )}
       >
         {groups.map((group) => {
           const headingId = `${base}-group-${group.id}`;
@@ -209,7 +221,9 @@ export function Combobox({
               <div
                 id={headingId}
                 role="presentation"
-                className="px-3 py-1 text-body font-medium text-muted"
+                className={
+                  group.hideLabel ? 'sr-only' : 'px-3 py-1 text-body font-medium text-muted'
+                }
               >
                 {group.label}
               </div>
