@@ -100,7 +100,7 @@ pg_restore --list "$work/dump" |
   grep -v -E '^[0-9]+; [0-9]+ [0-9]+ (SCHEMA - ext |EXTENSION - pg_trgm |COMMENT - EXTENSION pg_trgm )' >"$work/dump.list"
 
 for target in $RESTORE_TARGET_URLS; do
-  restore "$target" --no-owner --no-privileges --use-list="$work/dump.list" "$work/dump"
+  restore "$target" --use-list="$work/dump.list" "$work/dump"
   restore "$target" --data-only --disable-triggers "$work/keys"
   counts "$target" "$work/target.counts"
   diff -u "$work/source.counts" "$work/target.counts"

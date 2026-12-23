@@ -19,6 +19,10 @@
 #      private authority, then ./fairfold restore-drill, whose row and
 #      organisation counts must match the live database's. A second backup
 #      the same day does nothing; ./fairfold backup --now takes another.
+#   6. ./fairfold restore of the first backup over the running install, then
+#      again onto a server that has lost its database and files. Each time
+#      the organisations and a file are back as the backup held them, what
+#      came later is gone, and the app's own roles can use the result.
 #
 # ./fairfold pull, which checks signatures against the public registry, is
 # the one step not run: these images are built here and never signed. With
@@ -231,6 +235,34 @@ SETTINGS
   --endpoint-url https://backup-store:8333 --region us-east-1 \
   s3api create-bucket --bucket ci-backups --object-lock-enabled-for-bucket >/dev/null) ||
   fail "The backup store refused the bucket."
+live_psql() { (cd "$kit" && ./fairfold compose exec -T postgres psql --username=postgres --dbname=tps -At -v ON_ERROR_STOP=1 "$@"); }
+# One call to the kit's own file store, as the key named, with $file_text in /tmp/upload.
+file_store() { # key its-secret call...
+  (cd "$kit" && ./fairfold compose --progress quiet run --rm --no-deps --no-TTY --entrypoint /bin/sh \
+    --env "AWS_ACCESS_KEY_ID=$1" --env "AWS_SECRET_ACCESS_KEY=$(cat "$kit/secrets/$2")" \
+    --env AWS_REQUEST_CHECKSUM_CALCULATION=when_required --env "FILE_TEXT=$file_text" backup -c \
+    "printf '%s' \"\$FILE_TEXT\" >/tmp/upload; /usr/local/bin/aws --endpoint-url http://seaweedfs:8333 --region us-east-1 ${*:3}")
+}
+# An uploaded file as the API leaves one: its bytes in the store and its row, by a member.
+file_text='A file someone uploaded, for the restore.'
+file_id=$(cat /proc/sys/kernel/random/uuid)
+tenant_id=$(live_psql -c "SELECT id FROM app.tenant WHERE slug = 'ci-trust'")
+file_key=clean/$tenant_id/$file_id
+file_store tps-write storage_write_secret_key s3api put-object --bucket tps-files --key "$file_key" --body /tmp/upload >/dev/null ||
+  fail "The file store refused the file."
+live_psql >/dev/null <<SQL || fail "Could not add the file's row."
+BEGIN;
+SET LOCAL session_replication_role = replica;
+WITH account AS (INSERT INTO auth."user" (email) VALUES ('member@ci-trust.test') RETURNING id),
+     member AS (INSERT INTO app.membership (tenant_id, user_id, roles, status)
+                SELECT '$tenant_id', id, '{tenant_admin}', 'active' FROM account RETURNING id)
+INSERT INTO app.file (id, tenant_id, name, content_type, size_bytes, sha256, storage_key, scan_state,
+                      scanned_at, created_by)
+SELECT '$file_id', '$tenant_id', 'upload.csv', 'text/csv', ${#file_text},
+       decode('$(printf '%s' "$file_text" | sha256sum | cut -d' ' -f1)', 'hex'), '$file_key', 'clean', now(), id
+  FROM member;
+COMMIT;
+SQL
 # Nothing writes while the snapshot is taken and counted, so the drill's counts can be compared.
 (cd "$kit" && ./fairfold compose stop api worker >/dev/null) || fail "Could not stop the api and worker."
 # On a failure the job prints only a code, so the same calls are made again here with their errors shown.
@@ -254,12 +286,12 @@ counts_sql="SELECT format('SELECT %L, tenant_id, count(*) FROM %s GROUP BY tenan
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
   JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
   WHERE c.relkind = 'r' AND c.relforcerowsecurity ORDER BY 1"
-live_psql() { (cd "$kit" && ./fairfold compose exec -T postgres psql --username=postgres --dbname=tps -At -v ON_ERROR_STOP=1 "$@"); }
 live_psql -c "$counts_sql" | live_psql >"$work/live-counts" || fail "Could not count the live rows."
 live_rows=$(awk -F'|' '{ total += $3 } END { print total + 0 }' "$work/live-counts")
 live_tenants=$(cut -d'|' -f2 "$work/live-counts" | sort -u | wc -l)
 (cd "$kit" && ./fairfold restore-drill --identity "$work/backup-key") | tee "$work/drill.out" ||
   fail "./fairfold restore-drill"
+grep -q '^Every file matches its hash (1 files)\.$' "$work/drill.out" || fail "The drill did not check the file."
 grep -q "Restored $live_rows rows in [0-9]* tenant tables for $live_tenants organisations." "$work/drill.out" ||
   fail "The drill's counts differ from the live database's $live_rows rows for $live_tenants organisations."
 (cd "$kit" && ./fairfold backup) >"$work/second.out" || { cat "$work/second.out" >&2; fail "The second backup"; }
@@ -280,18 +312,66 @@ quiet=$(cd "$kit" && ./fairfold check --quiet --disk-percent 100) || fail "./fai
 grep -q '^FAIL  Certificate: expires' "$work/check-cert.out" || fail "./fairfold check did not say why it failed."
 echo "Backed up and restored $live_rows rows for $live_tenants organisations; the second backup did nothing and --now took a fresh one."
 
-# After a real restore, everyone who had been erased is erased again (#457):
-# the command refuses until restore mode is set, then works through every
-# organisation. Its integration test covers what it erases.
+step "Restore the backup for real"
+# Since the first backup: another organisation, and the file lost from the store.
+(cd "$kit" && ./fairfold create-tenant --slug third-fund --name 'Third Fund' \
+  --admin-email admin@third-fund.test --modules grants --skip-mail-check) || fail "create-tenant before the restore"
+snapshot=$(sed -n 's/.*"runId":"\([^"]*\)".*/\1/p' "$work/backup.out")
+[ -n "$snapshot" ] || fail "The backup named no snapshot: $(cat "$work/backup.out")"
+# Lost with the worker's own key, which must see whether the bucket keeps versions,
+# list, look at and delete files, and never write one.
+if file_store tps-removal storage_removal_secret_key s3api put-object --bucket tps-files --key "$file_key" \
+  --body /tmp/upload >/dev/null 2>&1; then fail "The removal key can write files."; fi
+for call in get-bucket-versioning "list-objects-v2 --prefix clean/" "head-object --key $file_key" "delete-object --key $file_key"; do
+  file_store tps-removal storage_removal_secret_key s3api "$call" --bucket tps-files >/dev/null ||
+    fail "The removal key was refused: ${call%% *}."
+done
+if file_store tps-read storage_read_secret_key s3 cp "s3://tps-files/$file_key" - >/dev/null 2>&1; then
+  fail "The file store kept the file."
+fi
+
 if (cd "$kit" && ./fairfold erase-again) >"$work/erase-refused" 2>&1; then
   fail "erase-again ran outside restore mode."
 fi
 grep -q 'not in restore mode' "$work/erase-refused" || fail "erase-again failed for another reason: $(cat "$work/erase-refused")"
-live_psql -c 'UPDATE app.restore_mode SET active = true, request_id = gen_random_uuid()' >/dev/null ||
-  fail "Could not set restore mode."
-(cd "$kit" && ./fairfold erase-again) >"$work/erase-again" 2>&1 || fail "./fairfold erase-again: $(cat "$work/erase-again")"
-live_psql -c 'UPDATE app.restore_mode SET active = false, request_id = NULL' >/dev/null ||
-  fail "Could not clear restore mode."
-grep -q "^Done for $live_tenants tenants\." "$work/erase-again" || fail "erase-again did not cover all $live_tenants organisations: $(cat "$work/erase-again")"
+if (cd "$kit" && ./fairfold restore --identity "$work/backup-key") >"$work/restore-refused" 2>&1; then
+  fail "restore replaced a live install without --replace."
+fi
+grep -q "already holds $((live_tenants + 1)) organisations" "$work/restore-refused" ||
+  fail "restore failed for another reason: $(cat "$work/restore-refused")"
+(cd "$kit" && ./fairfold status >/dev/null) || fail "The refused restore left the services stopped."
 
-step "Passed: install, first run, upgrade from ${previous:-this commit}, challenges, backup and restore drill"
+# What every restore must leave: the backup's organisations and no others, a
+# running API and worker, the app's roles able to write, and the file.
+check_restored() { # log
+  grep -q "^Loaded $live_rows rows in [0-9]* tenant tables for $live_tenants organisations\.$" "$1" ||
+    fail "The restore did not load the backup's $live_rows rows for $live_tenants organisations."
+  grep -q "^Done for $live_tenants tenants\." "$1" || fail "The restore did not erase again in all $live_tenants organisations."
+  grep -q '^Put back 1 files\.$' "$1" || fail "The restore did not put the file back."
+  [ "$(live_psql -c 'SELECT active FROM app.restore_mode')" = f ] || fail "The restore left restore mode on."
+  (cd "$kit" && ./fairfold status) || fail "./fairfold status after the restore"
+  [ "$(file_store tps-read storage_read_secret_key s3 cp "s3://tps-files/$file_key" -)" = "$file_text" ] ||
+    fail "The restored file is not the one backed up."
+  if (cd "$kit" && ./fairfold create-tenant --slug ci-trust --name 'CI Trust' --admin-email other@ci-trust.test \
+    --modules grants --skip-mail-check) 2>"$work/taken"; then
+    fail "The restore lost the first organisation: its slug was free again."
+  fi
+  grep -q 'already taken' "$work/taken" || fail "create-tenant failed for another reason: $(cat "$work/taken")"
+}
+(cd "$kit" && ./fairfold restore --identity "$work/backup-key" --snapshot "$snapshot" --replace) 2>&1 |
+  tee "$work/restore.out" || fail "./fairfold restore --replace"
+check_restored "$work/restore.out"
+[ -z "$(live_psql -c "SELECT FROM app.tenant WHERE slug = 'third-fund'")" ] || fail "The restore kept a later organisation."
+kept=$(live_psql -c "SELECT datname FROM pg_database WHERE datname LIKE 'tps_before_%'")
+[ -n "$kept" ] || fail "The restore did not keep the database it replaced."
+echo "Restored the first backup over a running install, and kept the old database as $kept."
+
+step "Restore onto a server that has lost everything but the kit's folder"
+# Every container goes but the mail catcher and the backup store, which stand in for other companies' servers.
+mapfile -t services < <(cd "$kit" && ./fairfold compose config --services | grep -v -x -e mailpit -e backup-store)
+(cd "$kit" && ./fairfold compose rm --stop --force "${services[@]}" >/dev/null 2>&1) || fail "Could not remove the services."
+docker volume rm "${project}_postgres-data" "${project}_seaweedfs-data" >/dev/null || fail "Could not remove the volumes."
+(cd "$kit" && ./fairfold restore --identity "$work/backup-key" --snapshot "$snapshot") 2>&1 |
+  tee "$work/restore-new.out" || fail "./fairfold restore on an empty server"
+check_restored "$work/restore-new.out"
+echo "Restored the same backup onto an empty server."

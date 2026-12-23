@@ -9,10 +9,9 @@ file storage and a virus scanner, all in containers on your own machine. Then
 it shows you how to sign in for the first time. Most of the time is the first
 build, which can take five minutes or more.
 
-> **Fairfold is pre-release software. Do not put live personal data in
+> **This stack is for trying Fairfold out. Do not put live personal data in
 > this stack.** Use it to try the platform and to check that your hosting
-> set-up works. It has no backups and no encryption in transit, and it has
-> not had a penetration test or any security certification. See
+> set-up works. It has no backups and no encryption in transit. See
 > [What this stack does and does not protect](#what-this-stack-does-and-does-not-protect).
 
 ## What you get

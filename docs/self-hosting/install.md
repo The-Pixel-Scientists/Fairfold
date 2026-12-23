@@ -86,7 +86,9 @@ replaces a secret.
 
 **Copy `secrets/` somewhere safe now**, away from the server, such as your
 password manager or an encrypted USB key kept in a safe. Without
-`auth_secret` and `subject_kek`, a restored database cannot be read.
+`auth_secret` and `subject_kek`, a restored database cannot be read. Add
+`fairfold.env` once it is filled in, and copy both again when they change: a
+new server needs them before it can restore a backup.
 
 ## 3. Fill in your settings
 
@@ -271,6 +273,7 @@ Bash, on the server, in the kit folder:
 | `./fairfold invite-admin ...`         | A first administrator again, for an organisation with none |
 | `./fairfold backup`                   | An off-site backup now                                     |
 | `./fairfold restore-drill ...`        | A timed restore into a throwaway database                  |
+| `./fairfold restore ...`              | Restore a backup for real, database and files              |
 | `./fairfold upgrade --version vX.Y.Z` | Back up, verify, migrate and restart on a new release      |
 | `./fairfold down`                     | Stop everything. The data stays in Docker volumes          |
 

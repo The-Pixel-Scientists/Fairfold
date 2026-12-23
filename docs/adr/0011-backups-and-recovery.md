@@ -389,6 +389,23 @@ brings its roles, there is no `app.restore_tenant_ids()`: `app.tenant_ids()`
 itself lists every tenant while restore mode is set (migration 0392), and the
 command refuses outside it.
 
+**Built, 24 December 2026 (#108).** On the Compose kit `./fairfold restore` does
+steps 2 to 12 with `packages/db/scripts/restore.ts`, and any server whose
+superuser the operator holds can run the same script. It differs from the
+design below in these ways:
+
+- It connects as the superuser, because loading a dump with its owners and
+  rights needs one. There is no `restore_operator` or `app.finish_restore(...)`;
+  the script makes the same check before it clears restore mode.
+- It restores beside the live database, and the two swap names in one
+  transaction at the end.
+- Step 6 cancels every waiting job, with no list of exceptions. The worker
+  schedules its recurring jobs again when it starts.
+- Step 8 takes newer ledger rows from the live database, and confirms each by
+  its audit event there. The off-site copy of the ledger is not built.
+- A tenant left with no admin still stops the restore, and its two routes are
+  not built. The restore record is a line in `restores.log`.
+
 Every restore, of any layer and to any point, follows these steps:
 
 1. Before restoring to any point earlier than the latest, export the current

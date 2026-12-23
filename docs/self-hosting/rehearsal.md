@@ -43,6 +43,8 @@ Then, not timed:
 - [ ] Backups set up from [Backups and restores](backup-and-restore.md);
       `./fairfold backup` complete; `./fairfold restore-drill` passed. Record
       its time.
+- [ ] `./fairfold restore --replace` of that backup: the application and its
+      uploaded file open afterwards, and everyone can sign in. Record its time.
 - [ ] [Hardening checklist](hardening.md) worked through; note anything that
       could not be ticked.
 - [ ] `./fairfold upgrade` from the previous release candidate, if there is

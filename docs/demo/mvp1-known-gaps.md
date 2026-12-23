@@ -6,12 +6,7 @@ lists what it does not do yet, in plain words, so nobody mistakes it for more
 than it is. Each module's own readme has the same list for that tool, and the
 [roadmap](../ROADMAP.md) says when each item is planned.
 
-## Before real personal data goes in
-
-v1.0 is ready to install and try. It is not yet ready for real applicants'
-data, and the [quickstart](../self-hosting/quickstart.md) and
-[install guide](../self-hosting/install.md) say the same. These come first,
-and most of them are for whoever runs the install:
+## Checks and paperwork
 
 - **Independent testing.** The penetration test, Cyber Essentials Plus and
   the external accessibility audit have not run.
@@ -72,6 +67,9 @@ and most of them are for whoever runs the install:
 - **Single sign-on** works with OpenID Connect providers, such as Microsoft
   Entra ID, Google Workspace and Okta. SAML is not built.
 - **Dates and numbers** are written the British way for every funder.
+- **Restoring a backup** is one command on the Compose kit only. Elsewhere it is
+  a list of steps in the [restore runbook](../runbooks/restore.md), and an
+  off-site backup cannot be loaded into Cloud SQL.
 - **Uploads** go through the API and are capped at 10 MB. Larger files
   straight to storage are not built.
 - **The database connection** inside an install is not encrypted. It runs on

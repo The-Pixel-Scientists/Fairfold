@@ -7,7 +7,7 @@ into a [milestone](https://github.com/The-Pixel-Scientists/Fairfold/milestones)
 for each release. This page is the summary. These are plans, and dates can
 move. When one does, the milestone changes first and this page follows.
 
-Last updated 21 December 2026.
+Last updated 24 December 2026.
 
 ## In one minute
 
@@ -18,17 +18,14 @@ Last updated 21 December 2026.
   tools (Payments, Impact, Governance, Communications and Integrations) are in
   the repository, and the latest releases are on the
   [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
-- **Now:** every one of those tools has had a depth pass: dashboards,
-  history over time, lists that scale, fields and forms each funder defines,
-  and payments in more than one currency, in the UK and abroad. The latest
-  release is
-  [v0.10.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.10.0)
-  (18 December 2026), running on the demo.
-- **Next:** v1.0 on 8 January 2027. No new tools: the eleven that exist,
-  finished, polished and tested, in a signed release that an organisation can
-  install on its own servers and domain.
-- **After v1.0:** independent security and accessibility testing before any
-  real personal data, then waves 3 and 4.
+- **Now:**
+  [v1.0.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.0.0)
+  is those eleven tools, finished and polished, in a signed release that an
+  organisation can install on its own server and domain. Each has had a depth
+  pass: dashboards, history over time, lists that scale, fields and forms each
+  funder defines, and payments in more than one currency, in the UK and
+  abroad. Fixes to it come from the branch `release/1.0`, as v1.0.1 and so on.
+- **Next:** v1.1, the first of the wave 3 and wave 4 tools.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -48,7 +45,8 @@ deployed to the demo and checked as every persona on the same day.
 | [v0.7.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/6) | Released 18 December | Dashboards for every programme and round, a grant's status and people over time, the history of each record, commitments month by month, a payments ledger and remittance advice, organisations and people seen whole in CRM, and fields of each funder's own                                                                                                                                                                                                                                                                                                                                                                                   |
 | [v0.8.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/7) | Released 18 December | What larger funders need: risks, partners, events, programme business cases, invited and individual applicants, a question bank, document links and history imports, grants in more than one currency, a warehouse feed to BigQuery or PostgreSQL, and email logged against records                                                                                                                                                                                                                                                                                                                                                             |
 | [v0.9.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/4) | Released 18 December | Release candidate work: a second security pass, every journey in Firefox and Safari's engine, a screen reader script, a copy pass, guides, report dashboards and scheduled report emails, fields of every type, forms built from them, and a flow designer for each round's stages. Released with fixes as v0.10.0                                                                                                                                                                                                                                                                                                                              |
-| [v1.0.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/5) | 8 January 2027       | The candidate and its fixes: payments to accounts outside the UK, a history panel on every record (payees, payment runs, forms and frameworks too), CRM segments by the funder's own fields, every type of the funder's own field in the warehouse (with typed words cleaned as they are saved), the signed-in person's name in the header, reports over time with money paid to grantees by quarter, consent counted for each of the funder's own purposes, each organisation's due diligence (risk, checks, visits, registers) on one page, a clean install by someone following only the guides, and whatever the install rehearsal turns up |
+| [v0.12.3](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.12.3) | Released 23 December | From v0.12.0 on: a home page for each role, sortable lists and an overview page for every tool, delegated authority that decides who may approve what, colleagues sharing an application, award changes asked for in the portal, addresses in any country, payments the bank returns, and payments in subject access and erasure. v0.12.2 and v0.12.3 add fixes |
+| [v1.0.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/5) | Released December    | The candidate and its fixes: payments to accounts outside the UK, a history panel on every record (payees, payment runs, forms and frameworks too), CRM segments by the funder's own fields, every type of the funder's own field in the warehouse (with typed words cleaned as they are saved), the signed-in person's name in the header, reports over time with money paid to grantees by quarter, consent counted for each of the funder's own purposes, each organisation's due diligence (risk, checks, visits, registers) on one page, a clean install by someone following only the guides, and whatever the install rehearsal turns up |
 
 ## Self-hosting, alongside every release
 
@@ -65,7 +63,8 @@ tracked under the
   and another that invites that administrator again if the first email is
   lost;
 - safe upgrades from one release to the next, with notes for hosts;
-- backups and restore on every target, with a timed restore rehearsal;
+- backups on every target, one command that restores one on the Compose kit,
+  tested on every change, and a timed restore rehearsal;
 - install, upgrade, hardening and admin guides, tested by a clean install on
   a fresh account before v1.0.
 
@@ -89,11 +88,9 @@ folder in [`modules/`](../modules) says what it will do), fellowships and
 participatory voting as kinds of programme, SAML sign-in, number and date
 formats other than British ones, and larger uploads.
 
-Real personal data waits for an independent penetration test, Cyber
-Essentials Plus, an accessibility audit and a data protection impact
-assessment, whatever the version number says. Whoever hosts an organisation's
-copy of Fairfold holds its certification and assessment; the testing is
-evidence about the software.
+Whoever hosts an organisation's copy of Fairfold holds its certification, such
+as Cyber Essentials, and its data protection impact assessment. The
+[hardening checklist](self-hosting/hardening.md) is where to start.
 
 [What v1.0 leaves out](demo/mvp1-known-gaps.md) lists every gap
 we know about, in plain words.
@@ -112,7 +109,6 @@ Whatever moves on this page, these hold:
 
 - People decide. Fairfold never rejects an application, awards a grant or
   makes a payment on its own.
-- No real data before independent testing.
 - Every feature is released to everyone, under the same licence. Nothing is
   held back for paying customers.
 - We say what works and what does not yet.

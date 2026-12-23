@@ -133,7 +133,7 @@ install page shows for the relay password. Then check both relays before the
 first organisation is made: `./fairfold mail-test --to <your address>` sends
 one message through each.
 
-Copy `secrets/` into the escrow, under the client's name, before you go on.
+Copy `secrets/` and `fairfold.env` into the escrow, under the client's name, before you go on.
 Without `auth_secret` and `subject_kek`, a restored database cannot be read.
 
 ## 4. Backups to our bucket
