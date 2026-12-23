@@ -145,7 +145,14 @@
     "candidateId": "@absent",
     "slotId": "@absent",
     "sheetId": "@absent",
-    "itemId": "@absent"
+    "itemId": "@absent",
+    "accessId": "@absent",
+    "actionId": "@absent",
+    "appointmentId": "@absent",
+    "assessmentId": "@absent",
+    "caseId": "@absent",
+    "goalId": "@absent",
+    "serviceId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -165,7 +172,8 @@
       "people": "/recruitment",
       "volunteers": "/volunteers",
       "field": "/field",
-      "passport": "/organisation-profile"
+      "passport": "/organisation-profile",
+      "cases": "/cases"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

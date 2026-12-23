@@ -40,6 +40,7 @@ import {
   type Permission,
 } from '@pixel-scientists/domain/platform';
 
+import { trustedSessionUser } from '../../../../packages/db/src/tenant-context.ts';
 import type { AuditActor } from '../audit/writer.ts';
 import {
   auditFor,
@@ -276,55 +277,65 @@ export async function asMember<T>(
   const { session } = context;
   if (session === null || context.app === null) throw refuse(401, 'no_session');
 
+  // An API client is no member, so it reaches no restricted record.
+  const member = session.client === undefined ? trustedSessionUser(session.userId) : undefined;
   const afterCommit: (() => Promise<void>)[] = [];
-  const result = await inTenant(session.tenant, async (tx) => {
-    const membership = await admit(tx, session, route);
-    await nameSession(tx, session, sessionProof);
+  const result = await inTenant(
+    session.tenant,
+    async (tx) => {
+      const membership = await admit(tx, session, route);
+      await nameSession(tx, session, sessionProof);
 
-    const resolver = resolvers[route.scope];
-    if (resolver === undefined) throw new Error(`The scope rule ${route.scope} has no resolver.`);
-    const inScope = await resolver({
-      tx,
-      userId: session.userId,
-      membershipId: membership.id,
-      input,
-      method: route.method,
-      record: route.record,
-      ...(session.agent === undefined ? {} : { viaAgent: true as const }),
-    });
-    if (!inScope) throw refuse(404, 'out_of_scope');
-
-    const actor: AuditActor =
-      session.client !== undefined
-        ? { kind: 'client', clientId: session.client.id, requestId: context.requestId }
-        : {
-            kind: 'user',
-            membershipId: membership.id,
-            requestId: context.requestId,
-            ...(session.agent === undefined ? {} : { connectionId: session.agent.connectionId }),
-          };
-    const own: OwnTransaction = (work) =>
-      inTenant(session.tenant, async (own) => {
-        await nameSession(own, session, sessionProof);
-        return work(own, auditOf(own, actor));
+      const resolver = resolvers[route.scope];
+      if (resolver === undefined) throw new Error(`The scope rule ${route.scope} has no resolver.`);
+      const inScope = await resolver({
+        tx,
+        userId: session.userId,
+        membershipId: membership.id,
+        input,
+        method: route.method,
+        record: route.record,
+        ...(session.agent === undefined ? {} : { viaAgent: true as const }),
       });
-    return run(tx, {
-      ...context,
-      app: session.app,
-      session,
-      audit: auditOf(tx, actor),
-      afterCommit: (work) => {
-        afterCommit.push(() => work(own));
-      },
-      config: {
-        record: (entityType, entityId, diff) =>
-          session.client === undefined && session.agent === undefined
-            ? recordConfigVersion(tx, membership.id, entityType, entityId, diff)
-            : Promise.reject(new Error('An API client or an agent changes no configuration.')),
-      },
-      membership,
-    });
-  });
+      if (!inScope) throw refuse(404, 'out_of_scope');
+
+      const actor: AuditActor =
+        session.client !== undefined
+          ? { kind: 'client', clientId: session.client.id, requestId: context.requestId }
+          : {
+              kind: 'user',
+              membershipId: membership.id,
+              requestId: context.requestId,
+              ...(session.agent === undefined ? {} : { connectionId: session.agent.connectionId }),
+            };
+      const own: OwnTransaction = (work) =>
+        inTenant(
+          session.tenant,
+          async (own) => {
+            await nameSession(own, session, sessionProof);
+            return work(own, auditOf(own, actor));
+          },
+          member,
+        );
+      return run(tx, {
+        ...context,
+        app: session.app,
+        session,
+        audit: auditOf(tx, actor),
+        afterCommit: (work) => {
+          afterCommit.push(() => work(own));
+        },
+        config: {
+          record: (entityType, entityId, diff) =>
+            session.client === undefined && session.agent === undefined
+              ? recordConfigVersion(tx, membership.id, entityType, entityId, diff)
+              : Promise.reject(new Error('An API client or an agent changes no configuration.')),
+        },
+        membership,
+      });
+    },
+    member,
+  );
   for (const work of afterCommit) await work();
   return result;
 }

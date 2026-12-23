@@ -40,6 +40,7 @@ import { writeFellowships } from './scenarios/demo/fellowships.ts';
 import { writeVotes } from './scenarios/demo/votes.ts';
 import { readBankDetailsSecret, writeBankDetails } from './scenarios/demo/bank.ts';
 import { writeApprovals } from './scenarios/demo/approvals.ts';
+import { writeCases } from './scenarios/demo/cases.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
 import { writeColleagues } from './scenarios/demo/colleagues.ts';
 import { writeDocumentImport } from './scenarios/demo/documents.ts';
@@ -132,6 +133,7 @@ export async function writeDemo(
     const den = await writeTenant(client, charity, password);
     await writeProfiles(writer, partWriter(client, charity, den, {}));
     await writeRecruitment(writer);
+    await writeCases(writer);
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {

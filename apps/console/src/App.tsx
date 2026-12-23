@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { assureConsoleRoutes } from '@pixel-scientists/assure/console';
+import { casesConsoleRoutes } from '@pixel-scientists/cases/console';
 import { connectConsoleRoutes } from '@pixel-scientists/connect/console';
 import { crmConsoleRoutes } from '@pixel-scientists/crm/console';
 import { emailChangeLinkPath } from '@pixel-scientists/domain/auth';
@@ -109,6 +110,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('field', fieldConsoleRoutes),
     ...toolRoutes('passport', passportConsoleRoutes),
     ...toolRoutes('people', peopleConsoleRoutes),
+    ...toolRoutes('cases', casesConsoleRoutes),
     {
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',
@@ -198,6 +200,11 @@ export const tenantRoutes: readonly RouteDefinition[] = [
       path: EMERGENCY_ACCESS_PATH,
       title: 'Emergency access',
       load: () => import('./platform/team/EmergencyAccessPage.tsx'),
+    },
+    {
+      path: `${EMERGENCY_ACCESS_PATH}/:grantId`,
+      title: 'Check emergency access',
+      load: () => import('./platform/team/EmergencyReviewPage.tsx'),
     },
   ]),
   // Outside the member screen: it works without a signal, and so without a session (ADR 0080).

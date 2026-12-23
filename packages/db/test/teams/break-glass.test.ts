@@ -3,7 +3,8 @@
 // app.break_glass (migration 0099): denied across tenants, written by no app
 // role and changed or removed by none, its times and retention set by the
 // database whatever an insert supplies, and its checks, including the reason
-// codes, in step with the domain's list.
+// codes, in step with the domain's list. What hangs from a grant, its review
+// and the alerts about it (migration 0437), is denied across tenants too.
 
 import { breakGlassReasons } from '@pixel-scientists/domain/platform/team';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -41,6 +42,31 @@ const migratorInsert = (row: Row) =>
     const { text, values } = insertStatement(client, 'app.break_glass', row);
     return outcome(client, text, values);
   });
+
+describe('what hangs from app.break_glass', { timeout: 30_000 }, () => {
+  it('denies app.break_glass_review across tenants', () =>
+    expectCrossTenantDenial('app.break_glass_review', async (client, row) => ({
+      tenant_id: row.id,
+      break_glass_id: await insertRow(
+        client,
+        'app.break_glass',
+        breakGlassRow(row, await addMember(client, row)),
+      ),
+      reviewer_membership_id: await addMember(client, row),
+      outcome: 'justified',
+    })));
+
+  it('denies app.access_alert across tenants', () =>
+    expectCrossTenantDenial('app.access_alert', async (client, row) => {
+      const holder = await addMember(client, row);
+      return {
+        tenant_id: row.id,
+        kind: 'opened',
+        break_glass_id: await insertRow(client, 'app.break_glass', breakGlassRow(row, holder)),
+        recipient_membership_id: holder,
+      };
+    }));
+});
 
 describe('app.break_glass', { timeout: 30_000 }, () => {
   it('is denied across tenants', () =>

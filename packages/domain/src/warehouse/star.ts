@@ -370,6 +370,13 @@ export const starTables = {
     at: 'starts_at',
   },
   job_offer: { kind: 'fct', entity: 'job_offer', refs: {}, at: 'created_at' },
+  case_service: { kind: 'dim', entity: 'case_service' },
+  case_month: {
+    kind: 'fct',
+    entity: 'case_month',
+    refs: { service_id: 'case_service' },
+    at: 'month',
+  },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

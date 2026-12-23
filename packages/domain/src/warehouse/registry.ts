@@ -890,6 +890,23 @@ const passportContract = defineDataContract('passport', 1, {
   },
 });
 
+const casesContract = defineDataContract('cases', 1, {
+  case_service: { id: 'internal', name: 'internal', archived_at: 'internal' },
+  case_month: {
+    id: 'internal',
+    service_id: 'internal',
+    month: 'internal',
+    referred: 'internal',
+    opened: 'internal',
+    closed: 'internal',
+    declined: 'internal',
+    waiting: 'internal',
+    open: 'internal',
+    wait_days: 'internal',
+    withheld: 'internal',
+  },
+});
+
 /** Null until the module's contribution is built. */
 export const dataContracts = {
   party: partyContract,
@@ -911,7 +928,7 @@ export const dataContracts = {
   field: fieldContract,
   finder: null,
   fundraising: null,
-  cases: null,
+  cases: casesContract,
   membership: null,
   assist: null,
   atlas: null,

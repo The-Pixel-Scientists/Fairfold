@@ -96,6 +96,8 @@ export const roles = {
       'people.candidates.manage',
       'people.panel.score',
       'people.settings.manage',
+      'cases.figures.read',
+      'cases.settings.manage',
     ],
   },
   programme_manager: {
@@ -375,9 +377,49 @@ export const roles = {
       'people.settings.manage',
     ],
   },
-  // No role holds platform.break_glass.use yet. ADR 0037's "Safeguarding
-  // lead" role joins here in the same change that adds it to the database's
-  // membership and invitation role checks; tenant_admin never holds it.
+  // Case Management's three (ADR 0081). Each opens only the cases its holder is on.
+  case_worker: {
+    label: 'Case worker',
+    app: 'console',
+    tool: 'cases',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'cases.cases.read',
+      'cases.cases.write',
+    ],
+  },
+  case_manager: {
+    label: 'Case manager',
+    app: 'console',
+    tool: 'cases',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'cases.cases.read',
+      'cases.cases.write',
+      'cases.cases.allocate',
+      'cases.figures.read',
+    ],
+  },
+  /**
+   * The only role that opens a restricted record in an emergency (ADR 0037),
+   * which tenant_admin never holds. Fixed, because app.open_break_glass()
+   * checks for it by name and never reads a funder's own role settings.
+   */
+  safeguarding_lead: {
+    label: 'Safeguarding lead',
+    app: 'console',
+    tool: 'cases',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.break_glass.use',
+      'platform.break_glass.review',
+      'cases.cases.read',
+      'cases.records.restrict',
+    ],
+  },
   applicant: {
     label: 'Applicant',
     app: 'portal',
@@ -427,9 +469,6 @@ export const plannedRoles: Readonly<Record<string, App>> = {
   fundraiser: 'console',
   gift_aid_claimer: 'console',
   membership_manager: 'console',
-  case_worker: 'console',
-  case_manager: 'console',
-  safeguarding_lead: 'console',
   bid_manager: 'console',
   bid_signatory: 'console',
 };
@@ -449,11 +488,13 @@ export const offeredConsoleRoles = (Object.keys(roles) as Role[]).filter(
  * Shipped roles a funder never changes (issue 90): the administrator, so it
  * cannot lock itself out of its own settings; the data protection lead,
  * who holds the equality monitoring answers and nothing else (ADR 0032);
- * and the applicant and the trustee, who are never staff.
+ * the safeguarding lead, whose emergency access the database checks by
+ * name (ADR 0081); and the applicant and the trustee, who are never staff.
  */
 export const fixedRoles = [
   'tenant_admin',
   'data_protection_lead',
+  'safeguarding_lead',
   'applicant',
   'trustee',
 ] as const satisfies readonly Role[];
@@ -465,9 +506,8 @@ export const changeableRoles = offeredConsoleRoles.filter(
 
 /**
  * The permissions a funder may put in a role: those some changeable shipped
- * role holds. What only the administrator or the data protection lead
- * holds, and what no role holds yet, stays out of every role but theirs. So
- * does a permission of a tool that is still being built (modules.ts).
+ * role holds. What only a fixed role holds stays out of every role but its
+ * own. So does a permission of a tool that is still being built (modules.ts).
  */
 export const grantablePermissions: readonly Permission[] = [
   ...new Set(changeableRoles.flatMap((id) => roles[id].permissions as readonly Permission[])),
