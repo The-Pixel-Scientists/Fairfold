@@ -39,6 +39,9 @@ describe('team schemas', () => {
       'funds_approver',
       'volunteer_coordinator',
       'recruiter',
+      'case_worker',
+      'case_manager',
+      'safeguarding_lead',
     ]);
   });
 

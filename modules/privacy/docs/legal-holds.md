@@ -9,8 +9,8 @@ While a hold is open:
 
 - nobody can erase the person, from any screen, and an erasure already waiting
   to run stops without changing anything;
-- their closed rights requests, form responses and job applications are not
-  deleted for their age;
+- their closed rights requests, form responses, job applications and cases are
+  not deleted for their age;
 - everything else works as before. The person can still ask for a copy of
   their data.
 

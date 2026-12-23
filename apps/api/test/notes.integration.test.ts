@@ -284,11 +284,12 @@ describe('where notes are never returned', () => {
         embedOrigins: () => Promise.resolve([]),
       },
     });
-    // The Funding Map keeps notes of its own, on gaps.
+    // Case Management's notes are on its own cases and the Funding Map's on gaps, not on an application.
     const noteRoutes = routes.filter(
       ({ contract }) =>
         /\/(notes|mentionable-members)/.test(contract.path) &&
-        !/^\/console\/funding-map\//.test(contract.path),
+        contract.module !== 'cases' &&
+        contract.module !== 'atlas',
     );
 
     expect(noteRoutes).toHaveLength(3);

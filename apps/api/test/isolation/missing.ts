@@ -5,7 +5,7 @@
 // each to ask for. They are only ever read by id, so they need no more than
 // the database asks of them.
 
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import {
   addList,
@@ -621,6 +621,63 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
       expires_at: '2032-12-15T09:00:00Z',
     });
   }
+
+  // Case Management: one of everything on a case that is open to everyone who works on cases.
+  const onCase = {
+    case_id: (
+      await one(
+        `SELECT c.id FROM cases.case c WHERE c.id = (
+           SELECT l.id FROM cases.case l WHERE NOT l.restricted AND l.state = 'open'
+            ORDER BY ${order('cases.case', 'l', 'DESC')} LIMIT 1)`,
+        'cases.case c',
+      )
+    )['id'],
+    ...by,
+  };
+  const changed = { ...onCase, updated_by: member };
+  const goal = await make('cases.goal', { ...changed, title: 'Find a course' });
+  await make('cases.action', {
+    ...changed,
+    goal_id: goal,
+    title: 'Ring the college',
+    done_by: 'client',
+  });
+  await make('cases.appointment', {
+    ...changed,
+    kind: 'review',
+    starts_at: '2030-01-15T09:00:00Z',
+    membership_id: member,
+  });
+  await make('cases.assessment', {
+    ...changed,
+    version_id: (
+      await one(
+        'SELECT id FROM cases.assessment_version WHERE published_at IS NOT NULL',
+        'cases.assessment_version',
+      )
+    )['id'],
+    done_on: '2026-12-15',
+  });
+  await make('cases.document', {
+    ...onCase,
+    file_id: await file(),
+    title: 'Consent form',
+    kind: 'consent',
+  });
+  await make('cases.flag', { ...onCase, kind: 'health', level: 'note', detail: 'Uses an inhaler' });
+  await make('cases.case_access', { ...onCase, kind: 'named', membership_id: member });
+  await make('cases.copy_request', { case_id: onCase.case_id, due_on: '2030-01-15' });
+  await make('app.break_glass', {
+    id: randomUUID(),
+    membership_id: member,
+    record_type: 'cases.case',
+    record_id: onCase.case_id,
+    reason_code: 'safeguarding_concern',
+    reason_text_ciphertext: randomBytes(48),
+    granted_at: '2026-12-15T09:00:00Z',
+    expires_at: '2026-12-15T10:00:00Z',
+    retain_until: '2032-12-15T09:00:00Z',
+  });
 
   // Impact.
   const result = await one(

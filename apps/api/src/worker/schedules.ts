@@ -57,7 +57,11 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(warehouseFanOutQueue, '*/5 * * * *', { target: 'platform.warehouse_scan' }),
   defineSchedule(mailLogFanOutQueue, '*/15 * * * *', { target: 'crm.mail_log' }),
   defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
-  defineSchedule(privacyFanOutQueue, '45 7 * * *', { target: 'privacy.request_reminder_scan' }),
+  defineSchedule(privacyFanOutQueue, '45 7 * * *', {
+    target: 'privacy.request_reminder_scan',
+    also: 'platform.access_alert_scan',
+    andAlso: 'cases.erase_due',
+  }),
   defineSchedule(volunteersFanOutQueue, '50 7 * * *', { target: 'volunteers.reminder_scan' }),
   // Documents running out are reminded about just after.
   defineSchedule(passportFanOutQueue, '55 7 * * *', { target: 'passport.document_reminder_scan' }),

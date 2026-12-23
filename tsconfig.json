@@ -72,6 +72,9 @@
       "path": "modules/field"
     },
     {
+      "path": "modules/cases"
+    },
+    {
       "path": "apps/api"
     },
     {

@@ -15,6 +15,7 @@ import { releaseEmailJob } from '../decision-emails.ts';
 import { messageNotificationJob } from '../message-notifications.ts';
 import { reminderScanJob, reminderSendJob } from '../reminders.ts';
 import { voteLinkJob, voteLinksJob } from '../vote-emails.ts';
+import { accessAlertJobs } from '../platform/break-glass/index.ts';
 import { auditLogExportJob } from '../platform/audit-log/index.ts';
 import { warehouseFeedJobs } from '../platform/warehouse/feeds/jobs.ts';
 import { feedKeys } from '../platform/warehouse/feeds/seal.ts';
@@ -54,6 +55,7 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         subjectAccessJob({ contributions: composed.subjectData, mergeSet: partyMergeSet, outputs }),
         auditLogExportJob(outputs),
         mailLogJob({ files, domain: inputs.settings?.mailLog?.domain }),
+        ...accessAlertJobs({ records: composed.restricted, mail }),
         csvExportJob({ outputs, tenantTimeZone }),
         ...warehouseFeedJobs({
           contributions: composed.warehouse,

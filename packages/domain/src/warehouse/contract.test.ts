@@ -204,6 +204,34 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  cases: {
+    1: {
+      case_service: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal cases.service.id',
+          name: 'text internal cases.service.name',
+          archived_at: 'timestamptz? internal cases.service.archived_at',
+        },
+      },
+      case_month: {
+        key: 'id',
+        columns: {
+          id: 'text internal cases.case_event.happened_on,cases.service.id',
+          service_id: 'uuid internal cases.service.id',
+          month: 'date internal cases.case_event.happened_on',
+          referred: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          opened: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          closed: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          declined: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          waiting: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          open: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          wait_days: 'numeric? internal cases.case.referred_on,cases.case.opened_on',
+          withheld: 'boolean internal cases.case.id,cases.case_event.happened_on',
+        },
+      },
+    },
+  },
   crm: {
     1: {
       crm_list: {
@@ -1109,7 +1137,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance, governance, funds and the Field App at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance, governance, funds, the Field App and Case Management at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -1175,6 +1203,8 @@ describe('the data contract registry', () => {
     ]);
     expect(dataContracts.field.version).toBe(1);
     expect(Object.keys(dataContracts.field.tables)).toEqual(['field_submission']);
+    expect(dataContracts.cases.version).toBe(1);
+    expect(Object.keys(dataContracts.cases.tables)).toEqual(['case_service', 'case_month']);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([
       'impact_framework',

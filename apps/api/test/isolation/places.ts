@@ -110,6 +110,13 @@ const job = (kind: string): Place => ({
   membership: 'requested_by',
 });
 
+/** Cases any member who works on cases can open and still change. */
+const onTheCase = (column: string) =>
+  `${column} IN (SELECT id FROM cases.case
+    WHERE NOT restricted AND state = 'open' AND erased_at IS NULL)`;
+const onCase = (from: string, name: string): Place =>
+  of(from, { caseId: 'case_id', [name]: 'id' }, onTheCase('case_id'));
+
 export const places: Readonly<Record<string, Place>> = {
   // Grants.
   '/console/programmes/:programmeId': of('grants.programme', { programmeId: 'id' }),
@@ -319,6 +326,23 @@ export const places: Readonly<Record<string, Place>> = {
     membership: 'membership_id',
   },
   '/console/field-sends/:submissionId': of('field.submission', { submissionId: 'id' }),
+
+  // Case Management.
+  '/console/cases/:caseId': of('cases.case', { caseId: 'id' }, onTheCase('id')),
+  '/console/cases/:caseId/assessments/:assessmentId': onCase('cases.assessment', 'assessmentId'),
+  '/console/cases/:caseId/documents/:documentId': onCase('cases.document', 'documentId'),
+  '/console/cases/:caseId/people/:accessId': onCase('cases.case_access', 'accessId'),
+  '/console/cases/:caseId/copy-requests/:requestId': onCase('cases.copy_request', 'requestId'),
+  '/console/cases/:caseId/goals/:goalId': onCase('cases.goal', 'goalId'),
+  '/console/cases/:caseId/actions/:actionId': onCase('cases.action', 'actionId'),
+  '/console/cases/:caseId/appointments/:appointmentId': onCase(
+    'cases.appointment',
+    'appointmentId',
+  ),
+  '/console/cases/:caseId/flags/:flagId': onCase('cases.flag', 'flagId'),
+  '/console/case-services/:serviceId': of('cases.service', { serviceId: 'id' }),
+  '/console/case-assessment-forms/:formId': of('cases.assessment_form', { formId: 'id' }),
+  '/console/break-glass-reviews/:grantId': of('app.break_glass', { grantId: 'id' }),
 
   // Payments.
   '/console/payments/bank-details/:versionId': of('finance.bank_account_version', {
@@ -872,6 +896,10 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   member: 'membershipId',
   reviewer: 'membershipId',
   goingId: 'membershipId',
+  memberId: 'membershipId',
+  toMemberId: 'membershipId',
+  intakeTeamId: 'teamId',
+  referrerOrganisationId: 'organisationId',
   programme: 'programmeId',
   submission: 'submissionId',
   application: 'submissionId',
@@ -926,6 +954,8 @@ export const named: Readonly<Record<string, Place>> = {
   jobReasonId: of('people.list_item', { jobReasonId: 'id' }, "list = 'reason'"),
   jobStageId: of('people.stage', { jobStageId: 'id' }, "kind = 'interview'"),
   heardId: of('people.list_item', { heardId: 'id' }, "list = 'heard'"),
+  formResponseId: of('forms.response', { formResponseId: 'id' }),
+  correctsId: of('cases.contact', { correctsId: 'id' }),
   // A funder in open grants data, which every workspace on the install shares.
   funder: of('atlas.setting', { funder: 'own_funder_id' }, 'own_funder_id IS NOT NULL'),
   bankQuestion: of('app.question_bank', { bankQuestion: 'id' }),

@@ -106,6 +106,10 @@ These are not part of v1.0. They go into the releases after it.
   name someone wrote in it, though the portal asks people not to. References
   are recorded as seen, and are not collected here. It ends at an accepted
   offer, with no staff records.
+- **Case Management** (v1.1). Clients have no sign-in of their own, no
+  reminders are sent, and appointments do not reach a calendar. Partners refer
+  through a form and cannot see what came of it. A copy of a case is read and
+  handed over by a person: Fairfold does not black out other people's names.
 
 ## Across the platform
 
@@ -117,11 +121,13 @@ These are not part of v1.0. They go into the releases after it.
 - **Dates, times and numbers** follow the country a funder chooses, and each
   person can choose their own. Every word on the screens is still English, so
   a date in the German format reads "1 April 2027" in words.
+- **Emergency access.** Each use of it is kept with the reason sealed, and
+  nothing yet deletes the record once its keeping time is up.
 - **Uploads** stop at 100 MB for a PDF or an image and 50 MB for a Word, Excel
   or OpenDocument file, on application forms and in the import of historic
-  files. A candidate's documents, and evidence for visits, checklists and
-  Impact, stop at 10 MB. An upload that is interrupted by closing the page
-  starts again from the beginning.
+  files. Documents about a candidate or on a case, and evidence for visits,
+  checklists and Impact, stop at 10 MB. An upload that is interrupted by
+  closing the page starts again from the beginning.
 - **The file store connection** inside a Compose install is not encrypted. It
   runs on the install's own internal network, which only its containers can
   reach, and every request on it is signed. The database's connections are

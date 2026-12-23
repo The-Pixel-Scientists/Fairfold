@@ -18,21 +18,11 @@ import {
 } from './routes.ts';
 
 /**
- * Contract routes the API does not register yet: break-glass (ADR 0037),
- * whose handlers are built but not wired, and board packs. Owner:
- * api-builder. A route leaves
- * this list when it is registered, and a route missing from the document
- * that is not on it fails the test.
+ * Contract routes the API does not register yet: board packs. Owner:
+ * api-builder. A route leaves this list when it is registered, and a route
+ * missing from the document that is not on it fails the test.
  */
-const NOT_YET_REGISTERED = [
-  'GET /console/board-packs/:requestId',
-  'GET /console/break-glass',
-  'GET /console/break-glass-reviews',
-  'GET /console/break-glass-reviews/:grantId',
-  'POST /console/board-packs',
-  'POST /console/break-glass',
-  'POST /console/break-glass-reviews/:grantId',
-];
+const NOT_YET_REGISTERED = ['GET /console/board-packs/:requestId', 'POST /console/board-packs'];
 
 test.describe('the module route walk', () => {
   test('fails on an operation whose tag is no module’s label, naming the route', () => {

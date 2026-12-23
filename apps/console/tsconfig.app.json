@@ -74,6 +74,9 @@
     },
     {
       "path": "../../modules/field/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/cases/tsconfig.web.json"
     }
   ]
 }

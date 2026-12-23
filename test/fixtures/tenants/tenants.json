@@ -146,6 +146,13 @@
     "slotId": "@absent",
     "sheetId": "@absent",
     "itemId": "@absent",
+    "accessId": "@absent",
+    "actionId": "@absent",
+    "appointmentId": "@absent",
+    "assessmentId": "@absent",
+    "caseId": "@absent",
+    "goalId": "@absent",
+    "serviceId": "@absent",
     "funderId": "@absent",
     "gapId": "@absent",
     "themeId": "@absent"
@@ -169,6 +176,7 @@
       "volunteers": "/volunteers",
       "field": "/field",
       "passport": "/organisation-profile",
+      "cases": "/cases",
       "atlas": "/funding-map"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }

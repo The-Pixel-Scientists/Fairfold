@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0551, up: what a workspace adds to the Funding Map (issue 365,
+-- Migration 0440, up: what a workspace adds to the Funding Map (issue 365,
 -- ADR 0086): its settings, its themes and the words that mark each, where it
 -- says an unplaced grant belongs, the gaps it has noted with the stages they
 -- move through, and the views it has saved. Every table is a tenant table

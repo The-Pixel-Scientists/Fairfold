@@ -87,8 +87,18 @@ test.describe('step 16, at the API: every route refuses what is not the callerâ€
 
     const { findings, called } = await walkSide(world(), world().b, 'eastmoor');
     expect(refused(findings)).toEqual([]);
-    // Every record and list route has someone on the second funderâ€™s side who holds its permission.
-    expect(called).toBe(sorted().record.length + sorted().list.length);
+    // Every record and list route was called by whoever holds its permission. The
+    // only ones nobody here holds are those of roles kept to one tool.
+    const { record, list } = sorted();
+    const unheld = [...record, ...list].filter(
+      (route) => !personas.some((name) => holds(name, route)),
+    );
+    expect(called).toBe(record.length + list.length - unheld.length);
+    for (const { permission } of unheld) {
+      expect(['cases', 'platform.break_glass.use']).toContain(
+        permission.startsWith('cases.') ? 'cases' : permission,
+      );
+    }
   });
 
   test('a second applicant in the same funder is refused every own_* scope', async () => {

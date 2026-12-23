@@ -3,6 +3,10 @@
 - **Status:** proposed
 - **Date:** 2026-10-27
 - **Deciders:** Aaron Gardner
+- **Built by:** [ADR 0081](0081-case-management.md), for `cases.case`. It lists
+  where it differs from this record: escalation is a daily job, no restricted
+  record goes in a subject access file, totals count every record, and a
+  safeguarding lead can ask whether a restricted record exists.
 
 ## Context
 

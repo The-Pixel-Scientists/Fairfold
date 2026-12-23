@@ -43,7 +43,7 @@ describe('permissions', () => {
     expect(permissions['grants.reviews.score'].scopes).toEqual(['assigned_review']);
   });
 
-  it("need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers, match decisions, trustees' access, bank details, payment files, API clients and vacancies", () => {
+  it("need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers, match decisions, trustees' access, bank details, payment files, API clients, vacancies and restricting a case", () => {
     const stepUp = permissionIds.filter((id) => 'stepUp' in permissions[id]);
     expect(stepUp).toEqual([
       'platform.members.manage',
@@ -73,6 +73,7 @@ describe('permissions', () => {
       'governance.trustees.manage',
       'connect.clients.manage',
       'people.vacancies.approve',
+      'cases.records.restrict',
     ]);
   });
 
@@ -171,14 +172,20 @@ describe('modules and scope rules', () => {
     expect(scopeRules.tenant.app).toBe('console');
   });
 
-  it('reach restrictable records only in the console, through the platform, under no permission yet', () => {
+  it('reach restrictable records only in the console, through the platform, and only cases so far', () => {
     for (const rule of reachScopeRules) {
       expect(scopeRules[rule]).toEqual({ module: 'platform', app: 'console' });
-      for (const id of permissionIds) {
-        expect(permissions[id].scopes as readonly string[], id).not.toContain(rule);
-      }
     }
-    expect(restrictableRecords).toEqual([]);
+    expect(restrictableRecords).toEqual(['cases.case']);
+    const reaching = permissionIds.filter((id) =>
+      (permissions[id].scopes as readonly string[]).includes('reachable'),
+    );
+    expect(reaching).toEqual([
+      'cases.cases.read',
+      'cases.cases.write',
+      'cases.cases.allocate',
+      'cases.records.restrict',
+    ]);
   });
 
   it('keep the rules that came before record-level reach', () => {

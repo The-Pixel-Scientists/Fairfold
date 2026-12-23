@@ -52,9 +52,15 @@ export const warehouseFanOutQueue = defineFanOut('platform.warehouse_fan_out', [
 /** Migration 0295's fan-out, which looks for logged email a missed job left waiting (ADR 0062). */
 export const mailLogFanOutQueue = defineFanOut('crm.mail_log_fan_out', ['crm.mail_log']);
 
-/** Migration 0390's daily fan-out, which sends each tenant privacy's scan for rights requests to remind people of. */
+/**
+ * Migration 0390's daily fan-out: each tenant's scan for rights requests to
+ * remind people of, for emergency access to chase (ADR 0081), and for closed
+ * cases whose time is up.
+ */
 export const privacyFanOutQueue = defineFanOut('platform.privacy_fan_out', [
   'privacy.request_reminder_scan',
+  'platform.access_alert_scan',
+  'cases.erase_due',
 ]);
 
 /** Migration 0411's daily fan-out, which sends each tenant the scan for volunteers' checks and training that lapse. */

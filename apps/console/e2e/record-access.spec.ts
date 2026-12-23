@@ -26,10 +26,9 @@ test.describe('the emergency access page', () => {
     await page.goto('/northfield/emergency-access');
 
     await expect(page).toHaveTitle(`Emergency access ${SUFFIX}`);
-    await expect(
-      page.getByRole('heading', { level: 2, name: 'No emergency access is open' }),
-    ).toBeVisible();
-    await expect(page.getByText(/an administrator is alerted/)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Open for you now' })).toBeVisible();
+    await expect(page.getByText(/^No emergency access is open/)).toBeVisible();
+    await expect(page.getByText(/administrators are told at once/)).toBeVisible();
     await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
   });
 
@@ -52,7 +51,7 @@ test.describe('the emergency access page', () => {
     await expect(page.getByText('The service is busy. Try again in a minute.')).toBeVisible();
     busy = false;
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByRole('heading', { name: 'No emergency access is open' })).toBeVisible();
+    await expect(page.getByText(/^No emergency access is open/)).toBeVisible();
   });
 
   test('tells someone without the permission', async ({ page }) => {

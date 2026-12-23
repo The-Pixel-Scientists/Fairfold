@@ -44,6 +44,7 @@ import type { Application, Criterion, Round } from '../../scenario.ts';
 import { fictionalPostcode } from '../../synthetic.ts';
 import type { Wave1Tenant } from '../wave1/write.ts';
 import { answersFor, upToSection, type Detail } from './answers.ts';
+import { caseStaff } from './cases.ts';
 import { OFFICER } from './desk.ts';
 import { coastFellowships } from './fellowships.ts';
 import { harbourPot } from './votes.ts';
@@ -2330,6 +2331,7 @@ export const hollinsea: Wave1Tenant = {
     'field',
     'passport',
     'people',
+    'cases',
     'atlas',
   ],
   staff: [
@@ -2342,6 +2344,7 @@ export const hollinsea: Wave1Tenant = {
     [...TOM, 'reviewer'],
     [...GRACE, 'reviewer'],
     [...DEV, 'reviewer'],
+    ...caseStaff,
   ],
   programmes: [
     {

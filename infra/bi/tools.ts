@@ -287,6 +287,7 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       }),
     },
     { module: 'field', tables: fed({ field_submission: [] }) },
+    { module: 'cases', tables: fed({ case_service: [], case_month: [] }) },
     {
       module: 'forms',
       tables: fed({ forms_form: [], forms_response: [], forms_answer: [] }),

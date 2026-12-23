@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Emergency access, as far as the stack can show it today. No module has
-// registered a restrictable record type, so no record can be restricted and no
-// grant can be opened, and no role holds the permission to open one yet; the
-// journeys that need one (the dialog, the one-hour grant, ending it, blind
-// review under a grant) wait for the first module that registers a type and
-// the role that holds the permission. What holds now: every way of asking for
-// a grant is refused and creates none, the second funder is told nothing
-// about the first funder's records, and the Emergency access page tells a
-// member who may not open records so, and passes axe.
+// Emergency access on the stack, where Case Management is off and so no
+// record can be restricted. What holds there: every way of asking for a grant
+// is refused and creates none, the second funder is told nothing about the
+// first funder's records, and the Emergency access page tells a member who may
+// neither open records nor check openings so, and passes axe. Opening a case,
+// the one-hour grant and its review are tested with Case Management
+// (apps/api/src/modules/cases.integration.test.ts and the console's own specs).
 //
 // It reads what the journey left, so it runs after the journey.
 
@@ -85,7 +83,7 @@ test.describe('emergency access', () => {
     await east.dispose();
   });
 
-  test('no seeded role may open emergency access: every call is refused', async () => {
+  test('a reviewer may not open records in an emergency: every call is refused', async () => {
     const reviewer = await signInStaff('northfield', 'reviewer1');
     expect((await call(reviewer, 'GET', '/console/break-glass')).status).toBe(403);
     const answer = await create(reviewer, '/console/break-glass', {
@@ -99,7 +97,7 @@ test.describe('emergency access', () => {
   });
 
   test('the page tells a member without the permission so, and passes axe', async ({ pages }) => {
-    const page = await pages.staff('colleague');
+    const page = await pages.staff('reviewer1');
     await page.goto('/northfield/emergency-access');
     await expect(h1(page, 'Emergency access')).toBeVisible();
     await expect(

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0550, down: remove the open grants data. It is a copy of what
+-- Migration 0439, down: remove the open grants data. It is a copy of what
 -- others publish, so nothing is lost that the next load would not bring
 -- back. It stops while a load is queued or running.
 

@@ -46,9 +46,13 @@ permissions whatever it is called.
 | Due diligence officer | Run and read checks on organisations before an award. Needs the Due Diligence module to be on                                                                                                                                         |
 | Data protection lead  | Answer a person's request for monitoring data held about them, and read the Data Protection overview's counts. Never give this role to someone who assesses or decides on applications                                                |
 | Analyst               | Build and read reports. Needs the Reporting module to be on                                                                                                                                                                           |
+| Case worker           | Take in referrals and work on the cases they are on. Needs Case Management to be on, like the next two                                                                                                                                |
+| Case manager          | The same, and decide referrals, say who is on a case, copy or erase one, and see the figures                                                                                                                                          |
+| Safeguarding lead     | Read the cases they are on, restrict one, open one in an emergency for an hour, and check others' emergencies                                                                                                                         |
 
-The first three are the roles most funders use. The last three matter only
-when their module is on.
+The first three are the roles most funders use. The rest matter only when
+their module is on. [Case Management](case-management.md#who-can-do-what) says
+more about its three.
 
 Applicants are not invited here. They create their own accounts in the
 applicant portal and hold the **Applicant** role, which only works there.

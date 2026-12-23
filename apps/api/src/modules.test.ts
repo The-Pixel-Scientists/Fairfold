@@ -47,6 +47,7 @@ import {
 import {
   addTeamMember,
   archiveTeam,
+  breakGlassRoutes,
   createTeam,
   listTeams,
   readTeam,
@@ -125,6 +126,7 @@ import {
   sharingRoutes as formsSharingRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
+import { caseAuditActions, caseRoutes } from '@pixel-scientists/cases/contracts';
 import { engageRoutes, publicPageRoutes } from '@pixel-scientists/engage/contracts';
 import { engageSubjectRules } from '@pixel-scientists/engage/server';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
@@ -233,6 +235,7 @@ describe('composeModules', () => {
       archiveTeam,
       addTeamMember,
       removeTeamMember,
+      ...Object.values(breakGlassRoutes),
       ...Object.values(platformTaskRoutes),
       getSettings,
       updateSettings,
@@ -345,6 +348,7 @@ describe('composeModules', () => {
       ...Object.values(publicPageRoutes),
       ...Object.values(fundsRoutes),
       ...Object.values(fieldRoutes),
+      ...Object.values(caseRoutes),
     ]);
   });
 
@@ -374,12 +378,14 @@ describe('composeModules', () => {
         ...Object.values(decisionRoutes),
         ...Object.values(reminderRoutes),
         ...Object.values(portalFormRoutes),
+        ...Object.values(caseRoutes),
         ...Object.values(governanceRoutes),
       ].map((contract) => contract.scope),
     );
 
+    // The reach rules come together, and no route lists a caseload on its own yet.
     expect(Object.keys(resolvers).sort()).toEqual(
-      [...used].filter((rule) => rule !== 'tenant').sort(),
+      ['caseload', ...[...used].filter((rule) => rule !== 'tenant')].sort(),
     );
   });
 });
@@ -439,10 +445,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile, Recruitment and Funding Map', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile, Recruitment, Case Management and Funding Map', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(15);
+    expect(compositions).toHaveLength(16);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -542,6 +548,7 @@ describe('the module compositions', () => {
       'field',
       'passport',
       'people',
+      'cases',
     ]);
     expect(workerModuleJobs(mail).map(({ queue }) => queue.name)).toEqual([
       'grants.release_email',
@@ -554,6 +561,8 @@ describe('the module compositions', () => {
       'platform.subject_access_export',
       'platform.audit_log_export',
       'crm.mail_log',
+      'platform.access_alert_scan',
+      'platform.access_alert_send',
       'platform.view_csv_export',
       'platform.warehouse_scan',
       'platform.warehouse_feed',
@@ -582,6 +591,7 @@ describe('the module compositions', () => {
       'passport.document_copy',
       'people.clear_scan',
       'people.notice_send',
+      'cases.erase_due',
     ]);
   });
 
@@ -700,6 +710,7 @@ describe('the module compositions', () => {
       'field',
       'passport',
       'people',
+      'cases',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
@@ -716,6 +727,7 @@ describe('the module compositions', () => {
       'field',
       'passport',
       'people',
+      'cases',
     ]);
     expect(Object.keys(composed.subjectRules)).toEqual([
       ...Object.keys(privacySubjectRules),
@@ -727,6 +739,7 @@ describe('the module compositions', () => {
       ...fieldAuditActions,
       ...Object.keys(passportSubjectRules),
       ...Object.keys(peopleSubjectRules),
+      ...caseAuditActions,
       ...Object.keys(atlasSubjectRules),
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);

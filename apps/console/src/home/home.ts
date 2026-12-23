@@ -15,10 +15,15 @@ import {
   readyModuleIds,
 } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
-import { getTeam } from '@pixel-scientists/domain/platform/team';
+import {
+  getTeam,
+  listBreakGlassQueue,
+  listUnreachedRecords,
+} from '@pixel-scientists/domain/platform/team';
 import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
 import { listChecks, listScreeningMatches, listVisits } from '@pixel-scientists/assure/contracts';
+import { getCaseOverview } from '@pixel-scientists/cases/contracts';
 import { getFieldOverview } from '@pixel-scientists/field/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
@@ -161,6 +166,9 @@ const PARTS = {
   dpias: { name: 'impact assessments', waits: true },
   governance: { name: 'meetings', waits: true },
   field: { name: 'records from phones', waits: true },
+  cases: { name: 'your cases', waits: true },
+  emergencies: { name: 'emergency access to check', waits: true },
+  unreached: { name: 'records nobody can open', waits: true },
   profile: { name: "your organisation's profile", waits: true },
   team: { name: 'your team', waits: false },
   dashboards: { name: 'dashboards', waits: false },
@@ -205,6 +213,9 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     fundingMap,
     dashboards,
     field,
+    casework,
+    emergencies,
+    unreached,
     visits,
     team,
     reports,
@@ -264,6 +275,13 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       ? settle('dashboards', callApi(listDashboards, {}))
       : null,
     on('field') && can('field.work.use') ? settle('field', callApi(getFieldOverview, {})) : null,
+    on('cases') && can('cases.cases.read') ? settle('cases', callApi(getCaseOverview, {})) : null,
+    can('platform.break_glass.review')
+      ? settle('emergencies', callApi(listBreakGlassQueue, {}))
+      : null,
+    can('platform.break_glass.review')
+      ? settle('unreached', callApi(listUnreachedRecords, {}))
+      : null,
     on('assure') && can('assure.visits.manage')
       ? settle('visits', callApi(listVisits, { query: visitWindow() }))
       : null,
@@ -581,6 +599,64 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       action: 'Renew them',
     });
   }
+  if (emergencies !== null) {
+    add({
+      key: 'emergency_access',
+      tone: 'danger',
+      count: emergencies.grants.length,
+      one: 'use of emergency access needs checking',
+      other: 'uses of emergency access need checking',
+      detail: 'Somebody opened a restricted record, and nobody has said whether it was right to.',
+      to: '/emergency-access',
+      action: 'Check them',
+    });
+  }
+  if (unreached !== null) {
+    add({
+      key: 'unreached_records',
+      tone: 'warning',
+      count: unreached.records.length,
+      one: 'restricted record has nobody on it',
+      other: 'restricted records have nobody on them',
+      detail: 'Everyone who could open it has left or changed role.',
+      to: '/emergency-access',
+      action: 'Give them to someone',
+    });
+  }
+  if (casework !== null) {
+    if (can('cases.cases.allocate')) {
+      add({
+        key: 'case_referrals',
+        tone: 'warning',
+        count: casework.toDecideCount,
+        one: 'referral needs a decision',
+        other: 'referrals need a decision',
+        detail: 'Someone has asked for help and nobody has answered yet.',
+        to: '/cases/all?state=referred&sort=oldest',
+        action: 'Decide them',
+      });
+    }
+    add({
+      key: 'case_form_referrals',
+      tone: 'info',
+      count: casework.formCount,
+      one: 'referral came in from a form',
+      other: 'referrals came in from a form',
+      detail: 'Check each one before it becomes a case.',
+      to: '/cases/referrals',
+      action: 'Check them',
+    });
+    add({
+      key: 'late_cases',
+      tone: 'warning',
+      count: casework.lateCount,
+      one: 'of your cases is late',
+      other: 'of your cases are late',
+      detail: 'Past the time your service sets for contact, a review or a start.',
+      to: '/cases/all?view=mine&only=late',
+      action: 'Open them',
+    });
+  }
   if (fundingMap !== null) {
     add({
       key: 'gaps_due',
@@ -736,6 +812,35 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       to: '/assure',
       action: 'Open due diligence',
       items: assure,
+    });
+  }
+
+  // Casework: the member's own cases, and those that have yet to start.
+  if (
+    casework !== null &&
+    casework.toDecideCount + casework.waitingCount + casework.openCount > 0
+  ) {
+    figures.push({
+      key: 'cases',
+      title: 'Your cases',
+      to: '/cases',
+      action: 'Open Case Management',
+      items: [
+        {
+          label: 'Your open work',
+          value: count(casework.mineCount),
+          detail:
+            casework.lateCount === 0
+              ? 'None of it is late'
+              : `${count(casework.lateCount)} late for contact, a review or a start`,
+        },
+        { label: 'Your actions to do', value: count(casework.actionCount) },
+        {
+          label: 'Waiting to start',
+          value: count(casework.waitingCount),
+          detail: 'Accepted, not started yet',
+        },
+      ],
     });
   }
 

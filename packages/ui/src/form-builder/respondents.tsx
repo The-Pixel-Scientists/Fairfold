@@ -7,13 +7,17 @@
 
 import { createContext, useContext } from 'react';
 
-/** What the form is for: an application, a progress report, or a stand-alone form. */
-export type FormPurpose = 'application' | 'report' | 'form';
+/**
+ * What the form is for: an application, a progress report, a stand-alone
+ * form, or an assessment a member of staff fills in about someone.
+ */
+export type FormPurpose = 'application' | 'report' | 'form' | 'assessment';
 
 const words = {
   application: { one: 'applicant', many: 'Applicants' },
   report: { one: 'grantee', many: 'Grantees' },
   form: { one: 'person answering', many: 'People' },
+  assessment: { one: 'person assessing', many: 'Staff' },
 } as const satisfies Record<FormPurpose, { one: string; many: string }>;
 
 export const PurposeContext = createContext<FormPurpose>('application');
