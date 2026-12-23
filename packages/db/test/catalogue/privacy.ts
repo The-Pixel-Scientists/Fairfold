@@ -78,7 +78,7 @@ export const PRIVACY_RIGHTS: Readonly<Record<AppRole, readonly string[]>> = {
       'due_on',
       'created_by',
       'updated_by',
-      // Who sent it from the portal (migration 0425).
+      // Who sent it from the portal (migration 0427).
       'sent_by',
     ]),
     ...columns('INSERT', 'request_message', [

@@ -273,7 +273,7 @@ const RELEASE_EMAIL_RIGHTS = [
     'created_at',
   ].map((column) => `SELECT on column grants.progress_report.${column}`),
   'UPDATE on column grants.progress_report.answers',
-  // The period a report covers, for the export (0423).
+  // The period a report covers, for the export (0425).
   'SELECT on column grants.progress_report.covers_from',
   'SELECT on column grants.progress_report.covers_to',
   // The notes on each section of a report sent back, for the export (0307).

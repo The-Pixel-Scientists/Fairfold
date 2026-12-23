@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the public page (migration 0428, ADR 0071): a page, released
+// Fixtures for the public page (migration 0430, ADR 0071): a page, released
 // awards and published stories with pictures, committed as migrator, and the
 // public functions called as app_api with no tenant set.
 
