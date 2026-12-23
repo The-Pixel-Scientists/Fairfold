@@ -527,8 +527,10 @@ lock:
 
 Keys and bucket:
 
-- The worker holds a fourth key pair, removal: list and delete under
-  `clean/` and `withheld/` only. The API never deletes an object.
+- The worker holds a fourth key pair, removal: list, head and delete under
+  `clean/` and `withheld/` only, and read whether the bucket keeps versions.
+  The API never deletes an object. In the bundled SeaweedFS this is a policy,
+  because no action there deletes without also writing.
 - The scanner's key gains read and write under `withheld/`. The worker
   holds it too, for the withheld recheck, and its egress rules
   ([ADR 0010](0010-authentication-security-rules.md)) let it reach clamd.
