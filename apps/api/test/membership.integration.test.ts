@@ -1072,7 +1072,7 @@ describe('professional development', () => {
       send(
         'POST',
         '/development/goals',
-        { words: 'Learn to weld', how: '', dueOn: null, doneOn: null, outcome: '' },
+        { words: 'Learn to weld', how: '', dueOn: null, doneOn: null, cameOfIt: '' },
         account,
       ),
     );
