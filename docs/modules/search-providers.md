@@ -9,9 +9,14 @@ to every provider the caller may use. The design is in
 
 ## Today
 
-In use by party (organisations and people) and grants (applications). The
-route is `POST /console/search`. The index for party is migration
+In use by party (organisations and people) and grants (applications and
+grants). The route is `POST /console/search`. The index for party is migration
 `0050_party_search`.
+
+The box in the header shows the first few records of each kind. Its last row,
+or Enter with nothing chosen, opens `/search`, which lists more of them. The
+page asks for up to `SEARCH_LIST_LIMIT` results from each module through the
+request's `limit`. Without a `limit` a module gives `SEARCH_GROUP_LIMIT`.
 
 ## How a module uses it
 
@@ -66,6 +71,9 @@ transaction, so RLS keeps every match in the caller's tenant.
   label is the application's reference and nothing else.
 - Return hits with `kind`, `id`, `label` and `module`. Cut labels to the
   contract's 200-character limit.
+- A hit may also carry a `detail`: where the record stands, in a word or two,
+  such as "Assessment" or "Live". It is for staff searches only, because it can
+  say what was decided. The runner refuses one in a reviewer's results.
 - Leave out records that no longer exist for search, such as merged or
   erased parties.
 
@@ -80,6 +88,9 @@ Export your provider with its search as a list, as grants does:
 ```ts
 export const grantsSearch = [{ provider: applicationSearch, search: applications }] as const;
 ```
+
+A module with more than one kind of record adds an entry for each, as grants
+does for `grants.award`.
 
 Then add it to `searchEntries` in `apps/api/src/platform/search/index.ts`.
 That is one line, in the API's code, so ask the lead. The handler checks every
@@ -103,11 +114,12 @@ registered provider.
 | Rule 2 | The search runs in the caller's tenant transaction                                      |
 | Rule 4 | A provider with a `readAction` has each result audited, with ids only                   |
 | Rule 5 | Search columns follow their source column's classification                              |
-| Rule 8 | No answer is searchable, so a search cannot reveal what a form said or what was decided |
+| Rule 8 | No answer is searchable, and only staff see where a record stands                        |
 
 The term never leaves the request body. The route is a POST so the term stays
-out of URLs, server logs and browser history. It is not idempotent, so
-`call()` never retries it. The server never writes the term to the audit log,
+out of URLs, server logs and browser history. The `/search` page keeps the
+term in memory for the same reason, so a reload starts with an empty box. The
+route is not idempotent, so `call()` never retries it. The server never writes the term to the audit log,
 and no message repeats it.
 
 The runner also checks the answer against the audience's response schema.

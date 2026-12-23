@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@pixel-scientists/domain": "workspace:*",
+    "@pixel-scientists/engage": "workspace:*",
     "@pixel-scientists/forms": "workspace:*",
     "@pixel-scientists/governance": "workspace:*",
     "@pixel-scientists/grants": "workspace:*",
@@ -20,6 +21,7 @@
     "@pixel-scientists/party": "workspace:*",
     "@pixel-scientists/passport": "workspace:*",
     "@pixel-scientists/people": "workspace:*",
+    "@pixel-scientists/privacy": "workspace:*",
     "@pixel-scientists/ui": "workspace:*",
     "@pixel-scientists/volunteers": "workspace:*",
     "react": "19.3.1",

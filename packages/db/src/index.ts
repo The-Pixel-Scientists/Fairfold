@@ -46,7 +46,14 @@ export { funderFormats, funderToday } from './funder-day.ts';
 export { drawSample, randomSeed, rankOf } from './sample.ts';
 export { sessionContext, touchSession, type SessionContextRow } from './sessions.ts';
 export { isLoopbackHost, readSecret, readSetting, type Env } from './settings.ts';
-export { nameSessionToken, TenantLeakError, withTenant, type TenantId } from './tenant-context.ts';
+export {
+  allowLongWaits,
+  nameSessionToken,
+  TenantLeakError,
+  withTenant,
+  type MemberSource,
+  type TenantId,
+} from './tenant-context.ts';
 export {
   createTenant,
   publicTenant,

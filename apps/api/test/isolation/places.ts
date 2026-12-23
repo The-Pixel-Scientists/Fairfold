@@ -127,6 +127,13 @@ const job = (kind: string): Place => ({
   membership: 'requested_by',
 });
 
+/** Cases any member who works on cases can open and still change. */
+const onTheCase = (column: string) =>
+  `${column} IN (SELECT id FROM cases.case
+    WHERE NOT restricted AND state = 'open' AND erased_at IS NULL)`;
+const onCase = (from: string, name: string): Place =>
+  of(from, { caseId: 'case_id', [name]: 'id' }, onTheCase('case_id'));
+
 export const places: Readonly<Record<string, Place>> = {
   // Grants.
   '/console/programmes/:programmeId': of('grants.programme', { programmeId: 'id' }),
@@ -238,6 +245,13 @@ export const places: Readonly<Record<string, Place>> = {
     'file_id IS NOT NULL',
   ),
   '/console/historic-files/:documentId': of('grants.historic_file', { documentId: 'id' }),
+  // A file sent in parts is only for the member who began it.
+  '/console/historic-files/:documentId/uploads/:uploadId': {
+    from: `app.file_upload u JOIN app.file_upload_part p ON p.file_id = u.id
+             JOIN grants.historic_file h ON u.target = 'grants.historic_file:' || h.id`,
+    ids: { documentId: 'h.id', uploadId: 'u.id', partId: 'p.id' },
+    membership: 'u.created_by',
+  },
   '/console/historic-imports/:importId': of('grants.historic_import', { importId: 'id' }),
   '/console/history-imports/:importId': of('grants.history_import', { importId: 'id' }),
   '/console/labels/:labelId': of('grants.label', { labelId: 'id' }),
@@ -329,6 +343,31 @@ export const places: Readonly<Record<string, Place>> = {
     membership: 'membership_id',
   },
   '/console/field-sends/:submissionId': of('field.submission', { submissionId: 'id' }),
+
+  // Changes an agent proposed, which the member it acts for can take back.
+  '/console/agent-proposals/:proposalId': {
+    from: 'connect.agent_proposal',
+    ids: { proposalId: 'id' },
+    where: "state = 'waiting'",
+    membership: 'membership_id',
+  },
+
+  // Case Management.
+  '/console/cases/:caseId': of('cases.case', { caseId: 'id' }, onTheCase('id')),
+  '/console/cases/:caseId/assessments/:assessmentId': onCase('cases.assessment', 'assessmentId'),
+  '/console/cases/:caseId/documents/:documentId': onCase('cases.document', 'documentId'),
+  '/console/cases/:caseId/people/:accessId': onCase('cases.case_access', 'accessId'),
+  '/console/cases/:caseId/copy-requests/:requestId': onCase('cases.copy_request', 'requestId'),
+  '/console/cases/:caseId/goals/:goalId': onCase('cases.goal', 'goalId'),
+  '/console/cases/:caseId/actions/:actionId': onCase('cases.action', 'actionId'),
+  '/console/cases/:caseId/appointments/:appointmentId': onCase(
+    'cases.appointment',
+    'appointmentId',
+  ),
+  '/console/cases/:caseId/flags/:flagId': onCase('cases.flag', 'flagId'),
+  '/console/case-services/:serviceId': of('cases.service', { serviceId: 'id' }),
+  '/console/case-assessment-forms/:formId': of('cases.assessment_form', { formId: 'id' }),
+  '/console/break-glass-reviews/:grantId': of('app.break_glass', { grantId: 'id' }),
 
   // Payments.
   '/console/payments/bank-details/:versionId': of('finance.bank_account_version', {
@@ -697,6 +736,7 @@ export const places: Readonly<Record<string, Place>> = {
     requestId: 'request_id',
     taskId: 'id',
   }),
+  '/console/legal-holds/:holdId': of('privacy.legal_hold', { holdId: 'id' }),
   '/console/subject-access-requests/:requestId': job('subject_access'),
   '/console/erasure-requests/:requestId': job('erasure'),
 
@@ -712,6 +752,19 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/stories/:storyId/consents/:consentId': of('engage.story_consent', {
     storyId: 'story_id',
     consentId: 'id',
+  }),
+  '/console/stories/:storyId/pictures/:pictureId': of('engage.story_picture', {
+    storyId: 'story_id',
+    pictureId: 'id',
+  }),
+  '/console/public-page/awards/:applicationId/hold-back': of(
+    'grants.decision',
+    { applicationId: 'application_id' },
+    `outcome = 'accepted' AND released_at IS NOT NULL
+     AND application_id NOT IN (SELECT u.application_id FROM engage.unlisted_award u)`,
+  ),
+  '/console/public-page/awards/:applicationId/list': of('engage.unlisted_award', {
+    applicationId: 'application_id',
   }),
 
   // Forms.
@@ -775,6 +828,16 @@ export const places: Readonly<Record<string, Place>> = {
     { runId: 'id' },
     'output_file_id IS NOT NULL',
   ),
+
+  // Funding Map.
+  '/console/funding-map/gaps/:gapId': of('atlas.gap', { gapId: 'id' }),
+  '/console/funding-map/stages/:stageId': of('atlas.gap_stage', { stageId: 'id' }),
+  '/console/funding-map/themes/:themeId': of('atlas.theme', { themeId: 'id' }),
+  '/console/funding-map/views/:viewId': {
+    from: 'atlas.saved_view',
+    ids: { viewId: 'id' },
+    membership: 'created_by',
+  },
 
   // Integrations.
   '/console/api-clients/:clientId': of('connect.api_client', { clientId: 'id' }),
@@ -868,6 +931,12 @@ export const places: Readonly<Record<string, Place>> = {
     where: "status = 'draft' AND submission_route = 'portal'",
     person: 'applicant_person_id',
   },
+  '/portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId': {
+    from: `app.file_upload u JOIN app.file_upload_part p ON p.file_id = u.id
+             JOIN grants.application a ON u.target = 'grants.application:' || a.id || ':f_accounts'`,
+    ids: { applicationId: 'a.id', fieldId: "'f_accounts'", uploadId: 'u.id', partId: 'p.id' },
+    membership: 'u.created_by',
+  },
   '/portal/applications/:applicationId/figures/:figureId': onApplication(
     'impact.reported_figure',
     'figureId',
@@ -896,6 +965,12 @@ export const places: Readonly<Record<string, Place>> = {
     where: "type = 'contact_for' AND ends_on IS NULL",
     person: 'subject_id',
   },
+  '/portal/rights-requests/:requestId': {
+    from: 'privacy.rights_request',
+    ids: { requestId: 'id' },
+    membership: 'sent_by',
+    where: 'sent_by IS NOT NULL',
+  },
   '/portal/rounds/:roundId': of(
     'grants.round r JOIN grants.programme p ON p.id = r.programme_id',
     { roundId: 'r.id' },
@@ -905,6 +980,8 @@ export const places: Readonly<Record<string, Place>> = {
 
 /** What a body or a query calls an id that a path does not, by the name a path has for it. */
 export const alsoCalled: Readonly<Record<string, string>> = {
+  theme: 'themeId',
+  ownFunderId: 'funder',
   organisation: 'organisationId',
   hostOrganisationId: 'organisationId',
   person: 'personId',
@@ -933,7 +1010,12 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   sponsorId: 'membershipId',
   budgetHolderId: 'membershipId',
   member: 'membershipId',
+  reviewer: 'membershipId',
   goingId: 'membershipId',
+  memberId: 'membershipId',
+  toMemberId: 'membershipId',
+  intakeTeamId: 'teamId',
+  referrerOrganisationId: 'organisationId',
   programme: 'programmeId',
   submission: 'submissionId',
   application: 'submissionId',
@@ -996,5 +1078,9 @@ export const named: Readonly<Record<string, Place>> = {
   goalId: of('membership.goal', { goalId: 'id' }),
   methodId: of('membership.list_item', { methodId: 'id' }, "list = 'payment_method'"),
   interestId: of('membership.list_item', { interestId: 'id' }, "list = 'interest'"),
+  formResponseId: of('forms.response', { formResponseId: 'id' }),
+  correctsId: of('cases.contact', { correctsId: 'id' }),
+  // A funder in open grants data, which every workspace on the install shares.
+  funder: of('atlas.setting', { funder: 'own_funder_id' }, 'own_funder_id IS NOT NULL'),
   bankQuestion: of('app.question_bank', { bankQuestion: 'id' }),
 };

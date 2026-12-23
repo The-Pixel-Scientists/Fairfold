@@ -86,6 +86,8 @@ const modulePages: Readonly<Record<ReadyModuleId, NavigationPage>> = {
   passport: 'passport',
   people: 'people',
   membership: 'membership',
+  cases: 'cases',
+  atlas: 'atlas',
 };
 
 /** A tool's one link: shown to a member who holds any of the console permissions that open its pages. */

@@ -119,6 +119,11 @@ const writing = (max: number, empty: ReportMessageKey, tooLong: ReportMessageKey
     .refine((value) => value.length <= max, { ...says(reportMessages[tooLong]), abort: true })
     .refine((value) => !HIDDEN_IN_TEXT.test(value), says(reportMessages.hiddenCharacters));
 
+/** The first and last day a report covers, which the figures given in it are for. */
+export const reportPeriodSchema = z.strictObject({ from: z.iso.date(), to: z.iso.date() });
+
+export type ReportPeriod = z.infer<typeof reportPeriodSchema>;
+
 export const reportInputSchema = z.strictObject({
   title: z
     .string()
@@ -127,6 +132,11 @@ export const reportInputSchema = z.strictObject({
     .refine((value) => value.length <= 120, { ...says(reportMessages.titleTooLong), abort: true })
     .refine((value) => !HIDDEN.test(value), says(reportMessages.hiddenCharacters)),
   dueOn: z.iso.date(),
+  /** The period it covers. Without one, a report that asks for figures covers the time since the one before it. */
+  covers: reportPeriodSchema
+    .refine(({ from, to }) => from <= to, { ...says(reportMessages.coversOrder), path: ['to'] })
+    .nullable()
+    .default(null),
 });
 
 export type ReportInput = z.input<typeof reportInputSchema>;
@@ -267,6 +277,8 @@ export const applicantReportSchema = z.object({
   state: reportStateSchema,
   step: ladderStepSchema,
   submittedAt: z.iso.datetime().nullable(),
+  /** The period it covers, where staff set one or its form asks for figures; null for neither. */
+  covers: reportPeriodSchema.nullable(),
   /** The day it opens for writing: its round's due-soon days before it is due. */
   opensOn: z.iso.date(),
   /** Whether the grantee can write and send it now: open and not sent, or sent back. */

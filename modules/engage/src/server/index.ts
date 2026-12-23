@@ -9,18 +9,23 @@
 import type { EngageDependencies } from './context.ts';
 import { eventHandlers } from './events.ts';
 import { mailingHandlers } from './mailings.ts';
+import { overviewHandlers } from './overview.ts';
+import { publicPageHandlers } from './public-page.ts';
 import { sendingHandlers } from './sending.ts';
 import { storyHandlers } from './stories.ts';
 import { templateHandlers } from './templates.ts';
 
 export type {
   Audiences,
+  AwardFilter,
   EngageContext,
   EngageDependencies,
   FormInvitations,
   PersonLabel,
+  ReleasedAwards,
 } from './context.ts';
 export { engageSubjectRules } from './audit.ts';
+export { engageErasure } from './erasure.ts';
 export { SEND_BATCH, mailingSender, type SendChecked, type SendOutcome } from './job.ts';
 export { engageRepoint } from './repoint.ts';
 export { readTemplate } from './templates.ts';
@@ -35,5 +40,7 @@ export function engageHandlers(deps: EngageDependencies) {
     ...templateHandlers(deps),
     ...storyHandlers(deps),
     ...eventHandlers(deps),
+    ...overviewHandlers(deps),
+    ...publicPageHandlers(deps),
   };
 }

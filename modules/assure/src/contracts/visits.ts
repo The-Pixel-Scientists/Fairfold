@@ -211,6 +211,14 @@ export const getVisit = defineRoute({
 export const updateVisit = defineRoute({
   ...manage,
   ...visit,
+  // An agent proposes a visit's date, kind and findings, for a person to decide on (ADR 0082).
+  proposes: {
+    carries: 'personal',
+    tool: 'visit',
+    title: 'Change a monitoring visit',
+    change: visitUpdateSchema.pick({ visitedOn: true, type: true, findings: true }).partial(),
+    fields: { visitedOn: 'Date of the visit', type: 'How it takes place', findings: 'Findings' },
+  },
   method: 'PUT',
   path: '/console/visits/:visitId',
   summary: "Change a monitoring visit's record",

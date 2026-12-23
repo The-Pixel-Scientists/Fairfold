@@ -47,10 +47,11 @@ Above the table, **Filter the audit log** offers:
 | --- | --- |
 | **Module** | Only events from one module |
 | **Action** | Only one kind of action. The choices depend on the module |
-| **Entity type** | Only events about one kind of thing, such as a decision |
-| **Entity ID** | Only events about one record. Enter the whole ID |
+| **Kind of record** | Only events about one kind of thing, such as a decision |
+| **Record ID** | Only events about one record. Enter the whole ID |
 | **Person** | Only events caused by one team member |
 | **From** and **To** | Only events between two dates |
+| **Views of records** | Choose **Left out** to hide events that only say someone looked at a record, found it in a search or saw a preview. Exports, downloads and sign-ins still show |
 
 1. Choose your filters.
 2. Choose **Apply filters**.

@@ -92,6 +92,22 @@ export interface EngageMailingTemplate {
   updated_by: string;
 }
 
+export interface EngagePublicPage {
+  awards_from: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  heading: string;
+  id: Generated<string>;
+  include_individuals: boolean;
+  introduction: Generated<string>;
+  published: Generated<boolean>;
+  show_amounts: boolean;
+  show_awards: boolean;
+  show_stories: boolean;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface EngageStory {
   body: Generated<string>;
   created_at: Generated<Timestamp>;
@@ -110,6 +126,7 @@ export interface EngageStory {
 }
 
 export interface EngageStoryConsent {
+  covers_pictures: Generated<boolean>;
   created_at: Generated<Timestamp>;
   created_by: string;
   given_how: string;
@@ -124,12 +141,51 @@ export interface EngageStoryConsent {
   withdrawn_on: Timestamp | null;
 }
 
+export interface EngageStoryPicture {
+  alt_text: string;
+  caption: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  credit: string | null;
+  file_id: string | null;
+  id: Generated<string>;
+  removed_at: Timestamp | null;
+  shows_people: boolean;
+  story_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  usage_right: string;
+}
+
+export interface EngageStoryPicturePerson {
+  consent_id: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  picture_id: string;
+  story_id: string;
+  tenant_id: string;
+}
+
+export interface EngageUnlistedAward {
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  reason: string;
+  tenant_id: string;
+}
+
 export interface DB {
   'engage.delivery': EngageDelivery;
   'engage.event': EngageEvent;
   'engage.event_attendee': EngageEventAttendee;
   'engage.mailing': EngageMailing;
   'engage.mailing_template': EngageMailingTemplate;
+  'engage.public_page': EngagePublicPage;
   'engage.story': EngageStory;
   'engage.story_consent': EngageStoryConsent;
+  'engage.story_picture': EngageStoryPicture;
+  'engage.story_picture_person': EngageStoryPicturePerson;
+  'engage.unlisted_award': EngageUnlistedAward;
 }

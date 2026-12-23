@@ -72,7 +72,11 @@ describe('storageIdentities', () => {
         {
           name: 'tps-write',
           credentials: [{ accessKey: 'tps-write', secretKey: 'write_secret_key-for-tests' }],
-          actions: ['Write:tps-files/clean/*'],
+          actions: [
+            'Write:tps-files/clean/*',
+            'Read:tps-files/quarantine/*',
+            'Write:tps-files/quarantine/*',
+          ],
         },
         {
           name: 'tps-read',

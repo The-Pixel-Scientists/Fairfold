@@ -4,9 +4,10 @@
 // nine indicators, the year's targets for the funder and for two of its
 // programmes, the figures its programme manager recorded for the last two
 // full quarters, the first figures from the group whose award was released,
-// three learning notes, and figures two grantees reported in the portal: one
-// accepted, one the programme manager asked about, one waiting. Every date is counted from the day the seed
-// runs, and no note names a person.
+// three learning notes, and figures grantees reported in the portal: one
+// accepted, one the programme manager asked about, two waiting. One of the two
+// is an answer in a progress report, whose form asks for the indicator. Every
+// date is counted from the day the seed runs, and no note names a person.
 
 import { randomUUID } from 'node:crypto';
 
@@ -46,6 +47,9 @@ function financialYear() {
 
 const DIGITAL = 'Digital Inclusion Fund';
 const SKILLS = 'Skills for Tomorrow Fund';
+/** The question of the funder's report form that asks for an indicator, and which one. */
+const ASKED = { question: 'f_people', indicator: 'reached' };
+
 const REPORTING_GROUP = 'Brantmoor Digital Den';
 
 /**
@@ -427,6 +431,7 @@ export async function writeImpact(writer: PartWriter): Promise<void> {
             ...figure(key),
             programme_id: programme(DIGITAL),
             application_id: own.id,
+            report_id: await acceptedReport(client, own.id),
             source: 'monitoring_report',
             ...second,
             value,
@@ -451,6 +456,22 @@ export async function writeImpact(writer: PartWriter): Promise<void> {
           created_at: sent,
         });
       }
+      await askInReports(client, frameworkId, indicators.get(ASKED.indicator), programme(DIGITAL));
+      for (const report of await sentAnswers(client, programme(DIGITAL))) {
+        await insert('impact.reported_figure', {
+          ...figure(ASKED.indicator),
+          application_id: report.application_id,
+          programme_id: programme(DIGITAL),
+          report_id: report.id,
+          period_start: day(report.covers_from),
+          period_end: day(report.covers_to),
+          value: report.people,
+          note: '',
+          state: 'submitted',
+          reported_by: report.membership,
+          created_at: report.submitted_at,
+        });
+      }
       for (const [outcome, days, body] of notes) {
         await insert('impact.learning_note', {
           tenant_id: tenantId,
@@ -463,4 +484,82 @@ export async function writeImpact(writer: PartWriter): Promise<void> {
       }
     },
   );
+}
+
+type Client = PartWriter['client'];
+
+/** The latest report the funder has accepted from a grant, which its accepted figures came in. */
+async function acceptedReport(client: Client, applicationId: string): Promise<string | null> {
+  const { rows } = await client.query<{ id: string }>(
+    `SELECT id FROM grants.progress_report
+      WHERE application_id = $1 AND state = 'accepted' ORDER BY due_on DESC LIMIT 1`,
+    [applicationId],
+  );
+  return rows[0]?.id ?? null;
+}
+
+/** Asks for the indicator in the programme's report form, and in each report already on that form. */
+async function askInReports(
+  client: Client,
+  frameworkId: string,
+  indicatorId: string | undefined,
+  programmeId: string | null,
+): Promise<void> {
+  const asks = (definition: string) => `(
+    SELECT jsonb_set(${definition}, '{sections}', jsonb_agg(
+      jsonb_set(section, '{fields}', (
+        SELECT jsonb_agg(CASE WHEN field ->> 'id' = $2 THEN field || $3::jsonb ELSE field END
+                         ORDER BY place)
+          FROM jsonb_array_elements(section -> 'fields') WITH ORDINALITY AS f (field, place)))
+      ORDER BY position))
+      FROM jsonb_array_elements(${definition} -> 'sections') WITH ORDINALITY AS s (section, position))`;
+  const values = [
+    programmeId,
+    ASKED.question,
+    JSON.stringify({ measures: { frameworkId, indicatorId } }),
+  ];
+  await client.query(
+    `UPDATE grants.round SET report_form = ${asks('report_form')}
+      WHERE programme_id = $1 AND report_form IS NOT NULL`,
+    values,
+  );
+  await client.query(
+    `UPDATE grants.progress_report r SET definition = ${asks('r.definition')}
+       FROM grants.application a JOIN grants.round o ON o.id = a.round_id
+      WHERE a.id = r.application_id AND o.programme_id = $1 AND r.definition IS NOT NULL`,
+    values,
+  );
+}
+
+interface SentAnswer {
+  id: string;
+  application_id: string;
+  membership: string;
+  people: number;
+  covers_from: Date;
+  covers_to: Date;
+  submitted_at: Date;
+}
+
+/** The answers in reports sent and not yet read, each over the six months to its due date. */
+async function sentAnswers(client: Client, programmeId: string | null): Promise<SentAnswer[]> {
+  await client.query(
+    `UPDATE grants.progress_report r
+        SET covers_from = (r.due_on - interval '6 months')::date + 1, covers_to = r.due_on
+       FROM grants.application a JOIN grants.round o ON o.id = a.round_id
+      WHERE a.id = r.application_id AND o.programme_id = $1 AND r.state = 'submitted'`,
+    [programmeId],
+  );
+  const { rows } = await client.query<SentAnswer>(
+    `SELECT r.id, r.application_id, m.id AS membership, (r.answers ->> $2)::integer AS people,
+            r.covers_from, r.covers_to, r.submitted_at
+       FROM grants.progress_report r
+       JOIN grants.application a ON a.id = r.application_id
+       JOIN grants.round o ON o.id = a.round_id
+       JOIN party.person p ON p.id = a.applicant_person_id
+       JOIN app.membership m ON m.user_id = p.user_id AND m.tenant_id = a.tenant_id
+      WHERE o.programme_id = $1 AND r.state = 'submitted' AND 'applicant' = ANY (m.roles)`,
+    [programmeId, ASKED.question],
+  );
+  return rows;
 }

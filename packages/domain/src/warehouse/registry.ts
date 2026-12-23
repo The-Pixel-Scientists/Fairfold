@@ -3,8 +3,8 @@
 // The data contract registry (ADR 0016): one slot for each module that
 // feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
 // governance since December 2026, finance (Payments) since v0.5.0, and crm,
-// assure, privacy, engage, funds, volunteers, field, passport, people and
-// membership since v1.1.0; each other module's slot stays empty until its
+// assure, privacy, engage, funds, volunteers, field, passport, people, atlas
+// and membership since v1.1.0; each other module's slot stays empty until its
 // contribution fills it. Every class here matches the classification map
 // (packages/db/classification.ts), which the insight contracts' tests check.
 
@@ -279,6 +279,7 @@ const impactContract = defineDataContract('impact', 1, {
     indicator_id: 'internal',
     programme_id: 'internal',
     application_id: 'internal',
+    report_id: 'internal',
     period_start: 'internal',
     period_end: 'internal',
     value: 'internal',
@@ -969,6 +970,51 @@ const passportContract = defineDataContract('passport', 1, {
   },
 });
 
+const casesContract = defineDataContract('cases', 1, {
+  case_service: { id: 'internal', name: 'internal', archived_at: 'internal' },
+  case_month: {
+    id: 'internal',
+    service_id: 'internal',
+    month: 'internal',
+    referred: 'internal',
+    opened: 'internal',
+    closed: 'internal',
+    declined: 'internal',
+    waiting: 'internal',
+    open: 'internal',
+    wait_days: 'internal',
+    withheld: 'internal',
+  },
+});
+const atlasContract = defineDataContract('atlas', 1, {
+  atlas_gap: {
+    id: 'internal',
+    place: 'internal',
+    theme: 'internal',
+    stage: 'internal',
+    closed: 'internal',
+    review_on: 'internal',
+    currency: 'internal',
+    grants_then: 'internal',
+    amount_then_minor: 'internal',
+    own_grants_then: 'internal',
+    own_amount_then_minor: 'internal',
+    created_at: 'internal',
+    closed_at: 'internal',
+  },
+});
+
+const connectContract = defineDataContract('connect', 1, {
+  agent_proposal: {
+    id: 'internal',
+    tool: 'internal',
+    state: 'internal',
+    created_at: 'internal',
+    expires_at: 'internal',
+    settled_at: 'internal',
+  },
+});
+
 /** Null until the module's contribution is built. */
 export const dataContracts = {
   party: partyContract,
@@ -982,7 +1028,7 @@ export const dataContracts = {
   finance: financeContract,
   governance: governanceContract,
   engage: engageContract,
-  connect: null,
+  connect: connectContract,
   dca: null,
   funds: fundsContract,
   people: peopleContract,
@@ -990,10 +1036,10 @@ export const dataContracts = {
   field: fieldContract,
   finder: null,
   fundraising: null,
-  cases: null,
+  cases: casesContract,
   membership: membershipContract,
   assist: null,
-  atlas: null,
+  atlas: atlasContract,
   passport: passportContract,
 } as const satisfies Partial<Record<ModuleId, DataContract | null>>;
 

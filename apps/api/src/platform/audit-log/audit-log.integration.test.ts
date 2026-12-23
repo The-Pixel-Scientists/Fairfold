@@ -362,6 +362,27 @@ describe('filters', () => {
     expect(await actions('?module=grants&action=platform.theme.changed')).toEqual([]);
   });
 
+  it('leaves out views when asked, and keeps every other event (#420)', async () => {
+    // A funder of its own, so the other tests' logs stay as they were written.
+    const tenant = await createTestTenant();
+    const admin = await addMember(tenant, 'console', 'tenant_admin');
+    const viewed = randomUUID();
+    for (const action of ['party.person.viewed', 'party.person.updated', 'party.person.found']) {
+      await record(tenant, {
+        ...by(admin),
+        action,
+        entityType: 'party.person',
+        entityId: viewed,
+      });
+    }
+    const about = async (query: string) =>
+      (await page(admin, `?entityId=${viewed}${query}`)).events.map((event) => event.action);
+
+    expect(await about('')).toHaveLength(3);
+    expect(await about('&views=hidden')).toEqual(['party.person.updated']);
+    expect(await about('&views=hidden&action=party.person.viewed')).toEqual([]);
+  });
+
   it('refuses a filter the contract does not allow, and values that are not valid', async () => {
     for (const query of [
       `?tenantId=${tenantB.id}`,

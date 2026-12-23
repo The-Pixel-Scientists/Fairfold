@@ -58,6 +58,48 @@ describe('a programme page', () => {
     );
   });
 
+  it('leads with how its rounds have gone, from the dashboard (#420)', async () => {
+    stubApi({
+      ...manager(),
+      ...reads,
+      [`GET /console/programmes/${programme.id}/dashboard`]: ok({
+        programme: { id: programme.id, title: programme.title },
+        currency: 'GBP',
+        missingRates: [],
+        rounds: [
+          {
+            id: round.id,
+            title: round.title,
+            opensAt: '2026-10-12T08:00:00.000Z',
+            closesAt: '2026-11-02T17:00:00.000Z',
+            budgetMinor: 15_000_000,
+            submitted: 20,
+            awarded: 5,
+            askedMinor: 30_000_000,
+            awardedMinor: 10_000_000,
+          },
+        ],
+        years: [
+          {
+            year: 2026,
+            name: '2026/27',
+            awarded: 5,
+            awardedMinor: 10_000_000,
+            paidMinor: 2_500_000,
+          },
+        ],
+      }),
+    });
+    await open();
+
+    const figures = await screen.findByRole('group', { name: 'Programme summary' });
+    expect(within(figures).getByText('25% of those sent')).toBeTruthy();
+    expect(within(figures).getByText('25% of what was awarded')).toBeTruthy();
+    const rounds = screen.getByRole('heading', { level: 2, name: 'Rounds' });
+    const after = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(figures.compareDocumentPosition(rounds) & after).toBe(after);
+  });
+
   it('says what to do next when there are no rounds', async () => {
     stubApi({ ...manager(), ...reads, [api.rounds]: ok({ rounds: [] }) });
     await open();
@@ -117,6 +159,7 @@ describe('a programme page', () => {
         api.emails,
         api.programmeHistory,
         `GET /console/programmes/${programme.id}/fields`,
+        `GET /console/programmes/${programme.id}/dashboard`,
       ]),
     );
   });

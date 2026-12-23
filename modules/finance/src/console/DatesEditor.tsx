@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, CurrencyInput, DateInput, FormField, Input, Select } from '@pixel-scientists/ui';
+import {
+  Button,
+  CurrencyInput,
+  DateInput,
+  Disclosure,
+  FormField,
+  Input,
+  Select,
+} from '@pixel-scientists/ui';
 import type { UseSubmit } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -25,11 +33,11 @@ function Split({
   const [first, setFirst] = useState<string | null>(null);
   const [problem, setProblem] = useState('');
   return (
-    <details className="rounded-lg border border-divider px-4 py-2">
-      <summary className="min-h-target cursor-pointer content-center text-body font-medium text-ink">
-        Split it into equal instalments
-      </summary>
-      <div className="flex flex-col gap-4 pt-2 pb-3">
+    <Disclosure
+      label="Split it into equal instalments"
+      className="rounded-lg border border-divider px-4 py-2"
+    >
+      <div className="flex flex-col gap-4 pb-3">
         <div className="flex flex-wrap items-start gap-4">
           <FormField id="split-times" label="How many" className="w-28">
             <Input
@@ -85,7 +93,7 @@ function Split({
           </p>
         </div>
       </div>
-    </details>
+    </Disclosure>
   );
 }
 

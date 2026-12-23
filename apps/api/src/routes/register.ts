@@ -18,7 +18,9 @@ import {
   isRawBody,
   problemSchema,
   rawUploadContentType,
+  proposalOf,
   rawUploadRequestBody,
+  type Proposable,
   type RawBody,
   type RawUploadBody,
   type RouteContract,
@@ -40,7 +42,13 @@ import type {
 import { jsonSchemaTransform } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
-import type { AuditFor, MemberContext, RequestContext, SessionRead } from '../context.ts';
+import type {
+  AuditFor,
+  MemberContext,
+  PolicyContext,
+  RequestContext,
+  SessionRead,
+} from '../context.ts';
 import type { InTenant, TenantTransaction } from '../database.ts';
 import type { WorkflowService } from '../platform/approvals/index.ts';
 import type { Admission, FileService, UploadGate } from '../platform/files/index.ts';
@@ -139,6 +147,23 @@ export type Replay<C extends RouteContract> = C extends { readonly audience: Mem
     }) => Promise<Output<C>>
   : never;
 
+/** What a route that may be proposed gives beside its handler (ADR 0082): how a person is shown the change. */
+export type Proposal<C extends RouteContract> = C extends {
+  readonly proposes: { readonly change: infer S extends z.ZodType };
+}
+  ? Proposable<
+      TenantTransaction,
+      MemberContext,
+      Part<'params', C>['params'],
+      z.output<S>,
+      // What the route is sent, which is parsed through its schema before the handler sees it.
+      C extends { readonly body: infer B extends z.ZodType } ? z.input<B> : undefined
+    >
+  : never;
+
+/** The same, once its contract's own types are put aside. */
+export type AnyProposal = Proposable<TenantTransaction, MemberContext, unknown, unknown, unknown>;
+
 /** A contract and its handler. Make one with route(), which checks the two fit. */
 export interface Route {
   readonly contract: RouteContract;
@@ -149,12 +174,14 @@ export interface Route {
   readonly replay?: (
     args: HandlerArgs & { tx: TenantTransaction; id: string | null },
   ) => Promise<unknown>;
+  /** Required for a route whose contract says it may be proposed, refused on any other (ADR 0082). */
+  readonly proposal?: AnyProposal;
 }
 
 export function route<const C extends RouteContract>(
   contract: C,
   handler: Handler<C>,
-  options: { bodyLimit?: number; replay?: Replay<C> } = {},
+  options: { bodyLimit?: number; replay?: Replay<C>; proposal?: Proposal<C> } = {},
 ): Route {
   return {
     contract,
@@ -197,11 +224,22 @@ const FILE_NAME_DETAIL =
 const UPLOAD_CONTENT_TYPE =
   'Send the file as its bytes, with the content type application/octet-stream.';
 
+const withoutStorage = () => Promise.reject(new Error('The API was built without file storage.'));
+
 const noFiles: FileService = () => ({
-  store: () => Promise.reject(new Error('The API was built without file storage.')),
-  send: () => Promise.reject(new Error('The API was built without file storage.')),
-  sendOutput: () => Promise.reject(new Error('The API was built without file storage.')),
-  deleteWithheld: () => Promise.reject(new Error('The API was built without file storage.')),
+  store: withoutStorage,
+  send: withoutStorage,
+  sendOutput: withoutStorage,
+  deleteWithheld: withoutStorage,
+  uploads: {
+    begin: withoutStorage,
+    plan: withoutStorage,
+    sendPart: withoutStorage,
+    finish: withoutStorage,
+    status: withoutStorage,
+    cancel: withoutStorage,
+    take: withoutStorage,
+  },
 });
 
 const withoutWorkflow = (): never => {
@@ -220,6 +258,13 @@ const noWorkflow: WorkflowService = () => ({
   describeAuthority: withoutWorkflow,
   settings: withoutWorkflow,
   setApprovers: withoutWorkflow,
+});
+
+/** A caller's context where there is no request to bind files or approvals to: using either fails. */
+export const withoutServices = (caller: PolicyContext): MemberContext => ({
+  ...caller,
+  files: noFiles({} as never),
+  workflow: noWorkflow({} as never),
 });
 
 /** Set on a route's config by registerRoutes() alone, so nothing else can pass for a contract route. */
@@ -372,8 +417,14 @@ function checkRegistration(
   contract: RouteContract,
   deps: RouteDependencies,
   replay: Route['replay'],
+  proposal: Route['proposal'],
 ): void {
   const problems = checkRoute(contract);
+  if ((proposalOf(contract) !== null) !== (proposal !== undefined)) {
+    problems.push(
+      'A route that may be proposed says how a person is shown the change, and any other does not.',
+    );
+  }
   const member = contract.audience === 'console' || contract.audience === 'portal';
   if (
     idempotent(contract) &&
@@ -463,14 +514,15 @@ export function registerRoutes(
         request,
         membershipId,
         isRawBody(contract.body) ? contract.body.maxBytes : MAX_FILE_BYTES,
+        isRawBody(contract.body) && 'part' in contract.body,
       );
       admissions.set(request, admission);
       request.raw.once('close', admission.bodyRead);
     }
   };
 
-  for (const { contract, handler, bodyLimit, replay } of routes) {
-    checkRegistration(contract, deps, replay);
+  for (const { contract, handler, bodyLimit, replay, proposal } of routes) {
+    checkRegistration(contract, deps, replay, proposal);
     const rawUpload = isRawBody(contract.body) ? contract.body : undefined;
     const status = Number(Object.keys(contract.responses)[0]);
     const hasBody = contract.responses[status] !== null;
@@ -565,6 +617,7 @@ export function registerRoutes(
                 tenant: caller.session.tenant,
                 membershipId: caller.membership.id,
                 audit: caller.audit,
+                requestId: caller.requestId,
                 afterCommit: (work) => {
                   caller.afterCommit(work);
                 },

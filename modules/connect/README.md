@@ -38,7 +38,7 @@ data yet.
   registers each agent. A member then approves an agent for themselves,
   on a page of the console, and chooses which tools it may use. The agent
   acts for that member, sees no more than they can, and stops when they
-  lose access. Every tool but one reads and changes nothing. Each module offers
+  lose access. No tool changes a record. Each module offers
   its own: submissions, commitments and progress reports in Grants; people,
   organisations, lists, segments and timelines in CRM; checklists and
   visits in Due Diligence; forms and responses in Forms; reports in
@@ -46,12 +46,20 @@ data yet.
   meetings, decisions and declared interests in Governance; mailings and
   stories in Communications; and organisations in the shared record. A
   tool of a module that is off does not exist for the funder.
-- **Drafts from agents.** The one tool that writes, `connect_save_draft`,
-  saves a note, an email or a summary for the member the agent acts for.
+- **Drafts from agents.** `connect_save_draft` saves a note, an email or a summary for the member the agent acts for.
   The draft waits for that member alone, under "Drafts from your agents"
   on the Integrations screen, where they read it, copy it, and mark it
   used or discard it. A draft changes no record and decides nothing: no
   tool can award, reject, release or pay.
+- **Changes an agent proposes.** Six tools let an agent ask for a change to a
+  record: an organisation's or a person's details, an entry on a timeline, a
+  submission's owner or labels, and a monitoring visit. Nothing changes until
+  a person who could make that change themselves has seen the old and new
+  values side by side and said yes. It is then made in their name. If the
+  record has changed since, it is refused. A change nobody decides on runs
+  out after 14 days, or as many as the organisation chooses. No award,
+  payment, score, approval or permission can be proposed
+  ([ADR 0082](../../docs/adr/0082-changes-an-agent-proposes.md)).
 - **Limits for each client and agent.** An administrator sets how many
   requests a minute each API client may make (120 to start, up to 300)
   and how many tool calls an hour each connection of an agent may make
@@ -69,9 +77,8 @@ data yet.
 - Changes through a client, not only reads.
 - A software development kit, and the licence permission for plugin
   authors ([ADR 0044](../../docs/adr/0044-plugin-api-v1.md)).
-- More for agents: tools that propose a change for a person to decide on,
-  and a host of its own for the server. No agent ever makes a decision: a
-  person decides in Fairfold.
+- More changes for agents to propose, and a host of its own for the server.
+  No agent ever makes a decision: a person decides in Fairfold.
 - Tools to bring data in from the system a funder uses today.
 
 ## Connecting an agent
@@ -115,6 +122,8 @@ a signing secret is refused in plain words.
   access through MCP.
 - [ADR 0056](../../docs/adr/0056-agent-access-as-built.md): what the build
   of agent access decided.
+- [ADR 0082](../../docs/adr/0082-changes-an-agent-proposes.md): changes an
+  agent proposes and a person decides.
 
 Like every Fairfold tool, Integrations works on its own or
 alongside the others, on the shared platform: accounts and permissions, the

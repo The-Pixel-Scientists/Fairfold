@@ -4,7 +4,7 @@
 // grants, payments or checks: the console app, which may import every tool,
 // hands it parts to show on an organisation's page. A summary sits under the
 // page's heading, with the record's headline figures; panels sit after its
-// contacts. Each part reads its own data and shows nothing when it has none.
+// contacts and tasks. Each part reads its own data and shows nothing when it has none.
 
 import { createContext, useContext } from 'react';
 import type { ComponentType } from 'react';

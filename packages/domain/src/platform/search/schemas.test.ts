@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { requestProblems } from '../../api/schema-rules.ts';
-import { SEARCH_GROUP_LIMIT, searchRequestSchema, searchResponseSchema } from './schemas.ts';
+import { SEARCH_LIST_LIMIT, searchRequestSchema, searchResponseSchema } from './schemas.ts';
 
 const id = '0190c3a2-7b1e-7c4d-8e2f-1a2b3c4d5e6f';
 
@@ -24,6 +24,16 @@ describe('searchRequestSchema', () => {
 
   it('keeps the schema rules', () => {
     expect(requestProblems('/console/search', 'body', searchRequestSchema)).toEqual([]);
+  });
+});
+
+describe('the results asked for', () => {
+  it('is any number up to the longest list', () => {
+    const asked = (limit: number) =>
+      searchRequestSchema.safeParse({ term: 'Smith', limit }).success;
+    expect(asked(1)).toBe(true);
+    expect(asked(SEARCH_LIST_LIMIT)).toBe(true);
+    for (const limit of [0, 1.5, SEARCH_LIST_LIMIT + 1]) expect(asked(limit)).toBe(false);
   });
 });
 
@@ -64,12 +74,23 @@ describe('searchResponseSchema', () => {
     expect(searchResponseSchema.parse(reviewer)).toEqual(reviewer);
   });
 
+  it('says where a record stands to staff', () => {
+    const standing = withResult(staff, {
+      kind: 'party.person',
+      id,
+      label: 'Al Smith',
+      detail: 'Assessment',
+    });
+    expect(searchResponseSchema.parse(standing)).toEqual(standing);
+  });
+
   it('refuses a name in a blind review result', () => {
     const [result] = blind.groups[0]?.results ?? [];
     for (const named of [
       { ...result, name: 'Al Smith' },
       { ...result, label: 'Al Smith' },
       { ...result, reference: 'Al Smith' },
+      { ...result, detail: 'Awarded' },
     ]) {
       expect(searchResponseSchema.safeParse(withResult(blind, named)).success).toBe(false);
     }
@@ -96,7 +117,7 @@ describe('searchResponseSchema', () => {
       ).success,
     ).toBe(false);
     const [group] = staff.groups;
-    const results = Array.from({ length: SEARCH_GROUP_LIMIT + 1 }, () => group?.results[0]);
+    const results = Array.from({ length: SEARCH_LIST_LIMIT + 1 }, () => group?.results[0]);
     expect(
       searchResponseSchema.safeParse({ ...staff, groups: [{ ...group, results }] }).success,
     ).toBe(false);

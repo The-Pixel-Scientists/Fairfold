@@ -33,7 +33,7 @@ let contracts: readonly MemberContract[];
  * Tables that keep a list's filters as the member set them, ids included. A
  * filter only narrows what its own funder's rows would show.
  */
-const keepsFilters = ['app.job_request', 'crm.segment', 'grants.saved_view'];
+const keepsFilters = ['app.job_request', 'atlas.saved_view', 'crm.segment', 'grants.saved_view'];
 
 const order = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 

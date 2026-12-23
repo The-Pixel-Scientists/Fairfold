@@ -2,8 +2,9 @@
 //
 // engage's contribution to subject access (ADR 0016, ADR 0027): the
 // person's deliveries, which say which mailings they were sent or left out
-// of and why, their consents to be in stories, and their part in events. The list below copies the classification map, which a module
-// may not import; a test keeps them in step, and the platform checks every
+// of and why, their consents to be in stories, the pictures they can be
+// recognised in with what each says it shows, and their part in events. The
+// lists below copy the classification map, which a module may not import; a test keeps them in step, and the platform checks every
 // cell against the map again before writing it. Read in the caller's
 // transaction, so row-level security leaves out any other tenant, and
 // whether or not engage is switched on for it.
@@ -14,7 +15,7 @@ import type {
   SubjectDataRow,
 } from '@pixel-scientists/domain/platform/subject-access';
 
-import type { Tx } from './context.ts';
+import { engageDb, type Tx } from './context.ts';
 
 type Cell = SubjectDataRow[string];
 
@@ -46,6 +47,7 @@ export const subjectTables: Readonly<
       'person_id',
       'given_on',
       'given_how',
+      'covers_pictures',
       'withdrawn_on',
       'withdrawal_reason',
       'created_at',
@@ -72,11 +74,45 @@ export const subjectTables: Readonly<
   },
 };
 
+/** Who can be recognised in a picture, reached through their consent. */
+export const pictureTable = {
+  table: 'engage.story_picture_person',
+  columns: ['tenant_id', 'id', 'story_id', 'picture_id', 'consent_id', 'created_at'],
+  /** What the picture says it shows, from the picture itself. */
+  words: ['alt_text', 'caption'],
+} as const;
+
 type Tables = Record<string, Record<string, unknown>>;
 
 /** The cell for a stored value; a timestamp is its ISO text. */
 const cellValue = (value: unknown): Cell['value'] =>
   value instanceof Date ? value.toISOString() : ((value ?? null) as Cell['value']);
+
+async function picturesShowing(tx: Tx, subjectPartyId: string): Promise<SubjectDataRow[]> {
+  const rows = await engageDb(tx)
+    .selectFrom('engage.story_picture_person as shown')
+    .innerJoin('engage.story_consent as consent', 'consent.id', 'shown.consent_id')
+    .innerJoin('engage.story_picture as picture', 'picture.id', 'shown.picture_id')
+    .select(pictureTable.columns.map((column) => `shown.${column}` as const))
+    .select(pictureTable.words.map((column) => `picture.${column}` as const))
+    .where('consent.person_id', '=', subjectPartyId)
+    .orderBy('shown.id')
+    .execute();
+  return rows.map((row) => ({
+    ...Object.fromEntries(
+      pictureTable.columns.map((column) => [
+        `${pictureTable.table}.${column}`,
+        { value: cellValue(row[column]), sensitivity: 'internal' as const },
+      ]),
+    ),
+    ...Object.fromEntries(
+      pictureTable.words.map((column) => [
+        `engage.story_picture.${column}`,
+        { value: cellValue(row[column]), sensitivity: 'internal' as const },
+      ]),
+    ),
+  }));
+}
 
 export const engageSubjectData: SubjectDataContribution<'engage', Tx> = {
   module: 'engage',
@@ -99,6 +135,7 @@ export const engageSubjectData: SubjectDataContribution<'engage', Tx> = {
         ),
       );
     }
+    data[pictureTable.table] = await picturesShowing(tx, subjectPartyId);
     return data;
   },
 };

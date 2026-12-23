@@ -80,6 +80,16 @@ looks after your servers.
     interviews, offers and how long records are kept.
 27. [Membership](membership.md): grades and prices, renewals, money, events,
     professional development and the directory.
+27. [A public page of what you fund](public-page.md): released awards and
+    published stories for anyone to read, and pictures in stories.
+28. [Copying a programme with a set-up file](programme-set-up-files.md): what
+    the file holds, and what is left out when it does not fit.
+29. [Case Management](case-management.md): services, who can open a case,
+    referrals, emergencies, copies and erasure.
+30. [Funding Map](funding-map.md): who funds what and where, and the places and
+    causes few others reach.
+31. [AI agents](ai-agents.md): letting an agent read, and deciding on the
+    changes it proposes.
 
 ## What is not available yet
 

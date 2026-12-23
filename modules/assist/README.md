@@ -1,17 +1,12 @@
 # Assistant
 
-**Planned for launch in 2027.** Nothing is built here yet.
+**Not being built.** This folder only holds the name.
 
-A governed assistant that helps staff draft, summarise and find things, and
-leaves every decision to people.
+Fairfold has no AI model of its own. An organisation that wants help from an
+AI agent connects the one it already uses through
+[Integrations](../connect), over the Model Context Protocol (MCP). The
+organisation chooses what the agent may see and do, and people make every
+decision. See [ADR 0048](../../docs/adr/0048-agent-access-through-mcp.md)
+and principle 9 of the [interface principles](../../docs/INTERFACE-PRINCIPLES.md).
 
-Assistant will use the same MCP server and controls as AI agents
-connected through [Integrations](../connect).
-
-Like every Fairfold tool, Assistant will work on its own or alongside
-the others. It will run on the shared platform: accounts and permissions, an
-audit log, the shared record of organisations and people, and the data
-warehouse. See the [project README](../../README.md) for the whole suite and
-what is built today.
-
-Code name: `assist`.
+Code name: `assist`. It stays registered, switched off and out of sight.

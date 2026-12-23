@@ -51,6 +51,19 @@ export const updateOrganisation = defineRoute({
   path: '/console/organisations/:organisationId',
   summary: "Change an organisation's details",
   body: organisationDetailsInputSchema,
+  // An agent proposes one, for a person to decide on (ADR 0082).
+  proposes: {
+    carries: 'personal',
+    tool: 'organisation_details',
+    title: "Change an organisation's details",
+    change: organisationDetailsInputSchema.partial(),
+    fields: {
+      name: 'Name',
+      legalForm: 'Legal form',
+      registeredAddress: 'Registered address',
+      website: 'Website',
+    },
+  },
   responses: { 200: managedOrganisationSchema },
 });
 
@@ -61,6 +74,14 @@ export const updatePerson = defineRoute({
   path: '/console/people/:personId',
   summary: "Change a person's name and phone number",
   body: profileInputSchema,
+  // An agent proposes one, for a person to decide on (ADR 0082).
+  proposes: {
+    carries: 'personal',
+    tool: 'person_details',
+    title: "Change a person's details",
+    change: profileInputSchema.partial(),
+    fields: { givenName: 'First name', familyName: 'Last name', phone: 'Phone number' },
+  },
   responses: { 200: managedPersonSchema },
 });
 

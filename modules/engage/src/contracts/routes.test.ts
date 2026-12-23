@@ -9,9 +9,12 @@ import { attendanceQuerySchema, eventInputSchema } from './events.ts';
 import { mailingInputSchema } from './mailings.ts';
 import { consentInputSchema, storyInputSchema } from './stories.ts';
 import { engageMessages } from './messages.ts';
+import { fundingQuerySchema, pageSettingsSchema } from './page.ts';
+import { MAX_ALT_TEXT, pictureInputSchema } from './pictures.ts';
 import * as routes from './routes.ts';
 
 const engageRoutes: RouteContract[] = Object.values(routes.engageRoutes);
+const publicRoutes: RouteContract[] = Object.values(routes.publicPageRoutes);
 
 /** Every property name anywhere in a schema, on both sides. */
 function keysIn(schema: z.ZodType): string[] {
@@ -30,12 +33,13 @@ function keysIn(schema: z.ZodType): string[] {
 }
 
 describe('engage routes', () => {
-  it('keep every route rule, and are all listed in engageRoutes', () => {
+  it('keep every route rule, and are all listed once', () => {
     const exported = Object.values(routes).filter(
       (value) => typeof value === 'object' && 'audience' in value,
     );
-    expect(new Set(exported)).toEqual(new Set(engageRoutes));
-    for (const route of engageRoutes) expect(checkRoute(route), route.path).toEqual([]);
+    expect(new Set(exported)).toEqual(new Set([...engageRoutes, ...publicRoutes]));
+    for (const route of [...engageRoutes, ...publicRoutes])
+      expect(checkRoute(route), route.path).toEqual([]);
   });
 
   it('are console routes over the whole tenant, under engage permissions only', () => {
@@ -64,6 +68,11 @@ describe('engage routes', () => {
         'GET /console/stories',
         'GET /console/published-stories',
         'GET /console/stories/:storyId',
+        'GET /console/stories/:storyId/history',
+        'GET /console/stories/:storyId/pictures/:pictureId',
+        'GET /console/communications-overview',
+        'GET /console/mailings/:mailingId/history',
+        'GET /console/events/:eventId/history',
         'GET /console/events',
         'GET /console/event-choices',
         'GET /console/event-attendance',
@@ -91,6 +100,20 @@ describe('engage routes', () => {
         'POST /console/stories/:storyId/consents/:consentId/withdraw',
         'POST /console/stories/:storyId/publish',
         'POST /console/stories/:storyId/withdraw',
+        'POST /console/story-picture-files',
+        'POST /console/stories/:storyId/pictures',
+        'PUT /console/stories/:storyId/pictures/:pictureId',
+        'DELETE /console/stories/:storyId/pictures/:pictureId',
+      ],
+      'engage.page.manage': [
+        'GET /console/public-page',
+        'PUT /console/public-page',
+        'POST /console/public-page/publish',
+        'POST /console/public-page/unpublish',
+        'GET /console/public-page/history',
+        'GET /console/public-page/awards',
+        'POST /console/public-page/awards/:applicationId/hold-back',
+        'POST /console/public-page/awards/:applicationId/list',
       ],
       'engage.events.manage': [
         'POST /console/events',
@@ -105,8 +128,9 @@ describe('engage routes', () => {
     });
   });
 
-  it('let only the read permission read, and every read is a GET', () => {
+  it('let the read permission read alone, and read the public page only with its own', () => {
     for (const route of engageRoutes) {
+      if (route.permission === 'engage.page.manage') continue;
       expect(route.method === 'GET', route.path).toBe(route.permission === 'engage.mailings.read');
     }
   });
@@ -117,6 +141,7 @@ describe('engage routes', () => {
       routes.createMailing,
       routes.createTemplate,
       routes.createStory,
+      routes.uploadStoryPicture,
       routes.createEvent,
     ]);
     for (const route of creates) expect(route.idempotent).toBe(true);
@@ -151,6 +176,7 @@ describe('engage routes', () => {
       'engage.mailings.send',
       'engage.stories.manage',
       'engage.events.manage',
+      'engage.page.manage',
     ]);
     expect(engage('analyst')).toEqual(['engage.mailings.read']);
     for (const role of [
@@ -270,5 +296,81 @@ describe('a mailing', () => {
     expect(parsed.body).toBe('One\nTwo');
     expect(mailingInputSchema.safeParse({ ...draft, body: 'a​b' }).success).toBe(false);
     expect(mailingInputSchema.safeParse({ ...draft, subject: 'a\nb' }).success).toBe(false);
+  });
+});
+
+describe('the public page', () => {
+  it('is read by anyone, by the funder’s slug, and only ever read', () => {
+    expect(publicRoutes.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      'GET /public/tenants/:slug/funding',
+      'GET /public/tenants/:slug/stories',
+      'GET /public/tenants/:slug/stories/:storyId',
+      'GET /public/tenants/:slug/stories/:storyId/pictures/:pictureId',
+    ]);
+    for (const route of publicRoutes) {
+      expect(route).toMatchObject({ audience: 'public', module: 'engage', permission: null });
+    }
+  });
+
+  it('answers with no person, id of an application, or reason anywhere in it', () => {
+    for (const route of publicRoutes) {
+      const answer = route.responses[200];
+      if (!(answer instanceof z.ZodType)) continue;
+      for (const key of keysIn(answer)) {
+        expect(key, route.path).not.toMatch(/person|application|reason|email|consent|heldBack/i);
+      }
+    }
+  });
+
+  it('starts on the first page and reads the year and page from the address as numbers', () => {
+    expect(fundingQuerySchema.parse({})).toEqual({ page: 1 });
+    expect(fundingQuerySchema.parse({ year: '2026', page: '3' })).toEqual({ year: 2026, page: 3 });
+    expect(fundingQuerySchema.safeParse({ page: '0' }).success).toBe(false);
+  });
+
+  it('needs a heading', () => {
+    const settings = {
+      heading: ' ',
+      introduction: '',
+      showStories: true,
+      showAwards: true,
+      showAmounts: true,
+      includeIndividuals: false,
+      awardsFrom: null,
+    };
+    const headless = pageSettingsSchema.safeParse(settings);
+    expect(headless.error?.issues[0]?.message).toBe(engageMessages.pageHeading);
+    expect(pageSettingsSchema.safeParse({ ...settings, heading: 'What we fund' }).success).toBe(
+      true,
+    );
+  });
+});
+
+describe('a picture', () => {
+  const picture = {
+    fileId: '0190a8c0-0000-7000-8000-000000000001',
+    altText: 'Two people planting a tree beside a harbour wall',
+    caption: '',
+    credit: '',
+    usageRight: 'own',
+    consentIds: [],
+    showsPeople: false,
+  };
+
+  it('has to say what it shows, in a sentence or two', () => {
+    expect(pictureInputSchema.safeParse(picture).success).toBe(true);
+    const long = { ...picture, altText: 'x'.repeat(MAX_ALT_TEXT + 1) };
+    expect(pictureInputSchema.safeParse(long).success).toBe(false);
+    for (const altText of ['', '   ']) {
+      const refused = pictureInputSchema.safeParse({ ...picture, altText });
+      expect(refused.error?.issues[0]?.message).toBe(engageMessages.altText);
+    }
+  });
+
+  it('has to say why the funder may use it, and whether anyone can be recognised', () => {
+    const unsaid = pictureInputSchema.safeParse({ ...picture, usageRight: '' });
+    expect(unsaid.error?.issues[0]?.message).toBe(engageMessages.usageRight);
+    const silent = { ...picture, showsPeople: undefined };
+    expect(pictureInputSchema.safeParse(silent).success).toBe(false);
   });
 });

@@ -228,21 +228,20 @@ export function Said({ notice, problem }: { notice: string; problem: string }) {
 export function RowButton({
   children,
   about,
+  variant,
   onClick,
 }: {
   children: string;
-  /** What it acts on, for a screen reader, such as "Safeguarding policy". */
+  /** What it acts on, for a screen reader, such as "Small Grants Fund". */
   about: string;
+  /** `dangerOutline` where it opens a confirmation to remove something. */
+  variant?: 'secondary' | 'dangerOutline';
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      className="min-h-6 min-w-6 text-body text-link underline underline-offset-4"
-      onClick={onClick}
-    >
+    <Button variant={variant} onClick={onClick}>
       {children} <span className="sr-only">{about}</span>
-    </button>
+    </Button>
   );
 }
 

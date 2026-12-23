@@ -135,7 +135,7 @@ function Profile({
             key: 'change',
             header: 'Change',
             cell: (row: ProfilePerson) => (
-              <span className="flex gap-4">
+              <span className="flex gap-2">
                 <RowButton
                   about={personName(row)}
                   onClick={() => {
@@ -145,6 +145,7 @@ function Profile({
                   Edit
                 </RowButton>
                 <RowButton
+                  variant="dangerOutline"
                   about={personName(row)}
                   onClick={() => {
                     setEditing({
@@ -223,7 +224,7 @@ function Profile({
             years={years}
             {...(manage && {
               actions: (row: ProfileYear) => (
-                <span className="flex gap-4">
+                <span className="flex gap-2">
                   <RowButton
                     about={`the year to ${formatDay(row.endedOn)}`}
                     onClick={() => {
@@ -233,6 +234,7 @@ function Profile({
                     Edit
                   </RowButton>
                   <RowButton
+                    variant="dangerOutline"
                     about={`the year to ${formatDay(row.endedOn)}`}
                     onClick={() => {
                       setEditing({
@@ -288,7 +290,7 @@ function Profile({
                 </>
               ),
               action: manage && (
-                <span className="flex gap-4">
+                <span className="flex gap-2">
                   <RowButton
                     about={`${account.bankName}, ending ${account.lastFour}`}
                     onClick={() => {
@@ -298,6 +300,7 @@ function Profile({
                     Edit
                   </RowButton>
                   <RowButton
+                    variant="dangerOutline"
                     about={`${account.bankName}, ending ${account.lastFour}`}
                     onClick={() => {
                       setEditing({
@@ -348,7 +351,7 @@ function Profile({
                   <LongText label={detail.label}>{detail.answer}</LongText>
                 ),
               action: manage && (
-                <span className="flex gap-4">
+                <span className="flex gap-2">
                   <RowButton
                     about={detail.label}
                     onClick={() => {
@@ -358,6 +361,7 @@ function Profile({
                     Edit
                   </RowButton>
                   <RowButton
+                    variant="dangerOutline"
                     about={detail.label}
                     onClick={() => {
                       setEditing({

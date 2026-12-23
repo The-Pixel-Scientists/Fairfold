@@ -29,6 +29,7 @@ import {
   clientRow,
   deliveryRow,
   insertOutcome,
+  proposalRow,
   secretRow,
   tokenRow,
   webhookRow,
@@ -126,6 +127,16 @@ describe('connect cross-tenant denial', { timeout: 120_000 }, () => {
           body: 'A plainly synthetic draft.',
         };
       }),
+    ));
+
+  // A waiting change is settled by any update of its state, so the same goes here.
+  it('connect.agent_proposal', () =>
+    withTriggerOff('agent_proposal', 'check_agent_proposal', () =>
+      expectCrossTenantDenial('connect.agent_proposal', async (client, tenant) =>
+        proposalRow(tenant, await addAgentParts(client, tenant), {
+          expires_at: new Date(Date.now() + 86_400_000),
+        }),
+      ),
     ));
 
   it('connect.webhook_delivery', () =>

@@ -16,10 +16,12 @@
 // no column that links them to a person, though breach and DPIA text may name
 // one, so they are marked as about no person and keep their classes.
 //
-// Every row is kept for the tenant's lifetime until the platform minimums of
-// the privacy_rights_request and privacy_breach policies are confirmed
-// (S11-102); a later migration adds those policies' targets to
-// app.apply_retention and moves these rules to them.
+// A request, with everything that hangs on it, and a legal hold are kept for
+// the tenant's own period after they close, and a breach for the tenant's own
+// period after its last change (migration 0435, ADR 0070): six years unless
+// the tenant says otherwise, and never under one. Impact assessments and
+// records of processing describe work that goes on, so they stay for the
+// tenant's lifetime.
 
 import type {
   ClassificationRegistry,
@@ -39,96 +41,135 @@ const internal = kept('internal');
 const personal = kept('personal');
 const special = kept('special_category');
 
-const key = { tenant_id: internal, id: internal } as const;
-const changed = {
-  created_at: internal,
-  created_by: internal,
-  updated_at: internal,
-  updated_by: internal,
-} as const;
+const keyIn = (rule: FieldClassification) => ({ tenant_id: rule, id: rule }) as const;
+const changedIn = (rule: FieldClassification) =>
+  ({ created_at: rule, created_by: rule, updated_at: rule, updated_by: rule }) as const;
+const key = keyIn(internal);
+const changed = changedIn(internal);
+
+/** A year at least, and six unless the tenant has set its own period. */
+const under = (policy: string) => (sensitivity: Sensitivity) =>
+  ({
+    sensitivity,
+    retention: { kind: 'tenant_policy', policy, minimumDays: 365, defaultDays: 2190 },
+  }) as const satisfies FieldClassification;
+const request = under('privacy_rights_request');
+const breach = under('privacy_breach');
 
 export const privacy = {
   'privacy.rights_request': {
-    ...key,
-    kind: internal,
-    subject_person_id: internal,
-    received_at: internal,
-    received_on: internal,
-    channel: internal,
-    summary: special,
-    identity_check: internal,
-    clock_state: internal,
-    due_on: internal,
-    export_job_request_id: internal,
-    erasure_job_request_id: internal,
-    ...changed,
+    ...keyIn(request('internal')),
+    kind: request('internal'),
+    subject_person_id: request('internal'),
+    received_at: request('internal'),
+    received_on: request('internal'),
+    channel: request('internal'),
+    // Who sent it from the portal (migration 0433).
+    sent_by: request('internal'),
+    summary: request('special_category'),
+    identity_check: request('internal'),
+    clock_state: request('internal'),
+    due_on: request('internal'),
+    export_job_request_id: request('internal'),
+    erasure_job_request_id: request('internal'),
+    ...changedIn(request('internal')),
   },
   'privacy.request_clock_event': {
-    ...key,
-    request_id: internal,
-    kind: internal,
-    occurred_on: internal,
-    months: internal,
-    reason_code: internal,
-    recorded_by: internal,
-    created_at: internal,
+    ...keyIn(request('internal')),
+    request_id: request('internal'),
+    kind: request('internal'),
+    occurred_on: request('internal'),
+    months: request('internal'),
+    reason_code: request('internal'),
+    recorded_by: request('internal'),
+    created_at: request('internal'),
   },
   'privacy.request_task': {
-    ...key,
-    request_id: internal,
-    title: personal,
-    assigned_to: internal,
-    module_id: internal,
-    due_on: internal,
-    completed_by: internal,
-    completed_at: internal,
-    ...changed,
+    ...keyIn(request('internal')),
+    request_id: request('internal'),
+    title: request('personal'),
+    assigned_to: request('internal'),
+    module_id: request('internal'),
+    due_on: request('internal'),
+    completed_by: request('internal'),
+    completed_at: request('internal'),
+    ...changedIn(request('internal')),
   },
-  // Emailed reminders of a request's due date (migration 0390): ids, codes and dates.
-  'privacy.request_reminder': {
+  // What the person and the funder write to each other about a request (migration 0433).
+  'privacy.request_message': {
+    ...keyIn(request('internal')),
+    request_id: request('internal'),
+    side: request('internal'),
+    body: request('special_category'),
+    author_id: request('internal'),
+    created_at: request('internal'),
+  },
+  // Why a person's records may not be erased or swept, until when, and who lifted it (migration 0434).
+  'privacy.legal_hold': {
+    ...keyIn(request('internal')),
+    person_id: request('internal'),
+    reason: request('internal'),
+    details: request('special_category'),
+    review_on: request('internal'),
+    lifted_by: request('internal'),
+    lifted_at: request('internal'),
+    ...changedIn(request('internal')),
+  },
+  // How the portal takes requests, in the tenant's own words (migration 0433).
+  'privacy.portal_setting': {
     ...key,
-    request_id: internal,
-    kind: internal,
-    due_on: internal,
-    recipient_membership_id: internal,
-    status: internal,
-    outcome_code: internal,
+    takes_requests: internal,
+    staff_check: internal,
+    introduction: internal,
     created_at: internal,
     updated_at: internal,
+    updated_by: internal,
+  },
+  // Emails about a request (migrations 0390 and 0433): ids, codes and dates.
+  'privacy.request_reminder': {
+    ...keyIn(request('internal')),
+    request_id: request('internal'),
+    kind: request('internal'),
+    due_on: request('internal'),
+    recipient_membership_id: request('internal'),
+    status: request('internal'),
+    outcome_code: request('internal'),
+    created_at: request('internal'),
+    updated_at: request('internal'),
   },
   'privacy.breach': {
-    ...key,
-    became_aware_at: internal,
-    discovered_at: internal,
-    description: special,
-    data_categories: internal,
-    approx_subjects: internal,
-    approx_records: internal,
-    consequences: special,
-    measures: personal,
-    ico_notified_at: internal,
-    ico_reference: personal,
-    ico_late_reason: internal,
-    ico_recorded_by: internal,
-    ico_recorded_at: internal,
-    subjects_notified_at: internal,
-    subjects_notice_method: internal,
-    subjects_recorded_by: internal,
-    subjects_recorded_at: internal,
-    recorded_by: internal,
-    updated_by: internal,
-    created_at: internal,
-    updated_at: internal,
+    ...keyIn(breach('internal')),
+    became_aware_at: breach('internal'),
+    discovered_at: breach('internal'),
+    description: breach('special_category'),
+    data_categories: breach('internal'),
+    approx_subjects: breach('internal'),
+    approx_records: breach('internal'),
+    consequences: breach('special_category'),
+    measures: breach('personal'),
+    ico_notified_at: breach('internal'),
+    ico_reference: breach('personal'),
+    ico_late_reason: breach('internal'),
+    ico_recorded_by: breach('internal'),
+    ico_recorded_at: breach('internal'),
+    subjects_notified_at: breach('internal'),
+    subjects_notice_method: breach('internal'),
+    subjects_recorded_by: breach('internal'),
+    subjects_recorded_at: breach('internal'),
+    recorded_by: breach('internal'),
+    updated_by: breach('internal'),
+    created_at: breach('internal'),
+    updated_at: breach('internal'),
   },
   'privacy.breach_assessment': {
-    ...key,
-    breach_id: internal,
-    risk_level: internal,
-    notify_ico: internal,
-    notify_subjects: internal,
-    rationale: special,
-    assessed_by: internal,
-    created_at: internal,
+    ...keyIn(breach('internal')),
+    breach_id: breach('internal'),
+    risk_level: breach('internal'),
+    notify_ico: breach('internal'),
+    notify_subjects: breach('internal'),
+    rationale: breach('special_category'),
+    assessed_by: breach('internal'),
+    created_at: breach('internal'),
   },
   'privacy.processing_activity': {
     ...key,
@@ -203,6 +244,9 @@ export const privacySubjects: SubjectPathRegistry = {
   'privacy.request_clock_event': throughRequest,
   'privacy.request_task': throughRequest,
   'privacy.request_reminder': throughRequest,
+  'privacy.request_message': throughRequest,
+  'privacy.legal_hold': { kind: 'party', column: 'person_id' },
+  'privacy.portal_setting': register,
   'privacy.breach': incident,
   'privacy.breach_assessment': incident,
   'privacy.dpia': {
@@ -243,6 +287,9 @@ export const privacyProcessing: ProcessingRegistry<typeof privacy> = {
   'privacy.request_clock_event': duties(['other']),
   'privacy.request_task': duties(['other']),
   'privacy.request_reminder': duties([]),
+  'privacy.request_message': withText(['identity', 'other']),
+  'privacy.legal_hold': withText(['other']),
+  'privacy.portal_setting': duties([]),
   'privacy.breach': withText(['other']),
   'privacy.breach_assessment': withText(['other']),
   'privacy.processing_activity': duties([]),

@@ -12,7 +12,9 @@
 
 import * as appFile from './classification/app.ts';
 import * as assureFile from './classification/assure.ts';
+import * as atlasFile from './classification/atlas.ts';
 import * as authFile from './classification/auth.ts';
+import * as casesFile from './classification/cases.ts';
 import * as connectFile from './classification/connect.ts';
 import * as crmFile from './classification/crm.ts';
 import * as engageFile from './classification/engage.ts';
@@ -65,9 +67,15 @@ export type RetentionRule =
     }
   /**
    * A period each tenant sets under `policy` in its retention settings,
-   * never shorter than `minimumDays`, which only a migration can lower.
+   * never shorter than `minimumDays`, which only a migration can lower. A
+   * tenant that has set none keeps them `defaultDays`, or the minimum.
    */
-  | { readonly kind: 'tenant_policy'; readonly policy: string; readonly minimumDays: number }
+  | {
+      readonly kind: 'tenant_policy';
+      readonly policy: string;
+      readonly minimumDays: number;
+      readonly defaultDays?: number;
+    }
   /** Kept while the tenant is a customer, and deleted when it leaves. */
   | { readonly kind: 'tenant_lifetime' }
   /** Kept while the person's account exists, and deleted with it. */
@@ -152,6 +160,7 @@ export const PROCESSING_PURPOSES = [
   'volunteering',
   'recruitment',
   'membership',
+  'casework',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -195,6 +204,8 @@ export type ProcessorRole = (typeof PROCESSOR_ROLES)[number];
  * sanctions list names. `donor` is anyone who gives the tenant money. `member`
  * is someone who has joined the organisation, or looks after an organisation's
  * membership of it; its own team are `staff_member`.
+ * `client` is someone the organisation supports, and `client_contact` whoever
+ * referred them or is called in an emergency.
  */
 export const DATA_SUBJECTS = [
   'applicant',
@@ -208,6 +219,8 @@ export const DATA_SUBJECTS = [
   'volunteer',
   'candidate',
   'member',
+  'client',
+  'client_contact',
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
 
@@ -293,7 +306,9 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   people: peopleFile.people,
   membership: membershipFile.membership,
   volunteers: volunteersFile.volunteers,
+  cases: casesFile.cases,
   field: fieldFile.field,
+  atlas: atlasFile.atlas,
   passport: passportFile.passport,
 });
 
@@ -314,8 +329,10 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   people: peopleFile.peopleSubjects,
   membership: membershipFile.membershipSubjects,
   volunteers: volunteersFile.volunteersSubjects,
+  atlas: atlasFile.atlasSubjects,
   passport: passportFile.passportSubjects,
   forms: formsFile.formsSubjects,
+  cases: casesFile.casesSubjects,
   field: fieldFile.fieldSubjects,
 });
 
@@ -347,7 +364,9 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   people: peopleFile,
   membership: membershipFile,
   volunteers: volunteersFile,
+  cases: casesFile,
   field: fieldFile,
+  atlas: atlasFile,
   passport: passportFile,
 };
 

@@ -8,7 +8,7 @@
 // the sweep removes the stale clean/ copy. Names never reach the audit event.
 
 import { ApiError } from '../../problems.ts';
-import { withheldKey, type Storage } from './storage.ts';
+import { withheldKey } from './storage.ts';
 import type { FileRequest, FileTables } from './types.ts';
 
 export const notFound = (reason: string): ApiError => new ApiError(404, undefined, { reason });
@@ -18,15 +18,15 @@ export interface Withheld {
   /** The clean/ key and hash the bytes were read and scanned under. */
   readonly key: string;
   readonly hash: Buffer;
-  readonly bytes: Uint8Array;
+  /** Writes the withheld/ copy, with the scanner's key. */
+  readonly copy: (key: string) => Promise<void>;
   /** clamd's signature version that found the match. */
   readonly version: number;
 }
 
 export async function withhold(
-  scanner: Storage,
   request: FileRequest,
-  { id, key, hash, bytes, version }: Withheld,
+  { id, key, hash, copy, version }: Withheld,
 ): Promise<void> {
   const db = request.tx.$extendTables<FileTables>();
   const locked = await db
@@ -42,7 +42,7 @@ export async function withhold(
     throw notFound('file_changed');
   }
   try {
-    await scanner.put(withheldKey(request.tenant, id), bytes);
+    await copy(withheldKey(request.tenant, id));
   } catch (error) {
     throw new ApiError(503, undefined, {
       cause: error,

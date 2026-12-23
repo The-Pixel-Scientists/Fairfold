@@ -7,6 +7,7 @@
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/privacy';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { ConfigDiff } from '@pixel-scientists/domain/platform/settings';
 
 import type { PrivacyAuditAction } from '../contracts/index.ts';
 
@@ -20,11 +21,18 @@ type DateText<T, K extends keyof T> = Omit<T, K> & {
 
 type PrivacyTables = Omit<
   DB,
-  'privacy.rights_request' | 'privacy.request_clock_event' | 'privacy.request_task' | 'privacy.dpia'
+  | 'privacy.rights_request'
+  | 'privacy.request_clock_event'
+  | 'privacy.request_task'
+  | 'privacy.request_reminder'
+  | 'privacy.legal_hold'
+  | 'privacy.dpia'
 > & {
   'privacy.rights_request': DateText<DB['privacy.rights_request'], 'received_on' | 'due_on'>;
   'privacy.request_clock_event': DateText<DB['privacy.request_clock_event'], 'occurred_on'>;
   'privacy.request_task': DateText<DB['privacy.request_task'], 'due_on'>;
+  'privacy.request_reminder': DateText<DB['privacy.request_reminder'], 'due_on'>;
+  'privacy.legal_hold': DateText<DB['privacy.legal_hold'], 'review_on'>;
   'privacy.dpia': DateText<DB['privacy.dpia'], 'review_on'>;
 } & { 'app.membership': { id: string; status: string } };
 
@@ -46,8 +54,26 @@ export interface PrivacyContext {
     /** A sensitive read. */
     read(entity: { readonly action: PrivacyAuditAction; readonly entityId: string }): Promise<void>;
   };
+  /** Writes a configuration version (rule 10). */
+  readonly config: {
+    record(
+      entityType: 'privacy.portal_setting',
+      entityId: string,
+      diff: ConfigDiff<'privacy.portal_setting'>,
+    ): Promise<unknown>;
+  };
+  readonly requestId: string;
   readonly session: { readonly tenant: string };
   readonly membership: { readonly id: string };
+}
+
+/** The portal's context: whose account it is, to find their own person. */
+export interface PortalContext extends PrivacyContext {
+  readonly session: {
+    readonly tenant: string;
+    readonly userId: string;
+    readonly email: () => Promise<string>;
+  };
 }
 
 /** What the platform passes in. */
@@ -61,6 +87,17 @@ export interface PrivacyDependencies {
   readonly now: () => Date;
   /** The funder's own days off, `YYYY-MM-DD`, for the rights request clock. Weekends need no entry. */
   readonly nonWorkingDates: (tx: Tx, tenant: string) => Promise<ReadonlySet<string>>;
+  /** The caller's own person record, started from their account the first time. */
+  readonly ownPerson: (tx: Tx, context: PortalContext) => Promise<string>;
+  /** The active members who may manage requests today. */
+  readonly requestManagers: (tx: Tx) => Promise<readonly string[]>;
+  /** Queues the email for one `privacy.request_reminder` row, in the same transaction. */
+  readonly queueReminder: (tx: Tx, context: PrivacyContext, reminderId: string) => Promise<void>;
+  /** People's names by id, null where the record gives none. */
+  readonly personNames: (
+    tx: Tx,
+    personIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string | null>>;
 }
 
 export interface Args<I> {
@@ -83,18 +120,38 @@ export const refusals = {
   tooManyTasks: 'This request has the most tasks it can take. Complete or change one of them.',
   clockBusy: 'The clock cannot take this change. Reload the request and try again.',
   erased: "This person's data has been erased, so the text cannot change.",
+  portalOff:
+    'We do not take these requests here at the moment. Contact us instead, using the details on this page.',
+  alreadyAsked:
+    'You have already sent a request like this, and it is still open. Write to us about it there.',
+  requestClosed: 'This request is closed. Send a new one if you need to.',
+  tooManyMessages: 'This request has the most messages it can take.',
+  notFromPortal:
+    'This request did not come from the portal, so the person cannot read a message here.',
+  portalChannel: 'A request keeps the portal as how it arrived, and no other request can take it.',
+  sameKindOpen: 'This person already has an open request of that kind from the portal.',
+  holdLifted: 'This hold has been lifted. Place a new one to hold their records again.',
   alreadyNotified: 'This notification is already recorded and cannot change.',
   alreadySignedOff: 'This assessment is signed off. Reopen it to change it.',
   reviewDate: 'Enter a review date after today.',
   tooLarge: 'The screening answers or risks are too long. Shorten them and try again.',
 } as const;
 
-const PG = { foreignKey: '23503', checkViolation: '23514', notInState: '55000' } as const;
+const PG = {
+  unique: '23505',
+  foreignKey: '23503',
+  checkViolation: '23514',
+  notInState: '55000',
+} as const;
 
 const codeOf = (error: unknown): unknown => (error as { code?: unknown }).code;
 
 /** Whether a statement failed because a referenced row is not there for this tenant. */
 export const isMissingReference = (error: unknown): boolean => codeOf(error) === PG.foreignKey;
+
+/** Whether a unique index of this name refused the row. */
+export const isDuplicate = (error: unknown, index: string): boolean =>
+  codeOf(error) === PG.unique && (error as { constraint?: unknown }).constraint === index;
 
 /** Whether a trigger refused the change as the row stands (an erased person, a closed clock). */
 export const isRefusedByState = (error: unknown): boolean => codeOf(error) === PG.notInState;

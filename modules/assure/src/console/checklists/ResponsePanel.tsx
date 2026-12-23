@@ -133,7 +133,6 @@ function Answers({ applicationId, first }: { applicationId: string; first: Check
                         <span className="text-body text-ink">{`${name} (not saved yet)`}</span>
                       )}
                       <Button
-                        variant="quiet"
                         onClick={() => {
                           set(
                             item.id,

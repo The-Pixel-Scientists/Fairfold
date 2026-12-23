@@ -559,7 +559,9 @@ function permissionRoute(permission: Permission): RouteContract {
     audience: granted.app,
     module: permission.split('.')[0] as ModuleId,
     permission,
-    scope: granted.scopes[0],
+    ...(granted.scopes[0] === 'reachable'
+      ? { scope: 'reachable', record: 'cases.case' }
+      : { scope: granted.scopes[0] }),
     ...('stepUp' in granted ? { stepUp: true } : {}),
     summary: 'Probe',
     body: z.strictObject({}),
@@ -686,6 +688,7 @@ describe('the policy before the transaction', () => {
       '/console/probes/connect-clients-manage',
       '/console/probes/people-vacancies-approve',
       '/console/probes/membership-applications-decide',
+      '/console/probes/cases-records-restrict',
     ]);
     const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
     for (const contract of stepUp) {

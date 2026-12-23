@@ -45,6 +45,7 @@ import {
   peopleWarehouse,
   sendCandidateNotice,
 } from '@pixel-scientists/people/server';
+import { privacyHold } from '@pixel-scientists/privacy/server';
 import { z } from 'zod';
 
 import { recordAudit } from '../audit/writer.ts';
@@ -221,8 +222,11 @@ export const peopleCompositionAt =
         if (!candidateClearQueue.data.safeParse(job.data).success) {
           throw new JobError('invalid_payload');
         }
-        await clearDueCandidates(trx, (tx, entityId) =>
-          recordAudit(tx, jobActor(job), { action: 'people.candidate.cleared', entityId }),
+        await clearDueCandidates(
+          trx,
+          (tx, entityId) =>
+            recordAudit(tx, jobActor(job), { action: 'people.candidate.cleared', entityId }),
+          privacyHold,
         );
       },
     };

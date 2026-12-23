@@ -87,6 +87,69 @@ const organisation = {
 };
 const score = (f: Fixture) => [{ criterionId: f.criterionId, score: 1, comment: '' }];
 
+// What a case holds, for Case Management's routes.
+const aCase = (f: Fixture): Named => ({ params: { caseId: f.applicationId } });
+const caseReferral = {
+  priority: 'normal',
+  source: 'self',
+  reason: 'Probe.',
+  referrer: '',
+  referrerContact: '',
+};
+const caseClient = {
+  givenName: 'Probe',
+  familyName: '',
+  knownAs: '',
+  pronouns: '',
+  bornOn: null,
+  email: '',
+  phone: '',
+  address: '',
+  language: '',
+  contactAdvice: '',
+  emergencyContact: '',
+};
+const caseGoal = { title: 'Probe', detail: '', state: 'active', dueOn: null };
+const caseAction = {
+  title: 'Probe',
+  doneBy: 'client',
+  memberId: null,
+  otherName: '',
+  dueOn: null,
+  doneOn: null,
+};
+const caseAppointment = (f: Fixture) => ({
+  kind: 'first',
+  startsAt: '2030-01-07T09:00:00.000Z',
+  minutes: 60,
+  place: '',
+  memberId: f.reviewerMembershipId,
+  note: '',
+  state: 'booked',
+});
+const caseFlag = { kind: 'access', level: 'note', detail: 'Probe.', reviewOn: null };
+const caseService = {
+  name: 'Probe',
+  description: '',
+  opensTo: 'everyone',
+  intakeTeamId: null,
+  waitDays: 28,
+  contactDays: 28,
+  reviewDays: 90,
+  keepMonths: 72,
+  frameworkId: null,
+  formId: null,
+  formFields: {
+    givenName: null,
+    familyName: null,
+    email: null,
+    phone: null,
+    reason: null,
+    referrer: null,
+  },
+  inUse: true,
+};
+
 export const cases: Record<string, Case> = {
   // Programmes, rounds, stages and forms.
   'POST /console/programmes': own(OWN_FUNDER),
@@ -253,6 +316,36 @@ export const cases: Record<string, Case> = {
     params: { applicationId: f.applicationId, fieldId: f.fieldId },
     file: { name: 'probe.pdf', bytes: accountsPdf() },
   })),
+  'POST /portal/applications/:applicationId/fields/:fieldId/uploads': record((f) => ({
+    params: { applicationId: f.applicationId, fieldId: f.fieldId },
+    json: { name: 'probe.pdf', bytes: 11_000_000 },
+  })),
+  'POST /portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId/parts/:partId/files':
+    record((f) => ({
+      params: {
+        applicationId: f.applicationId,
+        fieldId: f.fieldId,
+        uploadId: f.fileId,
+        partId: f.fileId,
+      },
+      file: { name: 'probe.pdf', bytes: accountsPdf() },
+    })),
+  'POST /portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId/finish': record(
+    (f) => ({
+      params: { applicationId: f.applicationId, fieldId: f.fieldId, uploadId: f.fileId },
+    }),
+  ),
+  'GET /portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId': record((f) => ({
+    params: { applicationId: f.applicationId, fieldId: f.fieldId, uploadId: f.fileId },
+  })),
+  'DELETE /portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId': record((f) => ({
+    params: { applicationId: f.applicationId, fieldId: f.fieldId, uploadId: f.fileId },
+  })),
+  'POST /portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId/attach': record(
+    (f) => ({
+      params: { applicationId: f.applicationId, fieldId: f.fieldId, uploadId: f.fileId },
+    }),
+  ),
   'GET /portal/applications/:applicationId/files/:fileId': record((f) => ({
     params: { applicationId: f.applicationId, fileId: f.fileId },
   })),
@@ -493,6 +586,26 @@ export const cases: Record<string, Case> = {
   'POST /console/historic-files/:documentId': record((f) => ({
     params: { documentId: f.fileId },
     file: { name: 'probe.pdf', bytes: accountsPdf() },
+  })),
+  'POST /console/historic-files/:documentId/uploads': record((f) => ({
+    params: { documentId: f.fileId },
+    json: { name: 'probe.pdf', bytes: 11_000_000 },
+  })),
+  'POST /console/historic-files/:documentId/uploads/:uploadId/parts/:partId/files': record((f) => ({
+    params: { documentId: f.fileId, uploadId: f.fileId, partId: f.fileId },
+    file: { name: 'probe.pdf', bytes: accountsPdf() },
+  })),
+  'POST /console/historic-files/:documentId/uploads/:uploadId/finish': record((f) => ({
+    params: { documentId: f.fileId, uploadId: f.fileId },
+  })),
+  'GET /console/historic-files/:documentId/uploads/:uploadId': record((f) => ({
+    params: { documentId: f.fileId, uploadId: f.fileId },
+  })),
+  'DELETE /console/historic-files/:documentId/uploads/:uploadId': record((f) => ({
+    params: { documentId: f.fileId, uploadId: f.fileId },
+  })),
+  'POST /console/historic-files/:documentId/uploads/:uploadId/attach': record((f) => ({
+    params: { documentId: f.fileId, uploadId: f.fileId },
   })),
   'GET /console/organisation-change-requests': list((f) => ({
     query: { organisation: f.organisationId, state: 'all' },
@@ -813,5 +926,206 @@ export const cases: Record<string, Case> = {
   })),
   'GET /console/field-settings': list(() => ({})),
   'PUT /console/field-settings': own(OWN_FUNDER),
+
+  // Changes agents proposed. An id of another of the first funder's records
+  // stands in; two funders' proposals are tested route by route in
+  // apps/api/src/modules/connect-proposals.integration.test.ts.
+  'GET /console/agent-proposals/overview': list(() => ({})),
+  'GET /console/agent-proposals': list(() => ({})),
+  'GET /console/agent-proposals/:proposalId': record((f) => ({
+    params: { proposalId: f.assignmentId },
+  })),
+  'POST /console/agent-proposals/:proposalId/decision': record((f) => ({
+    params: { proposalId: f.assignmentId },
+    json: { decision: 'make' },
+  })),
+  'POST /console/agent-proposals/:proposalId/withdraw': record((f) => ({
+    params: { proposalId: f.assignmentId },
+  })),
+  'GET /console/agent-proposal-settings': list(() => ({})),
+  'PUT /console/agent-proposal-settings': own(OWN_FUNDER),
+
+  // Emergency access. Nobody in the first funder has any open.
+  'GET /console/break-glass': list(() => ({})),
+  'POST /console/break-glass': record((f) => ({
+    json: {
+      recordType: 'cases.case',
+      recordId: f.applicationId,
+      reasonCode: 'risk_to_life',
+      reasonText: 'Probe of a record that is not theirs.',
+    },
+  })),
+  'GET /console/break-glass-reviews': list(() => ({})),
+  'GET /console/break-glass-reviews/:grantId': record((f) => ({
+    params: { grantId: f.assignmentId },
+  })),
+  'POST /console/break-glass-reviews/:grantId': record((f) => ({
+    params: { grantId: f.assignmentId },
+    json: { outcome: 'justified' },
+  })),
+  'GET /console/unreached-records': list(() => ({})),
+  'POST /console/unreached-records/hand-on': record((f) => ({
+    json: {
+      recordType: 'cases.case',
+      recordId: f.applicationId,
+      toMemberId: f.reviewerMembershipId,
+    },
+  })),
+
+  // Case Management. No persona in the walk works on cases, and the first
+  // funder has none, so these are here for the 401 and 403 checks and for the
+  // day one does. An id of another of the first funder's records stands in.
+  // Two funders with cases, and two people in one funder, are tested against
+  // each route in apps/api/src/modules/cases.integration.test.ts.
+  'GET /console/case-overview': list(() => ({})),
+  'GET /console/cases': list(() => ({ query: { q: 'Probe' } })),
+  'GET /console/case-clients': list(() => ({ query: { q: 'Probe' } })),
+  'POST /console/case-look-ups': list(() => ({
+    json: { reference: '', name: 'Probe Person', bornOn: null },
+  })),
+  'GET /console/case-options': list(() => ({})),
+  'GET /console/case-lists': list(() => ({})),
+  'GET /console/case-referrals': list(() => ({})),
+  'GET /console/case-figures': list(() => ({})),
+  'GET /console/case-figure-lists': list(() => ({})),
+  'GET /console/case-settings': list(() => ({})),
+  'PUT /console/case-settings': own(OWN_FUNDER),
+  'GET /console/case-set-up-choices': list(() => ({})),
+  'GET /console/case-services': list(() => ({})),
+  'POST /console/case-services': own(OWN_FUNDER),
+  'PUT /console/case-services/:serviceId': record((f) => ({
+    params: { serviceId: f.programmeId },
+    json: caseService,
+  })),
+  'GET /console/case-assessment-forms': list(() => ({})),
+  'POST /console/case-assessment-forms': own(OWN_FUNDER),
+  'GET /console/case-assessment-forms/:formId': record((f) => ({
+    params: { formId: f.formVersionId },
+  })),
+  'PUT /console/case-assessment-forms/:formId': record((f) => ({
+    params: { formId: f.formVersionId },
+    json: { name: 'Probe', purpose: '', inUse: true },
+  })),
+  'PUT /console/case-assessment-forms/:formId/draft': record((f) => ({
+    params: { formId: f.formVersionId },
+    json: { definition: budgetForm },
+  })),
+  'POST /console/case-assessment-forms/:formId/publish': record((f) => ({
+    params: { formId: f.formVersionId },
+  })),
+  'POST /console/cases': record((f) => ({
+    json: {
+      clientId: f.personId,
+      client: null,
+      serviceId: f.programmeId,
+      referredOn: '2026-01-05',
+      ...caseReferral,
+      formResponseId: null,
+    },
+  })),
+  'GET /console/cases/:caseId': record(aCase),
+  'GET /console/cases/:caseId/notes': record(aCase),
+  'GET /console/cases/:caseId/history': record(aCase),
+  'GET /console/cases/:caseId/copy': record(aCase),
+  'GET /console/cases/:caseId/assessments/:assessmentId': record((f) => ({
+    params: { caseId: f.applicationId, assessmentId: f.assignmentId },
+  })),
+  'GET /console/cases/:caseId/documents/:documentId/file': record((f) => ({
+    params: { caseId: f.applicationId, documentId: f.fileId },
+  })),
+  'PUT /console/cases/:caseId/details': record((f) => ({
+    ...aCase(f),
+    json: { ...caseReferral, reviewOn: null },
+  })),
+  'PUT /console/cases/:caseId/client': record((f) => ({ ...aCase(f), json: caseClient })),
+  'POST /console/cases/:caseId/move': record((f) => ({
+    ...aCase(f),
+    json: { to: 'open', on: '2026-01-05', reason: null },
+  })),
+  'POST /console/cases/:caseId/close': record((f) => ({
+    ...aCase(f),
+    json: { on: '2026-01-05', reason: 'done', summary: 'Probe.', outcomes: [] },
+  })),
+  'POST /console/cases/:caseId/service': record((f) => ({
+    ...aCase(f),
+    json: { serviceId: f.programmeId },
+  })),
+  'POST /console/cases/:caseId/people': record((f) => ({
+    ...aCase(f),
+    json: { kind: 'named', memberId: f.reviewerMembershipId, teamId: null },
+  })),
+  'DELETE /console/cases/:caseId/people/:accessId': record((f) => ({
+    params: { caseId: f.applicationId, accessId: f.assignmentId },
+  })),
+  'POST /console/cases/:caseId/restriction': record((f) => ({
+    ...aCase(f),
+    json: { restricted: false, reason: 'other' },
+  })),
+  'POST /console/cases/:caseId/erase': record((f) => ({ ...aCase(f), json: { confirm: true } })),
+  'POST /console/cases/:caseId/copy-requests/:requestId': record((f) => ({
+    params: { caseId: f.applicationId, requestId: f.assignmentId },
+    json: { release: true, exemption: null },
+  })),
+  'POST /console/cases/:caseId/notes': record((f) => ({
+    ...aCase(f),
+    json: {
+      kind: 'note',
+      happenedAt: '2026-01-05T09:00:00.000Z',
+      minutes: null,
+      body: 'Probe.',
+      withClient: false,
+      namesOthers: false,
+      correctsId: null,
+    },
+  })),
+  'POST /console/cases/:caseId/goals': record((f) => ({ ...aCase(f), json: caseGoal })),
+  'PUT /console/cases/:caseId/goals/:goalId': record((f) => ({
+    params: { caseId: f.applicationId, goalId: f.assignmentId },
+    json: caseGoal,
+  })),
+  'POST /console/cases/:caseId/goals/:goalId/actions': record((f) => ({
+    params: { caseId: f.applicationId, goalId: f.assignmentId },
+    json: caseAction,
+  })),
+  'PUT /console/cases/:caseId/actions/:actionId': record((f) => ({
+    params: { caseId: f.applicationId, actionId: f.assignmentId },
+    json: caseAction,
+  })),
+  'POST /console/cases/:caseId/appointments': record((f) => ({
+    ...aCase(f),
+    json: caseAppointment(f),
+  })),
+  'PUT /console/cases/:caseId/appointments/:appointmentId': record((f) => ({
+    params: { caseId: f.applicationId, appointmentId: f.assignmentId },
+    json: caseAppointment(f),
+  })),
+  'POST /console/cases/:caseId/flags': record((f) => ({ ...aCase(f), json: caseFlag })),
+  'PUT /console/cases/:caseId/flags/:flagId': record((f) => ({
+    params: { caseId: f.applicationId, flagId: f.assignmentId },
+    json: caseFlag,
+  })),
+  'POST /console/cases/:caseId/flags/:flagId/end': record((f) => ({
+    params: { caseId: f.applicationId, flagId: f.assignmentId },
+    json: { note: 'Probe.' },
+  })),
+  'POST /console/cases/:caseId/assessments': record((f) => ({
+    ...aCase(f),
+    json: { formId: f.formVersionId, doneOn: '2026-01-05' },
+  })),
+  'PUT /console/cases/:caseId/assessments/:assessmentId': record((f) => ({
+    params: { caseId: f.applicationId, assessmentId: f.assignmentId },
+    json: { doneOn: '2026-01-05', answers: {}, finish: false },
+  })),
+  'POST /console/cases/:caseId/files': record((f) => ({
+    ...aCase(f),
+    file: { name: 'probe.pdf', bytes: accountsPdf() },
+  })),
+  'POST /console/cases/:caseId/documents': record((f) => ({
+    ...aCase(f),
+    json: { fileId: f.fileId, title: 'Probe', kind: 'other' },
+  })),
+  'DELETE /console/cases/:caseId/documents/:documentId': record((f) => ({
+    params: { caseId: f.applicationId, documentId: f.fileId },
+  })),
   'GET /console/audit-events': list((f) => ({ query: { entityId: f.programmeId } })),
 };

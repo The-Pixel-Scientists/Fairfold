@@ -605,7 +605,31 @@ describe('loadModuleSettings', () => {
       forms: undefined,
       assure: { registryKeys: {}, sanctionsListUrl: undefined, registerUrls: {} },
       warehouse: { secret: undefined, hostingIdentity: false, privateNetwork: false },
+      atlas: { sources: [] },
     });
+  });
+
+  it("reads Funding Map's sources, and says which one is wrong without repeating it", () => {
+    const source = {
+      key: 'made-up',
+      title: 'Made-up grants',
+      url: 'https://data.example.org/grants.json',
+      format: 'json',
+      licence: 'Made-up open licence',
+      licenceUrl: 'https://example.org/licence',
+      credit: 'Contains made-up data.',
+    };
+    const read = (...list: object[]) =>
+      loadModuleSettings({ TPS_OPEN_GRANTS_SOURCES: JSON.stringify(list) }, readFile).atlas;
+    expect(read(source)?.sources).toMatchObject([{ key: 'made-up', format: 'json' }]);
+    const problem = problemsOfModules({
+      TPS_OPEN_GRANTS_SOURCES: JSON.stringify([
+        source,
+        { ...source, key: 'other', url: 'http://data.example.org/' },
+      ]),
+    });
+    expect(problem.join()).toContain('source 2 has a url that is missing or not valid');
+    expect(problem.join()).not.toContain('data.example.org');
   });
 
   describe('warehouse feeds', () => {

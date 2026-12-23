@@ -10,6 +10,7 @@ import {
   Button,
   DataTable,
   DateInput,
+  Disclosure,
   EmptyState,
   ErrorSummary,
   FormDialog,
@@ -279,17 +280,20 @@ const readyColumns: readonly Column<ReadyRecord>[] = [
           {record.holds.map((hold) => accountsHolds[hold]).join(' ')}
         </span>
       ) : (
-        <details>
-          <summary className="min-h-target cursor-pointer content-center">
-            {goesTo(record)}
-            {record.uncoded && ' (no category)'}
-          </summary>
+        <Disclosure
+          label={
+            <>
+              {goesTo(record)}
+              {record.uncoded && ' (no category)'}
+            </>
+          }
+        >
           <LineList
             lines={record.lines}
             currency={record.currency}
             journal={record.kind === 'award'}
           />
-        </details>
+        </Disclosure>
       ),
   },
 ];
@@ -564,7 +568,6 @@ function Linked({
             <p className="flex flex-wrap items-center gap-3 text-body text-muted">
               What your accounts say is read once a day.
               <Button
-                variant="quiet"
                 onClick={() =>
                   void action.run(
                     async () => {

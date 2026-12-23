@@ -110,7 +110,6 @@ function Mine({ loaded }: { loaded: MyTasks }) {
       header: <span className="sr-only">Actions</span>,
       cell: (task) => (
         <Button
-          variant="quiet"
           onClick={() => {
             void finish(task);
           }}

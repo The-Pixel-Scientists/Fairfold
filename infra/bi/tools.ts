@@ -253,6 +253,7 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
         passport_request: [],
       }),
     },
+    { module: 'atlas', tables: fed({ atlas_gap: [] }) },
     {
       module: 'engage',
       tables: fed({
@@ -286,6 +287,8 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       }),
     },
     { module: 'field', tables: fed({ field_submission: [] }) },
+    { module: 'cases', tables: fed({ case_service: [], case_month: [] }) },
+    { module: 'connect', tables: fed({ agent_proposal: [] }) },
     {
       module: 'forms',
       tables: fed({ forms_form: [], forms_response: [], forms_answer: [] }),

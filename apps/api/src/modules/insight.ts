@@ -57,11 +57,14 @@ import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
+import { casesWarehouse } from '@pixel-scientists/cases/server';
+import { connectWarehouse } from '@pixel-scientists/connect/server';
 import { crmWarehouse } from '@pixel-scientists/crm/server';
 import { assureWarehouse } from '@pixel-scientists/assure/server';
 import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { passportWarehouse } from '@pixel-scientists/passport/server';
+import { atlasWarehouse } from '@pixel-scientists/atlas/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { membershipWarehouse } from '@pixel-scientists/membership/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
@@ -107,6 +110,9 @@ export const reportContributions: readonly Contribution[] = [
   passportWarehouse,
   peopleWarehouse,
   membershipWarehouse,
+  casesWarehouse,
+  atlasWarehouse,
+  connectWarehouse,
 ];
 
 /** The publication preparation queue (migration 0118): a run's id and nothing else. */

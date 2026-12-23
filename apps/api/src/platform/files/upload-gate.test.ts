@@ -92,6 +92,13 @@ describe('the upload gate', () => {
     expect([...c.counts.values()].sort((a, b) => a - b)).toEqual([1, 1, 5000, 5000]);
   });
 
+  it('charges a part of a larger file its bytes, and no file', async () => {
+    const c = counters();
+    const gate = uploadGate({ store: c.store, key: KEY });
+    await gate.admit(request('203.0.113.1', '5000'), MEMBER, 5000, true);
+    expect(c.calls).toEqual(['add upload_bytes_membership', 'add upload_bytes_address']);
+  });
+
   it('counts an IPv6 address by its /64 and a membership apart from an address', async () => {
     const c = counters();
     const gate = uploadGate({ store: c.store, key: KEY });
@@ -122,8 +129,10 @@ describe('the upload gate', () => {
     const c = counters();
     const gate = uploadGate({ store: c.store, key: KEY });
     const max = uploadLimits.upload_bytes_membership.max;
-    // A route limit above the bucket's, so one declared length can nearly fill it.
-    await gate.admit(request('203.0.113.1', String(max - 10)), MEMBER, max);
+    // Route limits far above any real one, so two declared lengths can nearly fill the bucket.
+    const half = max / 2;
+    await gate.admit(request('203.0.113.1', String(half)), MEMBER, max);
+    await gate.admit(request('203.0.113.1', String(half - 10)), MEMBER, max);
     const before = c.total();
     await expect(gate.admit(request('203.0.113.1', '11'), MEMBER, max)).rejects.toMatchObject({
       status: 429,

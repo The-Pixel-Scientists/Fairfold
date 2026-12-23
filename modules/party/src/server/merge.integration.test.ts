@@ -57,6 +57,8 @@ function stub(
     | 'field'
     | 'passport'
     | 'people'
+    | 'cases'
+    | 'connect'
     | 'membership',
   result: RepointResult = { ok: true, rows: [] },
   restored: RepointResult = result,
@@ -119,6 +121,8 @@ function merges(...extra: RepointParty<Tx>[]) {
       'passport',
       'people',
       'membership',
+      'cases',
+      'connect',
     ] as const
   )
     .filter((module) => !others.includes(module))

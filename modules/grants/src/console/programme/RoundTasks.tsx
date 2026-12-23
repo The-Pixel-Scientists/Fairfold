@@ -167,7 +167,6 @@ function Templates({ roundId, initial }: { roundId: string; initial: TaskTemplat
             header: <span className="sr-only">Actions</span>,
             cell: (template: TaskTemplate) => (
               <Button
-                variant="quiet"
                 onClick={() => {
                   void remove(template);
                 }}

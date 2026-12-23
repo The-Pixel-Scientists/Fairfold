@@ -5,6 +5,7 @@ import { addDays, todayIn } from '@pixel-scientists/domain/platform';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import {
   Button,
+  buttonClassName,
   Link,
   LongText,
   Meter,
@@ -126,7 +127,9 @@ function Shifts({ role }: { role: Role }) {
         <>
           <Link to={`${SHIFTS_PATH}?role=${role.id}`}>All its shifts</Link>
           {manage && role.status !== 'draft' && (
-            <Link to={`${NEW_SHIFT_PATH}?role=${role.id}`}>Make a shift</Link>
+            <Link to={`${NEW_SHIFT_PATH}?role=${role.id}`} className={buttonClassName()}>
+              Make a shift
+            </Link>
           )}
         </>
       }

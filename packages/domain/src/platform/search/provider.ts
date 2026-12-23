@@ -88,6 +88,8 @@ export interface SearchHit<K extends string = SearchKind> {
   readonly kind: K;
   readonly id: Id;
   readonly label: string;
+  /** Where the record stands, in a word or two. Only a staff search may give one. */
+  readonly detail?: string;
   readonly module: ModuleId;
 }
 

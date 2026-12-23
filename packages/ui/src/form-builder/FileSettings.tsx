@@ -9,6 +9,7 @@ import {
   fileTypes,
   MAX_FILE_BYTES,
   MAX_FILES_PER_FIELD,
+  MAX_LARGE_FILE_BYTES,
 } from '@pixel-scientists/domain/files';
 import { CheckboxGroup, FormField, Select } from '../index.ts';
 
@@ -18,8 +19,12 @@ import type { Errors } from './Settings.tsx';
 import { useRespondents } from './respondents.tsx';
 import { MB, sizeInWords } from './words.ts';
 
-/** Each whole megabyte up to the platform's limit, in bytes. */
-const sizes = Array.from({ length: MAX_FILE_BYTES / MB }, (_, index) => (index + 1) * MB);
+/** Each whole megabyte up to 10 MB, then larger steps to the platform's limit, in bytes. */
+const sizes = [
+  ...Array.from({ length: MAX_FILE_BYTES / MB }, (_, index) => (index + 1) * MB),
+  ...[15, 20, 25, 50, 75].map((size) => size * MB),
+  MAX_LARGE_FILE_BYTES,
+];
 
 export function FileSettings({
   question,

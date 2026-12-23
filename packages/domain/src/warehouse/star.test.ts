@@ -135,6 +135,10 @@ describe('the star schema', () => {
       'fct_member_booking',
       'fct_member_activity',
       'fct_member_review',
+      'dim_case_service',
+      'fct_case_month',
+      'fct_funding_gap',
+      'fct_agent_proposal',
     ]);
   });
 

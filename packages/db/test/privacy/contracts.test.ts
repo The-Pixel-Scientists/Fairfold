@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migrations 0089 to 0091 copy lists and caps from the privacy
+// The checks in migrations 0089 to 0091, 0433 and 0434 copy lists and caps from the privacy
 // contracts, and module ids from the domain. This reads each check back from
 // the database and compares it with what it copies, so neither can change
 // alone. packages/db has no dependency on a module, so the contracts are
@@ -58,6 +58,7 @@ describe('the privacy checks in migrations 0089 to 0091', () => {
     const lists: Readonly<Record<string, readonly string[]>> = {
       rights_request_kind_check: list('requestKinds'),
       rights_request_channel_check: list('requestChannels'),
+      legal_hold_reason_check: list('holdReasons'),
       rights_request_identity_check_check: list('identityChecks'),
       breach_data_categories_known: list('dataCategories'),
       breach_ico_late_reason_check: list('lateReasons'),
@@ -102,6 +103,8 @@ describe('the privacy checks in migrations 0089 to 0091', () => {
     const caps: readonly [string, string, string, number][] = [
       ['rights_request_summary_check', 'rightsRequestUpdateSchema', 'summary', 2000],
       ['request_task_title_check', 'requestTaskInputSchema', 'title', 200],
+      ['request_message_body_check', 'requestMessageInputSchema', 'body', 4000],
+      ['legal_hold_details_check', 'legalHoldInputSchema', 'details', 2000],
       ['breach_description_check', 'breachUpdateSchema', 'description', 5000],
       ['breach_consequences_check', 'breachUpdateSchema', 'likelyConsequences', 5000],
       ['breach_measures_check', 'breachUpdateSchema', 'measuresTaken', 5000],
@@ -152,6 +155,6 @@ describe('the privacy checks in migrations 0089 to 0091', () => {
     for (const name of named) {
       expect(pattern(check(name)), name).toBe(lines.includes(name) ? line : text);
     }
-    expect(named).toHaveLength(17);
+    expect(named).toHaveLength(19);
   });
 });

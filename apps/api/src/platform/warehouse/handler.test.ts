@@ -185,6 +185,7 @@ describe('warehouseSnapshotHandler', () => {
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
+    { module: 'atlas', tables: { atlas_gap: () => Promise.resolve([]) } },
     {
       module: 'passport',
       tables: Object.fromEntries(
@@ -253,6 +254,14 @@ describe('warehouseSnapshotHandler', () => {
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
+    {
+      module: 'cases',
+      tables: {
+        case_service: () => Promise.resolve([]),
+        case_month: () => Promise.resolve([]),
+      },
+    },
+    { module: 'connect', tables: { agent_proposal: () => Promise.resolve([]) } },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

@@ -39,6 +39,8 @@ const figure = (change: object = {}) => ({
   indicatorId: INDICATOR,
   applicationId: APPLICATION_ID,
   programmeId: '00000000-0000-4000-8000-000000000d01',
+  reportId: null,
+  report: null,
   periodStart: '2027-04-01',
   periodEnd: '2027-09-30',
   value: 180,
@@ -128,6 +130,13 @@ describe('the figures page', () => {
       value: 165,
       note: '',
     });
+  });
+
+  it('names the report a figure came in, and takes no other for an indicator with no target', async () => {
+    const answer = figures([figure({ reportId: FIGURE, report: 'Year 1 report' })]);
+    open(`${home}/figures`, { ...answer, indicators: [{ ...indicator, targets: [] }] });
+    expect(await screen.findByText(/Year 1 report/)).toBeTruthy();
+    expect(screen.queryByRole('form', { name: /^Report a figure for/ })).toBeNull();
   });
 
   it('leaves an accepted figure as it is', async () => {

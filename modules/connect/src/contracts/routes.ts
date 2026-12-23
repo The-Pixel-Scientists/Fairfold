@@ -57,6 +57,15 @@ import {
   newClientSecretSchema,
 } from './clients.ts';
 import {
+  proposalDecisionInputSchema,
+  proposalDetailSchema,
+  proposalOverviewSchema,
+  proposalPageSchema,
+  proposalQuerySchema,
+  proposalSettingsInputSchema,
+  proposalSettingsSchema,
+} from './proposals.ts';
+import {
   deliveryPageSchema,
   deliveryQuerySchema,
   deliverySchema,
@@ -71,6 +80,7 @@ import {
 const base = { audience: 'console', module: 'connect', scope: 'tenant' } as const;
 const read = { ...base, permission: 'connect.clients.read' } as const;
 const manage = { ...base, permission: 'connect.clients.manage', stepUp: true } as const;
+const decidesChanges = { ...base, permission: 'connect.proposals.decide' } as const;
 const connects = { ...base, permission: 'connect.agents.authorise' } as const;
 
 const client = { params: z.strictObject({ clientId: idSchema }) } as const;
@@ -367,6 +377,70 @@ export const authoriseAgent = defineRoute({
   responses: { 200: authorisationSchema },
 });
 
+export const getProposalOverview = defineRoute({
+  ...decidesChanges,
+  method: 'GET',
+  path: '/console/agent-proposals/overview',
+  summary: 'Count the changes agents have proposed: waiting now, and by month and agent',
+  responses: { 200: proposalOverviewSchema },
+});
+
+export const listProposals = defineRoute({
+  ...decidesChanges,
+  method: 'GET',
+  path: '/console/agent-proposals',
+  summary: 'List the changes agents have proposed that the member may decide, or that are theirs',
+  query: proposalQuerySchema,
+  responses: { 200: proposalPageSchema },
+});
+
+const proposal = { params: z.strictObject({ proposalId: idSchema }) } as const;
+
+export const getProposal = defineRoute({
+  ...decidesChanges,
+  ...proposal,
+  method: 'GET',
+  path: '/console/agent-proposals/:proposalId',
+  summary: 'Read a proposed change: each part of the record as it stands and as it would become',
+  responses: { 200: proposalDetailSchema },
+});
+
+export const decideProposal = defineRoute({
+  ...decidesChanges,
+  ...proposal,
+  method: 'POST',
+  path: '/console/agent-proposals/:proposalId/decision',
+  summary: "Make a proposed change with the member's own permission, or decline it",
+  body: proposalDecisionInputSchema,
+  responses: { 200: proposalDetailSchema },
+});
+
+export const withdrawProposal = defineRoute({
+  ...decidesChanges,
+  ...proposal,
+  method: 'POST',
+  path: '/console/agent-proposals/:proposalId/withdraw',
+  summary: "Take back a change the member's own agent proposed",
+  responses: { 200: proposalDetailSchema },
+});
+
+export const getProposalSettings = defineRoute({
+  ...decidesChanges,
+  method: 'GET',
+  path: '/console/agent-proposal-settings',
+  summary: 'Read how long a proposed change waits and is kept, and who may make it',
+  responses: { 200: proposalSettingsSchema },
+});
+
+export const setProposalSettings = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/agent-proposal-settings',
+  summary: 'Change how long a proposed change waits and is kept, and who may make it',
+  body: proposalSettingsInputSchema,
+  responses: { 200: proposalSettingsSchema },
+});
+
 export const connectRoutes = {
   listClients,
   getClient,
@@ -398,5 +472,12 @@ export const connectRoutes = {
   discardMyAgentDraft,
   getAgentConsent,
   authoriseAgent,
+  getProposalOverview,
+  listProposals,
+  getProposal,
+  decideProposal,
+  withdrawProposal,
+  getProposalSettings,
+  setProposalSettings,
   issueClientToken,
 } as const;

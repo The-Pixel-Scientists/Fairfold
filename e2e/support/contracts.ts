@@ -11,6 +11,16 @@ import { listAuditEvents } from '../../packages/domain/src/platform/audit-log/in
 import * as settings from '../../packages/domain/src/platform/settings/index.ts';
 import * as team from '../../packages/domain/src/platform/team/index.ts';
 import { getWarehouseSnapshot } from '../../packages/domain/src/warehouse/index.ts';
+import * as cases from '../../modules/cases/src/contracts/index.ts';
+import {
+  decideProposal,
+  getProposal,
+  getProposalOverview,
+  getProposalSettings,
+  listProposals,
+  setProposalSettings,
+  withdrawProposal,
+} from '../../modules/connect/src/contracts/index.ts';
 import * as field from '../../modules/field/src/contracts/index.ts';
 import * as grants from '../../modules/grants/src/contracts/index.ts';
 import * as party from '../../modules/party/src/contracts/index.ts';
@@ -34,8 +44,20 @@ export const keyOf = ({ method, path }: RouteContract): string => `${method} ${p
 export function memberRoutes(): MemberRoute[] {
   const found = new Map<string, MemberRoute>();
   const sources: unknown[] = [
+    cases,
     field,
+    {
+      decideProposal,
+      getProposal,
+      getProposalOverview,
+      getProposalSettings,
+      listProposals,
+      setProposalSettings,
+      withdrawProposal,
+    },
     grants,
+    grants.attachmentUploads,
+    grants.historicFileUploads,
     party,
     settings,
     team,

@@ -91,6 +91,7 @@ export {
   VISIT_KIND,
   visitFieldSource,
   visitHandlers,
+  visitProposal,
   type VisitDependencies,
 } from './visits/index.ts';
 export {

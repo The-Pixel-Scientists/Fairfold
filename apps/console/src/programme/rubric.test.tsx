@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -183,9 +183,9 @@ describe('the rubric of a stage', () => {
       screen.getByRole('combobox', { name: 'What reviewers do at this stage' }),
       'Due diligence',
     );
-    await user.type(screen.getByRole('textbox', { name: 'Day' }), '26');
-    await user.type(screen.getByRole('textbox', { name: 'Month' }), '2');
-    await user.type(screen.getByRole('textbox', { name: 'Year' }), '2027');
+    fireEvent.change(screen.getByLabelText('Reviews due by (optional)'), {
+      target: { value: '2027-02-26' },
+    });
 
     await user.click(screen.getByRole('button', { name: 'Save rubric' }));
 

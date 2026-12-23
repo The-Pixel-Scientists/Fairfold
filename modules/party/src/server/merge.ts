@@ -220,7 +220,7 @@ export function createPartyMerges({
         const mine = rows
           .filter((row) => row.module === repoint.module)
           .map(({ table, rowId, change }) => ({ table, rowId, change }));
-        if (mine.length === 0) continue;
+        if (mine.length === 0 && repoint.keepsOwnRecord !== true) continue;
         const back = { loserId, survivorId, kind, rows: mine };
         const result =
           repoint.module === 'party'
@@ -230,7 +230,7 @@ export function createPartyMerges({
           stopped.conflict = result.conflict;
           throw new Error('A module refused the unmerge.');
         }
-        counts[repoint.module] = countsByTable(mine);
+        if (mine.length > 0) counts[repoint.module] = countsByTable(mine);
       }
       if (loserStatus !== 'active') {
         await partyDb(tx)

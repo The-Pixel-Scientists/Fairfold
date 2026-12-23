@@ -7,7 +7,7 @@
 
 import { randomUUID } from 'node:crypto';
 
-import type { AutomaticAssignResult } from '@pixel-scientists/grants/contracts';
+import type { AutomaticAssignResult, ReviewerPool } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { noContent, startAssessmentApi, type AssessmentApi } from './assessment-api.ts';
@@ -68,6 +68,28 @@ describe('automatic assignment', () => {
     );
     expect(created).toHaveLength(4);
     expect(created.every((event) => event.actor_id === t.managerA.membershipId)).toBe(true);
+  });
+
+  it('leaves withdrawn applications out of a reviewer’s open reviews', async () => {
+    const { round, submissions } = await pooled(3);
+    const [first, ...gone] = submissions as [string, string, string];
+    await answer(t.assign(round.review.id, gone, t.edsger));
+    await answer(t.assign(round.review.id, [first], t.grace, t.alan));
+    const open = async () => {
+      const { reviewers } = await answer<ReviewerPool>(
+        t.send(t.managerA, 'GET', `/console/rounds/${round.open.round.id}/reviewers`),
+      );
+      return reviewers.find((one) => one.membershipId === t.edsger.membershipId)?.openAssignments;
+    };
+    expect(await open()).toBe(2);
+
+    for (const id of gone) await answer(t.send(t.ann, 'POST', t.path(id, '/withdraw')));
+
+    expect(await open()).toBe(0);
+    // With nothing open, Edsger comes before the two who have one each.
+    const next = await t.submission(round);
+    await answer(automatic(round.review.id, [next], 1));
+    expect(await reviewersOn(next)).toEqual([t.edsger.membershipId]);
   });
 
   it('spreads work evenly and repeats: the same state gives the same choice, ties broken by id', async () => {

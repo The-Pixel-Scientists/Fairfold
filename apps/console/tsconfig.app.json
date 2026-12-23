@@ -59,6 +59,9 @@
       "path": "../../modules/passport/tsconfig.web.json"
     },
     {
+      "path": "../../modules/atlas/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/engage/tsconfig.web.json"
     },
     {
@@ -75,6 +78,9 @@
     },
     {
       "path": "../../modules/field/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/cases/tsconfig.web.json"
     }
   ]
 }

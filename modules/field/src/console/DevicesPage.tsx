@@ -64,7 +64,7 @@ function Phones({ first, shown, reload }: { first: Page; shown: State; reload: (
             header: 'Lost?',
             cell: (device) => (
               <Button
-                variant="quiet"
+                variant="dangerOutline"
                 onClick={() => {
                   setStopping(device);
                 }}

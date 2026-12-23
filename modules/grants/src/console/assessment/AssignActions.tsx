@@ -31,7 +31,6 @@ export function AssignActions({ chosen, onDone }: AssignActionsProps) {
   return (
     <>
       <Button
-        disabled={chosen.length === 0}
         onClick={() => {
           setDialog('hand');
         }}
@@ -39,7 +38,6 @@ export function AssignActions({ chosen, onDone }: AssignActionsProps) {
         Assign reviewers
       </Button>
       <Button
-        disabled={chosen.length === 0}
         onClick={() => {
           setDialog('automatic');
         }}

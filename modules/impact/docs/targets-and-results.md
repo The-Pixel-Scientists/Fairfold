@@ -34,7 +34,9 @@ You need "Record results, evidence and learning notes".
    - **Our own measurement** for a figure your team gathered; or
    - **A grantee's report** for a figure a grantee sent you. Then choose the
      **Application the report is for**. The list holds the programme's
-     applications, so choose the programme first.
+     applications, so choose the programme first. If the grant has sent a
+     progress report the figure was in, choose it under **Progress report it
+     was in**.
 6. Enter the figure. A count or a number of people must be whole. Other
    figures take up to 2 decimal places.
 7. Add a **Note** if a reader needs one: how you measured it, or what to bear
@@ -42,11 +44,39 @@ You need "Record results, evidence and learning notes".
 8. Choose **Record result**.
 
 A result from a grantee's report links to its application, for anyone who
-can read applications.
+can read applications, and names the progress report it came from.
 
 To put a figure right, use **Correct** on its row. A correction keeps where
 the figure came from. **Remove** takes a result out altogether. Both are
 recorded in the audit log.
+
+## Ask for an indicator in a progress report
+
+You need to be able to change the round, and "View outcomes, indicators and
+results".
+
+1. Open the round and choose **Progress report form**.
+2. In the section the question belongs in, choose **Add an indicator**, pick
+   the indicator, and choose **Add this indicator**. The question starts with
+   the indicator's name, and takes the kind of figure it measures.
+3. Change the wording, the hint and whether an answer is required as you would
+   for any other question, then save the form.
+
+When a grantee sends the report, each answer arrives under **Figures from
+grantees** and on the grant's page, with the report's name. Nothing counts
+towards a target until somebody accepts it. The figure covers the period set
+on the report. If none was set, it runs from the day after the report before
+it was due, or from the award for a first report, to the day this one is due.
+
+If you send the report back and the grantee sends it again, a figure nobody
+has accepted changes to the new answer, and one they have taken out is
+withdrawn. A figure you have accepted stays as it is.
+
+An answer is left with the report, and brings no figure, if the framework has
+been archived or Impact has been switched off since the form was set.
+
+To stop an answer reaching Impact, open the question and choose **Stop sending
+answers to Impact**. Reports already scheduled keep the form they were given.
 
 ## Read progress
 

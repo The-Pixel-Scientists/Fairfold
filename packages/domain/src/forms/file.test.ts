@@ -2,7 +2,13 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { fileTypes, MAX_FILE_BYTES, MAX_FILES_PER_FIELD } from '../files/types.ts';
+import {
+  fileTypes,
+  MAX_FILE_BYTES,
+  MAX_FILES_PER_FIELD,
+  MAX_LARGE_FILE_BYTES,
+  MAX_ZIPPED_FILE_BYTES,
+} from '../files/types.ts';
 import { messageForIssue } from '../platform/messages.ts';
 import { projectionAudiences } from './audience.ts';
 import type { FileField } from './definition.ts';
@@ -93,14 +99,14 @@ describe('a file question', () => {
   it('refuses limits out of range', () => {
     const limits = (change: object) =>
       refusals(variant((accounts) => Object.assign(accounts, change)));
-    for (const maxBytes of [0, 1023, MAX_FILE_BYTES + 1, 1024.5]) {
+    for (const maxBytes of [0, 1023, MAX_LARGE_FILE_BYTES + 1, 1024.5]) {
       expect(limits({ maxBytes }), String(maxBytes)).toHaveLength(1);
     }
     for (const maxFiles of [0, MAX_FILES_PER_FIELD + 1, 1.5]) {
       expect(limits({ maxFiles }), String(maxFiles)).toHaveLength(1);
     }
     expect(limits({ maxBytes: 1024, maxFiles: MAX_FILES_PER_FIELD })).toEqual([]);
-    expect(limits({ maxBytes: MAX_FILE_BYTES, maxFiles: 1 })).toEqual([]);
+    expect(limits({ maxBytes: MAX_LARGE_FILE_BYTES, maxFiles: 1 })).toEqual([]);
   });
 
   it('refuses an aggregate-only file question', () => {
@@ -220,6 +226,15 @@ describe('checkFile', () => {
     );
     expect(checkFile(photos, { bytes: MAX_FILE_BYTES + 1, type: PDF })).toBe(
       'The file must be 10 MB or smaller.',
+    );
+  });
+
+  it('holds a zipped document to 50 MB, however much the question allows', () => {
+    const any = { ...photos, allowedTypes: [...fileTypes], maxBytes: MAX_LARGE_FILE_BYTES };
+    expect(checkFile(any, { bytes: MAX_LARGE_FILE_BYTES, type: PDF })).toBeUndefined();
+    expect(checkFile(any, { bytes: MAX_ZIPPED_FILE_BYTES, type: DOCX })).toBeUndefined();
+    expect(checkFile(any, { bytes: MAX_ZIPPED_FILE_BYTES + 1, type: DOCX })).toBe(
+      'The file must be 50 MB or smaller.',
     );
   });
 

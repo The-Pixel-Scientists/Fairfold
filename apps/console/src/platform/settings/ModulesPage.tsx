@@ -36,6 +36,9 @@ const about: Record<ReadyModuleId, string> = {
   people: 'Vacancies, applications, shortlisting without names, interviews and offers.',
   membership:
     'Grades, joining and renewing, subscriptions, events for members and their development.',
+  cases:
+    'People you support: referrals, assessments, plans and notes, kept to those who need them.',
+  atlas: 'Who funds what, and where, from open grants data, beside your own grants.',
 };
 
 function ModuleList({ initial }: { initial: readonly ModuleState[] }) {

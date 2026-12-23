@@ -123,6 +123,7 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'privacy_processor',
       ]),
     },
+    { module: 'atlas', tables: feed(['atlas_gap']) },
     {
       module: 'passport',
       tables: feed(['passport_document', 'passport_year', 'passport_share', 'passport_request']),
@@ -184,6 +185,8 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'member_review',
       ]),
     },
+    { module: 'cases', tables: feed(['case_service', 'case_month']) },
+    { module: 'connect', tables: feed(['agent_proposal']) },
   ] satisfies Contribution[];
 }
 

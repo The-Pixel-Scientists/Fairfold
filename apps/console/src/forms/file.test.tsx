@@ -23,6 +23,8 @@ const ACCOUNTS = 'Latest accounts';
 const PDF = 'application/pdf';
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const MB = 1024 * 1024;
+/** The sizes the box offers, in megabytes: every one to 10, then fewer up to the most a file may be. */
+const SIZES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 50, 75, 100];
 
 const panel = () => within(editor());
 
@@ -107,7 +109,7 @@ describe('the settings of a file question', () => {
       within(size)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(Array.from({ length: 10 }, (_, index) => `${String(index + 1)} MB`));
+    ).toEqual(SIZES.map((size) => `${String(size)} MB`));
     expect(panel().getByRole('textbox', { name: 'Most files' })).toHaveProperty('value', '2');
   });
 
@@ -152,7 +154,7 @@ describe('the settings of a file question', () => {
 
     expect(size).toHaveProperty('value', String(Math.round(2.5 * MB)));
     expect(within(size).getByRole('option', { name: '2.5 MB' })).toBeTruthy();
-    expect(within(size).getAllByRole('option')).toHaveLength(11);
+    expect(within(size).getAllByRole('option')).toHaveLength(SIZES.length + 1);
   });
 });
 

@@ -27,6 +27,7 @@ describe('the portal sections', () => {
       'volunteers',
       'people',
       'membership',
+      'privacy',
     ]);
   });
 });

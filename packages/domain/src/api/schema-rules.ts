@@ -140,7 +140,7 @@ export function paramProblems(names: readonly string[], schema: z.ZodType | unde
 }
 
 /** The content types a public route's raw response may have (S03-11): a stylesheet or an image. */
-export const rawContentTypes = ['text/css', 'image/png', 'image/webp'] as const;
+export const rawContentTypes = ['text/css', 'image/jpeg', 'image/png', 'image/webp'] as const;
 
 export type RawContentType = (typeof rawContentTypes)[number];
 
@@ -179,6 +179,8 @@ export const rawUploadContentType = 'application/octet-stream';
 export interface RawUploadBody {
   readonly raw: readonly [typeof rawUploadContentType];
   readonly maxBytes: number;
+  /** One part of a larger file (ADR 0065): its bytes count towards the upload limits, but it is not a file. */
+  readonly part?: true;
 }
 
 export type RequestBody = z.ZodType | RawUploadBody;
@@ -215,9 +217,9 @@ export function rawBodyProblems(
 
 /** Read as unknown, as above. */
 export function rawUploadProblems(body: RawUploadBody): string[] {
-  const { raw, maxBytes } = body as { raw: unknown; maxBytes: unknown };
+  const { raw, maxBytes, ...rest } = body as { raw: unknown; maxBytes: unknown };
   const valid =
-    Object.keys(body).sort().join() === 'maxBytes,raw' &&
+    Object.entries(rest).every(([key, value]) => key === 'part' && value === true) &&
     isListOnce(raw, [rawUploadContentType]) &&
     Number.isSafeInteger(maxBytes) &&
     (maxBytes as number) >= 1 &&
@@ -225,7 +227,7 @@ export function rawUploadProblems(body: RawUploadBody): string[] {
   return valid
     ? []
     : [
-        `A raw upload body is { raw: ['${rawUploadContentType}'], maxBytes } with maxBytes from 1 to ${MAX_FILE_BYTES}.`,
+        `A raw upload body is { raw: ['${rawUploadContentType}'], maxBytes } with maxBytes from 1 to ${MAX_FILE_BYTES}, and part: true for one part of a larger file.`,
       ];
 }
 

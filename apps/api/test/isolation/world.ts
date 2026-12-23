@@ -37,10 +37,11 @@ import {
   publishApprovalDecided,
 } from '../../src/platform/approvals/index.ts';
 import { createFileService, loadFileSettings } from '../../src/platform/files/index.ts';
+import type { UploadStorage } from '../../src/platform/files/index.ts';
 import type { Route } from '../../src/routes/register.ts';
 import { fileTestSettings, smtpTestSettings, testAuth, testSession } from '../support.ts';
 import { orderOf } from './order.ts';
-import { addMissing, seatTrustee, STORED } from './missing.ts';
+import { addMissing, nameOpenFunder, seatTrustee, STORED } from './missing.ts';
 import type { MadeRequest } from './requests.ts';
 
 export type MemberContract = Extract<RouteContract, { audience: 'console' | 'portal' }>;
@@ -88,7 +89,18 @@ const sender: Sender = { send: () => Promise.resolve({ sent: true }) };
 /** Storage that holds the same file under every key, so a download has bytes to send. */
 const storage: Parameters<typeof createFileService>[1] = {
   put: () => Promise.resolve(),
+  putStream: () => Promise.resolve(),
   get: () => Promise.resolve(new Blob([STORED]).stream()),
+};
+
+/** Where files sent in parts wait, which takes every part and keeps none. */
+const uploadStorage: UploadStorage = {
+  begin: () => Promise.resolve('walk-upload'),
+  putPart: () => Promise.resolve('"walk-part"'),
+  complete: () => Promise.resolve(),
+  abort: () => Promise.resolve(),
+  get: (key) => storage.get(key),
+  delete: () => Promise.resolve(),
 };
 export async function openWorld(port: string) {
   const { database: settings } = loadConfig({
@@ -114,7 +126,10 @@ export async function openWorld(port: string) {
     }),
     { database: settings, log: logger, sender },
   );
-  const files = createFileService(loadFileSettings(fileTestSettings()), storage);
+  const files = createFileService(loadFileSettings(fileTestSettings()), storage, storage, {
+    storage: uploadStorage,
+    jobs,
+  });
   const composed = composeModules({
     publicTenants: database.publicTenants,
     database,
@@ -215,6 +230,7 @@ export async function openWorld(port: string) {
   await asMigratorIn(second.id, (client) =>
     insertRow(client, 'membership.setting', settingRow(second, secondStaff.membershipId)),
   );
+  for (const tenant of [first, second]) await nameOpenFunder(tenant);
   await restore(first);
   await restore(second);
 

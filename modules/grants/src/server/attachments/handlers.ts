@@ -14,7 +14,7 @@ import { lockOwn, openForAnswers } from '../applications/lock.ts';
 import { applicationsDb } from '../applications/tables.ts';
 import type { AttachmentArgs } from './context.ts';
 import { readAttachments, readStaffAttachments } from './read.ts';
-import { refusals, uploadHandler } from './upload.ts';
+import { refusals, uploadHandlers } from './upload.ts';
 
 type OnApplication<P = object> = AttachmentArgs<{ params: { applicationId: string } & P }>;
 type OnSubmission<P = object> = AttachmentArgs<{ params: { submissionId: string } & P }>;
@@ -70,7 +70,7 @@ export function attachmentHandlers(deps: ApplicationDependencies) {
   }
 
   return {
-    uploadAttachment: uploadHandler(deps),
+    ...uploadHandlers(deps),
     listAttachments,
     removeAttachment,
     downloadAttachment,

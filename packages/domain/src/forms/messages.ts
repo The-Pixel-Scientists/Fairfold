@@ -128,6 +128,9 @@ export const formMessages = {
   bankQuestionTwice: 'Ask each question from the question bank only once in a form.',
   savesToTwice:
     'Another question already saves to this field. Remove one of them, or unlink this one from the field.',
+  measuresTwice:
+    'Another question already asks for this indicator. Remove one of them, or unlink this one.',
+  measuresCurrency: 'Ask for this indicator in pounds, which Impact counts money in.',
   conditionSource: 'Choose a question that comes before this one.',
   conditionType: 'Choose a choice or yes or no question to control when this one shows.',
   conditionValue: 'Choose an answer that question can have.',

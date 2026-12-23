@@ -4,6 +4,7 @@
 // "give one of these, not both". Each entry gives only the fields that need
 // it: the rest are made from the schema. An `undefined` leaves a field out.
 
+import { defaultCaseLists } from '@pixel-scientists/cases/contracts';
 import { defaultTokens } from '@pixel-scientists/domain/platform';
 import { shippedOwedSettings } from '@pixel-scientists/finance/contracts';
 import { shippedFundTypes } from '@pixel-scientists/funds/contracts';
@@ -74,6 +75,14 @@ const payment = (idFor: (name: string) => string) => ({
 // Another funder's way of paying is refused before the amount is looked for.
 const paidIn = body({ paidOn: '2026-02-03', amountMinor: 100, methodId: null });
 const labels: ByHand = (idFor) => ({ body: { add: [idFor('labelId')], remove: undefined } });
+const caseRecord: ByHand = (idFor) => ({
+  body: { recordType: 'cases.case', recordId: idFor('caseId') },
+});
+const goal = body({ state: 'active' });
+const action = body({ doneBy: 'staff', otherName: '' });
+const appointment = body({ minutes: 60 });
+const flag = body({ level: 'note' });
+const service = body({ opensTo: 'everyone' });
 
 export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'GET /console/partnerships': oneOf('query', 'person'),
@@ -89,6 +98,28 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   // The phone makes the send's id itself.
   'POST /console/field-packets/:packetId/submission': body({ sendId: ONE, answers: {} }),
   'PUT /console/field-settings': body({ passcodeTries: 5 }),
+  'POST /console/break-glass': caseRecord,
+  'POST /console/unreached-records/hand-on': caseRecord,
+  'POST /console/cases': body({ client: null }),
+  'POST /console/case-look-ups': body({ reference: 'K7F-2QM', name: '' }),
+  'POST /console/cases/:caseId/move': body({ to: 'waiting', reason: null }),
+  'POST /console/cases/:caseId/close': body({ outcomes: [] }),
+  'POST /console/cases/:caseId/people': body({ teamId: null }),
+  'POST /console/cases/:caseId/restriction': body({ reason: 'safeguarding' }),
+  'POST /console/cases/:caseId/erase': body({ confirm: true }),
+  'POST /console/cases/:caseId/copy-requests/:requestId': body({ release: true, exemption: null }),
+  'POST /console/cases/:caseId/goals': goal,
+  'PUT /console/cases/:caseId/goals/:goalId': goal,
+  'POST /console/cases/:caseId/goals/:goalId/actions': action,
+  'PUT /console/cases/:caseId/actions/:actionId': action,
+  'POST /console/cases/:caseId/appointments': appointment,
+  'PUT /console/cases/:caseId/appointments/:appointmentId': appointment,
+  'POST /console/cases/:caseId/flags': flag,
+  'PUT /console/cases/:caseId/flags/:flagId': flag,
+  'POST /console/case-services': service,
+  'PUT /console/case-services/:serviceId': service,
+  'PUT /console/case-settings': body({ lists: defaultCaseLists }),
+  'POST /console/agent-proposals/:proposalId/decision': body({ decision: 'decline' }),
   // The same role back, so the next route still finds this member.
   'PUT /console/team/members/:membershipId/roles': body({ roles: ['analyst'] }),
   'PUT /console/warehouse/feeds/:feedId': feed,

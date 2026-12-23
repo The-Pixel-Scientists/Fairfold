@@ -5,7 +5,7 @@
 // never found, and another tenant's submission for an organisation of the
 // same name stays out. The names are invented.
 
-import { searchTermSchema } from '@pixel-scientists/domain/platform/search';
+import { searchTermSchema, type SearchHit } from '@pixel-scientists/domain/platform/search';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createDatabase } from '../../../../../packages/db/src/database.ts';
@@ -18,6 +18,7 @@ import {
 } from '../../../../../packages/db/test/grants/application-fixtures.ts';
 import { addOrganisation } from '../../../../../packages/db/test/party/fixtures.ts';
 import {
+  addMember,
   asMigratorIn,
   createTestTenant,
   insertRow,
@@ -30,6 +31,7 @@ interface Fixture {
   readonly tenant: TestTenant;
   readonly draft: string;
   readonly submitted: string;
+  readonly awarded: string;
 }
 
 const NAME = 'Quillfeather Hall';
@@ -55,7 +57,20 @@ async function addFixture(): Promise<Fixture> {
     const draft = await add('Quillfeather Yard');
     const submitted = await add(NAME);
     await submit(client, submitted, parts.stages[0]);
-    return { tenant, draft, submitted };
+    const awarded = await add('Marrowfield Hall');
+    await submit(client, awarded, parts.stages[0]);
+    const manager = await addMember(client, tenant, ['programme_manager']);
+    await insertRow(client, 'grants.decision', {
+      tenant_id: tenant.id,
+      application_id: awarded,
+      outcome: 'accepted',
+      amount_minor: 1_500_000,
+      currency: 'GBP',
+      recorded_by: manager,
+      created_by: manager,
+      updated_by: manager,
+    });
+    return { tenant, draft, submitted, awarded };
   });
 }
 
@@ -77,21 +92,27 @@ afterAll(async () => {
   await db.destroy();
 });
 
-const [entry] = grantsSearch;
+const [submissions, awards] = grantsSearch;
 
-const find = (tenant: TestTenant, term: string, audience: 'staff' | 'blind_reviewer' = 'staff') =>
-  withTenant(db, trustedTenantId(tenant.id), (tx: Tx) =>
-    entry.search(tx)({ term: searchTermSchema.parse(term), audience, limit: 6 }),
+const find = (
+  tenant: TestTenant,
+  term: string,
+  audience: 'staff' | 'blind_reviewer' = 'staff',
+  { search }: (typeof grantsSearch)[number] = submissions,
+) =>
+  withTenant(db, trustedTenantId(tenant.id), async (tx: Tx): Promise<readonly SearchHit[]> =>
+    search(tx)({ term: searchTermSchema.parse(term), audience, limit: 6 }),
   );
 
 describe('the submission search', { timeout: 30_000 }, () => {
-  it('finds a submission by part of its organisation’s name, and labels it with the round', async () => {
+  it('finds a submission by part of its organisation’s name, with its round and its stage', async () => {
     const hits = await find(a.tenant, 'quillfeather');
     expect(hits).toEqual([
       {
         kind: 'grants.application',
         id: a.submitted,
         label: expect.stringMatching(new RegExp(`^${NAME}, .+`)) as string,
+        detail: 'Intake',
         module: 'grants',
       },
     ]);
@@ -107,5 +128,20 @@ describe('the submission search', { timeout: 30_000 }, () => {
   it('finds nothing for a name no organisation has, or for a reviewer', async () => {
     expect(await find(a.tenant, 'Marrowby')).toEqual([]);
     expect(await find(a.tenant, NAME, 'blind_reviewer')).toEqual([]);
+    expect(await find(a.tenant, 'Marrowfield', 'blind_reviewer', awards)).toEqual([]);
+  });
+
+  it('finds one awarded a grant as that grant, and not again as a submission', async () => {
+    expect(await find(a.tenant, 'Marrowfield')).toEqual([]);
+    expect(await find(a.tenant, 'Marrowfield', 'staff', awards)).toEqual([
+      {
+        kind: 'grants.award',
+        id: a.awarded,
+        label: expect.stringMatching(/^Marrowfield Hall, .+/) as string,
+        detail: 'Decision not sent',
+        module: 'grants',
+      },
+    ]);
+    expect(await find(a.tenant, 'Quillfeather', 'staff', awards)).toEqual([]);
   });
 });

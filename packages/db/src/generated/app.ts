@@ -32,6 +32,19 @@ export type Numeric = ColumnType<string, number | string, number | string>;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface AppAccessAlert {
+  break_glass_id: string | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  kind: string;
+  recipient_membership_id: string;
+  record_id: string | null;
+  record_type: string | null;
+  status: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface AppApprovalDecision {
   decided_at: Generated<Timestamp>;
   decided_by: string;
@@ -76,6 +89,8 @@ export interface AppAuditEvent {
   job_id: string | null;
   occurred_at: Generated<Timestamp>;
   origin_membership_id: string | null;
+  reach_record_id: string | null;
+  reach_record_type: string | null;
   request_id: string;
   retain_until: Timestamp;
   subject_party_id: string | null;
@@ -92,6 +107,17 @@ export interface AppBreakGlass {
   record_id: string;
   record_type: string;
   retain_until: Timestamp;
+  tenant_id: string;
+}
+
+export interface AppBreakGlassReview {
+  break_glass_id: string;
+  id: Generated<string>;
+  outcome: string;
+  requester_membership_id: string;
+  retain_until: Timestamp;
+  reviewed_at: Timestamp;
+  reviewer_membership_id: string;
   tenant_id: string;
 }
 
@@ -196,6 +222,30 @@ export interface AppFile {
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
+}
+
+export interface AppFileUpload {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  finished_at: Timestamp | null;
+  id: string;
+  part_bytes: number;
+  parts: number;
+  refusal: string | null;
+  storage_upload_id: string;
+  target: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface AppFileUploadPart {
+  created_at: Generated<Timestamp>;
+  etag: string | null;
+  file_id: string;
+  id: Generated<string>;
+  part: number;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface AppIdempotencyKey {
@@ -602,10 +652,12 @@ export interface AppWorkflowDefinitionVersion {
 }
 
 export interface DB {
+  'app.access_alert': AppAccessAlert;
   'app.approval_decision': AppApprovalDecision;
   'app.approval_request': AppApprovalRequest;
   'app.audit_event': AppAuditEvent;
   'app.break_glass': AppBreakGlass;
+  'app.break_glass_review': AppBreakGlassReview;
   'app.config_version': AppConfigVersion;
   'app.document_template_version': AppDocumentTemplateVersion;
   'app.embed_origin': AppEmbedOrigin;
@@ -615,6 +667,8 @@ export interface DB {
   'app.event_sequence': AppEventSequence;
   'app.exchange_rate': AppExchangeRate;
   'app.file': AppFile;
+  'app.file_upload': AppFileUpload;
+  'app.file_upload_part': AppFileUploadPart;
   'app.idempotency_key': AppIdempotencyKey;
   'app.invitation': AppInvitation;
   'app.job_queue': AppJobQueue;

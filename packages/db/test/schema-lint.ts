@@ -516,6 +516,12 @@ function retentionProblems(
         `${field} has a minimum of ${String(retention.minimumDays)} days, not a whole number above 0.`,
       );
     }
+    const { defaultDays, minimumDays } = retention;
+    if (defaultDays !== undefined && !(isWholeDays(defaultDays) && defaultDays >= minimumDays)) {
+      problems.push(
+        `${field} has a default of ${String(defaultDays)} days, not a whole number at or above its minimum.`,
+      );
+    }
   }
   return problems;
 }

@@ -1,6 +1,6 @@
 # A walk through the demo, persona by persona
 
-This is the script for showing Fairfold to a funder. It follows the nine people
+This is the script for showing Fairfold to a funder. It follows the twelve people
 on the demo's sign-in page through a normal week at Hollinsea Community
 Foundation, an invented funder, and at a charity it funds. Everything in it, people, groups and money,
 is invented.
@@ -28,6 +28,8 @@ To run it on your own machine rather than the hosted demo, see
 8. **Aileen** chairs the trustees, and reads the board's papers in the portal.
 9. **Priya** keeps the records of Jordan's charity, and decides what the
    funder sees of them.
+10. **Owen**, **Nadia** and **Ruth** use Case Management, the foundation's own
+    one-to-one support for local people.
 
 Sign in by choosing **Sign in as** under a persona. No password is needed. To
 switch persona, sign out and choose **Choose another persona**.
@@ -100,16 +102,48 @@ being planned.
 - Any report can be emailed weekly or monthly to yourself or a team: open a
   report and choose **Email this report**.
 
+### Who else funds what
+
+![A map of the UK with a tile for each nation and region](walkthrough/callum-funding-map.webp)
+
+- Open **Funding Map**, then **Map**. Each tile is what other funders gave
+  there, from the grants they publish. Every funder and grant in the demo is
+  made up, and the credit at the foot of each page says so.
+- The table under the map holds the same figures by place, theme, funder, size
+  or year, with Hollinsea's own beside them.
+
+![Every theme against every place, with the thin ones shaded](walkthrough/callum-places-and-causes.webp)
+
+- **Places and causes** shades the pairs few funders reach. **Noted** opens a
+  gap Callum is following, and **Note it** starts another.
+
 ### An AI agent working for him
 
-- Open **Integrations**. Callum has connected the **Office assistant**: it
-  may use the five tools he chose, none of which carries personal data, and
-  it stops working on its own after 90 days.
+- Open **Integrations**. Callum has connected the **Office assistant** twice.
+  One connection reads, with five tools that carry no personal data. The other
+  may only ask for changes. Each stops working on its own after 90 days.
+- Choose **Decide on them**. Six changes wait for him. Open **Visit to…**: the
+  findings as they stand are beside what they would become, with the agent's
+  reason. **Make this change** saves it in Callum's name, on the visit itself.
+- Open the oldest one. Somebody corrected the record after the agent read it,
+  so the page shows how it stands now and the change can only be declined.
+- The chart below the list shows what became of the last five months of them.
 - **Drafts from your agents** holds what it wrote for him: a board summary of
   the Impact framework and a reminder email about a late report. Nothing is
   sent or saved anywhere until Callum uses it himself.
 - Point out that an agent only ever sees what the person it acts for can
   already see, and every call it makes is in the audit log.
+
+### What the public sees
+
+- Open **Communications**. **What needs doing** says which stories and mailings
+  are waiting on somebody.
+- **Public page** sets up the page of what Hollinsea funds. One award is kept
+  off it: choose **Kept off the page** under **Show** to see why.
+- Follow the page's address, or sign out and choose **What we fund** on the
+  portal's front page. Search for an organisation, then narrow by year.
+- Point out that nobody types these figures in: an award appears when its
+  decision is released, and a person given one is never named.
 
 ## Grace Milburn, assessor
 
@@ -243,6 +277,9 @@ new application is half written. Show these on a phone, or at phone width.
 
 - The outcome page says it plainly, gives the funder's feedback and points to
   a fund that is still open.
+- Under **Your data and your rights**, Mark has asked for what the assessors
+  wrote about them, and answered a question. Sign in as **Maeve** to see the
+  same request waiting for a reply, with its clock running.
 
 ## Aileen Forsyth, chair of trustees
 
@@ -283,6 +320,39 @@ signs in to the charity's own workspace, not the funder's.
 
 - Callum's copy from the Autumn 2026 application has last year's safeguarding
   policy, because it went before Priya renewed it. A copy never changes.
+
+## Owen, Nadia and Ruth, who support people directly
+
+Hollinsea also runs two services of its own: one-to-one support, whose cases
+only the people on them can open, and digital coaching, which is open to
+everyone who works on cases. Case Management comes with v1.1, so there are no
+pictures of it here yet.
+
+**Owen Charlton, case worker**
+
+- The first page has his appointments, his actions and the cases of his that
+  are late.
+- A case shows its serious concerns and how to contact the person safely above
+  everything else, then notes, plan, appointments, assessments and documents.
+- **All cases** lists only what he can open. The rest are not greyed out or
+  counted: he is not told that they exist.
+
+**Nadia Forster, case manager**
+
+- Two referrals wait in **Referrals from forms**. **Check and add** puts the
+  answers in the boxes for her to look over. Nothing becomes a case by itself.
+- **Figures** counts referrals, waits and caseloads over 12 to 36 months,
+  including cases she cannot open, and names no client.
+- **Who can open it**, on a case, lists the people and teams on it.
+
+**Ruth Dixon, safeguarding lead**
+
+- **Restricted cases** answers with a reference and a service, and
+  records that she asked. Look for Kayleigh Marsh.
+- **Open** asks for a reason, then opens the case to her for an hour, to read
+  and not to change.
+- Sign in as **Maeve** afterwards. Her Home asks her to check it, and the page
+  shows who, why and what was read, but never which case.
 
 ## Questions funders ask
 

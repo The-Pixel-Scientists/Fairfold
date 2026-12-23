@@ -93,6 +93,12 @@ export type RepointResult =
 /** What each module holding party keys implements, in the merge's own transaction `Tx`. */
 export interface RepointParty<Tx> {
   readonly module: ModuleId;
+  /**
+   * Its rows would tell whoever reads the merge something they may not know,
+   * such as that a person has a case. It gives none back, keeps its own note
+   * of what it moved, and is asked to restore on every unmerge.
+   */
+  readonly keepsOwnRecord?: true;
   repoint(tx: Tx, input: RepointInput): Promise<RepointResult>;
   restore(tx: Tx, input: RestoreInput): Promise<RepointResult>;
 }

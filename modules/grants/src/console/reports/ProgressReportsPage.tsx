@@ -82,7 +82,6 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
           </Link>
         ) : (
           <Button
-            variant="quiet"
             onClick={() => {
               onRemind(entry);
             }}

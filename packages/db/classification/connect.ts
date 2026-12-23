@@ -2,13 +2,14 @@
 //
 // Field classification for the connect schema (migrations 0183, 0184 and
 // 0194; ADR 0044, ADR 0048). connect holds the tenant's API clients, their credentials,
-// their webhooks and the log of what was delivered. No table names a party,
-// so none has a subject path. A client's name is staff's label for one of
+// their webhooks and the log of what was delivered. Only a change an agent
+// proposed names a party, where the record it would change is one. A client's name is staff's label for one of
 // their own systems and must not name a person; the screen says so beside
 // the box. A webhook's address is the tenant's own receiver. Secrets are
 // kept as hashes or sealed, and the delivery log holds ids, codes, times
 // and status codes: never a body, a header or a value from an event.
-// Nothing is personal or special category, except an agent's draft.
+// Nothing is personal, except an agent's draft and a change it proposes, and
+// nothing is special category.
 //
 // Clients, their secrets and webhooks are kept for the tenant's lifetime:
 // a revoked client stays as the record of what once had access. An access
@@ -53,6 +54,17 @@ const personal: FieldClassification = {
   sensitivity: 'personal',
   retention: { kind: 'tenant_lifetime' },
 };
+
+/**
+ * A change an agent proposed, deleted a year after it was settled unless the
+ * tenant sets another time, from 30 days to seven years (ADR 0082). One that
+ * nobody settles settles itself when it runs out.
+ */
+const proposed: FieldClassification = {
+  sensitivity: 'internal',
+  retention: { kind: 'fixed', days: 365, from: 'settled_at' },
+};
+const proposedWords: FieldClassification = { ...proposed, sensitivity: 'personal' };
 
 const key = { tenant_id: internal, id: internal } as const;
 const times = { created_at: internal, updated_at: internal } as const;
@@ -132,6 +144,9 @@ export const connect = {
   'connect.agent_settings': {
     ...key,
     enabled: internal,
+    proposal_days: internal,
+    second_person: internal,
+    keep_proposals_days: internal,
     ...times,
     updated_by: internal,
   },
@@ -206,9 +221,35 @@ export const connect = {
     settled_at: internal,
     created_at: internal,
   },
+  // A change an agent proposed (migration 0441): the values and the words
+  // are a record's own, so they count as personal whatever the record is.
+  'connect.agent_proposal': {
+    tenant_id: proposed,
+    id: proposed,
+    connection_id: proposed,
+    membership_id: proposed,
+    tool: proposed,
+    record_id: proposed,
+    subject_party_id: proposed,
+    label: proposedWords,
+    path: proposed,
+    params: proposed,
+    change: proposedWords,
+    was: proposedWords,
+    becomes: proposedWords,
+    // Not `reason`, which the logs keep for the code of a refusal.
+    agent_reason: proposedWords,
+    state: proposed,
+    note: proposedWords,
+    settled_by: proposed,
+    settled_at: proposed,
+    expires_at: proposed,
+    created_at: proposed,
+  },
 } satisfies ClassificationRegistry;
 
 export const connectSubjects: SubjectPathRegistry = {
+  'connect.agent_proposal': { kind: 'party', column: 'subject_party_id' },
   'connect.agent_draft': {
     kind: 'none',
     reason:
@@ -244,5 +285,12 @@ export const connectProcessing: ProcessingRegistry<typeof connect> = {
     processors: ['hosting', 'backup'],
     dataSubjects: ['applicant', 'staff_member'],
     dataCategories: ['other'],
+  },
+  'connect.agent_proposal': {
+    purpose: 'tenant_administration',
+    legalBasis: 'legitimate_interests',
+    processors: ['hosting', 'backup'],
+    dataSubjects: ['applicant', 'applicant_contact', 'staff_member'],
+    dataCategories: ['identity', 'contact', 'other'],
   },
 };

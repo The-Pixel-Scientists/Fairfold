@@ -71,6 +71,8 @@ privacy.overview.read (console; tenant)
 privacy.requests.manage (console; tenant)
 privacy.requests.export (console; tenant, step-up for changes)
 privacy.requests.erase (console; tenant, step-up for changes)
+privacy.holds.manage (console; tenant)
+privacy.requests.send (portal; own_person)
 privacy.breaches.manage (console; tenant)
 privacy.dpias.manage (console; tenant)
 privacy.processing.manage (console; tenant)
@@ -123,14 +125,19 @@ passport.settings.manage (console; tenant)
 passport.requests.manage (console; tenant)
 passport.requests.open (portal; own_application)
 passport.received.read (console; tenant)
+atlas.map.read (console; tenant)
+atlas.gaps.manage (console; tenant)
+atlas.settings.manage (console; tenant)
 engage.mailings.read (console; tenant)
 engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
 engage.stories.manage (console; tenant)
 engage.events.manage (console; tenant)
+engage.page.manage (console; tenant)
 connect.clients.read (console; tenant)
 connect.clients.manage (console; tenant, step-up for changes)
 connect.agents.authorise (console; tenant)
+connect.proposals.decide (console; tenant)
 volunteers.records.read (console; tenant)
 volunteers.records.manage (console; tenant)
 volunteers.roles.manage (console; tenant)
@@ -158,6 +165,12 @@ membership.development.read (console; tenant)
 membership.development.manage (console; tenant)
 membership.settings.manage (console; tenant)
 membership.own.manage (portal; own_person)
+cases.cases.read (console; reachable, tenant)
+cases.cases.write (console; reachable, tenant)
+cases.cases.allocate (console; reachable)
+cases.records.restrict (console; reachable, tenant, step-up for changes)
+cases.figures.read (console; tenant)
+cases.settings.manage (console; tenant)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -191,6 +204,7 @@ tenant_admin (console, "Administrator"):
   privacy.requests.manage
   privacy.requests.export
   privacy.requests.erase
+  privacy.holds.manage
   privacy.breaches.manage
   privacy.dpias.manage
   privacy.processing.manage
@@ -216,6 +230,7 @@ tenant_admin (console, "Administrator"):
   connect.clients.read
   connect.clients.manage
   connect.agents.authorise
+  connect.proposals.decide
   volunteers.records.read
   volunteers.records.manage
   volunteers.roles.manage
@@ -244,6 +259,11 @@ tenant_admin (console, "Administrator"):
   membership.development.read
   membership.development.manage
   membership.settings.manage
+  cases.figures.read
+  cases.settings.manage
+  atlas.map.read
+  atlas.gaps.manage
+  atlas.settings.manage
 
 programme_manager (console, "Programme manager"):
   platform.files.download
@@ -296,7 +316,9 @@ programme_manager (console, "Programme manager"):
   engage.mailings.send
   engage.stories.manage
   engage.events.manage
+  engage.page.manage
   connect.agents.authorise
+  connect.proposals.decide
   field.work.use
   field.sends.oversee
   governance.policies.read
@@ -307,6 +329,8 @@ programme_manager (console, "Programme manager"):
   passport.requests.manage
   passport.received.read
   people.panel.score
+  atlas.map.read
+  atlas.gaps.manage
 
 reviewer (console, "Reviewer"):
   platform.files.download
@@ -333,6 +357,7 @@ due_diligence_officer (console, "Due diligence officer"):
   assure.checklists.complete
   assure.visits.manage
   connect.agents.authorise
+  connect.proposals.decide
   field.work.use
   field.sends.oversee
   governance.policies.read
@@ -356,6 +381,8 @@ analyst (console, "Analyst"):
   insight.publications.manage
   insight.monitoring.report
   impact.frameworks.read
+  atlas.map.read
+  atlas.gaps.manage
   governance.records.read
   funds.records.read
   engage.mailings.read
@@ -482,6 +509,28 @@ membership_manager (console, "Membership manager"):
   membership.development.manage
   membership.settings.manage
 
+case_worker (console, "Case worker"):
+  platform.search.use
+  platform.tasks.use
+  cases.cases.read
+  cases.cases.write
+
+case_manager (console, "Case manager"):
+  platform.search.use
+  platform.tasks.use
+  cases.cases.read
+  cases.cases.write
+  cases.cases.allocate
+  cases.figures.read
+
+safeguarding_lead (console, "Safeguarding lead"):
+  platform.search.use
+  platform.tasks.use
+  platform.break_glass.use
+  platform.break_glass.review
+  cases.cases.read
+  cases.records.restrict
+
 applicant (portal, "Applicant"):
   party.profile.manage
   grants.applications.apply
@@ -489,6 +538,7 @@ applicant (portal, "Applicant"):
   impact.figures.report
   volunteers.own.manage
   governance.boards.join
+  privacy.requests.send
   passport.requests.open
   people.applications.own
   membership.own.manage
@@ -497,3 +547,4 @@ trustee (portal, "Trustee"):
   party.profile.manage
   governance.boards.join
   governance.boards.attend
+  privacy.requests.send

@@ -62,10 +62,24 @@ The audit trail keeps ids and codes only. It is append-only, so the history
 stays true and the erased person cannot be read from it.
 
 When it finishes, the panel says "The person's data has been erased." If it
-cannot finish, ask the operator to check the service.
+cannot finish, nothing was erased. A legal hold placed since, or a role the
+person still has with you, stops it. If there is neither, ask the operator to
+check the service.
 
-Erasure may conflict with a legal duty to keep records. Ask your data
-protection adviser before you start, because it cannot be undone.
+### What stays
+
+Some records must stay for a time whatever the person asks, and the request
+shows them before you erase, under **What an erasure leaves in place**, with
+the law behind each and the day it ends:
+
+- bank details that money was paid to, for seven years from the payment;
+- the record that the person asked, and when you answered.
+
+Tell the person what stays and why. If you must keep something Fairfold does
+not list, ask your data protection adviser before you start.
+
+If somebody has placed a [legal hold](legal-holds.md) on the person, the
+request says "A legal hold stops this erasure" and offers no erase button.
 
 ## Next
 

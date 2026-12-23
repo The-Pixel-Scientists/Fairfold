@@ -3,10 +3,14 @@
 // The form's outline: its sections, and the questions of the one that is
 // showing. Selecting an item shows its settings beside them.
 
-import type { FormField } from '@pixel-scientists/domain/forms';
+import { measuresOf, type FormField } from '@pixel-scientists/domain/forms';
+import { useContext } from 'react';
+
 import { Button, cx, Tag } from '../index.ts';
 
 import type { Section } from './draft.ts';
+import { PurposeContext } from './respondents.tsx';
+import type { FormPurpose } from './respondents.tsx';
 import { typeLabel } from './words.ts';
 
 /** A button that selects one of a set, marked by a sheet behind it, heavier text and a bar at its start. */
@@ -89,16 +93,18 @@ export function SectionList({
 }
 
 /** What a question's row says about it besides its label: whether it is required, who sees it and what depends on it. */
-function notesOf(field: FormField): string {
+function notesOf(field: FormField, purpose: FormPurpose): string {
   if (field.type === 'content') {
     return field.conditions.length > 0 ? 'Shown only for some answers' : '';
   }
   const hidden =
-    field.audiences === 'aggregate_only'
-      ? 'Only in totals'
-      : field.audiences.includes('reviewer')
-        ? ''
-        : 'Hidden from reviewers';
+    purpose === 'assessment'
+      ? ''
+      : field.audiences === 'aggregate_only'
+        ? 'Only in totals'
+        : field.audiences.includes('reviewer')
+          ? ''
+          : 'Hidden from reviewers';
   return [
     field.required ? 'Required' : 'Optional',
     field.conditions.length > 0 ? 'Shown only for some answers' : '',
@@ -106,6 +112,7 @@ function notesOf(field: FormField): string {
     field.identity ? 'Hidden from blind reviewers' : '',
     'eligibility' in field && field.eligibility !== undefined ? 'Stops some applicants' : '',
     field.savesTo === undefined ? '' : 'One of your fields',
+    measuresOf(field) === undefined ? '' : 'An indicator',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -145,6 +152,7 @@ export function FieldList({
   onSelect: (id: string) => void;
   onAdd: () => void;
 }) {
+  const purpose = useContext(PurposeContext);
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -184,7 +192,7 @@ export function FieldList({
                   </span>
                   <span className="text-sm text-muted">{typeLabel(field.type)}</span>
                 </span>
-                <span className="text-sm text-muted">{notesOf(field)}</span>
+                <span className="text-sm text-muted">{notesOf(field, purpose)}</span>
               </span>
             </button>
           </li>

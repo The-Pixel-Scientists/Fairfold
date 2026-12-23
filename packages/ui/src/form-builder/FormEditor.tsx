@@ -7,6 +7,8 @@
 
 import {
   questionFromField,
+  questionFromIndicator,
+  type AskableIndicator,
   type FormDefinition,
   type FormField,
   type Question,
@@ -23,6 +25,7 @@ import type { Section } from './draft.ts';
 import { FieldEditor, type FormPurpose } from './FieldEditor.tsx';
 import { ImportFile } from './ImportFile.tsx';
 import { AddFromBank } from './QuestionBank.tsx';
+import { AddIndicator, LinkedIndicator } from './Indicators.tsx';
 import { AddFromLibrary, LinkedField, type FieldLibrary } from './Library.tsx';
 import { FieldList, SectionList } from './Outline.tsx';
 import { flaggedIds, messagesAt } from './problems.ts';
@@ -62,6 +65,8 @@ export interface FormEditorProps {
   questionBank?: boolean;
   /** The funder's own fields the form can ask, and the records its answers are saved to. */
   library?: FieldLibrary;
+  /** The funder's indicators the form can ask for, on a progress report form alone. */
+  indicators?: readonly AskableIndicator[];
 }
 
 export function FormEditor({
@@ -75,6 +80,7 @@ export function FormEditor({
   purpose = 'application',
   questionBank = false,
   library,
+  indicators,
 }: FormEditorProps) {
   const [announcement, setAnnouncement] = useState('');
   const [banking, setBanking] = useState(false);
@@ -172,6 +178,15 @@ export function FormEditor({
     focusAfter.current = 'field-label';
     changeSection({ ...section, fields: [...section.fields, added] });
     setAnnouncement(`${from.label} added as a question`);
+    onSelect({ sectionId: section.id, fieldId: added.id });
+  }
+
+  function addIndicator(from: AskableIndicator) {
+    if (section === undefined) return;
+    const added = questionFromIndicator(from, newFieldId());
+    focusAfter.current = 'field-label';
+    changeSection({ ...section, fields: [...section.fields, added] });
+    setAnnouncement(`${from.name} added as a question`);
     onSelect({ sectionId: section.id, fieldId: added.id });
   }
 
@@ -283,6 +298,11 @@ export function FormEditor({
               <AddFromLibrary library={library} definition={definition} onAdd={addFromLibrary} />
             </div>
           )}
+          {indicators !== undefined && (
+            <div className="mt-3 flex flex-col">
+              <AddIndicator indicators={indicators} definition={definition} onAdd={addIndicator} />
+            </div>
+          )}
         </div>
         <div className="max-w-2xl xl:max-w-none">
           {field === undefined ? (
@@ -298,6 +318,7 @@ export function FormEditor({
           ) : (
             <div className="flex flex-col gap-4">
               <LinkedField field={field} library={library} onChange={changeField} />
+              <LinkedIndicator field={field} indicators={indicators} onChange={changeField} />
               <FieldEditor
                 key={field.id}
                 field={field}

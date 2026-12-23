@@ -101,6 +101,29 @@ function Visibility({
 }) {
   const { one } = respondentsFor(purpose);
   const found = viewingOf(question.audiences);
+  // Whoever can open the record reads every answer, so there is nothing to choose: only the level
+  // is asked, and the engine's rule for special category answers is kept with it.
+  if (purpose === 'assessment') {
+    return (
+      <Settings heading="Privacy">
+        <Sensitivity
+          question={question}
+          errors={errors}
+          onChange={(next) => {
+            onChange({
+              ...next,
+              audiences:
+                next.classification === 'special_category'
+                  ? 'aggregate_only'
+                  : next.audiences === 'aggregate_only'
+                    ? ['applicant', 'staff']
+                    : next.audiences,
+            });
+          }}
+        />
+      </Settings>
+    );
+  }
   // A stand-alone form offers its own two; a choice made before, or in an imported file, stays.
   const offered =
     purpose === 'form'

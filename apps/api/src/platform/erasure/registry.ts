@@ -15,10 +15,20 @@ import {
   erasureCountsSchema,
   type ErasureContribution,
   type ErasureCounts,
+  type ErasureHold,
   type ErasureSubject,
 } from '@pixel-scientists/domain/platform/subject-access';
 
 export type Contribution = ErasureContribution<ModuleId, Transaction<unknown>>;
+
+/** One check from every module's: any hold is enough. Each is asked, so each takes its lock. */
+export const heldBy =
+  (holds: readonly ErasureHold<Transaction<unknown>>[]): ErasureHold<Transaction<unknown>> =>
+  async (tx, partyIds) => {
+    let held = false;
+    for (const hold of holds) held = (await hold(tx, partyIds)) || held;
+    return held;
+  };
 
 /** Rows changed in each table by all the contributions together. */
 export async function runErasure(

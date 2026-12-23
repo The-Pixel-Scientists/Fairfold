@@ -48,6 +48,13 @@ export const requestOverviewSchema = z.strictObject({
   dueLater: count,
   paused: count,
   closedLast90Days: count,
+  /** Open requests from the portal where the funder has not answered the last thing the person wrote. */
+  awaitingReply: count,
+  /** The one of those due soonest, to answer first. */
+  awaitingFirst: idSchema.nullable(),
+  holdsOpen: count,
+  /** Open holds whose review date has come. */
+  holdsToReview: count,
   soonest: z
     .array(
       z.strictObject({

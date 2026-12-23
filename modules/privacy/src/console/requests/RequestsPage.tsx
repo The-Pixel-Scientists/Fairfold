@@ -4,7 +4,12 @@ import { call } from '@pixel-scientists/domain/api';
 import { Button, DataTable, EmptyState, Link, PageHeader, Select, Tag } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { clockStates, listRightsRequests, requestKinds } from '../../contracts/index.ts';
+import {
+  clockStates,
+  listRightsRequests,
+  requestChannels,
+  requestKinds,
+} from '../../contracts/index.ts';
 import type { RightsRequestQuery } from '../../contracts/index.ts';
 import { useNow, usePages, useZone } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
@@ -29,14 +34,17 @@ const dueWords = {
   '90': 'Next 90 days',
 };
 
-const NO_FILTERS = { kind: '', state: '', dueWithinDays: '' };
+const NO_FILTERS = { kind: '', state: '', dueWithinDays: '', channel: '' };
 
-/** Each of the three filters is empty or a value the contract checks; the server refuses anything else. */
+/** Each filter is empty or a value the contract checks; the server refuses anything else. */
 function queryFor(filters: typeof NO_FILTERS, cursor: string | undefined): RightsRequestQuery {
   return {
     ...(filters.kind === '' ? {} : { kind: filters.kind as RightsRequestQuery['kind'] }),
     ...(filters.state === '' ? {} : { state: filters.state as RightsRequestQuery['state'] }),
     ...(filters.dueWithinDays === '' ? {} : { dueWithinDays: filters.dueWithinDays }),
+    ...(filters.channel === ''
+      ? {}
+      : { channel: filters.channel as RightsRequestQuery['channel'] }),
     ...(cursor === undefined ? {} : { cursor }),
   };
 }
@@ -117,6 +125,17 @@ export function RequestsPage() {
             ))}
           </Select>
         </label>
+        <label className="flex flex-col gap-1 text-sm font-medium text-muted">
+          How it arrived
+          <Select value={filters.channel} onChange={filter('channel')}>
+            <option value="">Any way</option>
+            {requestChannels.map((channel) => (
+              <option key={channel} value={channel}>
+                {channelWords[channel]}
+              </option>
+            ))}
+          </Select>
+        </label>
       </form>
       <Reading state={state} label="Loading requests" retry={reload}>
         {({ items, next }) => (
@@ -180,7 +199,7 @@ export function RequestsPage() {
                   <p>
                     {filtered
                       ? 'Change or clear the filters to see more.'
-                      : 'When someone asks to see or erase their data, record it here to start the clock.'}
+                      : 'When someone asks to see or erase their data, record it here to start the clock. Requests sent from the portal appear by themselves.'}
                   </p>
                 </EmptyState>
               }

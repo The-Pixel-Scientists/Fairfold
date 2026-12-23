@@ -36,6 +36,8 @@ export const auditEventQuerySchema = z.strictObject({
   byMembershipId: idSchema.optional(),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
+  /** `hidden` leaves out events that only say somebody looked at something: see views.ts. */
+  views: z.enum(['hidden']).optional(),
   cursor: auditCursorSchema.optional(),
 });
 

@@ -182,6 +182,26 @@ variable "charity_register_urls" {
   }
 }
 
+variable "open_grants_sources" {
+  description = "Where the Funding Map's open grants data comes from, which the worker downloads each morning (ADR 0086). Empty: nothing is fetched."
+  type = list(object({
+    key        = string
+    title      = string
+    url        = string
+    format     = string
+    licence    = string
+    licenceUrl = string
+    credit     = string
+    since      = optional(string)
+  }))
+  default = []
+
+  validation {
+    condition     = alltrue([for source in var.open_grants_sources : startswith(source.url, "https://")])
+    error_message = "Each of open_grants_sources needs an https url."
+  }
+}
+
 variable "worker_memory" {
   description = "Memory of the worker's one instance: 1Gi for staging and production; 512Mi for a demo."
   type        = string

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { summary as review } from '../assessment/fixtures.ts';
@@ -52,6 +53,14 @@ const overview = ({
 const ladder = {
   reports: [],
   counts: { escalate: 1, overdue: 2, due_soon: 0, to_review: 1, upcoming: 4, accepted: 0 },
+};
+
+/** Nothing given to the member on any record, which every one of them may be asked about. */
+const noTasks = {
+  'GET /console/tasks/mine': ok({
+    tasks: [],
+    counts: { open: 0, overdue: 0, dueThisWeek: 0, noDate: 0 },
+  }),
 };
 
 describe('the console home', () => {
@@ -113,19 +122,113 @@ describe('the console home', () => {
     expect(chart).not.toContain('2021/22');
   });
 
-  it('says when nothing is waiting, and leaves out a part it cannot read', async () => {
+  it('counts the changes agents proposed that the member may decide on', async () => {
     stubApi({
+      [SESSION]: ok(consoleSession({ modules: ['grants', 'connect'] })),
+      'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
+      'GET /console/agent-proposals/overview': ok({
+        waiting: 4,
+        endingSoon: 2,
+        oldestWaitingAt: '2026-11-01T09:00:00.000Z',
+        medianHours: null,
+        months: [],
+        agents: [],
+      }),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const [item] = waiting.getAllByRole('listitem');
+    expect(item?.textContent).toContain('4 changes agents proposed');
+    expect(item?.textContent).toContain('and 2 run out within 3 days.');
+    expect(waiting.getByRole('link', { name: 'Decide on them' }).getAttribute('href')).toBe(
+      '/northfield/integrations/proposals',
+    );
+  });
+
+  it('says when nothing is waiting', async () => {
+    stubApi({
+      ...noTasks,
       [SESSION]: ok(consoleSession()),
       'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
-      'GET /console/progress-reports': problem(500, 'Down.'),
-      'GET /console/grant-overview': problem(500, 'Down.'),
+      'GET /console/progress-reports': problem(403, 'Not yours.'),
+      'GET /console/grant-overview': ok(overview()),
     });
     openConsole('/northfield/');
 
     expect(await screen.findByText('Nothing is waiting for you')).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'Grants at a glance' })).toBeNull();
+    expect(screen.queryByText(/^We could not/)).toBeNull();
     // The menu lists every page, so Home does not list them again (#246).
     expect(screen.queryByRole('region', { name: 'Go to' })).toBeNull();
+  });
+
+  it('names what it could not check rather than saying nothing is waiting, and tries again', async () => {
+    let down = true;
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession()),
+      'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
+      'GET /console/progress-reports': () => (down ? problem(429, 'Too many.') : ok(ladder)),
+      'GET /console/grant-overview': () => (down ? problem(500, 'Down.') : ok(overview())),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    expect(
+      waiting.getByText('We could not check everything that may be waiting for you'),
+    ).toBeTruthy();
+    expect(waiting.getByText('We could not load progress reports and your grants.')).toBeTruthy();
+    expect(screen.queryByText('Nothing is waiting for you')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Grants at a glance' })).toBeNull();
+
+    down = false;
+    await userEvent.click(waiting.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('3 progress reports are late')).toBeTruthy();
+    expect(screen.queryByText(/^We could not/)).toBeNull();
+  });
+
+  it('still lists what is waiting beside what it could not check', async () => {
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession()),
+      'GET /console/approvals?view=to_decide': problem(500, 'Down.'),
+      'GET /console/progress-reports': ok(ladder),
+      'GET /console/grant-overview': ok(overview()),
+    });
+    openConsole('/northfield/');
+
+    expect(await screen.findByText('3 progress reports are late')).toBeTruthy();
+    expect(screen.getByText('We could not load approvals.')).toBeTruthy();
+  });
+
+  it('gives examples when most of the page could not be loaded', async () => {
+    stubApi({
+      [SESSION]: ok(
+        consoleSession({ roles: ['tenant_admin'], modules: ['privacy', 'governance', 'passport'] }),
+      ),
+    });
+    openConsole('/northfield/');
+
+    expect(
+      await screen.findByText(
+        /^We could not load \d+ parts of this page, such as your tasks, approvals and rights requests\.$/,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('Nothing is waiting for you')).toBeNull();
+  });
+
+  it('says nothing is waiting when only figures are missing, and that they are', async () => {
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession({ roles: ['analyst'], modules: ['insight'] })),
+      'GET /console/dashboards': problem(500, 'Down.'),
+      'GET /console/reports': ok({ reports: [] }),
+    });
+    openConsole('/northfield/');
+
+    expect(await screen.findByText('Some of this page did not load')).toBeTruthy();
+    expect(screen.getByText('We could not load dashboards.')).toBeTruthy();
+    expect(screen.getByText('Nothing is waiting for you')).toBeTruthy();
   });
 
   it('tells a due diligence officer which checks have expired or are running out', async () => {
@@ -272,6 +375,39 @@ describe('the console home', () => {
     );
   });
 
+  it('shows a caseworker how their cases stand', async () => {
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['case_worker'], modules: ['cases'] })),
+      'GET /console/tasks/mine': problem(503, 'The service is busy.'),
+      'GET /console/case-overview': ok({
+        toDecide: [],
+        toDecideCount: 0,
+        waitingCount: 3,
+        openCount: 12,
+        mineCount: 5,
+        lateCount: 2,
+        seriousCount: 0,
+        formCount: 0,
+        copiesWaiting: [],
+        actions: [],
+        actionCount: 4,
+        appointments: [],
+        late: [],
+      }),
+    });
+    openConsole('/northfield/');
+
+    const { section, tiles } = await figuresOf('Your cases');
+    expect(tiles).toEqual([
+      'Your open work5' + '2 late for contact, a review or a start',
+      'Your actions to do4',
+      'Waiting to start3' + 'Accepted, not started yet',
+    ]);
+    expect(section.getByRole('link', { name: 'Open Case Management' }).getAttribute('href')).toBe(
+      '/northfield/cases',
+    );
+  });
+
   it('shows whoever manages the team its members, invitations and tools', async () => {
     const member = (n: number, status = 'active') => ({
       id: `8a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
@@ -358,6 +494,10 @@ describe('the console home', () => {
         dueLater: 0,
         paused: 0,
         closedLast90Days: 3,
+        awaitingReply: 1,
+        awaitingFirst: ids.programme,
+        holdsOpen: 3,
+        holdsToReview: 2,
         soonest: [],
       }),
       'GET /console/privacy-overview/breaches': ok({
@@ -403,9 +543,14 @@ describe('the console home', () => {
     expect(titles[1]).toContain('1 breach may need reporting to the ICO');
     expect(titles[1]).toContain('the first has 20 hours left of its 72');
     expect(titles[2]).toContain('2 rights requests are due this week');
-    expect(titles[3]).toContain('1 impact assessment is due for review');
-    expect(titles[4]).toContain('2 meetings to finish');
-    expect(titles[4]).toContain('The oldest was on 4 November 2026.');
+    expect(titles[3]).toContain('1 person is waiting for your reply about their data');
+    expect(waiting.getByRole('link', { name: 'Reply to them' }).getAttribute('href')).toBe(
+      `/northfield/privacy?view=request&id=${ids.programme}`,
+    );
+    expect(titles[4]).toContain('2 legal holds are due to be looked at again');
+    expect(titles[5]).toContain('1 impact assessment is due for review');
+    expect(titles[6]).toContain('2 meetings to finish');
+    expect(titles[6]).toContain('The oldest was on 4 November 2026.');
     // One breach opens on itself.
     expect(waiting.getByRole('link', { name: 'Act on them' }).getAttribute('href')).toBe(
       `/northfield/privacy?view=breach&id=${ids.round}`,
@@ -449,6 +594,35 @@ describe('the console home', () => {
     expect(screen.queryByRole('link', { name: 'Question bank' })).toBeNull();
   });
 
+  it('sends a member back to their own funding gaps, and an administrator to data that failed', async () => {
+    const todo = {
+      failing: [{ id: ids.round, title: 'Made-up grants', reason: 'refused' }],
+      stale: 1,
+      unplaced: 3,
+      unplacedGrants: 9,
+      gapsDue: 4,
+      myGapsDue: 2,
+      openGaps: 6,
+    };
+    const answers = (role: 'tenant_admin' | 'programme_manager') => ({
+      [SESSION]: ok(consoleSession({ roles: [role], modules: ['atlas'] })),
+      'GET /console/funding-map/todo': ok(todo),
+    });
+    stubApi(answers('programme_manager'));
+    const { unmount } = openConsole('/northfield/');
+    const mine = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    expect(mine.getByText(/2 funding gaps of yours are due another look/)).toBeTruthy();
+    expect(mine.getByRole('link', { name: 'Look again' }).getAttribute('href')).toBe(
+      '/northfield/funding-map/gaps?show=due',
+    );
+    expect(mine.queryByText(/did not load/)).toBeNull();
+    unmount();
+
+    stubApi(answers('tenant_admin'));
+    openConsole('/northfield/');
+    expect(await screen.findByText(/1 source of open grants data did not load/)).toBeTruthy();
+  });
+
   it('gives someone who reads reports their dashboards, latest changed first', async () => {
     const dashboard = (n: number, updatedAt: string) => ({
       id: `5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
@@ -462,7 +636,9 @@ describe('the console home', () => {
       tiles: n,
     });
     stubApi({
+      ...noTasks,
       [SESSION]: ok(consoleSession({ roles: ['analyst'], modules: ['insight'] })),
+      'GET /console/reports': ok({ reports: [] }),
       'GET /console/dashboards': ok({
         dashboards: [
           dashboard(1, '2026-10-01T10:00:00.000Z'),

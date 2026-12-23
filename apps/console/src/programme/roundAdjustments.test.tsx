@@ -88,10 +88,9 @@ describe("a round's adjustments", () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Give more time' });
     expect(within(dialog).getByText('It closes 2 November 2026 at 5pm, UK time now.')).toBeTruthy();
-    const date = within(dialog).getByRole('group', { name: /New closing date/ });
-    await user.type(within(date).getByRole('textbox', { name: 'Day' }), '9');
-    await user.type(within(date).getByRole('textbox', { name: 'Month' }), '11');
-    await user.type(within(date).getByRole('textbox', { name: 'Year' }), '2026');
+    fireEvent.change(within(dialog).getByLabelText(/New closing date/), {
+      target: { value: '2026-11-09' },
+    });
     fireEvent.change(within(dialog).getByLabelText('New closing time'), {
       target: { value: '17:00' },
     });

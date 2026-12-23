@@ -24,6 +24,8 @@ export {
   type UploadRequest,
   type UploadSignal,
 } from './call.ts';
+export type { Proposable, ProposedRecord, ProposedValues } from './proposal.ts';
+export { uploadInParts, type SliceableFile, type UploadInPartsOptions } from './upload-parts.ts';
 export { rawUploadRequestBody } from './json-schema.ts';
 export {
   fieldProblemSchema,
@@ -34,7 +36,13 @@ export {
   type Problem,
   type ProblemType,
 } from './problem.ts';
-export { authSessions, TOOL_NAME, type AuthSession } from './access-rules.ts';
+export {
+  authSessions,
+  neverProposed,
+  PROPOSAL_REASON,
+  TOOL_NAME,
+  type AuthSession,
+} from './access-rules.ts';
 export {
   audiences,
   checkRoute,
@@ -50,6 +58,8 @@ export {
   clientTokenSchema,
   oneClickUnsubscribeBodySchema,
   outsideCeilings,
+  proposalName,
+  proposalOf,
   toolName,
   toolReach,
   type Audience,
@@ -57,9 +67,11 @@ export {
   type ClientTokenBody,
   type InboundMailBody,
   type JsonRouteContract,
+  type MemberRoute,
   type Method,
   type Outside,
   type OutsideCeiling,
+  type Proposes,
   type RouteContract,
   type UploadRouteContract,
 } from './route.ts';

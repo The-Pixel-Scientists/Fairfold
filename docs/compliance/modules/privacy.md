@@ -1,36 +1,42 @@
 # Data protection
 
-Data protection is for subject access requests, breaches, impact assessments
-and records of processing, built on how every tool classifies its data. The
-module itself is not yet available. See the
+Data Protection holds rights requests, breaches, impact assessments, legal
+holds and records of processing. See the
 [module README](../../../modules/privacy/README.md).
 
-On 19 November 2026 the module has a manifest and empty server, console and
-portal folders. Its classification file is empty: it has no tables and holds
-no personal data.
+## Personal data it holds
 
-## What exists today instead
+| Table | What about a person | Kept |
+| --- | --- | --- |
+| `privacy.rights_request` | Who asked, what they asked in their own words, and dates | Six years after it closed, or the funder's own period |
+| `privacy.request_message` | What the person and staff wrote about it | With the request |
+| `privacy.legal_hold` | That their records are held, and why | Six years after it was lifted, or the funder's own period |
+| `privacy.breach` | A description, treated as special category text | Six years after its last change, or the funder's own period |
 
-The platform already provides parts of this work:
+Every column's sensitivity and retention rule is in
+`packages/db/classification/privacy.ts`. An erasure clears what the person
+wrote and keeps the kind of request, its dates and how it ended.
+
+## Row-level security and audit
+
+Every table has a tenant policy and a cross-tenant denial test. Placing,
+changing and lifting a hold, sending a request or a message, and every change
+to a request or a breach write an audit event with ids and codes only.
+
+## Related parts of the platform
 
 - A records of processing generator reads the classification map:
   `packages/db/src/records-of-processing.ts`. The
   [DPIA template](../dpia-template.md) quotes it.
 - Subject access and erasure run across modules from the map:
   [Retention and subject access](../../admin/retention-and-subject-access.md).
+- What an erasure keeps and why:
+  [ADR 0070](../../adr/0070-records-the-law-keeps-and-legal-holds.md).
 - The [incident runbook](../../runbooks/incident.md) has the 72-hour route to
   the Information Commissioner's Office.
 
-## Personal data it holds
-
-None yet.
-
-## Row-level security and audit
-
-Not yet available. Any new table needs a policy and a cross-tenant denial
-test before it merges.
-
 ## Open items
 
-- A breach log, a request tracker and an impact assessment workspace: not yet
-  available.
+- Six years is a judgement, not a rule found in law. The funder's adviser
+  confirms it.
+- Reminder emails cover requests only, not breaches or reviews.

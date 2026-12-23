@@ -89,6 +89,8 @@ export function nextAction(parts: {
   requests: RequestOverview | null;
   breaches: BreachOverview | null;
   dpias: DpiaOverview | null;
+  /** Whether the member may open the legal holds. */
+  holds: boolean;
 }): { text: string; to: string } | null {
   const { requests, breaches, dpias } = parts;
   const clock = breaches?.clockRunning[0];
@@ -111,11 +113,23 @@ export function nextAction(parts: {
       to: viewPath('breaches'),
     };
   }
+  if (requests !== null && requests.awaitingFirst !== null) {
+    return {
+      text: `Reply to ${plural(requests.awaitingReply, 'person', 'people')} waiting to hear from you about a request.`,
+      to: viewPath('request', requests.awaitingFirst),
+    };
+  }
   const review = dpias?.reviews[0];
   if (review !== undefined && review.daysLeft <= 14) {
     return {
       text: `Review the DPIA ${review.title}: ${daysLeftWords(review.daysLeft).toLowerCase()}.`,
       to: viewPath('dpia', review.id),
+    };
+  }
+  if (parts.holds && requests !== null && requests.holdsToReview > 0) {
+    return {
+      text: `Look again at ${plural(requests.holdsToReview, 'legal hold', 'legal holds')}: the review date has come.`,
+      to: viewPath('holds'),
     };
   }
   return null;
@@ -144,11 +158,17 @@ function RequestsPart({ overview, linked }: { overview: RequestOverview; linked:
           { label: 'Due within 30 days', value: String(overview.dueThisMonth) },
           { label: 'Due later', value: String(overview.dueLater) },
           { label: 'Clock paused', value: String(overview.paused) },
+          { label: 'Waiting for your reply', value: String(overview.awaitingReply) },
         ]}
       />
       <p className="text-body text-muted">
         {plural(overview.open, 'request', 'requests')} open;{' '}
-        {plural(overview.closedLast90Days, 'request', 'requests')} closed in the last 90 days.
+        {plural(overview.closedLast90Days, 'request', 'requests')} closed in the last 90 days.{' '}
+        {plural(overview.holdsOpen, 'legal hold', 'legal holds')} open
+        {overview.holdsToReview === 0
+          ? ''
+          : `, ${String(overview.holdsToReview)} due to be looked at again`}
+        .
       </p>
       {overview.soonest.length > 0 && (
         <ul aria-label="Requests due soonest" className="flex flex-col gap-2">
@@ -327,6 +347,7 @@ export function OverviewPage() {
   // Every part reads under the overview permission; each links on only for a member who works on it.
   const reads = useCan('privacy.overview.read');
   const can = {
+    holds: useCan('privacy.holds.manage'),
     requests: useCan('privacy.requests.manage'),
     breaches: useCan('privacy.breaches.manage'),
     dpias: useCan('privacy.dpias.manage'),
@@ -344,6 +365,7 @@ export function OverviewPage() {
     requests: can.requests ? ready(requests.state) : null,
     breaches: can.breaches ? ready(breaches.state) : null,
     dpias: can.dpias ? ready(dpias.state) : null,
+    holds: can.holds,
   });
 
   return (

@@ -204,6 +204,49 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  cases: {
+    1: {
+      case_service: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal cases.service.id',
+          name: 'text internal cases.service.name',
+          archived_at: 'timestamptz? internal cases.service.archived_at',
+        },
+      },
+      case_month: {
+        key: 'id',
+        columns: {
+          id: 'text internal cases.case_event.happened_on,cases.service.id',
+          service_id: 'uuid internal cases.service.id',
+          month: 'date internal cases.case_event.happened_on',
+          referred: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          opened: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          closed: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          declined: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          waiting: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          open: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          wait_days: 'numeric? internal cases.case.referred_on,cases.case.opened_on',
+          withheld: 'boolean internal cases.case.id,cases.case_event.happened_on',
+        },
+      },
+    },
+  },
+  connect: {
+    1: {
+      agent_proposal: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal connect.agent_proposal.id',
+          tool: 'text internal connect.agent_proposal.tool',
+          state: 'text internal connect.agent_proposal.state',
+          created_at: 'timestamptz internal connect.agent_proposal.created_at',
+          expires_at: 'timestamptz internal connect.agent_proposal.expires_at',
+          settled_at: 'timestamptz? internal connect.agent_proposal.settled_at',
+        },
+      },
+    },
+  },
   crm: {
     1: {
       crm_list: {
@@ -487,6 +530,28 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
           closes_on: 'date internal passport.profile_request.closes_on',
           opened_at: 'timestamptz? internal passport.profile_request.opened_at',
           answered_at: 'timestamptz? internal passport.profile_request.answered_at',
+        },
+      },
+    },
+  },
+  atlas: {
+    1: {
+      atlas_gap: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal atlas.gap.id',
+          place: 'text? internal atlas.gap.region_code',
+          theme: 'text? internal atlas.theme.name',
+          stage: 'text internal atlas.gap_stage.name',
+          closed: 'boolean internal atlas.gap_stage.closes',
+          review_on: 'date? internal atlas.gap.review_on',
+          currency: 'text internal atlas.gap.currency',
+          grants_then: 'integer internal atlas.gap.grants_then',
+          amount_then_minor: 'bigint internal atlas.gap.amount_then_minor',
+          own_grants_then: 'integer internal atlas.gap.own_grants_then',
+          own_amount_then_minor: 'bigint internal atlas.gap.own_amount_then_minor',
+          created_at: 'timestamptz internal atlas.gap.created_at',
+          closed_at: 'timestamptz? internal atlas.gap.closed_at',
         },
       },
     },
@@ -1104,6 +1169,8 @@ const additions: Record<string, Record<number, string[]>> = {
   governance: {
     1: ['governance_risk', 'governance_risk_rating', 'governance_policy', 'governance_incident'],
   },
+  // The progress report a result came from (#397).
+  impact: { 1: ['impact_result.report_id'] },
   // Answers to questions classified public or internal, one row each.
   forms: { 1: ['forms_answer'] },
   // Verified identifiers as columns, and every identifier as a bridge (#214).
@@ -1193,7 +1260,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance, governance, funds and the Field App at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance, governance, funds, the Field App, Case Management and Integrations at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -1259,6 +1326,10 @@ describe('the data contract registry', () => {
     ]);
     expect(dataContracts.field.version).toBe(1);
     expect(Object.keys(dataContracts.field.tables)).toEqual(['field_submission']);
+    expect(dataContracts.cases.version).toBe(1);
+    expect(Object.keys(dataContracts.cases.tables)).toEqual(['case_service', 'case_month']);
+    expect(dataContracts.connect.version).toBe(1);
+    expect(Object.keys(dataContracts.connect.tables)).toEqual(['agent_proposal']);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([
       'impact_framework',
@@ -1309,8 +1380,10 @@ describe('the data contract registry', () => {
       'passport_share',
       'passport_request',
     ]);
+    expect(dataContracts.atlas.version).toBe(1);
+    expect(Object.keys(dataContracts.atlas.tables)).toEqual(['atlas_gap']);
     const later = switchableModuleIds.filter((id) => !moduleReady(id));
-    for (const module of ['insight', 'connect', ...later] as const) {
+    for (const module of ['insight', ...later] as const) {
       expect(dataContracts[module]).toBeNull();
     }
   });
@@ -1354,9 +1427,9 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('types a contribution by its slot: version 1 for grants, none for connect', () => {
+  it('types a contribution by its slot: version 1 for grants, none for insight', () => {
     expectTypeOf<DataContractVersion<'grants'>>().toEqualTypeOf<1>();
-    expectTypeOf<DataContractVersion<'connect'>>().toBeNever();
+    expectTypeOf<DataContractVersion<'insight'>>().toBeNever();
     expectTypeOf<WarehouseContribution<'party', unknown>['contractVersion']>().toEqualTypeOf<
       1 | undefined
     >();
@@ -1368,8 +1441,8 @@ describe('the data contract registry', () => {
       'The grants contribution must emit data contract version 1.',
     ]);
     expect(contributionProblems({ module: 'party', contractVersion: 2 })).toHaveLength(1);
-    expect(contributionProblems({ module: 'connect', contractVersion: 1 })).toEqual([
-      'connect has no data contract.',
+    expect(contributionProblems({ module: 'insight', contractVersion: 1 })).toEqual([
+      'insight has no data contract.',
     ]);
     expect(contributionProblems({ module: 'platform' })).toEqual([
       'platform has no data contract.',

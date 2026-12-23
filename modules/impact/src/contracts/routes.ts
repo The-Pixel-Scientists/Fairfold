@@ -25,7 +25,12 @@ import {
 import { z } from 'zod';
 
 import { frameworkInputSchema, frameworkListSchema, frameworkSchema } from './frameworks.ts';
-import { programmeChoiceListSchema } from './programmes.ts';
+import {
+  askableIndicatorListSchema,
+  programmeChoiceListSchema,
+  reportChoiceListSchema,
+  reportChoiceQuerySchema,
+} from './programmes.ts';
 import { learningNoteInputSchema, learningNoteListSchema, learningNoteSchema } from './notes.ts';
 import {
   resultExportQuerySchema,
@@ -183,6 +188,23 @@ export const listProgrammeChoices = defineRoute({
   path: '/console/outcome-programmes',
   summary: 'List the programmes a target or a result may be for, by title',
   responses: { 200: programmeChoiceListSchema },
+});
+
+export const listReportChoices = defineRoute({
+  ...record,
+  method: 'GET',
+  path: '/console/outcome-reports',
+  summary: 'List the progress reports a grant has sent, for saying which one a figure came from',
+  query: reportChoiceQuerySchema,
+  responses: { 200: reportChoiceListSchema },
+});
+
+export const listAskableIndicators = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/outcome-indicators',
+  summary: 'List the indicators a progress report form can ask for, by framework',
+  responses: { 200: askableIndicatorListSchema },
 });
 
 export const listTargets = defineRoute({
@@ -454,6 +476,8 @@ export const impactRoutes = {
   getFrameworkRollup,
   listIndicatorGrants,
   listProgrammeChoices,
+  listReportChoices,
+  listAskableIndicators,
   listTargets,
   createTarget,
   updateTarget,

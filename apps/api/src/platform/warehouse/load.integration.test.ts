@@ -153,9 +153,22 @@ const targets = [
 ];
 const results = [
   { programme_id: programmes[0]?.id ?? null, application_id: null, value: 7.25, source: 'manual' },
-  { programme_id: null, application_id: randomUUID(), value: 0.01, source: 'monitoring_report' },
+  {
+    programme_id: null,
+    application_id: randomUUID(),
+    report_id: randomUUID(),
+    value: 0.01,
+    source: 'monitoring_report',
+  },
   { programme_id: null, application_id: null, value: 9_999_999_999_999.99, source: 'manual' },
-].map((row) => ({ id: randomUUID(), ...figure, ...year, ...row, recorded_at: at }));
+].map((row) => ({
+  id: randomUUID(),
+  report_id: null,
+  ...figure,
+  ...year,
+  ...row,
+  recorded_at: at,
+}));
 
 const fed = (rows: Record<string, readonly Record<string, unknown>[]>) =>
   Object.fromEntries(
@@ -221,6 +234,8 @@ const contributions: Contribution[] = [
     }),
   },
   { module: 'field', tables: fed({ field_submission: [] }) },
+  { module: 'cases', tables: fed({ case_service: [], case_month: [] }) },
+  { module: 'connect', tables: fed({ agent_proposal: [] }) },
   {
     module: 'crm',
     tables: fed({
@@ -254,6 +269,7 @@ const contributions: Contribution[] = [
       privacy_processor: [],
     }),
   },
+  { module: 'atlas', tables: fed({ atlas_gap: [] }) },
   {
     module: 'passport',
     tables: fed({

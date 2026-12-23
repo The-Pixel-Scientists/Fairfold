@@ -37,6 +37,7 @@ import {
   type RegisterUrls,
   type RegistryKeys,
 } from '@pixel-scientists/assure/server';
+import { readSources, type GrantsSource } from '@pixel-scientists/atlas/server';
 import { isLoopbackHost, readSecret, type Env } from '@pixel-scientists/db';
 import { emailSchema } from '@pixel-scientists/domain/auth';
 import { PROOF_DIFFICULTY } from '@pixel-scientists/forms/contracts';
@@ -606,6 +607,12 @@ export interface ModuleSettings {
     readonly registerUrls?: RegisterUrls;
   };
   /**
+   * TPS_OPEN_GRANTS_SOURCES (ADR 0086): where the open grants data on Funding
+   * Map comes from. Only the worker fetches it. Optional in the type, as for
+   * connect.
+   */
+  readonly atlas?: { readonly sources: readonly GrantsSource[] } | undefined;
+  /**
    * TPS_BANK_DETAILS_SECRET, by key version (ADR 0043): seals payee bank
    * details, and is no other secret's. Without it Payments keeps and shows
    * no bank details, and releases no payment file.
@@ -792,6 +799,12 @@ export function loadModuleSettings(
   } catch (error) {
     problems.push(error instanceof Error ? error.message : 'A register address is not valid.');
   }
+  let openGrants: readonly GrantsSource[] = [];
+  try {
+    openGrants = readSources(env);
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : 'TPS_OPEN_GRANTS_SOURCES is not valid.');
+  }
 
   const bankDetails = versionedSecrets('TPS_BANK_DETAILS_SECRET', secret, env, problems);
 
@@ -842,6 +855,7 @@ export function loadModuleSettings(
         ? undefined
         : { proofKey, hashKey, difficulty: Number(difficulty), noProof: noProof === '1' },
     assure: { registryKeys, sanctionsListUrl, registerUrls },
+    atlas: { sources: openGrants },
     connect: connectSecret === undefined ? undefined : { secret: connectSecret },
     warehouse: { secret: warehouseSecret, hostingIdentity, privateNetwork },
     mailLog:

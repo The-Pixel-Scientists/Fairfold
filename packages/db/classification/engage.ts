@@ -17,8 +17,12 @@
 //
 // Every row is kept for the tenant's lifetime: a mailing and its deliveries
 // are the funder's record of what it sent to whom, and of the consent check
-// behind each send. Erasure has nothing to clear here: party erases the
-// person, and the delivery keeps the id it was sent to.
+// behind each send. A delivery keeps the id it was sent to, and party erases
+// the person. Erasure clears the words of every story the person is in,
+// takes down the ones that are published and deletes their pictures
+// (engage.erase_subject(), ADR 0071); the consent rows stay as the record
+// that consent was held. A story that comes down for any reason loses its
+// pictures' files and keeps the rows.
 
 import type {
   ClassificationRegistry,
@@ -30,6 +34,12 @@ import type {
 
 const internal: FieldClassification = {
   sensitivity: 'internal',
+  retention: { kind: 'tenant_lifetime' },
+};
+
+/** Words anyone may read once the page is published. */
+const published: FieldClassification = {
+  sensitivity: 'public',
   retention: { kind: 'tenant_lifetime' },
 };
 
@@ -97,9 +107,51 @@ export const engage = {
     given_how: internal,
     withdrawn_on: internal,
     withdrawal_reason: internal,
+    covers_pictures: internal,
     ...times,
     created_by: internal,
     updated_by: internal,
+  },
+  'engage.story_picture': {
+    ...key,
+    story_id: internal,
+    file_id: internal,
+    alt_text: internal,
+    caption: internal,
+    credit: internal,
+    usage_right: internal,
+    shows_people: internal,
+    removed_at: internal,
+    ...times,
+    created_by: internal,
+    updated_by: internal,
+  },
+  'engage.story_picture_person': {
+    ...key,
+    story_id: internal,
+    picture_id: internal,
+    consent_id: internal,
+    created_at: internal,
+  },
+  'engage.public_page': {
+    ...key,
+    heading: published,
+    introduction: published,
+    show_stories: internal,
+    show_awards: internal,
+    show_amounts: internal,
+    include_individuals: internal,
+    awards_from: internal,
+    published: internal,
+    ...times,
+    updated_by: internal,
+  },
+  'engage.unlisted_award': {
+    ...key,
+    application_id: internal,
+    reason: internal,
+    created_at: internal,
+    created_by: internal,
   },
   'engage.event': {
     ...key,
@@ -140,6 +192,20 @@ export const engageSubjects: SubjectPathRegistry = {
       "Staff's words about funded work, published with consent; who is in it is each consent row.",
   },
   'engage.story_consent': { kind: 'party', column: 'person_id' },
+  'engage.story_picture': {
+    kind: 'none',
+    reason: 'A picture in a story; who can be recognised in it is each story picture person row.',
+  },
+  'engage.story_picture_person': {
+    kind: 'join',
+    column: 'consent_id',
+    table: 'engage.story_consent',
+  },
+  'engage.public_page': { kind: 'none', reason: "The funder's own words and choices." },
+  'engage.unlisted_award': {
+    kind: 'none',
+    reason: "The funder's choice about an award, with staff's reason; the grant is its own record.",
+  },
   'engage.event': {
     kind: 'none',
     reason: "The funder's own gathering; who came is each attendance row.",
@@ -183,6 +249,28 @@ export const engageProcessing: ProcessingRegistry<typeof engage> = {
     legalBasis: 'consent',
     dataSubjects: ['applicant', 'applicant_contact'],
     dataCategories: ['other'],
+  }),
+  // Pictures of funded work. Who can be recognised in one is the next table.
+  'engage.story_picture': communications({
+    legalBasis: 'consent',
+    dataSubjects: [],
+    dataCategories: [],
+  }),
+  'engage.story_picture_person': communications({
+    legalBasis: 'consent',
+    dataSubjects: ['applicant', 'applicant_contact'],
+    dataCategories: ['other'],
+  }),
+  // What the funder's public page says and shows.
+  'engage.public_page': communications({
+    legalBasis: 'legitimate_interests',
+    dataSubjects: [],
+    dataCategories: [],
+  }),
+  'engage.unlisted_award': communications({
+    legalBasis: 'legitimate_interests',
+    dataSubjects: [],
+    dataCategories: [],
   }),
   'engage.event': communications({
     legalBasis: 'legitimate_interests',

@@ -344,7 +344,7 @@ export const volunteersCompositionAt =
         route(
           routes.getVolunteerShiftHistory,
           recordHistory('volunteers.shift', 'shiftId', {
-            parts: { table: 'volunteers.booking', column: 'shift_id' },
+            parts: [{ table: 'volunteers.booking', column: 'shift_id' }],
           }),
         ),
 

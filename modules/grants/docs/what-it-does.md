@@ -85,8 +85,10 @@ award. The Commitments page adds up, month by month, every payment not yet
 made, liabilities and contingent payments apart, for the finance team.
 
 **Progress reports.** Once a submission has an award, staff who record
-decisions schedule the progress reports it owes, each with a title and a due
-date. The applicant writes and sends each one from the portal, where it also
+decisions schedule the progress reports it owes, each with a title, a due date
+and, if they wish, the period it covers. A round's report form can ask for
+[indicators from Impact](../../impact/docs/targets-and-results.md), whose
+answers wait there for staff to accept. The applicant writes and sends each one from the portal, where it also
 appears among their messages. Staff accept a report, or send it back with a
 reason, which reaches the applicant as a message and by email; the applicant
 then sends it again. The Progress reports page is the overdue ladder: every

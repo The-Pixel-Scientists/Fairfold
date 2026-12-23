@@ -7,6 +7,7 @@
 // change repeats or skips. The sanctions list download runs each morning at
 // 06:15, so screening that day works from a list no more than a day old, and
 // the charity register downloads follow at 06:30, for the same reason.
+// Open grants data is loaded at 04:45, before anybody is looking at the map.
 // Warehouse feeds are looked at hourly at 40 minutes past, clear of the
 // hour's other jobs; a daily feed runs at the first look a day after its last.
 // Logged email is sent its job as it arrives; every 15 minutes each tenant is
@@ -37,6 +38,7 @@ import {
   membershipFanOutQueue,
 } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
+import { openGrantsQueue } from './jobs/open-grants.ts';
 import { registerQueue } from './jobs/registers.ts';
 import { sanctionsListQueue } from './jobs/sanctions-list.ts';
 
@@ -52,12 +54,17 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(peopleFanOutQueue, '40 4 * * *', { target: 'people.clear_scan' }),
   defineSchedule(membershipFanOutQueue, '15 8 * * *', { target: 'membership.daily_scan' }),
   defineSchedule(financeFanOutQueue, '10 5 * * *', { target: 'finance.accounts_scan' }),
+  defineSchedule(openGrantsQueue, '45 4 * * *', {}),
   defineSchedule(sanctionsListQueue, '15 6 * * *', {}),
   defineSchedule(registerQueue, '30 6 * * *', {}),
   defineSchedule(warehouseFanOutQueue, '*/5 * * * *', { target: 'platform.warehouse_scan' }),
   defineSchedule(mailLogFanOutQueue, '*/15 * * * *', { target: 'crm.mail_log' }),
   defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
-  defineSchedule(privacyFanOutQueue, '45 7 * * *', { target: 'privacy.request_reminder_scan' }),
+  defineSchedule(privacyFanOutQueue, '45 7 * * *', {
+    target: 'privacy.request_reminder_scan',
+    also: 'platform.access_alert_scan',
+    andAlso: 'cases.erase_due',
+  }),
   defineSchedule(volunteersFanOutQueue, '50 7 * * *', { target: 'volunteers.reminder_scan' }),
   // Documents running out are reminded about just after.
   defineSchedule(passportFanOutQueue, '55 7 * * *', { target: 'passport.document_reminder_scan' }),

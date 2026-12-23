@@ -34,6 +34,7 @@ export {
   organisationIds,
   organisationName,
   organisationNames,
+  organisationPostcodes,
   organisationSummaries,
   organisationsByName,
   organisationsByReference,
@@ -48,6 +49,7 @@ export {
   type PartyContext,
   type PartyDependencies,
 } from './handlers.ts';
+export { partyProposals } from './proposals.ts';
 export { partyRecordHandlers, type PartyRecordDependencies } from './record-handlers.ts';
 export {
   consentedPeople,

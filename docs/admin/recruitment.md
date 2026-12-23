@@ -134,7 +134,9 @@ overview shows **Closed jobs with candidates not told the outcome** so you can
 settle them.
 
 If someone may bring a claim about your decision, take advice on how long to
-keep records before you shorten the time.
+keep records before you shorten the time. To keep one person's records for as
+long as a claim needs them, place a
+[legal hold](../../modules/privacy/docs/legal-holds.md) in Data Protection.
 
 ## Figures
 

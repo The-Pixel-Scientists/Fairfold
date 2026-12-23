@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ARCHIVE_ROUNDS, archiveRounds } from './archive.ts';
+import { generator, organisationsOf } from '../../volume.ts';
+import { ARCHIVE_ROUNDS, archiveRounds, tidied } from './archive.ts';
 
 describe('the demo archive', () => {
   const now = new Date('2026-12-15T12:00:00Z');
@@ -27,5 +28,17 @@ describe('the demo archive', () => {
     const total = rounds.reduce((sum, round) => sum + round.applications, 0);
     expect(total).toBeGreaterThan(2_400);
     expect(total).toBeLessThan(3_300);
+  });
+
+  it('has no organisation typed in lower case, and still has its near-duplicates', () => {
+    const made = organisationsOf(generator(1));
+    const lower = made.filter(({ name }) => name === name.toLowerCase());
+    expect(lower.length).toBeGreaterThan(0);
+    const shown = tidied(made);
+    expect(shown).toHaveLength(made.length);
+    expect(shown.filter(({ name }) => name === name.toLowerCase())).toEqual([]);
+    expect(shown.filter(({ name }) => name.startsWith('The ')).length).toBeGreaterThanOrEqual(
+      lower.length,
+    );
   });
 });

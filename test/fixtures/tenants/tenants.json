@@ -1,9 +1,6 @@
 {
   "tenants": {
-    "a": {
-      "slug": "northfield",
-      "name": "Northfield Community Trust"
-    },
+    "a": { "slug": "northfield", "name": "Northfield Community Trust" },
     "b": {
       "slug": "eastmoor",
       "name": "Eastmoor Foundation",
@@ -27,6 +24,8 @@
     "applicationId": "applicationId",
     "fieldId": "fieldId",
     "fileId": "fileId",
+    "uploadId": "@absent",
+    "partId": "@absent",
     "organisationId": "organisationId",
     "personId": "personId",
     "membershipId": "reviewerMembershipId",
@@ -45,6 +44,7 @@
     "breachId": "@absent",
     "checklistId": "@absent",
     "agentClientId": "@absent",
+    "proposalId": "@absent",
     "clientId": "@absent",
     "connectionId": "@absent",
     "dashboardId": "@absent",
@@ -75,6 +75,7 @@
     "reportId": "@absent",
     "roleId": "@absent",
     "riskId": "@absent",
+    "holdId": "@absent",
     "responseId": "@absent",
     "resultId": "@absent",
     "runId": "@absent",
@@ -103,6 +104,7 @@
     "variationId": "@absent",
     "figureId": "@absent",
     "storyId": "@absent",
+    "pictureId": "@absent",
     "consentId": "@absent",
     "draftId": "@absent",
     "eventId": "@absent",
@@ -145,11 +147,20 @@
     "slotId": "@absent",
     "sheetId": "@absent",
     "itemId": "@absent",
+    "accessId": "@absent",
+    "actionId": "@absent",
+    "appointmentId": "@absent",
+    "assessmentId": "@absent",
+    "caseId": "@absent",
+    "goalId": "@absent",
+    "serviceId": "@absent",
+    "funderId": "@absent",
+    "gapId": "@absent",
+    "themeId": "@absent",
     "chargeId": "@absent",
     "bookingId": "@absent",
     "reviewId": "@absent",
-    "gradeId": "@absent",
-    "goalId": "@absent"
+    "gradeId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -170,10 +181,10 @@
       "volunteers": "/volunteers",
       "field": "/field",
       "passport": "/organisation-profile",
+      "cases": "/cases",
+      "atlas": "/funding-map",
       "membership": "/membership"
     },
-    "extraLinks": {
-      "grants": ["Programmes", "Submissions"]
-    }
+    "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }
 }

@@ -28,6 +28,7 @@ import {
 } from './platform/files/index.ts';
 import { startTelemetry } from './telemetry/index.ts';
 import { jobLogger } from './worker/job-logger.ts';
+import { OPEN_GRANTS_STATEMENT_MS } from './worker/jobs/open-grants.ts';
 import { workerModuleJobs } from './worker/module-jobs.ts';
 import { handlerRegistry } from './worker/registry.ts';
 import { schedules } from './worker/schedules.ts';
@@ -73,6 +74,9 @@ async function main(): Promise<void> {
   };
   const connection = { host: database.host, port: database.port, database: database.database };
   const tls = database.tls === undefined ? {} : { tls: database.tls };
+  const log = (message: string, error: Error) => {
+    logger.error({ err: error }, message);
+  };
   const db = createDatabase<unknown>({
     host: database.host,
     port: database.port,
@@ -81,10 +85,25 @@ async function main(): Promise<void> {
     role: 'app_worker',
     password: settings.workerPassword.reveal(),
     applicationName: 'tps-worker',
-    log: (message, error) => {
-      logger.error({ err: error }, message);
-    },
+    log,
   });
+  const openGrantsDb = createDatabase<unknown>({
+    host: database.host,
+    port: database.port,
+    database: database.database,
+    tls: database.tls,
+    role: 'app_worker',
+    password: settings.workerPassword.reveal(),
+    applicationName: 'tps-worker-open-grants',
+    maxConnections: 1,
+    statementTimeoutMillis: OPEN_GRANTS_STATEMENT_MS,
+    // The client gives up a little after the database would.
+    queryTimeoutMillis: OPEN_GRANTS_STATEMENT_MS + 60_000,
+    log,
+  });
+  const closeDatabases = async () => {
+    await Promise.all([db.destroy(), openGrantsDb.destroy()]);
+  };
   let sender;
   let runner;
   try {
@@ -123,6 +142,11 @@ async function main(): Promise<void> {
         undefined,
         sanctionsList(settings.modules.assure.sanctionsListUrl),
         { urls: settings.modules.assure.registerUrls ?? {}, fetcherFor: pinnedFetch },
+        {
+          sources: settings.modules.atlas?.sources ?? [],
+          fetcherFor: pinnedFetch,
+          database: openGrantsDb,
+        },
       ),
       schedules,
       onError,
@@ -131,7 +155,7 @@ async function main(): Promise<void> {
     logger.fatal({ err: error }, 'The worker could not start');
     if (sender !== undefined) await stopJobSender(sender);
     await telemetry.shutdown();
-    await db.destroy();
+    await closeDatabases();
     process.exitCode = 1;
     return;
   }
@@ -146,7 +170,7 @@ async function main(): Promise<void> {
       stopJobs: (limit) => stopWorker(started.runner, limit),
       telemetry: () => telemetry.shutdown(),
       sender: () => stopJobSender(started.sender),
-      database: () => db.destroy(),
+      database: closeDatabases,
     }).then((failed) => {
       if (failed > 0) process.exitCode = 1;
       logger.info('Stopped');

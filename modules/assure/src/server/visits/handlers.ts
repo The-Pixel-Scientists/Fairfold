@@ -430,6 +430,11 @@ export function visitHandlers(deps: VisitDependencies) {
     updateVisit,
     /** For what a phone sent back (./fieldwork.ts), in the same transaction. */
     readVisitRecord: found,
+    /** The visit as it stands, held against another change until the transaction ends. */
+    holdVisitRecord: async (tx: Tx, visitId: string) => {
+      if ((await lockVisit(tx, visitId)) === null) throw deps.notFound();
+      return found(tx, visitId);
+    },
     changeVisit,
   };
 }

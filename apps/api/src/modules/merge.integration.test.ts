@@ -2,9 +2,9 @@
 //
 // A party merge over the re-points the compositions supply, against the test
 // database as app_api, each call in its own tenant transaction. The composed
-// list holds party's, grants', crm's, assure's, forms', privacy's, engage's and
-// field's, which is every module that holds party keys, so a merge is not
-// refused for want of a re-point. A merge moves only the merged party's rows in its tenant.
+// list holds party's, grants', crm's, assure's, forms', privacy's, engage's,
+// connect's, field's and cases', which is every module that holds party keys, so a merge
+// is not refused for want of a re-point. A merge moves only the merged party's rows in its tenant.
 
 import {
   registerRepoints,
@@ -165,12 +165,14 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
       'privacy',
       'finance',
       'engage',
+      'connect',
       'funds',
       'volunteers',
       'field',
       'passport',
       'people',
       'membership',
+      'cases',
     ]);
   });
 
@@ -345,7 +347,7 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
         },
         crm: { 'crm.interaction': 1 },
         assure: { 'assure.visit_attendee': 1 },
-        privacy: { 'privacy.rights_request': 1 },
+        privacy: { 'privacy.legal_hold': 1, 'privacy.rights_request': 1 },
       },
     });
     for (const back of [

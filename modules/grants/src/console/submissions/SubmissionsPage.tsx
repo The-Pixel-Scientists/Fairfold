@@ -21,7 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { submissionQuerySchema } from '../../contracts/index.ts';
 import type { SubmissionPage, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignActions } from '../assessment/AssignActions.tsx';
-import { CreateBoardPack } from '../export/CreateBoardPack.tsx';
+import { useBoardPack } from '../export/useBoardPack.tsx';
 import { reviewersPath, spreadPath } from '../assessment/paths.ts';
 import { PROGRAMMES_PATH } from '../programme/paths.ts';
 import { Filters } from './Filters.tsx';
@@ -107,6 +107,7 @@ function Results({
   const first = searchOf(withCursor(query, undefined));
   const next = searchOf(withCursor(query, page.nextCursor ?? undefined));
   const chosen = page.submissions.filter(({ id }) => selected.has(id));
+  const boardPack = useBoardPack(chosen.map(({ id }) => id));
 
   useEffect(() => {
     if (arriving === null) return;
@@ -148,7 +149,6 @@ function Results({
         >
           {canMove && (
             <Button
-              disabled={chosen.length === 0}
               onClick={() => {
                 setMoving(true);
               }}
@@ -160,7 +160,6 @@ function Results({
             (['assign', 'clear'] as const).map((mode) => (
               <Button
                 key={mode}
-                disabled={chosen.length === 0}
                 onClick={() => {
                   setOwning(mode);
                 }}
@@ -172,7 +171,6 @@ function Results({
             (['add', 'remove'] as const).map((mode) => (
               <Button
                 key={mode}
-                disabled={chosen.length === 0}
                 onClick={() => {
                   setLabelling(mode);
                 }}
@@ -187,9 +185,10 @@ function Results({
               setSelected(new Set());
             }}
           />
-          <CreateBoardPack selectedIds={chosen.map(({ id }) => id)} />
+          {boardPack.action}
         </BulkActionBar>
       )}
+      {canChoose && boardPack.progress}
       <p
         ref={status}
         role="status"

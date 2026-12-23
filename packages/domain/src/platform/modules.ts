@@ -83,7 +83,7 @@ export const modules = {
     switchable: true,
     ready: false,
   },
-  cases: { label: toolNames.cases, schemas: ['cases'], switchable: true, ready: false },
+  cases: { label: toolNames.cases, schemas: ['cases'], switchable: true, ready: true },
   membership: {
     label: toolNames.membership,
     schemas: ['membership'],
@@ -91,7 +91,7 @@ export const modules = {
     ready: true,
   },
   assist: { label: toolNames.assist, schemas: ['assist'], switchable: true, ready: false },
-  atlas: { label: toolNames.atlas, schemas: ['atlas'], switchable: true, ready: false },
+  atlas: { label: toolNames.atlas, schemas: ['atlas'], switchable: true, ready: true },
   passport: { label: toolNames.passport, schemas: ['passport'], switchable: true, ready: true },
 } as const satisfies Record<
   ModuleId,

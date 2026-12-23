@@ -39,7 +39,7 @@ import {
 import type { AgentClient, AgentConnection, AgentTool } from '../contracts/index.ts';
 import { loadAgentAccess, type AgentAccessData } from './loaders.ts';
 import { ActionDialog, text, useChanges, wholeNumber } from './parts.tsx';
-import { connectionWords, formatDay, moduleWords } from './words.ts';
+import { connectionWords, formatDay, moduleWords, toolTitles, workWords } from './words.ts';
 
 type Open =
   | { kind: 'switch'; on: boolean }
@@ -69,7 +69,7 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
     setOpen(null);
   };
   const { act, send, failure, dialog } = useChanges(reload, close);
-  const titles = new Map(access.tools.map((tool) => [tool.name, tool.title]));
+  const titles = toolTitles(access.tools);
 
   const switchTool = (tool: AgentTool, enabled: boolean, personal: boolean) =>
     call(setAgentTool, { body: { tool: tool.name, enabled, personal } });
@@ -81,6 +81,7 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
       rowHeader: true,
       cell: (row) => <span className="whitespace-normal">{row.title}</span>,
     },
+    { key: 'does', header: 'What it does', cell: (row) => workWords[row.does] },
     { key: 'module', header: 'Part of', cell: (row) => moduleWords(row.module) },
     {
       key: 'carries',
@@ -292,7 +293,8 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
           <p>
             An AI agent, such as an assistant your team uses, can read from Fairfold for a member
             who approves it. It uses only the tools you switch on, sees only what that member can
-            already see, and never changes anything. Every call is in the audit log.
+            already see, and changes nothing by itself: a change it proposes waits for a person to
+            decide. Every call is in the audit log.
           </p>
           <SummaryList
             items={[
@@ -413,7 +415,9 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
         title="Switch on a tool that carries personal data?"
         description={
           open?.kind === 'personal'
-            ? `${open.tool.title} can show an agent names, contact details and other personal data that its member can already see. An agent gets them only when the member also agrees to personal data for that connection. Special category data never leaves.`
+            ? open.tool.does === 'proposes'
+              ? `An agent can ask for this change: ${open.tool.title.toLowerCase()}. What it proposes can hold names, contact details and other personal data, so the member must also agree to personal data for that connection. Nothing changes until a person who could make the change decides.`
+              : `${open.tool.title} can show an agent names, contact details and other personal data that its member can already see. An agent gets them only when the member also agrees to personal data for that connection. Special category data never leaves.`
             : undefined
         }
         submit="Switch on tool"

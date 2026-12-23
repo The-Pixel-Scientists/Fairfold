@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, Panel, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import { Button, Disclosure, Panel, useLoad, WhenLoaded } from '@pixel-scientists/ui';
 import { useId, useState } from 'react';
 
 import type { ConfigHistory as History, ConfigVersion } from '../../contracts/index.ts';
@@ -28,23 +28,14 @@ function Version({
         {version.author.name ?? 'A team member'},{' '}
         <time dateTime={version.createdAt}>{formatMoment(version.createdAt, timeZone)}</time>
       </span>
-      <details className="group">
-        <summary className="inline-flex min-h-target cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium text-ink marker:hidden [&::-webkit-details-marker]:hidden">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="size-3.5 text-muted transition-transform duration-(--motion-fast) group-open:rotate-90"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m6 3.5 4.5 4.5L6 12.5" />
-          </svg>
-          See what changed<span className="sr-only"> in version {version.version}</span>
-        </summary>
-        <dl className="mt-1 flex flex-col gap-2 border-l-2 border-divider pl-3 text-sm">
+      <Disclosure
+        label={
+          <>
+            See what changed<span className="sr-only"> in version {version.version}</span>
+          </>
+        }
+      >
+        <dl className="flex flex-col gap-2 border-l-2 border-divider pl-3 text-sm">
           {describe(version.changes, names).map((change, index) => (
             <div key={index} className="flex flex-col gap-0.5">
               <dt className="font-medium text-ink">{change.field}</dt>
@@ -55,7 +46,7 @@ function Version({
             </div>
           ))}
         </dl>
-      </details>
+      </Disclosure>
     </li>
   );
 }

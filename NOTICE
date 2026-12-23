@@ -45,3 +45,12 @@ packages/ui/src/fonts/atkinson-hyperlegible-next-latin.woff2
   the console's Latin subset.
   Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors.
   SIL Open Font License, Version 1.1 (see fonts/OFL.txt beside each file).
+
+modules/atlas/src/server/lookup.ts
+  Which region a local authority, a postcode area or a postcode district of
+  England and Wales is in, worked out from data packaged by
+  @mxdvl/whereabouts 0.0.2 (https://www.npmjs.com/package/@mxdvl/whereabouts).
+  Source: Office for National Statistics licensed under the Open Government
+  Licence v.3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+  Contains OS data (c) Crown copyright and database right 2026.
+  Contains Royal Mail data (c) Royal Mail copyright and database right 2026.

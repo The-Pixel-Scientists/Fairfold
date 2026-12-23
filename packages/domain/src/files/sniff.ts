@@ -73,8 +73,12 @@ function findEnd(bytes: Uint8Array, view: DataView): number | null {
   return null;
 }
 
-/** The central directory's entries, or null if it is split, ZIP64, too long or disagrees with itself. */
-function readDirectory(bytes: Uint8Array, view: DataView): Entry[] | null {
+/**
+ * The central directory's entries, or null if it is split, ZIP64, too long or disagrees with itself.
+ * `bytes` may be the end of a file alone, with `before` bytes of it left out: the file's own
+ * offsets count from its start.
+ */
+function readDirectory(bytes: Uint8Array, view: DataView, before = 0): Entry[] | null {
   const end = findEnd(bytes, view);
   if (end === null) return null;
   // End record: 4 this disk, 6 the directory's disk, 8 entries on this disk,
@@ -89,10 +93,12 @@ function readDirectory(bytes: Uint8Array, view: DataView): Entry[] | null {
   // The directory must run exactly up to the end record. That refuses ZIP64,
   // whose own records sit between the two, as do the count limit and the
   // 0xFFFFFFFF checks below on the fields ZIP64 marks.
-  if (split || total === 0 || total > MAX_ZIP_ENTRIES || start + size !== end) return null;
+  if (split || total === 0 || total > MAX_ZIP_ENTRIES || start + size !== end + before) return null;
 
   const entries: Entry[] = [];
-  let at = start;
+  let at = start - before;
+  // The directory starts before the bytes given, so it cannot be read.
+  if (at < 0) return null;
   for (let i = 0; i < total; i++) {
     if (at + CENTRAL_SIZE > end || view.getUint32(at, true) !== CENTRAL_HEADER) return null;
     // Central header: 20 compressed size, 24 size, 28 name length, 30 extra
@@ -154,10 +160,14 @@ function openDocumentType(bytes: Uint8Array, view: DataView): FileType | null {
   return type === ODT || type === ODS ? type : null;
 }
 
-function sniffZip(bytes: Uint8Array): FileType | null {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+const viewOf = (bytes: Uint8Array): DataView =>
+  new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+/** The type of a ZIP from its start, and its end with `before` bytes left out ahead of it. */
+function sniffZip(bytes: Uint8Array, end = bytes, before = 0): FileType | null {
+  const view = viewOf(bytes);
   if (view.getUint32(0, true) !== LOCAL_HEADER) return null;
-  const entries = readDirectory(bytes, view);
+  const entries = readDirectory(end, viewOf(end), before);
   if (entries === null || entries.some(({ name }) => isMacro(name))) return null;
   const names = new Set(entries.map(({ name }) => name));
   const contentTypes = names.has('[content_types].xml');
@@ -247,6 +257,31 @@ export function sniffFileType(bytes: Uint8Array): FileType | null {
     return sniffZip(bytes);
   } catch {
     // Every read above is bounded, but a read past the end must refuse, never throw.
+    return null;
+  }
+}
+
+/** How much of a large file's start and of its end sniffLargeFileType() needs: a directory of 10,000 entries fits. */
+export const SNIFF_WINDOW_BYTES = 2 * 1024 * 1024;
+
+/**
+ * sniffFileType() for a file too large to hold (ADR 0065): the same checks, from its first and last
+ * SNIFF_WINDOW_BYTES and its size. A ZIP whose directory does not fit in the end is refused.
+ */
+export function sniffLargeFileType(
+  start: Uint8Array,
+  end: Uint8Array,
+  size: number,
+): FileType | null {
+  if (start.length < LOCAL_SIZE + END_SIZE || end.length < END_SIZE || end.length > size) {
+    return null;
+  }
+  if (startsWith(start, PDF)) return 'application/pdf';
+  if (startsWith(start, JPEG)) return 'image/jpeg';
+  if (startsWith(start, PNG)) return 'image/png';
+  try {
+    return sniffZip(start, end, size - end.length);
+  } catch {
     return null;
   }
 }

@@ -129,6 +129,26 @@ describe('the app schema', () => {
         'owner_membership_public_grades USAGE',
         'owner_membership_public_directory USAGE',
         'owner_membership_erase_evidence USAGE',
+        // The public page of what a funder funds and the erasure of a person's stories, migration 0436.
+        'owner_engage_public_funding USAGE',
+        'owner_engage_public_stories USAGE',
+        'owner_engage_public_story_picture USAGE',
+        'owner_engage_erase_subject USAGE',
+        // Emergency access and restricted cases, migrations 0437 and 0438.
+        'owner_app_open_break_glass USAGE',
+        'owner_app_break_glass_reads USAGE',
+        'owner_cases_named_cases USAGE',
+        'owner_cases_reaches_case USAGE',
+        'owner_cases_reached_clients USAGE',
+        'owner_cases_look_up USAGE',
+        'owner_cases_open_break_glass USAGE',
+        'owner_cases_unreached_cases USAGE',
+        'owner_cases_hand_on_case USAGE',
+        'owner_cases_hold_back_copies USAGE',
+        'owner_cases_repoint_party USAGE',
+        'owner_cases_erase USAGE',
+        'owner_cases_breakdown USAGE',
+        'owner_cases_counts USAGE',
       ].sort(),
     });
   });
@@ -209,6 +229,26 @@ describe('app.current_tenant_id()', () => {
         'owner_passport_copy_shared_file',
         'owner_passport_deliver_share',
         'owner_passport_open_request',
+        // The tenant policies on the tables the public page and a story's erasure read, migration 0436.
+        'owner_engage_public_funding',
+        'owner_engage_public_stories',
+        'owner_engage_public_story_picture',
+        'owner_engage_erase_subject',
+        // Emergency access and restricted cases, migrations 0437 and 0438.
+        'owner_app_open_break_glass',
+        'owner_app_break_glass_reads',
+        'owner_cases_named_cases',
+        'owner_cases_reaches_case',
+        'owner_cases_reached_clients',
+        'owner_cases_look_up',
+        'owner_cases_open_break_glass',
+        'owner_cases_unreached_cases',
+        'owner_cases_hand_on_case',
+        'owner_cases_hold_back_copies',
+        'owner_cases_repoint_party',
+        'owner_cases_erase',
+        'owner_cases_breakdown',
+        'owner_cases_counts',
       ]
         .map((role) => `${role} EXECUTE`)
         .sort(),

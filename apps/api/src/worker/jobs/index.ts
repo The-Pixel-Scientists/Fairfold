@@ -9,10 +9,12 @@ import { esignHandlers, type EsignJobDependencies } from '../../platform/documen
 import type { FilesJobDependencies } from '../../platform/files/index.ts';
 import { defineFanOut, fanOutHandler } from './fan-out.ts';
 import { filesHandler } from './files.ts';
+import { uploadScanHandler } from './upload-scan.ts';
 import type { RunLogger } from '../job-logger.ts';
 import { idempotencyPurgeHandler } from './idempotency-purge.ts';
 import { jobRequestExpiryHandler } from './job-request-expiry.ts';
 import { auditPurgeHandler, retentionSweepHandler } from './retention.ts';
+import { openGrantsHandler, type OpenGrantsDependencies } from './open-grants.ts';
 import { registerHandler, type RegisterDownloads } from './registers.ts';
 import { sanctionsListHandler, type SanctionsListDependencies } from './sanctions-list.ts';
 
@@ -31,6 +33,8 @@ const NO_SANCTIONS_LIST: SanctionsListDependencies = { url: undefined, fetcher: 
 
 /** With no register address the daily register job does the same. */
 const NO_REGISTERS: RegisterDownloads = { urls: {}, fetcherFor: () => fetch };
+/** With no source the daily open grants load withdraws any there once were. */
+const NO_OPEN_GRANTS: OpenGrantsDependencies = { sources: [], fetcherFor: () => fetch };
 
 /** Migration 0312's hourly fan-out, which sends each tenant insight's scan of scheduled reports. */
 export const reportFanOutQueue = defineFanOut('platform.report_fan_out', [
@@ -48,9 +52,15 @@ export const warehouseFanOutQueue = defineFanOut('platform.warehouse_fan_out', [
 /** Migration 0295's fan-out, which looks for logged email a missed job left waiting (ADR 0062). */
 export const mailLogFanOutQueue = defineFanOut('crm.mail_log_fan_out', ['crm.mail_log']);
 
-/** Migration 0390's daily fan-out, which sends each tenant privacy's scan for rights requests to remind people of. */
+/**
+ * Migration 0390's daily fan-out: each tenant's scan for rights requests to
+ * remind people of, for emergency access to chase (ADR 0081), and for closed
+ * cases whose time is up.
+ */
 export const privacyFanOutQueue = defineFanOut('platform.privacy_fan_out', [
   'privacy.request_reminder_scan',
+  'platform.access_alert_scan',
+  'cases.erase_due',
 ]);
 
 /** Migration 0411's daily fan-out, which sends each tenant the scan for volunteers' checks and training that lapse. */
@@ -83,6 +93,7 @@ export function platformHandlers(
   esign?: EsignJobDependencies,
   sanctions: SanctionsListDependencies = NO_SANCTIONS_LIST,
   registers: RegisterDownloads = NO_REGISTERS,
+  openGrants: OpenGrantsDependencies = NO_OPEN_GRANTS,
 ): readonly JobHandler<unknown>[] {
   return [
     fanOutHandler(fanOutQueue, logger),
@@ -101,11 +112,13 @@ export function platformHandlers(
     retentionSweepHandler(logger),
     sanctionsListHandler(sanctions),
     registerHandler(registers),
+    openGrantsHandler(openGrants),
     ...(files === undefined
       ? []
       : [
           fanOutHandler(fileFanOutQueue, logger),
           filesHandler(files),
+          uploadScanHandler(files),
           jobRequestExpiryHandler(files, logger),
         ]),
     ...(esign === undefined ? [] : esignHandlers(esign)),

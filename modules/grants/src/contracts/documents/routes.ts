@@ -17,7 +17,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute, rawUploadContentType } from '@pixel-scientists/domain/api';
-import { fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
+import { fileTypes, largeUploadRoutes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
 
 /** The most hosts a funder lists. */
@@ -335,6 +335,22 @@ export const uploadHistoricFile = defineRoute({
   responses: { 200: historicRowSchema },
 });
 
+const HISTORIC_UPLOADS = '/console/historic-files/:documentId/uploads';
+
+/** The same for a file of more than 10 MiB, sent in parts (ADR 0065). */
+export const historicFileUploads = largeUploadRoutes(manage, HISTORIC_UPLOADS, {
+  documentId: idSchema,
+});
+
+export const storeHistoricUpload = defineRoute({
+  ...manage,
+  method: 'POST',
+  path: `${HISTORIC_UPLOADS}/:uploadId/attach`,
+  summary: 'Store a file sent in parts against the manifest row it was sent for, once scanned',
+  params: z.strictObject({ documentId: idSchema, uploadId: idSchema }),
+  responses: { 200: historicRowSchema },
+});
+
 export const documentRoutes = {
   listDocuments,
   addDocumentLink,
@@ -347,4 +363,5 @@ export const documentRoutes = {
   addManifestRows,
   listHistoricRows,
   uploadHistoricFile,
+  storeHistoricUpload,
 } as const;

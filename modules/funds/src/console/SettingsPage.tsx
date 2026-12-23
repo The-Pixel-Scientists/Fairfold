@@ -185,9 +185,8 @@ function Types({
             key: 'change',
             header: 'Change',
             cell: (type: FundType) => (
-              <span className="flex flex-wrap gap-1">
+              <span className="flex flex-wrap gap-2">
                 <Button
-                  variant="quiet"
                   onClick={() => {
                     setOpen(type);
                   }}
@@ -195,7 +194,6 @@ function Types({
                   Change<span className="sr-only"> {type.label}</span>
                 </Button>
                 <Button
-                  variant="quiet"
                   onClick={() =>
                     void action.run(
                       () =>
@@ -421,10 +419,9 @@ function Periods({
             key: 'change',
             header: 'Change',
             cell: (period: Period) => (
-              <span className="flex flex-wrap gap-1">
+              <span className="flex flex-wrap gap-2">
                 {period.closedAt === null && (
                   <Button
-                    variant="quiet"
                     onClick={() => {
                       setOpen(period);
                     }}
@@ -433,7 +430,6 @@ function Periods({
                   </Button>
                 )}
                 <Button
-                  variant="quiet"
                   onClick={() =>
                     void action.run(
                       async () => {

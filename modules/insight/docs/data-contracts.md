@@ -36,12 +36,13 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Sixteen tools fill their contract today: the people and organisations tool
+Eighteen tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
 Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`),
-Organisation Profile (`passport`), Recruitment (`people`) and Membership
+Organisation Profile (`passport`), Recruitment (`people`), Case Management
+(`cases`), Funding Map (`atlas`), Integrations (`connect`) and Membership
 (`membership`). Other tools join as their contributions are built.
 
 ### `party`, version 1
@@ -295,6 +296,42 @@ documents that went with a share, not those answered "not held". Every
 column is internal. The tables are empty if you do not use Organisation
 Profile.
 
+### `cases`, version 1
+
+| Table          | One row for                       | Columns                                                                                                             |
+| -------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `case_service` | Each service that takes cases     | `id`, `name`, `archived_at`                                                                                         |
+| `case_month`   | One service in one calendar month | `id`, `service_id`, `month`, `referred`, `opened`, `closed`, `declined`, `waiting`, `open`, `wait_days`, `withheld` |
+
+These are counts, for the last three years. No case and no person has a row
+here, and nothing else leaves Case Management. A count from 1 to 4 could
+point to someone, so it is empty and `withheld` is true. `wait_days` is the
+middle wait from referral to opening, and is empty unless five or more cases
+opened that month. Every column is internal.
+
+### `atlas`, version 1
+
+| Table       | One row for                                                                                 | Columns                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `atlas_gap` | Every gap noted on the map, with the figures of the day, without its title, reason or notes | `id`, `place`, `theme`, `stage`, `closed`, `review_on`, `currency`, `grants_then`, `amount_then_minor`, `own_grants_then`, `own_amount_then_minor`, `created_at`, `closed_at` |
+
+`place` is the Office for National Statistics code of a nation or region of
+the UK, `UK` for all of it, `XX` for somewhere outside it, or empty for a gap
+about a cause anywhere. `grants_then` counts other funders' grants in open
+data on the day the gap was noted, and `own_grants_then` your own. `closed`
+follows the stage: some stages finish a gap. The open grants themselves stay
+out, as each source publishes its own file under its own licence. Every
+column is internal. The table is empty if you do not use Funding Map.
+
+### `connect`, version 1
+
+| Table            | Rows                          | Columns                                                         |
+| ---------------- | ----------------------------- | --------------------------------------------------------------- |
+| `agent_proposal` | Each change an agent proposed | `id`, `tool`, `state`, `created_at`, `expires_at`, `settled_at` |
+
+`state` is `waiting`, `made`, `declined`, `withdrawn` or `expired`. Which
+record it was about, what it said and who decided stay in Fairfold.
+
 ### `impact`, version 1
 
 | Table              | One row for                                                                                    | Columns                                                                                                                                |
@@ -303,7 +340,7 @@ Profile.
 | `impact_outcome`   | Every outcome of every framework                                                               | `id`, `framework_id`, `name`, `position`                                                                                               |
 | `impact_indicator` | Every indicator of every framework                                                             | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`, `position`                               |
 | `impact_target`    | Every target: the figure an indicator should reach over a period                               | `id`, `framework_id`, `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                               |
-| `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
+| `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `report_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
 
 What the less obvious columns mean:
 
@@ -320,7 +357,9 @@ What the less obvious columns mean:
   about your work as a whole.
 - `source` is `manual` for your own measurement and `monitoring_report` for a
   figure from a grantee's report. `application_id` then joins to
-  `grants_application`, and is empty otherwise.
+  `grants_application`, and is empty otherwise. `report_id` is the same for
+  every result that came in one progress report, and is empty where none is
+  recorded.
 
 All of these columns are internal. A result goes as you recorded it, small
 figures included: it is your own total about your work, not a count the

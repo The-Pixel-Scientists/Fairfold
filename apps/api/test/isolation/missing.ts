@@ -5,7 +5,7 @@
 // each to ask for. They are only ever read by id, so they need no more than
 // the database asks of them.
 
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import {
   addList,
@@ -39,6 +39,7 @@ import {
   yearRow,
 } from '../../../../packages/db/test/passport/fixtures.ts';
 import {
+  asMigratorIn,
   committedIn,
   insertRow,
   type Row,
@@ -86,6 +87,26 @@ export async function seatTrustee(
     [access, member],
   );
 }
+
+/**
+ * Says which funder in the open grants data a funder is, so a request can name
+ * one. That data is the same for everybody, so both funders say the same one.
+ */
+export const nameOpenFunder = (tenant: TestTenant): Promise<unknown> =>
+  asMigratorIn(tenant.id, async (client) => {
+    // Only the role that loads the data can read it here.
+    await client.query('SET LOCAL ROLE owner_atlas_add_open_grants');
+    const { rows } = await client.query<{ id: string }>(
+      'SELECT id FROM atlas.open_funder ORDER BY name LIMIT 1',
+    );
+    await client.query('RESET ROLE');
+    await client.query(
+      `INSERT INTO atlas.setting (tenant_id, own_funder_id, created_by, updated_by)
+       SELECT tenant_id, $1, id, id FROM app.membership LIMIT 1
+       ON CONFLICT (tenant_id) DO UPDATE SET own_funder_id = excluded.own_funder_id`,
+      [rows[0]?.id],
+    );
+  });
 
 export async function addMissing(tenant: TestTenant, order: Order): Promise<void> {
   await withClient('migrator', (client) =>
@@ -399,6 +420,39 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
       WHERE id = (SELECT id FROM grants.historic_file ORDER BY ${order('grants.historic_file')} LIMIT 1)`,
     [await file(), member],
   );
+  /** A file on its way in parts, none of which has arrived. */
+  const upload = async (target: string, began: string): Promise<void> => {
+    const id = await make('app.file', {
+      name: 'Building plans.pdf',
+      content_type: 'application/pdf',
+      size_bytes: 12_000_000,
+      created_by: began,
+    });
+    await make('app.file_upload', {
+      id,
+      created_by: began,
+      target,
+      storage_upload_id: 'walk-upload',
+      part_bytes: 8_388_608,
+      parts: 2,
+    });
+    for (const part of [1, 2]) await make('app.file_upload_part', { file_id: id, part });
+  };
+  const draft = await one(
+    `SELECT a.id, m.id AS member FROM grants.application a
+       JOIN party.person p ON p.id = a.applicant_person_id
+       JOIN app.membership m ON m.user_id = p.user_id
+      WHERE a.status = 'draft' AND a.submission_route = 'portal'`,
+    'grants.application a',
+    'party.person p',
+    'app.membership m',
+  );
+  await upload(`grants.application:${draft['id'] ?? ''}:f_accounts`, draft['member'] ?? '');
+  const { id: waiting = '' } = await one(
+    'SELECT id FROM grants.historic_file WHERE file_id IS NULL',
+    'grants.historic_file',
+  );
+  await upload(`grants.historic_file:${waiting}`, member);
 
   // Forms.
   await make('forms.response', {
@@ -599,6 +653,63 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     });
   }
 
+  // Case Management: one of everything on a case that is open to everyone who works on cases.
+  const onCase = {
+    case_id: (
+      await one(
+        `SELECT c.id FROM cases.case c WHERE c.id = (
+           SELECT l.id FROM cases.case l WHERE NOT l.restricted AND l.state = 'open'
+            ORDER BY ${order('cases.case', 'l', 'DESC')} LIMIT 1)`,
+        'cases.case c',
+      )
+    )['id'],
+    ...by,
+  };
+  const changed = { ...onCase, updated_by: member };
+  const goal = await make('cases.goal', { ...changed, title: 'Find a course' });
+  await make('cases.action', {
+    ...changed,
+    goal_id: goal,
+    title: 'Ring the college',
+    done_by: 'client',
+  });
+  await make('cases.appointment', {
+    ...changed,
+    kind: 'review',
+    starts_at: '2030-01-15T09:00:00Z',
+    membership_id: member,
+  });
+  await make('cases.assessment', {
+    ...changed,
+    version_id: (
+      await one(
+        'SELECT id FROM cases.assessment_version WHERE published_at IS NOT NULL',
+        'cases.assessment_version',
+      )
+    )['id'],
+    done_on: '2026-12-15',
+  });
+  await make('cases.document', {
+    ...onCase,
+    file_id: await file(),
+    title: 'Consent form',
+    kind: 'consent',
+  });
+  await make('cases.flag', { ...onCase, kind: 'health', level: 'note', detail: 'Uses an inhaler' });
+  await make('cases.case_access', { ...onCase, kind: 'named', membership_id: member });
+  await make('cases.copy_request', { case_id: onCase.case_id, due_on: '2030-01-15' });
+  await make('app.break_glass', {
+    id: randomUUID(),
+    membership_id: member,
+    record_type: 'cases.case',
+    record_id: onCase.case_id,
+    reason_code: 'safeguarding_concern',
+    reason_text_ciphertext: randomBytes(48),
+    granted_at: '2026-12-15T09:00:00Z',
+    expires_at: '2026-12-15T10:00:00Z',
+    retain_until: '2032-12-15T09:00:00Z',
+  });
+
   // Impact.
   const result = await one(
     `SELECT i.id AS result_id, i.framework_id FROM impact.result i
@@ -622,6 +733,19 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     ...figure,
     file_id: await file(),
     added_by: member,
+  });
+
+  // Communications. The demo's stories have no pictures.
+  await make('engage.story_picture', {
+    story_id: (await one("SELECT id FROM engage.story WHERE state = 'draft'", 'engage.story'))[
+      'id'
+    ],
+    file_id: await file({ name: 'Garden.jpg', content_type: 'image/jpeg' }),
+    alt_text: 'A garden with nobody in it',
+    usage_right: 'own',
+    shows_people: false,
+    ...by,
+    updated_by: member,
   });
 
   // Reporting.

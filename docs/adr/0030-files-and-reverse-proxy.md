@@ -306,6 +306,9 @@ layer:
 | The uploading membership         | 100 an hour | 250 MiB per 12 hours |
 | The client address (IPv6 by /64) | 300 an hour | 1 GiB per 12 hours   |
 
+[ADR 0065](0065-larger-uploads.md) raises the two byte limits to 1 GiB and
+4 GiB, and counts one part of a larger file as its bytes and no file.
+
 - This amends ADR 0028, which allows no other use of `app.request_limit`
   without a new ADR, in three ways and no more:
   - four more buckets: `upload_files_membership`, `upload_bytes_membership`,

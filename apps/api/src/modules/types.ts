@@ -11,7 +11,7 @@ import type { Kysely } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
 import type { FieldProblem, ReadyModuleId } from '@pixel-scientists/domain/platform';
 import type { FieldSource } from '@pixel-scientists/field/server';
-import type { GrantHandlers } from '@pixel-scientists/connect/server';
+import type { AgentCaller, GrantHandlers, ToolOutcome } from '@pixel-scientists/connect/server';
 import type { MailSender } from '@pixel-scientists/grants/server';
 import type { RepointParty } from '@pixel-scientists/party/contracts';
 import type { SubjectRule } from '@pixel-scientists/party/server';
@@ -22,10 +22,18 @@ import type { MemberContext } from '../context.ts';
 import type { InTenant, PublicTenants, TenantTransaction } from '../database.ts';
 import type { CounterStore, UploadCounters } from '../limits/store.ts';
 import type { insertConfigVersion, readConfigHistory } from '../platform/config-versions.ts';
-import type { FileService, JobCopies, JobFiles, JobOutputs } from '../platform/files/index.ts';
+import type { RestrictedRecord } from '../platform/break-glass/record.ts';
+import type {
+  FileService,
+  JobCopies,
+  JobFiles,
+  JobOutputs,
+  PublicFiles,
+} from '../platform/files/index.ts';
 import type { membersWith } from '../platform/members.ts';
 import type { notesPlatform } from '../platform/notes/index.ts';
 import type { Contribution as ErasureContribution } from '../platform/erasure/index.ts';
+import type { ErasureHold } from '@pixel-scientists/domain/platform/subject-access';
 import type { Contribution as SubjectDataContribution } from '../platform/subject-access/index.ts';
 import type { Contribution as WarehouseContribution } from '../platform/warehouse/snapshot.ts';
 import type { ScopeResolvers } from '../policy/index.ts';
@@ -77,6 +85,13 @@ export interface AgentEndpoint {
   readonly recordCall: GrantHandlers['recordCall'];
   /** Saves what the drafting tool was given as a draft for the caller's member. */
   readonly saveDraft: GrantHandlers['saveDraft'];
+  /** Keeps a change an agent proposes, for a person to decide on (ADR 0082). */
+  readonly propose: (
+    caller: AgentCaller,
+    tool: string,
+    args: Readonly<Record<string, unknown>>,
+    requestId: string,
+  ) => Promise<ToolOutcome>;
   /** Every tool the process offers, with the route each wraps. */
   readonly tools: () => readonly CatalogueTool[];
 }
@@ -107,6 +122,8 @@ export interface ModuleDependencies {
   /** The job sender, for the jobs a request queues (ADR 0009). */
   readonly jobs: JobSender;
   readonly files: FileService;
+  /** A picture on a public page, found by an approved function (ADR 0071). */
+  readonly publicFiles: PublicFiles;
   /** A clean file's bytes for a job, which the worker alone has the keys for. */
   readonly jobFiles: JobFiles;
   /** Keeps a job's output file; only the worker has it, and the API's fails when used. */
@@ -122,6 +139,8 @@ export interface ModuleDependencies {
   readonly log: PublicLog | undefined;
   /** Every module's party re-points, read when a merge runs: a module's own composition is built before the others'. */
   readonly repoints: () => readonly RepointParty<TenantTransaction>[];
+  /** Every module's erasure contribution, read when a request runs, for what an erasure would keep. */
+  readonly erasure: () => readonly ErasureContribution[];
   /** Every kind of record a tool lets go on a phone, read when a request runs, for the Field App. */
   readonly fieldSources: () => readonly FieldSource<TenantTransaction, MemberContext>[];
   /** Every route of the process, read when a request runs, for the tools an agent may be offered. */
@@ -143,6 +162,8 @@ export interface ModuleComposition {
   /** The worker's handlers, attached whether or not any tenant has the module on. */
   readonly jobs?: readonly ModuleJob[];
   readonly erasure?: readonly ErasureContribution[];
+  /** What stops a party being erased today, such as a legal hold (ADR 0070): any one is enough. */
+  readonly holds?: readonly ErasureHold<TenantTransaction>[];
   readonly warehouse?: readonly WarehouseContribution[];
   /** The module's rows about a party, for the subject access walk (ADR 0027). */
   readonly subjectData?: readonly SubjectDataContribution[];
@@ -158,6 +179,8 @@ export interface ModuleComposition {
   readonly fieldSources?: readonly FieldSource<TenantTransaction, MemberContext>[];
   /** Whether the module has something anyone can read now, for the portal's front page. */
   readonly openToAll?: readonly OpenToAll[];
+  /** The module's records that are restricted to the people on them (ADR 0037). */
+  readonly restricted?: readonly RestrictedRecord[];
 }
 
 export type ModuleFactory = (deps: ModuleDependencies) => ModuleComposition;

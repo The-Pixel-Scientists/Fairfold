@@ -14,14 +14,19 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 
 import { programmeStatuses } from '../../contracts/index.ts';
-import type { ProgrammeFigures, ProgrammeList, Round } from '../../contracts/index.ts';
+import type {
+  ProgrammeFigures,
+  ProgrammeImport,
+  ProgrammeList,
+  Round,
+} from '../../contracts/index.ts';
 import { useState } from 'react';
 
 import { formatLocalDay } from './format.ts';
 import { loadProgrammeFigures, loadProgrammes } from './loaders.ts';
 import { LinkButton, ManagePage, None, StatusTag } from './Page.tsx';
 import { NEW_PROGRAMME_PATH, programmePath, roundPath } from './paths.ts';
-import { FileProblem, ImportProgramme } from './ProgrammeFile.tsx';
+import { FileProblem, ImportProgramme, LeftOut } from './ProgrammeFile.tsx';
 
 type Row = ProgrammeList['programmes'][number] & {
   /** What the programme has done, when the member may read grants and it has made one (#277). */
@@ -165,6 +170,7 @@ function Programmes() {
   const mayRead = useCan('grants.applications.read');
   const figures = useLoad(loadProgrammeFigures, mayRead).state;
   const [problem, setProblem] = useState<string[]>([]);
+  const [imported, setImported] = useState<ProgrammeImport | null>(null);
   return (
     <>
       <PageHeader
@@ -172,7 +178,14 @@ function Programmes() {
         description="Each programme is a grant you run, with its rounds, stages, rubrics and emails. Open one to set up its next round."
         actions={
           <>
-            <ImportProgramme onProblem={setProblem} />
+            <ImportProgramme
+              onProblem={setProblem}
+              onLeftOut={(made) => {
+                setImported(made);
+                // The new draft is in the list below.
+                if (made !== null) retry();
+              }}
+            />
             <LinkButton to={NEW_PROGRAMME_PATH} variant="primary">
               New programme
             </LinkButton>
@@ -180,6 +193,7 @@ function Programmes() {
         }
       >
         <FileProblem title="We could not import this file" messages={problem} />
+        <LeftOut made={imported} />
       </PageHeader>
       <WhenLoaded state={state} label="Loading programmes" retry={retry}>
         {({ programmes }) =>

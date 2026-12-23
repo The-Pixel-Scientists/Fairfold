@@ -15,6 +15,8 @@ import type { AddressInfo } from 'node:net';
 import { asWarehouseReader, createDatabase, withTenant } from '@pixel-scientists/db';
 import { connectOutside, type OutsideClient } from '@pixel-scientists/db/outside';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
+import { casesWarehouse } from '@pixel-scientists/cases/server';
+import { connectWarehouse } from '@pixel-scientists/connect/server';
 import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
@@ -23,6 +25,7 @@ import { assureWarehouse } from '@pixel-scientists/assure/server';
 import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { passportWarehouse } from '@pixel-scientists/passport/server';
+import { atlasWarehouse } from '@pixel-scientists/atlas/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyPersonalData, partyWarehouse } from '@pixel-scientists/party/server';
 import { membershipWarehouse } from '@pixel-scientists/membership/server';
@@ -172,6 +175,9 @@ const deps = {
     passportWarehouse,
     peopleWarehouse,
     membershipWarehouse,
+    casesWarehouse,
+    atlasWarehouse,
+    connectWarehouse,
   ],
   personal: partyPersonalData,
   keys: settings.warehouse?.secret === undefined ? undefined : feedKeys(settings.warehouse.secret),

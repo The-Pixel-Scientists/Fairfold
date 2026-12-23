@@ -29,11 +29,10 @@ and most of them are for whoever runs the install:
 
 ## By tool
 
-- **Grants.** A programme's set-up file holds its texts, emails, rounds,
-  stages, rubrics and forms, but not its flow, labels, saved views,
-  reminders, reviewer assignments or own fields: those are set up again by
-  hand. A ranked community vote is counted by points; transferable votes are
-  not offered.
+- **Grants.** A programme's set-up file does not hold the settings of a
+  community vote, or the programme's business case, risks and partners: those
+  are set up again by hand. A ranked community vote is counted by points;
+  transferable votes are not offered.
 - **CRM.** It links to no other system, such as Twenty or Salesforce.
 - **Due Diligence.** No politically exposed person or adverse-media checks.
   Filling in a visit with no signal comes with the Field App. Screening reads
@@ -44,16 +43,18 @@ and most of them are for whoever runs the install:
 - **Forms.** A form on a funder's own website takes no files, and only a form
   that needs no sign-in can go there. The Compose kit and the Helm chart serve
   it; the Google Cloud module and the demo do not yet.
-- **Data Protection.** Requests arrive by hand, not from the applicant
-  portal.
-  Statutory retention periods for privacy records are not set. The request
-  clock counts weekends and the days off a funder records in settings.
+- **Data Protection.** People send a request from the applicant portal, but
+  the export does not come back to them there: staff check it and send it.
+  Closed requests and breaches go after six years unless a funder sets its
+  own period; that length is our judgement, so ask your adviser. Impact
+  assessments and records of processing are kept for good.
 - **Reporting.** Personal data goes to a funder's warehouse only if it
-  chooses, and then only names, contact details and addresses, without anyone's
-  choices about being contacted. A feed to BigQuery or PostgreSQL can run within about ten minutes of a change, not the instant one
-  happens, and the demo sends to neither. An equality
-  monitoring report counts one question for one round, not a programme or a
-  year, and in a small round a breakdown hides most of its figures.
+  chooses, and then only names, contact details and addresses, without
+  anyone's choices about being contacted. A feed to BigQuery or PostgreSQL
+  can run within about ten minutes of a change, not the instant one happens,
+  and the demo sends to neither. An equality monitoring report counts one
+  question for one round, not a programme or a year, and in a small round a
+  breakdown hides most of its figures.
 - **Payments.** The link to Xero was tested against a stand-in, not a live
   organisation, and no other accounts package can be linked yet. Money owed
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
@@ -63,18 +64,19 @@ and most of them are for whoever runs the install:
   charity's own activities. It holds no income and no fund balances. The
   funds an award draws on choose its accounts in the accounts package, but
   moves between budgets are not sent. A fund has one currency.
-- **Impact.** A result links to the application but not to the monitoring
-  report it came from, and indicators are not yet a question type in Forms.
+- **Impact.** A progress report's form can ask for indicators; a survey or a
+  public form in Forms cannot yet.
 - **Governance.** Trustees read their papers in the portal and cannot vote or
   comment there. An interest somebody declares in their own words is checked
   against applications only once staff link it to the organisation's record.
   Safeguarding concerns have no register yet: they wait for records that only
   named people may open.
-- **Communications.** A mailing's purposes are the shared record's own list,
-  not the funder's. There is no public page of what a funder funds, and
-  stories take no pictures.
+- **Communications.** The public page of what a funder funds is one page in a
+  fixed layout, with the funder's own words, look and choice of what it shows.
+  Stories take pictures and not video.
 - **Integrations.** API clients read and do not change. Agents read, and
-  save drafts for a person to use; no tool proposes a change to a record.
+  save drafts for a person to use, and propose six kinds of change for a
+  person to decide on.
   There is no software development kit, and nothing brings data in from the
   system a funder uses today.
 - **Organisation Profile** (after v1.0). An operator makes a charity's
@@ -82,6 +84,10 @@ and most of them are for whoever runs the install:
   the same install, and a profile does not fill in an application's answers.
   In the demo no file is stored, so a profile's documents show their dates
   and versions and cannot be downloaded.
+- **Funding Map** (after v1.0). It goes no smaller than a nation or region, and
+  reads JSON and CSV, not the spreadsheets most single funders publish. Funders
+  who publish nothing are not on it. The demo's open grants are invented, and
+  its own made-up postcodes are placed by hand.
 
 ## Tools that follow v1.0
 
@@ -108,6 +114,10 @@ These are not part of v1.0. They go into the releases after it.
   Communications, where there is nothing to pay. Records are kept until the
   person is erased, with no retention period of their own. The demo has no
   evidence files and no application waiting for a colleague to approve it.
+- **Case Management** (v1.1). Clients have no sign-in of their own, no
+  reminders are sent, and appointments do not reach a calendar. Partners refer
+  through a form and cannot see what came of it. A copy of a case is read and
+  handed over by a person: Fairfold does not black out other people's names.
 
 ## Across the platform
 
@@ -119,8 +129,13 @@ These are not part of v1.0. They go into the releases after it.
 - **Dates, times and numbers** follow the country a funder chooses, and each
   person can choose their own. Every word on the screens is still English, so
   a date in the German format reads "1 April 2027" in words.
-- **Uploads** go through the API and are capped at 10 MB. Larger files
-  straight to storage are not built.
+- **Emergency access.** Each use of it is kept with the reason sealed, and
+  nothing yet deletes the record once its keeping time is up.
+- **Uploads** stop at 100 MB for a PDF or an image and 50 MB for a Word, Excel
+  or OpenDocument file, on application forms and in the import of historic
+  files. Documents about a candidate or on a case, and evidence for visits,
+  checklists and Impact, stop at 10 MB. An upload that is interrupted by
+  closing the page starts again from the beginning.
 - **The file store connection** inside a Compose install is not encrypted. It
   runs on the install's own internal network, which only its containers can
   reach, and every request on it is signed. The database's connections are
@@ -136,15 +151,15 @@ The demo at [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) runs an
 invented funder on made-up data, wiped every night. Three things there are
 thinner than they look:
 
-- **Communications.** Until the demo's mail relay is set up, a new mailing
-  ends with every delivery failed. The mailing marked as sent was never
-  sent.
+- **Communications.** Everyone in the demo has an email address on a domain
+  reserved for examples. Mail to one is counted as sent and never handed to a
+  mail server, so a mailing there reads as sent and reaches nobody.
 - **Integrations.** The seeded API client's secret was shown to no one, so
   it cannot be used: make a new client to try the API. The seeded webhook
   is paused and points under example.org, so the demo calls no outside
   address. The **Office assistant** agent
-  and Callum's connection to it are seeded, but its return address is under
+  and Callum's connections to it are seeded, but its return address is under
   example.org, so it can never sign in: register a new agent to try agent
-  access.
+  access. What it proposed can be decided on: the next reset puts it back.
 - **Due Diligence.** Screening records "no list" until the demo's sanctions
   list address is set.

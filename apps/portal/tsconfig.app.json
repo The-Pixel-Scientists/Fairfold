@@ -35,6 +35,9 @@
       "path": "../../modules/forms/tsconfig.web.json"
     },
     {
+      "path": "../../modules/engage/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/impact/tsconfig.web.json"
     },
     {
@@ -51,6 +54,9 @@
     },
     {
       "path": "../../modules/people/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/privacy/tsconfig.web.json"
     }
   ]
 }

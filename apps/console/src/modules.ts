@@ -60,6 +60,12 @@ export const consoleModules: readonly ConsoleModule[] = [
     load: () => import('@pixel-scientists/volunteers/console'),
   },
   { id: 'field', path: '/field', load: () => import('@pixel-scientists/field/console') },
+  { id: 'cases', path: '/cases', load: () => import('@pixel-scientists/cases/console') },
+  {
+    id: 'atlas',
+    path: '/funding-map',
+    load: () => import('@pixel-scientists/atlas/console'),
+  },
   {
     id: 'membership',
     path: '/membership',

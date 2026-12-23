@@ -75,6 +75,7 @@ const TEXTS = [
   'https://probe.example.org/probe',
   'probe@example.org',
   '2030-01-15',
+  '2026-01-15',
   '2030-01-15T09:00',
   '2030-01-15T09:00:00Z',
   '09:00',
@@ -187,6 +188,37 @@ const jsonSchemaOf = (schema: z.ZodType): unknown =>
 export const isRaw = (body: RequestBody | undefined): boolean =>
   body !== undefined && 'raw' in body;
 
+/**
+ * Tries other text where a schema refuses what its JSON Schema could not say:
+ * a refinement, such as a day that must be in the past.
+ */
+function corrected(schema: z.ZodType, value: unknown, idFor: IdFor): unknown {
+  let made = structuredClone(value);
+  const issues = schema.safeParse(made).error?.issues ?? [];
+  for (const { path } of issues) {
+    const name = path.findLast((step) => typeof step === 'string') ?? '';
+    for (const text of name.endsWith('Id') ? [idFor(name)] : TEXTS) {
+      const next = replacedAt(made, path, text);
+      const left = schema.safeParse(next).error?.issues ?? [];
+      if (left.some((issue) => issue.path.join('.') === path.join('.'))) continue;
+      made = next;
+      break;
+    }
+  }
+  return made;
+}
+
+/** A copy of `value` with the text at `path` replaced, or `value` where there is no text there. */
+function replacedAt(value: unknown, path: readonly PropertyKey[], text: string): unknown {
+  const [step, ...rest] = path;
+  if (step === undefined) return typeof value === 'string' ? text : value;
+  if (Array.isArray(value)) {
+    return value.map((one, at) => (at === step ? replacedAt(one, rest, text) : (one as unknown)));
+  }
+  if (!isNode(value) || !(String(step) in value)) return value;
+  return { ...value, [String(step)]: replacedAt(value[String(step)], rest, text) };
+}
+
 /** The request made from a route's contract, or why its own schema refuses it. */
 export function requestFor(
   contract: RouteContract,
@@ -198,7 +230,7 @@ export function requestFor(
   const add = (part: 'query' | 'body', schema: z.ZodType) => {
     const filled = valueFor(jsonSchemaOf(schema), part, idFor);
     const given = byHand?.(idFor)[part];
-    made[part] =
+    const asked =
       given === undefined
         ? filled
         : Object.fromEntries(
@@ -206,6 +238,7 @@ export function requestFor(
               ([, value]) => value !== undefined,
             ),
           );
+    made[part] = corrected(schema, asked, idFor);
     const parsed = schema.safeParse(made[part]);
     if (!parsed.success) {
       problems.push(
