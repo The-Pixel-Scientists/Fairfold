@@ -36,13 +36,14 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Fifteen tools fill their contract today: the people and organisations tool
+Sixteen tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
 Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`),
-Organisation Profile (`passport`), Recruitment (`people`) and Case Management
-(`cases`). Other tools join as their contributions are built.
+Organisation Profile (`passport`), Recruitment (`people`), Case Management
+(`cases`) and Integrations (`connect`). Other tools join as their
+contributions are built.
 
 ### `party`, version 1
 
@@ -297,16 +298,25 @@ Profile.
 
 ### `cases`, version 1
 
-| Table          | One row for                       | Columns                                                                                                                         |
-| -------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `case_service` | Each service that takes cases     | `id`, `name`, `archived_at`                                                                                                     |
-| `case_month`   | One service in one calendar month | `id`, `service_id`, `month`, `referred`, `opened`, `closed`, `declined`, `waiting`, `open`, `wait_days`, `withheld`             |
+| Table          | One row for                       | Columns                                                                                                             |
+| -------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `case_service` | Each service that takes cases     | `id`, `name`, `archived_at`                                                                                         |
+| `case_month`   | One service in one calendar month | `id`, `service_id`, `month`, `referred`, `opened`, `closed`, `declined`, `waiting`, `open`, `wait_days`, `withheld` |
 
 These are counts, for the last three years. No case and no person has a row
 here, and nothing else leaves Case Management. A count from 1 to 4 could
 point to someone, so it is empty and `withheld` is true. `wait_days` is the
 middle wait from referral to opening, and is empty unless five or more cases
 opened that month. Every column is internal.
+
+### `connect`, version 1
+
+| Table            | Rows                          | Columns                                                         |
+| ---------------- | ----------------------------- | --------------------------------------------------------------- |
+| `agent_proposal` | Each change an agent proposed | `id`, `tool`, `state`, `created_at`, `expires_at`, `settled_at` |
+
+`state` is `waiting`, `made`, `declined`, `withdrawn` or `expired`. Which
+record it was about, what it said and who decided stay in Fairfold.
 
 ### `impact`, version 1
 

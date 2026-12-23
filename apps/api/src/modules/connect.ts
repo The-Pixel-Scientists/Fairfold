@@ -26,11 +26,18 @@ import {
   agentHandlers,
   draftHandlers,
   connectHandlers,
+  connectErasure,
+  connectRepoint,
+  connectSubjectData,
   connectSubjectRules,
+  connectWarehouse,
   deliveryJobs,
   grantHandlers,
+  proposalHandlers,
   tokenHandlers,
+  type AgentCaller,
   type ListedEvent,
+  type ToolOutcome,
 } from '@pixel-scientists/connect/server';
 import { defineQueue, JobError, sendJob, type JobContext } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
@@ -38,17 +45,27 @@ import { definedEvents } from '@pixel-scientists/domain/events';
 import { clientGrantable } from '@pixel-scientists/domain/platform';
 
 import { randomUUID } from 'node:crypto';
+import { STATUS_CODES } from 'node:http';
 
 import { z } from 'zod';
 
 import { trustedTenantId } from '../../../../packages/db/src/tenant-context.ts';
 import { recordAudit } from '../audit/writer.ts';
+import { auditFor, type MemberContext } from '../context.ts';
 import { ApiError } from '../problems.ts';
-import { route } from '../routes/register.ts';
+import { memberNames } from '../platform/members/names.ts';
+import { asMember, withTenantScope } from '../policy/index.ts';
+import { route, withoutServices } from '../routes/register.ts';
 import { webhooksQueue } from '../worker/outbox/consumers.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { endpointFor, toolCatalogue, type CatalogueTool } from './connect-mcp.ts';
 import { postWebhook } from './connect-post.ts';
+import {
+  changeGate,
+  proposableRoutes,
+  readProposal,
+  type ProposableRoute,
+} from './connect-proposals.ts';
 import {
   challengeOf,
   makeCredential,
@@ -124,6 +141,71 @@ export const connectComposition: ModuleFactory = ({
   const handlers = connectHandlers(dependencies);
   const agent = agentHandlers(dependencies);
   const drafts = draftHandlers(dependencies);
+
+  // The changes other modules let agents propose (ADR 0082), read once their routes are composed.
+  let changes: readonly ProposableRoute[] | undefined;
+  const proposable = (): readonly ProposableRoute[] => (changes ??= proposableRoutes(everyRoute()));
+  const proposals = proposalHandlers<MemberContext>({
+    ...dependencies,
+    changes: changeGate(proposable),
+    memberNames: (tx, ids) => memberNames(tx, ids),
+    timeZone: (tx, context) => platform.tenantTimeZone(tx, context.session.tenant),
+    now: () => new Date(),
+  });
+  const audit = auditFor(connectSubjectRules);
+
+  /**
+   * Keeps a change an agent asked for. The member's own checks for the
+   * change run first, as asMember() makes them for its route, narrowed to
+   * this tool and the connection's ceiling. A refusal goes back to the agent
+   * in the words the member would have read.
+   */
+  async function propose(
+    caller: AgentCaller,
+    name: string,
+    args: Readonly<Record<string, unknown>>,
+    requestId: string,
+  ): Promise<ToolOutcome> {
+    const change = proposable().find(({ tool }) => tool.name === name);
+    if (change === undefined) return { status: 404, body: null };
+    try {
+      const asked = readProposal(change, args);
+      const body = await asMember(
+        database.inTenant,
+        {
+          route: change.contract,
+          context: {
+            requestId,
+            app: 'console',
+            session: {
+              userId: caller.userId,
+              app: 'console',
+              tenant: trustedTenantId(caller.tenantId),
+              mfa: 'complete',
+              recentAuthAt: null,
+              email: () => Promise.reject(new Error("An agent's call reads no email address.")),
+              agent: {
+                connectionId: caller.connectionId,
+                tool: name,
+                ceiling: caller.ceiling,
+                proposing: true,
+              },
+            },
+          },
+          input: { params: asked.params, query: undefined, body: undefined },
+          resolvers: withTenantScope({}),
+          audit,
+        },
+        (tx, member) =>
+          proposals.propose(tx, withoutServices(member), caller, { tool: name, ...asked }),
+      );
+      return { status: 200, body };
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      const { status, detail, errors } = error;
+      return { status, body: { title: STATUS_CODES[status] ?? 'Refused', detail, errors } };
+    }
+  }
 
   const refuseToken = (): ApiError =>
     new ApiError(401, undefined, { reason: 'bad_client_credentials' });
@@ -251,15 +333,27 @@ export const connectComposition: ModuleFactory = ({
       route(routes.discardMyAgentDraft, drafts.discardMyAgentDraft),
       route(routes.getAgentConsent, agent.getAgentConsent),
       route(routes.authoriseAgent, agent.authoriseAgent),
+      route(routes.getProposalOverview, proposals.getProposalOverview),
+      route(routes.listProposals, proposals.listProposals),
+      route(routes.getProposal, proposals.getProposal),
+      route(routes.decideProposal, proposals.decideProposal),
+      route(routes.withdrawProposal, proposals.withdrawProposal),
+      route(routes.getProposalSettings, proposals.getProposalSettings),
+      route(routes.setProposalSettings, proposals.setProposalSettings),
       route(routes.issueClientToken, tokens.issueClientToken),
     ],
     jobs: moduleJobs,
+    erasure: [connectErasure],
+    warehouse: [connectWarehouse],
+    subjectData: [connectSubjectData],
+    repoints: [connectRepoint],
     subjectRules: connectSubjectRules,
     agents: {
       consoleBase: agents.consoleBase,
       readAccess: grants.readAccess,
       recordCall: grants.recordCall,
       saveDraft: grants.saveDraft,
+      propose,
       tools,
     },
   };

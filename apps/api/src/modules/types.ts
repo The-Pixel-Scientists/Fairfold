@@ -11,7 +11,7 @@ import type { Kysely } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
 import type { FieldProblem, ReadyModuleId } from '@pixel-scientists/domain/platform';
 import type { FieldSource } from '@pixel-scientists/field/server';
-import type { GrantHandlers } from '@pixel-scientists/connect/server';
+import type { AgentCaller, GrantHandlers, ToolOutcome } from '@pixel-scientists/connect/server';
 import type { MailSender } from '@pixel-scientists/grants/server';
 import type { RepointParty } from '@pixel-scientists/party/contracts';
 import type { SubjectRule } from '@pixel-scientists/party/server';
@@ -85,6 +85,13 @@ export interface AgentEndpoint {
   readonly recordCall: GrantHandlers['recordCall'];
   /** Saves what the drafting tool was given as a draft for the caller's member. */
   readonly saveDraft: GrantHandlers['saveDraft'];
+  /** Keeps a change an agent proposes, for a person to decide on (ADR 0082). */
+  readonly propose: (
+    caller: AgentCaller,
+    tool: string,
+    args: Readonly<Record<string, unknown>>,
+    requestId: string,
+  ) => Promise<ToolOutcome>;
   /** Every tool the process offers, with the route each wraps. */
   readonly tools: () => readonly CatalogueTool[];
 }

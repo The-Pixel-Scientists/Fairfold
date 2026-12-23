@@ -114,6 +114,7 @@ export {
   type PublicationThreeSixtyGiving,
 } from './export/publication.ts';
 export { grantsWarehouse } from './warehouse.ts';
+export { triageProposals } from './triage/proposals.ts';
 export { grantsErasure } from './erasure.ts';
 export { grantsRepoint } from './party-repoint.ts';
 export { grantsSubjectData } from './subject-data.ts';

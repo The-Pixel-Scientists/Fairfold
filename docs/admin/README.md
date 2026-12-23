@@ -84,6 +84,8 @@ looks after your servers.
     the file holds, and what is left out when it does not fit.
 29. [Case Management](case-management.md): services, who can open a case,
     referrals, emergencies, copies and erasure.
+19. [AI agents](ai-agents.md): letting an agent read, and deciding on the
+    changes it proposes.
 
 ## What is not available yet
 

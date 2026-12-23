@@ -45,6 +45,7 @@ import {
   uploadedFile,
   visitFieldSource,
   visitHandlers,
+  visitProposal,
   type PartyReader,
   type NamedParty,
   type QueueRefresh,
@@ -283,7 +284,9 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
       replay: ({ tx, id }) => visits.replayVisit({ tx, id: platform.created(id) }),
     }),
     route(assureRoutes.getVisit, visits.getVisit),
-    route(assureRoutes.updateVisit, visits.updateVisit),
+    route(assureRoutes.updateVisit, visits.updateVisit, {
+      proposal: visitProposal(visits.readVisitRecord),
+    }),
     route(assureRoutes.uploadVisitFile, storeFile, { replay: replayUpload }),
     route(assureRoutes.downloadVisitEvidence, async ({ tx, context, input }) => {
       const { visitId, fileId } = input.params;

@@ -53,6 +53,7 @@ const RETURN = 'https://agent.example/callback';
 const CHALLENGE = 'A'.repeat(43);
 const LIST = 'grants_list_submissions';
 const READ = 'grants_read_submission';
+const PROPOSE = 'grants_propose_submission_owner';
 
 const tools = [
   {
@@ -60,6 +61,7 @@ const tools = [
     title: 'List submissions',
     module: 'grants',
     carries: 'internal',
+    does: 'reads',
     enabled: true,
     personal: false,
   },
@@ -68,6 +70,16 @@ const tools = [
     title: 'Read a submission',
     module: 'grants',
     carries: 'personal',
+    does: 'reads',
+    enabled: false,
+    personal: false,
+  },
+  {
+    name: PROPOSE,
+    title: "Change an application's owner",
+    module: 'grants',
+    carries: 'personal',
+    does: 'proposes',
     enabled: false,
     personal: false,
   },
@@ -140,12 +152,20 @@ const reads = (clients: unknown[] = [client], webhooks: unknown[] = [webhook]) =
 const mine = (connections: unknown[] = []) => ({
   [api.mine]: ok({
     connections,
-    tools: tools.map(({ name, title }) => ({ name, title })),
+    tools: tools.map(({ name, title, does }) => ({ name, title, does })),
   }),
   'GET /console/my-agent-drafts': ok({ drafts: [] }),
 });
 
 const agentReads = (change: object = {}) => ({
+  'GET /console/agent-proposals/overview': ok({
+    waiting: 2,
+    endingSoon: 0,
+    oldestWaitingAt: stamp,
+    medianHours: null,
+    months: [],
+    agents: [],
+  }),
   [api.access]: ok(access(change)),
   [api.team]: ok({
     members: [
@@ -264,6 +284,9 @@ describe('agent access on the integrations page', () => {
     const toolTable = screen.getByRole('table', { name: /Agent tools/ });
     expect(toolTable.textContent).toContain('List submissions');
     expect(toolTable.textContent).toContain('Personal data');
+    expect(
+      within(toolTable).getByRole('row', { name: /application's owner/ }).textContent,
+    ).toContain('Asks for a change');
     const agents = screen.getByRole('table', { name: /Registered agents/ });
     expect(agents.textContent).toContain('Synthetic assistant');
     expect(agents.textContent).toContain(AGENT);
@@ -292,6 +315,18 @@ describe('agent access on the integrations page', () => {
 
     const request = sent.find((entry) => entry.key === api.setTool);
     expect(request?.body).toEqual({ tool: READ, enabled: true, personal: true });
+  });
+
+  it('says what a tool that asks for a change can and cannot do, before it is switched on', async () => {
+    const user = userEvent.setup();
+    stubApi({ ...session({ roles: ['tenant_admin'] }), ...reads() });
+    openConsole('/northfield/integrations');
+
+    await user.click(
+      await screen.findByRole('button', { name: "Switch on Change an application's owner" }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('decides');
   });
 
   it('registers an agent with its return addresses, one on each line', async () => {
@@ -391,6 +426,7 @@ describe('the page where a member approves an agent', () => {
           title: 'List submissions',
           module: 'grants',
           carries: 'internal',
+          does: 'reads',
           personal: false,
         },
         {
@@ -398,7 +434,16 @@ describe('the page where a member approves an agent', () => {
           title: 'Read a submission',
           module: 'grants',
           carries: 'personal',
+          does: 'reads',
           personal: true,
+        },
+        {
+          name: PROPOSE,
+          title: "Change an application's owner",
+          module: 'grants',
+          carries: 'internal',
+          does: 'proposes',
+          personal: false,
         },
       ],
     }),
@@ -420,6 +465,11 @@ describe('the page where a member approves an agent', () => {
     const read = screen.getByRole<HTMLInputElement>('checkbox', { name: /Read a submission/ });
     expect(list.checked).toBe(true);
     expect(read.checked).toBe(false);
+    // Asking for a change is never ticked for them, whatever it carries.
+    const propose = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: /^Ask for a change: Change an application's owner/,
+    });
+    expect(propose.checked).toBe(false);
     expect(screen.getByText('agent.example')).toBeTruthy();
     expect(screen.queryByText('This lets the agent see personal data')).toBeNull();
 

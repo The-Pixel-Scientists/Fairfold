@@ -26,6 +26,10 @@ export const connectMessages = {
   redirectUri:
     'Enter a return address that starts with https://, or http://localhost or http://127.0.0.1 for an agent on your own computer, with no user name, password or fragment.',
   agentTools: 'Choose from 1 to 50 tools.',
+  proposalDecision: 'Choose whether to make the change or decline it.',
+  proposalNote: 'Enter a note of up to 1,000 characters.',
+  proposalDays: 'Enter a whole number of days, from 1 to 90.',
+  keepProposalsDays: 'Enter a whole number of days, from 30 to 2,555.',
 } as const;
 
 export type ConnectMessage = (typeof connectMessages)[keyof typeof connectMessages];
@@ -69,4 +73,12 @@ export const connectRefusals = {
   personalNotAllowed:
     'None of these tools may carry personal data here. Leave personal data out, or ask an administrator.',
   connectionRevoked: 'This connection has already been ended.',
+  proposalSettled: 'This change has already been settled, so it cannot be decided again.',
+  proposalExpired: 'This change ran out of time before anyone decided, so it can only be declined.',
+  proposalSecondPerson:
+    'Your organisation asks for a second person here. Someone other than the member this agent acts for makes the change.',
+  proposalChanged:
+    'The record has changed since this was proposed, so the change was not made. Read what it says now, then decline this or make the change yourself.',
+  proposalToolOff:
+    'Agents may no longer propose this change here, so it can only be declined. An administrator can switch the tool on under Integrations.',
 } as const;

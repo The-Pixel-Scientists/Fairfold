@@ -11730,6 +11730,233 @@ exports[`the shipped map > matches the committed register 1`] = `
     "article9Condition": null,
     "columns": [
       {
+        "column": "agent_reason",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "personal",
+      },
+      {
+        "column": "becomes",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "personal",
+      },
+      {
+        "column": "change",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "personal",
+      },
+      {
+        "column": "connection_id",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "created_at",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "expires_at",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "id",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "label",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "personal",
+      },
+      {
+        "column": "membership_id",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "note",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "personal",
+      },
+      {
+        "column": "params",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "path",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "record_id",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "settled_at",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "settled_by",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "state",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "subject_party_id",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "tool",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "was",
+        "perField": false,
+        "retention": {
+          "days": 365,
+          "from": "settled_at",
+          "kind": "fixed",
+        },
+        "sensitivity": "personal",
+      },
+    ],
+    "dataCategories": [
+      "identity",
+      "contact",
+      "other",
+    ],
+    "dataSubjects": [
+      "applicant",
+      "applicant_contact",
+      "staff_member",
+    ],
+    "highestSensitivity": "personal",
+    "legalBasis": "legitimate_interests",
+    "processors": [
+      "hosting",
+      "backup",
+    ],
+    "purpose": "tenant_administration",
+    "subjectPath": {
+      "column": "subject_party_id",
+      "kind": "party",
+    },
+    "table": "connect.agent_proposal",
+  },
+  {
+    "article9Condition": null,
+    "columns": [
+      {
         "column": "created_at",
         "perField": false,
         "retention": {
@@ -11747,6 +11974,30 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "keep_proposals_days",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "proposal_days",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "second_person",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",

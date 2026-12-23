@@ -377,6 +377,7 @@ export const starTables = {
     refs: { service_id: 'case_service' },
     at: 'month',
   },
+  agent_proposal: { kind: 'fct', entity: 'agent_proposal', at: 'created_at' },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

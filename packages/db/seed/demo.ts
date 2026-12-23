@@ -58,6 +58,7 @@ import { writeReports } from './scenarios/demo/reports.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
+import { writeProposals } from './scenarios/demo/proposals.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
 import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
 import { writeVolunteers } from './scenarios/demo/volunteers.ts';
@@ -134,6 +135,7 @@ export async function writeDemo(
     await writeProfiles(writer, partWriter(client, charity, den, {}));
     await writeRecruitment(writer);
     await writeCases(writer);
+    await writeProposals(writer);
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {

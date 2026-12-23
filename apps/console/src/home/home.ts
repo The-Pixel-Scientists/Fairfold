@@ -24,6 +24,7 @@ import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
 import { listChecks, listScreeningMatches, listVisits } from '@pixel-scientists/assure/contracts';
 import { getCaseOverview } from '@pixel-scientists/cases/contracts';
+import { getProposalOverview, PROPOSAL_ENDING_DAYS } from '@pixel-scientists/connect/contracts';
 import { getFieldOverview } from '@pixel-scientists/field/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
@@ -167,6 +168,7 @@ const PARTS = {
   cases: { name: 'your cases', waits: true },
   emergencies: { name: 'emergency access to check', waits: true },
   unreached: { name: 'records nobody can open', waits: true },
+  proposals: { name: 'changes agents proposed', waits: true },
   profile: { name: "your organisation's profile", waits: true },
   team: { name: 'your team', waits: false },
   dashboards: { name: 'dashboards', waits: false },
@@ -213,6 +215,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     casework,
     emergencies,
     unreached,
+    proposals,
     visits,
     team,
     reports,
@@ -277,6 +280,9 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       : null,
     can('platform.break_glass.review')
       ? settle('unreached', callApi(listUnreachedRecords, {}))
+      : null,
+    on('connect') && can('connect.proposals.decide')
+      ? settle('proposals', callApi(getProposalOverview, {}))
       : null,
     on('assure') && can('assure.visits.manage')
       ? settle('visits', callApi(listVisits, { query: visitWindow() }))
@@ -593,6 +599,21 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       detail: 'Add the new version before the date passes.',
       to: '/organisation-profile/documents?status=running_out',
       action: 'Renew them',
+    });
+  }
+  if (proposals !== null) {
+    add({
+      key: 'agent_proposals',
+      tone: proposals.endingSoon > 0 ? 'warning' : 'info',
+      count: proposals.waiting,
+      one: 'change an agent proposed',
+      other: 'changes agents proposed',
+      detail:
+        proposals.endingSoon > 0
+          ? `Nothing changes until someone decides, and ${proposals.endingSoon === 1 ? 'one runs' : `${String(proposals.endingSoon)} run`} out within ${String(PROPOSAL_ENDING_DAYS)} days.`
+          : 'Nothing changes until someone who could make the change decides.',
+      to: '/integrations/proposals',
+      action: 'Decide on them',
     });
   }
   if (emergencies !== null) {

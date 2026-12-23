@@ -927,6 +927,24 @@ export const cases: Record<string, Case> = {
   'GET /console/field-settings': list(() => ({})),
   'PUT /console/field-settings': own(OWN_FUNDER),
 
+  // Changes agents proposed. An id of another of the first funder's records
+  // stands in; two funders' proposals are tested route by route in
+  // apps/api/src/modules/connect-proposals.integration.test.ts.
+  'GET /console/agent-proposals/overview': list(() => ({})),
+  'GET /console/agent-proposals': list(() => ({})),
+  'GET /console/agent-proposals/:proposalId': record((f) => ({
+    params: { proposalId: f.assignmentId },
+  })),
+  'POST /console/agent-proposals/:proposalId/decision': record((f) => ({
+    params: { proposalId: f.assignmentId },
+    json: { decision: 'make' },
+  })),
+  'POST /console/agent-proposals/:proposalId/withdraw': record((f) => ({
+    params: { proposalId: f.assignmentId },
+  })),
+  'GET /console/agent-proposal-settings': list(() => ({})),
+  'PUT /console/agent-proposal-settings': own(OWN_FUNDER),
+
   // Emergency access. Nobody in the first funder has any open.
   'GET /console/break-glass': list(() => ({})),
   'POST /console/break-glass': record((f) => ({

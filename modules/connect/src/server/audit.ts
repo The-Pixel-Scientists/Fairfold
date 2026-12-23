@@ -30,4 +30,7 @@ export const connectSubjectRules: Readonly<Record<ConnectAuditAction, typeof non
   'connect.agent_connection.revoked': none,
   'connect.agent_call.made': none,
   'connect.agent_draft.settled': none,
+  'connect.agent_proposal.created': none,
+  'connect.agent_proposal.settled': none,
+  'connect.agent_proposal_settings.changed': none,
 };

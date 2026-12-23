@@ -101,7 +101,7 @@ interface RouteBase {
 }
 
 /** A signed-in route: a permission held in the active tenant, and the records it may reach. */
-interface MemberRoute extends RouteBase {
+export interface MemberRoute extends RouteBase {
   readonly audience: 'console' | 'portal';
   readonly permission: Permission;
   readonly scope: ScopeRule;
@@ -116,6 +116,14 @@ interface MemberRoute extends RouteBase {
    * set and needs no step-up may set it; access-rules.ts refuses the rest.
    */
   readonly outside?: Outside;
+  /**
+   * An agent may propose this change for a person to decide on (ADR 0082).
+   * Left out, as on almost every route, no agent can. Only a console change
+   * whose permission is outside the rule-9 set, that needs no step-up and
+   * reaches no restrictable record may set it; access-rules.ts refuses the
+   * rest. The agent never calls the route: a person's yes does.
+   */
+  readonly proposes?: Proposes;
 }
 
 /** The most sensitive data a response may carry to an API client or an agent (rule 5). */
@@ -138,6 +146,24 @@ export interface Outside {
    * API client needs no mark beyond `outside`.
    */
   readonly tool?: string;
+}
+
+/** What an agent may propose through a change route, and how a person reads it (ADR 0082). */
+export interface Proposes {
+  /** The highest classification among what the agent sends and the person is shown. */
+  readonly carries: OutsideCeiling;
+  /**
+   * The tool's own part of its name, said after the module's name and
+   * `propose`: `organisation_details` in party is the tool
+   * `party_propose_organisation_details`.
+   */
+  readonly tool: string;
+  /** What it proposes, as the person who decides reads it, such as "Change an organisation's details". */
+  readonly title: string;
+  /** What the agent sends beside the path's parameters: only the parts it would change. */
+  readonly change: z.ZodObject;
+  /** Each part of the record the change may touch, by the name its reader gives it, in reading order. */
+  readonly fields: Readonly<Record<string, string>>;
 }
 
 interface AuthRoute extends RouteBase {
@@ -323,6 +349,13 @@ export function checkRoute(route: RouteContract): string[] {
     if (schema !== undefined) {
       problems.push(...requestProblems(route.path, part, schema), ...keyNameProblems(part, schema));
     }
+  }
+  const proposed = 'proposes' in route ? route.proposes?.change : undefined;
+  if (proposed instanceof z.ZodType) {
+    problems.push(
+      ...requestProblems(route.path, 'body', proposed),
+      ...keyNameProblems('body', proposed),
+    );
   }
   const { body } = route;
   if (isRawBody(body)) {
@@ -542,6 +575,22 @@ export function toolReach(route: RouteContract): OutsideCeiling | null {
 export function toolName(route: RouteContract): string | null {
   if (toolReach(route) === null || !('outside' in route)) return null;
   return `${route.module}_${route.outside?.tool ?? ''}`;
+}
+
+/** What an agent may propose through a route, if it may at all (ADR 0082); null for every other route. */
+export function proposalOf(route: RouteContract): Proposes | null {
+  if (route.audience !== 'console' || route.method === 'GET' || route.proposes === undefined) {
+    return null;
+  }
+  if (decides(route.permission) || route.record !== undefined) return null;
+  if (route.stepUp === true || 'stepUp' in permissions[route.permission]) return null;
+  return route.proposes;
+}
+
+/** The name of the agent tool that proposes a route's change; null when none may. */
+export function proposalName(route: RouteContract): string | null {
+  const proposes = proposalOf(route);
+  return proposes === null ? null : `${route.module}_propose_${proposes.tool}`;
 }
 
 export function defineRoute<const C extends RouteContract>(route: C): C {

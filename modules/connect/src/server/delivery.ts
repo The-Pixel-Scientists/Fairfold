@@ -21,6 +21,7 @@
 import type { AuditChanges } from '@pixel-scientists/db';
 
 import {
+  DEFAULT_KEEP_PROPOSALS_DAYS,
   DELIVERY_LOG_DAYS,
   DISABLE_AFTER_DAYS,
   MAX_ATTEMPTS,
@@ -352,7 +353,9 @@ export function deliveryJobs<J>(deps: DeliveryDependencies<J>) {
 
   /**
    * Removes what has run out: a client's and an agent's tokens and codes
-   * past their expiry, and delivery rows past the log's 30 days.
+   * past their expiry, and delivery rows past the log's 30 days. A proposed
+   * change nobody decided on in time is marked as run out, and a settled one
+   * goes once the tenant's own time to keep it has passed (ADR 0082).
    */
   async function sweep(tx: Tx): Promise<void> {
     const db = connectDb(tx);
@@ -363,6 +366,21 @@ export function deliveryJobs<J>(deps: DeliveryDependencies<J>) {
     await db
       .deleteFrom(DELIVERY)
       .where('created_at', '<', new Date(now.getTime() - DELIVERY_LOG_DAYS * DAY_MS))
+      .execute();
+    await db
+      .updateTable('connect.agent_proposal')
+      .set({ state: 'expired' })
+      .where('state', '=', 'waiting')
+      .where('expires_at', '<=', now)
+      .execute();
+    const kept = await db
+      .selectFrom('connect.agent_settings')
+      .select('keep_proposals_days')
+      .executeTakeFirst();
+    const keepDays = kept?.keep_proposals_days ?? DEFAULT_KEEP_PROPOSALS_DAYS;
+    await db
+      .deleteFrom('connect.agent_proposal')
+      .where('settled_at', '<', new Date(now.getTime() - keepDays * DAY_MS))
       .execute();
   }
 

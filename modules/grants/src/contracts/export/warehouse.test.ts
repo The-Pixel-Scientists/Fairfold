@@ -177,6 +177,7 @@ describe('the warehouse columns the classification map lets through', () => {
         'wait_days',
         'withheld',
       ],
+      agent_proposal: ['id', 'tool', 'state', 'created_at', 'expires_at', 'settled_at'],
       grants_closeout: [
         'id',
         'application_id',

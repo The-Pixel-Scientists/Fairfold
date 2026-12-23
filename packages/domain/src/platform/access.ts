@@ -749,6 +749,12 @@ export const permissions = {
     label: 'Connect an AI agent that acts for you',
     scopes: ['tenant'],
   },
+  // Each change also needs the owning tool's own permission, checked as the change is shown and made (ADR 0082).
+  'connect.proposals.decide': {
+    app: 'console',
+    label: 'Check changes an AI agent proposes, and make or decline them',
+    scopes: ['tenant'],
+  },
   'volunteers.records.read': {
     app: 'console',
     label: 'View volunteers, shifts, hours and the figures',
@@ -905,6 +911,8 @@ export const decidingPermissions = [
   'platform.break_glass.use',
   'assure.screening.decide',
   'connect.clients.manage',
+  // Making a change an agent proposed: only ever a person (ADR 0082).
+  'connect.proposals.decide',
   // Letting a person into the trustees' pages of the portal.
   'governance.trustees.manage',
   // Paying: approving the account money goes to, approving a run and releasing its file.

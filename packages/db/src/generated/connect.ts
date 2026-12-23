@@ -11,6 +11,18 @@ export type Generated<T> =
 
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
 
+export type Json = JsonValue;
+
+export type JsonArray = JsonValue[];
+
+export type JsonObject = {
+  [x: string]: JsonValue | undefined;
+};
+
+export type JsonPrimitive = boolean | number | string | null;
+
+export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface ConnectAgentCall {
@@ -76,10 +88,36 @@ export interface ConnectAgentDraft {
   title: string;
 }
 
+export interface ConnectAgentProposal {
+  agent_reason: string;
+  becomes: Json;
+  change: Json;
+  connection_id: string;
+  created_at: Generated<Timestamp>;
+  expires_at: Generated<Timestamp>;
+  id: Generated<string>;
+  label: string;
+  membership_id: string;
+  note: string | null;
+  params: Json;
+  path: string | null;
+  record_id: string;
+  settled_at: Timestamp | null;
+  settled_by: string | null;
+  state: Generated<string>;
+  subject_party_id: string | null;
+  tenant_id: string;
+  tool: string;
+  was: Json;
+}
+
 export interface ConnectAgentSettings {
   created_at: Generated<Timestamp>;
   enabled: Generated<boolean>;
   id: Generated<string>;
+  keep_proposals_days: Generated<number>;
+  proposal_days: Generated<number>;
+  second_person: Generated<boolean>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string;
@@ -195,6 +233,7 @@ export interface DB {
   'connect.agent_code': ConnectAgentCode;
   'connect.agent_connection': ConnectAgentConnection;
   'connect.agent_draft': ConnectAgentDraft;
+  'connect.agent_proposal': ConnectAgentProposal;
   'connect.agent_settings': ConnectAgentSettings;
   'connect.agent_token': ConnectAgentToken;
   'connect.agent_tool': ConnectAgentTool;

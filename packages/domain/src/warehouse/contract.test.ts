@@ -232,6 +232,21 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  connect: {
+    1: {
+      agent_proposal: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal connect.agent_proposal.id',
+          tool: 'text internal connect.agent_proposal.tool',
+          state: 'text internal connect.agent_proposal.state',
+          created_at: 'timestamptz internal connect.agent_proposal.created_at',
+          expires_at: 'timestamptz internal connect.agent_proposal.expires_at',
+          settled_at: 'timestamptz? internal connect.agent_proposal.settled_at',
+        },
+      },
+    },
+  },
   crm: {
     1: {
       crm_list: {
@@ -1115,7 +1130,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance, governance, funds, the Field App and Case Management at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance, governance, funds, the Field App, Case Management and Integrations at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -1183,6 +1198,8 @@ describe('the data contract registry', () => {
     expect(Object.keys(dataContracts.field.tables)).toEqual(['field_submission']);
     expect(dataContracts.cases.version).toBe(1);
     expect(Object.keys(dataContracts.cases.tables)).toEqual(['case_service', 'case_month']);
+    expect(dataContracts.connect.version).toBe(1);
+    expect(Object.keys(dataContracts.connect.tables)).toEqual(['agent_proposal']);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([
       'impact_framework',
@@ -1234,7 +1251,7 @@ describe('the data contract registry', () => {
       'passport_request',
     ]);
     const later = switchableModuleIds.filter((id) => !moduleReady(id));
-    for (const module of ['insight', 'connect', ...later] as const) {
+    for (const module of ['insight', ...later] as const) {
       expect(dataContracts[module]).toBeNull();
     }
   });
@@ -1278,9 +1295,9 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('types a contribution by its slot: version 1 for grants, none for connect', () => {
+  it('types a contribution by its slot: version 1 for grants, none for insight', () => {
     expectTypeOf<DataContractVersion<'grants'>>().toEqualTypeOf<1>();
-    expectTypeOf<DataContractVersion<'connect'>>().toBeNever();
+    expectTypeOf<DataContractVersion<'insight'>>().toBeNever();
     expectTypeOf<WarehouseContribution<'party', unknown>['contractVersion']>().toEqualTypeOf<
       1 | undefined
     >();
@@ -1292,8 +1309,8 @@ describe('the data contract registry', () => {
       'The grants contribution must emit data contract version 1.',
     ]);
     expect(contributionProblems({ module: 'party', contractVersion: 2 })).toHaveLength(1);
-    expect(contributionProblems({ module: 'connect', contractVersion: 1 })).toEqual([
-      'connect has no data contract.',
+    expect(contributionProblems({ module: 'insight', contractVersion: 1 })).toEqual([
+      'insight has no data contract.',
     ]);
     expect(contributionProblems({ module: 'platform' })).toEqual([
       'platform has no data contract.',

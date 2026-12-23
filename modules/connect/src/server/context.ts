@@ -6,9 +6,10 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/connect';
+import type { ProposedRecord, ProposedValues } from '@pixel-scientists/domain/api';
 import type { FieldProblem, Permission } from '@pixel-scientists/domain/platform';
 
-import type { ConnectAuditAction } from '../contracts/index.ts';
+import type { ConnectAuditAction, ToolWork } from '../contracts/index.ts';
 
 /** The caller's transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
@@ -45,7 +46,7 @@ export interface ConnectContext {
     }): Promise<void>;
   };
   readonly requestId: string;
-  readonly membership: { readonly id: string };
+  readonly membership: { readonly id: string; readonly permissions: ReadonlySet<Permission> };
 }
 
 /** An event a webhook may name, and the permission its client must hold to be sent it. */
@@ -62,6 +63,59 @@ export interface ToolEntry {
   readonly module: string;
   /** The most sensitive data its answer may carry. */
   readonly carries: 'internal' | 'personal';
+  /** Whether it reads, saves a draft, or proposes a change for a person to decide on. */
+  readonly does: ToolWork;
+}
+
+/** A change another module lets an agent propose (ADR 0082), as a tool. */
+export interface ProposalTool extends ToolEntry {
+  /** What a member needs to make the change themselves. */
+  readonly permission: Permission;
+  /** Each part of the record the change may touch, by the name its reader gives it, in reading order. */
+  readonly fields: Readonly<Record<string, string>>;
+}
+
+/** The record a proposed change is about, and each part of it as it stands. */
+export interface OpenedRecord {
+  readonly record: ProposedRecord;
+  readonly now: ProposedValues;
+}
+
+/**
+ * How connect reaches the changes other modules let agents propose. Every
+ * method checks first that the member of `context` may make the change
+ * themselves, as the change's own route would, and fails as it does.
+ */
+export interface ChangeGate<Context> {
+  readonly tools: () => readonly ProposalTool[];
+  /** The record and each part as it stands, held until the transaction ends. */
+  readonly open: (at: {
+    readonly tx: Tx;
+    readonly context: Context;
+    readonly tool: string;
+    readonly params: unknown;
+  }) => Promise<OpenedRecord>;
+  /** What each part would become. */
+  readonly becomes: (tool: string, now: ProposedValues, change: unknown) => ProposedValues;
+  /** Whether the record could be saved with the change made, by its own route's rules for what it is sent. */
+  readonly fits: (tool: string, now: ProposedValues, change: unknown) => boolean;
+  /** The words a person reads for each value given. */
+  readonly words: (at: {
+    readonly tx: Tx;
+    readonly context: Context;
+    readonly tool: string;
+    readonly params: unknown;
+    readonly values: ProposedValues;
+  }) => Promise<Readonly<Record<string, string | null>>>;
+  /** Makes the change, through its own route's handler, in this transaction. */
+  readonly make: (at: {
+    readonly tx: Tx;
+    readonly context: Context;
+    readonly tool: string;
+    readonly params: unknown;
+    readonly now: ProposedValues;
+    readonly change: unknown;
+  }) => Promise<void>;
 }
 
 /** What the platform passes in. */

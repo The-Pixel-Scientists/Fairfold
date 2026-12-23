@@ -7,14 +7,18 @@ import { getTeam } from '@pixel-scientists/domain/platform/team';
 import {
   getAgentAccess,
   getAgentConsent,
+  getProposal,
+  getProposalOverview,
+  getProposalSettings,
   listClients,
   listDeliveries,
   listEventTypes,
   listMyAgentConnections,
   listMyAgentDrafts,
+  listProposals,
   listWebhooks,
 } from '../contracts/index.ts';
-import type { ConsentQuery, DeliveryState } from '../contracts/index.ts';
+import type { ConsentQuery, DeliveryState, ProposalQuery } from '../contracts/index.ts';
 
 /** Everything the page shows: clients, webhooks and the events a webhook may name. */
 export async function loadIntegrations() {
@@ -51,6 +55,16 @@ export const loadMyConnections = () => call(listMyAgentConnections, {});
 export const loadMyDrafts = () => call(listMyAgentDrafts, {});
 
 export const loadConsent = (query: ConsentQuery) => call(getAgentConsent, { query });
+
+export const loadProposalOverview = () => call(getProposalOverview, {});
+
+export type ProposalFilters = Omit<ProposalQuery, 'cursor'>;
+
+export const loadProposals = (query: ProposalFilters) => call(listProposals, { query });
+
+export const loadProposal = (proposalId: string) => call(getProposal, { params: { proposalId } });
+
+export const loadProposalSettings = () => call(getProposalSettings, {});
 
 export interface DeliveriesKey {
   webhookId: string;
