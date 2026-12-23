@@ -9,9 +9,12 @@
 // warehouse snapshot, and `financeSubjectData` and `financeErasure` take
 // part in subject access and erasure.
 
+import { linkHandlers } from './accounts/link.ts';
+import { recordHandlers } from './accounts/records.ts';
 import { bankDetailsHandlers } from './bank-details.ts';
 import type { FinanceDependencies } from './context.ts';
 import { ledgerHandlers } from './ledger.ts';
+import { owedHandlers } from './owed.ts';
 import { requestHandlers } from './requests.ts';
 import { runHandlers } from './runs.ts';
 
@@ -20,14 +23,23 @@ export { financeSubjectRules } from './audit.ts';
 export { financeErasure } from './erasure.ts';
 export { financeSubjectData } from './subject-data.ts';
 export { financeWarehouse } from './warehouse.ts';
+export { openPackages } from './accounts/packages.ts';
+export { linkToCheck, workOnLink, type AccountsWorkDependencies } from './accounts/work.ts';
 export type {
+  AccountsAward,
+  AccountsFunds,
+  AccountsParts,
+  AccountsWork,
   BankDetailsVault,
   FinanceContext,
   FinanceDependencies,
+  GrantsOwed,
   LedgerCommitment,
   LedgerGrant,
   LedgerRepayment,
   LedgerSources,
+  OwedGrantFacts,
+  OwedPeople,
   PaymentSource,
   SealedPlace,
 } from './context.ts';
@@ -40,12 +52,18 @@ export {
 } from './requests.ts';
 
 export function financeHandlers(deps: FinanceDependencies) {
+  const link = linkHandlers(deps);
   return {
     ...bankDetailsHandlers(deps),
     ...requestHandlers(deps),
     ...runHandlers(deps),
     ...ledgerHandlers(deps),
+    ...owedHandlers(deps),
+    ...link.handlers,
+    ...recordHandlers(deps, link),
   };
 }
 export { sharedBankDetails, type SharedBankDetails } from './shared-details.ts';
-export { paymentTasks } from './tasks.ts';
+export { owedTasks, paymentTasks } from './tasks.ts';
+export { financeOwed } from './owed-read.ts';
+export { sendOwedEmail, type ReminderJobDependencies } from './owed-reminders.ts';

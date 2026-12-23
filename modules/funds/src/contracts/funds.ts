@@ -41,7 +41,10 @@ export const FUNDS_PAGE_SIZE = 25;
 export const fundCodeSchema = z
   .string()
   .trim()
-  .regex(/^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$/, says(fundsMessages.fundCode));
+  .refine(
+    (value) => /^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$/.test(value),
+    says(fundsMessages.fundCode),
+  );
 
 export const fundInputSchema = z
   .strictObject({

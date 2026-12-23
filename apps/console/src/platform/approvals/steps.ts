@@ -10,7 +10,11 @@ import type {
   ApprovalStep,
   WorkflowDefinition,
 } from '@pixel-scientists/domain/workflow';
-import { bankDetailsWorkflow, paymentRunWorkflow } from '@pixel-scientists/finance/contracts';
+import {
+  bankDetailsWorkflow,
+  paymentRunWorkflow,
+  writeOffWorkflow,
+} from '@pixel-scientists/finance/contracts';
 import { budgetMoveWorkflow } from '@pixel-scientists/funds/contracts';
 import {
   awardWorkflow,
@@ -28,6 +32,7 @@ const shipped: readonly Pick<WorkflowDefinition, 'key' | 'approvalSteps'>[] = [
   programmeCaseWorkflow,
   stageMoveWorkflow,
   variationWorkflow,
+  writeOffWorkflow,
 ];
 
 const steps = new Map(
@@ -53,6 +58,11 @@ export interface SubjectPage {
   readonly to: string;
   readonly label: string;
   /**
+   * The permission that opens the page, where one alone does. An approver
+   * without it is told the page is not theirs to open, not sent to a refusal.
+   */
+  readonly needs?: string;
+  /**
    * Why the request is decided there and not here, where deciding also does
    * the tool's part. Deciding here would record the decision alone.
    */
@@ -67,6 +77,7 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
   [awardWorkflow.key]: (id) => ({
     to: `/submissions/${id}`,
     label: 'Open the application',
+    needs: 'grants.applications.read',
   }),
   // A bank details request names the version, not the payee, so it opens
   // the payees with a change under way.
@@ -90,11 +101,13 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
   [programmeCaseWorkflow.key]: (id) => ({
     to: `/programmes/${id}/case`,
     label: 'Open the business case',
+    needs: 'grants.programmes.manage',
     decidedThere: 'Approve or reject this on the business case’s own page.',
   }),
   [stageMoveWorkflow.key]: (id) => ({
     to: `/submissions/${id}`,
     label: 'Open the application',
+    needs: 'grants.applications.read',
     decidedThere:
       'Approve or reject the move on the application’s page, which makes the move once it is approved.',
   }),
@@ -102,8 +115,17 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
   [variationWorkflow.key]: (id) => ({
     to: `/submissions/${id}`,
     label: 'Open the application',
+    needs: 'grants.applications.read',
     decidedThere:
       'Approve or reject the variation on the application’s page, where its changes are applied.',
+  }),
+  // A write-off is named by itself, not by the money it gives up, so it
+  // opens the records with one waiting.
+  [writeOffWorkflow.key]: () => ({
+    to: '/payments/owed?show=write_off',
+    label: 'Open money owed with a write-off waiting',
+    decidedThere:
+      'Approve or reject this on the page of the money owed, in Payments, which writes it off once it is approved.',
   }),
 };
 

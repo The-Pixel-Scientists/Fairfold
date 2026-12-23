@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { Secret } from '../../../config.ts';
-import { feedKeys, MissingFeedKey, openCredential, sealCredential } from './seal.ts';
+import { MissingCredentialKey } from '../../credentials.ts';
+import { feedKeys, openCredential, sealCredential } from './seal.ts';
 
 const keys = feedKeys({
   current: 2,
@@ -39,7 +40,7 @@ describe('a feed credential', () => {
       ),
     ).toThrow();
     expect(() => openCredential(keys, place, sealed, 1)).toThrow();
-    expect(() => openCredential(keys, place, sealed, 3)).toThrow(MissingFeedKey);
+    expect(() => openCredential(keys, place, sealed, 3)).toThrow(MissingCredentialKey);
     expect(openCredential(keys, place, sealed, keyVersion)).toBe('a password');
   });
 

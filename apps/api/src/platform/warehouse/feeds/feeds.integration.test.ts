@@ -25,6 +25,7 @@ import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { passportWarehouse } from '@pixel-scientists/passport/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyPersonalData, partyWarehouse } from '@pixel-scientists/party/server';
+import { peopleWarehouse } from '@pixel-scientists/people/server';
 import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 import { moduleOfSchema } from '@pixel-scientists/domain/platform';
 import { warehouseModelVersion } from '@pixel-scientists/domain/warehouse';
@@ -168,6 +169,7 @@ const deps = {
     volunteersWarehouse,
     fieldWarehouse,
     passportWarehouse,
+    peopleWarehouse,
   ],
   personal: partyPersonalData,
   keys: settings.warehouse?.secret === undefined ? undefined : feedKeys(settings.warehouse.secret),

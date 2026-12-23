@@ -10,11 +10,11 @@
 import { call, upload, uploadInParts } from '@pixel-scientists/domain/api';
 import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import {
+  PermittedLink,
   asProblem,
   Button,
   DataTable,
   FormField,
-  Link,
   Meter,
   Notice,
   PageHeader,
@@ -372,7 +372,9 @@ function RowsTable({ importId, version }: { importId: string; version: number })
         row.record === null ? (
           <span className="text-muted">{row.reference}</span>
         ) : row.record.kind === 'application' ? (
-          <Link to={grantPath(row.record.id)}>{row.record.name}</Link>
+          <PermittedLink permission="grants.applications.read" to={grantPath(row.record.id)}>
+            {row.record.name}
+          </PermittedLink>
         ) : (
           row.record.name
         ),

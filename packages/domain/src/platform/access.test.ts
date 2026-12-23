@@ -43,7 +43,7 @@ describe('permissions', () => {
     expect(permissions['grants.reviews.score'].scopes).toEqual(['assigned_review']);
   });
 
-  it("need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers, match decisions, trustees' access, bank details, payment files and API clients", () => {
+  it("need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers, match decisions, trustees' access, bank details, payment files, API clients and vacancies", () => {
     const stepUp = permissionIds.filter((id) => 'stepUp' in permissions[id]);
     expect(stepUp).toEqual([
       'platform.members.manage',
@@ -69,8 +69,10 @@ describe('permissions', () => {
       'finance.bank_details.propose',
       'finance.bank_details.reveal',
       'finance.payment_runs.release',
+      'finance.accounts.manage',
       'governance.trustees.manage',
       'connect.clients.manage',
+      'people.vacancies.approve',
     ]);
   });
 

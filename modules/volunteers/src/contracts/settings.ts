@@ -104,6 +104,8 @@ export const rulesSchema = z.strictObject({
     .min(1, says(volunteersMessages.remindDays))
     .max(180, says(volunteersMessages.remindDays)),
   takesExpenses: z.boolean(),
+  /** Whether volunteers are emailed about their shifts, applications and claims. */
+  emailsVolunteers: z.boolean(),
 });
 
 export type Rules = z.infer<typeof rulesSchema>;
@@ -232,6 +234,7 @@ export const suggestedSettings: SettingsInput = {
     cancelNoticeHours: 24,
     remindDays: 30,
     takesExpenses: true,
+    emailsVolunteers: true,
   },
   stages: [
     {

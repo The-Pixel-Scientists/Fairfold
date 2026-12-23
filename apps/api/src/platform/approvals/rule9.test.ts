@@ -41,6 +41,10 @@ const HANDLERS = [
   'modules/finance/src/server/context.ts',
   // Subject access lists the column that names a version's request, and reads it alone.
   'modules/finance/src/server/subject-data.ts',
+  // Money owed (ADR 0073): a member asks to write off what is left, approves,
+  // turns down or withdraws it; the other file reads where the request stands.
+  'modules/finance/src/server/owed-write-offs.ts',
+  'modules/finance/src/server/owed-read.ts',
   // Grants (ADR 0038): a member asks for, approves, rejects or withdraws a
   // variation of an agreed award; the kind reads where a request stands.
   'modules/grants/src/server/award/handlers.ts',
@@ -75,6 +79,13 @@ const HANDLERS = [
   'modules/volunteers/src/server/approvals.ts',
   'modules/volunteers/src/server/context.ts',
   'modules/volunteers/src/server/subject-data.ts',
+  // Recruitment (ADR 0077): a member asks for a vacancy to be approved or
+  // takes the request back, and another member approves or refuses it.
+  'modules/people/src/server/vacancy-status.ts',
+  // Reads alone: where a vacancy's request stands and the types it is read with.
+  'modules/people/src/server/approvals.ts',
+  'modules/people/src/server/context.ts',
+  'modules/people/src/server/vacancies.ts',
 ];
 
 describe('who can change an approval', () => {

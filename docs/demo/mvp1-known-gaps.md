@@ -54,13 +54,15 @@ and most of them are for whoever runs the install:
   happens, and the demo sends to neither. An equality
   monitoring report counts one question for one round, not a programme or a
   year, and in a small round a breakdown hides most of its figures.
-- **Payments.** No link to the funder's accounting system and no money owed
-  to the funder. Confirmation of Payee waits for a provider. Bank details
+- **Payments.** The link to Xero was tested against a stand-in, not a live
+  organisation, and no other accounts package can be linked yet. Money owed
+  cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, and nothing yet deletes them once that record's time is up.
 - **Fund Accounting** (new in v1.1). Only awards draw on funds so far, not a
-  charity's own activities. It holds no income and no fund balances, and
-  sends nothing to an accounts package yet. A fund has one currency.
+  charity's own activities. It holds no income and no fund balances. The
+  funds an award draws on choose its accounts in the accounts package, but
+  moves between budgets are not sent. A fund has one currency.
 - **Impact.** A result links to the application but not to the monitoring
   report it came from, and indicators are not yet a question type in Forms.
 - **Governance.** Trustees read their papers in the portal and cannot vote or
@@ -85,15 +87,20 @@ and most of them are for whoever runs the install:
 
 These are not part of v1.0. They go into the releases after it.
 
-- **Volunteers.** Volunteers are not emailed when a shift is moved or
-  cancelled, or when their application moves on: they see it on the portal.
-  An expense claim takes no receipts, and there is no calendar feed of
-  someone's shifts. Records are kept until the person is erased, with no
+- **Volunteers.** An expense claim takes no receipts, and there is no calendar
+  feed of someone's shifts. Records are kept until the person is erased, with no
   retention period of their own. Fairfold records that a criminal record
   check was seen, and never carries one out.
 - **Field App.** Monitoring visits are the only records it takes out so far. A
   visit is planned in the office first, and work is sent back only while the
   page is open. It runs in the phone's browser: there is no app store version.
+- **Recruitment.** Jobs are advertised on your own portal, and Fairfold does
+  not post them to jobs websites. Interview times are not sent as calendar
+  invitations. Names are hidden by leaving out names, contact details, files
+  and the questions you pick: Fairfold does not read an answer to look for a
+  name someone wrote in it, though the portal asks people not to. References
+  are recorded as seen, and are not collected here. It ends at an accepted
+  offer, with no staff records.
 
 ## Across the platform
 

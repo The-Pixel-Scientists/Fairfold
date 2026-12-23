@@ -524,6 +524,27 @@ export const permissions = {
     scopes: ['tenant'],
     stepUp: true,
   },
+  'finance.owed.manage': {
+    app: 'console',
+    label: 'Record money owed back, what comes in, and reminders',
+    scopes: ['tenant'],
+  },
+  'finance.write_offs.approve': {
+    app: 'console',
+    label: 'Approve writing off money owed',
+    scopes: ['tenant'],
+  },
+  'finance.accounts.manage': {
+    app: 'console',
+    label: 'Set up the link to your accounts package',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'finance.accounts.send': {
+    app: 'console',
+    label: 'Send records to your accounts package',
+    scopes: ['tenant'],
+  },
   'governance.records.read': {
     app: 'console',
     label: 'View boards, meetings, decisions and delegated authority',
@@ -761,6 +782,47 @@ export const permissions = {
     label: 'Set what phones may hold, and stop a phone',
     scopes: ['tenant'],
   },
+  'people.vacancies.read': {
+    app: 'console',
+    label: 'View vacancies and the recruitment figures',
+    scopes: ['tenant'],
+  },
+  'people.vacancies.manage': {
+    app: 'console',
+    label: 'Write vacancies, say how candidates are chosen, and advertise jobs',
+    scopes: ['tenant'],
+  },
+  'people.vacancies.approve': {
+    app: 'console',
+    label: 'Approve recruiting for a post',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'people.candidates.read': {
+    app: 'console',
+    label: 'View candidates, their applications, scores and interviews',
+    scopes: ['tenant'],
+  },
+  'people.candidates.manage': {
+    app: 'console',
+    label: 'Work with candidates: add and move them, run interviews and make offers',
+    scopes: ['tenant'],
+  },
+  'people.panel.score': {
+    app: 'console',
+    label: 'Score candidates for vacancies whose panel you are on',
+    scopes: ['tenant'],
+  },
+  'people.settings.manage': {
+    app: 'console',
+    label: 'Set up recruitment: stages, lists, rules and how long records are kept',
+    scopes: ['tenant'],
+  },
+  'people.applications.own': {
+    app: 'portal',
+    label: 'Apply for jobs and follow your own applications',
+    scopes: ['own_person'],
+  },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
   { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true; client?: true }
@@ -797,10 +859,16 @@ export const decidingPermissions = [
   'finance.bank_details.approve',
   'finance.payment_runs.approve',
   'finance.payment_runs.release',
+  'finance.write_offs.approve',
+  // Where the organisation's accounting records go, and with whose credentials.
+  'finance.accounts.manage',
   'funds.moves.approve',
   // Taking someone on, turning them away and ending their volunteering are all moves between stages.
   'volunteers.records.manage',
   'volunteers.expenses.approve',
+  // Taking a candidate further, turning them down and offering them the job are all under one permission.
+  'people.vacancies.approve',
+  'people.candidates.manage',
 ] as const satisfies readonly Permission[];
 
 /** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */

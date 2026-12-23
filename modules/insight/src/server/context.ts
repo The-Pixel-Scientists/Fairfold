@@ -63,12 +63,14 @@ export interface InsightContext {
 }
 
 /**
- * Grants' counts of a round's monitoring answers, before any suppression
- * (ADR 0032). The result is special category data: it goes straight to the
- * suppression function and nowhere else.
+ * Grants' counts of a round's monitoring answers, or Recruitment's of a
+ * year's, before any suppression (ADR 0032, ADR 0077). The result is special
+ * category data: it goes straight to the suppression function and nowhere
+ * else.
  */
 export type MonitoringCounts =
   | { readonly status: 'grants_off' }
+  | { readonly status: 'recruitment_off' }
   | {
       readonly status: 'counted';
       readonly rounds: readonly {
@@ -76,6 +78,8 @@ export type MonitoringCounts =
         readonly responses: number;
         /** Whether every applicant has been told what became of their application. */
         readonly settled: boolean;
+        /** A year of recruitment has a total for each answer, and never a breakdown. */
+        readonly totalsOnly?: true;
         readonly stages: readonly { readonly id: string; readonly name: string }[];
         /** Each furthest stage and outcome that the split counts are of. */
         readonly groups: readonly { readonly stageId: string | null; readonly outcome: string }[];

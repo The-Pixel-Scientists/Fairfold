@@ -35,6 +35,7 @@ import {
   type VolunteersContext,
   type VolunteersDependencies,
 } from './context.ts';
+import { volunteerTeller } from './notices.ts';
 import { readLists, readRules } from './settings.ts';
 
 export interface ClaimParams {
@@ -83,6 +84,7 @@ export async function readLines(
 /** The rules that hold whoever makes the claim. */
 export function claimRules(deps: VolunteersDependencies) {
   const { refuse, field, now } = helpers(deps);
+  const tell = volunteerTeller(deps);
 
   /** Each line with its amount worked out, and what they come to. */
   async function priced(tx: Tx, input: ClaimChange) {
@@ -197,7 +199,7 @@ export function claimRules(deps: VolunteersDependencies) {
   async function setStatus(
     tx: Tx,
     context: VolunteersContext,
-    row: Pick<ClaimRow, 'id' | 'status'>,
+    row: Pick<ClaimRow, 'id' | 'status' | 'volunteer_id'>,
     status: Exclude<ClaimStatus, 'claimed'>,
     action: Parameters<VolunteersContext['audit']['record']>[0]['action'],
     values: {
@@ -218,6 +220,10 @@ export function claimRules(deps: VolunteersDependencies) {
       entityId: row.id,
       changes: { 'volunteers.expense_claim.status': { before: row.status, after: status } },
     });
+    // Being checked is not news, and nor is taking back a claim of your own.
+    if (status !== 'asked' && status !== 'withdrawn') {
+      await tell(tx, context, [{ volunteerId: row.volunteer_id, kind: 'claim' }]);
+    }
   }
 
   /** Writes a claim again, and sends it in again if it had been sent back. */

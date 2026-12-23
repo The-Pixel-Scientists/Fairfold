@@ -19,9 +19,24 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import type { UseSubmit } from '@pixel-scientists/ui';
+import {
+  AreaField,
+  ChoiceField,
+  Entry,
+  LinkButton,
+  TextField,
+  counted,
+  keep,
+  moved,
+  naming,
+  pathField,
+  send,
+  typedNumber,
+  without,
+  wrongIn,
+} from '@pixel-scientists/ui/tool';
+import type { Kept } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 
 import {
   MAX_LEVELS,
@@ -34,13 +49,11 @@ import {
   stageKinds,
 } from '../contracts/index.ts';
 import type { ListName, Settings, SettingsInput } from '../contracts/index.ts';
-import { AreaField, ChoiceField, TextField } from './fields.tsx';
 import { loadSettings } from './loaders.ts';
-import { Gate, LinkButton } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { VOLUNTEERS_PATH } from './paths.ts';
-import { naming, pathField } from './problems.ts';
 import { SectionNav } from './SectionNav.tsx';
-import { counted, requirementKindWords, stageKindWords } from './words.ts';
+import { requirementKindWords, stageKindWords } from './words.ts';
 
 const gateWords = {
   none: 'Nothing: people can move here at any time',
@@ -78,120 +91,6 @@ const listWords: Readonly<Record<ListName, { title: string; about: string; one: 
   },
 };
 
-/** One entry in a list being edited: `key` tells it apart on the page and is never sent. */
-type Kept<T> = T & { readonly key: string };
-
-const keep = <T,>(item: T): Kept<T> => ({ ...item, key: crypto.randomUUID() });
-
-/** `item` without the fields the API does not take back, such as the counts it shows beside each. */
-function send<T extends object, K extends keyof T>(item: T, ...left: (K & string)[]): Omit<T, K> {
-  const kept = Object.entries(item).filter(([key]) => !(left as readonly string[]).includes(key));
-  return Object.fromEntries(kept) as Omit<T, K>;
-}
-
-/** `items` with the one at `from` moved to `to`. */
-function moved<T>(items: readonly T[], from: number, to: number): T[] {
-  const next = [...items];
-  const [item] = next.splice(from, 1);
-  if (item !== undefined) next.splice(to, 0, item);
-  return next;
-}
-
-/**
- * One entry of a list, with buttons to move it or take it out. An entry of
- * several boxes says what it holds on one line, `summary`, until someone
- * asks to change it; one box or two show at once, beside the buttons.
- */
-function Entry({
-  name,
-  index,
-  last,
-  summary,
-  startOpen = false,
-  wrong = false,
-  onMove,
-  onRemove,
-  children,
-}: {
-  /** What the buttons say it is, such as "Applied". */
-  name: string;
-  index: number;
-  last: boolean;
-  summary?: string;
-  /** Open from the start, as one just added is. */
-  startOpen?: boolean;
-  /** One of its boxes has an error, so it is open whatever anyone pressed. */
-  wrong?: boolean;
-  onMove: (to: number) => void;
-  onRemove: () => void;
-  children: ReactNode;
-}) {
-  const [asked, setAsked] = useState(startOpen);
-  const said = name.trim() === '' ? `entry ${String(index + 1)}` : name;
-  const open = summary === undefined || asked || wrong;
-  const buttons = (
-    <div className="flex flex-wrap items-center gap-2">
-      {summary !== undefined && (
-        <Button
-          aria-expanded={open}
-          onClick={() => {
-            setAsked(!open);
-          }}
-        >
-          {open ? 'Done' : 'Change'} <span className="sr-only">{said}</span>
-        </Button>
-      )}
-      {index > 0 && (
-        <Button
-          onClick={() => {
-            onMove(index - 1);
-          }}
-        >
-          Move up <span className="sr-only">{said}</span>
-        </Button>
-      )}
-      {!last && (
-        <Button
-          onClick={() => {
-            onMove(index + 1);
-          }}
-        >
-          Move down <span className="sr-only">{said}</span>
-        </Button>
-      )}
-      <Button onClick={onRemove}>
-        Take out <span className="sr-only">{said}</span>
-      </Button>
-    </div>
-  );
-  if (summary === undefined) {
-    return (
-      <li className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 py-4">
-        {children}
-        {buttons}
-      </li>
-    );
-  }
-  return (
-    <li className="flex flex-col gap-4 py-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <span className="flex min-w-0 flex-col">
-          <span className="text-body font-semibold text-ink [overflow-wrap:anywhere]">
-            {name.trim() === '' ? 'New, with no name yet' : name}
-          </span>
-          <span className="text-sm text-muted">{summary}</span>
-        </span>
-        {buttons}
-      </div>
-      {open && <div className="flex flex-col gap-4 rounded-lg bg-sunken/60 p-4">{children}</div>}
-    </li>
-  );
-}
-
-/** Whether a box in the entry whose boxes start with `prefix` was refused. */
-const wrongIn = (form: Pick<UseSubmit, 'errors'>, prefix: string): boolean =>
-  form.errors.some(({ fieldId }) => fieldId.startsWith(prefix));
-
 type StageDraft = Kept<SettingsInput['stages'][number]> & { readonly people: number };
 type RequirementDraft = Kept<
   Omit<SettingsInput['requirements'][number], 'levels' | 'quantity' | 'validMonths'>
@@ -212,6 +111,7 @@ interface Draft {
     cancelNoticeHours: string;
     remindDays: string;
     takesExpenses: boolean;
+    emailsVolunteers: boolean;
   };
   stages: readonly StageDraft[];
   requirements: readonly RequirementDraft[];
@@ -259,9 +159,6 @@ const draftOf = (settings: Settings): Draft => ({
     }),
   ),
 });
-
-/** What was typed as a number, for the API to check: empty and words are refused there. */
-const typedNumber = (text: string): number => (text.trim() === '' ? Number.NaN : Number(text));
 
 function inputOf(draft: Draft): SettingsInput {
   return {
@@ -354,7 +251,6 @@ function Form({
       lists: draft.lists.map((each, at) => (at === index ? { ...each, ...change } : each)),
     });
   };
-  const without = <T,>(items: readonly T[], index: number) => items.filter((_, at) => at !== index);
 
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex max-w-4xl flex-col gap-stack">
@@ -384,6 +280,13 @@ function Form({
               checked={draft.rules.takesExpenses}
               onCheckedChange={(takesExpenses) => {
                 rule({ takesExpenses });
+              }}
+            />
+            <Checkbox
+              label="Email volunteers when a shift of theirs changes, and when there is news of an application or a claim"
+              checked={draft.rules.emailsVolunteers}
+              onCheckedChange={(emailsVolunteers) => {
+                rule({ emailsVolunteers });
               }}
             />
           </div>

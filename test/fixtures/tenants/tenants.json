@@ -117,6 +117,10 @@
     "fundId": "@absent",
     "periodId": "@absent",
     "awardId": "@absent",
+    "owedId": "@absent",
+    "receiptId": "@absent",
+    "writeOffId": "@absent",
+    "recordId": "@absent",
     "claimId": "@absent",
     "evidenceId": "@absent",
     "hoursId": "@absent",
@@ -132,7 +136,12 @@
     "yearId": "@absent",
     "accountId": "@absent",
     "shareId": "@absent",
-    "receivedId": "@absent"
+    "receivedId": "@absent",
+    "vacancyId": "@absent",
+    "candidateId": "@absent",
+    "slotId": "@absent",
+    "sheetId": "@absent",
+    "itemId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -149,6 +158,7 @@
       "engage": "/communications",
       "connect": "/integrations",
       "funds": "/funds",
+      "people": "/recruitment",
       "volunteers": "/volunteers",
       "field": "/field",
       "passport": "/organisation-profile"

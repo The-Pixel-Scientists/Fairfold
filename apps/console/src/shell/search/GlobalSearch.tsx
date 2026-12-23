@@ -171,7 +171,7 @@ function SearchBox() {
   }, [term]);
 
   return (
-    <div className="w-full min-w-0 sm:w-72">
+    <div className="w-full min-w-0 sm:w-72 sm:max-w-full">
       <Combobox
         compact
         label="Search"

@@ -21,6 +21,21 @@ describe('findNonces', () => {
     }
   });
 
+  it('finds the lowest nonce for each index, however many it tries at once', async () => {
+    const lowest: number[] = [];
+    for (let index = 0; index < PROOF_SOLUTIONS; index += 1) {
+      for (let nonce = 0; lowest.length === index; nonce += 1) {
+        const message = new TextEncoder().encode(proofMessage(CHALLENGE, index, nonce));
+        const digest = await crypto.subtle.digest('SHA-256', message);
+        if (leadingZeroBits(new Uint8Array(digest)) >= 8) lowest.push(nonce);
+      }
+    }
+
+    // Some are past the first batch, so the search has to go on to the next.
+    expect(Math.max(...lowest)).toBeGreaterThan(64);
+    expect(await findNonces(CHALLENGE, 8)).toEqual(lowest);
+  });
+
   it('makes a proof the contract accepts', async () => {
     const proof = { challenge: CHALLENGE, nonces: await findNonces(CHALLENGE, 4) };
 

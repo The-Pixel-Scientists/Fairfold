@@ -498,9 +498,20 @@ export async function baseOf(
   return { base, rateFor: (currency) => rates.get(currency) ?? null };
 }
 
+/** The currencies the organisation uses, its base currency first. */
+export async function currenciesOf(tx: Tx): Promise<Currency[]> {
+  const tenant = await tx
+    .$extendTables<RateTables>()
+    .selectFrom('app.tenant')
+    .select(['base_currency', 'award_currencies'])
+    .where('id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
+    .executeTakeFirstOrThrow();
+  return [...new Set([tenant.base_currency, ...tenant.award_currencies])].map(currencyOf);
+}
+
 /** The platform tables a rate is read from (migration 0291), as app_api may read them. */
 type RateTables = {
-  'app.tenant': { id: string; base_currency: string };
+  'app.tenant': { id: string; base_currency: string; award_currencies: string[] };
   'app.exchange_rate': {
     currency: string;
     base_currency: string;

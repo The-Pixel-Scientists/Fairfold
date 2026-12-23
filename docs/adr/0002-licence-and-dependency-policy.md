@@ -75,7 +75,10 @@ Dependency policy, applied to everything we link or bundle:
 Services that run as separate containers (Postgres, ClamAV under GPL-2.0,
 object storage, the mail catcher) are not linked. They need an OSI-approved
 licence, are listed in the SBOM, and are not held to the table above. CI
-tools that never ship, such as Semgrep, are treated the same way.
+tools that never ship, such as Semgrep, are treated the same way. Claude Code
+is the one exception. It is proprietary, and the tech lead allowed it on 22
+December 2026 because it only reviews pull requests in CI, is not linked or
+shipped, and no check depends on it.
 
 Adding a dependency:
 
@@ -153,6 +156,7 @@ packages too, but Grant is young. We can add either later.
 | Trivy | 0.74.0 | Apache-2.0 | 2026-08-14 | Active; Sigstore bundles; supply-chain advisory 2026-03-21 |
 | cosign | 3.1.3 | Apache-2.0 | 2026-08-06 | Verifies the signatures above |
 | Semgrep | 1.177.0 | LGPL-2.1 | 2026-09-10 | Active; CI only, not linked |
+| Claude Code | 2.1.347 | Proprietary, Anthropic's terms | 2026-12-14 | Active; CI only, not linked or shipped; reviews pull requests |
 | gitleaks | 8.30.1 | MIT | 2026-03-21 | Security fixes only; checksums, no signature |
 | Betterleaks (not chosen) | 1.8.1 | MIT | 2026-08-18 | gitleaks author's successor; created February 2026 |
 | Grant (not chosen) | 0.6.8 | Apache-2.0 | 2026-07-08 | Pre-1.0, 189 stars |

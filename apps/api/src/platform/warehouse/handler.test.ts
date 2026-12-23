@@ -121,10 +121,14 @@ describe('warehouseSnapshotHandler', () => {
     {
       module: 'finance',
       tables: Object.fromEntries(
-        ['finance_payment', 'finance_payment_run', 'finance_payment_run_item'].map((name) => [
-          name,
-          () => Promise.resolve([]),
-        ]),
+        [
+          'finance_payment',
+          'finance_payment_run',
+          'finance_payment_run_item',
+          'finance_owed',
+          'finance_owed_due',
+          'finance_owed_receipt',
+        ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
     {
@@ -225,6 +229,14 @@ describe('warehouseSnapshotHandler', () => {
       ),
     },
     { module: 'field', tables: { field_submission: () => Promise.resolve([]) } },
+    {
+      module: 'people',
+      tables: Object.fromEntries(
+        ['vacancy', 'job_application', 'job_application_move', 'job_interview', 'job_offer'].map(
+          (name) => [name, () => Promise.resolve([])],
+        ),
+      ),
+    },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

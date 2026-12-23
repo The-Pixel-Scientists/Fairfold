@@ -140,6 +140,13 @@ describe('ApprovalPanel', () => {
     expect(screen.queryByRole('button', { name: /approve|reject/i })).toBeNull();
   });
 
+  it('tells a member who gives out roles where to add one, not to ask an administrator', () => {
+    show({ canDecide: false }, { givesRoles: true });
+    expect(screen.getByText(/none of your roles approves this step/)).toBeTruthy();
+    expect(screen.getByText(/on the Team page/)).toBeTruthy();
+    expect(screen.queryByText(/Ask an administrator/)).toBeNull();
+  });
+
   it('offers withdraw only when the server allows it, and says who stops seeing it', async () => {
     show({ canDecide: false, canWithdraw: true, requestedBy: ME });
     await userEvent.click(screen.getByRole('button', { name: 'Withdraw request' }));

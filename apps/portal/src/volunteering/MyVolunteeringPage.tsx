@@ -25,8 +25,9 @@ import {
   VOLUNTEER_ROLES_PATH,
   VOLUNTEER_SHIFTS_PATH,
 } from '../paths.ts';
-import { AskFirst, Card, Said, VolunteerPage, VolunteerScreen, useChange } from './parts.tsx';
-import type { Change } from './parts.tsx';
+import { AskFirst, Card, Said, Standing, OwnScreen, useChange } from '../own/parts.tsx';
+import { VolunteerPage } from './parts.tsx';
+import type { Change } from '../own/parts.tsx';
 
 const readMine = () => callApi(getMyVolunteering, {});
 
@@ -35,13 +36,6 @@ type Role = MyVolunteering['roles'][number];
 
 /** How many shifts and thank-yous show before the rest. */
 const NEXT = 3;
-
-const roleTone: Record<Role['kind'], TagTone> = {
-  applying: 'info',
-  active: 'success',
-  paused: 'warning',
-  ended: 'neutral',
-};
 
 function standingOf(asked: Asked): { tone: TagTone; words: string } {
   if (!asked.met) return { tone: 'warning', words: 'Still needed' };
@@ -162,7 +156,7 @@ function RoleCard({ role, change }: { role: Role; change: Change<MyVolunteering>
         <h3 className="text-lg font-semibold tracking-tight text-ink [overflow-wrap:anywhere]">
           {role.role.title}
         </h3>
-        <Tag tone={roleTone[role.kind]}>{role.standing}</Tag>
+        <Standing words={role.standing} />
         <p className="text-body text-muted">{dates}.</p>
       </div>
       {role.endedOn === null && (
@@ -273,8 +267,8 @@ function Volunteering() {
 
 export default function MyVolunteeringPage() {
   return (
-    <VolunteerScreen>
+    <OwnScreen>
       <Volunteering />
-    </VolunteerScreen>
+    </OwnScreen>
   );
 }

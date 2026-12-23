@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AccessAdvice,
   Button,
   DataTable,
   DateInput,
@@ -33,6 +34,8 @@ import {
   returnReasons,
 } from '../contracts/index.ts';
 import type {
+  AccountsOverview,
+  OwedOverview,
   PaymentRequest,
   PaymentRunGroup,
   PaymentRunList,
@@ -217,6 +220,8 @@ function Payments({
     open: PaymentRunSummary[];
     paid: PaymentRunList['totals'];
     requests: PaymentRequest[];
+    owed: OwedOverview | null;
+    accounts: AccountsOverview | null;
   };
 }) {
   const [requests, setRequests] = useState(loaded.requests);
@@ -376,7 +381,13 @@ function Payments({
   return (
     <>
       <Said action={action} />
-      <PaymentsOverview requests={requests} runs={loaded.open} paid={loaded.paid} />
+      <PaymentsOverview
+        requests={requests}
+        runs={loaded.open}
+        paid={loaded.paid}
+        owed={loaded.owed}
+        accounts={loaded.accounts}
+      />
       <Panel title="Waiting to be paid">
         {requests.length > 0 && view.toolbar}
         {requests.length === 0 ? (
@@ -434,7 +445,9 @@ export default function PaymentsPage() {
         </WhenLoaded>
       ) : (
         <EmptyState title="You cannot see payments">
-          <p>Ask an administrator if you need to see payments and payment runs.</p>
+          <AccessAdvice>
+            Ask an administrator if you need to see payments and payment runs.
+          </AccessAdvice>
         </EmptyState>
       )}
     </div>

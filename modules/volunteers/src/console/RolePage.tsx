@@ -10,6 +10,7 @@ import {
   Meter,
   PageHeader,
   Panel,
+  PermittedLink,
   RecordHistory,
   Stats,
   SummaryList,
@@ -21,6 +22,15 @@ import {
   useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import {
+  ConfirmDialog,
+  LinkButton,
+  None,
+  PagedTable,
+  count,
+  usePaged,
+  useParam,
+} from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import {
@@ -33,9 +43,7 @@ import {
 } from '../contracts/index.ts';
 import type { Role } from '../contracts/index.ts';
 import { loadRole, pageOfShifts, pageOfVolunteers } from './loaders.ts';
-import { usePaged } from './paged.ts';
-import { PagedTable } from './PagedTable.tsx';
-import { ConfirmDialog, Gate, LinkButton, None, useParam } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import {
   APPLICATIONS_PATH,
   editRolePath,
@@ -49,7 +57,7 @@ import {
 } from './paths.ts';
 import { VolunteerLink } from './PersonName.tsx';
 import { shiftColumns } from './tables.tsx';
-import { count, roleStatusWords } from './words.ts';
+import { roleStatusWords } from './words.ts';
 
 function History({ roleId }: { roleId: string }) {
   const load = useCallback(
@@ -138,7 +146,6 @@ function Shifts({ role }: { role: Role }) {
 function RoleView({ initial }: { initial: Role }) {
   const navigate = useNavigate();
   const manage = useCan('volunteers.roles.manage');
-  const forms = useCan('forms.forms.manage');
   const timeZone = useTenantTimeZone();
   const [role, setRole] = useState(initial);
   const [asking, setAsking] = useState<'open' | 'close' | 'remove' | null>(null);
@@ -192,6 +199,7 @@ function RoleView({ initial }: { initial: Role }) {
               )}
               {role.removable && (
                 <Button
+                  variant="dangerOutline"
                   onClick={() => {
                     setAsking('remove');
                   }}
@@ -252,12 +260,13 @@ function RoleView({ initial }: { initial: Role }) {
               value:
                 role.applicationFormId === null ? (
                   'None: people send a short message'
-                ) : forms ? (
-                  <Link to={formPath(role.applicationFormId)}>
-                    {role.applicationForm ?? 'Untitled form'}
-                  </Link>
                 ) : (
-                  (role.applicationForm ?? 'A form')
+                  <PermittedLink
+                    permission="forms.forms.manage"
+                    to={formPath(role.applicationFormId)}
+                  >
+                    {role.applicationForm ?? 'Untitled form'}
+                  </PermittedLink>
                 ),
             },
             { term: 'Looked after by', value: role.lead?.name ?? 'No one yet' },
