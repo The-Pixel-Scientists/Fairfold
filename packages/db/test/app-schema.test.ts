@@ -125,7 +125,7 @@ describe('the app schema', () => {
         // Reading a tenant's open jobs before sign-in, and clearing a candidate, migration 0427.
         'owner_people_public_vacancies USAGE',
         'owner_people_clear_candidate USAGE',
-        // The public page of what a funder funds and the erasure of a person's stories, migration 0435.
+        // The public page of what a funder funds and the erasure of a person's stories, migration 0436.
         'owner_engage_public_funding USAGE',
         'owner_engage_public_stories USAGE',
         'owner_engage_public_story_picture USAGE',
@@ -208,7 +208,7 @@ describe('app.current_tenant_id()', () => {
         'owner_passport_copy_shared_file',
         'owner_passport_deliver_share',
         'owner_passport_open_request',
-        // The tenant policies on the tables the public page and a story's erasure read, migration 0435.
+        // The tenant policies on the tables the public page and a story's erasure read, migration 0436.
         'owner_engage_public_funding',
         'owner_engage_public_stories',
         'owner_engage_public_story_picture',

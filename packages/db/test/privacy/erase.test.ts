@@ -5,7 +5,7 @@
 // a person anonymises them in place, so their rights requests survive with
 // their kind, dates and clock; the function clears each request's summary
 // its tasks' titles, its messages and a lifted hold's details (migrations
-// 0432 and 0433), deletes nothing, and after a restore clears the
+// 0433 and 0434), deletes nothing, and after a restore clears the
 // restored rows again. Once the person is erased, app_api may clear a
 // summary but write no new text or request about them.
 

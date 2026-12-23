@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What the person and the funder write to each other about a request sent
-// from the portal (migration 0432). A message never changes. One about an
+// from the portal (migration 0433). A message never changes. One about an
 // erased person cannot be written, and theirs read as empty.
 
 import {

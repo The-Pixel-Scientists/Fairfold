@@ -18,7 +18,7 @@
 //
 // A request, with everything that hangs on it, and a legal hold are kept for
 // the tenant's own period after they close, and a breach for the tenant's own
-// period after its last change (migration 0434, ADR 0070): six years unless
+// period after its last change (migration 0435, ADR 0070): six years unless
 // the tenant says otherwise, and never under one. Impact assessments and
 // records of processing describe work that goes on, so they stay for the
 // tenant's lifetime.
@@ -64,7 +64,7 @@ export const privacy = {
     received_at: request('internal'),
     received_on: request('internal'),
     channel: request('internal'),
-    // Who sent it from the portal (migration 0432).
+    // Who sent it from the portal (migration 0433).
     sent_by: request('internal'),
     summary: request('special_category'),
     identity_check: request('internal'),
@@ -95,7 +95,7 @@ export const privacy = {
     completed_at: request('internal'),
     ...changedIn(request('internal')),
   },
-  // What the person and the funder write to each other about a request (migration 0432).
+  // What the person and the funder write to each other about a request (migration 0433).
   'privacy.request_message': {
     ...keyIn(request('internal')),
     request_id: request('internal'),
@@ -104,7 +104,7 @@ export const privacy = {
     author_id: request('internal'),
     created_at: request('internal'),
   },
-  // Why a person's records may not be erased or swept, until when, and who lifted it (migration 0433).
+  // Why a person's records may not be erased or swept, until when, and who lifted it (migration 0434).
   'privacy.legal_hold': {
     ...keyIn(request('internal')),
     person_id: request('internal'),
@@ -115,7 +115,7 @@ export const privacy = {
     lifted_at: request('internal'),
     ...changedIn(request('internal')),
   },
-  // How the portal takes requests, in the tenant's own words (migration 0432).
+  // How the portal takes requests, in the tenant's own words (migration 0433).
   'privacy.portal_setting': {
     ...key,
     takes_requests: internal,
@@ -125,7 +125,7 @@ export const privacy = {
     updated_at: internal,
     updated_by: internal,
   },
-  // Emails about a request (migrations 0390 and 0432): ids, codes and dates.
+  // Emails about a request (migrations 0390 and 0433): ids, codes and dates.
   'privacy.request_reminder': {
     ...keyIn(request('internal')),
     request_id: request('internal'),

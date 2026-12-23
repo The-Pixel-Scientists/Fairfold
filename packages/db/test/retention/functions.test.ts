@@ -15,7 +15,7 @@
 // tenant set, and writes its audit event (test/crm/retention.test.ts).
 // Migration 0113 adds forms_responses, whose rows are kept a fixed day past
 // a time each row holds, so no tenant setting applies
-// (test/forms/retention.test.ts). Migration 0434 adds the privacy policies
+// (test/forms/retention.test.ts). Migration 0435 adds the privacy policies
 // (test/privacy/retention.test.ts). The map names the policy on those fixed
 // rules, so the policies the function accepts are exactly the map's, which
 // the retention sweep calls.

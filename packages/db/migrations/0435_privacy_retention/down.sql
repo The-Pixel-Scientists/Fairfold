@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0434, down: privacy records are kept for the tenant's lifetime
+-- Migration 0435, down: privacy records are kept for the tenant's lifetime
 -- again. A period a tenant set goes with the policy it was for.
 
 GRANT CREATE ON SCHEMA app TO owner_app_apply_retention;

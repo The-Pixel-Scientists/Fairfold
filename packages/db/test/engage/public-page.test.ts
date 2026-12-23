@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The public reads behind a funder's page (migration 0435, ADR 0071). They
+// The public reads behind a funder's page (migration 0436, ADR 0071). They
 // show released awards and published stories and nothing else, and a tenant
 // that has not published a page shows nothing. One tenant's slug never
 // reaches another's, whatever tenant is set; only app_api runs them; and a
