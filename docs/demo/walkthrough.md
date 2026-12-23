@@ -148,6 +148,10 @@ what they still owe. She also approves and releases payments.
   have run out or soon will first. Funders set how long a check lasts.
 - **Visit calendar** shows planned and past visits month by month. Two
   visits are booked in the coming weeks, so the overview opens on the next.
+- **Field App** shows the visits she can take out on a phone, a year of sends,
+  and one that needs someone to choose, because she and a colleague both wrote
+  up the same visit. Choose **Open Field App on this device** to set up your
+  own phone or browser and fill in a visit with the connection off.
 - An application's **Due diligence** page lists its **Possible duplicates**.
   The demo holds three organisations twice from the old system's records:
   two flags are open for her to dismiss or send to the CRM, one is already

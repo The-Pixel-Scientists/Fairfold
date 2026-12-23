@@ -38,6 +38,7 @@ export {
   organisationsByReference,
   organisationsOfContact,
   partiesGone,
+  peopleMatching,
   type OrganisationDetails,
 } from './organisations.ts';
 export {

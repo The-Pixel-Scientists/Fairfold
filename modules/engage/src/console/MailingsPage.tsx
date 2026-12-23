@@ -17,15 +17,8 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 import type { MailingSummary } from '../contracts/index.ts';
 import { loadMailings } from './loaders.ts';
 import { Overview } from './Overview.tsx';
-import { Gate, LinkButton, None, Section } from './Page.tsx';
-import {
-  EVENTS_PATH,
-  mailingPath,
-  NEW_MAILING_PATH,
-  PUBLIC_PAGE_PATH,
-  STORIES_PATH,
-  TEMPLATES_PATH,
-} from './paths.ts';
+import { EngageSections, Gate, LinkButton, None, Section } from './Page.tsx';
+import { mailingPath, NEW_MAILING_PATH } from './paths.ts';
 import { formatMoment, stateWords } from './words.ts';
 
 /**
@@ -157,26 +150,21 @@ function MailingList({ mailings }: { mailings: readonly MailingSummary[] }) {
 function Mailings() {
   const { state, retry } = useLoad(loadMailings);
   const manage = useCan('engage.mailings.manage');
-  const page = useCan('engage.page.manage');
   return (
     <>
       <PageHeader
         title="Communications"
         description="Mailings to people who have agreed to hear from you, stories about the work you fund, your events and your public page."
         actions={
-          <>
-            <LinkButton to={EVENTS_PATH}>Events</LinkButton>
-            <LinkButton to={STORIES_PATH}>Stories</LinkButton>
-            <LinkButton to={TEMPLATES_PATH}>Templates</LinkButton>
-            {page && <LinkButton to={PUBLIC_PAGE_PATH}>Public page</LinkButton>}
-            {manage && (
-              <LinkButton to={NEW_MAILING_PATH} variant="primary">
-                New mailing
-              </LinkButton>
-            )}
-          </>
+          manage && (
+            <LinkButton to={NEW_MAILING_PATH} variant="primary">
+              New mailing
+            </LinkButton>
+          )
         }
-      />
+      >
+        <EngageSections />
+      </PageHeader>
       <Overview />
       <Section title="All mailings">
         <WhenLoaded state={state} label="Loading mailings" retry={retry}>

@@ -34,7 +34,7 @@ import {
 import type { PageSettings, PublicPage } from '../../contracts/index.ts';
 import { PublicPageHistory } from '../History.tsx';
 import { loadPublicPage } from '../loaders.ts';
-import { ConfirmDialog, Gate, Section } from '../Page.tsx';
+import { ConfirmDialog, EngageSections, Gate, Section } from '../Page.tsx';
 import { ENGAGE_PATH } from '../paths.ts';
 import { naming, topField } from '../problems.ts';
 import { Awards } from './Awards.tsx';
@@ -200,7 +200,9 @@ function View({ initial }: { initial: PublicPage }) {
             )
           )
         }
-      />
+      >
+        <EngageSections />
+      </PageHeader>
       {page.published ? (
         <p className="text-body text-ink">
           Anyone can read it at{' '}

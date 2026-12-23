@@ -11,7 +11,9 @@ import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
 import { listChecks, listScreeningMatches } from '@pixel-scientists/assure/contracts';
+import { getFieldOverview } from '@pixel-scientists/field/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
+import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
 import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/grants/contracts';
 import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts';
@@ -95,7 +97,9 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     breaches,
     dpias,
     governance,
+    funds,
     dashboards,
+    field,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
     can('platform.approvals.decide')
@@ -123,7 +127,14 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     on('governance') && can('governance.records.read') && can('governance.meetings.manage')
       ? settle(callApi(getGovernanceOverview, {}))
       : null,
+    // Fund Accounting's to-do list is for whoever sets budgets or chooses funds.
+    on('funds') &&
+    can('funds.records.read') &&
+    (can('funds.funds.manage') || can('funds.uses.manage'))
+      ? settle(callApi(fundsRoutes.getFundsOverview, {}))
+      : null,
     on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
+    on('field') && can('field.work.use') ? settle(callApi(getFieldOverview, {})) : null,
   ]);
 
   const tasks: Task[] = [];
@@ -331,6 +342,43 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
           : `Record the decisions and attendance, then approve the minutes. The oldest was on ${words(oldest.heldOn)}.`,
       to: '/governance',
       action: 'Finish them',
+    });
+  }
+  if (funds !== null) {
+    const { fundsOver, awardsUnfunded, awardsUneven } = funds.todo;
+    add({
+      key: 'funds_over',
+      tone: 'danger',
+      count: fundsOver,
+      one: 'fund is over its budget',
+      other: 'funds are over their budgets',
+      detail: 'More is spent and promised than the budget for this period.',
+      to: '/funds?show=over',
+      action: 'See which',
+    });
+    if (can('funds.uses.manage')) {
+      add({
+        key: 'award_funds',
+        tone: 'warning',
+        count: awardsUnfunded + awardsUneven,
+        one: 'award needs its funds put right',
+        other: 'awards need their funds put right',
+        detail: 'No fund to be paid from, or funds that do not add up to the award.',
+        to: '/funds/awards',
+        action: 'Choose funds',
+      });
+    }
+  }
+  if (field !== null) {
+    add({
+      key: 'phone_clashes',
+      tone: 'warning',
+      count: field.waitingCount,
+      one: 'record from a phone needs a choice',
+      other: 'records from phones need a choice',
+      detail: 'A colleague changed the same answers while the phone was out.',
+      to: `/field/sent?status=waiting${field.whose === 'everyone' ? '&whose=everyone' : ''}`,
+      action: 'Choose between them',
     });
   }
   if (ladder !== null) {

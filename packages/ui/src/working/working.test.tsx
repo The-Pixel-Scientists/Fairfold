@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { useSubmit } from '../auth/useSubmit.ts';
+
+import { FormField, Input } from '../FormField.tsx';
+import { Router } from '../router/index.ts';
+import { SessionProvider } from '../session/index.ts';
+import type { SessionData } from '../session/index.ts';
+import {
+  FormDialog,
+  PagedToolbar,
+  Pager,
+  PartyField,
+  useAction,
+  usePagedList,
+  useStepUp,
+} from './index.ts';
+import type { FoundParty } from './index.ts';
+
+const STEP_UP_NEEDED = 'Confirm it is you again, then try again.';
+
+const northfield = {
+  id: '00000000-0000-4000-8000-000000000900',
+  tenant: { slug: 'northfield', name: 'Northfield Foundation' },
+};
+const session: SessionData = {
+  mfa: 'complete',
+  expiresAt: '2099-01-01T00:00:00.000Z',
+  user: { email: 'ada@example.org' },
+  permissions: [],
+  activeMembership: northfield,
+  memberships: [northfield],
+};
+
+/** The shape of the domain package's problem, as a call to the API throws it. */
+const refusal = (status: number, detail: string) =>
+  Object.assign(new Error(detail), { status, detail, errors: [] });
+
+function show(Page: () => React.JSX.Element, path = '/things') {
+  window.history.replaceState(null, '', path);
+  render(
+    <SessionProvider load={() => Promise.resolve(session)} signOut={() => Promise.resolve()}>
+      <Router routes={[{ path: '/things', title: 'Things', component: Page }]} />
+    </SessionProvider>,
+  );
+}
+
+Element.prototype.scrollIntoView = () => undefined;
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
+});
+
+describe('useAction', () => {
+  function page(action: () => Promise<string>) {
+    return function Page() {
+      const { run, said } = useAction();
+      return (
+        <>
+          {said}
+          <button type="button" onClick={() => void run(action, (name) => `${name} closed.`)}>
+            Close
+          </button>
+        </>
+      );
+    };
+  }
+
+  it('says what was done politely, and what went wrong at once', async () => {
+    const answers = [
+      () => Promise.reject(refusal(409, 'Settle the move first.')),
+      () => Promise.reject(new TypeError('A mistake in our code.')),
+      () => Promise.resolve('Coast fund'),
+    ];
+    show(page(() => (answers.shift() ?? (() => Promise.resolve('')))()));
+    const close = await screen.findByRole('button', { name: 'Close' });
+    await userEvent.click(close);
+    expect((await screen.findByRole('alert')).textContent).toBe('Settle the move first.');
+    await userEvent.click(close);
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
+    await userEvent.click(close);
+    expect(await screen.findByText('Coast fund closed.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('useStepUp', () => {
+  it('does nothing when the member cancels the confirmation', async () => {
+    const { ProblemError } = await import('@pixel-scientists/domain/api');
+    const action = vi.fn(() => Promise.reject(new ProblemError(403, STEP_UP_NEEDED)));
+    show(function Page() {
+      const stepUp = useStepUp();
+      const { run, said } = useAction(stepUp);
+      return (
+        <>
+          {said}
+          <button type="button" onClick={() => void run(action, () => 'Approved.')}>
+            Approve
+          </button>
+          {stepUp.dialog}
+        </>
+      );
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Confirm it is you' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText('Approved.')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(action).toHaveBeenCalledOnce();
+  });
+
+  it('passes on any other refusal', async () => {
+    const { ProblemError } = await import('@pixel-scientists/domain/api');
+    show(function Page() {
+      const stepUp = useStepUp();
+      const { run, said } = useAction(stepUp);
+      const refused = () => Promise.reject(new ProblemError(403, 'You cannot approve this.'));
+      return (
+        <>
+          {said}
+          <button type="button" onClick={() => void run(refused, () => 'Approved.')}>
+            Approve
+          </button>
+          {stepUp.dialog}
+        </>
+      );
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('You cannot approve this.');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('FormDialog', () => {
+  it('puts a problem in the summary where there are fields, and under a question where there are none', async () => {
+    function Question({ fields }: { fields: boolean }) {
+      const form = useSubmit(['name'], () => Promise.reject(refusal(409, 'That name is taken.')));
+      return (
+        <FormDialog title="A form" submit="Save" form={form} onClose={() => undefined}>
+          {fields ? (
+            <FormField id="name" label="Name">
+              <Input />
+            </FormField>
+          ) : undefined}
+        </FormDialog>
+      );
+    }
+    const { rerender } = render(<Question fields />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('There is a problem')).toBeTruthy();
+    rerender(<Question fields={false} />);
+    expect(screen.getByRole('alert').textContent).toBe('That name is taken.');
+    expect(screen.queryByText('There is a problem')).toBeNull();
+  });
+});
+
+describe('a paged list', () => {
+  function List() {
+    const list = usePagedList();
+    return (
+      <>
+        <PagedToolbar
+          list={list}
+          search="Name"
+          filters={[
+            {
+              name: 'show',
+              label: 'Show',
+              options: [
+                { value: 'open', label: 'Open' },
+                { value: 'all', label: 'All' },
+              ],
+            },
+          ]}
+          found="60 things"
+        />
+        <Pager list={list} page={2} pageSize={25} total={60} label="Pages of things" />
+      </>
+    );
+  }
+
+  it('keeps what is asked for in the address, and goes back to the first page when it changes', async () => {
+    show(List, '/things?show=all&page=2');
+    const pages = within(await screen.findByRole('navigation', { name: 'Pages of things' }));
+    expect(pages.getByText('Page 2 of 3')).toBeTruthy();
+    expect(pages.getByRole('link', { name: 'Previous page' }).getAttribute('href')).toBe(
+      '/things?show=all',
+    );
+    expect(pages.getByRole('link', { name: 'Next page' }).getAttribute('href')).toBe(
+      '/things?show=all&page=3',
+    );
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Name' }), ' coast {Enter}');
+    expect(window.location.search).toBe('?show=all&q=coast');
+    await userEvent.selectOptions(screen.getByLabelText('Show'), 'open');
+    expect(window.location.search).toBe('?q=coast');
+  });
+});
+
+describe('PartyField', () => {
+  it('chooses from the shared record, and lets the choice be changed', async () => {
+    const asked: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init: RequestInit) => {
+        asked.push(typeof init.body === 'string' ? JSON.parse(init.body) : undefined);
+        return Promise.resolve(
+          Response.json({
+            audience: 'staff',
+            groups: [
+              {
+                module: 'party',
+                results: [
+                  {
+                    kind: 'party.organisation',
+                    id: '00000000-0000-4000-8000-000000000040',
+                    label: 'Tideline Trust',
+                  },
+                ],
+                more: false,
+              },
+            ],
+          }),
+        );
+      }),
+    );
+    show(function Page() {
+      const [party, setParty] = useState<FoundParty | null>(null);
+      return <PartyField id="donor" label="Donor" party={party} onChange={setParty} />;
+    });
+    await userEvent.type(await screen.findByRole('combobox', { name: 'Donor' }), 'tide');
+    await userEvent.click(await screen.findByRole('option', { name: /Tideline Trust/ }));
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(asked).toEqual([{ term: 'tide', modules: ['party'] }]);
+    await userEvent.click(screen.getByRole('button', { name: /^Change/ }));
+    expect(screen.getByRole('combobox', { name: 'Donor' })).toBeTruthy();
+  });
+});

@@ -28,7 +28,8 @@ Last updated 21 December 2026.
   finished, polished and tested, in a signed release that an organisation can
   install on its own servers and domain.
 - **After v1.0:** independent security and accessibility testing before any
-  real personal data, then waves 3 and 4.
+  real personal data. The tools of waves 3 and 4 are being built now, for v1.1
+  and the releases after it.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -97,11 +98,19 @@ comes out in v1.1:
 - **Number and date formats**: each funder chooses the country whose formats it
   uses, and each person can choose their own
   ([guide](admin/settings-and-theme.md)).
+- **Forms on a funder's own website**: a form can be shown inside a page of
+  the funder's site, on the websites the funder lists
+  ([guide](../modules/forms/docs/embedding.md)).
+- **Fund Accounting** has its first version: restricted and unrestricted
+  funds, budgets, which funds each award draws on, and moves between budgets
+  with approval.
 
 ## After v1.0
 
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)
-cover what is planned but not in v1.0: the wave 3 and wave 4 tools for
+cover what is planned but not in v1.0. The first of it is built for v1.1:
+[Field App](../modules/field), which takes monitoring visits out on a phone and
+works with no signal. Still to come are the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
 folder in [`modules/`](../modules) says what it will do), SAML sign-in and
 larger uploads.

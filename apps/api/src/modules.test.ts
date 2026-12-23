@@ -120,12 +120,22 @@ import {
   libraryRoutes as formsLibraryRoutes,
   portalFormRoutes,
   publicFormRoutes,
+  sharingRoutes as formsSharingRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
 import { engageRoutes, publicPageRoutes } from '@pixel-scientists/engage/contracts';
 import { engageSubjectRules } from '@pixel-scientists/engage/server';
+import { fundsRoutes } from '@pixel-scientists/funds/contracts';
+import { fundsSubjectRules } from '@pixel-scientists/funds/server';
+import {
+  portalVolunteerRoutes,
+  publicVolunteerRoutes,
+  volunteersRoutes,
+} from '@pixel-scientists/volunteers/contracts';
+import { volunteersSubjectRules } from '@pixel-scientists/volunteers/server';
 import { financeRoutes as paymentsRoutes } from '@pixel-scientists/finance/contracts';
 import { financeSubjectRules } from '@pixel-scientists/finance/server';
+import { fieldAuditActions, fieldRoutes } from '@pixel-scientists/field/contracts';
 import { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import {
@@ -152,6 +162,7 @@ import {
   moduleDependencies,
 } from './modules.ts';
 import { connectComposition } from './modules/connect.ts';
+import { volunteersComposition } from './modules/volunteers.ts';
 import { formsComposition } from './modules/forms.ts';
 import type { ModuleComposition, ModuleFactory } from './modules/types.ts';
 import { workerModuleJobs } from './worker/module-jobs.ts';
@@ -184,7 +195,8 @@ describe('composeModules', () => {
             contract.module !== 'crm' &&
             contract.module !== 'privacy' &&
             contract.module !== 'insight' &&
-            contract.module !== 'connect',
+            contract.module !== 'connect' &&
+            contract.module !== 'volunteers',
         ),
     ).toEqual([
       listAuditEvents,
@@ -303,6 +315,7 @@ describe('composeModules', () => {
       ...Object.values(assureRoutes),
       ...Object.values(formsFormRoutes),
       ...Object.values(formsLibraryRoutes),
+      ...Object.values(formsSharingRoutes),
       ...Object.values(formsTemplateRoutes),
       ...formsResponseRoutes,
       ...Object.values(portalFormRoutes),
@@ -310,6 +323,8 @@ describe('composeModules', () => {
       ...Object.values(paymentsRoutes),
       ...Object.values(engageRoutes),
       ...Object.values(publicPageRoutes),
+      ...Object.values(fundsRoutes),
+      ...Object.values(fieldRoutes),
     ]);
   });
 
@@ -404,10 +419,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications and Integrations', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers and the Field App', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(9);
+    expect(compositions).toHaveLength(12);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -417,6 +432,20 @@ describe('the module compositions', () => {
       Object.values(connectRoutes),
     );
     expect(Object.keys(composition.subjectRules ?? {})).toEqual([...connectAuditActions]);
+  });
+
+  it('gives the volunteers composition every route in its contracts, once', () => {
+    const composition = volunteersComposition(moduleDependencies({}));
+    const contracts = (composition.routes ?? []).map(({ contract }) => contract);
+    const expected = [
+      ...Object.values(publicVolunteerRoutes),
+      ...Object.values(volunteersRoutes),
+      ...Object.values(portalVolunteerRoutes),
+    ];
+
+    expect(contracts).toHaveLength(expected.length);
+    expect(new Set(contracts)).toEqual(new Set(expected));
+    expect(composition.subjectRules).toBe(volunteersSubjectRules);
   });
 
   it('gives the forms composition its routes, scope rules and erasure, and the anonymous routes only with the two keys', () => {
@@ -475,6 +504,8 @@ describe('the module compositions', () => {
       'privacy',
       'finance',
       'engage',
+      'volunteers',
+      'field',
     ]);
     expect(workerModuleJobs(mail).map(({ queue }) => queue.name)).toEqual([
       'grants.release_email',
@@ -504,6 +535,8 @@ describe('the module compositions', () => {
       'outbox.webhooks',
       'connect.webhook_send',
       'connect.sweep',
+      'volunteers.reminder_scan',
+      'volunteers.reminder_send',
     ]);
   });
 
@@ -617,6 +650,9 @@ describe('the module compositions', () => {
       'privacy',
       'finance',
       'engage',
+      'funds',
+      'volunteers',
+      'field',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
@@ -628,12 +664,18 @@ describe('the module compositions', () => {
       'privacy',
       'finance',
       'engage',
+      'funds',
+      'volunteers',
+      'field',
     ]);
     expect(Object.keys(composed.subjectRules)).toEqual([
       ...Object.keys(privacySubjectRules),
       ...Object.keys(financeSubjectRules),
       ...Object.keys(engageSubjectRules),
       ...connectAuditActions,
+      ...Object.keys(fundsSubjectRules),
+      ...Object.keys(volunteersSubjectRules),
+      ...fieldAuditActions,
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });

@@ -8,7 +8,7 @@
 # Everything lives beside this script:
 #   fairfold.env   the settings, none of them secret (fairfold.env.example)
 #   secrets/       one random value per file, readable by this user only
-#   certs/         fullchain.pem and privkey.pem for both host names
+#   certs/         fullchain.pem and privkey.pem for every host name
 #   acme/          certificate challenges, served on port 80
 #
 # Secrets never reach an argument, a container's environment or the output:
@@ -56,7 +56,8 @@ Set up
   pull --version vX.Y.Z            Verify each release image's signature, then pin its digest
   certificate self-signed          A temporary certificate, to start before the real one exists
   certificate letsencrypt --email <address>
-                                   Get a Let's Encrypt certificate for both host names
+                                   Get a Let's Encrypt certificate for every host name; run it
+                                   again after you add one
   certificate renew                Renew a Let's Encrypt certificate if due; run daily from cron
                                    or a timer (with your own certificate it does nothing)
   up                               Start or update everything, migrating first
@@ -114,6 +115,36 @@ set_setting() { # name value
   mv "$tmp" "$SETTINGS"
 }
 
+# The part of a host name someone registers: its last two labels, or three
+# under an ending such as org.uk. The API makes the same check
+# (apps/api/src/auth/hosts.ts); this one refuses before anything restarts.
+registered_name() { # host
+  local shared='^(ac|co|gov|ltd|me|net|nhs|org|plc|sch)\.uk$' labels=2 host
+  host=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+  if [[ "$(printf '%s' "$host" | awk -F. '{ print $(NF - 1) "." $NF }')" =~ $shared ]]; then labels=3; fi
+  printf '%s' "$host" | awk -F. -v n="$labels" '{ for (i = (NF > n ? NF - n + 1 : 1); i <= NF; i++) printf "%s%s", $i, (i < NF ? "." : "") }'
+}
+
+# Forms on other websites, off unless TPS_EMBED_HOST names their host. A
+# browser keeps sign-in cookies apart from embedded forms only when that
+# host is on a domain of its own.
+require_embed_host() {
+  local embed name
+  embed=$(setting TPS_EMBED_HOST)
+  [ -n "$embed" ] || return 0
+  [[ "$embed" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ && "$embed" == *.* ]] ||
+    die "TPS_EMBED_HOST must be a host name alone, such as forms.example.net."
+  for name in TPS_CONSOLE_HOST TPS_PORTAL_HOST; do
+    [ "$(registered_name "$embed")" != "$(registered_name "$(setting "$name")")" ] ||
+      die "TPS_EMBED_HOST must be on a different domain from $name, such as forms.example.net beside grants.example.org. docs/self-hosting/install.md says why."
+  done
+  if [ -n "$(setting TPS_EMBED_CERTIFICATE_FILE)" ] || [ -n "$(setting TPS_EMBED_CERTIFICATE_KEY_FILE)" ]; then
+    if [ ! -f "$(setting TPS_EMBED_CERTIFICATE_FILE)" ] || [ ! -f "$(setting TPS_EMBED_CERTIFICATE_KEY_FILE)" ]; then
+      die "Set TPS_EMBED_CERTIFICATE_FILE and TPS_EMBED_CERTIFICATE_KEY_FILE together, each to a file that is there."
+    fi
+  fi
+}
+
 require_settings() {
   [ -f "$SETTINGS" ] || die "$SETTINGS is missing. Run ./fairfold install, then fill it in."
   local name missing=()
@@ -123,6 +154,7 @@ require_settings() {
   [ "${#missing[@]}" -eq 0 ] || die "Set ${missing[*]} in $SETTINGS."
   [ "$(setting TPS_CONSOLE_HOST)" != "$(setting TPS_PORTAL_HOST)" ] ||
     die "TPS_CONSOLE_HOST and TPS_PORTAL_HOST must be different host names."
+  require_embed_host
   case $(setting TPS_SMTP_TLS starttls) in
     starttls | tls) ;;
     *) die "TPS_SMTP_TLS must be starttls or tls: mail leaves this server, so it is always encrypted." ;;
@@ -185,6 +217,20 @@ export_secret() { # name value
   export "${variable?}"
 }
 
+export_certificate() { # name certificate key
+  local value
+  if [ -f "$2" ] && [ -f "$3" ]; then
+    check_private "$3"
+    value=$(cat "$2") || die "$2 could not be read."
+    export_secret "$1_certificate" "$value"
+    value=$(cat "$3") || die "$3 could not be read."
+    export_secret "$1_key" "$value"
+  else
+    export_secret "$1_certificate" missing
+    export_secret "$1_key" missing
+  fi
+}
+
 storage_identities() {
   local bucket=tps-files
   printf '{"identities":['
@@ -242,19 +288,12 @@ load_secrets() {
     [ -z "$(setting TPS_SMTP_MAILING_USER)" ] ||
       die "TPS_SMTP_MAILING_USER is set, so put the mailing relay's password in secrets/smtp_mailing_password."
   fi
-  local certificate key value
+  local certificate key
   certificate=$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")
   key=$(setting TPS_CERTIFICATE_KEY_FILE "$here/certs/privkey.pem")
-  if [ -f "$certificate" ] && [ -f "$key" ]; then
-    check_private "$key"
-    value=$(cat "$certificate") || die "$certificate could not be read."
-    export_secret proxy_certificate "$value"
-    value=$(cat "$key") || die "$key could not be read."
-    export_secret proxy_key "$value"
-  else
-    export_secret proxy_certificate missing
-    export_secret proxy_key missing
-  fi
+  export_certificate proxy "$certificate" "$key"
+  export_certificate embed "$(setting TPS_EMBED_CERTIFICATE_FILE "$certificate")" \
+    "$(setting TPS_EMBED_CERTIFICATE_KEY_FILE "$key")"
   if [ -f "$SECRETS_DIR/backup_store_credentials" ]; then
     keep_secret backup_store_credentials
     export_secret backup_store_credentials "${SECRET[backup_store_credentials]}"
@@ -273,6 +312,7 @@ compose() {
     files+=(--file "$here/compose.extra-ca.yaml")
     export TPS_NODE_EXTRA_CA_CERTS=/etc/fairfold/extra-ca.pem
   fi
+  [ -z "$(setting TPS_EMBED_HOST)" ] || files+=(--file "$here/compose.embed.yaml")
   [ -z "$(setting TPS_BACKUP_STORE_CA_FILE)" ] || files+=(--file "$here/compose.backup-ca.yaml")
   # Only for this kit's own tests (ci/test.sh).
   [ -z "${TPS_COMPOSE_TEST_FILE:-}" ] || files+=(--file "$TPS_COMPOSE_TEST_FILE")
@@ -387,15 +427,21 @@ cmd_certificate() {
     esac
   done
   require_settings
-  local console portal
-  console=$(setting TPS_CONSOLE_HOST)
-  portal=$(setting TPS_PORTAL_HOST)
+  # The embed host is on this certificate unless it has one of its own.
+  local hosts=("$(setting TPS_CONSOLE_HOST)" "$(setting TPS_PORTAL_HOST)") host names='' domains=()
+  if [ -n "$(setting TPS_EMBED_HOST)" ] && [ -z "$(setting TPS_EMBED_CERTIFICATE_FILE)" ]; then
+    hosts+=("$(setting TPS_EMBED_HOST)")
+  fi
+  for host in "${hosts[@]}"; do
+    names+=${names:+,}DNS:$host
+    domains+=(-d "$host")
+  done
   case $mode in
     self-signed)
       ! has_certificate || die "certs/ already holds a certificate. Remove it first to replace it."
       command -v openssl >/dev/null || die "Install openssl to make a self-signed certificate."
-      openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=$console" \
-        -addext "subjectAltName=DNS:$console,DNS:$portal" \
+      openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=${hosts[0]}" \
+        -addext "subjectAltName=$names" \
         -keyout "$here/certs/privkey.pem" -out "$here/certs/fullchain.pem" 2>/dev/null ||
         die "openssl could not make a certificate."
       chmod 600 "$here/certs/privkey.pem" "$here/certs/fullchain.pem"
@@ -434,7 +480,7 @@ cmd_certificate() {
         --logs-dir /etc/letsencrypt/logs --non-interactive)
       if [ "$mode" = letsencrypt ]; then
         "${certbot_run[@]}" certonly "${dirs[@]}" --webroot --webroot-path /srv/acme --agree-tos \
-          --email "$email" --cert-name fairfold -d "$console" -d "$portal"
+          --email "$email" --cert-name fairfold --renew-with-new-domains "${domains[@]}"
       else
         "${certbot_run[@]}" renew "${dirs[@]}" --webroot --webroot-path /srv/acme
       fi
@@ -449,7 +495,7 @@ cmd_certificate() {
       load_secrets
       # The proxy alone: its dependencies stay exactly as they are.
       compose up --detach --wait --force-recreate --no-deps proxy
-      say "Installed the new certificate for $console and $portal."
+      say "Installed the new certificate for ${hosts[*]}."
       ;;
     *) die "certificate takes self-signed, letsencrypt or renew." ;;
   esac
@@ -476,6 +522,8 @@ cmd_up() {
   say "Running $(setting TPS_VERSION unknown)."
   say "Console: https://$(setting TPS_CONSOLE_HOST)/<organisation>"
   say "Portal:  https://$(setting TPS_PORTAL_HOST)/<organisation>"
+  [ -z "$(setting TPS_EMBED_HOST)" ] ||
+    say "Forms on other websites: https://$(setting TPS_EMBED_HOST), for the websites each organisation lists under Settings, Websites"
 }
 
 cmd_create_tenant() {
@@ -646,19 +694,32 @@ cmd_check() {
     bad "API: not ready. See ./fairfold compose logs api"
   fi
 
-  # The certificate both host names are served with.
-  local certificate expires
-  certificate=$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")
-  if [ ! -f "$certificate" ]; then
-    bad "Certificate: none at $certificate."
-  else
-    expires=$(openssl x509 -noout -enddate -in "$certificate" 2>/dev/null | cut -d= -f2)
+  # The certificate the host names are served with, and the embed host's own.
+  local certificate expires embed_host embed_certificate
+  check_certificate() { # label file
+    if [ ! -f "$2" ]; then
+      bad "$1: none at $2."
+      return 0
+    fi
+    expires=$(openssl x509 -noout -enddate -in "$2" 2>/dev/null | cut -d= -f2)
     if [ -z "$expires" ]; then
-      bad "Certificate: openssl cannot read $certificate."
-    elif openssl x509 -noout -checkend $((certificate_days * 86400)) -in "$certificate" >/dev/null; then
-      ok "Certificate: expires $expires."
+      bad "$1: openssl cannot read $2."
+    elif openssl x509 -noout -checkend $((certificate_days * 86400)) -in "$2" >/dev/null; then
+      ok "$1: expires $expires."
     else
-      bad "Certificate: expires $expires, within $certificate_days days. Renew it (./fairfold certificate renew for Let's Encrypt)."
+      bad "$1: expires $expires, within $certificate_days days. Renew it (./fairfold certificate renew for Let's Encrypt)."
+    fi
+  }
+  certificate=$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")
+  check_certificate Certificate "$certificate"
+  embed_host=$(setting TPS_EMBED_HOST)
+  if [ -n "$embed_host" ]; then
+    embed_certificate=$(setting TPS_EMBED_CERTIFICATE_FILE "$certificate")
+    [ "$embed_certificate" = "$certificate" ] || check_certificate "Certificate for $embed_host" "$embed_certificate"
+    # Turning embeds on leaves an older certificate without their host.
+    if [ -f "$embed_certificate" ] &&
+      ! openssl x509 -noout -checkhost "$embed_host" -in "$embed_certificate" 2>/dev/null | grep "does match" >/dev/null; then
+      bad "Certificate: it does not name $embed_host. Run ./fairfold certificate letsencrypt again, or add the name to your own."
     fi
   fi
 

@@ -23,6 +23,7 @@ import {
   getFormDraft,
   getFormHistory,
   getFormRetention,
+  getFormSharing,
   getFormVersion,
   getFieldLibrary,
   listFeedbackTemplates,
@@ -52,7 +53,7 @@ import type { TenantTransaction } from '../database.ts';
 import { route, type Route } from '../routes/register.ts';
 import { formsPublicDependencies, publicProblems } from './forms-public.ts';
 import { formsResponseStore } from './forms-responses-store.ts';
-import { formsStore } from './forms-store.ts';
+import { embedFunder, formsStore } from './forms-store.ts';
 import { formsRepoint } from './forms-repoint.ts';
 import { formsWarehouse } from './forms-warehouse.ts';
 import { formsErasure, formsSubjectData } from './forms-subject.ts';
@@ -61,11 +62,20 @@ import type { ModuleFactory } from './types.ts';
 /** Room for a definition at its limit, written with spaces, in a request; the contract's schema checks the size itself. */
 const DRAFT_BODY_LIMIT_BYTES = 2 * FORM_DEFINITION_MAX_BYTES;
 
-export const formsComposition: ModuleFactory = ({ database, log, platform, settings }) => {
+export const formsComposition: ModuleFactory = ({
+  database,
+  embedOrigin,
+  log,
+  mail,
+  platform,
+  settings,
+}) => {
   const staff = formsStaffHandlers<TenantTransaction>({
     notFound: platform.notFound,
     refuse: platform.refuse,
     store: formsStore,
+    addresses: { portalOrigin: mail.portalOrigin, embedOrigin },
+    funder: embedFunder,
   });
   /** A replay answers the form the first request made, as the form now reads. */
   const readForm = ({
@@ -155,6 +165,7 @@ export const formsComposition: ModuleFactory = ({ database, log, platform, setti
       route(getFieldLibrary, async ({ tx, context }) => ({
         fields: await readTenantFields(tx, context.session.tenant),
       })),
+      route(getFormSharing, staff.getFormSharing),
       route(listFeedbackTemplates, staff.listFeedbackTemplates),
       route(getFeedbackTemplate, staff.getFeedbackTemplate),
       route(createFormFromTemplate, staff.createFormFromTemplate, { replay: readForm }),

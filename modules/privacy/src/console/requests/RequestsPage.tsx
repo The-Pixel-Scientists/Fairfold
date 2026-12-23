@@ -25,6 +25,7 @@ import {
   todayIn,
 } from '../words.ts';
 import { RecordRequestDialog } from './RecordRequestDialog.tsx';
+import { PrivacySections } from '../PrivacySections.tsx';
 
 const dueWords = {
   '7': 'Next 7 days',
@@ -80,7 +81,9 @@ export function RequestsPage() {
             Record request
           </Button>
         }
-      />
+      >
+        <PrivacySections current="requests" />
+      </PageHeader>
       <form
         role="search"
         aria-label="Filter requests"

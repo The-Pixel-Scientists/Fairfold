@@ -2,13 +2,10 @@
 
 import {
   Button,
-  DateInput,
   EmptyState,
   ErrorSummary,
   FormField,
-  Input,
   Panel,
-  RadioGroup,
   Select,
   Tag,
   WhenLoaded,
@@ -19,7 +16,6 @@ import {
 import { MAX_FILES_PER_FIELD, type FileView } from '@pixel-scientists/domain/files';
 import { useMemo, useState } from 'react';
 
-import { yesNoValues } from '../../contracts/index.ts';
 import type { ChecklistResponse } from '../../contracts/index.ts';
 import { AddFile } from '../files/AddFile.tsx';
 import {
@@ -29,11 +25,11 @@ import {
   saveResponse,
   sendChecklistFile,
 } from '../loaders.ts';
-import { formatMoment, yesNoWords } from '../words.ts';
+import { formatMoment } from '../words.ts';
+import { AnswerField } from './AnswerField.tsx';
 import { initial, toBody } from './answers.ts';
 import type { Held, Values } from './answers.ts';
 
-const TEXT_LIMIT = 500;
 const FILE_HINT = `A PDF, Word or OpenDocument file, a spreadsheet, or a JPEG or PNG image, up to 10 MB. Up to ${String(MAX_FILES_PER_FIELD)} files.`;
 
 const fieldOf = (id: string, kind: 'value' | 'fileIds') => `answers.${id}.${kind}`;
@@ -86,60 +82,19 @@ function Answers({ applicationId, first }: { applicationId: string; first: Check
         const text = typeof held === 'string' ? held : '';
         const hint = item.help === '' ? undefined : item.help;
         const label = item.required ? item.label : `${item.label} (optional)`;
-        if (item.kind === 'yes_no') {
+        if (item.kind !== 'file') {
           const field = fieldOf(item.id, 'value');
           return (
-            <RadioGroup
+            <AnswerField
               key={item.id}
-              legend={label}
-              hint={hint}
-              id={field}
-              name={field}
+              item={item}
+              field={field}
               value={text}
-              onValueChange={(value) => {
+              error={form.errorFor(field)}
+              onChange={(value) => {
                 set(item.id, value);
               }}
-              options={yesNoValues.map((value) => ({ value, label: yesNoWords[value] }))}
-              error={form.errorFor(field)}
             />
-          );
-        }
-        if (item.kind === 'date') {
-          const field = fieldOf(item.id, 'value');
-          return (
-            <DateInput
-              key={item.id}
-              legend={label}
-              hint={hint}
-              id={field}
-              value={text}
-              onChange={(value) => {
-                set(item.id, value ?? '');
-              }}
-              error={form.errorFor(field)}
-            />
-          );
-        }
-        if (item.kind === 'short_text') {
-          const field = fieldOf(item.id, 'value');
-          return (
-            <FormField
-              key={item.id}
-              label={label}
-              id={field}
-              hint={[hint, `${String(text.length)} of ${String(TEXT_LIMIT)} characters.`]
-                .filter(Boolean)
-                .join(' ')}
-              error={form.errorFor(field)}
-            >
-              <Input
-                value={text}
-                maxLength={TEXT_LIMIT}
-                onChange={(event) => {
-                  set(item.id, event.target.value);
-                }}
-              />
-            </FormField>
           );
         }
         const field = fieldOf(item.id, 'fileIds');

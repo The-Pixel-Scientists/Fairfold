@@ -180,7 +180,9 @@ describe("a visit's evidence", () => {
     });
     expect(recorded.statusCode, recorded.body).toBe(201);
     const visit = recorded.json<{ id: string; evidence: unknown[] }>();
-    expect(visit.evidence).toEqual([{ fileId: file.id, caption: 'The hall', name: file.name }]);
+    expect(visit.evidence).toEqual([
+      { fileId: file.id, caption: 'The hall', itemId: null, name: file.name },
+    ]);
 
     const download = await send(officer, 'GET', `/console/visits/${visit.id}/evidence/${file.id}`);
     expect(download.statusCode, download.body).toBe(200);

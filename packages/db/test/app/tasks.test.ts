@@ -13,6 +13,7 @@ import { expectCrossTenantDenial } from '../cross-tenant.ts';
 import { addApplication } from '../grants/application-fixtures.ts';
 import { addRound, addStage } from '../grants/fixtures.ts';
 import { addPayee, addRequest, addStaff } from '../finance/fixtures.ts';
+import { addFund } from '../funds/fixtures.ts';
 import { addGovernanceParts, incidentRow, riskRow } from '../governance/fixtures.ts';
 import { addOrganisation } from '../party/fixtures.ts';
 import {
@@ -114,6 +115,13 @@ describe('the task tables', { timeout: 30_000 }, () => {
       tenant_id: on.id,
       task_id: await addTask(client, on),
       meeting_id: (await addGovernanceParts(client, on)).meeting,
+    })));
+
+  it('denies funds.fund_task across tenants', () =>
+    expectCrossTenantDenial('funds.fund_task', async (client, on) => ({
+      tenant_id: on.id,
+      task_id: await addTask(client, on),
+      fund_id: await addFund(client, on, await addMember(client, on, ['programme_manager'])),
     })));
 
   it('denies governance.risk_task across tenants', () =>
@@ -271,6 +279,7 @@ describe('the links', { timeout: 30_000 }, () => {
         '42501',
       );
       expect(await outcome(client, 'DELETE FROM governance.meeting_task')).toBe('42501');
+      expect(await outcome(client, 'DELETE FROM funds.fund_task')).toBe('42501');
       return 'ok';
     });
   });

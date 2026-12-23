@@ -16,12 +16,13 @@ rejects, holds or pays an applicant.
 - Possible duplicate applications, and payees who share bank details, shown
   as advisory flags.
 - Due diligence checklists, versioned, answered for each application.
-- Monitoring visit records, with follow-up and evidence.
+- Monitoring visit records, with who is going, a checklist, follow-up and
+  evidence. With [Field App](../field) on, a planned visit goes on a phone and
+  works with no signal.
 
 ## What comes later
 
 - Politically exposed person and adverse-media checks.
-- An offline app for visits.
 
 ## Switching it on
 

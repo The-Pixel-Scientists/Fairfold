@@ -8,11 +8,11 @@ its risk rating.
 
 ## Who can do what
 
-| Task | Permission | Roles that have it |
-| --- | --- | --- |
-| Set the risk rules and the country list | Manage due diligence checklists | Due diligence officer |
-| See signals, the check queue, enter an income, rate an organisation | Complete due diligence checklists | Due diligence officer |
-| Plan a visit, see the visit calendar | Record monitoring visits | Due diligence officer, Programme manager |
+| Task                                                                | Permission                        | Roles that have it                       |
+| ------------------------------------------------------------------- | --------------------------------- | ---------------------------------------- |
+| Set the risk rules and the country list                             | Manage due diligence checklists   | Due diligence officer                    |
+| See signals, the check queue, enter an income, rate an organisation | Complete due diligence checklists | Due diligence officer                    |
+| Plan a visit, see the visit calendar                                | Record monitoring visits          | Due diligence officer, Programme manager |
 
 Saving the rules, entering an income and giving a rating are each recorded
 in the [audit log](audit-log.md). The log keeps codes and the thresholds that
@@ -71,6 +71,10 @@ where a check stands or by the organisation's rating, and download the list.
 **Visit calendar** shows monitoring visits a month at a time. To plan one,
 record the visit and tick **Planned, not yet made**, with the date it is
 planned for. Untick it once the visit has taken place.
+
+Under **Who is going**, tick the staff making the visit, and choose a checklist
+if there is one to fill in. With [Field App](field-app.md) on, they can take the
+visit out on a phone and fill it in with no signal.
 
 ## Not yet available
 

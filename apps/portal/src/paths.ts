@@ -34,6 +34,16 @@ export const FUNDED_STORIES_PATH = '/what-we-fund/stories';
 export const FUNDED_STORY_PATH = '/what-we-fund/stories/:storyId';
 export const FORM_RESPONSES_PATH = '/form-responses';
 
+/** The open volunteering roles, for anyone. */
+export const VOLUNTEER_ROLES_PATH = '/volunteer';
+export const VOLUNTEER_ROLE_PATH = '/volunteer/:roleId';
+/** A volunteer's own pages, once signed in. */
+export const VOLUNTEERING_PATH = '/volunteering';
+export const VOLUNTEER_APPLY_PATH = '/volunteering/apply/:roleId';
+export const VOLUNTEER_SHIFTS_PATH = '/volunteering/shifts';
+export const VOLUNTEER_HOURS_PATH = '/volunteering/hours';
+export const VOLUNTEER_EXPENSES_PATH = '/volunteering/expenses';
+
 export const PROGRAMMES_PATH = '/programmes';
 export const PROGRAMME_PATH = '/programmes/:roundId';
 export const START_APPLICATION_PATH = '/programmes/:roundId/start';
@@ -78,6 +88,14 @@ const segment = encodeURIComponent;
 /** The public page for one open round, from the round's id. */
 export function openGrantPath(roundId: string): string {
   return `${OPEN_GRANTS_PATH}/${segment(roundId)}`;
+}
+
+export function volunteerRolePath(roleId: string): string {
+  return `${VOLUNTEER_ROLES_PATH}/${segment(roleId)}`;
+}
+
+export function volunteerApplyPath(roleId: string): string {
+  return `${VOLUNTEERING_PATH}/apply/${segment(roleId)}`;
 }
 
 /** The path of one programme's round, from the round's id. */

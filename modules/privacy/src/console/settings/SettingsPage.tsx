@@ -17,6 +17,7 @@ import { getPortalSetting, updatePortalSetting } from '../../contracts/index.ts'
 import type { PortalSetting } from '../../contracts/index.ts';
 import { UnsavedContext, useRead } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
+import { PrivacySections } from '../PrivacySections.tsx';
 
 const loadSetting = () => call(getPortalSetting, {});
 
@@ -117,7 +118,9 @@ export function SettingsPage() {
       <PageHeader
         title="Data protection settings"
         description="How the portal takes requests. How long records are kept is under Settings, Data retention."
-      />
+      >
+        <PrivacySections current="settings" />
+      </PageHeader>
       <Reading state={state} label="Loading settings" retry={reload}>
         {(setting) => <Setting initial={setting} />}
       </Reading>

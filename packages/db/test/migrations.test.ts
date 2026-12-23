@@ -127,10 +127,20 @@ describe('migrations', { timeout: 300_000 }, () => {
       // from migrator, so TRUNCATE them too. And 0079's down refuses while
       // any forms table holds a row, which the forms tests leave behind; form
       // versions refer to configuration versions, so they go in the same
-      // TRUNCATE, with the events (0285) that name a form for sign-ups.
+      // TRUNCATE, with the events (0285) that name a form for sign-ups and
+      // every volunteers table: a role (0410) names a form, and 0410's and
+      // 0411's downs refuse while any of theirs holds a row.
       await sql`TRUNCATE app.tenant_module, app.config_version, forms.form, forms.form_version,
                          forms.response, forms.respondent_token, engage.event,
-                         engage.event_attendee`.execute(trx);
+                         engage.event_attendee,
+                         volunteers.setting, volunteers.stage, volunteers.requirement,
+                         volunteers.list_item, volunteers.role, volunteers.role_requirement,
+                         volunteers.volunteer, volunteers.involvement, volunteers.stage_move,
+                         volunteers.evidence, volunteers.thanks, volunteers.shift,
+                         volunteers.booking, volunteers.hours, volunteers.expense_claim,
+                         volunteers.expense_item, volunteers.reminder`.execute(trx);
+      // And 0411's refuses while a reminder job waits, with no worker to run it.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE '%volunteers%'`.execute(trx);
       // And 0021's while a membership holds a wave 1 role, which the wave 1
       // seed's tests leave behind. Empty the memberships and every table
       // that refers to them.
@@ -169,6 +179,11 @@ describe('migrations', { timeout: 300_000 }, () => {
                          impact.result, impact.result_evidence,
                          impact.reported_figure, impact.reported_figure_evidence,
                          impact.learning_note`.execute(trx);
+      // And 0409's down refuses while any funds table holds a row, which the
+      // funds tests leave behind.
+      await sql`TRUNCATE funds.settings, funds.period, funds.fund, funds.fund_programme,
+                         funds.budget, funds.allocation, funds.budget_move,
+                         funds.fund_task`.execute(trx);
       // And 0163's and 0164's downs refuse while any governance table holds
       // a row, which the governance tests leave behind; programme cases
       // (0286) and award decisions (0387) name board decisions, and what

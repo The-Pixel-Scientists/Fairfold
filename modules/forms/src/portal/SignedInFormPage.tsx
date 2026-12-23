@@ -32,7 +32,7 @@ function readForm(call: ReturnType<typeof useFormsHost>['call'], formId: string)
   ]);
 }
 
-function SignedInForm({ formId, form, draft, reload }: SignedInFormProps) {
+function SignedInForm({ formId, form, draft, reload, onSent }: SignedInFormProps) {
   const { call, useDraft } = useFormsHost();
   const key = useRef<string>(undefined);
   const { formVersionId, definition } = form;
@@ -66,6 +66,7 @@ function SignedInForm({ formId, form, draft, reload }: SignedInFormProps) {
           );
           key.current = undefined;
           kept.discard();
+          onSent?.();
           return { message: receipt.confirmationMessage };
         } catch (error) {
           key.current = retryKeyOf(error);
@@ -82,10 +83,17 @@ interface SignedInFormProps {
   form: Portal[0];
   draft: Portal[1];
   reload: () => void;
+  onSent: (() => void) | undefined;
 }
 
-export default function SignedInFormPage() {
-  const { formId = '' } = useParams();
+export interface SignedInFormViewProps {
+  formId: string;
+  /** Called once the answers are sent, for a page where that is one step of several. */
+  onSent?: () => void;
+}
+
+/** The form itself, for a page of any tool that asks someone to answer one. */
+export function SignedInFormView({ formId, onSent }: SignedInFormViewProps) {
   const { call } = useFormsHost();
   const read = useCallback(() => readForm(call, formId), [call, formId]);
   const { load, retry } = useLoad(read, formId);
@@ -101,6 +109,12 @@ export default function SignedInFormPage() {
       form={form}
       draft={draft}
       reload={retry}
+      onSent={onSent}
     />
   );
+}
+
+export default function SignedInFormPage() {
+  const { formId = '' } = useParams();
+  return <SignedInFormView formId={formId} />;
 }

@@ -10,6 +10,7 @@ Planned as `privacy-v0.1.0`, the first release, for the wave 1 launch in March
 
 ### Added
 
+- The way between Data Protection's own pages is a row of tabs under the title.
 - Rights requests with deadline tracking, extensions and a clock you can stop.
 - Export and erasure of a person's data across every tool, each started by a
   named person.

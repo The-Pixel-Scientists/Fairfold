@@ -8,6 +8,7 @@ import {
   ErrorSummary,
   Link,
   PageHeading,
+  SectionTabs,
   useCan,
   useParams,
   useSubmit,
@@ -15,6 +16,14 @@ import {
 import type { ButtonVariant, UseSubmit } from '@pixel-scientists/ui';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+
+import {
+  ENGAGE_PATH,
+  EVENTS_PATH,
+  PUBLIC_PAGE_PATH,
+  STORIES_PATH,
+  TEMPLATES_PATH,
+} from './paths.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
 export function useParam(name: string): string {
@@ -62,6 +71,24 @@ export function Gate({
         <p>{denied[permission].advice}</p>
       </EmptyState>
     </div>
+  );
+}
+
+const sections = [
+  { to: ENGAGE_PATH, label: 'Mailings' },
+  { to: EVENTS_PATH, label: 'Events' },
+  { to: STORIES_PATH, label: 'Stories' },
+  { to: TEMPLATES_PATH, label: 'Templates' },
+];
+
+/** The way between Communications' own pages, under the title of each. */
+export function EngageSections() {
+  const page = useCan('engage.page.manage');
+  return (
+    <SectionTabs
+      label="Communications sections"
+      sections={page ? [...sections, { to: PUBLIC_PAGE_PATH, label: 'Public page' }] : sections}
+    />
   );
 }
 

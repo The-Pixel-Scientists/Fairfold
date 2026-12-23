@@ -26,9 +26,10 @@
 //
 // The reverse proxy (ADR 0030) is the only way in. It serves the console at
 // https://console.localhost and the portal at https://portal.localhost, each
-// on its own port, with a certificate this script makes for those two hosts
-// and keeps with the other secrets; plain HTTP on a third port only
-// redirects. The proxy reaches the API over a network of their own, `web`,
+// on its own port, and forms for other websites at https://embed.localhost,
+// on the portal's port (compose.embed.yaml), with a certificate this script
+// makes for the three hosts and keeps with the other secrets; plain HTTP on
+// a third port only redirects. The proxy reaches the API over a network of their own, `web`,
 // which this script makes before Compose starts so that it can tell the API
 // to trust the forwarding headers of that network's addresses only.
 
@@ -177,8 +178,8 @@ export function publishedPort(output: string): string {
   return port;
 }
 
-/** The host names the proxy serves, as compose.stack.yaml names them. */
-export const STACK_HOSTS = ['console.localhost', 'portal.localhost'] as const;
+/** The host names the proxy serves, as compose.stack.yaml and compose.embed.yaml name them. */
+export const STACK_HOSTS = ['console.localhost', 'portal.localhost', 'embed.localhost'] as const;
 
 /** Days a stack certificate is valid for; one with less than a week left is made again. */
 const CERTIFICATE_DAYS = 365;
@@ -274,8 +275,9 @@ const STACK_CERTIFICATE_KEY = join(secretsFolder, 'TPS_STACK_PROXY_KEY');
 /** Make the proxy's certificate and key unless a current pair is there. */
 function ensureCertificate(): void {
   if (existsSync(STACK_CERTIFICATE) && existsSync(STACK_CERTIFICATE_KEY)) {
-    const validTo = Date.parse(new X509Certificate(readFileSync(STACK_CERTIFICATE)).validTo);
-    if (validTo - Date.now() > RENEW_BEFORE_MS) return;
+    const current = new X509Certificate(readFileSync(STACK_CERTIFICATE));
+    const namesEveryHost = STACK_HOSTS.every((host) => current.checkHost(host) !== undefined);
+    if (namesEveryHost && Date.parse(current.validTo) - Date.now() > RENEW_BEFORE_MS) return;
   }
   const { certificate, key } = selfSignedCertificate(STACK_HOSTS);
   writeFileSync(STACK_CERTIFICATE_KEY, key, { mode: 0o600 });
@@ -345,6 +347,8 @@ function compose(
       project,
       '--file',
       join(repositoryRoot, 'infra', 'compose', 'compose.stack.yaml'),
+      '--file',
+      join(repositoryRoot, 'infra', 'compose', 'compose.embed.yaml'),
       ...args,
     ],
     {
@@ -402,7 +406,7 @@ async function up(): Promise<number> {
   );
   if (status !== 0) return status ?? 1;
 
-  const [consoleHost, portalHost] = STACK_HOSTS;
+  const [consoleHost, portalHost, embedHost] = STACK_HOSTS;
   const reached = await Promise.all([
     reachesApi(consoleHost, ports.TPS_STACK_CONSOLE_PORT),
     reachesApi(portalHost, ports.TPS_STACK_PORTAL_PORT),
@@ -410,8 +414,9 @@ async function up(): Promise<number> {
   if (reached.includes(false)) console.error('The proxy does not reach the API.');
   console.log(`Console: https://${consoleHost}:${ports.TPS_STACK_CONSOLE_PORT}`);
   console.log(`Portal:  https://${portalHost}:${ports.TPS_STACK_PORTAL_PORT}`);
+  console.log(`Embeds:  https://${embedHost}:${ports.TPS_STACK_PORTAL_PORT}`);
   console.log(`Mailpit: http://127.0.0.1:${ports.TPS_STACK_MAIL_PORT}`);
-  console.log(`The certificate for both, made for this stack: ${STACK_CERTIFICATE}`);
+  console.log(`The certificate for all three, made for this stack: ${STACK_CERTIFICATE}`);
   console.log('Fill it with synthetic data with: pnpm stack seed');
   console.log('Stop it with: pnpm stack down');
   return reached.includes(false) ? 1 : 0;

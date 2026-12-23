@@ -35,6 +35,9 @@ describe('team schemas', () => {
       'payments_preparer',
       'payments_approver',
       'payments_releaser',
+      'funds_manager',
+      'funds_approver',
+      'volunteer_coordinator',
     ]);
   });
 

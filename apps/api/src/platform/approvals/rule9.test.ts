@@ -62,6 +62,19 @@ const HANDLERS = [
   'modules/grants/src/server/decisions/tables.ts',
   // Subject access lists the column that names it, and reads it alone.
   'modules/grants/src/server/subject-data.ts',
+  // Fund Accounting (ADR 0072): a member asks for, approves, turns down or
+  // withdraws a move between budgets; the kind reads where a request stands.
+  'modules/funds/src/server/moves.ts',
+  'modules/funds/src/server/approvals.ts',
+  'modules/funds/src/server/context.ts',
+  // Volunteers (ADR 0076): whoever checked an expense claim asks for approval
+  // or takes the request back, and another member approves or refuses it.
+  'modules/volunteers/src/server/expenses.ts',
+  // Reads alone: where a claim's request stands, the types it is read with
+  // and the column subject access lists.
+  'modules/volunteers/src/server/approvals.ts',
+  'modules/volunteers/src/server/context.ts',
+  'modules/volunteers/src/server/subject-data.ts',
 ];
 
 describe('who can change an approval', () => {

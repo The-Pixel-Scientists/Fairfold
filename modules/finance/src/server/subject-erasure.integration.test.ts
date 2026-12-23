@@ -99,23 +99,28 @@ const subject = (partyId: string) => ({
   accountId: null,
 });
 
-function connect(role: 'app_worker' | 'app_api') {
-  const settings = databaseSettings(role, 4);
-  return createDatabase<unknown>({
+beforeAll(async () => {
+  const settings = databaseSettings('app_worker', 4);
+  worker = createDatabase<unknown>({
     host: settings.host,
     port: settings.port,
     database: settings.database,
     password: settings.password,
-    role,
+    role: 'app_worker',
     maxConnections: 4,
     applicationName: 'tps-db-tests',
   });
-}
-
-beforeAll(async () => {
-  worker = connect('app_worker');
   // Staff read what stays before they start an erasure, so the API's role reads it.
-  api = connect('app_api');
+  const apiSettings = databaseSettings('app_api', 4);
+  api = createDatabase<unknown>({
+    host: apiSettings.host,
+    port: apiSettings.port,
+    database: apiSettings.database,
+    password: apiSettings.password,
+    role: 'app_api',
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
+  });
   a = await addFixture();
   b = await addFixture();
 }, 180_000);

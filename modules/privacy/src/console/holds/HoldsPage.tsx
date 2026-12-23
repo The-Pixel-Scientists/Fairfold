@@ -19,6 +19,7 @@ import { usePages, useZone } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
 import { formatDate, holdReasonWords, holdStateWords, holdTone, todayIn } from '../words.ts';
+import { PrivacySections } from '../PrivacySections.tsx';
 import { HoldDialog } from './HoldDialog.tsx';
 
 /** Every legal hold, the soonest review first and lifted ones last. */
@@ -51,7 +52,9 @@ export function HoldsPage() {
             Place hold
           </Button>
         }
-      />
+      >
+        <PrivacySections current="holds" />
+      </PageHeader>
       <form
         role="search"
         aria-label="Filter holds"

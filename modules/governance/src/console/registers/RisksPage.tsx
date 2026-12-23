@@ -292,8 +292,9 @@ function Risks() {
             </Button>
           )
         }
-      />
-      <SectionNav current="risks" />
+      >
+        <SectionNav />
+      </PageHeader>
       <p role="alert" className="text-body font-medium text-danger empty:hidden">
         {problem}
       </p>

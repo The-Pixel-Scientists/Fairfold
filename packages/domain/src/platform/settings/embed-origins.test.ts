@@ -89,9 +89,11 @@ describe('embed origin schemas', () => {
     expect(embedOriginInputSchema.safeParse({ origin: row.origin, tenantId: ID }).success).toBe(
       false,
     );
-    expect(embedOriginListSchema.safeParse({ origins: [{ ...row, createdBy: ID }] }).success).toBe(
-      false,
-    );
+    expect(embedOriginListSchema.safeParse({ served: true, origins: [row] }).success).toBe(true);
+    expect(
+      embedOriginListSchema.safeParse({ served: true, origins: [{ ...row, createdBy: ID }] })
+        .success,
+    ).toBe(false);
     expect(
       publicEmbedOriginsSchema.safeParse({ origins: [row.origin], tenantId: ID }).success,
     ).toBe(false);
@@ -105,7 +107,10 @@ describe('embed origin schemas', () => {
     expect(publicEmbedOriginsSchema.safeParse({ origins }).success).toBe(false);
     expect(publicEmbedOriginsSchema.safeParse({ origins: [row] }).success).toBe(false);
     expect(
-      embedOriginListSchema.safeParse({ origins: Array.from({ length: 21 }, () => row) }).success,
+      embedOriginListSchema.safeParse({
+        served: true,
+        origins: Array.from({ length: 21 }, () => row),
+      }).success,
     ).toBe(false);
   });
 });

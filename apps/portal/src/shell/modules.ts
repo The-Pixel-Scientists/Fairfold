@@ -11,7 +11,12 @@ import type { SessionData } from '@pixel-scientists/ui';
 
 import { BOARD_PATH } from '../board/paths.ts';
 import { YOUR_DATA_PATH } from '../your-data/paths.ts';
-import { APPLICATIONS_PATH, FORM_RESPONSES_PATH, PROFILE_PATH } from '../paths.ts';
+import {
+  APPLICATIONS_PATH,
+  FORM_RESPONSES_PATH,
+  PROFILE_PATH,
+  VOLUNTEERING_PATH,
+} from '../paths.ts';
 
 export interface PortalModule {
   id: 'party' | ReadyModuleId;
@@ -53,6 +58,14 @@ export const boardModule: PortalModule = {
   load: () => import('@pixel-scientists/governance/portal'),
 };
 
+export const volunteersModule: PortalModule = {
+  id: 'volunteers',
+  label: 'Volunteering',
+  description: 'Find a role, choose shifts, and record your hours and expenses.',
+  path: VOLUNTEERING_PATH,
+  load: () => import('@pixel-scientists/volunteers/portal'),
+};
+
 /** For anyone signed in, about the data the funder holds on them (#398, ADR 0070). */
 export const yourDataModule: PortalModule = {
   id: 'privacy',
@@ -75,6 +88,7 @@ export const portalModules: readonly PortalModule[] = [
   grantsModule,
   formsModule,
   boardModule,
+  volunteersModule,
   yourDataModule,
 ];
 

@@ -40,6 +40,7 @@ import type { Read } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
 import { dpiaWords, formatDate, formatMoment, kindWords } from '../words.ts';
+import { PrivacySections } from '../PrivacySections.tsx';
 
 const loadRequests = () => call(getRequestOverview, {});
 const loadBreaches = () => call(getBreachOverview, {});
@@ -372,7 +373,9 @@ export function OverviewPage() {
       <PageHeader
         title="Data protection overview"
         description="What is open, what is due and what needs doing first, across rights requests, breaches, impact assessments and consent."
-      />
+      >
+        <PrivacySections current="overview" />
+      </PageHeader>
       {next !== null && (
         <p className="text-body text-ink">
           <span className="font-semibold">Next: </span>

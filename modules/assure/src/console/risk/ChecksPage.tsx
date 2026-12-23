@@ -211,11 +211,12 @@ function Loaded() {
 export default function ChecksPage() {
   return (
     <Gate permission="assure.checklists.complete">
-      <SectionNav current="checks" />
       <PageHeader
         title="Checks"
         description="Every checklist your team has started on an application, with those that have run out or soon will first."
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <Loaded />
     </Gate>
   );

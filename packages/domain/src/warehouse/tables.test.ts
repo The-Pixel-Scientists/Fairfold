@@ -36,7 +36,7 @@ function classify(level: string, levels: Record<string, string> = {}): Classific
 }
 
 describe('the warehouse model', () => {
-  it('has the shared tables, then the grants, forms, impact, Payments, Governance, CRM, Due Diligence, Data Protection and Communications tables', () => {
+  it('has the shared tables, then the grants, forms, impact, Payments, Governance, CRM, Due Diligence, Data Protection, Communications, Fund Accounting and Volunteers tables', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'organisation_identifier',
@@ -105,6 +105,19 @@ describe('the warehouse model', () => {
       'engage_story',
       'engage_event',
       'engage_event_attendee',
+      'funds_period',
+      'funds_fund',
+      'funds_budget',
+      'funds_allocation',
+      'funds_budget_move',
+      'volunteer_role',
+      'volunteer',
+      'volunteer_involvement',
+      'volunteer_shift',
+      'volunteer_booking',
+      'volunteer_hours',
+      'volunteer_expense',
+      'field_submission',
     ]);
   });
 
@@ -125,7 +138,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers|field)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }
@@ -273,6 +286,7 @@ describe('the warehouse model', () => {
     expectTypeOf<WarehouseTableOf<'finance'>>().toEqualTypeOf<
       'finance_payment' | 'finance_payment_run' | 'finance_payment_run_item'
     >();
+    expectTypeOf<WarehouseTableOf<'field'>>().toEqualTypeOf<'field_submission'>();
     expectTypeOf<WarehouseTableOf<'governance'>>().toEqualTypeOf<
       | 'governance_board'
       | 'governance_seat'
@@ -313,6 +327,9 @@ describe('the warehouse model', () => {
       | 'engage_story'
       | 'engage_event'
       | 'engage_event_attendee'
+    >();
+    expectTypeOf<WarehouseTableOf<'funds'>>().toEqualTypeOf<
+      'funds_period' | 'funds_fund' | 'funds_budget' | 'funds_allocation' | 'funds_budget_move'
     >();
     expectTypeOf<WarehouseRow<'governance_decision'>['votes_for']>().toEqualTypeOf<number | null>();
     expectTypeOf<WarehouseRow<'grants_budget_line'>['contracted_minor']>().toEqualTypeOf<

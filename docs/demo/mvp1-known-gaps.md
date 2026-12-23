@@ -34,12 +34,15 @@ and most of them are for whoever runs the install:
   are set up again by hand. A ranked community vote is counted by points;
   transferable votes are not offered.
 - **CRM.** It links to no other system, such as Twenty or Salesforce.
-- **Due Diligence.** No politically exposed person or adverse-media checks,
-  and no offline app for visits. Screening reads the UK sanctions list only
-  where the operator has set `TPS_SANCTIONS_LIST_URL`, and a register lookup
-  works only where its key, or for OSCR and CCNI the address of its download,
-  is set. Do not rely on screening alone to clear anyone.
-- **Forms.** A form cannot be embedded on a funder's own website.
+- **Due Diligence.** No politically exposed person or adverse-media checks.
+  Filling in a visit with no signal comes with the Field App. Screening reads
+  the UK sanctions list only where the operator has set
+  `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key,
+  or for OSCR and CCNI the address of its download, is set. Do not rely on
+  screening alone to clear anyone.
+- **Forms.** A form on a funder's own website takes no files, and only a form
+  that needs no sign-in can go there. The Compose kit and the Helm chart serve
+  it; the Google Cloud module and the demo do not yet.
 - **Data Protection.** People send a request from the applicant portal, but
   the export does not come back to them there: staff check it and send it.
   Closed requests and breaches go after six years unless a funder sets its
@@ -56,6 +59,9 @@ and most of them are for whoever runs the install:
   to the funder. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, and nothing yet deletes them once that record's time is up.
+- **Fund Accounting** (new in v1.1). Only awards draw on funds so far, not a
+  charity's own activities. It holds no income and no fund balances, and
+  sends nothing to an accounts package yet. A fund has one currency.
 - **Impact.** A progress report's form can ask for indicators; a survey or a
   public form in Forms cannot yet.
 - **Governance.** Trustees read their papers in the portal and cannot vote or
@@ -70,6 +76,20 @@ and most of them are for whoever runs the install:
   save drafts for a person to use; no tool proposes a change to a record.
   There is no software development kit, and nothing brings data in from the
   system a funder uses today.
+
+## Tools that follow v1.0
+
+These are not part of v1.0. They go into the releases after it.
+
+- **Volunteers.** Volunteers are not emailed when a shift is moved or
+  cancelled, or when their application moves on: they see it on the portal.
+  An expense claim takes no receipts, and there is no calendar feed of
+  someone's shifts. Records are kept until the person is erased, with no
+  retention period of their own. Fairfold records that a criminal record
+  check was seen, and never carries one out.
+- **Field App.** Monitoring visits are the only records it takes out so far. A
+  visit is planned in the office first, and work is sent back only while the
+  page is open. It runs in the phone's browser: there is no app store version.
 
 ## Across the platform
 

@@ -4,6 +4,7 @@ import { ProblemError } from '@pixel-scientists/domain/api';
 import {
   Button,
   Checkbox,
+  CheckboxGroup,
   DateInput,
   ErrorSummary,
   FormField,
@@ -13,6 +14,7 @@ import {
   PageHeader,
   Panel,
   RadioGroup,
+  Select,
   Textarea,
   WhenLoaded,
   Link,
@@ -23,11 +25,19 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
-import { assureMessages, visitTypes } from '../../contracts/index.ts';
-import type { Visit } from '../../contracts/index.ts';
+import { assureMessages, visitTypes, yesNoValues } from '../../contracts/index.ts';
+import type { Checklist, Visit, VisitUpdate, Visitor } from '../../contracts/index.ts';
 import { Gate, useParam } from '../Gate.tsx';
+import { AnswerField } from '../checklists/AnswerField.tsx';
 import { AddFile } from '../files/AddFile.tsx';
-import { changeVisit, loadVisit, recordVisit, sendVisitFile, visitFileHref } from '../loaders.ts';
+import {
+  changeVisit,
+  loadVisit,
+  loadVisitChoices,
+  recordVisit,
+  sendVisitFile,
+  visitFileHref,
+} from '../loaders.ts';
 import { VISITS_PATH, organisationLookupsPath, visitPath } from '../paths.ts';
 import { formatDay, visitTypeWords } from '../words.ts';
 import { RecordPicker } from './RecordPicker.tsx';
@@ -44,6 +54,8 @@ const FIELDS = ['organisationId', 'visitedOn', 'type', 'attendeePersonIds', 'fin
 interface Evidence {
   fileId: string;
   caption: string;
+  /** The checklist question it answers, or null. */
+  itemId: string | null;
   /** Null where the file has been erased. */
   name: string | null;
   /** Whether the visit as saved holds it, so it can be downloaded. */
@@ -57,14 +69,46 @@ const captionFrom = (name: string) =>
 const evidenceOf = (visit: Visit | null): Evidence[] =>
   (visit?.evidence ?? []).map((item) => ({ ...item, saved: true }));
 
+type Answers = NonNullable<VisitUpdate['checklistAnswers']>;
+
+const answerField = (itemId: string) => `checklistAnswers.${itemId}.value`;
+
+/** The answers as the form holds them, by question: blank where there is none. */
+const heldAnswers = (visit: Visit | null): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    Object.entries(visit?.checklistAnswers ?? {}).map(([id, { value }]) => [id, value]),
+  );
+
+/** The answers to send: one of its question's kind for each that is not blank. */
+export function answersToSend(
+  checklist: Checklist | null,
+  held: Readonly<Record<string, string>>,
+): Answers {
+  const answers: Answers = {};
+  for (const { id, kind } of checklist?.version.items ?? []) {
+    const value = held[id]?.trim() ?? '';
+    if (value === '' || kind === 'file') continue;
+    if (kind === 'yes_no') {
+      const choice = yesNoValues.find((known) => known === value);
+      if (choice !== undefined) answers[id] = { kind, value: choice };
+    } else answers[id] = { kind, value };
+  }
+  return answers;
+}
+
 interface FollowUp {
   action: string;
   dueOn: string | null;
   done: boolean;
 }
 
-const fieldsFor = (followUps: readonly FollowUp[], evidence: readonly Evidence[]) => [
+const fieldsFor = (
+  followUps: readonly FollowUp[],
+  evidence: readonly Evidence[],
+  checklist: Checklist | null,
+) => [
   ...FIELDS,
+  ...(checklist?.version.items ?? []).map(({ id }) => answerField(id)),
   ...followUps.map((_, index) => `followUps.${String(index)}.action`),
   'evidence',
   ...evidence.map((_, index) => `evidence.${String(index)}.caption`),
@@ -91,6 +135,10 @@ function Form({ visit }: { visit: Visit | null }) {
   const [findings, setFindings] = useState(visit?.findings ?? '');
   const [followUps, setFollowUps] = useState<readonly FollowUp[]>(visit?.followUps ?? []);
   const [evidence, setEvidence] = useState<readonly Evidence[]>(() => evidenceOf(visit));
+  const [going, setGoing] = useState<readonly Visitor[]>(visit?.members ?? []);
+  const [checklist, setChecklist] = useState<Checklist | null>(visit?.checklist ?? null);
+  const [answers, setAnswers] = useState(() => heldAnswers(visit));
+  const { state: choices, retry: retryChoices } = useLoad(loadVisitChoices);
   const [done, setDone] = useState<Visit | null>(null);
   const retryKey = useRef<string | undefined>(undefined);
   const confirmation = useRef<HTMLHeadingElement>(null);
@@ -100,12 +148,14 @@ function Form({ visit }: { visit: Visit | null }) {
     (evidence.some(({ saved }) => !saved) ||
       (visit === null ? findings !== '' || organisation !== null : false));
 
+  const fileItems = checklist?.version.items.filter(({ kind }) => kind === 'file') ?? [];
+
   useLeaveGuard(dirty);
   useEffect(() => {
     if (done !== null) confirmation.current?.focus();
   }, [done]);
 
-  const form = useSubmit(fieldsFor(followUps, evidence), async () => {
+  const form = useSubmit(fieldsFor(followUps, evidence, checklist), async () => {
     if (type === '') {
       throw new ProblemError(400, 'Check the visit details and try again.', {
         errors: [{ field: 'body.type', message: assureMessages.visitType }],
@@ -118,7 +168,14 @@ function Form({ visit }: { visit: Visit | null }) {
       attendeePersonIds: attendees.map(({ id }) => id),
       findings,
       followUps: followUps.map((entry) => ({ ...entry, action: entry.action.trim() })),
-      evidence: evidence.map(({ fileId, caption }) => ({ fileId, caption: caption.trim() })),
+      evidence: evidence.map(({ fileId, caption, itemId }) => ({
+        fileId,
+        caption: caption.trim(),
+        itemId: fileItems.some(({ id }) => id === itemId) ? itemId : null,
+      })),
+      goingIds: going.map(({ membershipId }) => membershipId),
+      checklistId: checklist?.id ?? null,
+      checklistAnswers: answersToSend(checklist, answers),
     };
     if (visit !== null) {
       const changed = await changeVisit(visit.id, shape);
@@ -225,6 +282,35 @@ function Form({ visit }: { visit: Visit | null }) {
           error={form.errorFor('type')}
         />
       </Panel>
+      <Panel title="Who is going">
+        <WhenLoaded state={choices} label="Loading staff" retry={retryChoices}>
+          {({ members }) => {
+            const listed = [
+              ...members,
+              ...going.filter(
+                ({ membershipId }) => !members.some((one) => one.membershipId === membershipId),
+              ),
+            ];
+            return (
+              <CheckboxGroup
+                legend="Staff"
+                hint="Anyone chosen can take the visit out on their phone in the Field App."
+                id="goingIds"
+                name="goingIds"
+                values={going.map(({ membershipId }) => membershipId)}
+                onValuesChange={(chosen) => {
+                  retryKey.current = undefined;
+                  setGoing(listed.filter(({ membershipId }) => chosen.includes(membershipId)));
+                }}
+                options={listed.map(({ membershipId, name }) => ({
+                  value: membershipId,
+                  label: name ?? 'A member with no name on record',
+                }))}
+              />
+            );
+          }}
+        </WhenLoaded>
+      </Panel>
       <Panel title="Attendees">
         <RecordPicker
           label="Add an attendee"
@@ -263,6 +349,62 @@ function Form({ visit }: { visit: Visit | null }) {
         <p role="status" className="sr-only">
           {said}
         </p>
+      </Panel>
+      <Panel title="Checklist">
+        <WhenLoaded state={choices} label="Loading checklists" retry={retryChoices}>
+          {({ checklists }) => (
+            <FormField
+              label="Checklist"
+              id="checklistId"
+              hint="Optional. The visit keeps the questions as they are now, even if the checklist changes later."
+            >
+              <Select
+                value={checklist?.id ?? ''}
+                onChange={(event) => {
+                  retryKey.current = undefined;
+                  const chosen = event.target.value;
+                  setChecklist(
+                    (visit?.checklist?.id === chosen
+                      ? visit.checklist
+                      : checklists.find(({ id }) => id === chosen)) ?? null,
+                  );
+                }}
+              >
+                <option value="">No checklist</option>
+                {checklist !== null && !checklists.some(({ id }) => id === checklist.id) && (
+                  <option value={checklist.id}>{`${checklist.version.name} (archived)`}</option>
+                )}
+                {checklists.map(({ id, version }) => (
+                  <option key={id} value={id}>
+                    {version.name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          )}
+        </WhenLoaded>
+        {(checklist?.version.items ?? []).map((item) =>
+          item.kind === 'file' ? (
+            <p key={item.id} className="text-body text-muted">
+              <span className="font-medium text-ink">{item.label}</span>:{' '}
+              {evidence.some(({ itemId }) => itemId === item.id)
+                ? 'answered by a file under Evidence.'
+                : 'add a file under Evidence and choose this question for it.'}
+            </p>
+          ) : (
+            <AnswerField
+              key={item.id}
+              item={item}
+              field={answerField(item.id)}
+              value={answers[item.id] ?? ''}
+              error={form.errorFor(answerField(item.id))}
+              onChange={(value) => {
+                retryKey.current = undefined;
+                setAnswers({ ...answers, [item.id]: value });
+              }}
+            />
+          ),
+        )}
       </Panel>
       <Panel title="Findings and follow-up">
         <FormField
@@ -375,6 +517,32 @@ function Form({ visit }: { visit: Visit | null }) {
                       }}
                     />
                   </FormField>
+                  {fileItems.length > 0 && (
+                    <FormField
+                      label={`Question file ${String(index + 1)} answers`}
+                      id={`evidence.${String(index)}.itemId`}
+                    >
+                      <Select
+                        value={entry.itemId ?? ''}
+                        onChange={(event) => {
+                          const itemId = event.target.value === '' ? null : event.target.value;
+                          retryKey.current = undefined;
+                          setEvidence(
+                            evidence.map((other, position) =>
+                              position === index ? { ...other, itemId } : other,
+                            ),
+                          );
+                        }}
+                      >
+                        <option value="">None, it is for the visit as a whole</option>
+                        {fileItems.map(({ id, label }) => (
+                          <option key={id} value={id}>
+                            {label}
+                          </option>
+                        ))}
+                      </Select>
+                    </FormField>
+                  )}
                   <div>
                     <Button
                       onClick={() => {
@@ -399,7 +567,13 @@ function Form({ visit }: { visit: Visit | null }) {
               retryKey.current = undefined;
               setEvidence([
                 ...evidence,
-                { fileId: file.id, caption: captionFrom(file.name), name: file.name, saved: false },
+                {
+                  fileId: file.id,
+                  caption: captionFrom(file.name),
+                  itemId: null,
+                  name: file.name,
+                  saved: false,
+                },
               ]);
             }}
           />
@@ -451,7 +625,7 @@ export default function VisitFormPage() {
           <PageHeader
             breadcrumbs={[{ label: 'Visits', to: VISITS_PATH }, { label: 'Record a visit' }]}
             title="Record a visit"
-            description="What you saw, who was there and what happens next."
+            description="Book one ahead or write one up: who is going, what you saw and what happens next."
           />
           <Form visit={null} />
         </>

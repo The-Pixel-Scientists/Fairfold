@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { idSchema } from '@pixel-scientists/domain';
 import { NotFoundPage, Router, SessionProvider, useSession } from '@pixel-scientists/ui';
-import type { PageDefinition, Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
+import type { PageDefinition, RouteDefinition } from '@pixel-scientists/ui';
 import { Suspense, lazy, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
@@ -32,6 +31,7 @@ import OpenGrantsPage from './browse/OpenGrantsPage.tsx';
 import { FunderProvider, useFunder } from './funder.tsx';
 import { fundingRoutes } from './funding/routes.ts';
 import { PageColumn } from './PageColumn.tsx';
+import { hasId } from './params.ts';
 import { pageLoadErrorPage } from './pages/PageLoadErrorPage.tsx';
 import StartPage from './pages/StartPage.tsx';
 import UnknownFunderPage from './pages/UnknownFunderPage.tsx';
@@ -61,13 +61,24 @@ import {
   SIGNED_OUT_PATH,
   SIGN_IN_PATH,
   SIGN_UP_PATH,
+  VOLUNTEER_ROLES_PATH,
+  VOLUNTEER_ROLE_PATH,
 } from './paths.ts';
 import { routesFor, toolRoutes } from './shell/gate.tsx';
-import { boardModule, formsModule, grantsModule, yourDataModule } from './shell/modules.ts';
+import {
+  boardModule,
+  formsModule,
+  grantsModule,
+  volunteersModule,
+  yourDataModule,
+} from './shell/modules.ts';
 import { PortalShell } from './shell/PortalShell.tsx';
 import { productName } from './product.ts';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
 import { UnsubscribeApp, isUnsubscribePath } from './unsubscribe/index.tsx';
+import OpenRolePage from './volunteering/OpenRolePage.tsx';
+import OpenRolesPage from './volunteering/OpenRolesPage.tsx';
+import { volunteeringRoutes } from './volunteering/routes.ts';
 import { VoteRouter, isVotePath } from './votes/VoteRouter.tsx';
 
 /**
@@ -87,21 +98,6 @@ export const topLevelRoutes: readonly RouteDefinition[] = [
   },
 ];
 
-/** Only a real id is an organisation's address, so `/organisations/new` and typing mistakes never reach it. */
-const organisationParams: SearchSchema<Params> = {
-  safeParse: (input) =>
-    idSchema.safeParse((input as Params)['organisationId']).success
-      ? { success: true, data: input as Params }
-      : { success: false, error: null },
-};
-
-const roundParams: SearchSchema<Params> = {
-  safeParse: (input) =>
-    idSchema.safeParse((input as Params)['roundId']).success
-      ? { success: true, data: input as Params }
-      : { success: false, error: null },
-};
-
 /**
  * Pages under `/<slug>/`, which the router sees without the slug. They are in
  * the main bundle, not loaded on demand, so a weak connection cannot stop an
@@ -113,8 +109,15 @@ const ownRoutes: readonly RouteDefinition[] = [
   {
     path: OPEN_GRANT_PATH,
     title: 'Open grant',
-    params: roundParams,
+    params: hasId('roundId'),
     component: OpenGrantPage,
+  },
+  { path: VOLUNTEER_ROLES_PATH, title: 'Volunteer', component: OpenRolesPage },
+  {
+    path: VOLUNTEER_ROLE_PATH,
+    title: 'Volunteering role',
+    params: hasId('roleId'),
+    component: OpenRolePage,
   },
   ...fundingRoutes,
   { path: SIGN_UP_PATH, title: 'Create your account', component: SignUpPage },
@@ -138,7 +141,7 @@ const ownRoutes: readonly RouteDefinition[] = [
   {
     path: ORGANISATION_PATH,
     title: 'Change organisation details',
-    params: organisationParams,
+    params: hasId('organisationId'),
     component: OrganisationPage,
   },
   { path: FUTURE_FUNDING_PATH, title: 'Future funding', component: FutureFundingPage },
@@ -159,6 +162,7 @@ const tools = [
   toolRoutes(grantsModule, applyRoutes),
   toolRoutes(formsModule, formsRoutes),
   toolRoutes(boardModule, boardRoutes),
+  toolRoutes(volunteersModule, volunteeringRoutes),
   toolRoutes(yourDataModule, yourDataRoutes),
 ];
 

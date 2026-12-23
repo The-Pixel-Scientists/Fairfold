@@ -456,6 +456,104 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  volunteers: {
+    1: {
+      volunteer_role: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.role.id',
+          title: 'text internal volunteers.role.title',
+          status: 'text internal volunteers.role.status',
+          places: 'integer? internal volunteers.role.places',
+          closes_on: 'date? internal volunteers.role.closes_on',
+          created_at: 'timestamptz internal volunteers.role.created_at',
+        },
+      },
+      volunteer: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.volunteer.id',
+          person_id: 'uuid internal volunteers.volunteer.person_id',
+          since_on: 'date internal volunteers.volunteer.since_on',
+          left_on: 'date? internal volunteers.volunteer.left_on',
+        },
+      },
+      volunteer_involvement: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.involvement.id',
+          volunteer_id: 'uuid internal volunteers.involvement.volunteer_id',
+          role_id: 'uuid internal volunteers.involvement.role_id',
+          stage: 'text internal volunteers.stage.name',
+          stage_kind: 'text internal volunteers.stage.kind',
+          source: 'text internal volunteers.involvement.source',
+          started_on: 'date? internal volunteers.involvement.started_on',
+          ended_on: 'date? internal volunteers.involvement.ended_on',
+          created_at: 'timestamptz internal volunteers.involvement.created_at',
+        },
+      },
+      volunteer_shift: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.shift.id',
+          role_id: 'uuid internal volunteers.shift.role_id',
+          starts_at: 'timestamptz internal volunteers.shift.starts_at',
+          ends_at: 'timestamptz internal volunteers.shift.ends_at',
+          places: 'integer internal volunteers.shift.places',
+          status: 'text internal volunteers.shift.status',
+        },
+      },
+      volunteer_booking: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.booking.id',
+          shift_id: 'uuid internal volunteers.booking.shift_id',
+          volunteer_id: 'uuid internal volunteers.booking.volunteer_id',
+          status: 'text internal volunteers.booking.status',
+        },
+      },
+      volunteer_hours: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.hours.id',
+          volunteer_id: 'uuid internal volunteers.hours.volunteer_id',
+          role_id: 'uuid internal volunteers.hours.role_id',
+          worked_on: 'date internal volunteers.hours.worked_on',
+          minutes: 'integer internal volunteers.hours.minutes',
+          status: 'text internal volunteers.hours.status',
+        },
+      },
+      volunteer_expense: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.expense_claim.id',
+          volunteer_id: 'uuid internal volunteers.expense_claim.volunteer_id',
+          status: 'text internal volunteers.expense_claim.status',
+          currency: 'text internal volunteers.expense_claim.currency',
+          total_minor: 'bigint internal volunteers.expense_claim.total_minor',
+          paid_on: 'date? internal volunteers.expense_claim.paid_on',
+          created_at: 'timestamptz internal volunteers.expense_claim.created_at',
+        },
+      },
+    },
+  },
+  field: {
+    1: {
+      field_submission: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal field.submission.id',
+          record_kind: 'text internal field.submission.record_kind',
+          status: 'text internal field.submission.status',
+          clash_count: 'integer internal field.submission.clashed',
+          photo_count: 'integer internal field.submission.photo_count',
+          captured_at: 'timestamptz internal field.submission.captured_at',
+          created_at: 'timestamptz internal field.submission.created_at',
+          settled_at: 'timestamptz? internal field.submission.settled_at',
+        },
+      },
+    },
+  },
   governance: {
     1: {
       governance_board: {
@@ -551,6 +649,73 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
           holder_team_id: 'uuid? internal governance.delegation_rule.holder_team_id',
           holder_board_id: 'uuid? internal governance.delegation_rule.holder_board_id',
           ends_on: 'date? internal governance.delegation_rule.ends_on',
+        },
+      },
+    },
+  },
+  funds: {
+    1: {
+      funds_period: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal funds.period.id',
+          name: 'text internal funds.period.name',
+          starts_on: 'date internal funds.period.starts_on',
+          ends_on: 'date internal funds.period.ends_on',
+          closed_at: 'timestamptz? internal funds.period.closed_at',
+        },
+      },
+      funds_fund: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal funds.fund.id',
+          name: 'text internal funds.fund.name',
+          code: 'text? internal funds.fund.code',
+          fund_type: 'text internal funds.fund.type_key,funds.settings.types',
+          treatment: 'text internal funds.fund.type_key,funds.settings.types',
+          currency: 'text internal funds.fund.currency',
+          spend_from: 'date? internal funds.fund.spend_from',
+          spend_by: 'date? internal funds.fund.spend_by',
+          closed_at: 'timestamptz? internal funds.fund.closed_at',
+          created_at: 'timestamptz internal funds.fund.created_at',
+        },
+      },
+      funds_budget: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal funds.budget.id',
+          fund_id: 'uuid internal funds.budget.fund_id',
+          period_id: 'uuid internal funds.budget.period_id',
+          amount_minor: 'bigint internal funds.budget.amount_minor',
+          currency: 'text internal funds.budget.currency',
+        },
+      },
+      funds_allocation: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal funds.allocation.id',
+          fund_id: 'uuid internal funds.allocation.fund_id',
+          used_by: 'text internal funds.allocation.source_module',
+          source_kind: 'text internal funds.allocation.source_kind',
+          source_id: 'uuid internal funds.allocation.source_id',
+          amount_minor: 'bigint internal funds.allocation.amount_minor',
+          currency: 'text internal funds.allocation.currency',
+          created_at: 'timestamptz internal funds.allocation.created_at',
+        },
+      },
+      funds_budget_move: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal funds.budget_move.id',
+          from_fund_id: 'uuid internal funds.budget_move.from_fund_id',
+          from_period_id: 'uuid internal funds.budget_move.from_period_id',
+          to_fund_id: 'uuid internal funds.budget_move.to_fund_id',
+          to_period_id: 'uuid internal funds.budget_move.to_period_id',
+          amount_minor: 'bigint internal funds.budget_move.amount_minor',
+          currency: 'text internal funds.budget_move.currency',
+          status: 'text internal funds.budget_move.status',
+          created_at: 'timestamptz internal funds.budget_move.created_at',
+          settled_at: 'timestamptz? internal funds.budget_move.settled_at',
         },
       },
     },
@@ -762,7 +927,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance and governance at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance, governance, funds and the Field App at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -815,6 +980,16 @@ describe('the data contract registry', () => {
       'governance_policy',
       'governance_incident',
     ]);
+    expect(dataContracts.funds.version).toBe(1);
+    expect(Object.keys(dataContracts.funds.tables)).toEqual([
+      'funds_period',
+      'funds_fund',
+      'funds_budget',
+      'funds_allocation',
+      'funds_budget_move',
+    ]);
+    expect(dataContracts.field.version).toBe(1);
+    expect(Object.keys(dataContracts.field.tables)).toEqual(['field_submission']);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([
       'impact_framework',
@@ -893,7 +1068,8 @@ describe('the data contract registry', () => {
   });
 
   it('calls a programme a programme, never by its retired name (ADR 0016)', () => {
-    for (const contract of contracts) {
+    // In Fund Accounting a fund is a fund: the pot of money, never a programme.
+    for (const contract of contracts.filter(({ module }) => module !== 'funds')) {
       for (const [name, table] of Object.entries(contract.tables)) {
         expect(name).not.toMatch(/(?:^|_)fun[d](?:_|$)/);
         for (const column of Object.keys(table.columns))

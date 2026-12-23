@@ -19,6 +19,32 @@ const record = {
   planned: false,
   type: 'in_person',
 };
+const MEMBER = id(50);
+const CHECKLIST = id(60);
+const HALL = id(61);
+const PHOTO = id(62);
+const checklist = {
+  id: CHECKLIST,
+  version: {
+    id: id(63),
+    number: 1,
+    name: 'Site visit',
+    description: '',
+    items: [
+      { id: HALL, label: 'Is the hall in use?', help: '', kind: 'yes_no', required: true },
+      { id: PHOTO, label: 'A photo of the hall', help: '', kind: 'file', required: false },
+    ],
+    publishedAt: stamp,
+  },
+};
+/** What every visit form reads: who may go, and the checklists. */
+const choices = {
+  'GET /console/visit-choices': {
+    status: 200,
+    body: { members: [{ membershipId: MEMBER, name: 'Tom Test' }], checklists: [checklist] },
+  },
+};
+const plain = { members: [], checklist: null, checklistAnswers: {} };
 const summary = { ...record, openFollowUps: 2 };
 
 afterEach(() => {
@@ -96,6 +122,7 @@ describe('visit form', () => {
   it('records a visit with a chosen organisation and sends no member or tenant', async () => {
     const user = userEvent.setup();
     const sent = stubFetch({
+      ...choices,
       'POST /console/search': {
         status: 200,
         body: {
@@ -120,6 +147,7 @@ describe('visit form', () => {
           findings: 'Records in order.',
           followUps: [],
           evidence: [],
+          ...plain,
           recordedAt: stamp,
           updatedAt: stamp,
         },
@@ -148,6 +176,9 @@ describe('visit form', () => {
       findings: 'Records in order.',
       followUps: [],
       evidence: [],
+      goingIds: [],
+      checklistId: null,
+      checklistAnswers: {},
     });
   });
 
@@ -155,6 +186,7 @@ describe('visit form', () => {
     const person = id(40);
     const gone = id(41);
     stubFetch({
+      ...choices,
       [`GET /console/visits/${VISIT}`]: {
         status: 200,
         body: {
@@ -167,6 +199,7 @@ describe('visit form', () => {
           findings: '',
           followUps: [],
           evidence: [],
+          ...plain,
           recordedAt: stamp,
           updatedAt: stamp,
         },
@@ -180,7 +213,7 @@ describe('visit form', () => {
 
   it('links to the field when the type is missing', async () => {
     const user = userEvent.setup();
-    stubFetch({});
+    stubFetch(choices);
     open('/assure/visits/new');
     await user.click(await screen.findByRole('button', { name: 'Record visit' }));
     expect(
@@ -198,11 +231,13 @@ describe('visit form', () => {
       attendees: [],
       findings: 'Records in order.',
       followUps: [],
-      evidence: [{ fileId: held, caption: 'The hall', name: 'hall.jpg' }],
+      evidence: [{ fileId: held, caption: 'The hall', itemId: null, name: 'hall.jpg' }],
+      ...plain,
       recordedAt: stamp,
       updatedAt: stamp,
     };
     const sent = stubFetch({
+      ...choices,
       [`GET /console/visits/${VISIT}`]: { status: 200, body: saved },
       [`PUT /console/visits/${VISIT}`]: {
         status: 200,
@@ -210,7 +245,7 @@ describe('visit form', () => {
           ...saved,
           evidence: [
             ...saved.evidence,
-            { fileId: added, caption: 'Signed note', name: 'Signed note.pdf' },
+            { fileId: added, caption: 'Signed note', itemId: null, name: 'Signed note.pdf' },
           ],
         },
       },
@@ -252,9 +287,48 @@ describe('visit form', () => {
     expect(await screen.findByRole('link', { name: 'Signed note.pdf' })).toBeTruthy();
   });
 
+  it('sends who is going, the checklist, its answers and the question a file answers', async () => {
+    const user = userEvent.setup();
+    const held = id(20);
+    const saved = {
+      ...record,
+      ...plain,
+      attendeePersonIds: [],
+      attendees: [],
+      findings: '',
+      followUps: [],
+      evidence: [{ fileId: held, caption: 'The hall', itemId: null, name: 'hall.jpg' }],
+      recordedAt: stamp,
+      updatedAt: stamp,
+    };
+    const sent = stubFetch({
+      ...choices,
+      [`GET /console/visits/${VISIT}`]: { status: 200, body: saved },
+      [`PUT /console/visits/${VISIT}`]: { status: 200, body: { ...saved, checklist } },
+    });
+    open(`/assure/visits/${VISIT}`);
+    await user.click(await screen.findByRole('checkbox', { name: 'Tom Test' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Checklist' }), 'Site visit');
+    await user.click(screen.getByRole('radio', { name: 'Yes' }));
+    expect(screen.getByText(/add a file under Evidence/)).toBeTruthy();
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Question file 1 answers' }),
+      'A photo of the hall',
+    );
+    expect(screen.getByText(/answered by a file under Evidence/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Changes saved')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `PUT /console/visits/${VISIT}`)?.body).toMatchObject({
+      goingIds: [MEMBER],
+      checklistId: CHECKLIST,
+      checklistAnswers: { [HALL]: { kind: 'yes_no', value: 'yes' } },
+      evidence: [{ fileId: held, itemId: PHOTO }],
+    });
+  });
+
   it('says why a file was not added', async () => {
     const user = userEvent.setup();
-    stubFetch({});
+    stubFetch(choices);
     stubUploads({
       status: 400,
       body: {

@@ -5,15 +5,7 @@
 // the member holds the permission for; the server still checks every request.
 
 import { idSchema } from '@pixel-scientists/domain';
-import {
-  Button,
-  Dialog,
-  Link,
-  LoadingState,
-  NotFoundPage,
-  useCan,
-  useSearch,
-} from '@pixel-scientists/ui';
+import { Button, Dialog, LoadingState, NotFoundPage, useSearch } from '@pixel-scientists/ui';
 import type { SearchSchema } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
@@ -28,7 +20,9 @@ import { HoldPage } from './holds/HoldPage.tsx';
 import { HoldsPage } from './holds/HoldsPage.tsx';
 import { UnsavedContext, useRead, ZoneContext } from './hooks.ts';
 import { loadTimeZone } from './loaders.ts';
-import { viewPath, views } from './paths.ts';
+import { useSections } from './PrivacySections.tsx';
+import type { Section } from './PrivacySections.tsx';
+import { views } from './paths.ts';
 import type { View } from './paths.ts';
 import { ProcessingPage } from './processing/ProcessingPage.tsx';
 import { RequestPage } from './requests/RequestPage.tsx';
@@ -56,18 +50,8 @@ const searchSchema: SearchSchema<Address> = {
   },
 };
 
-const sections = [
-  { view: 'overview', label: 'Overview', permission: 'privacy.overview.read' },
-  { view: 'requests', label: 'Requests', permission: 'privacy.requests.manage' },
-  { view: 'holds', label: 'Legal holds', permission: 'privacy.holds.manage' },
-  { view: 'breaches', label: 'Breaches', permission: 'privacy.breaches.manage' },
-  { view: 'dpias', label: 'DPIAs', permission: 'privacy.dpias.manage' },
-  { view: 'processing', label: 'Records of processing', permission: 'privacy.processing.manage' },
-  { view: 'settings', label: 'Settings', permission: 'privacy.requests.manage' },
-] as const satisfies readonly { view: View; label: string; permission: string }[];
-
 /** The section a screen belongs to, so its link in the navigation is marked as the current one. */
-const sectionOf: Record<View, (typeof sections)[number]['view']> = {
+const sectionOf: Record<View, Section> = {
   overview: 'overview',
   requests: 'requests',
   request: 'requests',
@@ -84,15 +68,7 @@ const sectionOf: Record<View, (typeof sections)[number]['view']> = {
 
 export default function Privacy() {
   const search = useSearch(searchSchema);
-  const can = {
-    'privacy.overview.read': useCan('privacy.overview.read'),
-    'privacy.requests.manage': useCan('privacy.requests.manage'),
-    'privacy.holds.manage': useCan('privacy.holds.manage'),
-    'privacy.breaches.manage': useCan('privacy.breaches.manage'),
-    'privacy.dpias.manage': useCan('privacy.dpias.manage'),
-    'privacy.processing.manage': useCan('privacy.processing.manage'),
-  };
-  const allowed = sections.filter(({ permission }) => can[permission]);
+  const allowed = useSections();
   const { state } = useRead(loadTimeZone);
   const unsaved = useRef(false);
   const [leaving, setLeaving] = useState<HTMLAnchorElement | null>(null);
@@ -165,21 +141,6 @@ export default function Privacy() {
 
   return (
     <div className="flex flex-col gap-stack" onClickCapture={askBeforeLeaving}>
-      <nav
-        aria-label="Privacy"
-        className="flex flex-wrap gap-x-5 shadow-[inset_0_-1px_0_var(--color-divider)]"
-      >
-        {allowed.map(({ view: section, label }) => (
-          <Link
-            key={section}
-            to={viewPath(section)}
-            aria-current={sectionOf[view] === section ? 'page' : undefined}
-            className="-mb-px inline-flex min-h-target items-center border-b-2 border-transparent px-1 text-body font-medium text-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
       {state.status === 'ready' ? (
         <UnsavedContext.Provider
           value={(dirty) => {

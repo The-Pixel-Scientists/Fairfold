@@ -25,6 +25,7 @@ import {
   LOGIN_ROLES,
   WORKER_SET_ROLES,
   OWNER_ROLES,
+  ROLES_SCRIPT_VERSION,
   readRolePassword,
   type LoginRole,
 } from './roles.ts';
@@ -219,7 +220,7 @@ describe('roles.sql', () => {
       await resetRoles();
     }
     expect(problems).toEqual([
-      'role app_queue was not set up by roles script version 11',
+      'role app_queue was not set up by roles script version 12',
       `role ${BACKUP_ROLE} does not bypass row-level security, so a backup would miss rows`,
       `role ${role} can log in`,
       `role ${role} bypasses row-level security`,
@@ -369,7 +370,7 @@ describe('roles.sql', () => {
           rolcreaterole: false,
           rolcreatedb: false,
           rolreplication: false,
-          comment: 'tps-roles-version=11',
+          comment: `tps-roles-version=${ROLES_SCRIPT_VERSION}`,
           memberships: [`migrator in ${role} admin=f inherit=f set=t`],
         },
       ]);

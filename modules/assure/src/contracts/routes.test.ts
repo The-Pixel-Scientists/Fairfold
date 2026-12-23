@@ -62,6 +62,7 @@ describe('assure routes', () => {
           "POST /console/checklist-files assure.checklists.complete",
           "GET /console/applications/:applicationId/checklists/:checklistId/files/:fileId assure.checklists.complete",
           "GET /console/visits assure.visits.manage",
+          "GET /console/visit-choices assure.visits.manage",
           "POST /console/visits assure.visits.manage",
           "GET /console/visits/:visitId assure.visits.manage",
           "PUT /console/visits/:visitId assure.visits.manage",

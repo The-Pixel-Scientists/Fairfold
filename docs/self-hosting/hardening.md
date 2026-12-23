@@ -46,6 +46,9 @@ not about your server.
       and must see it. If it cannot, it sends X-Forwarded-For and its
       addresses are in `TPS_TRUSTED_PROXIES`, and nothing else is
       ([install.md](install.md#behind-another-proxy)).
+- [ ] If forms are shown on other websites, their host is on a domain that
+      serves nothing else of yours, so no cookie of another service reaches it
+      ([install.md](install.md#forms-on-other-websites)).
 
 ## Accounts
 

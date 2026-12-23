@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Fairfold Grants database roles, version 9 (ADR 0003), part 1 of 2: the roles.
+-- Fairfold Grants database roles, version 12 (ADR 0003), part 1 of 2: the roles.
 --
 -- Creates the login roles and the function-owner roles, and resets their
 -- attributes, memberships, settings and passwords. Roles belong to the
@@ -74,7 +74,7 @@ SET LOCAL lock_timeout = '30s';
 
 DO $roles$
 DECLARE
-  roles_version CONSTANT text := '11';
+  roles_version CONSTANT text := '12';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
@@ -113,6 +113,7 @@ DECLARE
     'owner_app_expire_job_request',            -- app.expire_job_request()
     'owner_assure_load_reference_list',        -- assure.load_reference_list() (ADR 0031)
     'owner_crm_receive_logged_email',          -- crm.receive_logged_email() (ADR 0062)
+    'owner_volunteers_public_roles',           -- volunteers.public_roles() (ADR 0076)
     'owner_grants_public_vote',                -- grants.public_vote() (ADR 0068)
     'owner_grants_join_vote',                  -- grants.join_vote() (ADR 0068)
     'owner_grants_cast_vote',                  -- grants.cast_vote() (ADR 0068)
