@@ -91,8 +91,8 @@ test.describe('isolation in the database', () => {
     expect(TENANT_KEYED_BY_ID.has('app.tenant')).toBe(true);
     // A closed list, so a tenant table cannot join NON_TENANT_TABLES to skip
     // its denial test: auth's tables, pg-boss's (ADR 0009) and these alone:
-    // rate limits (ADR 0028), the cell's restore flag (ADR 0011) and assure's
-    // platform sanctions lists.
+    // rate limits (ADR 0028), the cell's restore flag (ADR 0011), assure's
+    // platform sanctions lists and the open grants data (ADR 0086).
     const named = new Set([
       'app.job_queue',
       'app.request_limit',
@@ -100,6 +100,10 @@ test.describe('isolation in the database', () => {
       'assure.reference_list',
       'assure.sanctions_entry',
       'assure.register_entry',
+      'atlas.source',
+      'atlas.source_load',
+      'atlas.open_funder',
+      'atlas.open_grant',
     ]);
     const others: string[] = [];
     for (const [table, reason] of NON_TENANT_TABLES) {
