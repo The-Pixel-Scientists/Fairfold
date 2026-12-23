@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AccessAdvice,
   Button,
   DataTable,
   DateInput,
@@ -444,7 +445,9 @@ export default function PaymentsPage() {
         </WhenLoaded>
       ) : (
         <EmptyState title="You cannot see payments">
-          <p>Ask an administrator if you need to see payments and payment runs.</p>
+          <AccessAdvice>
+            Ask an administrator if you need to see payments and payment runs.
+          </AccessAdvice>
         </EmptyState>
       )}
     </div>

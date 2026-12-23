@@ -53,7 +53,7 @@ test.describe('attaching a file', () => {
     page,
   }) => {
     const stub = await openDocuments(page);
-    await expect(page).toHaveTitle(`Section 4 of 4: Documents ${SUFFIX}`);
+    await expect(page).toHaveTitle(`Section 5 of 5: Documents ${SUFFIX}`);
     await expect(page.getByText('Signed by a trustee.')).toBeVisible();
     await expect(
       page.getByText('PDF or Word document, up to 10 MB. You can attach up to 2 files.'),

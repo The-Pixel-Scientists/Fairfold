@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ThreeSixtyGivingSection } from '@pixel-scientists/grants/console';
-import { EmptyState, LoadingState, PageHeader, PageHeading, useCan } from '@pixel-scientists/ui';
+import {
+  AccessAdvice,
+  EmptyState,
+  LoadingState,
+  PageHeader,
+  PageHeading,
+  useCan,
+} from '@pixel-scientists/ui';
 import { Suspense } from 'react';
 
 import { FeedsSection } from './FeedsSection.tsx';
@@ -18,7 +25,7 @@ export default function DataPage() {
       <div className="flex flex-col gap-stack">
         <PageHeading>Data</PageHeading>
         <EmptyState title="You cannot download data">
-          <p>Ask an administrator at your funder to give you access.</p>
+          <AccessAdvice />
         </EmptyState>
       </div>
     );

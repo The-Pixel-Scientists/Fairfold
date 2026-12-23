@@ -64,6 +64,17 @@ const afterMfa = (page: Page) =>
     .getByRole('heading', { level: 1 })
     .filter({ hasText: /^(Home|You do not have access to northfield)$/ });
 
+/**
+ * Signs out from wherever finishing MFA left the person. The console keeps
+ * Sign out in the account menu; the notice for someone with no membership,
+ * which is what a new sign-up sees, has it on the page.
+ */
+async function signOut(page: Page) {
+  const account = page.getByRole('button', { name: /, your account$/ });
+  if (await account.isVisible()) await account.click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+}
+
 test.describe('authenticator codes', () => {
   // The test values of RFC 6238, appendix B, for the SHA-1 key "12345678901234567890", as six digits.
   const key = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'; // gitleaks:allow
@@ -118,7 +129,7 @@ test.describe('the journey against the real API', () => {
     await page.getByLabel('Code from your app').fill(first);
     await page.getByRole('button', { name: 'Finish set-up' }).click();
     await expect(afterMfa(page)).toBeVisible();
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await signOut(page);
     await expect(
       page.getByRole('heading', { level: 1, name: 'You have signed out' }),
     ).toBeVisible();
@@ -130,7 +141,7 @@ test.describe('the journey against the real API', () => {
     await page.getByLabel('Code from your app').fill(second);
     await page.getByRole('button', { name: 'Confirm code' }).click();
     await expect(afterMfa(page)).toBeVisible();
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await signOut(page);
     await expect(
       page.getByRole('heading', { level: 1, name: 'You have signed out' }),
     ).toBeVisible();
