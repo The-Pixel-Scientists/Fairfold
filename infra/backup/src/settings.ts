@@ -16,6 +16,8 @@ export interface StoreSettings {
   credentialsFile: string;
   /** A private certificate authority the store's certificate comes from, or null for the system's own. */
   caFile: string | null;
+  /** The install's own outgoing proxy, which the store is reached through, or null for directly. */
+  proxy: string | null;
 }
 
 export interface Settings {
@@ -71,6 +73,16 @@ function readCa(env: Env, host: string): string | null {
   throw new Error('Set TPS_DB_TLS to verify-full. Only a server on this machine may go without.');
 }
 
+/** Plain HTTP to the proxy: what goes through it is TLS between the job and the store. */
+function readProxy(env: Env, name: string): string | null {
+  if (!env[name]) return null;
+  const url = URL.parse(readSetting(env, name));
+  if (url?.protocol !== 'http:' || url.username !== '' || url.pathname !== '/') {
+    throw new Error(`${name} must be the outgoing proxy's address, such as http://egress:3129.`);
+  }
+  return url.origin;
+}
+
 function readStore(env: Env, prefix: string, credentials: string): StoreSettings {
   return {
     endpoint: readEndpoint(env, `${prefix}_ENDPOINT`),
@@ -78,6 +90,7 @@ function readStore(env: Env, prefix: string, credentials: string): StoreSettings
     bucket: readSetting(env, `${prefix}_BUCKET`),
     credentialsFile: readPath(env, credentials),
     caFile: env[`${prefix}_CA_FILE`] ? readPath(env, `${prefix}_CA_FILE`) : null,
+    proxy: readProxy(env, `${prefix}_PROXY`),
   };
 }
 

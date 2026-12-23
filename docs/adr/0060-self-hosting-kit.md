@@ -87,6 +87,21 @@ Options 1 and 4.
   80 from a mounted folder (`infra/proxy/acme.conf`): a token's own path
   only, as plain text, `GET` only. `./fairfold certificate letsencrypt`
   runs certbot from a pinned image in webroot mode, as the operator's user.
+- **The database connection** (added December 2026, issue #383).
+  `./fairfold install` makes a self-signed certificate for PostgreSQL, ten
+  years long, which is its own authority: every role connects with
+  `verify-full` against that one file, and `pg_hba.conf` rejects a connection
+  without TLS. An authority of our own to sign it was left out, because there
+  is one server certificate and nothing else to sign, and its key would be one
+  more secret to lose. An upgrade from a release without it lets plain
+  connections in from the moment the database restarts with the certificate
+  until the old containers are gone, and then never again.
+- **The way out** (added December 2026, issue #383). `TPS_EGRESS_PROXY=on` puts
+  the API, the worker, the operator commands, the backup job and freshclam
+  behind one proxy with a list of hosts
+  ([ADR 0010](0010-authentication-security-rules.md), "Outgoing proxy"). It is
+  off by default: which services an organisation connects is its own choice,
+  and a list the operator has to keep would turn each one into a support call.
 - **Virus signatures** come from a separate `freshclam` container with a
   way out, into a volume that `clamd`, with none, reads.
 - **First run** is the operator command of
@@ -101,9 +116,9 @@ Options 1 and 4.
 - **Backups.** The bundled PostgreSQL has a true superuser, so the off-site
   job of [ADR 0011](0011-backups-and-recovery.md) runs unchanged as
   `backup_reader`, to the client's S3-compatible store with object lock.
-  The job reaches a database or store without TLS only on loopback, so its
-  container forwards two loopback ports over the internal networks, as the
-  stack's mail forwarder does. `./fairfold restore-drill` restores the
+  The job reaches a store without TLS only on loopback, so its container
+  forwards a loopback port to SeaweedFS over the internal network, as the
+  stack's mail forwarder does. It connects to PostgreSQL directly, with TLS. `./fairfold restore-drill` restores the
   newest snapshot into a throwaway PostgreSQL and times it. On Google
   Cloud, Cloud SQL's own backups and a timed point-in-time clone stand in
   for v1.0 (ADR 0011, decided 11 December 2026).

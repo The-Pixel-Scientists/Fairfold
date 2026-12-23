@@ -103,7 +103,10 @@ the `Retry-After` and `Allow` headers it carries.
 
 The API refuses to start if `HTTP_PROXY`, `HTTPS_PROXY` or `NODE_USE_ENV_PROXY`
 is set, in any case, because a proxy would resolve names where the API cannot
-check them (ADR 0010).
+check them (ADR 0010). The install kit's own outgoing proxy is a setting apart,
+`TPS_EGRESS_PROXY_HOST`. It is this image running `src/egress/main.ts`, which
+applies the same address rules, and `src/outbound/tunnel.ts` is how everything
+that calls out reaches it.
 
 One module decides whether a caller may run a route (`src/policy/policy.ts`).
 It checks permissions, never role names, in this order:

@@ -29,8 +29,11 @@
 #   None has a way out, and clamd, which parses hostile files, cannot reach
 #   SeaweedFS.
 # - `outbound`: the API and the worker, for the mail relay, the
-#   breached-password check and webhooks. `updates`: freshclam alone, which
-#   downloads virus signatures into a volume clamd reads.
+#   breached-password check, webhooks and the other services organisations
+#   connect, and the backup job, for its store. `updates`: freshclam alone,
+#   which downloads virus signatures into a volume clamd reads. With
+#   TPS_EGRESS_PROXY=on, compose.egress.yaml takes all of them off both and
+#   leaves one proxy as the way out.
 
 name: ${TPS_PROJECT:-fairfold}
 
@@ -47,8 +50,10 @@ x-database: &database
   TPS_DB_HOST: postgres
   TPS_DB_PORT: '5432'
   TPS_DB_NAME: tps
-  # `database` is internal to this server and no other machine reaches it.
-  TPS_DB_TLS: disable
+  # Every role connects with TLS and checks the certificate ./fairfold
+  # install made (docs/self-hosting/install.md, "The database connection").
+  TPS_DB_TLS: verify-full
+  TPS_DB_TLS_CA_FILE: /run/secrets/database_certificate
 
 x-storage: &storage
   TPS_STORAGE_ENDPOINT: http://seaweedfs:8333
@@ -98,6 +103,18 @@ x-node-secret: &node-secret
   gid: '1000'
   mode: 0400
 
+# Compose does not notice when a secret's value changes. ./fairfold sets this
+# from the database certificate, so a new one replaces every container that
+# holds it.
+x-database-labels: &database-labels
+  org.fairfold.database-certificate: ${TPS_DATABASE_CERTIFICATE_ID:-}
+
+# For the postgres user of its image.
+x-postgres-secret: &postgres-secret
+  uid: '999'
+  gid: '999'
+  mode: 0400
+
 x-api-image: &api-image ${TPS_IMAGE_API:?Run ./fairfold pull first}
 
 x-web-healthcheck: &web-healthcheck
@@ -114,18 +131,40 @@ x-clamav-image: &clamav-image clamav/clamav:1.5.4@sha256:7054e3f34308c384ea43cd7
 x-seaweedfs-image: &seaweedfs-image chrislusf/seaweedfs:4.47@sha256:ce9e796f1fe6f06968f4c04bdaf8f678dad9c8acdfef3d244133d71bfa6bf882
 x-postgres-image: &postgres-image postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
 
+# PostgreSQL's own settings: its certificate, and who may connect. The rules
+# sit outside the data folder, whose own pg_hba.conf stays as it was made.
+# ./fairfold sets TPS_DATABASE_RULES to `upgrading` only while an upgrade from
+# a release without encryption still has the old containers running.
+x-postgres-command: &postgres-command
+  - postgres
+  - -c
+  - ssl=on
+  - -c
+  - ssl_cert_file=/run/secrets/database_certificate
+  - -c
+  - ssl_key_file=/run/secrets/database_key
+  - -c
+  - hba_file=/etc/fairfold/${TPS_DATABASE_RULES:-encrypted}.hba.conf
+
 services:
   postgres:
     image: *postgres-image
     <<: *hardening
     user: postgres
+    labels: *database-labels
+    command: *postgres-command
     # The data checksums catch a disk that returns what was never written.
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
       POSTGRES_INITDB_ARGS: --data-checksums
     secrets:
-      - { source: postgres_password, uid: '999', gid: '999', mode: 0400 }
+      - { source: postgres_password, <<: *postgres-secret }
+      - { source: database_certificate, <<: *postgres-secret }
+      - { source: database_key, <<: *postgres-secret }
+    configs: &postgres-rules
+      - { source: database_encrypted, target: /etc/fairfold/encrypted.hba.conf, mode: 0444 }
+      - { source: database_upgrading, target: /etc/fairfold/upgrading.hba.conf, mode: 0444 }
     volumes:
       - postgres-data:/var/lib/postgresql/data
     networks: [database]
@@ -164,6 +203,7 @@ services:
       - { source: app_auth_password, <<: *node-secret }
       - { source: app_queue_password, <<: *node-secret }
       - { source: backup_reader_password, <<: *node-secret }
+      - { source: database_certificate, <<: *node-secret }
     networks: [database]
     depends_on:
       postgres:
@@ -172,6 +212,7 @@ services:
   api:
     image: *api-image
     <<: *hardening
+    labels: *database-labels
     environment:
       <<: [*database, *storage, *smtp, *origins, *clamd, *storage-keys]
       TPS_API_HOST: 0.0.0.0
@@ -204,6 +245,7 @@ services:
     secrets:
       - { source: app_api_password, <<: *node-secret }
       - { source: app_auth_password, <<: *node-secret }
+      - { source: database_certificate, <<: *node-secret }
       - { source: auth_secret, <<: *node-secret }
       - { source: request_limit_key, <<: *node-secret }
       - { source: subject_kek, <<: *node-secret }
@@ -242,6 +284,7 @@ services:
   worker:
     image: *api-image
     <<: *hardening
+    labels: *database-labels
     command: [node, apps/api/src/worker.ts]
     # The image's check calls the API's port, which the worker does not open.
     healthcheck:
@@ -264,6 +307,7 @@ services:
     secrets:
       - { source: app_worker_password, <<: *node-secret }
       - { source: app_queue_password, <<: *node-secret }
+      - { source: database_certificate, <<: *node-secret }
       - { source: subject_kek, <<: *node-secret }
       - { source: storage_write_secret_key, <<: *node-secret }
       - { source: storage_read_secret_key, <<: *node-secret }
@@ -448,6 +492,7 @@ services:
       TPS_DB_APP_WORKER_PASSWORD_FILE: /run/secrets/app_worker_password
     secrets:
       - { source: app_worker_password, <<: *node-secret }
+      - { source: database_certificate, <<: *node-secret }
       - { source: smtp_password, <<: *node-secret }
       - { source: smtp_mailing_password, <<: *node-secret }
     networks: [database, outbound]
@@ -456,10 +501,9 @@ services:
 
   # ./fairfold backup: the off-site backup job (infra/backup/), as
   # backup_reader, to the client's S3-compatible store with object lock.
-  # The job reaches a database or store without TLS only on loopback, so two
-  # forwarders in its own namespace pass 127.0.0.1:5432 to PostgreSQL and
-  # 127.0.0.1:8333 to SeaweedFS over the internal networks, as the stack's
-  # mail forwarder does. Never started by `up`.
+  # The job reaches a file store without TLS only on loopback, so a forwarder
+  # in its own namespace passes 127.0.0.1:8333 to SeaweedFS over the internal
+  # network, as the stack's mail forwarder does. Never started by `up`.
   backup:
     image: ${TPS_IMAGE_BACKUP:?Run ./fairfold pull first}
     # Not read-only either, for its secrets.
@@ -471,9 +515,10 @@ services:
     entrypoint: [/bin/sh, /kit/backup-entrypoint.sh]
     command: [node, infra/backup/src/main.ts]
     environment:
-      TPS_DB_HOST: 127.0.0.1
+      TPS_DB_HOST: postgres
       TPS_DB_PORT: '5432'
-      TPS_DB_TLS: disable
+      TPS_DB_TLS: verify-full
+      TPS_DB_TLS_CA_FILE: /run/secrets/database_certificate
       TPS_DB_BACKUP_READER_PASSWORD_FILE: /run/secrets/backup_reader_password
       TPS_BACKUP_DATABASES: tps
       TPS_BACKUP_PG_DUMP: /usr/local/bin/pg_dump
@@ -494,10 +539,12 @@ services:
       # The restore drill's target and key, used only by ./fairfold restore-drill.
       TPS_DRILL_POSTGRES_PASSWORD_FILE: /run/secrets/drill_postgres_password
       TPS_DRILL_IDENTITY_FILE: /run/secrets/drill_identity
+      TPS_DRILL_TLS_CA_FILE: /run/secrets/database_certificate
       # The AWS CLI keeps a cache under the home folder.
       HOME: /tmp
     secrets:
       - { source: backup_reader_password, <<: *node-secret }
+      - { source: database_certificate, <<: *node-secret }
       - { source: backup_store_credentials, <<: *node-secret }
       - { source: backup_source_credentials, <<: *node-secret }
       - { source: drill_postgres_password, <<: *node-secret }
@@ -518,11 +565,15 @@ services:
     restart: 'no'
     profiles: [drill]
     user: postgres
+    command: *postgres-command
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD_FILE: /run/secrets/drill_postgres_password
     secrets:
-      - { source: drill_postgres_password, uid: '999', gid: '999', mode: 0400 }
+      - { source: drill_postgres_password, <<: *postgres-secret }
+      - { source: database_certificate, <<: *postgres-secret }
+      - { source: database_key, <<: *postgres-secret }
+    configs: *postgres-rules
     tmpfs:
       - /var/lib/postgresql/data:size=${TPS_DRILL_DATABASE_SIZE:-16g},uid=999,gid=999,mode=0700
     networks: [drill]
@@ -544,7 +595,8 @@ services:
       TPS_DB_HOST: drill-postgres
       TPS_DB_PORT: '5432'
       TPS_DB_NAME: tps
-      TPS_DB_TLS: disable
+      TPS_DB_TLS: verify-full
+      TPS_DB_TLS_CA_FILE: /run/secrets/database_certificate
       TPS_DB_SUPERUSER: postgres
       TPS_DB_SUPERUSER_PASSWORD_FILE: /run/secrets/drill_postgres_password
       TPS_DB_MIGRATOR_PASSWORD_FILE: /run/secrets/migrator_password
@@ -561,6 +613,7 @@ services:
       - { source: app_auth_password, <<: *node-secret }
       - { source: app_queue_password, <<: *node-secret }
       - { source: backup_reader_password, <<: *node-secret }
+      - { source: database_certificate, <<: *node-secret }
     networks: [drill]
     healthcheck:
       disable: true
@@ -577,6 +630,8 @@ secrets:
   app_auth_password: { environment: TPS_SECRET_APP_AUTH_PASSWORD }
   app_queue_password: { environment: TPS_SECRET_APP_QUEUE_PASSWORD }
   backup_reader_password: { environment: TPS_SECRET_BACKUP_READER_PASSWORD }
+  database_certificate: { environment: TPS_SECRET_DATABASE_CERTIFICATE }
+  database_key: { environment: TPS_SECRET_DATABASE_KEY }
   auth_secret: { environment: TPS_SECRET_AUTH_SECRET }
   request_limit_key: { environment: TPS_SECRET_REQUEST_LIMIT_KEY }
   subject_kek: { environment: TPS_SECRET_SUBJECT_KEK }
@@ -603,6 +658,21 @@ secrets:
   backup_source_credentials: { environment: TPS_SECRET_BACKUP_SOURCE_CREDENTIALS }
   drill_postgres_password: { environment: TPS_SECRET_DRILL_POSTGRES_PASSWORD }
   drill_identity: { environment: TPS_SECRET_DRILL_IDENTITY }
+
+# Who may connect to PostgreSQL (pg_hba.conf). Inside its own container the
+# socket needs no password, as in the image's own rules; ./fairfold uses it.
+# Everyone else needs TLS and a password.
+configs:
+  database_encrypted:
+    content: |
+      local     all all     trust
+      hostssl   all all all scram-sha-256
+      hostnossl all all all reject
+  # As above, but containers of a release without encryption may finish.
+  database_upgrading:
+    content: |
+      local     all all     trust
+      host      all all all scram-sha-256
 
 volumes:
   postgres-data:

@@ -6,18 +6,23 @@
 # way on any Linux machine with Docker:
 #
 #   1. Build the images of the last release tag and of this commit.
-#   2. ./fairfold install, a fairfold.env, a self-signed certificate, and
-#      ./fairfold up on the last release's images.
+#   2. The last release's own kit: ./fairfold install, a fairfold.env, a
+#      self-signed certificate, and ./fairfold up on its images.
 #   3. Check both sites answer over HTTPS with HSTS, plain HTTP redirects,
 #      and ./fairfold first-run makes an organisation and emails its
 #      administrator through a relay that requires STARTTLS.
-#   4. Upgrade to this commit's images as ./fairfold upgrade does, with
-#      the data kept: the slug stays taken, the mail check arrives, and a
-#      new organisation's invitation arrives. Check a certificate
-#      challenge is served.
+#   4. Move to this commit's kit as docs/self-hosting/upgrade.md does, and
+#      upgrade to its images with the data kept: the slug stays taken, the
+#      mail check arrives, and a new organisation's invitation arrives. The
+#      old API keeps answering until it is replaced; after that the database
+#      refuses a plain connection and one that trusts another certificate.
+#      Check a certificate challenge is served.
 #   5. Turn on forms on other websites with TPS_EMBED_HOST: the embed host
 #      answers for one organisation's public routes and nothing else.
-#   6. ./fairfold backup to a store with object lock over TLS from a
+#   6. Turn on the outgoing proxy with TPS_EGRESS_PROXY: the API has no way
+#      out of its own, mail still arrives, a host that is not on the list is
+#      refused and named in the proxy's log. It stays on for the backups.
+#   7. ./fairfold backup to a store with object lock over TLS from a
 #      private authority, then ./fairfold restore-drill, whose row and
 #      organisation counts must match the live database's. A second backup
 #      the same day does nothing; ./fairfold backup --now takes another.
@@ -112,7 +117,9 @@ done
 
 step "Install the kit as a self-hoster would"
 mkdir -p "$kit"
-cp -r "$root/infra/compose/selfhost/." "$kit/"
+installed=$root
+[ -z "$previous" ] || installed=$work/previous
+cp -r "$installed/infra/compose/selfhost/." "$kit/"
 rm -rf "$kit/ci"
 (cd "$kit" && ./fairfold install)
 mkdir -p "$work/mail"
@@ -179,11 +186,53 @@ step "First run: an organisation and its administrator"
 wait_for_mail admin@ci-trust.test 1
 echo "The invitation reached admin@ci-trust.test through STARTTLS."
 
-step "Upgrade to this commit's images"
+step "Upgrade to this commit's kit and images"
+# As upgrade.md says: the new release's kit, with the old one's files.
+old_kit=$kit kit=$work/kit-new
+mkdir -p "$kit"
+cp -r "$root/infra/compose/selfhost/." "$kit/"
+rm -rf "$kit/ci"
+cp -a "$old_kit/fairfold.env" "$old_kit/secrets" "$old_kit/certs" "$old_kit/acme" "$kit/"
+(cd "$kit" && ./fairfold install) || fail "The new kit's ./fairfold install"
+api_ready() { (cd "$kit" && ./fairfold compose exec -T api node --eval \
+  "fetch('http://127.0.0.1:3000/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"); }
+# How app_api gets on when it connects with these libpq settings: t with TLS.
+connects() { # settings
+  # shellcheck disable=SC2016 # Expanded in the container.
+  (cd "$kit" && ./fairfold compose exec -T postgres sh -c \
+    'PGPASSWORD=$(cat) psql "host=postgres dbname=tps user=app_api $1" -At \
+      -c "SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()"' sh "$1" <"$kit/secrets/app_api_password")
+}
+trusted='sslmode=verify-full sslrootcert=/run/secrets/database_certificate'
+# Any command that connects restarts a database that has no certificate yet.
+# This one changes nothing else, and the old API must live through it.
+if (cd "$kit" && ./fairfold create-tenant --slug ci-trust --name 'CI Trust' --skip-mail-check \
+  --admin-email other@ci-trust.test --modules grants) 2>"$work/taken"; then
+  fail "The new kit lost the first organisation: its slug was free again."
+fi
+grep -q 'already taken' "$work/taken" || fail "create-tenant failed for another reason: $(cat "$work/taken")"
+[ "$(connects "$trusted")" = t ] || fail "The database did not take a connection that checks its certificate."
+for _ in $(seq 15); do api_ready && break; sleep 2; done
+api_ready || fail "The old API did not come back after the database restarted with its certificate."
 cp "$kit/fairfold.env" "$kit/fairfold.env.previous"
 pin current
 (cd "$kit" && ./fairfold up) || fail "The upgrade's ./fairfold up"
 (cd "$kit" && ./fairfold status) || fail "./fairfold status after the upgrade"
+encrypted_only() {
+  [ "$(connects "$trusted")" = t ] || fail "app_api could not connect with TLS."
+  if connects 'sslmode=disable' >/dev/null 2>"$work/plain"; then fail "The database took an unencrypted connection."; fi
+  grep -q 'pg_hba.conf rejects connection' "$work/plain" || fail "A plain connection failed for another reason: $(cat "$work/plain")"
+  if connects 'sslmode=verify-full sslrootcert=/etc/ssl/certs/ssl-cert-snakeoil.pem' >/dev/null 2>"$work/untrusted"; then
+    fail "A client that trusts another certificate connected."
+  fi
+  grep -q 'certificate verify failed' "$work/untrusted" || fail "The untrusted certificate failed for another reason: $(cat "$work/untrusted")"
+}
+encrypted_only
+before=$(cat "$kit/secrets/database_certificate")
+(cd "$kit" && ./fairfold certificate database) || fail "./fairfold certificate database"
+[ "$before" != "$(cat "$kit/secrets/database_certificate")" ] || fail "The database's certificate is the same as before."
+encrypted_only
+api_ready || fail "The API is not ready after the database's certificate changed."
 if (cd "$kit" && ./fairfold create-tenant --slug ci-trust --name 'CI Trust' \
   --admin-email other@ci-trust.test --modules grants) 2>"$work/taken"; then
   fail "The upgrade lost the first organisation: its slug was free again."
@@ -236,6 +285,43 @@ for path in /api/auth/session /api/console/forms /api/public/tenants/ci-trust/ro
 done
 (cd "$kit" && ./fairfold status >/dev/null) || fail "./fairfold status with an embed host"
 
+step "The outgoing proxy"
+# What the API gets when it asks the proxy for a host: opened, or the refusal.
+asks_for() { # host port
+  (cd "$kit" && ./fairfold compose exec -T api node --input-type=module --eval "
+    const { egressProxy, openTunnel, PUBLIC_PORT } = await import('/app/apps/api/src/outbound/tunnel.ts');
+    const code = await openTunnel(egressProxy(PUBLIC_PORT), { host: '$1', port: $2 }, 10000)
+      .then(() => 'opened', (error) => error.code);
+    console.log(code);
+    process.exit(0);")
+}
+printf 'TPS_EGRESS_PROXY=on\nTPS_EGRESS_ALLOW=https://hooks.example.org\n' >>"$kit/fairfold.env"
+if (cd "$kit" && ./fairfold up) >/dev/null 2>"$work/egress.err"; then fail "A web address was accepted on the proxy's list."; fi
+grep -q 'TPS_EGRESS_ALLOW cannot hold https://hooks.example.org' "$work/egress.err" ||
+  fail "The proxy's list failed for another reason: $(cat "$work/egress.err")"
+sed -i 's|^TPS_EGRESS_ALLOW=.*|TPS_EGRESS_ALLOW=hooks.example.org, *.example.net:8443|' "$kit/fairfold.env"
+(cd "$kit" && ./fairfold up) || fail "./fairfold up with the outgoing proxy"
+(cd "$kit" && ./fairfold status >/dev/null) || fail "./fairfold status with the outgoing proxy"
+for service in api worker freshclam; do
+  if (cd "$kit" && ./fairfold compose exec -T "$service" sh -c 'cat /proc/net/route') | awk '$2 == "00000000" { found = 1 } END { exit !found }'; then
+    fail "$service still has a way out of its own."
+  fi
+done
+(cd "$kit" && ./fairfold mail-test --to proxied@fairfold.test) || fail "./fairfold mail-test through the outgoing proxy"
+wait_for_mail proxied@fairfold.test 1
+[ "$(asks_for elsewhere.example.org 443)" = host_not_allowed ] || fail "The proxy did not refuse a host that is not on its list."
+# The relay is for mail alone: an address someone enters cannot reach it.
+[ "$(asks_for mailpit 587)" = host_not_allowed ] || fail "The mail relay could be reached as an ordinary host."
+for _ in $(seq 15); do
+  (cd "$kit" && ./fairfold compose logs --no-log-prefix egress) >"$work/egress.log"
+  grep -q '"target":"database.clamav.net"' "$work/egress.log" && break
+  sleep 2
+done
+grep -q '"outcome":"refused","target":"elsewhere.example.org","port":443' "$work/egress.log" ||
+  fail "The proxy's log does not name what it refused: $(cat "$work/egress.log")"
+grep -q '"outcome":"opened","target":"mailpit","port":587' "$work/egress.log" || fail "The mail did not go through the proxy."
+grep -q '"target":"database.clamav.net"' "$work/egress.log" || fail "The virus signatures did not go through the proxy."
+
 step "Off-site backup and the restore drill"
 # A throwaway age key pair, made with the backup image's own age-keygen.
 docker run --rm --entrypoint /usr/bin/age-keygen "$project/backup:current" >"$work/backup-key" 2>/dev/null
@@ -250,12 +336,15 @@ TPS_BACKUP_STORE_BUCKET=ci-backups
 TPS_BACKUP_STORE_CA_FILE=$work/store/store.pem
 TPS_BACKUP_KEY_ID=ci-backup-key
 SETTINGS
-# The bucket, with versioning and object lock from the start, as a provider makes it.
-(cd "$kit" && ./fairfold compose run --rm --no-deps --entrypoint /usr/local/bin/aws \
-  --env AWS_SHARED_CREDENTIALS_FILE=/run/secrets/backup_store_credentials \
-  --env AWS_CA_BUNDLE=/etc/fairfold/backup-store-ca.pem backup \
+# The bucket, with versioning and object lock from the start. A provider makes
+# it, so this goes straight to the store and leaves the proxy as it was: it
+# started before the store was set, and ./fairfold backup has to see to that.
+docker run --rm --network "${project}_outbound" --user "$(id -u)" --env HOME=/tmp \
+  --volume "$kit/secrets/backup_store_credentials:/tmp/credentials:ro" --volume "$work/store/store.pem:/tmp/store.pem:ro" \
+  --env AWS_SHARED_CREDENTIALS_FILE=/tmp/credentials --env AWS_CA_BUNDLE=/tmp/store.pem \
+  --entrypoint /usr/local/bin/aws "$project/backup:current" \
   --endpoint-url https://backup-store:8333 --region us-east-1 \
-  s3api create-bucket --bucket ci-backups --object-lock-enabled-for-bucket >/dev/null) ||
+  s3api create-bucket --bucket ci-backups --object-lock-enabled-for-bucket >/dev/null ||
   fail "The backup store refused the bucket."
 # Nothing writes while the snapshot is taken and counted, so the drill's counts can be compared.
 (cd "$kit" && ./fairfold compose stop api worker >/dev/null) || fail "Could not stop the api and worker."
@@ -268,7 +357,7 @@ store_diagnosis() {
     echo probe >/tmp/probe
     for call in get-bucket-versioning get-object-lock-configuration "put-object --key probes/ci --body /tmp/probe"; do
       echo "$call:"
-      env -i HOME=/tmp AWS_CONFIG_FILE=/tmp/client-config AWS_SHARED_CREDENTIALS_FILE=/run/secrets/backup_store_credentials \
+      env -i HOME=/tmp HTTPS_PROXY="$TPS_BACKUP_STORE_PROXY" AWS_CONFIG_FILE=/tmp/client-config AWS_SHARED_CREDENTIALS_FILE=/run/secrets/backup_store_credentials \
         AWS_CA_BUNDLE="$TPS_BACKUP_STORE_CA_FILE" /usr/local/bin/aws s3api $call --bucket ci-backups \
         --endpoint-url https://backup-store:8333 --region us-east-1 --output json
     done') >&2 || true
@@ -299,11 +388,14 @@ for _ in $(seq 30); do (cd "$kit" && ./fairfold check --quiet --disk-percent 100
 (cd "$kit" && ./fairfold check --disk-percent 100) | tee "$work/check.out" || fail "./fairfold check"
 grep -q '^ok    Backups: the last one finished 0 hours ago\.$' "$work/check.out" || fail "./fairfold check did not see the backup."
 grep -q '^ok    Restore drill: the last one was 0 days ago\.$' "$work/check.out" || fail "./fairfold check did not see the drill."
+grep -q '^ok    Database: every connection is encrypted\.$' "$work/check.out" || fail "./fairfold check did not see the database's connections."
 quiet=$(cd "$kit" && ./fairfold check --quiet --disk-percent 100) || fail "./fairfold check --quiet"
 [ -z "$quiet" ] || fail "./fairfold check --quiet printed $quiet with nothing wrong."
 (cd "$kit" && ./fairfold check --certificate-days 400 --disk-percent 100) >"$work/check-cert.out" &&
   fail "./fairfold check passed a certificate that ends within 400 days."
 grep -q '^FAIL  Certificate: expires' "$work/check-cert.out" || fail "./fairfold check did not say why it failed."
+(cd "$kit" && ./fairfold compose logs --no-log-prefix egress) | awk '/"outcome":"opened","target":"backup-store","port":8333/ { found = 1 } END { exit !found }' ||
+  fail "The backups did not go through the proxy."
 echo "Backed up and restored $live_rows rows for $live_tenants organisations; the second backup did nothing and --now took a fresh one."
 
-step "Passed: install, first run, upgrade from ${previous:-this commit}, challenges, embedded forms, backup and restore drill"
+step "Passed: install, first run, upgrade from ${previous:-this commit}, challenges, embedded forms, outgoing proxy, backup and restore drill"
