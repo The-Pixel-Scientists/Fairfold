@@ -73,10 +73,18 @@ export function whole(min: number, max: number, message: FinanceMessage) {
 export const dateSchema = z.iso.date();
 
 /** A date a member enters, no earlier than 2000 and no later than 2100. */
-export const day = (message: FinanceMessage) =>
-  z.iso
-    .date(says(message))
-    .refine((value) => value >= '2000-01-01' && value < '2101-01-01', says(message));
+export function day(message: FinanceMessage) {
+  // nosemgrep: tps-contracts-meta-claims-no-checks -- the format is the one the dateSchema pipe below checks, for the OpenAPI document; refine() gives the catalogue message first (ADR 0004)
+  return z
+    .string()
+    .refine(
+      (value) =>
+        dateSchema.safeParse(value).success && value >= '2000-01-01' && value < '2101-01-01',
+      { ...says(message), abort: true },
+    )
+    .meta({ format: 'date' })
+    .pipe(dateSchema);
+}
 
 export const timestampSchema = z.iso.datetime();
 

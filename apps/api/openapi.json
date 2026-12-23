@@ -406975,11 +406975,7 @@
                   },
                   "kindKey": { "type": "string" },
                   "reference": { "type": ["string", "null"] },
-                  "agreedOn": {
-                    "type": "string",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                  },
+                  "agreedOn": { "type": "string", "format": "date" },
                   "reason": { "type": "string", "maxLength": 2000 },
                   "amountMinor": { "type": "number" },
                   "currency": {
@@ -407059,11 +407055,7 @@
                     "items": {
                       "type": "object",
                       "properties": {
-                        "dueOn": {
-                          "type": "string",
-                          "format": "date",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                        },
+                        "dueOn": { "type": "string", "format": "date" },
                         "amountMinor": { "type": "number" }
                       },
                       "required": ["dueOn", "amountMinor"],
@@ -408428,11 +408420,7 @@
                 "properties": {
                   "kindKey": { "type": "string" },
                   "reference": { "type": "string" },
-                  "agreedOn": {
-                    "type": "string",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                  },
+                  "agreedOn": { "type": "string", "format": "date" },
                   "reason": { "type": "string", "maxLength": 2000 }
                 },
                 "required": ["kindKey", "reference", "agreedOn", "reason"],
@@ -409467,11 +409455,7 @@
                     "items": {
                       "type": "object",
                       "properties": {
-                        "dueOn": {
-                          "type": "string",
-                          "format": "date",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                        },
+                        "dueOn": { "type": "string", "format": "date" },
                         "amountMinor": { "type": "number" }
                       },
                       "required": ["dueOn", "amountMinor"],
@@ -410192,11 +410176,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "receivedOn": {
-                    "type": "string",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                  },
+                  "receivedOn": { "type": "string", "format": "date" },
                   "amountMinor": { "type": "number" },
                   "reference": { "type": ["string", "null"] },
                   "note": { "type": "string", "maxLength": 1000 }
@@ -411569,11 +411549,7 @@
                 "type": "object",
                 "properties": {
                   "way": { "type": "string", "enum": ["letter", "call", "meeting", "other"] },
-                  "chasedOn": {
-                    "type": "string",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                  },
+                  "chasedOn": { "type": "string", "format": "date" },
                   "note": { "type": "string", "maxLength": 5000 }
                 },
                 "required": ["way", "chasedOn", "note"],
@@ -418428,11 +418404,7 @@
                       "package": { "type": "string", "enum": ["xero"] },
                       "accountName": { "type": "string" },
                       "secret": { "type": "string" },
-                      "startOn": {
-                        "type": "string",
-                        "format": "date",
-                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                      }
+                      "startOn": { "type": "string", "format": "date" }
                     },
                     "required": ["package", "accountName", "secret", "startOn"],
                     "additionalProperties": false
@@ -418441,11 +418413,7 @@
                     "type": "object",
                     "properties": {
                       "package": { "type": "string", "enum": ["practice"] },
-                      "startOn": {
-                        "type": "string",
-                        "format": "date",
-                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                      }
+                      "startOn": { "type": "string", "format": "date" }
                     },
                     "required": ["package", "startOn"],
                     "additionalProperties": false
@@ -419310,11 +419278,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "startOn": {
-                    "type": "string",
-                    "format": "date",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                  },
+                  "startOn": { "type": "string", "format": "date" },
                   "sends": {
                     "maxItems": 5,
                     "type": "array",
