@@ -32,14 +32,15 @@ and most of them are for whoever runs the install:
 - **Grants.** A programme's set-up file holds its texts, emails, rounds,
   stages, rubrics and forms, but not its flow, labels, saved views,
   reminders, reviewer assignments or own fields: those are set up again by
-  hand. Participatory voting is not built.
+  hand. A ranked community vote is counted by points; transferable votes are
+  not offered.
 - **CRM.** It links to no other system, such as Twenty or Salesforce.
-- **Due Diligence.** No lookups from OSCR or CCNI, no check for bank details
-  reused between applications, and no politically exposed person or
-  adverse-media checks. Filling in a visit with no signal comes with the Field
-  App. Screening reads the UK sanctions list only where the operator has set
-  `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key
-  is set. Do not rely on screening alone to clear anyone.
+- **Due Diligence.** No politically exposed person or adverse-media checks.
+  Filling in a visit with no signal comes with the Field App. Screening reads
+  the UK sanctions list only where the operator has set
+  `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key,
+  or for OSCR and CCNI the address of its download, is set. Do not rely on
+  screening alone to clear anyone.
 - **Forms.** A form on a funder's own website takes no files, and only a form
   that needs no sign-in can go there. The Compose kit and the Helm chart serve
   it; the Google Cloud module and the demo do not yet.
@@ -62,9 +63,11 @@ and most of them are for whoever runs the install:
   sends nothing to an accounts package yet. A fund has one currency.
 - **Impact.** A result links to the application but not to the monitoring
   report it came from, and indicators are not yet a question type in Forms.
-- **Governance.** Declared interests are not checked against the
-  applications a reviewer is asked to score. There is no trustees' view in
-  the portal, and no register of risks, policies or incidents.
+- **Governance.** Trustees read their papers in the portal and cannot vote or
+  comment there. An interest somebody declares in their own words is checked
+  against applications only once staff link it to the organisation's record.
+  Safeguarding concerns have no register yet: they wait for records that only
+  named people may open.
 - **Communications.** A mailing's purposes are the shared record's own list,
   not the funder's. There is no public page of what a funder funds, and
   stories take no pictures.
@@ -72,6 +75,11 @@ and most of them are for whoever runs the install:
   save drafts for a person to use; no tool proposes a change to a record.
   There is no software development kit, and nothing brings data in from the
   system a funder uses today.
+- **Organisation Profile** (after v1.0). An operator makes a charity's
+  workspace; there is no sign-up page. The charity and the funder must be on
+  the same install, and a profile does not fill in an application's answers.
+  In the demo no file is stored, so a profile's documents show their dates
+  and versions and cannot be downloaded.
 
 ## Tools that follow v1.0
 
@@ -90,7 +98,10 @@ These are not part of v1.0. They go into the releases after it.
 ## Across the platform
 
 - **Single sign-on** works with OpenID Connect providers, such as Microsoft
-  Entra ID, Google Workspace and Okta. SAML is not built.
+  Entra ID, Google Workspace and Okta. SAML is built and off by default: the
+  operator switches it on, and nobody independent has reviewed it yet. The
+  Google Cloud module and the hosted demo have no switch for it. Staff at a
+  domain cannot be made to use single sign-on.
 - **Dates, times and numbers** follow the country a funder chooses, and each
   person can choose their own. Every word on the screens is still English, so
   a date in the German format reads "1 April 2027" in words.

@@ -84,6 +84,8 @@ import {
   messageRoutes,
   colleagueRoutes,
   fellowshipRoutes,
+  publicVoteRoutes,
+  voteRoutes,
   variationRequestRoutes,
   monitoringRoutes,
   financeRoutes,
@@ -143,6 +145,7 @@ import {
   partyRoutes,
 } from '@pixel-scientists/party/contracts';
 import { partyResolvers } from '@pixel-scientists/party/server';
+import { passportSubjectRules } from '@pixel-scientists/passport/server';
 import { privacySubjectRules } from '@pixel-scientists/privacy/server';
 import { assureRoutes } from '@pixel-scientists/assure/contracts';
 import { defineQueue } from '@pixel-scientists/db/jobs';
@@ -194,7 +197,8 @@ describe('composeModules', () => {
             contract.module !== 'privacy' &&
             contract.module !== 'insight' &&
             contract.module !== 'connect' &&
-            contract.module !== 'volunteers',
+            contract.module !== 'volunteers' &&
+            contract.module !== 'passport',
         ),
     ).toEqual([
       listAuditEvents,
@@ -284,6 +288,8 @@ describe('composeModules', () => {
       ...Object.values(colleagueRoutes),
       ...Object.values(variationRequestRoutes),
       ...Object.values(fellowshipRoutes),
+      ...Object.values(voteRoutes),
+      ...Object.values(publicVoteRoutes),
       ...Object.values(reportRoutes),
       ...Object.values(awardRoutes),
       triageRoutes.setOwner,
@@ -349,6 +355,7 @@ describe('composeModules', () => {
         ...Object.values(decisionRoutes),
         ...Object.values(reminderRoutes),
         ...Object.values(portalFormRoutes),
+        ...Object.values(governanceRoutes),
       ].map((contract) => contract.scope),
     );
 
@@ -413,10 +420,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers and the Field App', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App and Organisation Profile', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(12);
+    expect(compositions).toHaveLength(13);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -499,12 +506,15 @@ describe('the module compositions', () => {
       'finance',
       'volunteers',
       'field',
+      'passport',
     ]);
     expect(workerModuleJobs(mail).map(({ queue }) => queue.name)).toEqual([
       'grants.release_email',
       'grants.message_notification',
       'grants.reminder_scan',
       'grants.reminder_send',
+      'grants.vote_links',
+      'grants.vote_link',
       'platform.erasure',
       'platform.subject_access_export',
       'platform.audit_log_export',
@@ -528,6 +538,9 @@ describe('the module compositions', () => {
       'connect.sweep',
       'volunteers.reminder_scan',
       'volunteers.reminder_send',
+      'passport.document_reminder_scan',
+      'passport.document_reminder_send',
+      'passport.document_copy',
     ]);
   });
 
@@ -644,6 +657,7 @@ describe('the module compositions', () => {
       'funds',
       'volunteers',
       'field',
+      'passport',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
       'party',
@@ -658,6 +672,7 @@ describe('the module compositions', () => {
       'funds',
       'volunteers',
       'field',
+      'passport',
     ]);
     expect(Object.keys(composed.subjectRules)).toEqual([
       ...Object.keys(privacySubjectRules),
@@ -667,6 +682,7 @@ describe('the module compositions', () => {
       ...Object.keys(fundsSubjectRules),
       ...Object.keys(volunteersSubjectRules),
       ...fieldAuditActions,
+      ...Object.keys(passportSubjectRules),
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });

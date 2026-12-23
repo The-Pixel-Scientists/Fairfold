@@ -65,6 +65,7 @@ import {
   templateRoutes,
   triageRoutes,
   variationRequestRoutes,
+  voteRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
   applicationTasksAbout,
@@ -89,7 +90,9 @@ import {
   governanceRepoint,
   governanceSubjectData,
   governanceWarehouse,
+  incidentTasks,
   meetingTasks,
+  riskTasks,
 } from '@pixel-scientists/governance/server';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers, impactWarehouse } from '@pixel-scientists/impact/server';
@@ -114,9 +117,11 @@ import {
 
 import type { SubjectRules } from './audit/writer.ts';
 import { meetingPackHandler } from './modules/governance-pack.ts';
-import type { ModuleSettings } from './config.ts';
+import type { ModuleSettings, Secret } from './config.ts';
 import type { PublicTenants, TenantTransaction } from './database.ts';
 import { queueReleaseEmail } from './decision-emails.ts';
+import { queueVoteLinks } from './vote-emails.ts';
+import { votePublicRoutes } from './public/votes.ts';
 import { publishGrantsEvent } from './grant-events.ts';
 import { queueMessageNotification } from './message-notifications.ts';
 import { inboxRoutes, type DelegatedAuthority } from './platform/approvals/index.ts';
@@ -142,6 +147,7 @@ import {
   downloadJobFileHandler,
   type FileService,
   type JobFiles,
+  type JobCopies,
   type JobOutputs,
 } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
@@ -165,6 +171,11 @@ import { warehouseFeedRouteList } from './platform/warehouse/feeds/routes.ts';
 import { feedKeys } from './platform/warehouse/feeds/seal.ts';
 import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
+import {
+  governancePlatform,
+  governanceResolvers,
+  reviewerInterests,
+} from './modules/governance-platform.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
@@ -176,6 +187,7 @@ import { fieldComposition } from './modules/field.ts';
 import { formsComposition } from './modules/forms.ts';
 import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
+import { passportComposition } from './modules/passport.ts';
 import { privacyComposition } from './modules/privacy.ts';
 import { volunteersComposition } from './modules/volunteers.ts';
 import type {
@@ -331,6 +343,9 @@ const noSso: SsoAuth = {
   sso: {
     list: missingAuth,
     read: missingAuth,
+    readMetadata: () => {
+      throw new Error('The API was built without the auth module.');
+    },
     add: missingAuth,
     change: missingAuth,
     remove: missingAuth,
@@ -355,6 +370,10 @@ const noJobFiles: JobFiles = {
 };
 const noJobOutputs: JobOutputs = {
   store: () => Promise.reject(new Error('This process was built without the job output store.')),
+};
+
+const noJobCopies: JobCopies = {
+  keep: () => Promise.reject(new Error('This process was built without the job copy store.')),
 };
 
 /** For callers with no module settings: every feature that needs one stays off. */
@@ -402,10 +421,13 @@ export interface ModuleInputs {
   /** A clean file's bytes for a job: the worker's only. */
   jobFiles?: JobFiles;
   jobOutputs?: JobOutputs;
+  jobCopies?: JobCopies;
   mail?: Mail;
   /** The embed host's origin, where one is configured (ADR 0035). */
   embedOrigin?: string | undefined;
   settings?: ModuleSettings;
+  /** The key the voting page's limits are counted under. Without one, a process makes its own. */
+  limitKey?: Secret;
   log?: PublicLog;
   /** The console's address and the auth module's account check, for agent access (ADR 0056). */
   agents?: AgentPlatform;
@@ -419,6 +441,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     files: inputs.files ?? noFiles,
     jobFiles: inputs.jobFiles ?? noJobFiles,
     jobOutputs: inputs.jobOutputs ?? noJobOutputs,
+    jobCopies: inputs.jobCopies ?? noJobCopies,
     mail: inputs.mail ?? noMail,
     embedOrigin: inputs.embedOrigin ?? null,
     outbound,
@@ -446,11 +469,12 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   fundsComposition,
   volunteersComposition,
   fieldComposition,
+  passportComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */
 const builtIn: ModuleComposition = {
-  resolvers: { ...partyResolvers, ...grantsResolvers },
+  resolvers: { ...partyResolvers, ...grantsResolvers, ...governanceResolvers },
   erasure: [partyErasure, grantsErasure, documentsErasure, governanceErasure],
   warehouse: [partyWarehouse, grantsWarehouseWithPayments, impactWarehouse, governanceWarehouse],
   subjectData: [partySubjectData, grantsSubjectData, documentsSubjectData, governanceSubjectData],
@@ -458,6 +482,8 @@ const builtIn: ModuleComposition = {
   taskOwners: [
     { kind: 'application', permission: 'grants.applications.read', about: applicationTasksAbout },
     meetingTasks,
+    riskTasks,
+    incidentTasks,
   ],
 };
 
@@ -584,8 +610,10 @@ export function composeModules(
     configHistory: readConfigHistory,
     membersWith,
     boardDecisions: programmeBoardDecisions,
+    reviewerInterests: reviewerInterests(tenantToday),
     queueEmail: queueReleaseEmail(deps.jobs),
     queueNotification: queueMessageNotification(deps.jobs),
+    queueVoteLinks: queueVoteLinks(deps.jobs),
     notes: notesPlatform,
     tasks: tasksPlatform,
     publish: publishGrantsEvent(deps.jobs),
@@ -608,6 +636,7 @@ export function composeModules(
     people: peopleByIds,
     organisations: organisationNames,
     today: tenantToday,
+    ...governancePlatform(deps.mail),
   });
   const csvExports = csvExportHandlers({
     notFound,
@@ -978,6 +1007,28 @@ export function composeModules(
       route(fellowshipRoutes.changeFellowship, grants.changeFellowship),
       route(fellowshipRoutes.layOutStipend, grants.layOutStipend),
       route(fellowshipRoutes.getOwnFellowship, grants.getOwnFellowship),
+      route(voteRoutes.listVotes, grants.listVotes),
+      route(voteRoutes.createVote, grants.createVote, {
+        replay: ({ tx, id }) => grants.getVote({ tx, input: { params: { voteId: created(id) } } }),
+      }),
+      route(voteRoutes.getVote, grants.getVote),
+      route(voteRoutes.updateVote, grants.updateVote),
+      route(voteRoutes.moveVote, grants.moveVote),
+      route(voteRoutes.getVoteHistory, recordHistory('grants.vote', 'voteId')),
+      route(voteRoutes.listVoteCandidates, grants.listVoteCandidates),
+      route(voteRoutes.addVoteOption, grants.addVoteOption),
+      route(voteRoutes.orderVoteOptions, grants.orderVoteOptions),
+      route(voteRoutes.changeVoteOption, grants.changeVoteOption),
+      route(voteRoutes.removeVoteOption, grants.removeVoteOption),
+      route(voteRoutes.listVoters, grants.listVoters),
+      route(voteRoutes.addVoters, grants.addVoters),
+      route(voteRoutes.createVoteCodes, grants.createVoteCodes),
+      route(voteRoutes.removeVoter, grants.removeVoter),
+      route(voteRoutes.sendVoteLinks, grants.sendVoteLinks),
+      route(voteRoutes.countVote, grants.countVote),
+      route(voteRoutes.confirmVote, grants.confirmVote),
+      route(voteRoutes.publishVote, grants.publishVote),
+      ...votePublicRoutes(deps, inputs.limitKey),
       route(reportRoutes.listReports, grants.listReports),
       route(reportRoutes.scheduleReport, grants.scheduleReport, {
         replay: async ({ tx, context, input, id }) =>
@@ -1228,6 +1279,92 @@ export function composeModules(
         'meetingId',
         meetingTasks,
       ),
+      route(governanceRoutes.getRegisterSettings, governance.getRegisterSettings),
+      route(governanceRoutes.setRegisterSettings, governance.setRegisterSettings),
+      route(governanceRoutes.listRisks, governance.listRisks),
+      route(governanceRoutes.getRisk, governance.getRisk),
+      route(governanceRoutes.getRiskHistory, recordHistory('governance.risk', 'riskId')),
+      route(governanceRoutes.createRisk, governance.createRisk, {
+        replay: ({ tx, context, id }) =>
+          governance.getRisk({ tx, context, input: { params: { riskId: created(id) } } }),
+      }),
+      route(governanceRoutes.updateRisk, governance.updateRisk),
+      route(governanceRoutes.reviewRisk, governance.reviewRisk),
+      route(governanceRoutes.closeRisk, governance.closeRisk),
+      route(governanceRoutes.reopenRisk, governance.reopenRisk),
+      route(governanceRoutes.listPolicies, governance.listPolicies),
+      route(governanceRoutes.getPolicy, governance.getPolicy),
+      route(governanceRoutes.getPolicyHistory, recordHistory('governance.policy', 'policyId')),
+      route(governanceRoutes.createPolicy, governance.createPolicy, {
+        replay: ({ tx, context, id }) =>
+          governance.getPolicy({ tx, context, input: { params: { policyId: created(id) } } }),
+      }),
+      route(governanceRoutes.updatePolicy, governance.updatePolicy),
+      route(governanceRoutes.savePolicyDraft, governance.savePolicyDraft),
+      route(governanceRoutes.discardPolicyDraft, governance.discardPolicyDraft),
+      route(governanceRoutes.approvePolicy, governance.approvePolicy),
+      route(governanceRoutes.retirePolicy, governance.retirePolicy),
+      route(governanceRoutes.listPolicyDecisions, governance.listPolicyDecisions),
+      route(governanceRoutes.uploadPolicyFile, governance.uploadPolicyFile, {
+        replay: async ({ tx, id }) =>
+          (await governance.replayPolicyFile(tx, created(id))) ?? missing(),
+      }),
+      route(governanceRoutes.downloadPolicyVersion, governance.downloadPolicyVersion),
+      route(governanceRoutes.getPolicyLibrary, governance.getPolicyLibrary),
+      route(governanceRoutes.readPolicy, governance.readPolicy),
+      route(governanceRoutes.downloadPolicy, governance.downloadPolicy),
+      route(governanceRoutes.confirmPolicyRead, governance.confirmPolicyRead),
+      route(governanceRoutes.listIncidents, governance.listIncidents),
+      route(governanceRoutes.getIncident, governance.getIncident),
+      route(
+        governanceRoutes.getIncidentHistory,
+        recordHistory('governance.incident', 'incidentId'),
+      ),
+      route(governanceRoutes.createIncident, governance.createIncident, {
+        replay: ({ tx, id }) => governance.replayIncident(tx, created(id)),
+      }),
+      route(governanceRoutes.updateIncident, governance.updateIncident),
+      route(governanceRoutes.closeIncident, governance.closeIncident),
+      route(governanceRoutes.reopenIncident, governance.reopenIncident),
+      route(governanceRoutes.addIncidentNotice, governance.addIncidentNotice),
+      route(governanceRoutes.removeIncidentNotice, governance.removeIncidentNotice),
+      route(governanceRoutes.getOwnInterests, governance.getOwnInterests),
+      route(governanceRoutes.declareOwnInterest, governance.declareOwnInterest),
+      route(governanceRoutes.endOwnInterest, governance.endOwnInterest),
+      route(governanceRoutes.confirmOwnInterests, governance.confirmOwnInterests),
+      route(governanceRoutes.listTrusteeAccess, governance.listTrusteeAccess),
+      route(governanceRoutes.inviteTrustee, governance.inviteTrustee),
+      route(governanceRoutes.endTrusteeAccess, governance.endTrusteeAccess),
+      route(governanceRoutes.listRiskChoices, governance.listRiskChoices),
+      route(governanceRoutes.listPolicyChoices, governance.listPolicyChoices),
+      route(governanceRoutes.listIncidentChoices, governance.listIncidentChoices),
+      ...recordTaskRouteList(
+        { list: governanceRoutes.listRiskTasks, add: governanceRoutes.addRiskTask },
+        'riskId',
+        riskTasks,
+      ),
+      ...recordTaskRouteList(
+        { list: governanceRoutes.listIncidentTasks, add: governanceRoutes.addIncidentTask },
+        'incidentId',
+        incidentTasks,
+      ),
+      route(governanceRoutes.joinBoard, governance.joinBoard),
+      route(governanceRoutes.getTrusteeHome, governance.getTrusteeHome),
+      route(governanceRoutes.listTrusteeMeetings, governance.listTrusteeMeetings),
+      route(governanceRoutes.getTrusteeMeeting, governance.getTrusteeMeeting),
+      route<typeof governanceRoutes.downloadTrusteePack>(
+        governanceRoutes.downloadTrusteePack,
+        meetingPackHandler(governance.trusteePack),
+      ),
+      route(governanceRoutes.listTrusteeDecisions, governance.listTrusteeDecisions),
+      route(governanceRoutes.getTrusteePolicies, governance.getTrusteePolicies),
+      route(governanceRoutes.readTrusteePolicy, governance.readTrusteePolicy),
+      route(governanceRoutes.downloadTrusteePolicy, governance.downloadTrusteePolicy),
+      route(governanceRoutes.confirmTrusteePolicyRead, governance.confirmTrusteePolicyRead),
+      route(governanceRoutes.getTrusteeInterests, governance.getTrusteeInterests),
+      route(governanceRoutes.declareTrusteeInterest, governance.declareTrusteeInterest),
+      route(governanceRoutes.endTrusteeInterest, governance.endTrusteeInterest),
+      route(governanceRoutes.confirmTrusteeInterests, governance.confirmTrusteeInterests),
       ...composed.routes,
     ],
     resolvers: composed.resolvers,

@@ -24,9 +24,10 @@ and the [demo guide](docs/demo/mvp1-demo.md) walks through it.
 
 **Try it:** [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) is a live
 demo at an invented funder, the Hollinsea Community Foundation. Sign in with
-one click as one of seven people: two applicants (one funded, one turned
+one click as one of nine people: two applicants (one funded, one turned
 down), a grant manager, an assessor, a funder administrator, a due
-diligence officer or an analyst. Everything in it is made up, and it is wiped every night.
+diligence officer, an analyst, a trustee or the manager of a charity it funds.
+Everything in it is made up, and it is wiped every night.
 
 The latest release is
 [v0.10.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.10.0),
@@ -84,7 +85,7 @@ Every screen of a funding round, built and still in design, is in the
 | [Reporting](modules/insight)             | Reports for trustees and regulators from the shared warehouse                                   | First version on the demo; v1.0 planned for 8 January 2027                        |
 | [Payments](modules/finance)              | Grant payments, donations and money owed, through regulated payment providers                   | First version on the demo, post-award in v0.5.0; v1.0 planned for 8 January 2027  |
 | [Impact](modules/impact)                 | Outcomes, indicators, targets and results                                                       | First version on the demo; v1.0 planned for 8 January 2027                        |
-| [Governance](modules/governance)         | Boards, board packs, decisions, risks, policies and incidents                                   | First version on the demo, board packs in v0.6.0; v1.0 planned for 8 January 2027 |
+| [Governance](modules/governance)         | Boards, board packs, decisions, risks, policies and incidents                                   | First version on the demo; v1.0 planned for 8 January 2027, the registers in v1.1 |
 | [Communications](modules/engage)         | Newsletters, feedback and stories, with consent                                                 | First version on the demo; v1.0 planned for 8 January 2027                        |
 | [Integrations](modules/connect)          | A plugin API, connections to other systems and controlled access for AI agents through MCP      | First version on the demo; v1.0 planned for 8 January 2027                        |
 | [Activities](modules/dca)                | A charity's own direct charitable activities, beside its grants                                 | Planned for September 2027                                                        |
@@ -98,7 +99,7 @@ Every screen of a funding round, built and still in design, is in the
 | [Membership](modules/membership)         | Members, subscriptions, events and CPD                                                          | Planned for December 2027                                                         |
 | [Assistant](modules/assist)              | A governed assistant that leaves every decision to people                                       | Planned for December 2027                                                         |
 | [Funding Map](modules/atlas)             | Who funds what, and where                                                                       | Planned for December 2027                                                         |
-| [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | Planned for December 2027                                                         |
+| [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | First version built; planned for v1.1                                             |
 
 The tools are listed in launch order. Dates are plans, and can move: the
 [roadmap](docs/ROADMAP.md) has the latest.

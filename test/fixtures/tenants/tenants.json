@@ -66,6 +66,9 @@
     "partnerId": "@absent",
     "fellowshipPersonId": "@absent",
     "fellowshipReviewId": "@absent",
+    "voteId": "@absent",
+    "voteOptionId": "@absent",
+    "voterId": "@absent",
     "reportId": "@absent",
     "roleId": "@absent",
     "riskId": "@absent",
@@ -89,6 +92,10 @@
     "ruleId": "@absent",
     "memberId": "@absent",
     "interestId": "@absent",
+    "policyId": "@absent",
+    "incidentId": "@absent",
+    "noticeId": "@absent",
+    "accessId": "@absent",
     "conditionId": "@absent",
     "variationId": "@absent",
     "figureId": "@absent",
@@ -118,7 +125,14 @@
     "thanksId": "@absent",
     "volunteerId": "@absent",
     "deviceId": "@absent",
-    "packetId": "@absent"
+    "packetId": "@absent",
+    "profileId": "@absent",
+    "detailId": "@absent",
+    "entryId": "@absent",
+    "yearId": "@absent",
+    "accountId": "@absent",
+    "shareId": "@absent",
+    "receivedId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -136,7 +150,8 @@
       "connect": "/integrations",
       "funds": "/funds",
       "volunteers": "/volunteers",
-      "field": "/field"
+      "field": "/field",
+      "passport": "/organisation-profile"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

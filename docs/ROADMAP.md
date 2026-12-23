@@ -27,13 +27,15 @@ Last updated 21 December 2026.
 - **Next:** v1.0 on 8 January 2027. No new tools: the eleven that exist,
   finished, polished and tested, in a signed release that an organisation can
   install on its own servers and domain.
+- **On main, for v1.1:** Organisation Profile, the first of the wave 3 and 4
+  tools: an organisation gives its details once and shares them by choice.
 - **After v1.0:** independent security and accessibility testing before any
   real personal data. The tools of waves 3 and 4 are being built now, for v1.1
   and the releases after it.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
-invented funder, where you sign in with one click as one of seven people.
+invented funder, where you sign in with one click as one of nine people.
 Everything in it is made up, and it is wiped every night.
 
 ## Releases to v1.0
@@ -89,12 +91,17 @@ comes out in v1.1:
 - **Fellowships** as a kind of programme: the host, dates, supervisors and
   mentors, reviews, extensions and pauses, the stipend, and each year's cohort
   ([guide](admin/fellowships.md)).
+- **Community votes** on a round: who may vote, one secret ballot each, four
+  ways of voting, the count and its checks, and results published once every
+  applicant has heard ([guide](admin/community-votes.md)).
 - **Number and date formats**: each funder chooses the country whose formats it
   uses, and each person can choose their own
   ([guide](admin/settings-and-theme.md)).
 - **Forms on a funder's own website**: a form can be shown inside a page of
   the funder's site, on the websites the funder lists
   ([guide](../modules/forms/docs/embedding.md)).
+- **SAML sign-in** for members, beside OpenID Connect, off until whoever runs
+  the install turns it on ([guide](admin/single-sign-on.md)).
 - **Fund Accounting** has its first version: restricted and unrestricted
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.
@@ -106,8 +113,7 @@ cover what is planned but not in v1.0. The first of it is built for v1.1:
 [Field App](../modules/field), which takes monitoring visits out on a phone and
 works with no signal. Still to come are the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
-folder in [`modules/`](../modules) says what it will do), participatory voting
-as a kind of programme, SAML sign-in and larger uploads.
+folder in [`modules/`](../modules) says what it will do), and larger uploads.
 
 Real personal data waits for an independent penetration test, Cyber
 Essentials Plus, an accessibility audit and a data protection impact

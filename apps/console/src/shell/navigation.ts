@@ -32,6 +32,8 @@ export interface NavigationItem {
   or?: Permission | readonly Permission[];
   /** The tool the page belongs to. The item is shown only while that tool is on for the funder. */
   module?: ReadyModuleId;
+  /** For a page several tools share: shown while any of them is on. */
+  anyModule?: readonly ReadyModuleId[];
 }
 
 /** What the navigation needs of a session. `modules` is what is switched on for the funder, once the server reports it. */
@@ -69,6 +71,7 @@ const modulePages: Readonly<Record<ReadyModuleId, NavigationPage>> = {
   funds: 'funds',
   volunteers: 'volunteers',
   field: 'field',
+  passport: 'passport',
 };
 
 /** A tool's one link: shown to a member who holds any of the console permissions that open its pages. */
@@ -108,6 +111,8 @@ export const navigationItems: readonly NavigationItem[] = [
     to: QUESTION_BANK_PATH,
     label: 'Question bank',
     permission: 'platform.questions.manage',
+    // Its questions go into the forms these two build.
+    anyModule: ['grants', 'forms'],
   },
   { page: 'team', to: TEAM_PATH, label: 'Team', permission: 'platform.members.manage' },
   {
@@ -131,12 +136,9 @@ export function visibleItems(
   items: readonly NavigationItem[] = navigationItems,
 ): NavigationItem[] {
   return items.filter((item) => {
-    if (
-      item.module !== undefined &&
-      !moduleOn(item.module, session.modules?.includes(item.module))
-    ) {
-      return false;
-    }
+    const on = (id: ReadyModuleId) => moduleOn(id, session.modules?.includes(id));
+    if (item.module !== undefined && !on(item.module)) return false;
+    if (item.anyModule !== undefined && !item.anyModule.some(on)) return false;
     return [item.permission, ...[item.or ?? []].flat()].some((name) =>
       hasPermission(session, name),
     );

@@ -21,6 +21,7 @@ import { HISTORY_PATH } from './history/words.ts';
 import { RISKS_PATH } from './risks/words.ts';
 import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
 import { SUBMISSIONS_PATH } from './submissions/paths.ts';
+import { NEW_VOTE_PATH, VOTES_PATH } from './votes/words.ts';
 import { LABELS_PATH } from './submissions/views/paths.ts';
 
 /** Only real ids are the addresses of programmes, rounds and stages, so `/programmes/new` and typing mistakes never reach them. */
@@ -178,6 +179,22 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./fellowships/FellowshipPage.tsx'),
   },
   {
+    path: VOTES_PATH,
+    title: 'Community votes',
+    load: () => import('./votes/VotesPage.tsx'),
+  },
+  {
+    path: NEW_VOTE_PATH,
+    title: 'New vote',
+    load: () => import('./votes/NewVotePage.tsx'),
+  },
+  {
+    path: `${VOTES_PATH}/:voteId`,
+    title: 'Community vote',
+    params: ids,
+    load: () => import('./votes/VotePage.tsx'),
+  },
+  {
     path: COMMITMENTS_PATH,
     title: 'Commitments',
     load: () => import('./finance/CommitmentsPage.tsx'),
@@ -305,6 +322,12 @@ export const grantsNavigation = [
     permission: 'grants.applications.read',
   },
   {
+    page: 'votes',
+    to: VOTES_PATH,
+    label: 'Community votes',
+    permission: 'grants.applications.read',
+  },
+  {
     page: 'commitments',
     to: COMMITMENTS_PATH,
     label: 'Commitments',
@@ -377,5 +400,10 @@ export {
   PersonPartnershipsPanel,
 } from './partners/OrganisationPartnerships.tsx';
 
-export { GrantExtensions } from './extensions.tsx';
-export type { GrantExtension, GrantPartProps } from './extensions.tsx';
+export { GrantExtensions, SubmissionExtensions } from './extensions.tsx';
+export type {
+  GrantExtension,
+  GrantPartProps,
+  SubmissionExtension,
+  SubmissionPartProps,
+} from './extensions.tsx';

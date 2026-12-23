@@ -36,12 +36,13 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Thirteen tools fill their contract today: the people and organisations tool
+Fourteen tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
-Fund Accounting (`funds`), Volunteers (`volunteers`) and the Field App
-(`field`). Other tools join as their contributions are built.
+Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`)
+and Organisation Profile (`passport`). Other tools join as their contributions
+are built.
 
 ### `party`, version 1
 
@@ -71,6 +72,7 @@ identifier. All of these columns are internal.
 | `grants_variation`       | Each variation asked for on a released award, without its reason             | `id`, `application_id`, `award_before_minor`, `award_after_minor`, `status`, `created_at`, `settled_at`                                                          |
 | `grants_closeout`        | Each closed award, without its note                                          | `id`, `application_id`, `award_minor`, `paid_minor`, `released_minor`, `underspend_minor`, `closed_at`                                                           |
 | `grants_fellowship`      | Each released award's fellowship, without its title or reviews               | `id`, `application_id`, `host_organisation_id`, `starts_on`, `first_ends_on`, `ends_on`, `time_percent`, `cohort`                                                |
+| `grants_vote`            | Each community vote whose results are published                              | `id`, `round_id`, `kind`, `opens_at`, `closes_at`, `voters`, `ballots`                                                                                           |
 
 What the less obvious columns mean:
 
@@ -101,6 +103,8 @@ What the less obvious columns mean:
 - A fellowship's `first_ends_on` is the last day it was set up with, and
   `ends_on` the last day after any extension, return or early end. `cohort` is
   the year it starts unless your team named it.
+- A community vote's `voters` and `ballots` are from its last count. No table
+  holds a voter, an address or how anybody voted.
 - On `programme`, `title` and `summary` are public. On `grants_round`, `title`,
   `opens_at`, `closes_at`, `award_min_minor`, `award_max_minor` and `currency`
   are public. Every other column is internal.
@@ -157,19 +161,28 @@ column is internal.
 
 ### `governance`, version 1
 
-| Table                              | One row for                                                                | Columns                                                                                                                                        |
-| ---------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `governance_board`                 | Every board, committee or other group that decides, archived ones included | `id`, `name`, `kind`, `parent_id`, `quorum`, `archived_at`, `created_at`                                                                       |
-| `governance_seat`                  | Every seat on a group, ended ones included                                 | `id`, `board_id`, `person_id`, `role`, `started_on`, `ended_on`, `term_ends_on`                                                                |
-| `governance_meeting`               | Every meeting, cancelled ones included                                     | `id`, `board_id`, `title`, `held_on`, `status`, `minutes_approved_at`                                                                          |
-| `governance_attendance`            | Each person recorded at a meeting, present or not                          | `id`, `meeting_id`, `board_id`, `held_on`, `person_id`, `status`                                                                               |
-| `governance_decision`              | Every decision a group recorded                                            | `id`, `board_id`, `meeting_id`, `title`, `outcome`, `decided_on`, `votes_for`, `votes_against`, `votes_abstained`                              |
-| `governance_vote`                  | Each named vote on a decision                                              | `id`, `decision_id`, `board_id`, `decided_on`, `person_id`, `choice`                                                                           |
-| `governance_decision_organisation` | Each organisation a decision was about                                     | `id`, `decision_id`, `organisation_id`                                                                                                         |
-| `governance_delegation_rule`       | Every rule for who may approve what, lapsed ones included                  | `id`, `duty`, `action`, `ceiling_minor`, `currency`, `approvers`, `holder_kind`, `holder_role`, `holder_team_id`, `holder_board_id`, `ends_on` |
+| Table                              | One row for                                                                | Columns                                                                                                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `governance_board`                 | Every board, committee or other group that decides, archived ones included | `id`, `name`, `kind`, `parent_id`, `quorum`, `archived_at`, `created_at`                                                                                        |
+| `governance_seat`                  | Every seat on a group, ended ones included                                 | `id`, `board_id`, `person_id`, `role`, `started_on`, `ended_on`, `term_ends_on`                                                                                 |
+| `governance_meeting`               | Every meeting, cancelled ones included                                     | `id`, `board_id`, `title`, `held_on`, `status`, `minutes_approved_at`                                                                                           |
+| `governance_attendance`            | Each person recorded at a meeting, present or not                          | `id`, `meeting_id`, `board_id`, `held_on`, `person_id`, `status`                                                                                                |
+| `governance_decision`              | Every decision a group recorded                                            | `id`, `board_id`, `meeting_id`, `title`, `outcome`, `decided_on`, `votes_for`, `votes_against`, `votes_abstained`                                               |
+| `governance_vote`                  | Each named vote on a decision                                              | `id`, `decision_id`, `board_id`, `decided_on`, `person_id`, `choice`                                                                                            |
+| `governance_decision_organisation` | Each organisation a decision was about                                     | `id`, `decision_id`, `organisation_id`                                                                                                                          |
+| `governance_delegation_rule`       | Every rule for who may approve what, lapsed ones included                  | `id`, `duty`, `action`, `ceiling_minor`, `currency`, `approvers`, `holder_kind`, `holder_role`, `holder_team_id`, `holder_board_id`, `ends_on`                  |
+| `governance_risk`                  | Every risk, closed ones included, as its latest review left it             | `id`, `title`, `category`, `board_id`, `response`, `likelihood`, `impact`, `target_likelihood`, `target_impact`, `identified_on`, `next_review_on`, `closed_on` |
+| `governance_risk_rating`           | Each time a risk was judged                                                | `id`, `risk_id`, `rated_on`, `likelihood`, `impact`                                                                                                             |
+| `governance_policy`                | Every policy, retired ones included, without its wording                   | `id`, `title`, `category`, `board_id`, `next_review_on`, `staff_read`, `trustees_read`, `retired_on`                                                            |
+| `governance_incident`              | Each incident, without its title or what happened                          | `id`, `kind`, `severity`, `happened_on`, `reported_on`, `risk_id`, `closed_on`                                                                                  |
+
+The last four joined version 1 in v1.1. `likelihood` and `impact` run from 1
+to 5, and `severity` from 1, the least serious, to 4: your own words for each
+level are in the register settings.
 
 Minutes, a meeting's place, agenda notes, a decision's wording, a board's
-description and a rule's note never reach the warehouse: they are free text
+description, a rule's note, what is written about a risk and everything
+written about an incident never reach the warehouse: they are free text
 that names people. Nothing from the register of interests does either, nor
 which vote was checked against a declared interest. A person is their
 `person_id`, which joins to `person`, so a report counts attendance and votes
@@ -263,6 +276,24 @@ column is internal. The tables are empty if you do not use Communications.
 clock, and `created_at` when it reached the server. Who sent it, on which
 phone, about which record and what it said never reach the warehouse. Every
 column is internal.
+
+### `passport`, version 1
+
+| Table               | One row for                                                                                            | Columns                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `passport_document` | Every document on the profile at its newest version, archived ones included, without its title or file | `id`, `kind`, `needed`, `versions`, `approved_on`, `expires_on`, `created_at`, `archived_at`                                    |
+| `passport_year`     | Every financial year on the profile, with the organisation's own figures for it                        | `id`, `ended_on`, `currency`, `income_minor`, `spending_minor`, `reserves_minor`, `employees`, `volunteers`, `accounts_checked` |
+| `passport_share`    | Every share a funder asked for and how it ended, without what was shared                               | `id`, `funder`, `purpose`, `status`, `opened_at`, `closes_on`, `decided_at`, `documents`                                        |
+| `passport_request`  | Every profile asked of an organisation, and how far it has got, without what came back                 | `id`, `organisation_id`, `application_id`, `purpose`, `status`, `created_at`, `closes_on`, `opened_at`, `answered_at`           |
+
+The first three are an organisation's own side of Organisation Profile, and
+the last is a funder's, so most workspaces fill one or the other. No person
+goes, and nor does anything a profile says: its details, contacts, extra
+answers and bank evidence, a document's title and file, what was shared or
+came back, and why a share was refused stay behind. `documents` counts the
+documents that went with a share, not those answered "not held". Every
+column is internal. The tables are empty if you do not use Organisation
+Profile.
 
 ### `impact`, version 1
 

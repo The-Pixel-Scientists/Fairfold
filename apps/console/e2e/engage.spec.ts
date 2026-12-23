@@ -66,7 +66,7 @@ test.describe('mailings', () => {
     await page.goto('/northfield/communications');
 
     await expect(page.getByText('No mailings yet')).toBeVisible();
-    await expect(page.getByRole('link', { name: /mailing/i })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /(new|write a) mailing/i })).toHaveCount(0);
   });
 });
 

@@ -50,6 +50,13 @@ locals {
     TPS_SMTP_SKIP_TEST_DOMAINS = "1"
   }
 
+  # The charity registers with an address (ADR 0031); one left empty is off.
+  charity_register_env = { for name, url in {
+    TPS_OSCR_REGISTER_URL        = var.charity_register_urls.oscr
+    TPS_OSCR_FORMER_REGISTER_URL = var.charity_register_urls.oscr_former
+    TPS_CCNI_REGISTER_URL        = var.charity_register_urls.ccni
+  } : name => url if url != "" }
+
   plain_env = {
     # A demo's API runs beside its web server, which alone it trusts to name
     # the client (scripts/web-server.ts, --front-end). It listens on every
@@ -68,7 +75,7 @@ locals {
       TPS_PORTAL_ORIGIN                 = local.origin.portal
       TPS_SUBJECT_KEK_VERSION           = "1"
       TPS_STORAGE_REMOVAL_ACCESS_KEY_ID = google_storage_hmac_key.files["removal"].access_id
-    }, var.sanctions_list_url == "" ? {} : { TPS_SANCTIONS_LIST_URL = var.sanctions_list_url })
+    }, var.sanctions_list_url == "" ? {} : { TPS_SANCTIONS_LIST_URL = var.sanctions_list_url }, local.charity_register_env)
     # The migrate job checks the roles as the roles script left them, so it
     # names the admin role too.
     migrate = merge(local.database_env, local.admin_env)

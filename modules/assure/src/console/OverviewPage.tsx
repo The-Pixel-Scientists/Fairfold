@@ -20,6 +20,7 @@ import {
   applicationPath,
   CHECKS_PATH,
   MATCHES_PATH,
+  SHARED_DETAILS_PATH,
   VISIT_CALENDAR_PATH,
   visitPath,
 } from './paths.ts';
@@ -141,6 +142,15 @@ function figures(overview: Overview): StatItem[] {
       },
     );
   }
+  // Only worth a figure when there is one: most funders never have a pair.
+  if (overview.shared !== null && overview.shared.open > 0) {
+    const { open, more } = overview.shared;
+    items.push({
+      label: 'Payees sharing bank details',
+      value: `${String(open)}${more ? '+' : ''}`,
+      detail: <Link to={SHARED_DETAILS_PATH}>Look into them</Link>,
+    });
+  }
   if (overview.upcoming !== null) {
     const next = overview.upcoming[0];
     items.push({
@@ -216,16 +226,21 @@ function Landing() {
   const screening = useCan('assure.screening.read');
   const checks = useCan('assure.checklists.complete');
   const visits = useCan('assure.visits.manage');
+  const duplicates = useCan('assure.duplicates.review');
   const { state, retry } = useLoad(
-    useCallback(() => loadOverview({ screening, checks, visits }), [screening, checks, visits]),
+    useCallback(
+      () => loadOverview({ screening, checks, visits, duplicates }),
+      [screening, checks, visits, duplicates],
+    ),
   );
   return (
     <>
       <PageHeader
         title="Due diligence"
         description="What is waiting across screening, checks and visits."
-      />
-      <SectionNav current="overview" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading what is waiting" retry={retry}>
         {(overview) => <Waiting overview={overview} />}
       </WhenLoaded>

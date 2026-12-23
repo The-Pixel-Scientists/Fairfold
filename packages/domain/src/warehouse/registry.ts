@@ -3,8 +3,8 @@
 // The data contract registry (ADR 0016): one slot for each module that
 // feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
 // governance since December 2026, finance (Payments) since v0.5.0, and crm,
-// assure, privacy, engage, funds and volunteers since v1.1.0; each other
-// module's slot stays empty until its contribution fills it. Every class
+// assure, privacy, engage, funds, volunteers, field and passport since v1.1.0;
+// each other module's slot stays empty until its contribution fills it. Every class
 // here matches the classification map (packages/db/classification.ts), which
 // the insight contracts' tests check.
 
@@ -198,6 +198,15 @@ const grantsContract = defineDataContract('grants', 1, {
     time_percent: 'internal',
     cohort: 'internal',
   },
+  grants_vote: {
+    id: 'internal',
+    round_id: 'internal',
+    kind: 'internal',
+    opens_at: 'internal',
+    closes_at: 'internal',
+    voters: 'internal',
+    ballots: 'internal',
+  },
 });
 
 const formsContract = defineDataContract('forms', 1, {
@@ -382,6 +391,46 @@ const governanceContract = defineDataContract('governance', 1, {
     holder_team_id: 'internal',
     holder_board_id: 'internal',
     ends_on: 'internal',
+  },
+  governance_risk: {
+    id: 'internal',
+    title: 'internal',
+    category: 'internal',
+    board_id: 'internal',
+    response: 'internal',
+    likelihood: 'internal',
+    impact: 'internal',
+    target_likelihood: 'internal',
+    target_impact: 'internal',
+    identified_on: 'internal',
+    next_review_on: 'internal',
+    closed_on: 'internal',
+  },
+  governance_risk_rating: {
+    id: 'internal',
+    risk_id: 'internal',
+    rated_on: 'internal',
+    likelihood: 'internal',
+    impact: 'internal',
+  },
+  governance_policy: {
+    id: 'internal',
+    title: 'internal',
+    category: 'internal',
+    board_id: 'internal',
+    next_review_on: 'internal',
+    staff_read: 'internal',
+    trustees_read: 'internal',
+    retired_on: 'internal',
+  },
+  governance_incident: {
+    id: 'internal',
+    kind: 'internal',
+    severity: 'internal',
+    happened_on: 'internal',
+    reported_on: 'internal',
+    risk_id: 'internal',
+    closed_on: 'internal',
   },
 });
 
@@ -718,6 +767,50 @@ const fieldContract = defineDataContract('field', 1, {
     settled_at: 'internal',
   },
 });
+const passportContract = defineDataContract('passport', 1, {
+  passport_document: {
+    id: 'internal',
+    kind: 'internal',
+    needed: 'internal',
+    versions: 'internal',
+    approved_on: 'internal',
+    expires_on: 'internal',
+    created_at: 'internal',
+    archived_at: 'internal',
+  },
+  passport_year: {
+    id: 'internal',
+    ended_on: 'internal',
+    currency: 'internal',
+    income_minor: 'internal',
+    spending_minor: 'internal',
+    reserves_minor: 'internal',
+    employees: 'internal',
+    volunteers: 'internal',
+    accounts_checked: 'internal',
+  },
+  passport_share: {
+    id: 'internal',
+    funder: 'internal',
+    purpose: 'internal',
+    status: 'internal',
+    opened_at: 'internal',
+    closes_on: 'internal',
+    decided_at: 'internal',
+    documents: 'internal',
+  },
+  passport_request: {
+    id: 'internal',
+    organisation_id: 'internal',
+    application_id: 'internal',
+    purpose: 'internal',
+    status: 'internal',
+    created_at: 'internal',
+    closes_on: 'internal',
+    opened_at: 'internal',
+    answered_at: 'internal',
+  },
+});
 
 /** Null until the module's contribution is built. */
 export const dataContracts = {
@@ -744,7 +837,7 @@ export const dataContracts = {
   membership: null,
   assist: null,
   atlas: null,
-  passport: null,
+  passport: passportContract,
 } as const satisfies Partial<Record<ModuleId, DataContract | null>>;
 
 export type DataContractModule = keyof typeof dataContracts;

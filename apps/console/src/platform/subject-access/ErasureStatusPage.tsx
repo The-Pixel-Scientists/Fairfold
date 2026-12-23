@@ -15,7 +15,7 @@ import {
 import { useCallback } from 'react';
 
 import { callApi } from '../../api.ts';
-import { SettingsSections } from '../settings/SettingsFrame.tsx';
+import { SettingsLayout } from '../settings/SettingsFrame.tsx';
 import { NotFound, useIdParam, usePolled } from './common.tsx';
 import { SUBJECT_ACCESS_PATH } from './paths.ts';
 
@@ -111,9 +111,8 @@ function Erasure({ requestId }: { requestId: string }) {
 
   if (state.status === 'notFound') return <NotFound />;
   return (
-    <div className="flex max-w-3xl flex-col gap-stack">
+    <SettingsLayout>
       <PageHeader title="Erasure" description="One person, erased across every tool." />
-      <SettingsSections />
       <p role="status" className="sr-only">
         {state.status === 'ready' && state.changed ? finalWords[state.value.status] : ''}
       </p>
@@ -129,7 +128,7 @@ function Erasure({ requestId }: { requestId: string }) {
         </EmptyState>
       )}
       {state.status === 'ready' && <Status request={state.value} />}
-    </div>
+    </SettingsLayout>
   );
 }
 

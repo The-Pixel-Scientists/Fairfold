@@ -15,6 +15,7 @@ import { dateAndTimeOf } from './format.ts';
 import { helpers } from './helpers.ts';
 import { MessagesLink } from './messagesLink.tsx';
 import { ApplyPage, ApplyScreen, Block, Steps } from './parts.tsx';
+import { ProfileShare } from './ProfileShare.tsx';
 import { StatusWord } from './status.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationFilesRead } from './reads.ts';
@@ -161,6 +162,7 @@ function submittedView(loaded: ApplicationWithFiles): View {
             <Steps steps={steps} />
           </Block>
           <MonitoringOffer application={application} />
+          <ProfileShare application={application} />
           <Block title="Messages">
             <p className="max-w-prose text-body text-ink">
               You can write to the funder about this application, and read what they write back.

@@ -12,16 +12,26 @@ you can read it beside the application. It never decides anything.
 | OSCR               | Charities in Scotland          |
 | CCNI               | Charities in Northern Ireland  |
 
-In this release, lookups work for the Charity Commission and Companies House.
-OSCR and CCNI are not available yet.
-
-A register also needs a key before it works. Where a register has no key, the
-panel says "This register is not set up for your funder. Ask an administrator
-to add its key." Whoever runs your servers adds keys. See the
-[self-hosting quickstart](../../../docs/self-hosting/quickstart.md).
+Each register has to be set up once, by whoever runs your servers. Until then
+the panel says "This register is not set up. Ask whoever runs this service to
+set it up." The Charity Commission and Companies House each need a key. OSCR
+and CCNI need the address of a file, [as below](#set-up-the-scottish-and-northern-irish-registers).
 
 A lookup uses a number the organisation record already holds, such as a charity
-number. You cannot type a number into a lookup.
+number. You cannot type a number into a lookup. Where a record has a number
+that nobody has looked up, for example because the register was set up after
+the application came in, the panel offers **Look up** beside it.
+
+### What is different about OSCR and CCNI
+
+Neither has a service that answers one question at a time, so the software
+downloads the whole register each morning and a lookup reads that copy. The
+panel says which day's download it read. It holds no address, because the one
+a small charity gives can be a trustee's home, and neither file names trustees.
+
+A charity that has left the Scottish register shows as **Removed**, with the
+day it left, where the file of former charities is set up as well. Without that
+file it reads the same as a number the register has never had.
 
 ## Read an organisation's registry details
 
@@ -90,11 +100,52 @@ the copy came from and when it was fetched.
 You need "Refresh registry lookups".
 
 1. In the register's section, choose **Refresh registry details**.
-2. The panel says "Refresh started" and checks for the new copy. This can take
+2. The panel says "Lookup started" and checks for the new copy. This can take
    a minute.
 3. When the copy arrives, the panel says the register's details are up to date.
    If it has not arrived after about 30 seconds, the panel says to check again
    in a few minutes.
+
+## Set up the Scottish and Northern Irish registers
+
+This is for whoever runs the servers. Give the worker the address of each file:
+
+| Setting                        | The file                                                      |
+| ------------------------------ | ------------------------------------------------------------- |
+| `TPS_OSCR_REGISTER_URL`        | The Scottish Charity Register                                 |
+| `TPS_OSCR_FORMER_REGISTER_URL` | Charities that have left it. Optional, and only with the first |
+| `TPS_CCNI_REGISTER_URL`        | The register of charities in Northern Ireland                 |
+
+OSCR publishes both of its files on
+[Download the Scottish Charity Register](https://www.oscr.org.uk/about-charities/search-the-register/download-the-scottish-charity-register/),
+and CCNI's search page has a download of the whole register. Copy the link the
+download button uses. Both are published under the Open Government Licence,
+which asks you to credit the regulator; OSCR also asks that its register is not
+used for direct marketing.
+
+The worker downloads them at 06:30, UK time. Each address must be `https`, and
+the worker connects to that host only. The file may be a CSV or a zip holding
+one CSV, up to 160 MB.
+
+A file is checked whole before it replaces the copy in use. It is refused, and
+the last good copy stays, when a column is missing, a row does not fit, a
+charity appears twice, or it holds far fewer charities than it should or than
+the last one did. A refused or failed download shows as a failed
+`assure.register_refresh` job. These are the columns it looks for, by name:
+
+| What              | OSCR                                                        | CCNI                            |
+| ----------------- | ----------------------------------------------------------- | ------------------------------- |
+| Number            | Charity Number                                              | Reg charity number              |
+| Name              | Charity Name                                                | Charity name                    |
+| Status            | Charity Status                                              | Status                          |
+| Registered        | Registered Date or Registration Date                        | Date registered                 |
+| Left the register | Ceased Date, in the file of former charities                | Date removed, if there is one   |
+| Year end          | Year End                                                    | Date for financial year ending  |
+| Income            | Most recent year income, or Income                          | Total income                    |
+| Spending          | Most recent year expenditure, or Expenditure                | Total spending                  |
+
+If a regulator renames a column, the job fails rather than guess. Report it as
+an issue, with the new heading.
 
 ## What a lookup never does
 

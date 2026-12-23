@@ -104,6 +104,8 @@ services_inputs() {
   export TF_VAR_smtp="$TPS_DEMO_SMTP"
   # The sanctions list's CSV link, for screening to have a list (README.md).
   export TF_VAR_sanctions_list_url="${TPS_DEMO_SANCTIONS_LIST_URL:-}"
+  # The Scottish and Northern Irish charity registers, as a JSON object (README.md).
+  export TF_VAR_charity_register_urls="${TPS_DEMO_CHARITY_REGISTER_URLS:-{\}}"
   export TF_VAR_public="${TPS_DEMO_PUBLIC:-false}"
   if [ -n "${TPS_DEMO_DOMAINS:-}" ]; then
     export TF_VAR_domains="$TPS_DEMO_DOMAINS"

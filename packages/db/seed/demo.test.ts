@@ -12,13 +12,16 @@ import { describe, expect, it } from 'vitest';
 
 import { reportForm } from './scenarios/demo/awards.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
+import { digitalDen, kinds, sharedContent } from './scenarios/demo/workspace.ts';
+import { TRUSTEE } from './scenarios/demo/registers.ts';
 import { dueOneMonthAfter } from './scenarios/demo/privacy.ts';
 import { buddyForm, namedVolunteers } from './scenarios/demo/volunteers.ts';
+import { personEmail } from './scenarios/wave1/write.ts';
 import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
 
 /** Every account the demo seed writes, with the app its role belongs to, by address. */
 const accounts = new Map<string, { tenant: string; app: string }>(
-  [hollinsea].flatMap((tenant) => [
+  [hollinsea, digitalDen].flatMap((tenant) => [
     ...tenant.staff.map(
       (member) =>
         [emailOf(tenant, member), { tenant: tenant.slug, app: roles[member[2]].app }] as const,
@@ -27,6 +30,7 @@ const accounts = new Map<string, { tenant: string; app: string }>(
       ({ applicant }) =>
         [applicantEmailOf(tenant, applicant), { tenant: tenant.slug, app: 'portal' }] as const,
     ),
+    [personEmail(tenant, 'board', TRUSTEE), { tenant: tenant.slug, app: 'portal' }] as const,
   ]),
 );
 
@@ -164,5 +168,38 @@ describe('a demo rights request’s due date', () => {
 
   it('counts only weekends for a funder with no days off', () => {
     expect(dueOneMonthAfter('2026-11-25', new Set())).toBe('2026-12-25');
+  });
+});
+
+describe('the demo charity’s profile', () => {
+  // packages/db cannot depend on a module, so its contracts are loaded by path.
+  const contracts = async () =>
+    (await import(
+      new URL('../../../modules/passport/src/contracts/index.ts', import.meta.url).href
+    )) as {
+      sharedContentSchema: { parse(value: unknown): unknown };
+      defaultDocumentKinds: readonly {
+        code: string;
+        name: string;
+        needed: boolean;
+        lastsMonths: number | null;
+      }[];
+    };
+
+  it('starts with the kinds of document every new profile has', async () => {
+    const { defaultDocumentKinds } = await contracts();
+    expect(kinds).toEqual(
+      defaultDocumentKinds.map(({ code, name, needed, lastsMonths }) => [
+        code,
+        name,
+        needed,
+        lastsMonths,
+      ]),
+    );
+  });
+
+  it('was shared in the shape both sides keep', async () => {
+    const { sharedContentSchema } = await contracts();
+    expect(sharedContentSchema.parse(sharedContent())).toEqual(sharedContent());
   });
 });

@@ -37,6 +37,7 @@ import { writeDemoFlow } from './scenarios/demo/flow.ts';
 import { writeDepth } from './scenarios/demo/depth.ts';
 import { writeAwards } from './scenarios/demo/awards.ts';
 import { writeFellowships } from './scenarios/demo/fellowships.ts';
+import { writeVotes } from './scenarios/demo/votes.ts';
 import { readBankDetailsSecret, writeBankDetails } from './scenarios/demo/bank.ts';
 import { writeApprovals } from './scenarios/demo/approvals.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
@@ -49,11 +50,13 @@ import { writeImpact } from './scenarios/demo/impact.ts';
 import { writeLifecycle } from './scenarios/demo/lifecycle.ts';
 import { writeMonitoring } from './scenarios/demo/monitoring.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
+import { writeRegisters } from './scenarios/demo/registers.ts';
 import { writeReports } from './scenarios/demo/reports.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
+import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
 import { writeVolunteers } from './scenarios/demo/volunteers.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
 import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
@@ -64,7 +67,8 @@ const LOCK_TIMEOUT = '60s';
 /**
  * The demo's one funder, Hollinsea Community Foundation (scenarios/demo/),
  * with its grants, its tools' rows from the wave1 parts, its history and
- * five years of past grant-making (scenarios/demo/archive.ts), in one
+ * five years of past grant-making (scenarios/demo/archive.ts), and the
+ * workspace of a charity it funds (scenarios/demo/workspace.ts), in one
  * transaction. With the demo's bank details secret, the payees
  * waiting in Payments get bank details too (scenarios/demo/bank.ts).
  */
@@ -108,6 +112,8 @@ export async function writeDemo(
     await writeDepth(writer);
     await writeAudits(writer);
     await writeFellowships(writer);
+    await writeVotes(writer);
+    await writeRegisters(writer);
     await writeLifecycle(writer);
     await writeApprovals(writer);
     await writeDocumentImport(writer);
@@ -115,6 +121,8 @@ export async function writeDemo(
     await writeFunds(writer);
     await writeVolunteers(writer);
     await writeField(writer);
+    const den = await writeTenant(client, digitalDen, password);
+    await writeProfiles(writer, partWriter(client, digitalDen, den, {}));
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {

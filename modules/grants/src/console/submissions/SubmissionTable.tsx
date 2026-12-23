@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { DataTable, Link, Tag } from '@pixel-scientists/ui';
-import type { Column, RowSelection } from '@pixel-scientists/ui';
+import type { Column, RowSelection, SortState } from '@pixel-scientists/ui';
 
 import type { Outcome, SubmissionSummary } from '../../contracts/index.ts';
 import { useOutcomeWord } from '../wording.ts';
@@ -14,6 +14,8 @@ export interface SubmissionTableProps {
   search: string;
   /** Without it, the rows cannot be chosen. */
   selection?: RowSelection<SubmissionSummary>;
+  sort: SortState;
+  onSortChange: (sort: SortState) => void;
   onOpen: (submission: SubmissionSummary) => void;
   onHelp: () => void;
 }
@@ -29,6 +31,7 @@ function columns(
       key: 'organisation',
       header: 'Organisation',
       rowHeader: true,
+      sortable: true,
       cell: (submission) => (
         <span className={`${wrap} flex flex-col`}>
           <Link to={submissionPath(submission.id, search)}>{submission.organisation.name}</Link>
@@ -36,11 +39,22 @@ function columns(
         </span>
       ),
     },
-    { key: 'round', header: 'Round', cell: (submission) => submission.round.title },
-    { key: 'stage', header: 'Stage', cell: (submission) => submission.stage.name },
+    {
+      key: 'round',
+      header: 'Round',
+      sortable: true,
+      cell: (submission) => submission.round.title,
+    },
+    {
+      key: 'stage',
+      header: 'Stage',
+      sortable: true,
+      cell: (submission) => submission.stage.name,
+    },
     {
       key: 'submitted',
       header: 'Submitted',
+      sortable: true,
       cell: (submission) => (
         <span className="flex items-center gap-2">
           {formatDay(submission.submittedAt)}
@@ -73,6 +87,8 @@ export function SubmissionTable({
   submissions,
   search,
   selection,
+  sort,
+  onSortChange,
   onOpen,
   onHelp,
 }: SubmissionTableProps) {
@@ -84,6 +100,8 @@ export function SubmissionTable({
       columns={columns(search, outcomeWord)}
       rows={submissions}
       rowKey={(submission) => submission.id}
+      sort={sort}
+      onSortChange={onSortChange}
       onOpenRow={onOpen}
       onHelp={onHelp}
       {...(selection && { selection })}

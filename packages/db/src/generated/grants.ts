@@ -1031,6 +1031,104 @@ export interface GrantsVariationRequest {
   variation_id: string | null;
 }
 
+export interface GrantsVote {
+  budget_minor: Int8 | null;
+  closes_at: Timestamp;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  eligibility: Generated<string>;
+  id: Generated<string>;
+  introduction: Generated<string>;
+  keep_voters_days: Generated<number>;
+  kind: string;
+  max_choices: number | null;
+  opens_at: Timestamp;
+  outcome_note: Generated<string>;
+  postcode_areas: Generated<string[]>;
+  reminded_at: Timestamp | null;
+  round_id: string;
+  sign_up: Generated<boolean>;
+  status: Generated<string>;
+  tenant_id: string;
+  timezone: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GrantsVoteBallot {
+  choices: string[];
+  id: Generated<string>;
+  tenant_id: string;
+  vote_id: string;
+}
+
+export interface GrantsVoteCount {
+  audited: number;
+  ballots: number;
+  counted_at: Generated<Timestamp>;
+  counted_by: string;
+  digest: Buffer;
+  id: Generated<string>;
+  marks: number;
+  number: number;
+  results: Json;
+  tenant_id: string;
+  vote_id: string;
+  voters: number;
+}
+
+export interface GrantsVoteDay {
+  ballots: number;
+  day: Timestamp;
+  id: Generated<string>;
+  tenant_id: string;
+  vote_id: string;
+}
+
+export interface GrantsVoteMark {
+  id: Generated<string>;
+  tenant_id: string;
+  vote_id: string;
+  voter_id: string;
+}
+
+export interface GrantsVoteOption {
+  agreed: Generated<boolean>;
+  application_id: string;
+  cost_minor: Int8 | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  goes_forward: boolean | null;
+  id: Generated<string>;
+  outcome_reason: Generated<string>;
+  position: number;
+  summary: Generated<string>;
+  tenant_id: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  vote_id: string;
+}
+
+export interface GrantsVoteVoter {
+  batch: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  email: string | null;
+  email_key: string | null;
+  id: Generated<string>;
+  key_hash: Buffer | null;
+  link_sent_at: Timestamp | null;
+  link_state: Generated<string>;
+  links_sent: Generated<number>;
+  name: Generated<string>;
+  removed: Generated<boolean>;
+  route: string;
+  tenant_id: string;
+  vote_id: string;
+}
+
 export interface DB {
   'grants.adjustment': GrantsAdjustment;
   'grants.agreement': GrantsAgreement;
@@ -1103,4 +1201,11 @@ export interface DB {
   'grants.task_template': GrantsTaskTemplate;
   'grants.variation': GrantsVariation;
   'grants.variation_request': GrantsVariationRequest;
+  'grants.vote': GrantsVote;
+  'grants.vote_ballot': GrantsVoteBallot;
+  'grants.vote_count': GrantsVoteCount;
+  'grants.vote_day': GrantsVoteDay;
+  'grants.vote_mark': GrantsVoteMark;
+  'grants.vote_option': GrantsVoteOption;
+  'grants.vote_voter': GrantsVoteVoter;
 }

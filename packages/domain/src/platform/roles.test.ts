@@ -64,6 +64,9 @@ describe('role map', () => {
   it('keep due diligence and monitoring totals away from reviewers and programme managers (ADRs 0031, 0032)', () => {
     expect(roles.reviewer.permissions.filter((p) => !p.startsWith('platform.'))).toEqual([
       'grants.reviews.score',
+      // Its own interests, and the policies staff are asked to read (#394).
+      'governance.policies.read',
+      'governance.interests.declare',
     ]);
     expect(roles.programme_manager.permissions).not.toContain('insight.monitoring.report');
   });
@@ -108,6 +111,8 @@ describe('permissionsFor', () => {
       'forms.responses.submit',
       'impact.figures.report',
       'volunteers.own.manage',
+      'governance.boards.join',
+      'passport.requests.open',
     ]);
     expect(permissionsFor(['applicant'], 'console')).toEqual([]);
   });

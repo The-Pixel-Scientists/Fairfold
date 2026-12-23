@@ -26,8 +26,8 @@ import {
   useSearch,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import type { Column } from '@pixel-scientists/ui';
-import { useMemo, useState } from 'react';
+import type { Column, SortState } from '@pixel-scientists/ui';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   grantQuerySchema,
@@ -40,6 +40,7 @@ import type { GrantQuery, GrantRegister, GrantRow } from '../../contracts/index.
 import { formatDate } from '../assessment/words.ts';
 import { AsksLink } from '../colleagues/AsksLink.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
+import { formatDay } from '../submissions/words.tsx';
 import { useCaseOfficerWord } from '../wording.ts';
 import { pounds } from './drafts.ts';
 import { registerCsv } from './registerCsv.ts';
@@ -60,6 +61,27 @@ export function grantsSearch(query: GrantQuery): string {
     (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '',
   );
   return entries.length === 0 ? '' : `?${new URLSearchParams(entries).toString()}`;
+}
+
+/** The sorted column, for the table: the next payment due first unless the query says otherwise. */
+export function grantSortOf({ sort = 'next_payment', dir }: GrantQuery): SortState {
+  return {
+    key: sort,
+    direction: (dir ?? grantSorts[sort]) === 'asc' ? 'ascending' : 'descending',
+  };
+}
+
+/** The query in the order of the heading pressed, from its first page. A usual order stays out of the address. */
+export function sortedBy(query: GrantQuery, { key, direction }: SortState): GrantQuery {
+  const sort = grantSortSchema.parse(key);
+  const dir = direction === 'ascending' ? 'asc' : 'desc';
+  const usual = dir === grantSorts[sort];
+  return {
+    ...query,
+    page: undefined,
+    sort: usual && sort === 'next_payment' ? undefined : sort,
+    dir: usual ? undefined : dir,
+  };
 }
 
 const wrap = 'block min-w-40 max-w-64 whitespace-normal';
@@ -142,6 +164,7 @@ const columns: readonly Column<GrantRow>[] = [
     key: 'organisation',
     header: 'Grantee',
     rowHeader: true,
+    sortable: true,
     cell: (row) => (
       <span className={wrap}>
         <Link to={grantPath(row.id)}>
@@ -156,24 +179,34 @@ const columns: readonly Column<GrantRow>[] = [
   {
     key: 'status',
     header: 'Status',
+    sortable: true,
     cell: (row) => <Tag tone={statusTones[row.status]}>{grantStatuses[row.status]}</Tag>,
   },
   {
-    key: 'award',
+    key: 'awarded',
     header: 'Awarded',
+    sortable: true,
     align: 'end',
     cell: (row) => pounds(row.awardMinor, row.currency),
   },
-  { key: 'paid', header: 'Paid', align: 'end', cell: (row) => pounds(row.paidMinor, row.currency) },
+  {
+    key: 'paid',
+    header: 'Paid',
+    sortable: true,
+    align: 'end',
+    cell: (row) => pounds(row.paidMinor, row.currency),
+  },
   {
     key: 'remaining',
     header: 'Still to pay',
+    sortable: true,
     align: 'end',
     cell: (row) => pounds(row.remainingMinor, row.currency),
   },
   {
-    key: 'payment',
+    key: 'next_payment',
     header: 'Next payment',
+    sortable: true,
     cell: (row) =>
       row.nextPayment === null ? (
         <span className="text-muted">None due</span>
@@ -187,8 +220,9 @@ const columns: readonly Column<GrantRow>[] = [
       ),
   },
   {
-    key: 'report',
+    key: 'next_report',
     header: 'Next report',
+    sortable: true,
     cell: (row) =>
       row.nextReport === null ? (
         <span className="text-muted">None open</span>
@@ -207,7 +241,7 @@ const columns: readonly Column<GrantRow>[] = [
   },
 ];
 
-/** The officer column, headed with the funder's own word for the role. */
+/** Every column: the officer's is headed with the funder's own word for the role. */
 function useColumns(): readonly Column<GrantRow>[] {
   const officer = useCaseOfficerWord();
   return useMemo(
@@ -216,12 +250,19 @@ function useColumns(): readonly Column<GrantRow>[] {
       {
         key: 'officer',
         header: officer,
+        sortable: true,
         cell: (row: GrantRow) =>
           row.officer === null ? (
             <span className="text-muted">Nobody yet</span>
           ) : (
             (row.officer.name ?? 'Unnamed member')
           ),
+      },
+      {
+        key: 'decided',
+        header: 'Decided',
+        sortable: true,
+        cell: (row: GrantRow) => formatDay(row.decidedAt),
       },
     ],
     [officer],
@@ -286,23 +327,6 @@ function Filters({ query, register }: { query: GrantQuery; register: GrantRegist
           {grantStatusSchema.options.map((status) => (
             <option key={status} value={status}>
               {grantStatuses[status]}
-            </option>
-          ))}
-        </Select>
-      </FormField>
-      <FormField id="grants-sort" label="Order by" className="w-56">
-        <Select
-          value={query.sort ?? 'next_payment'}
-          onChange={(event) => {
-            const chosen = grantSortSchema.safeParse(event.currentTarget.value);
-            go({
-              sort: chosen.success && chosen.data !== 'next_payment' ? chosen.data : undefined,
-            });
-          }}
-        >
-          {grantSortSchema.options.map((sort) => (
-            <option key={sort} value={sort}>
-              {grantSorts[sort]}
             </option>
           ))}
         </Select>
@@ -376,12 +400,28 @@ const filtered = (query: GrantQuery) =>
   Object.keys(query).some(
     (key) =>
       key !== 'sort' &&
+      key !== 'dir' &&
       key !== 'page' &&
       grantsSearch({ [key]: query[key as keyof GrantQuery] }) !== '',
   );
 
-function Register({ query, register }: { query: GrantQuery; register: GrantRegister }) {
+interface RegisterProps {
+  query: GrantQuery;
+  register: GrantRegister;
+  /** True when a heading was just pressed: the list is read again, so its heading takes focus back. */
+  sorted: boolean;
+  onSort: (sort: SortState) => void;
+  onSorted: () => void;
+}
+
+function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) {
   const { totals } = register;
+  const table = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!sorted) return;
+    table.current?.querySelector<HTMLElement>('th[aria-sort] button')?.focus();
+    onSorted();
+  }, [sorted, onSorted]);
   const shown = useColumns();
   return (
     <div className="flex flex-col gap-5">
@@ -453,12 +493,16 @@ function Register({ query, register }: { query: GrantQuery; register: GrantRegis
             </p>
             <DownloadRegister query={query} total={totals.grants} />
           </div>
-          <DataTable
-            caption="Grants"
-            columns={shown}
-            rows={register.grants}
-            rowKey={(row) => row.id}
-          />
+          <div ref={table}>
+            <DataTable
+              caption="Grants"
+              columns={shown}
+              rows={register.grants}
+              rowKey={(row) => row.id}
+              sort={grantSortOf(query)}
+              onSortChange={onSort}
+            />
+          </div>
           <Pager query={query} register={register} />
           {!filtered(query) && <Years />}
         </>
@@ -488,6 +532,11 @@ function Grants() {
   const query = search.success ? search.data : NO_QUERY;
   // Keyed by the address's own text, so the list reloads when a filter changes and not otherwise.
   const { state, retry } = useLoad(loadGrantsFor, grantsSearch(query));
+  const navigate = useNavigate();
+  const [sortedTo, setSortedTo] = useState<string | null>(null);
+  const settled = useCallback(() => {
+    setSortedTo(null);
+  }, []);
   return (
     <>
       <PageHeader
@@ -496,7 +545,19 @@ function Grants() {
         actions={<AsksLink />}
       />
       <WhenLoaded state={state} label="Loading the grants" retry={retry}>
-        {(register) => <Register query={query} register={register} />}
+        {(register) => (
+          <Register
+            query={query}
+            register={register}
+            sorted={sortedTo === grantsSearch(query)}
+            onSort={(sort) => {
+              const search = grantsSearch(sortedBy(query, sort));
+              setSortedTo(search);
+              navigate(`${GRANTS_PATH}${search}`, { replace: true });
+            }}
+            onSorted={settled}
+          />
+        )}
       </WhenLoaded>
     </>
   );

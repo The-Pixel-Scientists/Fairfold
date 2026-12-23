@@ -172,6 +172,36 @@ describe('search', () => {
     expect(screen.getByText('3 results')).toBeTruthy();
   });
 
+  it('asks for the results in the order of the heading pressed, and starts new words with the best match', async () => {
+    const sent = stubFetch({ 'POST /console/crm/search': { status: 200, body: page } });
+    const user = userEvent.setup();
+    open('/crm');
+    await user.type(await screen.findByRole('searchbox'), 'Riverside');
+    await user.click(screen.getByRole('button', { name: 'Search records' }));
+
+    const table = await screen.findByRole('table', { name: 'Search results' });
+    const name = within(table).getByRole('columnheader', { name: 'Name' });
+    expect(name.getAttribute('aria-sort')).toBeNull();
+    await user.click(within(name).getByRole('button'));
+    await waitFor(() => {
+      expect(name.getAttribute('aria-sort')).toBe('ascending');
+    });
+    await user.click(within(name).getByRole('button'));
+    await waitFor(() => {
+      expect(name.getAttribute('aria-sort')).toBe('descending');
+    });
+    await user.click(screen.getByRole('button', { name: 'Search records' }));
+    await waitFor(() => {
+      expect(name.getAttribute('aria-sort')).toBeNull();
+    });
+    expect(sent.map(({ body }) => body)).toEqual([
+      { term: 'Riverside', limit: 25 },
+      { term: 'Riverside', sort: 'name', limit: 25 },
+      { term: 'Riverside', sort: 'name', dir: 'desc', limit: 25 },
+      { term: 'Riverside', limit: 25 },
+    ]);
+  });
+
   it('says what to do when nothing matches, and shows the problem when the term is too short', async () => {
     stubFetch({
       'POST /console/crm/search': (body) =>

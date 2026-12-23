@@ -54,11 +54,11 @@ const columnKey = (column: ViewColumn) =>
   column.kind === 'column' ? column.id : `answer.${column.fieldId}`;
 
 /**
- * The submissions list's filters, without its cursor, plus an owner (null
+ * The submissions list's filters, without its order and cursor, plus an owner (null
  * for none) and a label. `late` is stored as a boolean, not query text.
  */
 export const viewFilterSchema = submissionQuerySchema
-  .omit({ cursor: true, late: true })
+  .omit({ cursor: true, late: true, sort: true, dir: true })
   .extend({
     late: z.boolean().optional(),
     ownerId: idSchema.nullable().optional(),
@@ -69,7 +69,7 @@ export const viewFilterSchema = submissionQuerySchema
 export type ViewFilter = z.infer<typeof viewFilterSchema>;
 
 export const viewSortSchema = z.strictObject({
-  by: z.enum(['submittedAt', 'organisation', 'stage', 'status', 'owner']),
+  by: z.enum(['submittedAt', 'organisation', 'round', 'stage', 'status', 'owner']),
   direction: z.enum(['asc', 'desc']),
 });
 

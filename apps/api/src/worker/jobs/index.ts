@@ -13,6 +13,7 @@ import type { RunLogger } from '../job-logger.ts';
 import { idempotencyPurgeHandler } from './idempotency-purge.ts';
 import { jobRequestExpiryHandler } from './job-request-expiry.ts';
 import { auditPurgeHandler, retentionSweepHandler } from './retention.ts';
+import { registerHandler, type RegisterDownloads } from './registers.ts';
 import { sanctionsListHandler, type SanctionsListDependencies } from './sanctions-list.ts';
 
 /** Tenant queues the hourly fan-out may send to; each is registered in app.job_queue. */
@@ -27,6 +28,9 @@ export const fileFanOutQueue = defineFanOut('platform.file_fan_out', ['platform.
 
 /** With no list address the daily sanctions list job runs and does nothing. */
 const NO_SANCTIONS_LIST: SanctionsListDependencies = { url: undefined, fetcher: fetch };
+
+/** With no register address the daily register job does the same. */
+const NO_REGISTERS: RegisterDownloads = { urls: {}, fetcherFor: () => fetch };
 
 /** Migration 0312's hourly fan-out, which sends each tenant insight's scan of scheduled reports. */
 export const reportFanOutQueue = defineFanOut('platform.report_fan_out', [
@@ -54,12 +58,18 @@ export const volunteersFanOutQueue = defineFanOut('platform.volunteers_fan_out',
   'volunteers.reminder_scan',
 ]);
 
+/** Migration 0420's daily fan-out, which sends each tenant passport's scan for documents running out. */
+export const passportFanOutQueue = defineFanOut('platform.passport_fan_out', [
+  'passport.document_reminder_scan',
+]);
+
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
   logger: RunLogger,
   files?: FilesJobDependencies,
   esign?: EsignJobDependencies,
   sanctions: SanctionsListDependencies = NO_SANCTIONS_LIST,
+  registers: RegisterDownloads = NO_REGISTERS,
 ): readonly JobHandler<unknown>[] {
   return [
     fanOutHandler(fanOutQueue, logger),
@@ -69,10 +79,12 @@ export function platformHandlers(
     fanOutHandler(reportFanOutQueue, logger),
     fanOutHandler(privacyFanOutQueue, logger),
     fanOutHandler(volunteersFanOutQueue, logger),
+    fanOutHandler(passportFanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),
     sanctionsListHandler(sanctions),
+    registerHandler(registers),
     ...(files === undefined
       ? []
       : [

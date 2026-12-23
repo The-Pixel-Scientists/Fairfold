@@ -9,17 +9,26 @@ import { SESSION, administrator, heading, ok } from '../settings/testing.ts';
 
 setUpConsoleTests();
 
-describe('the single sign-on page, as the API serves it today', () => {
-  it('offers OIDC providers only, since the API does not serve SAML yet', async () => {
+describe('the single sign-on page, as the operator set the service up', () => {
+  const open = async (saml: boolean) => {
     stubApi({
       [SESSION]: ok(administrator()),
-      'GET /console/sso/providers': ok({ providers: [] }),
+      'GET /console/sso/providers': ok({ saml, providers: [] }),
     });
     openConsole('/northfield/settings/sso');
     await heading('Single sign-on');
-
     expect(await screen.findByRole('button', { name: 'Add OIDC provider' })).toBeTruthy();
+  };
+
+  it('offers OIDC providers only while SAML is switched off', async () => {
+    await open(false);
     expect(screen.queryByRole('button', { name: 'Add SAML provider' })).toBeNull();
-    expect(screen.getByText(/such as Microsoft Entra ID or Google/)).toBeTruthy();
+    expect(screen.getByText(/Add an OIDC provider, such as Microsoft Entra ID/)).toBeTruthy();
+  });
+
+  it('offers SAML providers too once it is on', async () => {
+    await open(true);
+    expect(screen.getByRole('button', { name: 'Add SAML provider' })).toBeTruthy();
+    expect(screen.getByText(/Add an OIDC or SAML provider/)).toBeTruthy();
   });
 });

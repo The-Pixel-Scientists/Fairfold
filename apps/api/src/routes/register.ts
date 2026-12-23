@@ -249,7 +249,7 @@ const FORM_TYPE = 'application/x-www-form-urlencoded';
 
 /**
  * The document's `transformObject`: swagger has no raw request body, so each marked operation gets it here,
- * and an operation that takes a form (an API client's token request) names the form's content type.
+ * and an operation that takes a form (an API client's token request, a SAML provider's answer) names the form's content type.
  */
 export function documentRawUploads(document: object): object {
   const openapi = ('openapiObject' in document ? document.openapiObject : {}) as {
@@ -323,7 +323,10 @@ function schemaFor(contract: RouteContract, status: number): FastifySchema {
     // The OpenAPI document shows a raw upload (see documentRawUploads); the handler checks its bytes.
     ...(isRawBody(contract.body) ? { [RAW_UPLOAD]: contract.body } : {}),
     // The token route takes OAuth's urlencoded form; the auth guard refuses it any other way.
-    ...('clientToken' in contract ? { [FORM_BODY]: true } : {}),
+    ...('clientToken' in contract ||
+    ('ssoCompletion' in contract && contract.ssoCompletion === 'saml_acs')
+      ? { [FORM_BODY]: true }
+      : {}),
     // The document says which reads an API client may call, and the most each carries (ADR 0055).
     ...(clientReach(contract) === null
       ? {}

@@ -44,13 +44,27 @@ function labelOf(field: QuestionDefinition): ReactNode {
   );
 }
 
+/** How many to choose, in words. A question that must be answered already asks for one, so a least of one says nothing. */
 function selectionHint(field: QuestionDefinition & { type: 'multiple_choice' }): string {
   const { minSelections: min, maxSelections: max } = field;
-  if (min !== undefined && max !== undefined)
+  if (min !== undefined && min > 1 && max !== undefined)
     return `Choose from ${String(min)} to ${String(max)}.`;
   if (max !== undefined) return `Choose up to ${String(max)}.`;
   if (min !== undefined && min > 1) return `Choose at least ${String(min)}.`;
   return 'Choose all that apply.';
+}
+
+/**
+ * Whether the form's own hint already says how many to choose, such as
+ * "Choose all that apply." or "Pick up to three." People who write forms
+ * often do, and the same instruction twice reads as a mistake, so the
+ * automatic line is left out then.
+ */
+const SAYS_HOW_MANY =
+  /\b(choose|pick|select|tick)\b[^.!?]*\b(all|any|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b/i;
+
+function saysHowMany(hint: string | undefined): boolean {
+  return hint !== undefined && SAYS_HOW_MANY.test(hint);
 }
 
 function textOf(value: unknown): string {
@@ -199,7 +213,7 @@ export function Question({
           hint={
             <>
               {field.hint !== undefined && <span className="block">{field.hint}</span>}
-              <span className="block">{selectionHint(field)}</span>
+              {!saysHowMany(field.hint) && <span className="block">{selectionHint(field)}</span>}
             </>
           }
           error={error}

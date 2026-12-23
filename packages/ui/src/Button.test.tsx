@@ -74,7 +74,7 @@ describe('Button', () => {
   });
 
   it('is at least 24 by 24 pixels in every variant', () => {
-    for (const variant of ['primary', 'secondary', 'danger', 'quiet'] as const) {
+    for (const variant of ['primary', 'secondary', 'danger', 'dangerOutline', 'quiet'] as const) {
       const classes = buttonClassName(variant).split(' ');
       expect(classes, variant).toContain('min-h-control');
       expect(classes, variant).toContain('min-w-target');
@@ -82,7 +82,7 @@ describe('Button', () => {
   });
 
   it('keeps a border in every variant, so it stays visible in forced colours', () => {
-    for (const variant of ['primary', 'secondary', 'danger', 'quiet'] as const) {
+    for (const variant of ['primary', 'secondary', 'danger', 'dangerOutline', 'quiet'] as const) {
       expect(buttonClassName(variant).split(' '), variant).toContain('border');
     }
   });

@@ -13,7 +13,7 @@ import type { Page } from '@playwright/test';
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
 import type { Handler } from './auth-api.ts';
 import { crowd, stubSubmissions } from './submissions-api.ts';
-import { submissionRows } from './submissions-steps.ts';
+import { pressAction, submissionRows } from './submissions-steps.ts';
 
 const expect = strictExpect.configure({ timeout: 15_000 });
 
@@ -53,7 +53,7 @@ async function openAddLabels(page: Page): Promise<void> {
   await expect(submissionRows(page)).toHaveCount(50);
   await submissionRows(page).nth(0).getByRole('checkbox').check();
   await submissionRows(page).nth(1).getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Add labels' }).click();
+  await pressAction(page, 'Add labels');
   await expect(page.getByRole('dialog', { name: 'Add labels' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Needs a call' })).toBeVisible();
 }

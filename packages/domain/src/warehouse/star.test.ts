@@ -54,6 +54,7 @@ describe('the star schema', () => {
       'fct_variation',
       'fct_closeout',
       'fct_fellowship',
+      'fct_community_vote',
       'dim_form',
       'fct_form_response',
       'fct_form_answer',
@@ -73,6 +74,10 @@ describe('the star schema', () => {
       'fct_vote',
       'brg_decision_organisation',
       'dim_delegation_rule',
+      'dim_risk',
+      'fct_risk_rating',
+      'dim_policy',
+      'fct_incident',
       'dim_list',
       'brg_list_member',
       'fct_interaction',
@@ -109,6 +114,10 @@ describe('the star schema', () => {
       'fct_volunteer_hours',
       'fct_volunteer_expense',
       'fct_field_submission',
+      'dim_profile_document',
+      'fct_profile_year',
+      'fct_share',
+      'fct_profile_request',
     ]);
   });
 

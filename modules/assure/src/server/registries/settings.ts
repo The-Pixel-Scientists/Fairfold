@@ -12,6 +12,7 @@ import { readSecret, type Env } from '@pixel-scientists/db';
 import { registryIds, type Registry } from '../../contracts/index.ts';
 import type { RegistryAdapters, RegistryKeys } from './adapters.ts';
 import { Secret } from './secret.ts';
+import { isDownloaded } from './register-store.ts';
 
 export const CHARITY_COMMISSION_KEY = 'TPS_CHARITY_COMMISSION_API_KEY';
 export const COMPANIES_HOUSE_KEY = 'TPS_COMPANIES_HOUSE_API_KEY';
@@ -27,6 +28,9 @@ export function readRegistryKeys(env: Env): RegistryKeys {
   };
 }
 
-/** The registers this deployment cannot reach, for the start-up report: names only. */
+/**
+ * The registers with no key here, for the start-up report: names only. One
+ * read from a download is on once it has loaded, which the database knows.
+ */
 export const registersOff = (adapters: RegistryAdapters): readonly Registry[] =>
-  registryIds.filter((registry) => adapters[registry] === undefined);
+  registryIds.filter((registry) => !isDownloaded(registry) && adapters[registry] === undefined);

@@ -47,6 +47,7 @@ import { exportTheLedger, loadLedgerLayout, saveLedgerLayout } from './loaders.t
 import { PAYMENTS_PATH } from './paths.ts';
 import { ReferenceEditor } from './Reference.tsx';
 import { formatDate, pounds, today } from './words.ts';
+import { PaymentsSections } from './PaymentsSections.tsx';
 
 /** The rows the page shows; the file holds them all. */
 const SHOWN = 100;
@@ -418,7 +419,9 @@ export default function LedgerExportPage() {
           { label: 'Payments', to: PAYMENTS_PATH },
           { label: 'Export for your ledger' },
         ]}
-      />
+      >
+        <PaymentsSections />
+      </PageHeader>
       <ExportPanel />
       <WhenLoaded state={state} label="Loading the layout" retry={retry}>
         {(loaded) => <LayoutPanel loaded={loaded} />}

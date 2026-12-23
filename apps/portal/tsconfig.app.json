@@ -32,7 +32,13 @@
       "path": "../../modules/impact/tsconfig.web.json"
     },
     {
+      "path": "../../modules/governance/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/volunteers/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/passport/tsconfig.web.json"
     }
   ]
 }

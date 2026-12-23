@@ -16,14 +16,8 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { MailingSummary } from '../contracts/index.ts';
 import { loadMailings } from './loaders.ts';
-import { Gate, LinkButton, None } from './Page.tsx';
-import {
-  EVENTS_PATH,
-  mailingPath,
-  NEW_MAILING_PATH,
-  STORIES_PATH,
-  TEMPLATES_PATH,
-} from './paths.ts';
+import { Gate, LinkButton, None, EngageSections } from './Page.tsx';
+import { mailingPath, NEW_MAILING_PATH } from './paths.ts';
 import { formatMoment, stateWords } from './words.ts';
 
 /**
@@ -161,18 +155,15 @@ function Mailings() {
         title="Communications"
         description="A mailing is an email you write once and send to a group of people, such as a newsletter or an invitation. It only goes to people who have agreed to hear from you."
         actions={
-          <>
-            <LinkButton to={EVENTS_PATH}>Events</LinkButton>
-            <LinkButton to={STORIES_PATH}>Stories</LinkButton>
-            <LinkButton to={TEMPLATES_PATH}>Templates</LinkButton>
-            {manage && (
-              <LinkButton to={NEW_MAILING_PATH} variant="primary">
-                New mailing
-              </LinkButton>
-            )}
-          </>
+          manage && (
+            <LinkButton to={NEW_MAILING_PATH} variant="primary">
+              New mailing
+            </LinkButton>
+          )
         }
-      />
+      >
+        <EngageSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading mailings" retry={retry}>
         {({ mailings }) =>
           mailings.length === 0 ? (

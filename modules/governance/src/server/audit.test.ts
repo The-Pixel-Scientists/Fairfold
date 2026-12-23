@@ -15,9 +15,14 @@ it('each governance audit action has a rule, and no other is listed', () => {
   }
 });
 
-it('only a seat and a declared interest are about a person', () => {
+it("only a seat, a declared interest, its confirmation and access to the trustees' pages are about a person", () => {
   const about = Object.entries(governanceSubjectRules)
     .filter(([, rule]) => 'subject' in rule)
     .map(([action]) => action.split('.')[1]);
-  expect([...new Set(about)].sort()).toEqual(['board_member', 'declared_interest']);
+  expect([...new Set(about)].sort()).toEqual([
+    'board_member',
+    'declared_interest',
+    'interest_confirmation',
+    'trustee_access',
+  ]);
 });

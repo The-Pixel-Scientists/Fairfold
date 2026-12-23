@@ -94,6 +94,7 @@ describe('warehouseSnapshotHandler', () => {
           'grants_variation',
           'grants_closeout',
           'grants_fellowship',
+          'grants_vote',
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
@@ -138,6 +139,10 @@ describe('warehouseSnapshotHandler', () => {
           'governance_vote',
           'governance_decision_organisation',
           'governance_delegation_rule',
+          'governance_risk',
+          'governance_risk_rating',
+          'governance_policy',
+          'governance_incident',
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
@@ -174,6 +179,15 @@ describe('warehouseSnapshotHandler', () => {
           'privacy_activity',
           'privacy_processor',
         ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
+    {
+      module: 'passport',
+      tables: Object.fromEntries(
+        ['passport_document', 'passport_year', 'passport_share', 'passport_request'].map((name) => [
+          name,
+          () => Promise.resolve([]),
+        ]),
       ),
     },
     {
