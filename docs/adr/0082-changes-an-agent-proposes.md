@@ -100,7 +100,8 @@ Option 3.
 - A change waits 14 days, and then runs out. An organisation can choose from
   1 to 90. Nothing happens to the record when it runs out.
 - A settled change is kept for 365 days, or from 30 to 2,555 if the
-  organisation chooses, and then deleted. The audit log keeps its own record
+  organisation chooses, and then deleted. One about somebody under a legal
+  hold stays until it is lifted (ADR 0070). The audit log keeps its own record
   of who proposed, who decided and what kind of change it was, without the
   words.
 

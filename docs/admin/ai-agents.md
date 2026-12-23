@@ -81,7 +81,8 @@ On the list of changes, an administrator can choose **Settings**.
 - **Days a change waits for a decision.** 14 unless you change it. After that
   it runs out and nobody can make it. The agent can propose it again.
 - **Days a settled change is kept.** 365 unless you change it. The audit log
-  keeps its own record of who decided.
+  keeps its own record of who decided. A change about somebody under a legal
+  hold is kept until the hold is lifted.
 - **Someone other than the member whose agent proposed a change must make it.**
   Off unless you switch it on.
 

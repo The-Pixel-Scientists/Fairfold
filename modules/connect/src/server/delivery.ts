@@ -19,6 +19,7 @@
 // Webhooks form. Nothing the receiver answers is read beyond its status.
 
 import type { AuditChanges } from '@pixel-scientists/db';
+import type { ErasureHold } from '@pixel-scientists/domain/platform/subject-access';
 
 import {
   DEFAULT_KEEP_PROPOSALS_DAYS,
@@ -86,6 +87,8 @@ export interface DeliveryDependencies<J> {
       readonly changes?: AuditChanges;
     },
   ) => Promise<void>;
+  /** Whether a legal hold keeps what there is about any of these people (ADR 0070). */
+  readonly held: ErasureHold<Tx>;
   /** A failure the operator must fix: the worker has no connect secret. */
   readonly notSetUp: () => Error;
   readonly now: () => Date;
@@ -355,7 +358,8 @@ export function deliveryJobs<J>(deps: DeliveryDependencies<J>) {
    * Removes what has run out: a client's and an agent's tokens and codes
    * past their expiry, and delivery rows past the log's 30 days. A proposed
    * change nobody decided on in time is marked as run out, and a settled one
-   * goes once the tenant's own time to keep it has passed (ADR 0082).
+   * goes once the tenant's own time to keep it has passed (ADR 0082), unless
+   * it is about somebody under a legal hold (ADR 0070).
    */
   async function sweep(tx: Tx): Promise<void> {
     const db = connectDb(tx);
@@ -378,9 +382,27 @@ export function deliveryJobs<J>(deps: DeliveryDependencies<J>) {
       .select('keep_proposals_days')
       .executeTakeFirst();
     const keepDays = kept?.keep_proposals_days ?? DEFAULT_KEEP_PROPOSALS_DAYS;
+    const over = new Date(now.getTime() - keepDays * DAY_MS);
+    const about = await db
+      .selectFrom('connect.agent_proposal')
+      .select('subject_party_id')
+      .distinct()
+      .where('settled_at', '<', over)
+      .where('subject_party_id', 'is not', null)
+      .orderBy('subject_party_id')
+      .execute();
+    const onHold: string[] = [];
+    for (const { subject_party_id: partyId } of about) {
+      if (partyId !== null && (await deps.held(tx, [partyId]))) onHold.push(partyId);
+    }
     await db
       .deleteFrom('connect.agent_proposal')
-      .where('settled_at', '<', new Date(now.getTime() - keepDays * DAY_MS))
+      .where('settled_at', '<', over)
+      .where((eb) =>
+        onHold.length === 0
+          ? eb.lit(true)
+          : eb.or([eb('subject_party_id', 'is', null), eb('subject_party_id', 'not in', onHold)]),
+      )
       .execute();
   }
 

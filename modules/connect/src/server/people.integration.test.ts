@@ -193,7 +193,12 @@ describe("changes agents proposed to a person's record", () => {
 });
 
 describe('the nightly job', () => {
-  const jobs = deliveryJobs({ now: () => new Date() } as unknown as DeliveryDependencies<never>);
+  const onHold = new Set<string>();
+  const jobs = deliveryJobs({
+    now: () => new Date(),
+    held: (_: Tx, people: readonly string[]) =>
+      Promise.resolve(people.some((id) => onHold.has(id))),
+  } as unknown as DeliveryDependencies<never>);
   const age = (id: string, days: number) =>
     withTriggerOff('agent_proposal', 'check_agent_proposal', () =>
       asMigratorIn(tenant.id, (client) =>
@@ -229,5 +234,20 @@ describe('the nightly job', () => {
     await inWorker((tx) => jobs.sweep(tx));
     expect(await stored(late)).toBeUndefined();
     expect(await stored(fresh)).toBeDefined();
+  });
+
+  it('keeps what is about somebody under a legal hold until it is lifted', async () => {
+    const held = await asMigratorIn(tenant.id, (client) => addPerson(client, tenant));
+    const [kept, gone] = [await propose(held), await propose(bystander)];
+    for (const id of [kept, gone]) await age(id, 20);
+    await inWorker((tx) => jobs.sweep(tx));
+    for (const id of [kept, gone]) await age(id, 400);
+    onHold.add(held);
+    await inWorker((tx) => jobs.sweep(tx));
+    expect(await stored(kept)).toBeDefined();
+    expect(await stored(gone)).toBeUndefined();
+    onHold.clear();
+    await inWorker((tx) => jobs.sweep(tx));
+    expect(await stored(kept)).toBeUndefined();
   });
 });

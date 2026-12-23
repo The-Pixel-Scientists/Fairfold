@@ -43,6 +43,7 @@ import { defineQueue, JobError, sendJob, type JobContext } from '@pixel-scientis
 import { idSchema } from '@pixel-scientists/domain';
 import { definedEvents } from '@pixel-scientists/domain/events';
 import { clientGrantable } from '@pixel-scientists/domain/platform';
+import { privacyHold } from '@pixel-scientists/privacy/server';
 
 import { randomUUID } from 'node:crypto';
 import { STATUS_CODES } from 'node:http';
@@ -281,6 +282,7 @@ export const connectComposition: ModuleFactory = ({
         { kind: 'job', jobId: job.id, originMembershipId: job.context.causingUserId },
         event,
       ),
+    held: privacyHold,
     notSetUp: () => new JobError('precondition_failed'),
     now: () => new Date(),
   });
