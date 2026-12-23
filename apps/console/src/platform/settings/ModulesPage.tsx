@@ -31,6 +31,8 @@ const about: Record<ReadyModuleId, string> = {
   volunteers:
     'Roles, applications, checks, shifts, hours and expenses for people who give their time.',
   field: 'Records taken out on a phone, filled in without a signal and sent back.',
+  passport:
+    "Your organisation's details, people and policies, given once and shared with each funder you choose.",
   fundraising:
     'Supporters, gifts, campaigns, thank-you letters and Gift Aid claims you send to HMRC.',
   dca: 'The work you do yourselves: projects, buying, contracts and help for grantees.',

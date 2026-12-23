@@ -55,6 +55,7 @@ function stub(
     | 'funds'
     | 'volunteers'
     | 'field'
+    | 'passport'
     | 'dca'
     | 'fundraising',
   result: RepointResult = { ok: true, rows: [] },
@@ -115,6 +116,7 @@ function merges(...extra: RepointParty<Tx>[]) {
       'funds',
       'volunteers',
       'field',
+      'passport',
       'dca',
       'fundraising',
     ] as const

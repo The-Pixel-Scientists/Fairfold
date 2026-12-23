@@ -27,6 +27,7 @@ import * as fundsFile from './classification/funds.ts';
 import * as impactFile from './classification/impact.ts';
 import * as insightFile from './classification/insight.ts';
 import * as partyFile from './classification/party.ts';
+import * as passportFile from './classification/passport.ts';
 import * as pgbossFile from './classification/pgboss.ts';
 import * as privacyFile from './classification/privacy.ts';
 import * as volunteersFile from './classification/volunteers.ts';
@@ -289,6 +290,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   funds: fundsFile.funds,
   volunteers: volunteersFile.volunteers,
   field: fieldFile.field,
+  passport: passportFile.passport,
   dca: dcaFile.dca,
   fundraising: fundraisingFile.fundraising,
 });
@@ -308,6 +310,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   connect: connectFile.connectSubjects,
   funds: fundsFile.fundsSubjects,
   volunteers: volunteersFile.volunteersSubjects,
+  passport: passportFile.passportSubjects,
   dca: dcaFile.dcaSubjects,
   fundraising: fundraisingFile.fundraisingSubjects,
   forms: formsFile.formsSubjects,
@@ -341,6 +344,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   funds: fundsFile,
   volunteers: volunteersFile,
   field: fieldFile,
+  passport: passportFile,
   dca: dcaFile,
   fundraising: fundraisingFile,
 };

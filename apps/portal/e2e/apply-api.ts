@@ -357,6 +357,15 @@ export async function stubApply(page: Page, options: ApplyOptions = {}): Promise
       const application = find(id);
       return application ? ok(fullOf(application)) : missing();
     };
+    handlers[`GET ${path}/profile-request`] = () =>
+      ok({
+        offered: false,
+        sections: [],
+        documents: [],
+        state: 'none',
+        opened: false,
+        closesOn: null,
+      });
     handlers[`GET ${path}/files`] = () => ok({ attachments: files[id] ?? [] });
     handlers[`PUT ${path}/answers`] = (body) => {
       const application = find(id);

@@ -27,13 +27,15 @@ Last updated 21 December 2026.
 - **Next:** v1.0 on 8 January 2027. No new tools: the eleven that exist,
   finished, polished and tested, in a signed release that an organisation can
   install on its own servers and domain.
+- **On main, for v1.1:** Organisation Profile, the first of the wave 3 and 4
+  tools: an organisation gives its details once and shares them by choice.
 - **After v1.0:** independent security and accessibility testing before any
   real personal data. The tools of waves 3 and 4 are being built now, for v1.1
   and the releases after it.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
-invented funder, where you sign in with one click as one of eight people.
+invented funder, where you sign in with one click as one of nine people.
 Everything in it is made up, and it is wiped every night.
 
 ## Releases to v1.0
@@ -100,6 +102,9 @@ comes out in v1.1:
   ([guide](../modules/forms/docs/embedding.md)).
 - **SAML sign-in** for members, beside OpenID Connect, off until whoever runs
   the install turns it on ([guide](admin/single-sign-on.md)).
+- **Encrypted database connections and an outgoing proxy** in the install kit:
+  the first is always on, and the second sends every outgoing request through
+  one place ([guide](self-hosting/install.md)).
 - **Fund Accounting** has its first version: restricted and unrestricted
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.

@@ -142,22 +142,27 @@ const stored = (fixture: Fixture, table: keyof typeof NAMING) =>
     return new Map(rows.map((row) => [row.id, row]));
   });
 
-const connect = (role: 'app_worker' | 'app_api') => {
-  const { host, port, database, password } = databaseSettings(role, 4);
-  return createDatabase<unknown>({
-    host,
-    port,
-    database,
-    password,
-    role,
+beforeAll(async () => {
+  const workerSettings = databaseSettings('app_worker', 4);
+  worker = createDatabase<unknown>({
+    host: workerSettings.host,
+    port: workerSettings.port,
+    database: workerSettings.database,
+    password: workerSettings.password,
+    role: 'app_worker',
     maxConnections: 4,
     applicationName: 'tps-db-tests',
   });
-};
-
-beforeAll(async () => {
-  worker = connect('app_worker');
-  api = connect('app_api');
+  const apiSettings = databaseSettings('app_api', 4);
+  api = createDatabase<unknown>({
+    host: apiSettings.host,
+    port: apiSettings.port,
+    database: apiSettings.database,
+    password: apiSettings.password,
+    role: 'app_api',
+    maxConnections: 4,
+    applicationName: 'tps-db-tests',
+  });
   a = await addFixture();
   b = await addFixture();
 }, 120_000);

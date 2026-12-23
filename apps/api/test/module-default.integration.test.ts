@@ -34,6 +34,7 @@ const permissions = {
   funds: 'funds.records.read',
   volunteers: 'volunteers.records.read',
   field: 'field.work.use',
+  passport: 'passport.profile.read',
   dca: 'dca.records.read',
   fundraising: 'fundraising.records.read',
 } as const;

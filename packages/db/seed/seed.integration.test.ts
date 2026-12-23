@@ -15,6 +15,7 @@
 
 import { randomBytes } from 'node:crypto';
 
+import { readyModuleIds } from '@pixel-scientists/domain/platform';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { withClient } from '../test/connect.ts';
@@ -109,7 +110,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
       'auth.user': 4,
       'auth.account': 4,
       'app.membership': 4,
-      'app.tenant_module': 16,
+      'app.tenant_module': readyModuleIds.length,
     };
     const persons = { 'party.party': 4, 'party.person': 4 };
     expect(counts(northfield)).toEqual({
@@ -195,24 +196,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
         return rows;
       });
       expect(switches, tenant.slug).toEqual(
-        [
-          'assure',
-          'connect',
-          'crm',
-          'dca',
-          'engage',
-          'field',
-          'finance',
-          'forms',
-          'fundraising',
-          'funds',
-          'governance',
-          'grants',
-          'impact',
-          'insight',
-          'privacy',
-          'volunteers',
-        ].map((module) => ({
+        [...readyModuleIds].sort().map((module) => ({
           module,
           enabled: module === 'grants',
           updated_by_kind: 'user',

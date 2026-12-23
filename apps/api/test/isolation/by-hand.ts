@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Requests whose contracts check more than their schemas can say, such as
+// "give one of these, not both". Each entry gives only the fields that need
+// it: the rest are made from the schema. An `undefined` leaves a field out.
+
+import { defaultTokens } from '@pixel-scientists/domain/platform';
+import { shippedDcaSettings } from '@pixel-scientists/dca/contracts';
+import { shippedOwedSettings } from '@pixel-scientists/finance/contracts';
+import { shippedFundraisingSettings } from '@pixel-scientists/fundraising/contracts';
+import { shippedFundTypes } from '@pixel-scientists/funds/contracts';
+import { registerDefaults } from '@pixel-scientists/governance/contracts';
+import { suggestedSettings } from '@pixel-scientists/volunteers/contracts';
+
+import type { ByHand } from './requests.ts';
+
+const ONE = '0190f0a0-0000-7000-8000-0000000000f1';
+const TWO = '0190f0a0-0000-7000-8000-0000000000f2';
+
+const oneOf =
+  (part: 'query' | 'body', ...left: string[]): ByHand =>
+  () => ({ [part]: Object.fromEntries(left.map((name) => [name, undefined])) });
+const body =
+  (fields: Readonly<Record<string, unknown>>): ByHand =>
+  () => ({ body: fields });
+
+const form = body({
+  respondents: 'anonymous',
+  opensAt: null,
+  closesAt: '2030-02-15T09:00:00Z',
+});
+const framework = body({
+  outcomes: { [ONE]: { name: 'Probe', description: '' } },
+  indicators: {
+    [TWO]: {
+      outcomeId: ONE,
+      name: 'Probe',
+      unit: 'people',
+      unitLabel: '',
+      direction: 'increase',
+      aggregation: 'latest',
+    },
+  },
+});
+const segment: ByHand = (idFor) => ({
+  body: { filters: { [ONE]: { field: 'list', operator: 'eq', value: idFor('listId') } } },
+});
+const report = body({
+  measures: { [ONE]: 'count' },
+});
+const dashboard = body({ sharedWith: 'team' });
+const delegation = body({ holderKind: 'role', holder: 'programme_manager' });
+const period = body({ startsOn: '2040-04-01', endsOn: '2041-03-31' });
+const evidence = body({ status: 'seen', seenOn: '2026-04-01', expiresOn: '2029-04-01' });
+const shift = body({ startsAt: '2030-04-01T09:00:00Z', endsAt: '2030-04-01T12:00:00Z' });
+const feed = body({
+  target: { project: 'probe-project', dataset: 'probe' },
+  credential: { kind: 'hosting' },
+});
+const payment = (idFor: (name: string) => string) => ({
+  id: idFor('paymentId'),
+  dueOn: '2030-01-15',
+  amountMinor: 1000,
+  basis: 'liability',
+  paidOn: null,
+});
+const project = body({ kindKey: 'research', stageKey: 'planned', activityKey: null });
+const spending = body({ categoryKey: 'travel' });
+const support = body({ kindKey: 'advice' });
+const campaign = body({ kindKey: 'appeal' });
+const ask = body({ kindKey: 'trust', stageKey: 'asked' });
+const legacy = body({ stageKey: 'told' });
+/** A gift comes from one promise, legacy or ask. */
+const gift = body({ methodKey: 'transfer', legacyId: null, askId: null });
+const giftFile = body({ methodKey: 'transfer' });
+const labels: ByHand = (idFor) => ({ body: { add: [idFor('labelId')], remove: undefined } });
+
+export const requestsByHand: Readonly<Record<string, ByHand>> = {
+  'GET /console/partnerships': oneOf('query', 'person'),
+  'GET /console/documents': oneOf('query', 'programme', 'organisation'),
+  'GET /console/exports/360giving': oneOf('query', 'programmeId'),
+  'GET /console/event-attendance': oneOf('query', 'person'),
+  'GET /console/forms/:formId/preview': () => ({ query: { audience: 'staff' } }),
+  'POST /console/sso/providers/:providerId/domains': body({ domain: 'probe.example.org' }),
+  'POST /console/warehouse/feeds': feed,
+  'POST /console/field-packets': (idFor) => ({
+    body: { kind: 'assure.visit', recordId: idFor('visitId') },
+  }),
+  // The phone makes the send's id itself.
+  'POST /console/field-packets/:packetId/submission': body({ sendId: ONE, answers: {} }),
+  'PUT /console/field-settings': body({ passcodeTries: 5 }),
+  // The same role back, so the next route still finds this member.
+  'PUT /console/team/members/:membershipId/roles': body({ roles: ['analyst'] }),
+  'PUT /console/warehouse/feeds/:feedId': feed,
+  'POST /console/submissions/:submissionId/partners': oneOf('body', 'personId'),
+  'POST /console/documents/links': (idFor) => ({
+    body: { record: { submission: idFor('submissionId') }, url: 'https://probe.example.org/' },
+  }),
+  'POST /portal/applications/:applicationId/variation-requests': body({
+    kind: 'other',
+    proposedEndOn: undefined,
+  }),
+  'POST /console/submission-labels': labels,
+  'PATCH /console/submissions/:submissionId/labels': labels,
+  'POST /console/outcome-frameworks': framework,
+  'PUT /console/outcome-frameworks/:frameworkId': framework,
+  'POST /console/delegation-rules': delegation,
+  'PUT /console/delegation-rules/:ruleId': delegation,
+  'PUT /console/governance-settings': () => ({ body: registerDefaults }),
+  'PUT /console/organisation-profile': body({ website: 'https://probe.example.org/' }),
+  'POST /console/organisation-profile/people': body({ newPerson: null }),
+  // A code of the right shape that no funder gave.
+  'POST /console/profile-shares/open': body({ code: '0'.repeat(20) }),
+  'POST /console/payments/owed': body({ kindKey: 'unspent' }),
+  'PUT /console/payments/owed/:owedId': body({ kindKey: 'unspent' }),
+  'PUT /console/payments/owed-settings': () => ({ body: shippedOwedSettings }),
+  'PUT /console/payments/accounts-link/settings': body({
+    programmeCategoryId: null,
+    fundCategoryId: null,
+  }),
+  'PUT /console/payments/accounts-link/mappings': body({ subject: 'owed_kind', key: 'unspent' }),
+  'PUT /console/fund-settings': body({ types: shippedFundTypes }),
+  'POST /console/projects': project,
+  'PUT /console/projects/:projectId': project,
+  'PUT /console/projects/:projectId/budget': body({
+    lines: [{ categoryKey: 'travel', description: '', amountMinor: 1000 }],
+  }),
+  'POST /console/projects/:projectId/team': body({ roleKey: 'advice' }),
+  'POST /console/projects/:projectId/partners': body({ roleKey: 'adviser' }),
+  'POST /console/projects/:projectId/costs': spending,
+  'POST /console/projects/:projectId/documents': body({ purchaseId: null, contractId: null }),
+  'POST /console/purchases': spending,
+  'PUT /console/purchases/:purchaseId': spending,
+  'POST /console/supplier-contracts': spending,
+  'PUT /console/supplier-contracts/:supplierContractId': spending,
+  'POST /console/grantee-support': support,
+  'PUT /console/grantee-support/:supportId': support,
+  'PUT /console/activity-settings': () => ({ body: shippedDcaSettings }),
+  // A figure is from a grant, or from a project of the funder's own.
+  'POST /console/indicator-results': oneOf('body', 'projectId'),
+  'POST /console/gifts': gift,
+  'PUT /console/gifts/:giftId': gift,
+  'POST /console/gift-imports/check': giftFile,
+  'POST /console/gift-imports': giftFile,
+  'POST /console/promised-gifts': body({ kind: 'regular', methodKey: 'transfer', dates: [] }),
+  'PUT /console/promised-gifts/:promiseId': body({
+    kind: 'regular',
+    methodKey: 'transfer',
+    dates: [],
+  }),
+  'POST /console/legacies': legacy,
+  'PUT /console/legacies/:legacyId': legacy,
+  'POST /console/fundraising-campaigns': campaign,
+  'PUT /console/fundraising-campaigns/:campaignId': campaign,
+  'POST /console/fundraising-asks': ask,
+  'PUT /console/fundraising-asks/:askId': ask,
+  'POST /console/fundraising-asks/:askId/move': body({ stageKey: 'talking' }),
+  'POST /console/gift-aid-declarations': body({
+    postcode: 'SW1A 1AA',
+    fromOn: null,
+    confirmedOn: null,
+  }),
+  'PUT /console/gift-aid-declarations/:declarationId': body({ postcode: 'SW1A 1AA' }),
+  'PUT /console/fundraising-settings': () => ({ body: shippedFundraisingSettings }),
+  'POST /console/fund-periods': period,
+  'PUT /console/fund-periods/:periodId': period,
+  'POST /console/volunteering/shifts': shift,
+  'PUT /console/volunteering/shifts/:shiftId': shift,
+  'POST /console/volunteering/volunteers/:volunteerId/evidence': evidence,
+  'PUT /console/volunteering/volunteers/:volunteerId/evidence/:evidenceId': evidence,
+  'PUT /console/volunteering/settings': () => ({ body: suggestedSettings }),
+  'POST /console/crm/segments': segment,
+  'PUT /console/crm/segments/:segmentId': segment,
+  'POST /console/crm/imports': body({
+    mapping: [
+      { column: 1, field: 'name' },
+      { column: 2, field: 'legal_form' },
+      { column: 3, field: 'address_line1' },
+      { column: 4, field: 'town' },
+      { column: 5, field: 'postcode' },
+    ],
+  }),
+  // A token of the right shape and age that no preview gave.
+  'POST /console/crm/merges': body({
+    carryOver: undefined,
+    token: `${String(Math.floor(Date.now() / 1000))}.${'A'.repeat(43)}`,
+  }),
+  'POST /console/forms': form,
+  'POST /console/feedback-templates/:templateId/forms': form,
+  'PUT /console/forms/:formId/settings': form,
+  'POST /console/form-responses/:responseId/spam': body({ reason: 'automated' }),
+  'POST /console/form-responses/lookup': body({ reference: 'A'.repeat(43) }),
+  'POST /console/reports': report,
+  'PUT /console/reports/:reportId': report,
+  'POST /console/dashboards': dashboard,
+  'PUT /console/dashboards/:dashboardId': dashboard,
+  'PUT /console/reports/:reportId/schedule': body({ recipients: 'team' }),
+  'POST /console/webhooks': body({
+    url: 'https://probe.example.org/probe',
+    eventTypes: ['grants.application_submitted.v1'],
+  }),
+  'PUT /console/webhooks/:webhookId': body({
+    url: 'https://probe.example.org/probe',
+    eventTypes: ['grants.application_submitted.v1'],
+  }),
+  'POST /console/agent-clients': body({ redirectUris: ['https://probe.example.org/probe'] }),
+  'PUT /console/tasks/:taskId': body({ title: 'Probe' }),
+  'PUT /console/settings/theme/tokens': body({ tokens: defaultTokens }),
+  'PUT /console/rounds/:roundId/flow': (idFor) => ({
+    body: {
+      flow: {
+        open: true,
+        arrival: [],
+        paths: [{ id: 'probe_path', from: 'any', to: idFor('stageId') }],
+        actions: [
+          {
+            id: 'probe_owner',
+            stage: idFor('stageId'),
+            do: 'owner',
+            member: idFor('membershipId'),
+          },
+          { id: 'probe_label', stage: idFor('stageId'), do: 'label', label: idFor('labelId') },
+        ],
+      },
+    },
+  }),
+  'PUT /console/rounds/:roundId/task-templates': (idFor) => ({
+    body: {
+      templates: [
+        {
+          trigger: 'stage_entered',
+          stageId: idFor('stageId'),
+          title: 'Probe',
+          dueDays: 1,
+          assignTo: 'member',
+          assigneeId: idFor('membershipId'),
+        },
+      ],
+    },
+  }),
+  'PUT /portal/applications/:applicationId/monitoring': body({
+    consent: true,
+    privacyNoticeVersion: '1.0',
+  }),
+  'PUT /console/exports/360giving/publisher': body({
+    funderIdentifier: 'GB-CHC-1234567',
+    identifierPrefix: '360G-probe',
+  }),
+  'POST /console/crm/parties/:partyId/relationships': (idFor) => ({
+    body: { kind: 'partner', organisationId: idFor('otherPartyId') },
+  }),
+  'POST /console/submissions/:submissionId/variations': (idFor) => ({
+    body: { payments: [payment(idFor)] },
+  }),
+  'PUT /console/submissions/:submissionId/fellowship': body({
+    startsOn: '2030-01-15',
+    endsOn: '2031-01-14',
+  }),
+  'PUT /console/submissions/:submissionId/payments': (idFor) => ({
+    body: { payments: [payment(idFor)] },
+  }),
+  'PUT /console/submissions/:submissionId/conditions': (idFor) => ({
+    body: {
+      conditions: [{ id: idFor('conditionId'), title: 'Probe', paymentId: idFor('paymentId') }],
+    },
+  }),
+  'PUT /console/rounds/:roundId/stages': (idFor) => ({
+    body: { stages: [{ id: idFor('stageId'), name: 'Probe' }] },
+  }),
+  'PUT /console/stages/:stageId/rubric': (idFor) => ({
+    body: { criteria: [{ id: idFor('criterionId'), label: 'Probe', weight: 1 }] },
+  }),
+  'PUT /portal/applications/:applicationId/spend': (idFor) => ({
+    body: { lines: [{ id: idFor('budgetLineId'), actualMinor: 1000 }] },
+  }),
+  'POST /console/exchange-rates': body({ currency: 'EUR' }),
+};

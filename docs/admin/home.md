@@ -26,6 +26,7 @@ waiting the page says so.
 | Breaches to assess, or that may need reporting to the ICO, with the hours left of the 72 | Anyone who manages breaches                                | The breach, or the breaches      |
 | Impact assessments due for review                                                        | Anyone who manages impact assessments                      | The assessments                  |
 | Meetings to finish                                                                       | Anyone who records meetings                                | **Governance**                   |
+| Requests for your profile, and documents in it that have run out or will soon            | Anyone who keeps the organisation's profile                | The share, or **Documents**      |
 
 ## Your grants
 

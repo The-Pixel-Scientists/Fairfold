@@ -20,15 +20,11 @@ import { currencyOf, minorDigitsOf } from '@pixel-scientists/domain/platform';
 import type { CodedLine } from '../../contracts/accounts-kept.ts';
 import type { AccountsKind, LedgerStatus } from '../../contracts/index.ts';
 import {
-  xeroAccountsSchema,
   xeroAnswerSchema,
-  xeroCategoriesSchema,
   xeroErrorSchema,
-  xeroItemsSchema,
-  xeroOrganisationsSchema,
   xeroTokenSchema,
+  type XeroAnswer,
   type XeroItem,
-  type XeroSchema,
 } from '../../contracts/xero.ts';
 import type { PackageItem } from './coding.ts';
 import {
@@ -192,7 +188,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
     method: 'GET' | 'PUT',
     path: string,
     options: { query?: Record<string, string>; body?: unknown; key?: string } = {},
-  ): Promise<Record<string, unknown>> {
+  ): Promise<XeroAnswer> {
     const url = new URL(path, API);
     for (const [name, value] of Object.entries(options.query ?? {})) {
       url.searchParams.set(name, value);
@@ -235,26 +231,24 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
     });
   }
 
-  async function read<T>(
+  /** The list an answer holds under a name. */
+  async function read<Name extends keyof XeroAnswer>(
     path: string,
-    name: string,
-    schema: XeroSchema<T>,
+    name: Name,
     query?: Record<string, string>,
-  ): Promise<T> {
+  ): Promise<NonNullable<XeroAnswer[Name]> | []> {
     const body = await call('GET', path, query === undefined ? {} : { query });
-    const parsed = schema.safeParse(body[name] ?? []);
-    if (!parsed.success) throw new AccountsFailure('package_failed', 'later');
-    return parsed.data;
+    return body[name] ?? [];
   }
 
   async function make(
     resource: Resource | 'Contacts',
-    idName: string,
+    idName: (typeof idNames)[Resource] | 'ContactID',
     body: object,
     key: string,
   ): Promise<string> {
     const answered = await call('PUT', resource, { body: { [resource]: [body] }, key });
-    const [made] = xeroItemsSchema.safeParse(answered[resource]).data ?? [];
+    const [made] = answered[resource] ?? [];
     const id = made?.[idName];
     if (typeof id !== 'string') throw new AccountsFailure('package_failed', 'later');
     return id;
@@ -267,7 +261,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
         resource === 'Invoices'
           ? { IDs: some.join(',') }
           : { where: some.map((id) => `${idNames[resource]}==guid(${quoted(id)})`).join(' OR ') };
-      found.push(...(await read(resource, resource, xeroItemsSchema, query)));
+      found.push(...(await read(resource, resource, query)));
     }
     return found;
   };
@@ -302,20 +296,16 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
 
   return {
     async organisation() {
-      const [found] = await read('Organisation', 'Organisations', xeroOrganisationsSchema);
+      const [found] = await read('Organisation', 'Organisations');
       if (found === undefined) throw new AccountsFailure('not_allowed', 'stops');
       return { name: nameOf(found.Name), currency: found.BaseCurrency };
     },
 
     async items() {
-      const accounts = await read('Accounts', 'Accounts', xeroAccountsSchema, {
+      const accounts = await read('Accounts', 'Accounts', {
         where: 'Status=="ACTIVE"',
       });
-      const categories = await read(
-        'TrackingCategories',
-        'TrackingCategories',
-        xeroCategoriesSchema,
-      );
+      const categories = await read('TrackingCategories', 'TrackingCategories');
       const items: PackageItem[] = [];
       for (const account of accounts) {
         const bank = account.Type === 'BANK';
@@ -352,9 +342,8 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
       if (known === '') {
         throw new AccountsFailure('refused', 'refused', { detail: 'The payee has no name.' });
       }
-      const contacts = xeroItemsSchema;
       for (const where of [`ContactNumber==${quoted(id)}`, `Name==${quoted(known)}`]) {
-        const [found] = await read('Contacts', 'Contacts', contacts, { where });
+        const [found] = await read('Contacts', 'Contacts', { where });
         if (typeof found?.ContactID === 'string') return found.ContactID;
       }
       return make('Contacts', 'ContactID', { Name: known, ContactNumber: id }, `fairfold-${id}`);
@@ -380,7 +369,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
                     )
                     .join(' OR '),
                 };
-          for (const item of await read(resource, resource, xeroItemsSchema, query)) {
+          for (const item of await read(resource, resource, query)) {
             if (standingOf(resource, item).status === 'voided') continue;
             const id = item[idNames[resource]];
             const number =

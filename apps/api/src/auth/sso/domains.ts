@@ -16,6 +16,8 @@ import { domainToASCII } from 'node:url';
 
 import { domainNameSchema } from '@pixel-scientists/domain/auth';
 
+import { egressProxy, proxiedTxtLookup, PUBLIC_PORT } from '../../outbound/tunnel.ts';
+
 /** Where the record goes, under the domain. */
 export const RECORD_LABEL = '_sso-verification';
 /** What the record holds, before the token. */
@@ -68,8 +70,14 @@ export const dnsRecord = (domain: string, token: string) =>
 
 export type TxtLookup = (name: string) => Promise<string[][]>;
 
-/** The system resolver, with a fixed time limit per try and two tries. */
+/**
+ * The system resolver, with a fixed time limit per try and two tries. Behind
+ * the install's outgoing proxy this process cannot reach the DNS, so the proxy
+ * asks, in the same way.
+ */
 export function systemTxtLookup(): TxtLookup {
+  const proxy = egressProxy(PUBLIC_PORT);
+  if (proxy !== undefined) return (name) => proxiedTxtLookup(proxy, name);
   return (name) => new Resolver({ timeout: LOOKUP_TIMEOUT_MS, tries: 2 }).resolveTxt(name);
 }
 

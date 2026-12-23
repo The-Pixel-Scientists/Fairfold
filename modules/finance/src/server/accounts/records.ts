@@ -230,6 +230,17 @@ export function recordHandlers(
     };
   }
 
+  /** The open link, once the record is known to be the organisation's own, so another's is never found. */
+  async function linkedFor(tx: Tx, recordId: string, lock = false) {
+    const kept = await financeDb(tx)
+      .selectFrom(RECORD)
+      .select('id')
+      .where('id', '=', recordId)
+      .executeTakeFirst();
+    if (kept === undefined) throw deps.notFound();
+    return linked(tx, lock);
+  }
+
   const recordIn = (state: AccountsState, recordId: string): KeptRecord => {
     const record = state.records.find(({ id }) => id === recordId);
     if (record === undefined) throw deps.notFound();
@@ -237,7 +248,7 @@ export function recordHandlers(
   };
 
   async function detail(tx: Tx, recordId: string): Promise<AccountsRecordDetail> {
-    const link = await linked(tx);
+    const link = await linkedFor(tx, recordId);
     const state = await readState(deps, tx, link);
     const record = recordIn(state, recordId);
     const names = await namesOf(tx, [record.partyId]);
@@ -269,7 +280,7 @@ export function recordHandlers(
       params: { recordId },
     },
   }: RecordArgs): Promise<AccountsRecordDetail> {
-    const link = await linked(tx, true);
+    const link = await linkedFor(tx, recordId, true);
     if (link.status === 'stopped') throw refuse('accountsStopped');
     const state = await readState(deps, tx, link, recordId);
     const record = recordIn(state, recordId);
@@ -317,7 +328,7 @@ export function recordHandlers(
       params: { recordId },
     },
   }: RecordArgs): Promise<AccountsOverview> {
-    const link = await linked(tx, true);
+    const link = await linkedFor(tx, recordId, true);
     const row = await financeDb(tx)
       .selectFrom(RECORD)
       .select(['id', 'status', 'party_id'])

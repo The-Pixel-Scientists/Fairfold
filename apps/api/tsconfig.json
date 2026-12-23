@@ -45,6 +45,9 @@
       "path": "../../modules/governance/tsconfig.server.json"
     },
     {
+      "path": "../../modules/passport/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/engage/tsconfig.server.json"
     },
     {
