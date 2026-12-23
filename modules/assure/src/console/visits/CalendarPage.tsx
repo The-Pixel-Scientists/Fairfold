@@ -4,7 +4,16 @@
 // on its day, planned ones marked, with the planned visits still to come
 // listed under it. A visit opens its own record.
 
-import { Button, Link, PageHeader, Panel, Tag, WhenLoaded, useLoad } from '@pixel-scientists/ui';
+import {
+  Button,
+  buttonClassName,
+  Link,
+  PageHeader,
+  Panel,
+  Tag,
+  useLoad,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
@@ -209,7 +218,11 @@ export default function CalendarPage() {
       <PageHeader
         title="Visit calendar"
         description="Monitoring visits by month, planned and made. Plan a visit by recording it and ticking planned."
-        actions={<Link to={NEW_VISIT_PATH}>Plan or record a visit</Link>}
+        actions={
+          <Link to={NEW_VISIT_PATH} className={buttonClassName()}>
+            Plan or record a visit
+          </Link>
+        }
       >
         <SectionNav />
       </PageHeader>

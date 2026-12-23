@@ -185,7 +185,6 @@ export function ExternalReferences({
       header: 'Change',
       cell: (row) => (
         <Button
-          variant="quiet"
           onClick={() => {
             setNotice('');
             call(removeExternalReference, { params: { partyId, referenceId: row.id } })

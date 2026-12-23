@@ -79,9 +79,8 @@ function TeamsView() {
       align: 'end',
       cell: (team) =>
         team.archivedAt === null && (
-          <span className="flex justify-end gap-1">
+          <span className="flex justify-end gap-2">
             <Button
-              variant="quiet"
               onClick={() => {
                 setOpen({ kind: 'rename', team });
               }}
@@ -89,7 +88,7 @@ function TeamsView() {
               Rename <span className="sr-only">{team.name}</span>
             </Button>
             <Button
-              variant="quiet"
+              variant="dangerOutline"
               onClick={() => {
                 setOpen({ kind: 'archive', team });
               }}

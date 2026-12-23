@@ -8,7 +8,7 @@
 // applicant has been on it.
 
 import { call } from '@pixel-scientists/domain/api';
-import { Button, Dialog, Panel, Tag, useCan, useLoad } from '@pixel-scientists/ui';
+import { Button, Dialog, Disclosure, Panel, Tag, useCan, useLoad } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import {
@@ -144,9 +144,8 @@ function Body({ submissionId, initial }: { submissionId: string; initial: Submis
         </ul>
       )}
       {people.handovers.some(({ state }) => state !== 'waiting') && (
-        <details className="text-sm text-muted">
-          <summary className="cursor-pointer">Earlier changes of applicant</summary>
-          <ul className="mt-2 flex flex-col gap-1">
+        <Disclosure label="Earlier changes of applicant">
+          <ul className="flex flex-col gap-1 text-sm text-muted">
             {people.handovers
               .filter(({ state }) => state !== 'waiting')
               .map((handover) => (
@@ -157,7 +156,7 @@ function Body({ submissionId, initial }: { submissionId: string; initial: Submis
                 </li>
               ))}
           </ul>
-        </details>
+        </Disclosure>
       )}
       <Dialog
         open={moving !== null}

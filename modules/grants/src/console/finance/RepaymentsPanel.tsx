@@ -145,7 +145,6 @@ export function RepaymentsPanel({
             cell: (row: Repayment) =>
               row.status === 'recorded' ? (
                 <Button
-                  variant="quiet"
                   onClick={() => {
                     void voidOne(row);
                   }}

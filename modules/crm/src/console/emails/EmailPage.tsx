@@ -125,7 +125,6 @@ function Grants({
       header: 'Action',
       cell: (grant) => (
         <Button
-          variant="quiet"
           onClick={() => void takeOff(grant.applicationId)}
           aria-disabled={pending || undefined}
         >

@@ -203,7 +203,6 @@ function ReviewsPanel({ fellowship, open, setOpen, form, canChange, today, run }
       actions={
         canChange && open?.form !== 'reviews' ? (
           <Button
-            variant="quiet"
             onClick={() => {
               setOpen({ form: 'reviews' });
             }}
@@ -256,7 +255,6 @@ function ReviewsPanel({ fellowship, open, setOpen, form, canChange, today, run }
                         Record<span className="sr-only"> {review.title}</span>
                       </Button>
                       <Button
-                        variant="quiet"
                         onClick={() => {
                           run(
                             call(removeFellowshipReview, {
@@ -290,7 +288,6 @@ function PeoplePanel({ fellowship, open, setOpen, form, canChange, run }: PartPr
       actions={
         canChange && open?.form !== 'person' ? (
           <Button
-            variant="quiet"
             onClick={() => {
               setOpen({ form: 'person', person: null });
             }}
@@ -326,7 +323,6 @@ function PeoplePanel({ fellowship, open, setOpen, form, canChange, run }: PartPr
                   ) : (
                     <span className="flex flex-wrap gap-2">
                       <Button
-                        variant="quiet"
                         onClick={() => {
                           setOpen({ form: 'person', person });
                         }}
@@ -334,7 +330,6 @@ function PeoplePanel({ fellowship, open, setOpen, form, canChange, run }: PartPr
                         Change<span className="sr-only"> {personName(person)}</span>
                       </Button>
                       <Button
-                        variant="quiet"
                         onClick={() => {
                           run(
                             call(removeFellowshipPerson, {
@@ -537,7 +532,6 @@ function DetailsPanel({ view, fellowship, open, setOpen, form, canChange }: Part
       actions={
         canChange ? (
           <Button
-            variant="quiet"
             onClick={() => {
               setOpen({ form: 'details' });
             }}

@@ -381,7 +381,6 @@ function PaymentsView({
     }
     return payment.sent.status === 'waiting' || payment.sent.status === 'cancelled' ? (
       <Button
-        variant="quiet"
         onClick={() =>
           void run(
             () => takeBackFromPayments(submissionId, payment.id),

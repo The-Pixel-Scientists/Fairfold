@@ -168,7 +168,6 @@ function DocumentsBody({
               </span>
               {canManage && (
                 <Button
-                  variant="quiet"
                   aria-label={`Remove the link ${link.label}`}
                   onClick={() => {
                     setProblem('');

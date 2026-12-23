@@ -4,7 +4,7 @@
 // portal. It shows nothing at all unless the API lists them, which it does
 // only in a hosted demo. A persona of this app signs in with one press; a
 // persona of the other app is a link to that app's root page, where its own
-// button is.
+// button is. Every card's button looks the same: no persona is the one to pick.
 
 import { useEffect, useState } from 'react';
 
@@ -98,7 +98,7 @@ export function DemoPersonas({ app, load, signIn }: DemoPersonasProps) {
               {persona.app === app ? (
                 <button
                   type="button"
-                  className={buttonClassName('primary')}
+                  className={buttonClassName('secondary')}
                   aria-disabled={pending !== null}
                   onClick={() => {
                     start(persona);

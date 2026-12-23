@@ -6,23 +6,21 @@ import {
   EmptyState,
   HorizontalBars,
   Link,
-  Notice,
   PageHeader,
-  Stats,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { ProgrammeDashboard } from '../../contracts/index.ts';
 import { programmePath, PROGRAMMES_PATH } from '../programme/paths.ts';
 import { useParam } from '../programme/Page.tsx';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { AwardedPaidYears } from './AwardedPaidYears.tsx';
-import { loadProgrammeDashboard, percent, roundRows } from './dashboards.ts';
+import { loadProgrammeDashboard, roundRows } from './dashboards.ts';
 import { pounds } from './drafts.ts';
 import { dashboardPath } from './paths.ts';
+import { ProgrammeFigures } from './ProgrammeFigures.tsx';
 import { ProgrammeSections } from '../programme/ProgrammeSections.tsx';
 
 type RoundRow = ReturnType<typeof roundRows>[number];
@@ -62,35 +60,6 @@ const roundColumns = (currency: string): readonly Column<RoundRow>[] => [
     cell: (row) => pounds(row.awardedMinor, currency),
   },
 ];
-
-function Figures({ dashboard }: { dashboard: ProgrammeDashboard }) {
-  const total = (pick: (row: ProgrammeDashboard['rounds'][number]) => number) =>
-    dashboard.rounds.reduce((sum, row) => sum + pick(row), 0);
-  const sent = total((row) => row.submitted);
-  const awarded = total((row) => row.awarded);
-  const paid = dashboard.years.reduce((sum, row) => sum + row.paidMinor, 0);
-  const awardedMinor = total((row) => row.awardedMinor);
-  return (
-    <Stats
-      label="Programme summary"
-      items={[
-        { label: 'Rounds', value: dashboard.rounds.length },
-        { label: 'Applications sent', value: formatNumber(sent) },
-        {
-          label: 'Grants made',
-          value: formatNumber(awarded),
-          detail: `${percent(awarded, sent)} of those sent`,
-        },
-        { label: 'Awarded', value: pounds(awardedMinor, dashboard.currency) },
-        {
-          label: 'Paid',
-          value: pounds(paid, dashboard.currency),
-          detail: `${percent(paid, awardedMinor)} of what was awarded`,
-        },
-      ]}
-    />
-  );
-}
 
 function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
   const rows = roundRows(dashboard);
@@ -193,14 +162,7 @@ function ProgrammeDashboardDetail({ programmeId }: { programmeId: string }) {
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-8">
-              {dashboard.missingRates.length > 0 && (
-                <Notice tone="warning" title="Some rounds are left out of these amounts">
-                  No exchange rate is recorded yet for {dashboard.missingRates.join(', ')}, so
-                  rounds in {dashboard.missingRates.length === 1 ? 'it' : 'them'} are not counted in
-                  the {dashboard.currency} amounts. Record a rate in Settings, Currencies.
-                </Notice>
-              )}
-              <Figures dashboard={dashboard} />
+              <ProgrammeFigures dashboard={dashboard} />
               <RoundsPanel dashboard={dashboard} />
               <AwardedPaidYears
                 years={dashboard.years}

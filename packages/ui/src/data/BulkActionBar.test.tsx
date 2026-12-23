@@ -12,7 +12,7 @@ const noun = { one: 'submission', other: 'submissions' };
 function Example({ count, onClear = vi.fn() }: { count: number; onClear?: () => void }) {
   return (
     <BulkActionBar count={count} noun={noun} onClear={onClear}>
-      <Button disabled={count === 0}>Move to stage</Button>
+      <Button>Move to stage</Button>
     </BulkActionBar>
   );
 }
@@ -24,8 +24,14 @@ describe('BulkActionBar', () => {
     const group = screen.getByRole('group', { name: 'Bulk actions' });
     expect(group.textContent).toContain('Select submissions to act on several at once.');
     expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull();
-    const move = screen.getByRole<HTMLButtonElement>('button', { name: 'Move to stage' });
-    expect(move.disabled).toBe(true);
+    // #420: a row of disabled buttons says nothing the line does not.
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shows its actions once something is selected', () => {
+    render(<Example count={1} />);
+
+    expect(screen.getByRole('button', { name: 'Move to stage' })).toBeTruthy();
   });
 
   it('says how many are selected in a polite live region, in the singular or the plural', () => {

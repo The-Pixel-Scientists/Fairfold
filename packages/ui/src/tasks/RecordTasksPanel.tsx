@@ -141,7 +141,6 @@ export function RecordTasksPanel({
         <Tag tone={dueTone(task)}>{standing(task)}</Tag>
         {canUse && (
           <Button
-            variant="quiet"
             onClick={() => {
               void setStatus(task, task.status === 'open' ? 'done' : 'open');
             }}

@@ -155,7 +155,6 @@ function TemplateList({ initial }: { initial: readonly Template[] }) {
             cell: (row: Template) => (
               <span className="flex justify-end gap-2">
                 <Button
-                  variant="quiet"
                   onClick={() => {
                     setOpen({ kind: 'change', template: row });
                   }}
@@ -163,7 +162,7 @@ function TemplateList({ initial }: { initial: readonly Template[] }) {
                   Change <span className="sr-only">{row.name}</span>
                 </Button>
                 <Button
-                  variant="quiet"
+                  variant="dangerOutline"
                   onClick={() => {
                     setOpen({ kind: 'remove', template: row });
                   }}

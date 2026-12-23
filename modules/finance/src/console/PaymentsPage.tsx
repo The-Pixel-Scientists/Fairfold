@@ -281,7 +281,6 @@ function Payments({
       header: 'Tasks',
       cell: (request) => (
         <Button
-          variant="quiet"
           aria-pressed={tasksOn?.id === request.id}
           onClick={() => {
             setTasksOn((now) => (now?.id === request.id ? null : request));
@@ -298,7 +297,6 @@ function Payments({
             header: 'Cancel',
             cell: (request: PaymentRequest) => (
               <Button
-                variant="quiet"
                 onClick={() =>
                   void action.run(
                     () => cancelRequest(request.id),

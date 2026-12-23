@@ -7,7 +7,7 @@
 // tool's tables folded away until asked for.
 
 import { LANGUAGE, modules } from '@pixel-scientists/domain/platform';
-import { DataTable } from '@pixel-scientists/ui';
+import { DataTable, Disclosure } from '@pixel-scientists/ui';
 
 import type { ProcessingRecord } from '../../contracts/index.ts';
 import { basisWords, categoryWords } from '../words.ts';
@@ -87,23 +87,15 @@ export function GeneratedRecord({
       <ul className="flex flex-col divide-y divide-divider border-y border-divider">
         {groups.map((group) => (
           <li key={group.label}>
-            <details className="group">
-              <summary className="flex min-h-target cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 py-2 marker:hidden [&::-webkit-details-marker]:hidden">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 16 16"
-                  className="size-3.5 text-muted transition-transform duration-(--motion-fast) group-open:rotate-90"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="m6 3.5 4.5 4.5L6 12.5" />
-                </svg>
-                <span className="font-medium text-ink">{group.label}</span>
-                <span className="text-sm text-muted">{groupSummary(group)}</span>
-              </summary>
+            <Disclosure
+              layout="row"
+              label={
+                <>
+                  <span className="font-medium text-ink">{group.label}</span>
+                  <span className="text-sm text-muted">{groupSummary(group)}</span>
+                </>
+              }
+            >
               <div className="pb-4">
                 <DataTable
                   caption={`${group.label}: record of processing, one row for each table`}
@@ -156,7 +148,7 @@ export function GeneratedRecord({
                   ]}
                 />
               </div>
-            </details>
+            </Disclosure>
           </li>
         ))}
       </ul>

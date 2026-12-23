@@ -317,7 +317,6 @@ function Invitations({
         canManage &&
         row.revokedAt === null && (
           <Button
-            variant="quiet"
             onClick={() => {
               void run(
                 () => call(revokeInvitation, { params: { roundId, invitationId: row.id } }),
