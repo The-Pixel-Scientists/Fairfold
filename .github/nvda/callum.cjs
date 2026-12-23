@@ -1,0 +1,16 @@
+require('./head.js'); go(async({page,L,B,step,enter,foc,key,type,space,signin,state,say})=>{
+await signin('Callum Armstrong','http://console.localhost:41531/');
+await step('every page: browse keys',async()=>{for(const k of ['h','h','h','d','d','k','Down','Down']) await key(k);});
+await step('2 submissions',async()=>{await enter(L('Submissions',{exact:true}),3000); await page.route('**/api/console/submissions*',async r=>{await new Promise(d=>setTimeout(d,process.env.SLOW?1500:0));r.continue()}); await foc(page.getByLabel('Programme').first()); await key('Down',3500); const q=page.getByRole('searchbox').or(page.getByLabel(/search/i)).last(); await type(q,'zzzz'); await key('Return',2500);  await enter(B('Clear filters'),2500);});
+await step('3 open',async()=>{ await page.goto('http://console.localhost:41531/hollinsea/submissions?status=submitted'); await page.waitForTimeout(2500); await enter(page.locator('tbody a[href*="/submissions/"]').first(),3500); await foc(page.getByRole('tab').first()); await key('Right',1200); await key('Left',1000);});
+await step('4 move',async()=>{ const r=page.getByRole('region',{name:'Next step'}); const b=r.getByRole('button').first(); console.log(await r.getByRole('button').allTextContents()); await enter(b,4500); await key('Tab');});
+await step('4b send back empty',async()=>{ await enter(B('Send back for changes'),1500); await enter(page.getByRole('dialog').getByRole('button',{name:'Send back'}),1500); await key('Escape',1500); await state();});
+await step('table cells',async()=>{await page.goto('http://console.localhost:41531/hollinsea/grants'); await page.waitForTimeout(2500); await foc(page.locator('tbody a').first()); for(const k of ['ctrl+alt+Right','ctrl+alt+Right','ctrl+alt+Right','ctrl+alt+Down','ctrl+alt+Left','ctrl+alt+Up']) await key(k); await page.keyboard.press('Control+Home'); await key('t',2000);});
+await step('2',async()=>{ await page.goto('http://console.localhost:41531/hollinsea/submissions?q=zzzz'); await page.waitForTimeout(2500); await enter(B('Clear filters'),3000); await foc(page.locator('tbody input[type=checkbox]').first()); await key('space',1500);await key('space',1500);});
+await step('5 grants',async()=>{await enter(L('Grants',{exact:true}),3000); await enter(page.locator('tbody a[href*="/grants/"]').first(),3500); await enter(B('Record a risk'),1500); await enter(B('Cancel'),1500);});
+await step('6',async()=>{ await page.goto('http://console.localhost:41531/hollinsea/commitments'); await page.waitForTimeout(2500); await enter(B(/Show the payments in/),2500); await enter(B('Close'),1500); await foc(page.getByLabel('Months shown')); await key('Down',2500);
+ await page.goto('http://console.localhost:41531/hollinsea/progress-reports'); await page.waitForTimeout(2000); await enter(B(/By month/),2500); });
+await step('7 dashboards',async()=>{await enter(L(/^Reporting/),4500); await enter(page.getByRole('navigation',{name:'Insight'}).getByRole('link',{name:'Dashboards'}),3000);
+ await enter(page.locator('main a[href*="view=dashboard&id"]').first(),4000); for(const k of ['h','h','l','Down','Down','h']) await key(k,900);
+ await enter(page.locator('main').getByRole('link',{name:/Open the report/}).first(),4000);});
+});
