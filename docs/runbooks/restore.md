@@ -382,9 +382,13 @@ nothing the second time.
    ```sql
    SELECT set_config('app.tenant_id', '<tenant-id>', false);
    SELECT app.restore_erasure_ledger_row(
-     '<ledger-id>', '<party-id>', '<party_erased-or-subject_key_destroyed>',
+     '<ledger-id>', '<subject-party-id>', '<kind>',
      <subject-key-id-or-null>, '<audit-event-id-or-null>', '<erased-at>');
    ```
+
+   Copy every value from the row, `kind` included. It is `party_erased`,
+   `subject_key_destroyed` or `case_client_erased`, where the id is a Case
+   Management client's.
 
    It returns `true` when it inserted a row and writes
    `platform.erasure_ledger.row_restored`. An unconfirmed row erases no one:
@@ -409,8 +413,10 @@ nothing the second time.
    listed people and organisations, removes any membership the restore gave
    back, destroys their keys, and then clears what each tool holds about them:
    applications, reports, messages and documents, CRM and logged emails with
-   their attachments, Due Diligence, Payments, Governance, Forms and Data
-   Protection. It prints one line of counts for each tenant.
+   their attachments, Due Diligence, Payments, Governance, Forms, Data
+   Protection, cases and every other tool. It prints one line of counts for each
+   tenant, and leaves out any count of cases, which would say that somebody had
+   one.
 
    Success: it ends with "Done for" and the number of tenants, and the ledger
    rows it counts for a tenant equal that tenant's rows in
@@ -426,8 +432,8 @@ nothing the second time.
      restore mode on.
 
    **Do not run `SELECT app.reapply_erasure_ledger()` by hand instead.** It is
-   the command's first step only: it erases the person's own record and their
-   applications' answers and files, and leaves everything the other tools hold
+   the command's first step only: it erases the person's own record, their
+   cases and their applications' answers and files, and leaves everything the other tools hold
    about them. Releases up to v0.12.3 had nothing else, so if you restored on
    one of those, upgrade, set restore mode again with the services stopped, and
    run the command.

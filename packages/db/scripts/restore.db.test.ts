@@ -82,21 +82,37 @@ const tenant = randomUUID();
 const other = randomUUID();
 const newTenant = randomUUID();
 const person = randomUUID();
+/** Erased in Case Management alone, whose ledger row names the client there. */
+const client = randomUUID();
 const unproven = randomUUID();
 let output: string[];
 
 /** A person the live database erased after the backup, as app.erasure_ledger and the audit log hold it. */
-const eraseLater = (inThe: string, id: string) =>
+const eraseLater = (
+  inThe: string,
+  id: string,
+  kind = 'party_erased',
+  event = 'party.party.erased',
+) =>
   inTenant(live, inThe, async (client) => {
     const { rows: events } = await client.query<{ id: string }>(
-      `INSERT INTO app.audit_event (tenant_id, request_id, actor_kind, action, entity_type, entity_id, changes)
-       VALUES ($1, $2, 'system', 'party.party.erased', 'party.party', $3, '{}') RETURNING id`,
-      [inThe, randomUUID(), id],
+      `INSERT INTO app.audit_event (tenant_id, request_id, actor_kind, action, entity_type, entity_id,
+                                    changes, reach_record_type, reach_record_id)
+       VALUES ($1, $2, 'system', $4, $5, $3, '{}', $6, $7) RETURNING id`,
+      [
+        inThe,
+        randomUUID(),
+        id,
+        event,
+        event.split('.', 2).join('.'),
+        // An event about a case names it, so only those who reach the case see it.
+        ...(event === 'cases.case.erased' ? ['cases.case', id] : [null, null]),
+      ],
     );
     await client.query(
       `INSERT INTO app.erasure_ledger (tenant_id, subject_party_id, kind, audit_event_id)
-       VALUES ($1, $2, 'party_erased', $3) ON CONFLICT DO NOTHING`,
-      [inThe, id, events[0]?.id],
+       VALUES ($1, $2, $4, $3) ON CONFLICT DO NOTHING`,
+      [inThe, id, events[0]?.id, kind],
     );
   });
 
@@ -157,8 +173,9 @@ describe('restoring a backup beside the live database', { timeout: 120_000 }, ()
       await client.query(send, [tenant]);
     });
     inContainer('pg_dump --format=custom -U "$POSTGRES_USER" -d "$1" -f "$2"', live, dump);
-    // Since the backup: an erasure, one with nothing in the audit log, and a new organisation's.
+    // Since the backup: two erasures, one with nothing in the audit log, and a new organisation's.
     await eraseLater(tenant, person);
+    await eraseLater(tenant, client, 'case_client_erased', 'cases.case.erased');
     await inTenant(live, tenant, (client) =>
       client.query(
         `INSERT INTO app.erasure_ledger (id, tenant_id, subject_party_id, kind, audit_event_id)
@@ -223,7 +240,7 @@ describe('restoring a backup beside the live database', { timeout: 120_000 }, ()
     expect(output).toEqual([
       'Set restore mode, and cancelled 1 job the backup caught waiting.',
       'No pending migrations.',
-      `Put back 1 erasure made since the backup, from ${live}.`,
+      `Put back 2 erasures made since the backup, from ${live}.`,
       expect.stringContaining(`Left out 1 erasure that has no event in the audit log.`),
     ]);
     expect(output[3]).toContain(unproven);
@@ -232,8 +249,14 @@ describe('restoring a backup beside the live database', { timeout: 120_000 }, ()
       { state: 'cancelled' },
     ]);
     expect(
-      await rows(restored, 'SELECT tenant_id, subject_party_id, kind FROM app.erasure_ledger'),
-    ).toEqual([{ tenant_id: tenant, subject_party_id: person, kind: 'party_erased' }]);
+      await rows(
+        restored,
+        'SELECT tenant_id, subject_party_id, kind FROM app.erasure_ledger ORDER BY kind DESC',
+      ),
+    ).toEqual([
+      { tenant_id: tenant, subject_party_id: person, kind: 'party_erased' },
+      { tenant_id: tenant, subject_party_id: client, kind: 'case_client_erased' },
+    ]);
     // A run after one that failed part way finds nothing more to do.
     output = [];
     await settleRestore(env, live, false);

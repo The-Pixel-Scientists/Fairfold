@@ -45,8 +45,12 @@ const LEDGER_SQL = fileURLToPath(new URL('./restore-ledger.sql', import.meta.url
 
 /** The event erase-again.ts writes for a tenant once every tool is done. */
 const REAPPLIED = 'platform.erasure.reapplied';
-/** The events the database writes with a ledger row (migrations 0047 and 0049). */
-const ERASURE_EVENTS = ['party.party.erased', 'platform.subject_key.destroyed'];
+/** The events the database writes with a ledger row (migrations 0047, 0049 and 0438). */
+const ERASURE_EVENTS = [
+  'party.party.erased',
+  'platform.subject_key.destroyed',
+  'cases.case.erased',
+];
 
 /** PostgreSQL's longest name, in bytes; ours are ASCII. */
 const MAX_NAME = 63;
