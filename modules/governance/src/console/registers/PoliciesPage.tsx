@@ -253,8 +253,9 @@ function Policies() {
             Add a policy
           </Button>
         }
-      />
-      <SectionNav current="policies" />
+      >
+        <SectionNav />
+      </PageHeader>
       <p role="alert" className="text-body font-medium text-danger empty:hidden">
         {problem}
       </p>

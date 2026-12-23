@@ -226,11 +226,12 @@ function Loaded() {
 export default function SharedDetailsPage() {
   return (
     <Gate permission="assure.duplicates.review">
-      <SectionNav current="shared" />
       <PageHeader
         title="Shared bank details"
         description="Payees whose bank details are also on file for another payee. The account itself is never shown here."
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <Loaded />
     </Gate>
   );

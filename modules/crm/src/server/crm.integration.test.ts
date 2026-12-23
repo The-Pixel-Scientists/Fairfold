@@ -33,6 +33,7 @@ import {
 import { createPartyMerges, partyRepoint } from '@pixel-scientists/party/server';
 
 import { crmMessages, segmentFields } from '../contracts/index.ts';
+import type { PartySearchPage, PartySearchRequest } from '../contracts/index.ts';
 import type { CrmContext, CrmDependencies, Tx } from './context.ts';
 import { crmHandlers } from './index.ts';
 import { crmRepoint } from './repoint.ts';
@@ -263,6 +264,45 @@ describe('search', () => {
     );
     expect([first.results[0]?.id, second.results[0]?.id].sort()).toEqual([x, y].sort());
     expect(second.nextCursor).toBeNull();
+  });
+
+  it('sorts by any heading both ways, across pages and not on the best matches alone (#417)', async () => {
+    const [c, b1, a1] = [
+      await org(a, { name: 'Sortwell Charlie' }),
+      await org(a, { name: 'Sortwell bravo Community Allotments' }),
+      await person(a, { given_name: 'Sortwell', family_name: 'Alpha', email: 'sw@example.test' }),
+    ];
+    await asMigratorIn(a.id, (client) =>
+      client.query(
+        `INSERT INTO party.organisation_identifier (tenant_id, organisation_id, scheme, identifier)
+         VALUES ($1, $2, 'GB-CHC', '7654321')`,
+        [a.id, b1],
+      ),
+    );
+    const read = async (order: Pick<PartySearchRequest, 'sort' | 'dir'>) => {
+      const ids: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const page: PartySearchPage = await asA(({ tx, context }) =>
+          handlers.searchParties({
+            tx,
+            context,
+            input: {
+              body: { term: 'Sortwell', limit: 1, ...order, ...(cursor !== null && { cursor }) },
+            },
+          }),
+        );
+        ids.push(...page.results.map(({ id }) => id));
+        cursor = page.nextCursor;
+      } while (cursor !== null);
+      return ids;
+    };
+    expect(await read({ sort: 'name' })).toEqual([a1, b1, c]);
+    expect(await read({ sort: 'name', dir: 'desc' })).toEqual([c, b1, a1]);
+    expect(await read({ sort: 'kind' })).toEqual([b1, c, a1]);
+    expect(await read({ sort: 'kind', dir: 'desc' })).toEqual([a1, b1, c]);
+    expect(await read({ sort: 'verification' })).toEqual([b1, c, a1]);
+    expect(await read({ sort: 'status' })).toEqual([a1, b1, c]);
   });
 
   it('refuses a cursor that is not one of its own, without echoing it', async () => {

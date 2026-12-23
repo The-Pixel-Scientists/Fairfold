@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The way between Governance's own pages is a row of tabs under the title.
 - Registered the module, with four permissions and a switch under Settings,
   Tools.
 - Boards and groups, meetings with an agenda and minutes, and decisions.

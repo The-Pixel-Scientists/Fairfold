@@ -195,6 +195,9 @@ api:
   # hosts.embed is set. The API believes forwarding headers from these
   # alone, and only those pods may reach it.
   trustProxy: []
+  # Whether organisations may add SAML sign-in providers, beside OpenID
+  # Connect ones (ADR 0010). Nobody independent has reviewed that part yet.
+  saml: false
   resources:
     requests: { cpu: 250m, memory: 512Mi }
     limits: { cpu: '1', memory: 1Gi }

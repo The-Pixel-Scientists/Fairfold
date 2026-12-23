@@ -232,12 +232,12 @@ test.describe('brand colour and preset', () => {
     });
     await expect.poll(() => accent(page)).toBe('#0b5d3b');
     await expect(page.locator('html')).toHaveAttribute('data-preset', 'rounded');
-    // The tab for the current page has a bar under it in the brand colour.
-    const tab = page
+    // The link to the current page has a bar beside it in the brand colour.
+    const link = page
       .getByRole('navigation', { name: 'Settings' })
       .getByRole('link', { name: 'Look' });
     await expect
-      .poll(() => tab.evaluate((link) => getComputedStyle(link, '::after').backgroundColor))
+      .poll(() => link.evaluate((shown) => getComputedStyle(shown, '::before').backgroundColor))
       .toBe('rgb(11, 93, 59)');
 
     await page.reload();

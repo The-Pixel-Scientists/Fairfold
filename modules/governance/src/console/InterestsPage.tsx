@@ -268,8 +268,9 @@ function Register({ initial, manage }: { initial: readonly Interest[]; manage: b
             </Button>
           )
         }
-      />
-      <SectionNav current="interests" />
+      >
+        <SectionNav />
+      </PageHeader>
       {interests.length === 0 ? (
         <EmptyState title="No interests declared yet">
           <p>

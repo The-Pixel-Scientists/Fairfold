@@ -181,6 +181,9 @@ services:
       TPS_DB_APP_API_PASSWORD_FILE: /run/secrets/app_api_password
       TPS_DB_APP_AUTH_PASSWORD_FILE: /run/secrets/app_auth_password
       TPS_AUTH_SECRET_FILE: /run/secrets/auth_secret
+      # SAML single sign-on, off until fairfold.env turns it on
+      # (docs/self-hosting/install.md).
+      TPS_AUTH_SAML: ${TPS_AUTH_SAML:-off}
       TPS_REQUEST_LIMIT_KEY_FILE: /run/secrets/request_limit_key
       TPS_SUBJECT_KEK_FILE: /run/secrets/subject_kek
       TPS_SUBJECT_KEK_VERSION: '1'

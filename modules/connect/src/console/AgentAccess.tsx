@@ -191,7 +191,7 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
                     Change limit
                   </Button>
                   <Button
-                    variant="danger"
+                    variant="dangerOutline"
                     aria-label={`Remove ${row.name}`}
                     onClick={() => {
                       setOpen({ kind: 'remove', client: row });
@@ -253,7 +253,7 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
             cell: (row: AgentConnection) =>
               connectionWords(row).live && (
                 <Button
-                  variant="danger"
+                  variant="dangerOutline"
                   aria-label={`End the connection to ${row.client.name} approved on ${formatDay(row.createdAt)}`}
                   onClick={() => {
                     setOpen({ kind: 'end', connection: row });

@@ -207,7 +207,7 @@ function RolesView() {
                           </Button>
                           <Button
                             aria-label={`Remove ${roleLabel(role.key)}`}
-                            variant="danger"
+                            variant="dangerOutline"
                             onClick={() => {
                               setOpen({ kind: 'remove', role });
                             }}

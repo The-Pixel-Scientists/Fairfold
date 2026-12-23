@@ -307,8 +307,9 @@ function Incidents() {
             </Button>
           )
         }
-      />
-      <SectionNav current="incidents" />
+      >
+        <SectionNav />
+      </PageHeader>
       <p role="alert" className="text-body font-medium text-danger empty:hidden">
         {problem}
       </p>

@@ -369,7 +369,7 @@ describe('setting up single sign-on', { timeout: 60_000 }, () => {
     ]);
   });
 
-  it('refuses a SAML provider for now, naming the field', async () => {
+  it('refuses a SAML provider unless the operator has switched SAML on', async () => {
     const refused = await inConsole(adminCookie, 'POST', '/console/sso/providers', {
       kind: 'saml',
       name: 'Example SAML',

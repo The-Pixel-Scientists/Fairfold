@@ -6,7 +6,8 @@
 // address, history entry, storage or title.
 
 import { partyStatuses } from '../contracts/index.ts';
-import type { PartySearchPage, PartySearchRequest } from '../contracts/index.ts';
+import type { PartySearchPage, PartySearchRequest, PartySearchSort } from '../contracts/index.ts';
+import type { SortState } from '@pixel-scientists/ui';
 
 export interface Filters {
   term: string;
@@ -18,7 +19,11 @@ export interface Filters {
 
 export const noFilters: Filters = { term: '', kind: 'any', status: 'active', verification: 'any' };
 
-export function buildRequest(filters: Filters, cursor?: string): PartySearchRequest {
+/** `sort` is the heading pressed, or null for the best match first. */
+export function buildRequest(
+  filters: Filters,
+  { sort = null, cursor }: { sort?: SortState | null; cursor?: string } = {},
+): PartySearchRequest {
   return {
     term: filters.term,
     ...(filters.kind === 'any' ? {} : { kinds: [filters.kind] }),
@@ -26,12 +31,19 @@ export function buildRequest(filters: Filters, cursor?: string): PartySearchRequ
       ? {}
       : { statuses: filters.status === 'any' ? [...partyStatuses] : [filters.status] }),
     ...(filters.verification === 'any' ? {} : { verification: filters.verification }),
+    ...(sort === null
+      ? {}
+      : {
+          sort: sort.key as PartySearchSort,
+          ...(sort.direction === 'descending' && { dir: 'desc' as const }),
+        }),
     ...(cursor === undefined ? {} : { cursor }),
   };
 }
 
 export interface Remembered {
   filters: Filters;
+  sort: SortState | null;
   results: PartySearchPage['results'];
   nextCursor: string | null;
   scrollY: number;
