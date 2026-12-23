@@ -16,11 +16,15 @@ import {
   removeEmbedOriginHandler,
 } from './handlers.ts';
 
-export const embedOriginRoutes: readonly Route[] = [
-  route(listEmbedOrigins, listEmbedOriginsHandler),
+export const embedOriginRoutes = ({
+  servesEmbeds,
+}: {
+  servesEmbeds: boolean;
+}): readonly Route[] => [
+  route(listEmbedOrigins, listEmbedOriginsHandler(servesEmbeds)),
   route(addEmbedOrigin, addEmbedOriginHandler, {
     replay: async ({ tx, context, id }) => {
-      const { origins } = await listEmbedOriginsHandler({ tx, context, input: {} });
+      const { origins } = await listEmbedOriginsHandler(servesEmbeds)({ tx, context, input: {} });
       const found = origins.find((origin) => origin.id === id);
       if (found === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
       return found;

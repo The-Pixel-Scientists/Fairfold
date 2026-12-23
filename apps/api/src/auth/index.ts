@@ -58,7 +58,7 @@ import { demoRoutes } from './demo.ts';
 import { clientTracker } from './clients.ts';
 import { emailChangeRoutes } from './email-change/routes.ts';
 import { copyAuthEvent, recordAuthEvent } from './events.ts';
-import { appResolver } from './hosts.ts';
+import { appResolver, embedHostCheck } from './hosts.ts';
 import { invitationRoutes } from './invitation-accept.ts';
 import { createInvitation, type Inviter } from './invitations.ts';
 import { identifierKeeper } from './limits.ts';
@@ -188,6 +188,8 @@ function takesRawUpload(request: FastifyRequest): boolean {
 
 const mediaType = (type: string): string => (type.split(';', 1)[0] ?? '').trim().toLowerCase();
 
+/** Every route the embed host may reach starts with this (ADR 0035). */
+const EMBED_ROUTES = `${apiBasePath}/public/tenants/:slug`;
 const ONE_CLICK_URL = `${apiBasePath}/public/unsubscribe`;
 const ONE_CLICK_TYPES = new Set(['application/x-www-form-urlencoded', 'multipart/form-data']);
 
@@ -315,6 +317,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
   const resolve = appResolver(settings);
   const resolveApp = (request: FastifyRequest): App | null =>
     resolve(request.host, request.originalUrl);
+  const onEmbedHost = embedHostCheck(settings);
   const readSession = sessionReader({ api, auth, resolveApp });
 
   const commonPasswords = deps.commonPasswords ?? loadCommonPasswords();
@@ -405,10 +408,34 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     );
   }
 
+  const notJson = (request: FastifyRequest): ApiError | undefined => {
+    const type = request.headers['content-type'];
+    return (hasBody(request) || type !== undefined) && !JSON_TYPE.test(type ?? '')
+      ? new ApiError(415, undefined, { reason: 'not_json' })
+      : undefined;
+  };
+
+  /**
+   * The embed host's own rule (ADR 0035): a tenant's public routes and nothing
+   * else, whatever its proxy lets through, written to only by its own pages.
+   * No route reads a session here, because the host resolves to no app.
+   */
+  const embedRefusal = (request: FastifyRequest, read: boolean): ApiError | undefined => {
+    if (request.routeOptions.url?.startsWith(EMBED_ROUTES) !== true) {
+      return new ApiError(404, undefined, { reason: 'unknown_host' });
+    }
+    if (read) return undefined;
+    if (request.headers.origin !== settings.embedOrigin) {
+      return new ApiError(403, undefined, { reason: 'origin' });
+    }
+    return notJson(request);
+  };
+
   /** Why the guard refuses a request, or undefined to let it through. */
   const refusal = (request: FastifyRequest): ApiError | undefined => {
     const read = READS.has(request.method);
     if (read && ANY_HOST.has(request.routeOptions.url ?? '')) return undefined;
+    if (onEmbedHost(request.host)) return embedRefusal(request, read);
     const resolved = resolveApp(request);
     if (resolved === null) return new ApiError(404, undefined, { reason: 'unknown_host' });
     if (read) return undefined;
@@ -427,10 +454,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     if (type !== undefined && mediaType(type) === rawUploadContentType && takesRawUpload(request)) {
       return undefined;
     }
-    if ((hasBody(request) || type !== undefined) && !JSON_TYPE.test(type ?? '')) {
-      return new ApiError(415, undefined, { reason: 'not_json' });
-    }
-    return undefined;
+    return notJson(request);
   };
 
   const plugin: FastifyPluginAsync = async (app) => {

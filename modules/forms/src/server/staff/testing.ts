@@ -223,8 +223,14 @@ export interface Written {
   config: { entityType: string; entityId: string; diff: unknown }[];
 }
 
+/** An install with a portal and an embed host. */
+export const ADDRESSES: StaffDependencies<null>['addresses'] = {
+  portalOrigin: 'https://apply.example.org',
+  embedOrigin: 'https://funder-forms.example.net',
+};
+
 /** The handlers on a fresh in-memory store, and what each request wrote. */
-export function handlersOnMemory() {
+export function handlersOnMemory(addresses = ADDRESSES) {
   const memory = memoryStore();
   const written: Written = { audit: [], config: [] };
   const context: StaffContext = {
@@ -246,6 +252,8 @@ export function handlersOnMemory() {
     notFound: () => new Error('not found'),
     refuse: (status, detail, errors) => Object.assign(new Error(detail), { status, errors }),
     store: () => memory.store,
+    addresses,
+    funder: () => Promise.resolve({ slug: 'northfield', websites: ['https://www.example.org'] }),
   };
   const handlers = staffHandlers(deps);
   const args = <I>(input: I) => ({ tx: null, context, input });

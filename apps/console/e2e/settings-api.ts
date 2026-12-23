@@ -130,6 +130,18 @@ export async function stubSettings(
           defaultStages: ['Sift', 'Panel'],
         }),
       'PUT /console/settings/wording': (body) => ok(body),
+      // One website listed; a new one is answered as added.
+      'GET /console/settings/embed-origins': () =>
+        ok({
+          served: true,
+          origins: [
+            {
+              id: '00000000-0000-4000-8000-0000000000e1',
+              origin: 'https://www.northfield.example',
+              createdAt: '2027-01-05T09:00:00Z',
+            },
+          ],
+        }),
       'GET /console/settings/modules': () =>
         ok({ modules: [{ module: 'grants', enabled: funder.grants }] }),
       'PATCH /console/settings/modules': (body) => {

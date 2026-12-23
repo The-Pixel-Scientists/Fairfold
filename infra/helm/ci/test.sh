@@ -78,7 +78,7 @@ issue() {
 }
 issue postgres "DNS:postgres.$fixtures.svc.cluster.local"
 issue mailpit "DNS:mailpit.$fixtures.svc.cluster.local"
-issue edge 'DNS:console.tps.test,DNS:portal.tps.test'
+issue edge 'DNS:console.tps.test,DNS:portal.tps.test,DNS:forms.embeds.test'
 cd - > /dev/null
 
 echo '--- Lint and render the chart'
@@ -152,6 +152,21 @@ without=$(helm template tps "$chart" --values "$values" --kube-version "$oldest"
 if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
   fail 'The chart names a module feature that was left off.'
 fi
+# Forms on other websites are off without a host of their own, which must be
+# on a different domain from the apps'. A certificate of its own is mounted
+# in place of the edge's.
+helm template tps "$chart" --values "$values" --kube-version "$oldest" --set hosts.embed= \
+  > "$work/rendered-no-embeds.yaml" || fail 'The schema refused embeds left off.'
+if grep --quiet --ignore-case 'embed' "$work/rendered-no-embeds.yaml"; then
+  fail 'The chart renders the embed server while it is off.'
+fi
+for host in console.tps.test forms.tps.test forms.portal.tps.test TPS.test; do
+  refuses --set "hosts.embed=$host"
+done
+helm template tps "$chart" --values "$values" --kube-version "$oldest" --set secrets.embedTls=tps-embed-tls \
+  > "$work/rendered-embed-tls.yaml" || fail 'The schema refused a certificate for the embed host.'
+grep --quiet 'name: tps-embed-tls' "$work/rendered-embed-tls.yaml" \
+  || fail 'The edge does not mount the embed host'"'"'s own certificate.'
 # The nightly backup is off by default. With it on (rendered, scanned and
 # checked by the API server here; CI has no object-lock store to run it
 # against) the schema still refuses each of these.
@@ -315,7 +330,8 @@ expected='{
     "suppression_secret", "unsubscribe_secret", "warehouse_secret"],
   "migrate": ["app_api_password", "app_auth_password", "app_queue_password", "app_worker_password",
     "backup_reader_password", "database_admin_password", "migrator_password"],
-  "edge": ["proxy_certificate", "proxy_key"],
+  "edge": ["embed_certificate", "embed_key", "proxy_certificate", "proxy_key"],
+  "embed": [],
   "console": [],
   "portal": []
 }'
@@ -352,6 +368,16 @@ headers=$(edge portal.tps.test /api/ --dump-header - --output /dev/null)
 grep --quiet --ignore-case '^x-request-id:' <<< "$headers" || fail 'The edge does not reach the API.'
 grep --quiet --ignore-case '^strict-transport-security: max-age=63072000; includeSubDomains' <<< "$headers" \
   || fail 'The edge sends no HSTS header.'
+# The embed host serves an organisation's public routes and nothing else. No
+# organisation is there yet, so the API answers, with its request id, and the
+# embed server refuses every website.
+headers=$(edge forms.embeds.test /api/public/tenants/ci-trust --dump-header - --output /dev/null)
+grep --quiet --ignore-case '^x-request-id:' <<< "$headers" || fail 'The embed host does not reach the API.'
+[ "$(edge forms.embeds.test /api/auth/session --output /dev/null --write-out '%{http_code}')" = 404 ] \
+  || fail 'The embed host answered a sign-in route.'
+headers=$(edge forms.embeds.test /ci-trust --dump-header - --output /dev/null)
+grep --quiet --ignore-case "^content-security-policy: .*frame-ancestors 'none'" <<< "$headers" \
+  || fail 'The embed host does not refuse to be framed by a website nobody listed.'
 kill "$forward"
 
 echo '--- Check the network policies'
@@ -408,6 +434,12 @@ for workload in api worker; do
   closed "$workload" kubernetes.default.svc.cluster.local 443
   closed "$workload" "$(kubectl get service kubernetes --namespace default --output jsonpath='{.spec.clusterIP}')" 443
 done
+
+open embed "api.$namespace.svc.cluster.local" 3000
+closed embed "$(fixture postgres)" 5432
+closed embed "console.$namespace.svc.cluster.local" 8080
+closed embed 169.254.169.254 80
+closed console "api.$namespace.svc.cluster.local" 3000
 
 echo '--- Upgrade with the chart unchanged'
 before=$(kubectl get job migrate --namespace "$namespace" --output jsonpath='{.metadata.uid}')
