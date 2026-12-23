@@ -14,6 +14,7 @@ import {
   applicationList,
   summary,
 } from '../testing/apply.ts';
+import { message, messageServer } from '../testing/messages.ts';
 import { ok, signedIn } from '../testing/party.ts';
 import { openPortal, setUpPortalTests } from '../testing/render.tsx';
 
@@ -68,6 +69,18 @@ describe('your applications', () => {
         name: 'See what happens next for Community Spaces Fund, Spring 2027',
       }),
     ).toHaveProperty('pathname', `/northfield/applications/${OTHER_APPLICATION_ID}/submitted`);
+  });
+
+  it('names the messages link by the words on it first, then the application (WCAG 2.5.3)', async () => {
+    const thread = messageServer(OTHER_APPLICATION_ID, message({ unread: true }));
+    stubApi({ ...signedIn, ...thread.handlers, [LIST]: applicationList(sent) });
+    openPortal('/northfield/applications');
+
+    expect(
+      await screen.findByRole('link', {
+        name: 'Messages, 1 new, for Community Spaces Fund, Spring 2027',
+      }),
+    ).toHaveProperty('pathname', `/northfield/applications/${OTHER_APPLICATION_ID}/messages`);
   });
 
   it('shows an outcome only as the API sends it, once released', async () => {
