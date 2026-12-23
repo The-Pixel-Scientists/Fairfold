@@ -9,7 +9,7 @@
 import type { TaskOwner, TasksPlatform } from '../platform/tasks/index.ts';
 import type { Kysely } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
-import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { FieldProblem, ReadyModuleId } from '@pixel-scientists/domain/platform';
 import type { FieldSource } from '@pixel-scientists/field/server';
 import type { GrantHandlers } from '@pixel-scientists/connect/server';
 import type { MailSender } from '@pixel-scientists/grants/server';
@@ -125,6 +125,12 @@ export interface ModuleDependencies {
   readonly agents: AgentPlatform;
 }
 
+/** One module's answer to whether an active tenant has something of its own on show. It names nothing. */
+export interface OpenToAll {
+  readonly module: ReadyModuleId;
+  readonly open: (slug: string) => Promise<boolean>;
+}
+
 /** What one module adds to the platform. Each list may be left out. */
 export interface ModuleComposition {
   readonly routes?: readonly Route[];
@@ -146,6 +152,8 @@ export interface ModuleComposition {
   readonly taskOwners?: readonly TaskOwner[];
   /** The kinds of record the module lets go on a phone (ADR 0080), for the Field App. */
   readonly fieldSources?: readonly FieldSource<TenantTransaction, MemberContext>[];
+  /** Whether the module has something anyone can read now, for the portal's front page. */
+  readonly openToAll?: readonly OpenToAll[];
 }
 
 export type ModuleFactory = (deps: ModuleDependencies) => ModuleComposition;

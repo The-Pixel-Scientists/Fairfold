@@ -1,0 +1,300 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The Volunteers screens, over answers captured from the demo funder
+// (test/fixtures/volunteers), which apps/api checks against the contracts.
+
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import answers from '../../../../test/fixtures/volunteers/console.json' with { type: 'json' };
+import { consoleSession, problem, stubApi } from '../testing/api.ts';
+import type { Reply } from '../testing/api.ts';
+import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
+
+setUpConsoleTests();
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const VOLUNTEER = uuid(2);
+const PAST_SHIFT = uuid(3);
+const CLAIM = uuid(5);
+
+const ok = (body: unknown): Reply => ({ status: 200, body });
+const BASE = '/console/volunteering';
+const read = `GET ${BASE}`;
+
+type Roles = NonNullable<Parameters<typeof consoleSession>[0]>['roles'];
+
+/** Every read the demo funder answered, with whatever a test says instead. */
+function stub(
+  more: Record<string, Reply | ((body: unknown) => Reply)> = {},
+  roles: Roles = ['volunteer_coordinator'],
+) {
+  return stubApi({
+    'GET /auth/session': ok(consoleSession({ modules: ['grants', 'volunteers'], roles })),
+    ...Object.fromEntries(Object.entries(answers).map(([key, body]) => [key, ok(body)])),
+    ...more,
+  });
+}
+
+const heading = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name });
+
+beforeEach(() => {
+  // The day the answers were captured, so what is past and to come is as it was.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T11:30:00Z') });
+});
+
+describe('the overview', () => {
+  it('says what is waiting, each with a link to the list it counts', async () => {
+    stub();
+    openConsole('/northfield/volunteers');
+
+    await heading('Volunteers');
+    const link = await screen.findByRole('link', { name: 'Hours to confirm' });
+    expect(link).toHaveProperty('search', '?status=logged');
+    expect(within(link.closest('li') ?? link).getByText('4')).toBeTruthy();
+    // Nothing of that kind is waiting, so it does not take up a line.
+    expect(screen.queryByRole('link', { name: 'Never asked for' })).toBeNull();
+  });
+
+  it('offers the suggested set-up to an organisation that has none', async () => {
+    const user = userEvent.setup();
+    const overview = answers[`GET ${BASE}/overview`];
+    let setUp = false;
+    const sent = stub(
+      {
+        [`${read}/overview`]: () => ok({ ...overview, setUp }),
+        [`POST ${BASE}/settings`]: () => {
+          setUp = true;
+          return ok(answers[`GET ${BASE}/settings`]);
+        },
+      },
+      ['tenant_admin'],
+    );
+    openConsole('/northfield/volunteers');
+
+    await user.click(await screen.findByRole('button', { name: 'Use the suggested set-up' }));
+    expect(await screen.findByRole('link', { name: 'Hours to confirm' })).toBeTruthy();
+    expect(sent.some(({ key }) => key === `POST ${BASE}/settings`)).toBe(true);
+  });
+});
+
+describe('the list of volunteers', () => {
+  it('sends a name searched for in the body, and never puts it in an address', async () => {
+    const user = userEvent.setup();
+    const sent = stub();
+    openConsole('/northfield/volunteers/people');
+
+    await user.type(await screen.findByLabelText('Name or email'), 'Garbutt');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(sent.at(-1)).toEqual({
+        key: `POST ${BASE}/volunteers/search`,
+        body: { search: 'Garbutt' },
+      });
+    });
+    expect(window.location.href).not.toContain('Garbutt');
+    expect(sent.some(({ key }) => key.includes('Garbutt'))).toBe(false);
+  });
+});
+
+describe('a volunteer’s page', () => {
+  const volunteer = answers[`GET ${BASE}/volunteers/${VOLUNTEER}` as never] as {
+    involvements: { id: string; readiness: { met: boolean; good: number }[] }[];
+  };
+
+  it('says what is missing before moving someone on, and moves them only once told to', async () => {
+    const user = userEvent.setup();
+    const [first, ...others] = volunteer.involvements;
+    const short = {
+      ...volunteer,
+      involvements: [
+        {
+          ...first,
+          stage: { id: uuid(900), name: 'References and checks', kind: 'applying' },
+          readiness: first?.readiness.map((item) => ({ ...item, met: false, good: 0 })),
+        },
+        ...others,
+      ],
+    };
+    const move = `POST ${BASE}/involvements/${first?.id ?? ''}/move`;
+    const sent = stub({
+      [`${read}/volunteers/${VOLUNTEER}`]: ok(short),
+      [move]: (body) =>
+        (body as { goAhead: boolean }).goAhead
+          ? ok(volunteer)
+          : problem(400, 'Something is missing.', [
+              { field: 'body.goAhead', message: 'Something this role asks for is missing.' },
+            ]),
+    });
+    openConsole(`/northfield/volunteers/people/${VOLUNTEER}`);
+
+    await user.click((await screen.findAllByRole('button', { name: /^Move on/ }))[0] as Element);
+    const dialog = await screen.findByRole('dialog');
+    await user.selectOptions(within(dialog).getByLabelText('Stage'), 'Active');
+    expect(within(dialog).getByText('Volunteer agreement: 0 of 1')).toBeTruthy();
+    await user.click(within(dialog).getByRole('checkbox', { name: /Move them anyway/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(sent.filter(({ key }) => key === move).map(({ body }) => body)).toEqual([
+      expect.objectContaining({ goAhead: true }),
+    ]);
+  });
+
+  it('shows no way to change anything to someone who may only read', async () => {
+    stub({}, ['programme_manager']);
+    openConsole(`/northfield/volunteers/people/${VOLUNTEER}`);
+    await heading(/./);
+    expect(screen.queryByRole('button', { name: /^Move on/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Record leaving' })).toBeNull();
+  });
+});
+
+describe('hours', () => {
+  it('can choose only the entries waiting to be confirmed, and confirms them together', async () => {
+    const user = userEvent.setup();
+    const settle = `POST ${BASE}/hours/settle`;
+    const sent = stub({ [settle]: ok({ settled: 4 }) });
+    openConsole('/northfield/volunteers/hours');
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select all on this page' }));
+    const { items } = answers[`GET ${BASE}/hours`];
+    const waiting = items.filter(({ status }) => status === 'logged');
+    expect(waiting.length).toBeLessThan(items.length);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(waiting.length + 1);
+
+    await user.click(screen.getByRole('button', { name: 'Confirm hours' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm hours' }),
+    );
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === settle)?.body).toEqual({
+        ids: waiting.map(({ id }) => id),
+        outcome: 'confirm',
+        note: '',
+      });
+    });
+  });
+});
+
+describe('a shift that has been', () => {
+  it('records everyone as having come, with the time the shift took', async () => {
+    const user = userEvent.setup();
+    const shift = answers[`GET ${BASE}/shifts/${PAST_SHIFT}` as never] as {
+      bookings: { id: string }[];
+    };
+    const save = `PUT ${BASE}/shifts/${PAST_SHIFT}/attendance`;
+    const sent = stub({ [save]: ok(shift), [save.replace('PUT', 'POST')]: ok(shift) });
+    openConsole(`/northfield/volunteers/shifts/${PAST_SHIFT}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Mark everyone else as came' }));
+    await user.click(screen.getByRole('button', { name: 'Save attendance' }));
+    await screen.findByText(/Attendance is saved/);
+    expect(sent.find(({ key }) => key.endsWith('/attendance'))?.body).toEqual({
+      people: shift.bookings.map(({ id }) => ({
+        bookingId: id,
+        status: 'attended',
+        minutes: 120,
+      })),
+    });
+  });
+});
+
+describe('an expense claim', () => {
+  const claim = answers[`GET ${BASE}/claims/${CLAIM}` as never] as {
+    approval: Record<string, unknown>;
+  };
+
+  it('is approved after a check, by someone who may', async () => {
+    const user = userEvent.setup();
+    const decide = `POST ${BASE}/claims/${CLAIM}/decide`;
+    const sent = stub(
+      { [decide]: ok({ ...claim, status: 'approved', approval: { ...claim.approval } }) },
+      ['tenant_admin'],
+    );
+    openConsole(`/northfield/volunteers/expenses/${CLAIM}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Approve claim' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Approve claim' }),
+    );
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === decide)?.body).toEqual({ outcome: 'approve' });
+    });
+  });
+
+  it('offers no decision to the member who checked it', async () => {
+    stub({
+      [`${read}/claims/${CLAIM}`]: ok({
+        ...claim,
+        approval: { ...claim.approval, canDecide: false, own: true },
+      }),
+    });
+    openConsole(`/northfield/volunteers/expenses/${CLAIM}`);
+    await screen.findByRole('heading', { level: 1, name: /expenses$/ });
+    expect(screen.queryByRole('button', { name: 'Approve claim' })).toBeNull();
+  });
+});
+
+describe('settings', () => {
+  const settings = answers[`GET ${BASE}/settings`];
+  const save = `PUT ${BASE}/settings`;
+
+  it('says what each stage does, and opens one to change it', async () => {
+    const user = userEvent.setup();
+    const sent = stub({ [save]: ok(settings) }, ['tenant_admin']);
+    openConsole('/northfield/volunteers/settings');
+
+    await heading('Volunteering settings');
+    const change = await screen.findByRole('button', { name: 'Change Active' });
+    expect(change.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText(/Warns if something is missing\. \d+ people here now\./)).toBeTruthy();
+
+    await user.click(change);
+    const name = screen.getByDisplayValue('Active');
+    await user.clear(name);
+    await user.type(name, 'Volunteering');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('The settings are saved.')).toBeTruthy();
+
+    const body = sent.find(({ key }) => key === save)?.body as { stages: object[] };
+    expect(body.stages.map((stage) => Object.keys(stage).sort())).toEqual(
+      settings.stages.map(() => ['gate', 'id', 'kind', 'name', 'portalWords']),
+    );
+    expect(body.stages[3]).toMatchObject({ name: 'Volunteering', gate: 'warn' });
+  });
+
+  it('opens an entry the API refused, so its error can be read and reached', async () => {
+    const user = userEvent.setup();
+    stub(
+      {
+        [save]: problem(400, 'Check the settings.', [
+          { field: 'body.requirements.1.validMonths', message: 'Enter a whole number of months.' },
+        ]),
+      },
+      ['tenant_admin'],
+    );
+    openConsole('/northfield/volunteers/settings');
+
+    await screen.findByRole('button', { name: 'Change Criminal record check' });
+    expect(screen.queryByLabelText('Months it stays good for (optional)')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    const summary = await screen.findByRole('alert', { name: 'There is a problem' });
+    await user.click(
+      within(summary).getByRole('link', { name: 'Enter a whole number of months.' }),
+    );
+    expect(document.activeElement).toBe(
+      screen.getByLabelText('Months it stays good for (optional)'),
+    );
+  });
+
+  it('are not shown to someone who may not change them', async () => {
+    stub();
+    openConsole('/northfield/volunteers/settings');
+    await heading(/./);
+    expect(screen.queryByRole('button', { name: 'Save settings' })).toBeNull();
+  });
+});

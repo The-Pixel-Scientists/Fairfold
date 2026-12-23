@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the Field App's tests (migration 0413), with plainly
+// Fixtures for the Field App's tests (migration 0415), with plainly
 // synthetic values. Rows are added through a client with the tenant set, as
 // migrator.
 

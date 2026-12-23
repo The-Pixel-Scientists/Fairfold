@@ -110,6 +110,12 @@ export const publicTenantSchema = z.object({
   theme: themeTokensSchema,
   /** The country whose number and date formats the funder's pages use. Left out by a server that does not report it. */
   formats: formatCountrySchema.optional(),
+  /**
+   * The tools with something anyone can read now, such as an open round or a
+   * volunteering role. A tool that is off and one with nothing open are left
+   * out alike.
+   */
+  open: z.array(z.enum(readyModuleIds)).default([]),
 });
 
 export type PublicTenant = z.infer<typeof publicTenantSchema>;

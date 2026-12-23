@@ -110,6 +110,13 @@
     "fundId": "@absent",
     "periodId": "@absent",
     "awardId": "@absent",
+    "claimId": "@absent",
+    "evidenceId": "@absent",
+    "hoursId": "@absent",
+    "involvementId": "@absent",
+    "shiftId": "@absent",
+    "thanksId": "@absent",
+    "volunteerId": "@absent",
     "deviceId": "@absent",
     "packetId": "@absent"
   },
@@ -128,6 +135,7 @@
       "engage": "/communications",
       "connect": "/integrations",
       "funds": "/funds",
+      "volunteers": "/volunteers",
       "field": "/field"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }

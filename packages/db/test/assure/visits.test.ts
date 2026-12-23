@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // assure.monitoring_visit, assure.visit_attendee, assure.visit_member and
-// assure.visit_evidence (migrations 0057, 0125 and 0412): denied across tenants; a visit stays with its
+// assure.visit_evidence (migrations 0057, 0125 and 0414): denied across tenants; a visit stays with its
 // application and author, its findings and follow-ups checked; an attendee
 // is a person of the tenant, once per visit; app_api may move a visit's
 // organisation and an attendee's person, for a merge's re-point

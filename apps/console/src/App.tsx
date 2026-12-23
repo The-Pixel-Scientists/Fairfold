@@ -12,6 +12,7 @@ import { fundsConsoleRoutes } from '@pixel-scientists/funds/console';
 import { governanceConsoleRoutes } from '@pixel-scientists/governance/console';
 import { grantsRoutes } from '@pixel-scientists/grants/console';
 import { impactConsoleRoutes } from '@pixel-scientists/impact/console';
+import { volunteersConsoleRoutes } from '@pixel-scientists/volunteers/console';
 import { AppShell, NotFoundPage, Router, SessionProvider, useLocation } from '@pixel-scientists/ui';
 import type { PageDefinition, RouteDefinition } from '@pixel-scientists/ui';
 import { Suspense, lazy } from 'react';
@@ -92,6 +93,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('engage', engageConsoleRoutes),
     ...toolRoutes('connect', connectConsoleRoutes),
     ...toolRoutes('funds', fundsConsoleRoutes),
+    ...toolRoutes('volunteers', volunteersConsoleRoutes),
     ...toolRoutes('field', fieldConsoleRoutes),
     {
       path: ACCOUNT_SECURITY_PATH,

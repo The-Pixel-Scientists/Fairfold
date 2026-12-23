@@ -456,6 +456,87 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  volunteers: {
+    1: {
+      volunteer_role: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.role.id',
+          title: 'text internal volunteers.role.title',
+          status: 'text internal volunteers.role.status',
+          places: 'integer? internal volunteers.role.places',
+          closes_on: 'date? internal volunteers.role.closes_on',
+          created_at: 'timestamptz internal volunteers.role.created_at',
+        },
+      },
+      volunteer: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.volunteer.id',
+          person_id: 'uuid internal volunteers.volunteer.person_id',
+          since_on: 'date internal volunteers.volunteer.since_on',
+          left_on: 'date? internal volunteers.volunteer.left_on',
+        },
+      },
+      volunteer_involvement: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.involvement.id',
+          volunteer_id: 'uuid internal volunteers.involvement.volunteer_id',
+          role_id: 'uuid internal volunteers.involvement.role_id',
+          stage: 'text internal volunteers.stage.name',
+          stage_kind: 'text internal volunteers.stage.kind',
+          source: 'text internal volunteers.involvement.source',
+          started_on: 'date? internal volunteers.involvement.started_on',
+          ended_on: 'date? internal volunteers.involvement.ended_on',
+          created_at: 'timestamptz internal volunteers.involvement.created_at',
+        },
+      },
+      volunteer_shift: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.shift.id',
+          role_id: 'uuid internal volunteers.shift.role_id',
+          starts_at: 'timestamptz internal volunteers.shift.starts_at',
+          ends_at: 'timestamptz internal volunteers.shift.ends_at',
+          places: 'integer internal volunteers.shift.places',
+          status: 'text internal volunteers.shift.status',
+        },
+      },
+      volunteer_booking: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.booking.id',
+          shift_id: 'uuid internal volunteers.booking.shift_id',
+          volunteer_id: 'uuid internal volunteers.booking.volunteer_id',
+          status: 'text internal volunteers.booking.status',
+        },
+      },
+      volunteer_hours: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.hours.id',
+          volunteer_id: 'uuid internal volunteers.hours.volunteer_id',
+          role_id: 'uuid internal volunteers.hours.role_id',
+          worked_on: 'date internal volunteers.hours.worked_on',
+          minutes: 'integer internal volunteers.hours.minutes',
+          status: 'text internal volunteers.hours.status',
+        },
+      },
+      volunteer_expense: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.expense_claim.id',
+          volunteer_id: 'uuid internal volunteers.expense_claim.volunteer_id',
+          status: 'text internal volunteers.expense_claim.status',
+          currency: 'text internal volunteers.expense_claim.currency',
+          total_minor: 'bigint internal volunteers.expense_claim.total_minor',
+          paid_on: 'date? internal volunteers.expense_claim.paid_on',
+          created_at: 'timestamptz internal volunteers.expense_claim.created_at',
+        },
+      },
+    },
+  },
   field: {
     1: {
       field_submission: {

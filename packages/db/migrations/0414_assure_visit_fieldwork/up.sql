@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0412, up: who is going on a monitoring visit, and the checklist
+-- Migration 0414, up: who is going on a monitoring visit, and the checklist
 -- they fill in there (issue 374).
 --
 -- - assure.visit_member: the staff going on the visit. Each is a membership

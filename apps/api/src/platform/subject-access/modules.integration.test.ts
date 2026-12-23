@@ -100,6 +100,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'finance',
       'engage',
       'funds',
+      'volunteers',
       'field',
     ]);
   });
@@ -120,6 +121,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'party',
       'platform',
       'privacy',
+      'volunteers',
     ]);
     expect(ids(data.assure?.['assure.screening_run'], 'assure.screening_run.id')).toEqual([a.run]);
     expect(ids(data.crm?.['crm.interaction'], 'crm.interaction.id')).toEqual([a.note]);
@@ -154,6 +156,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'party',
       'platform',
       'privacy',
+      'volunteers',
     ]);
   });
 

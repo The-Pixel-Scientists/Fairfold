@@ -23,6 +23,7 @@ import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyPersonalData, partyWarehouse } from '@pixel-scientists/party/server';
+import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 import { moduleOfSchema } from '@pixel-scientists/domain/platform';
 import { warehouseModelVersion } from '@pixel-scientists/domain/warehouse';
 import type {
@@ -132,6 +133,7 @@ const deps = {
     privacyWarehouse,
     engageWarehouse,
     fundsWarehouse,
+    volunteersWarehouse,
     fieldWarehouse,
   ],
   personal: partyPersonalData,

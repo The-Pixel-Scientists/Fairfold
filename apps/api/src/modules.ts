@@ -177,6 +177,7 @@ import { formsComposition } from './modules/forms.ts';
 import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
 import { privacyComposition } from './modules/privacy.ts';
+import { volunteersComposition } from './modules/volunteers.ts';
 import type {
   AgentEndpoint,
   AgentPlatform,
@@ -440,6 +441,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   engageComposition,
   connectComposition,
   fundsComposition,
+  volunteersComposition,
   fieldComposition,
 ];
 
@@ -521,6 +523,10 @@ export function mergeCompositions(
       all.flatMap(({ fieldSources = [] }) => fieldSources),
       ({ kind }) => kind,
       'Field App record kind',
+    ),
+    openToAll: byModule(
+      all.flatMap(({ openToAll = [] }) => openToAll),
+      'public page of',
     ),
   };
 }
@@ -649,7 +655,7 @@ export function composeModules(
       ...questionBankRoutes,
       ...currencyRoutes,
       ...daysOffRoutes,
-      ...publicRoutes(inputs.publicTenants, inputs.log),
+      ...publicRoutes(inputs.publicTenants, inputs.log, composed.openToAll),
       route(partyRoutes.getProfile, party.getProfile),
       route(partyRoutes.updateProfile, party.updateProfile),
       route(partyRoutes.recordConsent, party.recordConsent, {

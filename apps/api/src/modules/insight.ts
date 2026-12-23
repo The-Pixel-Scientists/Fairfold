@@ -61,6 +61,7 @@ import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
+import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 
 import { z } from 'zod';
 
@@ -78,7 +79,8 @@ import { formsWarehouse } from './forms-warehouse.ts';
 import { grantsWarehouseWithPayments } from './grants-warehouse.ts';
 import type { ModuleFactory } from './types.ts';
 
-const contributions: readonly Contribution[] = [
+/** What a report may read, from each tool that feeds the warehouse. */
+export const reportContributions: readonly Contribution[] = [
   partyWarehouse,
   grantsWarehouseWithPayments,
   formsWarehouse,
@@ -90,6 +92,7 @@ const contributions: readonly Contribution[] = [
   privacyWarehouse,
   engageWarehouse,
   fundsWarehouse,
+  volunteersWarehouse,
 ];
 
 /** The publication preparation queue (migration 0118): a run's id and nothing else. */
@@ -112,7 +115,7 @@ async function warehouseRows(
   table: WarehouseTableName,
 ): Promise<WarehouseRead> {
   const { module } = warehouseTables[table];
-  const read = contributions.find(
+  const read = reportContributions.find(
     (contribution) => contribution.module === module && Object.hasOwn(contribution.tables, table),
   )?.tables[table];
   if (read === undefined) return { status: 'unavailable' };
