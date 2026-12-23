@@ -20,7 +20,7 @@ Columns:
   code.
 - **Task** is the task that fixes or checks the row.
 
-Last updated: 27 October 2026.
+Last updated: 23 December 2026.
 
 ## What the evidence covers
 
@@ -46,8 +46,8 @@ the shared components.
 | A11Y-006 | Platform | Portal pages in the axe specs          | Any (automated rules) | A and AA | WebKit                            | axe          | Not yet checked: no result recorded for this register                   | S11-16          | 27 October 2026 |
 | A11Y-007 | Platform | All pages                              | Any                   | A and AA | Development builds                | axe          | Not yet checked: the Firefox and WebKit runs use production builds only | To be scheduled | 27 October 2026 |
 | A11Y-008 | Platform | Component gallery and API-backed specs | Any                   | A and AA | Firefox, WebKit                   | axe          | Not yet checked: specs tagged `@gallery` or `@api` run in Chromium only | To be scheduled | 27 October 2026 |
-| A11Y-009 | Platform | All pages                              | Any                   | A and AA | Safari on macOS and iOS           | manual check | Not yet checked: Playwright's WebKit is not real Safari                 | January audit   | 27 October 2026 |
-| A11Y-010 | Platform | All pages                              | Any                   | A and AA | Mobile browsers                   | manual check | Not yet checked                                                         | January audit   | 27 October 2026 |
+| A11Y-009 | Platform | All pages                              | Any                   | A and AA | Safari on macOS and iOS           | manual check | Not yet checked: Playwright's WebKit is not real Safari                 | To be scheduled | 27 October 2026 |
+| A11Y-010 | Platform | All pages                              | Any                   | A and AA | Mobile browsers                   | manual check | Not yet checked                                                         | To be scheduled | 27 October 2026 |
 
 ### Router: moving between pages
 
@@ -78,11 +78,11 @@ spec covers the same cases in Chromium, Firefox and WebKit.
 | Id       | Area     | Journey or screen                                    | WCAG 2.2 criterion       | Level    | Browsers and assistive technology                                                          | Found by           | Status                                                                            | Task            | Date            |
 | -------- | -------- | ---------------------------------------------------- | ------------------------ | -------- | ------------------------------------------------------------------------------------------ | ------------------ | --------------------------------------------------------------------------------- | --------------- | --------------- |
 | A11Y-024 | Platform | Portal: sign up, profile, apply, submit, see outcome | Any                      | A and AA | iOS Safari 16.4 (the oldest we support) and the oldest iOS version available to the tester | manual check       | Not yet checked: required before Gate 1 (ADR 0006)                                | To be scheduled | 27 October 2026 |
-| A11Y-025 | Platform | Key journeys                                         | Any                      | A and AA | JAWS                                                                                       | audit              | Not yet checked                                                                   | January audit   | 27 October 2026 |
-| A11Y-026 | Platform | Key journeys                                         | Any                      | A and AA | Narrator                                                                                   | audit              | Not yet checked                                                                   | January audit   | 27 October 2026 |
-| A11Y-027 | Platform | Key journeys                                         | Any                      | A and AA | TalkBack                                                                                   | audit              | Not yet checked                                                                   | January audit   | 27 October 2026 |
-| A11Y-028 | Platform | Key journeys                                         | Any                      | A and AA | Dragon                                                                                     | audit              | Not yet checked                                                                   | January audit   | 27 October 2026 |
-| A11Y-029 | Platform | Dialogs and notices                                  | 1.4.11 Non-text contrast | AA       | Windows forced colours mode                                                                | review of the code | Not yet checked: the code styles forced colours only for the colour scheme switch | January audit   | 27 October 2026 |
+| A11Y-025 | Platform | Key journeys                                         | Any                      | A and AA | JAWS                                                                                       | audit              | Not yet checked                                                                   | To be scheduled | 27 October 2026 |
+| A11Y-026 | Platform | Key journeys                                         | Any                      | A and AA | Narrator                                                                                   | audit              | Not yet checked                                                                   | To be scheduled | 27 October 2026 |
+| A11Y-027 | Platform | Key journeys                                         | Any                      | A and AA | TalkBack                                                                                   | audit              | Not yet checked                                                                   | To be scheduled | 27 October 2026 |
+| A11Y-028 | Platform | Key journeys                                         | Any                      | A and AA | Dragon                                                                                     | audit              | Not yet checked                                                                   | To be scheduled | 27 October 2026 |
+| A11Y-029 | Platform | Dialogs and notices                                  | 1.4.11 Non-text contrast | AA       | Windows forced colours mode                                                                | review of the code | Not yet checked: the code styles forced colours only for the colour scheme switch | To be scheduled | 27 October 2026 |
 
 ### Known patterns
 
@@ -90,32 +90,48 @@ spec covers the same cases in Chromium, Firefox and WebKit.
 | -------- | -------- | ------------------------------------------------- | ------------------ | ----- | --------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- | ---- | --------------- |
 | A11Y-030 | Platform | Close a tab or reload a page with unsaved changes | None identified    | n/a   | All browsers                      | review of the code | Open: the browser shows its own warning, which a page cannot reword. Moving inside the service uses a designed dialog. | None | 27 October 2026 |
 
+### Found in the screen reader pass of 23 December 2026
+
+What was tested, and how, is in the
+[script](screen-reader-script.md#23-december-2026-orca).
+
+| Id       | Area     | Journey or screen                                                 | WCAG 2.2 criterion           | Level | Browsers and assistive technology | Found by     | Status                                                                          | Task | Date             |
+| -------- | -------- | ----------------------------------------------------------------- | ---------------------------- | ----- | --------------------------------- | ------------ | ------------------------------------------------------------------------------- | ---- | ---------------- |
+| A11Y-031 | Platform | Pages where a button is replaced by its form, or a row is removed | 2.4.3 Focus order            | A     | Orca with Chromium on Linux       | manual check | Fixed: focus fell to the top of the browser; it now goes to what took its place | #133 | 23 December 2026 |
+| A11Y-032 | Platform | Pages about one record                                            | 2.4.2 Page titled            | A     | Orca with Chromium on Linux       | manual check | Fixed: every record had the same title; its name now comes first                | #133 | 23 December 2026 |
+| A11Y-033 | Platform | The screens inside Reporting and Data Protection                  | 2.4.2 Page titled            | A     | Orca with Chromium on Linux       | manual check | Fixed: opening one changed neither title nor focus, and said nothing            | #133 | 23 December 2026 |
+| A11Y-034 | Platform | Filters on submissions, commitments and the audit log             | 4.1.3 Status messages        | AA    | Orca with Chromium on Linux       | manual check | Fixed: the number of results was not said                                       | #133 | 23 December 2026 |
+| A11Y-035 | Platform | Move to the next stage, change month, reorder the menu            | 4.1.3 Status messages        | AA    | Orca with Chromium on Linux       | manual check | Fixed: the change was not said                                                  | #133 | 23 December 2026 |
+| A11Y-036 | Platform | Error summaries                                                   | 3.3.1 Error identification   | A     | Orca with Chromium on Linux       | manual check | Fixed: a line such as "Choose an answer" did not name its question              | #133 | 23 December 2026 |
+| A11Y-037 | Platform | Dialogs with a wrong answer and no error summary                  | 3.3.1 Error identification   | A     | Orca with Chromium on Linux       | manual check | Fixed: focus stayed on the button; it now goes to the first wrong field         | #133 | 23 December 2026 |
+| A11Y-038 | Platform | Pages with a word count, a save line or a loading line            | 4.1.3 Status messages        | AA    | Orca with Chromium on Linux       | manual check | Fixed: they spoke over the page as it opened                                    | #133 | 23 December 2026 |
+| A11Y-039 | Platform | Labels with words only a screen reader hears                      | 1.3.1 Info and relationships | A     | Orca with Chromium on Linux       | manual check | Fixed: the hidden words ran into the visible ones                               | #133 | 23 December 2026 |
+| A11Y-040 | Platform | Error summaries                                                   | None identified              | n/a   | Orca with Chromium on Linux       | manual check | Open: Orca reads a summary more than once, as an alert and then on focus        | #133 | 23 December 2026 |
+| A11Y-041 | Platform | Contact lists, possible duplicates, choices of a field            | 2.4.6 Headings and labels    | AA    | Orca with Chromium on Linux       | manual check | Open: buttons such as "Rename list" have the same name in every row             | #133 | 23 December 2026 |
+| A11Y-042 | Platform | Some tables in the console                                        | 1.3.1 Info and relationships | A     | Orca with Chromium on Linux       | manual check | Open: their rows have no row header                                             | #133 | 23 December 2026 |
+| A11Y-043 | Platform | Portal: Your applications                                         | 2.4.6 Headings and labels    | AA    | Orca with Chromium on Linux       | manual check | Open: the heading of each application gives only the name of its round          | #133 | 23 December 2026 |
+
 ## Grants <a id="grants"></a>
 
 No grants-specific rows yet. The grants screens are covered by the axe specs
-under the platform rows above, and by the January audit.
+under the platform rows above, and by the screen reader pass below.
 
 ## Contacts and organisations <a id="crm"></a>
 
-No screens yet; checked when their screens merge (S12 screens) and in the
-January audit.
+No screens yet; checked when their screens merge (S12 screens).
 
 ## Assurance <a id="assure"></a>
 
-No screens yet; checked when their screens merge (S12 screens) and in the
-January audit.
+No screens yet; checked when their screens merge (S12 screens).
 
 ## Forms <a id="forms"></a>
 
-No screens yet; checked when their screens merge (S12 screens) and in the
-January audit.
+No screens yet; checked when their screens merge (S12 screens).
 
 ## Privacy <a id="privacy"></a>
 
-No screens yet; checked when their screens merge (S12 screens) and in the
-January audit.
+No screens yet; checked when their screens merge (S12 screens).
 
 ## Insight <a id="insight"></a>
 
-No screens yet; checked when their screens merge (S12 screens) and in the
-January audit.
+No screens yet; checked when their screens merge (S12 screens).

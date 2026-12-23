@@ -445,7 +445,10 @@ test.describe('breaches and the 72-hour clock', () => {
       page.getByText('47 hours left to tell the ICO, by 3:15pm on 9 December 2026'),
     ).toBeVisible();
     await expect(page.locator('[aria-live]').filter({ hasText: 'left to tell' })).toHaveCount(0);
-    await expect(page.getByRole('status').filter({ hasText: /\S/ })).toHaveCount(0);
+    // All that has been said is which page this is.
+    await expect(page.getByRole('status').filter({ hasText: /\S/ })).toHaveText([
+      'Navigated to Breach',
+    ]);
 
     await page.clock.fastForward(50 * 3_600_000);
     await expect(page.getByText('ICO deadline passed 2 hours ago')).toBeVisible();

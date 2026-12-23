@@ -49,7 +49,7 @@ test.describe('building the form for a round', () => {
     const forms = await stubForms(page);
     await page.goto(form);
     await expect(h1(page, 'Application form')).toBeVisible();
-    await expect(page).toHaveTitle(`Application form ${SUFFIX}`);
+    await expect(page).toHaveTitle(`Autumn 2026 – Application form ${SUFFIX}`);
 
     await startDraft(page);
     await buildForm(page);

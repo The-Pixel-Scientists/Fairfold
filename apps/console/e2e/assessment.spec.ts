@@ -101,7 +101,7 @@ test.describe('a programme manager setting up and reading assessment', () => {
   }) => {
     await stubAssessment(page, { as: 'manager' });
     await readTheSpread(page, ids.round);
-    await expect(page).toHaveTitle(`Score spread ${SUFFIX}`);
+    await expect(page).toHaveTitle(`Autumn 2026 – Score spread ${SUFFIX}`);
   });
 
   test('is operated from the keyboard: arrows move between rows, Enter shows the scores and ? lists the keys', async ({
