@@ -14,7 +14,8 @@
 // Scheduled reports are scanned at ten past each hour, so a report due at
 // the hour goes out within a few minutes of it. Rights requests due within a
 // week or late are looked for at 07:45, so their reminders are waiting when
-// the working day starts.
+// the working day starts. Volunteers' checks and training that lapse follow at
+// 07:50.
 
 import { defineSchedule, type JobSchedule } from '@pixel-scientists/db/jobs';
 
@@ -27,6 +28,7 @@ import {
   reportFanOutQueue,
   passportFanOutQueue,
   privacyFanOutQueue,
+  volunteersFanOutQueue,
 } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
 import { openGrantsQueue } from './jobs/open-grants.ts';
@@ -47,6 +49,7 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(mailLogFanOutQueue, '*/15 * * * *', { target: 'crm.mail_log' }),
   defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
   defineSchedule(privacyFanOutQueue, '45 7 * * *', { target: 'privacy.request_reminder_scan' }),
+  defineSchedule(volunteersFanOutQueue, '50 7 * * *', { target: 'volunteers.reminder_scan' }),
   // Documents running out are reminded about just after.
-  defineSchedule(passportFanOutQueue, '50 7 * * *', { target: 'passport.document_reminder_scan' }),
+  defineSchedule(passportFanOutQueue, '55 7 * * *', { target: 'passport.document_reminder_scan' }),
 ];

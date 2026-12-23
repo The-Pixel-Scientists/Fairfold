@@ -25,6 +25,7 @@ import { passportWarehouse } from '@pixel-scientists/passport/server';
 import { atlasWarehouse } from '@pixel-scientists/atlas/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyPersonalData, partyWarehouse } from '@pixel-scientists/party/server';
+import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 import { moduleOfSchema } from '@pixel-scientists/domain/platform';
 import { warehouseModelVersion } from '@pixel-scientists/domain/warehouse';
 import type {
@@ -134,6 +135,7 @@ const deps = {
     privacyWarehouse,
     engageWarehouse,
     fundsWarehouse,
+    volunteersWarehouse,
     passportWarehouse,
     atlasWarehouse,
     finderWarehouse,

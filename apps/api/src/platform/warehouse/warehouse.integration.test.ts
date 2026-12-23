@@ -40,6 +40,7 @@ import { passportWarehouse } from '@pixel-scientists/passport/server';
 import { atlasWarehouse } from '@pixel-scientists/atlas/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
+import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 
 // Each request runs a few statements in a transaction, which is slow on a busy machine.
 vi.setConfig({ testTimeout: 60_000 });
@@ -642,6 +643,7 @@ describe('the classification map', () => {
             privacyWarehouse,
             engageWarehouse,
             fundsWarehouse,
+            volunteersWarehouse,
             passportWarehouse,
             atlasWarehouse,
             finderWarehouse,

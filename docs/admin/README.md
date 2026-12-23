@@ -63,11 +63,12 @@ looks after your servers.
     hosts, supervisors, reviews, pauses and a stipend.
 18. [Funds and budgets](funds.md): what each fund has to spend, and which
     funds each award draws on.
-19. [Organisation Profile](organisation-profile.md): keep your details once and
+19. [Volunteers](volunteers.md): roles, checks, shifts, hours and expenses.
+20. [Organisation Profile](organisation-profile.md): keep your details once and
     share them by choice, or ask organisations for theirs.
-20. [Funding Map](funding-map.md): who funds what and where, and the places and
+21. [Funding Map](funding-map.md): who funds what and where, and the places and
     causes few others reach.
-21. [Bid Manager](bid-manager.md): for organisations that apply for grants. Find
+22. [Bid Manager](bid-manager.md): for organisations that apply for grants. Find
     funders, write bids, have them signed off, and see how they go.
 
 ## What is not available yet

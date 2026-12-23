@@ -18,6 +18,7 @@
     "@pixel-scientists/party": "workspace:*",
     "@pixel-scientists/passport": "workspace:*",
     "@pixel-scientists/ui": "workspace:*",
+    "@pixel-scientists/volunteers": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

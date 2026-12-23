@@ -1,0 +1,664 @@
+{
+  "GET /portal/volunteering": {
+    "timeZone": "Europe/London",
+    "takesExpenses": true,
+    "hoursNeedConfirming": true,
+    "roles": [
+      {
+        "id": "00000000-0000-4000-8000-000000000146",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "title": "Event steward"
+        },
+        "kind": "active",
+        "standing": "You are volunteering.",
+        "appliedOn": "2026-07-31",
+        "startedOn": "2026-08-24",
+        "endedOn": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000151",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "kind": "active",
+        "standing": "You are volunteering.",
+        "appliedOn": "2026-04-30",
+        "startedOn": "2026-05-24",
+        "endedOn": null
+      }
+    ],
+    "asked": [
+      {
+        "requirementId": "00000000-0000-4000-8000-000000000111",
+        "name": "Reference",
+        "kind": "reference",
+        "guidance": "From someone who has known you for at least two years and is not family.",
+        "needed": 2,
+        "good": 2,
+        "met": true,
+        "lapsesOn": null
+      },
+      {
+        "requirementId": "00000000-0000-4000-8000-000000000074",
+        "name": "Criminal record check",
+        "kind": "check",
+        "guidance": "We need to see the certificate itself. We write down its level and date, and never keep a copy.",
+        "needed": 1,
+        "good": 1,
+        "met": true,
+        "lapsesOn": "2029-05-21"
+      },
+      {
+        "requirementId": "00000000-0000-4000-8000-000000000063",
+        "name": "Safeguarding training",
+        "kind": "training",
+        "guidance": "Two hours online. Ask us for the link.",
+        "needed": 1,
+        "good": 1,
+        "met": true,
+        "lapsesOn": "2028-05-21"
+      },
+      {
+        "requirementId": "00000000-0000-4000-8000-000000000112",
+        "name": "Volunteer agreement",
+        "kind": "agreement",
+        "guidance": "What you can expect from us, and what we ask of you.",
+        "needed": 1,
+        "good": 1,
+        "met": true,
+        "lapsesOn": null
+      }
+    ],
+    "shifts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000104",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2026-12-22T14:00:00.000Z",
+        "endsAt": "2026-12-22T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "note": "",
+        "placesLeft": 1,
+        "mine": true,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000136",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-19T14:00:00.000Z",
+        "endsAt": "2027-01-19T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "note": "",
+        "placesLeft": 2,
+        "mine": true,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000170",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-02-16T14:00:00.000Z",
+        "endsAt": "2027-02-16T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "note": "",
+        "placesLeft": 2,
+        "mine": true,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": true
+      }
+    ],
+    "shiftsOpen": 15,
+    "minutes": 2760,
+    "minutesLastYear": 2760,
+    "minutesWaiting": 45,
+    "thanks": [
+      {
+        "id": "00000000-0000-4000-8000-000000000161",
+        "kind": "Message",
+        "givenOn": "2026-11-06",
+        "message": "Jordan, three people told us this month that you are the reason they came back a second time. Thank you for the way you explain things."
+      }
+    ]
+  },
+  "GET /portal/volunteering/claims": {
+    "takesExpenses": true,
+    "currency": "GBP",
+    "kinds": [
+      {
+        "id": "00000000-0000-4000-8000-000000000056",
+        "name": "Mileage",
+        "unit": "mile",
+        "rateMinor": 45
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000119",
+        "name": "Public transport",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000058",
+        "name": "Parking",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000120",
+        "name": "Meals",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000121",
+        "name": "Materials",
+        "unit": "",
+        "rateMinor": null
+      }
+    ],
+    "claims": [
+      {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "status": "returned",
+        "currency": "GBP",
+        "totalMinor": 820,
+        "claimedAt": "2026-12-11T12:00:00.000Z",
+        "paidOn": null,
+        "note": "",
+        "returnNote": "Could you add which day this was for? The ticket says the 3rd but you gave the 10th.",
+        "lines": [
+          {
+            "id": "00000000-0000-4000-8000-000000000171",
+            "kind": {
+              "id": "00000000-0000-4000-8000-000000000058",
+              "name": "Parking",
+              "unit": ""
+            },
+            "spentOn": "2026-12-10",
+            "detail": "Harbour Street",
+            "quantity": null,
+            "amountMinor": 820
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000045",
+        "status": "paid",
+        "currency": "GBP",
+        "totalMinor": 1800,
+        "claimedAt": "2026-11-24T12:00:00.000Z",
+        "paidOn": "2026-12-03",
+        "note": "",
+        "returnNote": "",
+        "lines": [
+          {
+            "id": "00000000-0000-4000-8000-000000000172",
+            "kind": {
+              "id": "00000000-0000-4000-8000-000000000119",
+              "name": "Public transport",
+              "unit": ""
+            },
+            "spentOn": "2026-11-23",
+            "detail": "Return bus, a month of sessions",
+            "quantity": null,
+            "amountMinor": 1800
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000173",
+        "status": "paid",
+        "currency": "GBP",
+        "totalMinor": 3915,
+        "claimedAt": "2026-02-24T12:00:00.000Z",
+        "paidOn": "2026-03-05",
+        "note": "",
+        "returnNote": "",
+        "lines": [
+          {
+            "id": "00000000-0000-4000-8000-000000000174",
+            "kind": {
+              "id": "00000000-0000-4000-8000-000000000056",
+              "name": "Mileage",
+              "unit": "mile"
+            },
+            "spentOn": "2026-02-23",
+            "detail": "A month of sessions",
+            "quantity": 87,
+            "amountMinor": 3915
+          }
+        ]
+      }
+    ]
+  },
+  "GET /portal/volunteering/hours": {
+    "roles": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "title": "Digital buddy"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000018",
+        "title": "Event steward"
+      }
+    ],
+    "entries": [
+      {
+        "id": "00000000-0000-4000-8000-000000000089",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-19",
+        "minutes": 45,
+        "note": "Took a laptop round to someone who could not get to the session.",
+        "status": "logged",
+        "returnNote": "",
+        "fromShift": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000175",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-09",
+        "minutes": 600,
+        "note": "Session and set-up.",
+        "status": "returned",
+        "returnNote": "Ten hours looks like a slip. Was it one hour?",
+        "fromShift": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000176",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "title": "Event steward"
+        },
+        "workedOn": "2026-12-05",
+        "minutes": 300,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000177",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-11-24",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000178",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-11-19",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000179",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "title": "Event steward"
+        },
+        "workedOn": "2026-11-07",
+        "minutes": 300,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000180",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-10-27",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000181",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-10-15",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000182",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-10-06",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000183",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "title": "Event steward"
+        },
+        "workedOn": "2026-10-03",
+        "minutes": 300,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000184",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-09-10",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000185",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-09-08",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true
+      }
+    ],
+    "minutes": 2760,
+    "minutesWaiting": 45
+  },
+  "GET /portal/volunteering/roles/00000000-0000-4000-8000-000000000001/application": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "title": "Digital buddy",
+    "formId": "00000000-0000-4000-8000-000000000108",
+    "answered": false,
+    "already": false
+  },
+  "GET /portal/volunteering/shifts": {
+    "timeZone": "Europe/London",
+    "shifts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000104",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2026-12-22T14:00:00.000Z",
+        "endsAt": "2026-12-22T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "note": "",
+        "placesLeft": 1,
+        "mine": true,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-05T14:00:00.000Z",
+        "endsAt": "2027-01-05T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "note": "",
+        "placesLeft": 1,
+        "mine": false,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000132",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-07T18:00:00.000Z",
+        "endsAt": "2027-01-07T20:00:00.000Z",
+        "place": "Ropewalk Yard, Hollinsea",
+        "note": "Ring the side bell. The front is locked after six.",
+        "placesLeft": 1,
+        "mine": false,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000133",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-12T14:00:00.000Z",
+        "endsAt": "2027-01-12T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "note": "",
+        "placesLeft": 1,
+        "mine": false,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000135",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-14T18:00:00.000Z",
+        "endsAt": "2027-01-14T20:00:00.000Z",
+        "place": "Ropewalk Yard, Hollinsea",
+        "note": "Ring the side bell. The front is locked after six.",
+        "placesLeft": 2,
+        "mine": false,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000136",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-19T14:00:00.000Z",
+        "endsAt": "2027-01-19T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "note": "",
+        "placesLeft": 2,
+        "mine": true,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000186",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-21T18:00:00.000Z",
+        "endsAt": "2027-01-21T20:00:00.000Z",
+        "place": "Ropewalk Yard, Hollinsea",
+        "note": "Ring the side bell. The front is locked after six.",
+        "placesLeft": 2,
+        "mine": false,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000187",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-26T14:00:00.000Z",
+        "endsAt": "2027-01-26T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "note": "",
+        "placesLeft": 3,
+        "mine": false,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000188",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-28T18:00:00.000Z",
+        "endsAt": "2027-01-28T20:00:00.000Z",
+        "place": "Ropewalk Yard, Hollinsea",
+        "note": "Ring the side bell. The front is locked after six.",
+        "placesLeft": 2,
+        "mine": false,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000189",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-02-02T14:00:00.000Z",
+        "endsAt": "2027-02-02T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "note": "",
+        "placesLeft": 2,
+        "mine": false,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000190",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-02-04T18:00:00.000Z",
+        "endsAt": "2027-02-04T20:00:00.000Z",
+        "place": "Ropewalk Yard, Hollinsea",
+        "note": "Ring the side bell. The front is locked after six.",
+        "placesLeft": 3,
+        "mine": false,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000191",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "title": "Event steward"
+        },
+        "startsAt": "2027-02-06T10:00:00.000Z",
+        "endsAt": "2027-02-06T15:00:00.000Z",
+        "place": "Hollinsea Town Hall",
+        "note": "Lunch is on us. Wear something warm.",
+        "placesLeft": 2,
+        "mine": false,
+        "cancelled": false,
+        "clash": false,
+        "canGiveUp": false
+      }
+    ]
+  },
+  "GET /public/tenants/northfield/volunteering": {
+    "intro": "Volunteers run our drop-ins, our community days and half our office. Whatever time you have, there is probably something here for it.",
+    "roles": [
+      {
+        "id": "00000000-0000-4000-8000-000000000028",
+        "title": "Office helper",
+        "summary": "Help our small team keep on top of the post, the phones and the filing.",
+        "description": "Monday mornings are our busiest. You would answer the phone, open the post and help applicants who call in find the right person.",
+        "place": "Hollinsea Community Foundation, Harbour Street",
+        "commitment": "Three hours on a Monday morning",
+        "closesOn": "2027-01-15"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "title": "Digital buddy",
+        "summary": "Sit beside someone who is new to being online, and go at their pace.",
+        "description": "Our drop-ins are for people who have never felt at home with a phone, a tablet or a computer. As a buddy you sit with one or two people and help with whatever they came for: a video call to family, a doctor’s appointment, a form they have been putting off.\n\nYou do not need to be good with computers. You need to be patient, and happy to explain the same thing a third time.\n\nWe give you safeguarding training and pair you with someone experienced for your first three sessions. We pay your travel.",
+        "place": "Kettlewick Library and Ropewalk Yard, Hollinsea",
+        "commitment": "Two hours a week, for at least three months",
+        "closesOn": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000018",
+        "title": "Event steward",
+        "summary": "Welcome people to our community days and help the day run well.",
+        "description": "Once a month we take over a hall somewhere on the coast for a community day, with stalls from the groups we fund. Stewards greet people, show them round, put chairs out and put them back.\n\nCome to one or come to them all.",
+        "place": "Halls across Hollinsea and the villages",
+        "commitment": "One Saturday a month, as often as suits you",
+        "closesOn": null
+      }
+    ]
+  },
+  "GET /public/tenants/northfield/volunteering/00000000-0000-4000-8000-000000000001": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "title": "Digital buddy",
+    "summary": "Sit beside someone who is new to being online, and go at their pace.",
+    "description": "Our drop-ins are for people who have never felt at home with a phone, a tablet or a computer. As a buddy you sit with one or two people and help with whatever they came for: a video call to family, a doctor’s appointment, a form they have been putting off.\n\nYou do not need to be good with computers. You need to be patient, and happy to explain the same thing a third time.\n\nWe give you safeguarding training and pair you with someone experienced for your first three sessions. We pay your travel.",
+    "place": "Kettlewick Library and Ropewalk Yard, Hollinsea",
+    "commitment": "Two hours a week, for at least three months",
+    "closesOn": null
+  }
+}

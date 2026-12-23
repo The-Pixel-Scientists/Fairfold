@@ -39,8 +39,8 @@ export function Checkbox({
     <label
       className={cx(
         'inline-flex min-h-target min-w-target items-center gap-2 text-body text-ink',
-        // A box with words starts at the edge even where a column stretches it.
-        labelHidden && 'justify-center',
+        // A box with words starts where the boxes above it do, however wide its row is.
+        labelHidden ? 'justify-center' : 'justify-start',
         className,
       )}
     >

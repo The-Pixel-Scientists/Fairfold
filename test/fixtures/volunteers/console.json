@@ -1,0 +1,2767 @@
+{
+  "GET /console/volunteering/applications": {
+    "stages": [
+      {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "name": "Applied",
+        "kind": "applying",
+        "people": 3
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "name": "Getting to know you",
+        "kind": "applying",
+        "people": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "name": "References and checks",
+        "kind": "applying",
+        "people": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "volunteerId": "00000000-0000-4000-8000-000000000010",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000011",
+          "name": "Marguerite Stobbart",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "name": "References and checks",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-11-21T12:00:00.000Z",
+        "stageSince": "2026-11-30T12:00:00.000Z",
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "volunteerId": "00000000-0000-4000-8000-000000000013",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000014",
+          "name": "Lachlan Orde",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "name": "Getting to know you",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-12-07T12:00:00.000Z",
+        "stageSince": "2026-12-11T12:00:00.000Z",
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "volunteerId": "00000000-0000-4000-8000-000000000016",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000017",
+          "name": "Cass Pringle",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "title": "Event steward"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "name": "Getting to know you",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-12-13T12:00:00.000Z",
+        "stageSince": "2026-12-17T12:00:00.000Z",
+        "missing": 1
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "volunteerId": "00000000-0000-4000-8000-000000000020",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000021",
+          "name": "Priti Vaswani",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "name": "Applied",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-12-16T12:00:00.000Z",
+        "stageSince": "2026-12-16T12:00:00.000Z",
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000022",
+        "volunteerId": "00000000-0000-4000-8000-000000000023",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000024",
+          "name": "Tobias Fenn",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "name": "Applied",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-12-20T12:00:00.000Z",
+        "stageSince": "2026-12-20T12:00:00.000Z",
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000025",
+        "volunteerId": "00000000-0000-4000-8000-000000000026",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000027",
+          "name": "Idris Kellaway",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "title": "Office helper"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "name": "Applied",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-12-21T12:00:00.000Z",
+        "stageSince": "2026-12-21T12:00:00.000Z",
+        "missing": 2
+      }
+    ],
+    "total": 6,
+    "nextCursor": null
+  },
+  "GET /console/volunteering/claims": {
+    "counts": {
+      "claimed": 2,
+      "asked": 2,
+      "approved": 1
+    },
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000029",
+        "volunteerId": "00000000-0000-4000-8000-000000000030",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000031",
+          "name": "Alfie Bell",
+          "current": true
+        },
+        "status": "claimed",
+        "currency": "GBP",
+        "totalMinor": 1080,
+        "items": 1,
+        "claimedAt": "2026-12-21T12:00:00.000Z",
+        "paidOn": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000032",
+        "volunteerId": "00000000-0000-4000-8000-000000000033",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000034",
+          "name": "Sophie Jenkins",
+          "current": true
+        },
+        "status": "claimed",
+        "currency": "GBP",
+        "totalMinor": 1800,
+        "items": 2,
+        "claimedAt": "2026-12-18T12:00:00.000Z",
+        "paidOn": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000035",
+        "volunteerId": "00000000-0000-4000-8000-000000000036",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000037",
+          "name": "Elif Kowalski",
+          "current": true
+        },
+        "status": "asked",
+        "currency": "GBP",
+        "totalMinor": 895,
+        "items": 1,
+        "claimedAt": "2026-12-16T12:00:00.000Z",
+        "paidOn": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "volunteerId": "00000000-0000-4000-8000-000000000038",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000039",
+          "name": "Rosa Stewart",
+          "current": true
+        },
+        "status": "asked",
+        "currency": "GBP",
+        "totalMinor": 5160,
+        "items": 2,
+        "claimedAt": "2026-12-14T12:00:00.000Z",
+        "paidOn": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "volunteerId": "00000000-0000-4000-8000-000000000002",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000041",
+          "name": "Jordan Heslop",
+          "current": true
+        },
+        "status": "returned",
+        "currency": "GBP",
+        "totalMinor": 820,
+        "items": 1,
+        "claimedAt": "2026-12-11T12:00:00.000Z",
+        "paidOn": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000042",
+        "volunteerId": "00000000-0000-4000-8000-000000000043",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000044",
+          "name": "Wilf Garbutt",
+          "current": true
+        },
+        "status": "approved",
+        "currency": "GBP",
+        "totalMinor": 1710,
+        "items": 1,
+        "claimedAt": "2026-12-06T12:00:00.000Z",
+        "paidOn": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000045",
+        "volunteerId": "00000000-0000-4000-8000-000000000002",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000041",
+          "name": "Jordan Heslop",
+          "current": true
+        },
+        "status": "paid",
+        "currency": "GBP",
+        "totalMinor": 1800,
+        "items": 1,
+        "claimedAt": "2026-11-24T12:00:00.000Z",
+        "paidOn": "2026-12-03"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000046",
+        "volunteerId": "00000000-0000-4000-8000-000000000033",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000034",
+          "name": "Sophie Jenkins",
+          "current": true
+        },
+        "status": "paid",
+        "currency": "GBP",
+        "totalMinor": 2835,
+        "items": 1,
+        "claimedAt": "2026-11-03T12:00:00.000Z",
+        "paidOn": "2026-11-12"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000047",
+        "volunteerId": "00000000-0000-4000-8000-000000000048",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000049",
+          "name": "Gethin Robertson",
+          "current": true
+        },
+        "status": "refused",
+        "currency": "GBP",
+        "totalMinor": 4200,
+        "items": 1,
+        "claimedAt": "2026-10-13T11:00:00.000Z",
+        "paidOn": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000050",
+        "volunteerId": "00000000-0000-4000-8000-000000000051",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000052",
+          "name": "Yusuf Pearce",
+          "current": true
+        },
+        "status": "paid",
+        "currency": "GBP",
+        "totalMinor": 3600,
+        "items": 1,
+        "claimedAt": "2026-10-13T11:00:00.000Z",
+        "paidOn": "2026-10-22"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000053",
+        "volunteerId": "00000000-0000-4000-8000-000000000030",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000031",
+          "name": "Alfie Bell",
+          "current": true
+        },
+        "status": "paid",
+        "currency": "GBP",
+        "totalMinor": 2730,
+        "items": 1,
+        "claimedAt": "2026-09-22T11:00:00.000Z",
+        "paidOn": "2026-10-01"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000054",
+        "volunteerId": "00000000-0000-4000-8000-000000000038",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000039",
+          "name": "Rosa Stewart",
+          "current": true
+        },
+        "status": "paid",
+        "currency": "GBP",
+        "totalMinor": 2430,
+        "items": 1,
+        "claimedAt": "2026-09-01T11:00:00.000Z",
+        "paidOn": "2026-09-10"
+      }
+    ],
+    "total": 23,
+    "nextCursor": null
+  },
+  "GET /console/volunteering/claims/00000000-0000-4000-8000-000000000005": {
+    "id": "00000000-0000-4000-8000-000000000005",
+    "volunteerId": "00000000-0000-4000-8000-000000000038",
+    "person": {
+      "personId": "00000000-0000-4000-8000-000000000039",
+      "name": "Rosa Stewart",
+      "current": true
+    },
+    "status": "asked",
+    "currency": "GBP",
+    "totalMinor": 5160,
+    "items": 2,
+    "claimedAt": "2026-12-14T12:00:00.000Z",
+    "paidOn": null,
+    "note": "",
+    "returnNote": "",
+    "lines": [
+      {
+        "id": "00000000-0000-4000-8000-000000000055",
+        "kind": {
+          "id": "00000000-0000-4000-8000-000000000056",
+          "name": "Mileage",
+          "unit": "mile"
+        },
+        "spentOn": "2026-12-13",
+        "detail": "Four sessions at Ropewalk Yard",
+        "quantity": 88,
+        "amountMinor": 3960,
+        "receiptSeen": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000057",
+        "kind": {
+          "id": "00000000-0000-4000-8000-000000000058",
+          "name": "Parking",
+          "unit": ""
+        },
+        "spentOn": "2026-12-12",
+        "detail": "Ropewalk Yard, four evenings",
+        "quantity": null,
+        "amountMinor": 1200,
+        "receiptSeen": true
+      }
+    ],
+    "paidReference": "",
+    "approval": {
+      "requestId": "00000000-0000-4000-8000-000000000059",
+      "status": "pending",
+      "approvals": 0,
+      "requiredApprovals": 1,
+      "askedBy": "Callum Armstrong",
+      "askedAt": "2026-12-16T12:00:00.000Z",
+      "canDecide": true,
+      "own": false
+    },
+    "updatedAt": "2026-12-14T12:00:00.000Z"
+  },
+  "GET /console/volunteering/evidence": {
+    "counts": {
+      "asked": 4,
+      "soon": 1,
+      "lapsed": 1,
+      "good": 122,
+      "missing": 0
+    },
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000060",
+        "volunteerId": "00000000-0000-4000-8000-000000000061",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000062",
+          "name": "Aisha Doyle",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "name": "Safeguarding training",
+          "kind": "training"
+        },
+        "state": "lapsed",
+        "level": "",
+        "seenOn": "2024-12-09",
+        "expiresOn": "2026-12-09"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000064",
+        "volunteerId": "00000000-0000-4000-8000-000000000048",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000049",
+          "name": "Gethin Robertson",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "name": "Safeguarding training",
+          "kind": "training"
+        },
+        "state": "soon",
+        "level": "",
+        "seenOn": "2025-01-07",
+        "expiresOn": "2027-01-07"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000065",
+        "volunteerId": "00000000-0000-4000-8000-000000000066",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000067",
+          "name": "Imran Grant",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "name": "Safeguarding training",
+          "kind": "training"
+        },
+        "state": "good",
+        "level": "",
+        "seenOn": "2025-02-21",
+        "expiresOn": "2027-02-21"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000068",
+        "volunteerId": "00000000-0000-4000-8000-000000000069",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000070",
+          "name": "Chidi Ashby",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "name": "Safeguarding training",
+          "kind": "training"
+        },
+        "state": "good",
+        "level": "",
+        "seenOn": "2025-04-27",
+        "expiresOn": "2027-04-27"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000071",
+        "volunteerId": "00000000-0000-4000-8000-000000000072",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000073",
+          "name": "Rhys Wilson",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000074",
+          "name": "Criminal record check",
+          "kind": "check"
+        },
+        "state": "good",
+        "level": "Enhanced",
+        "seenOn": "2024-08-05",
+        "expiresOn": "2027-08-05"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000075",
+        "volunteerId": "00000000-0000-4000-8000-000000000051",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000052",
+          "name": "Yusuf Pearce",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "name": "Safeguarding training",
+          "kind": "training"
+        },
+        "state": "good",
+        "level": "",
+        "seenOn": "2025-08-11",
+        "expiresOn": "2027-08-11"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000076",
+        "volunteerId": "00000000-0000-4000-8000-000000000038",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000039",
+          "name": "Rosa Stewart",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000074",
+          "name": "Criminal record check",
+          "kind": "check"
+        },
+        "state": "good",
+        "level": "Enhanced",
+        "seenOn": "2024-09-15",
+        "expiresOn": "2027-09-15"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000077",
+        "volunteerId": "00000000-0000-4000-8000-000000000043",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000044",
+          "name": "Wilf Garbutt",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000074",
+          "name": "Criminal record check",
+          "kind": "check"
+        },
+        "state": "good",
+        "level": "Enhanced",
+        "seenOn": "2024-10-20",
+        "expiresOn": "2027-10-20"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000078",
+        "volunteerId": "00000000-0000-4000-8000-000000000033",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000034",
+          "name": "Sophie Jenkins",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "name": "Safeguarding training",
+          "kind": "training"
+        },
+        "state": "good",
+        "level": "",
+        "seenOn": "2025-11-13",
+        "expiresOn": "2027-11-13"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000079",
+        "volunteerId": "00000000-0000-4000-8000-000000000080",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000081",
+          "name": "Kofi Murray",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000074",
+          "name": "Criminal record check",
+          "kind": "check"
+        },
+        "state": "good",
+        "level": "Enhanced",
+        "seenOn": "2024-11-19",
+        "expiresOn": "2027-11-19"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000082",
+        "volunteerId": "00000000-0000-4000-8000-000000000083",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000084",
+          "name": "Odette Marlowe",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "name": "Safeguarding training",
+          "kind": "training"
+        },
+        "state": "good",
+        "level": "",
+        "seenOn": "2025-11-19",
+        "expiresOn": "2027-11-19"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000085",
+        "volunteerId": "00000000-0000-4000-8000-000000000066",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000067",
+          "name": "Imran Grant",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000074",
+          "name": "Criminal record check",
+          "kind": "check"
+        },
+        "state": "good",
+        "level": "Enhanced",
+        "seenOn": "2025-02-21",
+        "expiresOn": "2028-02-21"
+      }
+    ],
+    "total": 128,
+    "nextCursor": null
+  },
+  "GET /console/volunteering/figures": {
+    "months": [
+      {
+        "month": "2026-01",
+        "minutes": 3780,
+        "gaveTime": 17,
+        "active": 25,
+        "started": 2,
+        "left": 0,
+        "applied": 0,
+        "shiftPlaces": 24,
+        "shiftPlacesFilled": 23
+      },
+      {
+        "month": "2026-02",
+        "minutes": 3780,
+        "gaveTime": 17,
+        "active": 25,
+        "started": 1,
+        "left": 0,
+        "applied": 3,
+        "shiftPlaces": 24,
+        "shiftPlacesFilled": 23
+      },
+      {
+        "month": "2026-03",
+        "minutes": 4860,
+        "gaveTime": 19,
+        "active": 27,
+        "started": 3,
+        "left": 1,
+        "applied": 1,
+        "shiftPlaces": 34,
+        "shiftPlacesFilled": 31
+      },
+      {
+        "month": "2026-04",
+        "minutes": 5640,
+        "gaveTime": 20,
+        "active": 27,
+        "started": 1,
+        "left": 1,
+        "applied": 4,
+        "shiftPlaces": 39,
+        "shiftPlacesFilled": 37
+      },
+      {
+        "month": "2026-05",
+        "minutes": 4980,
+        "gaveTime": 20,
+        "active": 29,
+        "started": 3,
+        "left": 1,
+        "applied": 1,
+        "shiftPlaces": 36,
+        "shiftPlacesFilled": 35
+      },
+      {
+        "month": "2026-06",
+        "minutes": 7080,
+        "gaveTime": 26,
+        "active": 31,
+        "started": 2,
+        "left": 0,
+        "applied": 2,
+        "shiftPlaces": 50,
+        "shiftPlacesFilled": 47
+      },
+      {
+        "month": "2026-07",
+        "minutes": 6540,
+        "gaveTime": 26,
+        "active": 31,
+        "started": 1,
+        "left": 1,
+        "applied": 3,
+        "shiftPlaces": 47,
+        "shiftPlacesFilled": 45
+      },
+      {
+        "month": "2026-08",
+        "minutes": 6900,
+        "gaveTime": 28,
+        "active": 33,
+        "started": 3,
+        "left": 0,
+        "applied": 5,
+        "shiftPlaces": 46,
+        "shiftPlacesFilled": 43
+      },
+      {
+        "month": "2026-09",
+        "minutes": 6720,
+        "gaveTime": 26,
+        "active": 35,
+        "started": 5,
+        "left": 0,
+        "applied": 3,
+        "shiftPlaces": 48,
+        "shiftPlacesFilled": 45
+      },
+      {
+        "month": "2026-10",
+        "minutes": 6600,
+        "gaveTime": 26,
+        "active": 36,
+        "started": 2,
+        "left": 1,
+        "applied": 1,
+        "shiftPlaces": 47,
+        "shiftPlacesFilled": 44
+      },
+      {
+        "month": "2026-11",
+        "minutes": 6540,
+        "gaveTime": 25,
+        "active": 37,
+        "started": 1,
+        "left": 0,
+        "applied": 1,
+        "shiftPlaces": 46,
+        "shiftPlacesFilled": 42
+      },
+      {
+        "month": "2026-12",
+        "minutes": 4860,
+        "gaveTime": 22,
+        "active": 37,
+        "started": 0,
+        "left": 0,
+        "applied": 5,
+        "shiftPlaces": 35,
+        "shiftPlacesFilled": 34
+      }
+    ],
+    "retention": {
+      "then": 23,
+      "still": 20
+    },
+    "medianStayMonths": 10,
+    "roles": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "title": "Digital buddy",
+        "minutes": 33360,
+        "active": 17
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000018",
+        "title": "Event steward",
+        "minutes": 26100,
+        "active": 15
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000028",
+        "title": "Office helper",
+        "minutes": 8820,
+        "active": 11
+      }
+    ],
+    "leavingReasons": [
+      {
+        "reason": "Moved away",
+        "people": 3
+      },
+      {
+        "reason": "Health or caring",
+        "people": 2
+      }
+    ],
+    "from": "2026-01-01",
+    "to": "2026-12-22"
+  },
+  "GET /console/volunteering/hours": {
+    "minutes": 73455,
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000086",
+        "volunteerId": "00000000-0000-4000-8000-000000000087",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000088",
+          "name": "Megan Adeyemi",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-20",
+        "minutes": 120,
+        "note": "Covered for someone at Kettlewick.",
+        "status": "logged",
+        "returnNote": "",
+        "fromShift": false,
+        "updatedAt": "2026-12-20T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000089",
+        "volunteerId": "00000000-0000-4000-8000-000000000002",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000041",
+          "name": "Jordan Heslop",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-19",
+        "minutes": 45,
+        "note": "Took a laptop round to someone who could not get to the session.",
+        "status": "logged",
+        "returnNote": "",
+        "fromShift": false,
+        "updatedAt": "2026-12-19T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000090",
+        "volunteerId": "00000000-0000-4000-8000-000000000043",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000044",
+          "name": "Wilf Garbutt",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-17",
+        "minutes": 90,
+        "note": "Wrote the handout on spotting scam texts.",
+        "status": "logged",
+        "returnNote": "",
+        "fromShift": false,
+        "updatedAt": "2026-12-17T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000091",
+        "volunteerId": "00000000-0000-4000-8000-000000000087",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000088",
+          "name": "Megan Adeyemi",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-15",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true,
+        "updatedAt": "2026-12-16T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000092",
+        "volunteerId": "00000000-0000-4000-8000-000000000066",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000067",
+          "name": "Imran Grant",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-15",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true,
+        "updatedAt": "2026-12-16T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000093",
+        "volunteerId": "00000000-0000-4000-8000-000000000038",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000039",
+          "name": "Rosa Stewart",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-15",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true,
+        "updatedAt": "2026-12-16T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000094",
+        "volunteerId": "00000000-0000-4000-8000-000000000033",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000034",
+          "name": "Sophie Jenkins",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-15",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true,
+        "updatedAt": "2026-12-16T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000095",
+        "volunteerId": "00000000-0000-4000-8000-000000000096",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000097",
+          "name": "Niamh Patel",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "title": "Office helper"
+        },
+        "workedOn": "2026-12-14",
+        "minutes": 180,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true,
+        "updatedAt": "2026-12-15T09:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000098",
+        "volunteerId": "00000000-0000-4000-8000-000000000099",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000100",
+          "name": "Callum Joshi",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "title": "Office helper"
+        },
+        "workedOn": "2026-12-14",
+        "minutes": 180,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true,
+        "updatedAt": "2026-12-15T09:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000101",
+        "volunteerId": "00000000-0000-4000-8000-000000000036",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000037",
+          "name": "Elif Kowalski",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-14",
+        "minutes": 60,
+        "note": "Set up the tablets before the session.",
+        "status": "logged",
+        "returnNote": "",
+        "fromShift": false,
+        "updatedAt": "2026-12-14T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000102",
+        "volunteerId": "00000000-0000-4000-8000-000000000038",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000039",
+          "name": "Rosa Stewart",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-10",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true,
+        "updatedAt": "2026-12-11T16:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000103",
+        "volunteerId": "00000000-0000-4000-8000-000000000061",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000062",
+          "name": "Aisha Doyle",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "workedOn": "2026-12-10",
+        "minutes": 120,
+        "note": "",
+        "status": "confirmed",
+        "returnNote": "",
+        "fromShift": true,
+        "updatedAt": "2026-12-11T16:00:00.000Z"
+      }
+    ],
+    "total": 444,
+    "nextCursor": null
+  },
+  "GET /console/volunteering/overview": {
+    "setUp": true,
+    "now": {
+      "active": 36,
+      "applying": 6,
+      "openRoles": 3,
+      "minutesLastYear": 68760
+    },
+    "waiting": {
+      "applications": 6,
+      "hours": 4,
+      "claimsToCheck": 2,
+      "claimsToApprove": 2,
+      "claimsToPay": 1,
+      "lapsingSoon": 1,
+      "lapsed": 1,
+      "missing": 0,
+      "attendance": 2,
+      "placesToFill": 3
+    },
+    "applications": [
+      {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "volunteerId": "00000000-0000-4000-8000-000000000010",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000011",
+          "name": "Marguerite Stobbart",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "name": "References and checks",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-11-21T12:00:00.000Z",
+        "stageSince": "2026-11-30T12:00:00.000Z",
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "volunteerId": "00000000-0000-4000-8000-000000000013",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000014",
+          "name": "Lachlan Orde",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "name": "Getting to know you",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-12-07T12:00:00.000Z",
+        "stageSince": "2026-12-11T12:00:00.000Z",
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "volunteerId": "00000000-0000-4000-8000-000000000016",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000017",
+          "name": "Cass Pringle",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "title": "Event steward"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "name": "Getting to know you",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-12-13T12:00:00.000Z",
+        "stageSince": "2026-12-17T12:00:00.000Z",
+        "missing": 1
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "volunteerId": "00000000-0000-4000-8000-000000000020",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000021",
+          "name": "Priti Vaswani",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "name": "Applied",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-12-16T12:00:00.000Z",
+        "stageSince": "2026-12-16T12:00:00.000Z",
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000022",
+        "volunteerId": "00000000-0000-4000-8000-000000000023",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000024",
+          "name": "Tobias Fenn",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "name": "Applied",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-12-20T12:00:00.000Z",
+        "stageSince": "2026-12-20T12:00:00.000Z",
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000025",
+        "volunteerId": "00000000-0000-4000-8000-000000000026",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000027",
+          "name": "Idris Kellaway",
+          "current": true
+        },
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "title": "Office helper"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "name": "Applied",
+          "kind": "applying"
+        },
+        "source": "portal",
+        "appliedAt": "2026-12-21T12:00:00.000Z",
+        "stageSince": "2026-12-21T12:00:00.000Z",
+        "missing": 2
+      }
+    ],
+    "shifts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000104",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2026-12-22T14:00:00.000Z",
+        "endsAt": "2026-12-22T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "places": 4,
+        "taken": 3,
+        "selfBooking": true,
+        "status": "planned",
+        "people": [
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000030",
+            "name": "Alfie Bell"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000043",
+            "name": "Wilf Garbutt"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000002",
+            "name": "Jordan Heslop"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000105",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "title": "Office helper"
+        },
+        "startsAt": "2027-01-04T10:00:00.000Z",
+        "endsAt": "2027-01-04T13:00:00.000Z",
+        "place": "Harbour Street",
+        "places": 2,
+        "taken": 1,
+        "selfBooking": true,
+        "status": "planned",
+        "people": [
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000036",
+            "name": "Elif Kowalski"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-05T14:00:00.000Z",
+        "endsAt": "2027-01-05T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "places": 4,
+        "taken": 3,
+        "selfBooking": true,
+        "status": "planned",
+        "people": [
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000051",
+            "name": "Yusuf Pearce"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000048",
+            "name": "Gethin Robertson"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000061",
+            "name": "Aisha Doyle"
+          }
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "id": "00000000-0000-4000-8000-000000000060",
+        "volunteerId": "00000000-0000-4000-8000-000000000061",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000062",
+          "name": "Aisha Doyle",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "name": "Safeguarding training",
+          "kind": "training"
+        },
+        "state": "lapsed",
+        "level": "",
+        "seenOn": "2024-12-09",
+        "expiresOn": "2026-12-09"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000064",
+        "volunteerId": "00000000-0000-4000-8000-000000000048",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000049",
+          "name": "Gethin Robertson",
+          "current": true
+        },
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "name": "Safeguarding training",
+          "kind": "training"
+        },
+        "state": "soon",
+        "level": "",
+        "seenOn": "2025-01-07",
+        "expiresOn": "2027-01-07"
+      }
+    ]
+  },
+  "GET /console/volunteering/role-choices": {
+    "forms": [
+      {
+        "id": "00000000-0000-4000-8000-000000000106",
+        "name": "Applicant briefing: register for a place"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000107",
+        "name": "Ask us about a grant"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000108",
+        "name": "Become a digital buddy"
+      }
+    ],
+    "members": [
+      {
+        "id": "00000000-0000-4000-8000-000000000109",
+        "name": "Callum Armstrong"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000110",
+        "name": "Maeve Robson"
+      }
+    ],
+    "requirements": [
+      {
+        "id": "00000000-0000-4000-8000-000000000111",
+        "name": "Reference",
+        "kind": "reference"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000074",
+        "name": "Criminal record check",
+        "kind": "check"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000063",
+        "name": "Safeguarding training",
+        "kind": "training"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000112",
+        "name": "Volunteer agreement",
+        "kind": "agreement"
+      }
+    ]
+  },
+  "GET /console/volunteering/roles": {
+    "roles": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "title": "Digital buddy",
+        "summary": "Sit beside someone who is new to being online, and go at their pace.",
+        "place": "Kettlewick Library and Ropewalk Yard, Hollinsea",
+        "commitment": "Two hours a week, for at least three months",
+        "status": "open",
+        "places": 24,
+        "closesOn": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000109",
+          "name": "Callum Armstrong"
+        },
+        "applying": 4,
+        "active": 16,
+        "paused": 1,
+        "updatedAt": "2024-07-10T11:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000018",
+        "title": "Event steward",
+        "summary": "Welcome people to our community days and help the day run well.",
+        "place": "Halls across Hollinsea and the villages",
+        "commitment": "One Saturday a month, as often as suits you",
+        "status": "open",
+        "places": null,
+        "closesOn": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000109",
+          "name": "Callum Armstrong"
+        },
+        "applying": 1,
+        "active": 15,
+        "paused": 0,
+        "updatedAt": "2024-07-10T11:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000113",
+        "title": "Minibus driver",
+        "summary": "",
+        "place": "",
+        "commitment": "",
+        "status": "draft",
+        "places": null,
+        "closesOn": null,
+        "lead": null,
+        "applying": 0,
+        "active": 0,
+        "paused": 0,
+        "updatedAt": "2026-12-17T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000028",
+        "title": "Office helper",
+        "summary": "Help our small team keep on top of the post, the phones and the filing.",
+        "place": "Hollinsea Community Foundation, Harbour Street",
+        "commitment": "Three hours on a Monday morning",
+        "status": "open",
+        "places": 14,
+        "closesOn": "2027-01-15",
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000109",
+          "name": "Callum Armstrong"
+        },
+        "applying": 1,
+        "active": 11,
+        "paused": 0,
+        "updatedAt": "2024-07-10T11:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000114",
+        "title": "Story collector",
+        "summary": "Visit the groups we fund and write down what changed.",
+        "place": "Across our area",
+        "commitment": "About ten days over one summer",
+        "status": "closed",
+        "places": 5,
+        "closesOn": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000109",
+          "name": "Callum Armstrong"
+        },
+        "applying": 0,
+        "active": 0,
+        "paused": 0,
+        "updatedAt": "2024-07-10T11:00:00.000Z"
+      }
+    ]
+  },
+  "GET /console/volunteering/roles/00000000-0000-4000-8000-000000000001": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "title": "Digital buddy",
+    "summary": "Sit beside someone who is new to being online, and go at their pace.",
+    "place": "Kettlewick Library and Ropewalk Yard, Hollinsea",
+    "commitment": "Two hours a week, for at least three months",
+    "status": "open",
+    "places": 24,
+    "closesOn": null,
+    "lead": {
+      "id": "00000000-0000-4000-8000-000000000109",
+      "name": "Callum Armstrong"
+    },
+    "applying": 4,
+    "active": 16,
+    "paused": 1,
+    "updatedAt": "2024-07-10T11:00:00.000Z",
+    "description": "Our drop-ins are for people who have never felt at home with a phone, a tablet or a computer. As a buddy you sit with one or two people and help with whatever they came for: a video call to family, a doctor’s appointment, a form they have been putting off.\n\nYou do not need to be good with computers. You need to be patient, and happy to explain the same thing a third time.\n\nWe give you safeguarding training and pair you with someone experienced for your first three sessions. We pay your travel.",
+    "applicationFormId": "00000000-0000-4000-8000-000000000108",
+    "applicationForm": "Become a digital buddy",
+    "requirements": [
+      {
+        "id": "00000000-0000-4000-8000-000000000111",
+        "name": "Reference",
+        "kind": "reference"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000074",
+        "name": "Criminal record check",
+        "kind": "check"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000063",
+        "name": "Safeguarding training",
+        "kind": "training"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000112",
+        "name": "Volunteer agreement",
+        "kind": "agreement"
+      }
+    ],
+    "openedAt": "2024-07-10T11:00:00.000Z",
+    "createdAt": "2024-07-10T11:00:00.000Z",
+    "minutes": 35520,
+    "minutesLastYear": 33840,
+    "shiftsToCome": 15,
+    "placesToFill": 28,
+    "removable": false
+  },
+  "GET /console/volunteering/settings": {
+    "setUp": true,
+    "currency": "GBP",
+    "rules": {
+      "intro": "Volunteers run our drop-ins, our community days and half our office. Whatever time you have, there is probably something here for it.",
+      "hoursNeedConfirming": true,
+      "cancelNoticeHours": 24,
+      "remindDays": 30,
+      "takesExpenses": true
+    },
+    "stages": [
+      {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "name": "Applied",
+        "kind": "applying",
+        "gate": "none",
+        "portalWords": "We have your application and will be in touch.",
+        "people": 3
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "name": "Getting to know you",
+        "kind": "applying",
+        "gate": "none",
+        "portalWords": "We are arranging a chat with you about the role.",
+        "people": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "name": "References and checks",
+        "kind": "applying",
+        "gate": "none",
+        "portalWords": "We are taking up references and any checks the role needs.",
+        "people": 1
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000115",
+        "name": "Active",
+        "kind": "active",
+        "gate": "warn",
+        "portalWords": "You are volunteering.",
+        "people": 42
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000116",
+        "name": "Taking a break",
+        "kind": "paused",
+        "gate": "none",
+        "portalWords": "You are taking a break from this role.",
+        "people": 1
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000117",
+        "name": "Finished",
+        "kind": "ended",
+        "gate": "none",
+        "portalWords": "This has finished.",
+        "people": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000118",
+        "name": "Not taken on",
+        "kind": "ended",
+        "gate": "none",
+        "portalWords": "We have not taken this further.",
+        "people": 0
+      }
+    ],
+    "requirements": [
+      {
+        "id": "00000000-0000-4000-8000-000000000111",
+        "name": "Reference",
+        "kind": "reference",
+        "guidance": "From someone who has known you for at least two years and is not family.",
+        "levels": [],
+        "quantity": 2,
+        "validMonths": null,
+        "roles": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000074",
+        "name": "Criminal record check",
+        "kind": "check",
+        "guidance": "We need to see the certificate itself. We write down its level and date, and never keep a copy.",
+        "levels": ["Basic", "Standard", "Enhanced", "Enhanced with barred lists"],
+        "quantity": 1,
+        "validMonths": 36,
+        "roles": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000063",
+        "name": "Safeguarding training",
+        "kind": "training",
+        "guidance": "Two hours online. Ask us for the link.",
+        "levels": [],
+        "quantity": 1,
+        "validMonths": 24,
+        "roles": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000112",
+        "name": "Volunteer agreement",
+        "kind": "agreement",
+        "guidance": "What you can expect from us, and what we ask of you.",
+        "levels": [],
+        "quantity": 1,
+        "validMonths": null,
+        "roles": 5
+      }
+    ],
+    "lists": [
+      {
+        "id": "00000000-0000-4000-8000-000000000056",
+        "list": "expense_kind",
+        "name": "Mileage",
+        "unit": "mile",
+        "rateMinor": 45
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000119",
+        "list": "expense_kind",
+        "name": "Public transport",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000058",
+        "list": "expense_kind",
+        "name": "Parking",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000120",
+        "list": "expense_kind",
+        "name": "Meals",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000121",
+        "list": "expense_kind",
+        "name": "Materials",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000122",
+        "list": "leaving_reason",
+        "name": "Moved away",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000123",
+        "list": "leaving_reason",
+        "name": "Work or study",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000124",
+        "list": "leaving_reason",
+        "name": "Health or caring",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000125",
+        "list": "leaving_reason",
+        "name": "The role ended",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000126",
+        "list": "leaving_reason",
+        "name": "Another reason",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000127",
+        "list": "thanks_kind",
+        "name": "Message",
+        "unit": "",
+        "rateMinor": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000128",
+        "list": "thanks_kind",
+        "name": "Card or letter",
+        "unit": "",
+        "rateMinor": null
+      }
+    ]
+  },
+  "GET /console/volunteering/shifts": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000104",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2026-12-22T14:00:00.000Z",
+        "endsAt": "2026-12-22T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "places": 4,
+        "taken": 3,
+        "selfBooking": true,
+        "status": "planned",
+        "people": [
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000030",
+            "name": "Alfie Bell"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000043",
+            "name": "Wilf Garbutt"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000002",
+            "name": "Jordan Heslop"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000129",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2026-12-24T18:00:00.000Z",
+        "endsAt": "2026-12-24T20:00:00.000Z",
+        "place": "Ropewalk Yard, Hollinsea",
+        "places": 3,
+        "taken": 0,
+        "selfBooking": true,
+        "status": "cancelled",
+        "people": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000130",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2026-12-29T14:00:00.000Z",
+        "endsAt": "2026-12-29T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "places": 4,
+        "taken": 0,
+        "selfBooking": true,
+        "status": "cancelled",
+        "people": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000131",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2026-12-31T18:00:00.000Z",
+        "endsAt": "2026-12-31T20:00:00.000Z",
+        "place": "Ropewalk Yard, Hollinsea",
+        "places": 3,
+        "taken": 0,
+        "selfBooking": true,
+        "status": "cancelled",
+        "people": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-05T14:00:00.000Z",
+        "endsAt": "2027-01-05T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "places": 4,
+        "taken": 3,
+        "selfBooking": true,
+        "status": "planned",
+        "people": [
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000051",
+            "name": "Yusuf Pearce"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000048",
+            "name": "Gethin Robertson"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000061",
+            "name": "Aisha Doyle"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000132",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-07T18:00:00.000Z",
+        "endsAt": "2027-01-07T20:00:00.000Z",
+        "place": "Ropewalk Yard, Hollinsea",
+        "places": 3,
+        "taken": 2,
+        "selfBooking": true,
+        "status": "planned",
+        "people": [
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000038",
+            "name": "Rosa Stewart"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000066",
+            "name": "Imran Grant"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000133",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-12T14:00:00.000Z",
+        "endsAt": "2027-01-12T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "places": 4,
+        "taken": 3,
+        "selfBooking": true,
+        "status": "planned",
+        "people": [
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000134",
+            "name": "Bronwen MacLeod"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000072",
+            "name": "Rhys Wilson"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000080",
+            "name": "Kofi Murray"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000135",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-14T18:00:00.000Z",
+        "endsAt": "2027-01-14T20:00:00.000Z",
+        "place": "Ropewalk Yard, Hollinsea",
+        "places": 3,
+        "taken": 1,
+        "selfBooking": true,
+        "status": "planned",
+        "people": [
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000048",
+            "name": "Gethin Robertson"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000136",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "startsAt": "2027-01-19T14:00:00.000Z",
+        "endsAt": "2027-01-19T16:00:00.000Z",
+        "place": "Kettlewick Library, reading room",
+        "places": 4,
+        "taken": 2,
+        "selfBooking": true,
+        "status": "planned",
+        "people": [
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000043",
+            "name": "Wilf Garbutt"
+          },
+          {
+            "volunteerId": "00000000-0000-4000-8000-000000000002",
+            "name": "Jordan Heslop"
+          }
+        ]
+      }
+    ],
+    "total": 9,
+    "nextCursor": null
+  },
+  "GET /console/volunteering/shifts/00000000-0000-4000-8000-000000000003": {
+    "id": "00000000-0000-4000-8000-000000000003",
+    "role": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Digital buddy"
+    },
+    "startsAt": "2026-12-17T18:00:00.000Z",
+    "endsAt": "2026-12-17T20:00:00.000Z",
+    "place": "Ropewalk Yard, Hollinsea",
+    "places": 3,
+    "taken": 3,
+    "selfBooking": true,
+    "status": "planned",
+    "note": "Ring the side bell. The front is locked after six.",
+    "seriesId": "00000000-0000-4000-8000-000000000137",
+    "seriesToCome": 7,
+    "bookings": [
+      {
+        "id": "00000000-0000-4000-8000-000000000138",
+        "volunteerId": "00000000-0000-4000-8000-000000000033",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000034",
+          "name": "Sophie Jenkins",
+          "current": true
+        },
+        "status": "booked",
+        "source": "staff",
+        "minutes": null,
+        "clash": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000139",
+        "volunteerId": "00000000-0000-4000-8000-000000000087",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000088",
+          "name": "Megan Adeyemi",
+          "current": true
+        },
+        "status": "booked",
+        "source": "portal",
+        "minutes": null,
+        "clash": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000140",
+        "volunteerId": "00000000-0000-4000-8000-000000000036",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000037",
+          "name": "Elif Kowalski",
+          "current": true
+        },
+        "status": "booked",
+        "source": "portal",
+        "minutes": null,
+        "clash": false
+      }
+    ],
+    "available": [
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000072",
+        "name": "Rhys Wilson",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000038",
+        "name": "Rosa Stewart",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000043",
+        "name": "Wilf Garbutt",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000080",
+        "name": "Kofi Murray",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000066",
+        "name": "Imran Grant",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000069",
+        "name": "Chidi Ashby",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000051",
+        "name": "Yusuf Pearce",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000141",
+        "name": "Finn Thomas",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000048",
+        "name": "Gethin Robertson",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000002",
+        "name": "Jordan Heslop",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000134",
+        "name": "Bronwen MacLeod",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000061",
+        "name": "Aisha Doyle",
+        "clash": false
+      }
+    ],
+    "updatedAt": "2026-11-19T12:00:00.000Z"
+  },
+  "GET /console/volunteering/shifts/00000000-0000-4000-8000-000000000003/history": {
+    "events": [],
+    "nextCursor": null
+  },
+  "GET /console/volunteering/shifts/00000000-0000-4000-8000-000000000004": {
+    "id": "00000000-0000-4000-8000-000000000004",
+    "role": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Digital buddy"
+    },
+    "startsAt": "2027-01-05T14:00:00.000Z",
+    "endsAt": "2027-01-05T16:00:00.000Z",
+    "place": "Kettlewick Library, reading room",
+    "places": 4,
+    "taken": 3,
+    "selfBooking": true,
+    "status": "planned",
+    "note": "",
+    "seriesId": "00000000-0000-4000-8000-000000000142",
+    "seriesToCome": 6,
+    "bookings": [
+      {
+        "id": "00000000-0000-4000-8000-000000000143",
+        "volunteerId": "00000000-0000-4000-8000-000000000051",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000052",
+          "name": "Yusuf Pearce",
+          "current": true
+        },
+        "status": "booked",
+        "source": "staff",
+        "minutes": null,
+        "clash": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000144",
+        "volunteerId": "00000000-0000-4000-8000-000000000048",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000049",
+          "name": "Gethin Robertson",
+          "current": true
+        },
+        "status": "booked",
+        "source": "portal",
+        "minutes": null,
+        "clash": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000145",
+        "volunteerId": "00000000-0000-4000-8000-000000000061",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000062",
+          "name": "Aisha Doyle",
+          "current": true
+        },
+        "status": "booked",
+        "source": "portal",
+        "minutes": null,
+        "clash": false
+      }
+    ],
+    "available": [
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000072",
+        "name": "Rhys Wilson",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000038",
+        "name": "Rosa Stewart",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000043",
+        "name": "Wilf Garbutt",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000080",
+        "name": "Kofi Murray",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000066",
+        "name": "Imran Grant",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000069",
+        "name": "Chidi Ashby",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000033",
+        "name": "Sophie Jenkins",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000087",
+        "name": "Megan Adeyemi",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000141",
+        "name": "Finn Thomas",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000002",
+        "name": "Jordan Heslop",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000134",
+        "name": "Bronwen MacLeod",
+        "clash": false
+      },
+      {
+        "volunteerId": "00000000-0000-4000-8000-000000000036",
+        "name": "Elif Kowalski",
+        "clash": false
+      }
+    ],
+    "updatedAt": "2026-12-12T12:00:00.000Z"
+  },
+  "GET /console/volunteering/volunteers/00000000-0000-4000-8000-000000000002": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "person": {
+      "personId": "00000000-0000-4000-8000-000000000041",
+      "name": "Jordan Heslop",
+      "current": true
+    },
+    "sinceOn": "2026-04-30",
+    "leftOn": null,
+    "leavingReason": null,
+    "note": "Also runs a charity we fund. Prefers the evening sessions.",
+    "involvements": [
+      {
+        "id": "00000000-0000-4000-8000-000000000146",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "title": "Event steward"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000115",
+          "name": "Active",
+          "kind": "active"
+        },
+        "source": "staff",
+        "message": "",
+        "responseId": null,
+        "formId": null,
+        "startedOn": "2026-08-24",
+        "endedOn": null,
+        "createdAt": "2026-07-31T11:00:00.000Z",
+        "readiness": [
+          {
+            "requirementId": "00000000-0000-4000-8000-000000000112",
+            "name": "Volunteer agreement",
+            "kind": "agreement",
+            "needed": 1,
+            "good": 1,
+            "met": true,
+            "lapsesOn": null
+          }
+        ],
+        "moves": [
+          {
+            "id": "00000000-0000-4000-8000-000000000147",
+            "from": "References and checks",
+            "to": "Active",
+            "missing": 0,
+            "note": "",
+            "at": "2026-08-24T11:00:00.000Z",
+            "by": "Callum Armstrong"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000148",
+            "from": "Getting to know you",
+            "to": "References and checks",
+            "missing": 0,
+            "note": "",
+            "at": "2026-08-09T11:00:00.000Z",
+            "by": "Callum Armstrong"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000149",
+            "from": "Applied",
+            "to": "Getting to know you",
+            "missing": 0,
+            "note": "",
+            "at": "2026-08-04T11:00:00.000Z",
+            "by": "Callum Armstrong"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000150",
+            "from": null,
+            "to": "Applied",
+            "missing": 0,
+            "note": "",
+            "at": "2026-07-31T11:00:00.000Z",
+            "by": "Callum Armstrong"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000151",
+        "role": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "title": "Digital buddy"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000115",
+          "name": "Active",
+          "kind": "active"
+        },
+        "source": "staff",
+        "message": "",
+        "responseId": null,
+        "formId": null,
+        "startedOn": "2026-05-24",
+        "endedOn": null,
+        "createdAt": "2026-04-30T11:00:00.000Z",
+        "readiness": [
+          {
+            "requirementId": "00000000-0000-4000-8000-000000000111",
+            "name": "Reference",
+            "kind": "reference",
+            "needed": 2,
+            "good": 2,
+            "met": true,
+            "lapsesOn": null
+          },
+          {
+            "requirementId": "00000000-0000-4000-8000-000000000074",
+            "name": "Criminal record check",
+            "kind": "check",
+            "needed": 1,
+            "good": 1,
+            "met": true,
+            "lapsesOn": "2029-05-21"
+          },
+          {
+            "requirementId": "00000000-0000-4000-8000-000000000063",
+            "name": "Safeguarding training",
+            "kind": "training",
+            "needed": 1,
+            "good": 1,
+            "met": true,
+            "lapsesOn": "2028-05-21"
+          },
+          {
+            "requirementId": "00000000-0000-4000-8000-000000000112",
+            "name": "Volunteer agreement",
+            "kind": "agreement",
+            "needed": 1,
+            "good": 1,
+            "met": true,
+            "lapsesOn": null
+          }
+        ],
+        "moves": [
+          {
+            "id": "00000000-0000-4000-8000-000000000152",
+            "from": "References and checks",
+            "to": "Active",
+            "missing": 0,
+            "note": "",
+            "at": "2026-05-24T11:00:00.000Z",
+            "by": "Callum Armstrong"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000153",
+            "from": "Getting to know you",
+            "to": "References and checks",
+            "missing": 0,
+            "note": "",
+            "at": "2026-05-09T11:00:00.000Z",
+            "by": "Callum Armstrong"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000154",
+            "from": "Applied",
+            "to": "Getting to know you",
+            "missing": 0,
+            "note": "",
+            "at": "2026-05-04T11:00:00.000Z",
+            "by": "Callum Armstrong"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000155",
+            "from": null,
+            "to": "Applied",
+            "missing": 0,
+            "note": "",
+            "at": "2026-04-30T11:00:00.000Z",
+            "by": "Callum Armstrong"
+          }
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "id": "00000000-0000-4000-8000-000000000156",
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000111",
+          "name": "Reference",
+          "kind": "reference"
+        },
+        "status": "seen",
+        "state": "good",
+        "level": "",
+        "detail": "",
+        "seenOn": "2026-05-21",
+        "seenBy": "Callum Armstrong",
+        "expiresOn": null,
+        "replaced": false,
+        "updatedAt": "2026-05-21T11:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000157",
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000112",
+          "name": "Volunteer agreement",
+          "kind": "agreement"
+        },
+        "status": "seen",
+        "state": "good",
+        "level": "",
+        "detail": "",
+        "seenOn": "2026-05-21",
+        "seenBy": "Callum Armstrong",
+        "expiresOn": null,
+        "replaced": false,
+        "updatedAt": "2026-05-21T11:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000158",
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000074",
+          "name": "Criminal record check",
+          "kind": "check"
+        },
+        "status": "seen",
+        "state": "good",
+        "level": "Enhanced",
+        "detail": "",
+        "seenOn": "2026-05-21",
+        "seenBy": "Callum Armstrong",
+        "expiresOn": "2029-05-21",
+        "replaced": false,
+        "updatedAt": "2026-05-21T11:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000159",
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "name": "Safeguarding training",
+          "kind": "training"
+        },
+        "status": "seen",
+        "state": "good",
+        "level": "",
+        "detail": "",
+        "seenOn": "2026-05-21",
+        "seenBy": "Callum Armstrong",
+        "expiresOn": "2028-05-21",
+        "replaced": false,
+        "updatedAt": "2026-05-21T11:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000160",
+        "requirement": {
+          "id": "00000000-0000-4000-8000-000000000111",
+          "name": "Reference",
+          "kind": "reference"
+        },
+        "status": "seen",
+        "state": "good",
+        "level": "",
+        "detail": "",
+        "seenOn": "2026-05-20",
+        "seenBy": "Callum Armstrong",
+        "expiresOn": null,
+        "replaced": false,
+        "updatedAt": "2026-05-20T11:00:00.000Z"
+      }
+    ],
+    "thanks": [
+      {
+        "id": "00000000-0000-4000-8000-000000000161",
+        "kind": "Message",
+        "givenOn": "2026-11-06",
+        "message": "Jordan, three people told us this month that you are the reason they came back a second time. Thank you for the way you explain things.",
+        "shown": true,
+        "by": "Callum Armstrong"
+      }
+    ],
+    "figures": {
+      "minutes": 2760,
+      "minutesLastYear": 2760,
+      "minutesWaiting": 45,
+      "shiftsAttended": 17,
+      "shiftsMissed": 0,
+      "months": [
+        {
+          "month": "2026-01",
+          "minutes": 0
+        },
+        {
+          "month": "2026-02",
+          "minutes": 0
+        },
+        {
+          "month": "2026-03",
+          "minutes": 0
+        },
+        {
+          "month": "2026-04",
+          "minutes": 0
+        },
+        {
+          "month": "2026-05",
+          "minutes": 0
+        },
+        {
+          "month": "2026-06",
+          "minutes": 240
+        },
+        {
+          "month": "2026-07",
+          "minutes": 360
+        },
+        {
+          "month": "2026-08",
+          "minutes": 120
+        },
+        {
+          "month": "2026-09",
+          "minutes": 540
+        },
+        {
+          "month": "2026-10",
+          "minutes": 660
+        },
+        {
+          "month": "2026-11",
+          "minutes": 540
+        },
+        {
+          "month": "2026-12",
+          "minutes": 300
+        }
+      ]
+    },
+    "updatedAt": "2026-04-30T11:00:00.000Z"
+  },
+  "POST /console/volunteering/volunteers/search": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000026",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000027",
+          "name": "Idris Kellaway",
+          "current": true
+        },
+        "sinceOn": "2026-12-21",
+        "leftOn": null,
+        "roles": [
+          {
+            "id": "00000000-0000-4000-8000-000000000028",
+            "title": "Office helper",
+            "stage": {
+              "id": "00000000-0000-4000-8000-000000000006",
+              "name": "Applied",
+              "kind": "applying"
+            }
+          }
+        ],
+        "minutesLastYear": 0,
+        "missing": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000023",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000024",
+          "name": "Tobias Fenn",
+          "current": true
+        },
+        "sinceOn": "2026-12-20",
+        "leftOn": null,
+        "roles": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "title": "Digital buddy",
+            "stage": {
+              "id": "00000000-0000-4000-8000-000000000006",
+              "name": "Applied",
+              "kind": "applying"
+            }
+          }
+        ],
+        "minutesLastYear": 0,
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000021",
+          "name": "Priti Vaswani",
+          "current": true
+        },
+        "sinceOn": "2026-12-16",
+        "leftOn": null,
+        "roles": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "title": "Digital buddy",
+            "stage": {
+              "id": "00000000-0000-4000-8000-000000000006",
+              "name": "Applied",
+              "kind": "applying"
+            }
+          }
+        ],
+        "minutesLastYear": 0,
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000017",
+          "name": "Cass Pringle",
+          "current": true
+        },
+        "sinceOn": "2026-12-13",
+        "leftOn": null,
+        "roles": [
+          {
+            "id": "00000000-0000-4000-8000-000000000018",
+            "title": "Event steward",
+            "stage": {
+              "id": "00000000-0000-4000-8000-000000000007",
+              "name": "Getting to know you",
+              "kind": "applying"
+            }
+          }
+        ],
+        "minutesLastYear": 0,
+        "missing": 1
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000014",
+          "name": "Lachlan Orde",
+          "current": true
+        },
+        "sinceOn": "2026-12-07",
+        "leftOn": null,
+        "roles": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "title": "Digital buddy",
+            "stage": {
+              "id": "00000000-0000-4000-8000-000000000007",
+              "name": "Getting to know you",
+              "kind": "applying"
+            }
+          }
+        ],
+        "minutesLastYear": 0,
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000011",
+          "name": "Marguerite Stobbart",
+          "current": true
+        },
+        "sinceOn": "2026-11-21",
+        "leftOn": null,
+        "roles": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "title": "Digital buddy",
+            "stage": {
+              "id": "00000000-0000-4000-8000-000000000008",
+              "name": "References and checks",
+              "kind": "applying"
+            }
+          }
+        ],
+        "minutesLastYear": 0,
+        "missing": 4
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000030",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000031",
+          "name": "Alfie Bell",
+          "current": true
+        },
+        "sinceOn": "2026-10-29",
+        "leftOn": null,
+        "roles": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "title": "Digital buddy",
+            "stage": {
+              "id": "00000000-0000-4000-8000-000000000115",
+              "name": "Active",
+              "kind": "active"
+            }
+          }
+        ],
+        "minutesLastYear": 120,
+        "missing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000162",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000163",
+          "name": "Tegan Chowdhury",
+          "current": true
+        },
+        "sinceOn": "2026-09-30",
+        "leftOn": null,
+        "roles": [
+          {
+            "id": "00000000-0000-4000-8000-000000000018",
+            "title": "Event steward",
+            "stage": {
+              "id": "00000000-0000-4000-8000-000000000115",
+              "name": "Active",
+              "kind": "active"
+            }
+          }
+        ],
+        "minutesLastYear": 600,
+        "missing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000061",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000062",
+          "name": "Aisha Doyle",
+          "current": true
+        },
+        "sinceOn": "2026-09-18",
+        "leftOn": null,
+        "roles": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "title": "Digital buddy",
+            "stage": {
+              "id": "00000000-0000-4000-8000-000000000115",
+              "name": "Active",
+              "kind": "active"
+            }
+          }
+        ],
+        "minutesLastYear": 720,
+        "missing": 1
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000164",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000165",
+          "name": "Carys Gill",
+          "current": true
+        },
+        "sinceOn": "2026-09-06",
+        "leftOn": null,
+        "roles": [
+          {
+            "id": "00000000-0000-4000-8000-000000000018",
+            "title": "Event steward",
+            "stage": {
+              "id": "00000000-0000-4000-8000-000000000115",
+              "name": "Active",
+              "kind": "active"
+            }
+          }
+        ],
+        "minutesLastYear": 600,
+        "missing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000166",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000167",
+          "name": "Adam Hussain",
+          "current": true
+        },
+        "sinceOn": "2026-08-08",
+        "leftOn": null,
+        "roles": [
+          {
+            "id": "00000000-0000-4000-8000-000000000028",
+            "title": "Office helper",
+            "stage": {
+              "id": "00000000-0000-4000-8000-000000000115",
+              "name": "Active",
+              "kind": "active"
+            }
+          }
+        ],
+        "minutesLastYear": 360,
+        "missing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000168",
+        "person": {
+          "personId": "00000000-0000-4000-8000-000000000169",
+          "name": "Rory Thackray",
+          "current": true
+        },
+        "sinceOn": "2026-08-04",
+        "leftOn": null,
+        "roles": [],
+        "minutesLastYear": 0,
+        "missing": 0
+      }
+    ],
+    "total": 49,
+    "nextCursor": null
+  }
+}

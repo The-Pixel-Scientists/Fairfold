@@ -33,6 +33,8 @@ export interface RowSelection<Row> {
   onSelectedChange: (selected: ReadonlySet<string>) => void;
   /** Names a row's box by what ticking it chooses, such as "Select Riverside Lunch Club". */
   label: (row: Row) => string;
+  /** Whether a row can be chosen. Without it, every row can. One that cannot has no box. */
+  selectable?: (row: Row) => boolean;
 }
 
 export interface DataTableProps<Row> {
@@ -156,7 +158,10 @@ export function DataTable<Row>({
   const roving = selection !== undefined || onOpenRow !== undefined;
   const active = Math.min(current, Math.max(rows.length - 1, 0));
   const keys = rows.map(rowKey);
-  const chosen = keys.filter((key) => selection?.selected.has(key));
+  const canChoose = (row: Row | undefined) =>
+    row !== undefined && (selection?.selectable?.(row) ?? true);
+  const choosable = keys.filter((_, index) => canChoose(rows[index]));
+  const chosen = choosable.filter((key) => selection?.selected.has(key));
 
   // Roving focus: Tab stops at the focused row, then at what is inside it, and skips every other row's controls.
   useLayoutEffect(() => {
@@ -216,7 +221,7 @@ export function DataTable<Row>({
         }
         break;
       case ' ':
-        if (selection) {
+        if (selection && canChoose(row)) {
           event.preventDefault();
           toggle(key, !selection.selected.has(key));
         }
@@ -266,11 +271,11 @@ export function DataTable<Row>({
                   <Checkbox
                     label="Select all on this page"
                     labelHidden
-                    checked={rows.length > 0 && chosen.length === rows.length}
-                    indeterminate={chosen.length > 0 && chosen.length < rows.length}
+                    checked={choosable.length > 0 && chosen.length === choosable.length}
+                    indeterminate={chosen.length > 0 && chosen.length < choosable.length}
                     onCheckedChange={(on) => {
                       const next = new Set(selection.selected);
-                      for (const key of keys) {
+                      for (const key of choosable) {
                         if (on) next.add(key);
                         else next.delete(key);
                       }
@@ -344,14 +349,16 @@ export function DataTable<Row>({
               >
                 {selection && (
                   <td className={cx(cell, 'w-0')}>
-                    <Checkbox
-                      label={selection.label(row)}
-                      labelHidden
-                      checked={selection.selected.has(keys[index] ?? '')}
-                      onCheckedChange={(on) => {
-                        toggle(keys[index] ?? '', on);
-                      }}
-                    />
+                    {canChoose(row) && (
+                      <Checkbox
+                        label={selection.label(row)}
+                        labelHidden
+                        checked={selection.selected.has(keys[index] ?? '')}
+                        onCheckedChange={(on) => {
+                          toggle(keys[index] ?? '', on);
+                        }}
+                      />
+                    )}
                   </td>
                 )}
                 {columns.map((column) => {

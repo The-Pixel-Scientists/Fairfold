@@ -137,6 +137,18 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'funds_budget_move',
       ]),
     },
+    {
+      module: 'volunteers',
+      tables: feed([
+        'volunteer_role',
+        'volunteer',
+        'volunteer_involvement',
+        'volunteer_shift',
+        'volunteer_booking',
+        'volunteer_hours',
+        'volunteer_expense',
+      ]),
+    },
   ] satisfies Contribution[];
 }
 
