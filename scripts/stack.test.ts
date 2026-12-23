@@ -132,7 +132,9 @@ describe('selfSignedCertificate', () => {
   const parsed = new X509Certificate(certificate);
 
   it('names the stack hosts alone, for server authentication', () => {
-    expect(parsed.subjectAltName).toBe('DNS:console.localhost, DNS:portal.localhost');
+    expect(parsed.subjectAltName).toBe(
+      'DNS:console.localhost, DNS:portal.localhost, DNS:embed.localhost',
+    );
     expect(parsed.checkHost('portal.localhost')).toBe('portal.localhost');
     expect(parsed.checkHost('api.localhost')).toBeUndefined();
     expect(parsed.keyUsage).toEqual(['1.3.6.1.5.5.7.3.1']);

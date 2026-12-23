@@ -3,7 +3,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { newToken } from './cookies.ts';
-import { appResolver, normaliseHost, singleHostRewrite } from './hosts.ts';
+import {
+  appResolver,
+  embedHostCheck,
+  normaliseHost,
+  sharesSite,
+  singleHostRewrite,
+} from './hosts.ts';
 import { loadAuthSettings } from './settings.ts';
 
 const base = {
@@ -48,6 +54,42 @@ describe('normaliseHost', () => {
     '.',
   ])('refuses %j', (host) => {
     expect(normaliseHost(host)).toBeNull();
+  });
+});
+
+describe('sharesSite', () => {
+  it.each([
+    ['https://grants.example.org', 'https://grants.example.org'],
+    ['https://forms.example.org', 'https://grants.example.org'],
+    ['https://example.org', 'https://grants.example.org'],
+    ['https://forms.grants.example.org', 'https://grants.example.org'],
+    ['https://a.one.example.org', 'https://b.two.example.org'],
+    ['https://forms.funder.org.uk', 'https://grants.funder.org.uk'],
+    ['https://forms.example.org:8443', 'https://grants.example.org'],
+  ])('is one site for %s and %s', (one, other) => {
+    expect(sharesSite(one, other)).toBe(true);
+    expect(sharesSite(other, one)).toBe(true);
+  });
+
+  it.each([
+    ['https://forms-example.org', 'https://grants.example.org'],
+    ['https://funder-forms.org.uk', 'https://grants.funder.org.uk'],
+    ['https://funder-forms.org.uk', 'https://funder.org.uk'],
+    ['https://embed.localhost:8443', 'https://portal.localhost:8443'],
+  ])('is two sites for %s and %s', (one, other) => {
+    expect(sharesSite(one, other)).toBe(false);
+    expect(sharesSite(other, one)).toBe(false);
+  });
+});
+
+describe('embedHostCheck', () => {
+  it('knows the configured embed host alone, and none when there is none', () => {
+    const embeds = embedHostCheck({ ...twoHosts, embedOrigin: 'https://funder-forms.net' });
+    expect(embeds('Funder-Forms.net.:443')).toBe(true);
+    for (const host of ['portal.example.org', 'x.funder-forms.net', '', 'a@funder-forms.net']) {
+      expect(embeds(host), host).toBe(false);
+      expect(embedHostCheck(twoHosts)(host), host).toBe(false);
+    }
   });
 });
 

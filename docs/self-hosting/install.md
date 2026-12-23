@@ -158,7 +158,7 @@ Bash, on the server:
 ```
 
 This starts Fairfold with a temporary self-signed certificate, asks Let's
-Encrypt for one certificate naming both host names (answering its challenge
+Encrypt for one certificate naming every host name (answering its challenge
 on port 80), installs it and restarts the proxy. The first start takes a few
 minutes: it creates the database, runs every migration and loads the virus
 scanner's signatures.
@@ -307,6 +307,7 @@ whole server is down.
 | ------------------- | ------------------------------------------------------------------------------ |
 | `proxy`             | nginx (the `edge` image): TLS, HSTS, rate limits, the only thing on 80 and 443 |
 | `console`, `portal` | The two web apps' servers                                                      |
+| `embed`             | Only with `TPS_EMBED_HOST`: serves forms shown on other websites               |
 | `api`               | The API                                                                        |
 | `worker`            | Background jobs, such as decision emails and scheduled reminders               |
 | `migrate`           | Runs the database roles script and every pending migration, then exits         |
@@ -329,6 +330,46 @@ check and webhooks.
 | `certs/`, `letsencrypt/`       | The certificate and Let's Encrypt's account              |
 | Docker volume `postgres-data`  | The database                                             |
 | Docker volume `seaweedfs-data` | Uploaded files                                           |
+
+## Forms on other websites
+
+Organisations can show a published form inside a page of their own website.
+This is off until you give it a host name, and nothing extra runs while it is
+off.
+
+**Use a different domain from the other two**, such as `forms.example.net`
+beside `grants.example.org`. This page is the one part of Fairfold that other
+websites may show, and a browser keeps it apart from people's sign-ins only
+when it is on another domain: `forms.example.org` would count as the same site
+as `grants.example.org`. `./fairfold` refuses a host on the same domain, and
+so does the API.
+
+1. Add a DNS record for the host name, pointing at this server.
+2. Set `TPS_EMBED_HOST` in `fairfold.env`, such as
+   `TPS_EMBED_HOST=forms.example.net`.
+3. Get a certificate that names it, and start it.
+
+   Bash, on the server:
+
+   ```bash
+   ./fairfold certificate letsencrypt --email it@example.org
+   ./fairfold up
+   ```
+
+   With a certificate of your own, add the name to it and run `./fairfold up`.
+   If the host has a separate certificate, name its files with
+   `TPS_EMBED_CERTIFICATE_FILE` and `TPS_EMBED_CERTIFICATE_KEY_FILE`.
+
+4. Check it with `./fairfold check`, which also says if the certificate leaves
+   the host out.
+
+Nothing is shown anywhere yet. Each organisation's administrator lists the
+websites that may show its forms, and staff copy the code from the form
+([Show a form on your own website](../../modules/forms/docs/embedding.md)).
+
+The host answers for public forms and nothing else. It has no sign-in, sets no
+cookie, and removes any that arrives. To turn it off, clear `TPS_EMBED_HOST`
+and run `./fairfold up`: pages that show a form then show an empty box.
 
 ## Behind another proxy
 
@@ -360,7 +401,7 @@ own ends TLS in front of it instead:
   }
   ```
 
-- **Keep the certificate on the kit's proxy valid** for both host names, as
+- **Keep the certificate on the kit's proxy valid** for every host name, as
   the front proxy should check it. `./fairfold certificate letsencrypt` needs
   port 80 passed through for its challenges; otherwise use your own
   certificate.

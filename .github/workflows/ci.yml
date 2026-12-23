@@ -318,10 +318,10 @@ jobs:
       # run changes the stack (a merge happens once), so a retry would not
       # start where the first try did.
       #
-      # Chromium resolves console.localhost and portal.localhost itself, but
+      # Chromium resolves the stack's names under .localhost itself, but
       # the specs' own API calls go through Node.js, which asks the system,
       # and the runner's resolver does not always answer for them. The host
-      # entries make both names point at this machine every time.
+      # entries make each name point at this machine every time.
       - name: Fill the stack with synthetic data and run the part's specs against it
         env:
           SCENARIO: ${{ matrix.scenario }}
@@ -336,6 +336,7 @@ jobs:
           specs() {
             docker run --rm --network host --ipc host \
               --add-host console.localhost:127.0.0.1 --add-host portal.localhost:127.0.0.1 \
+              --add-host embed.localhost:127.0.0.1 \
               --volume "$PWD:$PWD" --workdir "$PWD" \
               --volume "$HOME/.tps:/root/.tps:ro" \
               --env CI --env TPS_E2E_STACK=1 --env TPS_E2E_WAVE1 --env TPS_E2E_BROWSER \

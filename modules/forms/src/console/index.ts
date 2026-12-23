@@ -53,6 +53,12 @@ export const formsRoutes: readonly RouteDefinition[] = [
     load: () => import('./settings/SettingsPage.tsx'),
   },
   {
+    path: '/forms/:formId/share',
+    title: 'Share the form',
+    params: ids,
+    load: () => import('./share/SharePage.tsx'),
+  },
+  {
     path: '/forms/:formId/retention',
     title: 'How long responses are kept',
     params: ids,
