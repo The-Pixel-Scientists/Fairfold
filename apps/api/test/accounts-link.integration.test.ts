@@ -1,0 +1,621 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The link to the accounts package (issue 389, ADR 0073) through the whole
+// API and the worker's jobs, against the test database: set up by one
+// member, sent from by another, with practice accounts and then with a
+// stand-in for Xero. Nothing goes until a member sends it, nothing goes
+// twice, and what the package says is shown and never acted on.
+
+import { randomUUID } from 'node:crypto';
+
+import { createDatabase, withTenant } from '@pixel-scientists/db';
+import {
+  accountsHolds,
+  financeMessages,
+  financeRefusals,
+  type AccountsChoices,
+  type AccountsLinkSettings,
+  type AccountsOverview,
+  type AccountsRecordDetail,
+  type AccountsRecordList,
+  type ReadyList,
+  type ReadyRecord,
+  type SendAnswer,
+} from '@pixel-scientists/finance/contracts';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import {
+  standInApp,
+  standInBank,
+  standInCategories,
+  XeroStandIn,
+} from '../../../modules/finance/src/server/accounts/xero-stand-in.ts';
+import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { databaseSettings } from '../../../packages/db/test/connect.ts';
+import {
+  addSubmission,
+  decisionRow,
+  release,
+  type Submission,
+} from '../../../packages/db/test/grants/decision-fixtures.ts';
+import { addOrganisation } from '../../../packages/db/test/party/fixtures.ts';
+import {
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+  type TestTenant,
+} from '../../../packages/db/test/tenants.ts';
+import { buildApp } from '../src/app.ts';
+import { loadConfig, Secret, type ModuleSettings } from '../src/config.ts';
+import { openDatabase } from '../src/database.ts';
+import { createLogger } from '../src/logger.ts';
+import { composeModules } from '../src/modules.ts';
+import { approvalKinds, createWorkflowService } from '../src/platform/approvals/index.ts';
+import { workerModuleJobs } from '../src/worker/module-jobs.ts';
+import { addActor, type Actor } from './approvals-support.ts';
+import { switchModule } from './modules-on.ts';
+import { smtpTestSettings, testAuth, testSession } from './support.ts';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+const { database: settings } = loadConfig({
+  ...process.env,
+  ...smtpTestSettings,
+  TPS_API_PORT: '41179',
+  TPS_DB_NAME: process.env['TPS_TEST_DB_NAME'],
+});
+const logger = createLogger({ level: 'silent' });
+const database = openDatabase(settings, logger);
+const auth = testAuth();
+const jobs = await database.startJobs(() => undefined);
+const moduleSettings = {
+  connect: {
+    secret: {
+      current: 1,
+      versions: new Map([[1, new Secret('synthetic-connect-secret-0123456789')]]),
+    },
+  },
+  assure: { registryKeys: {}, sanctionsListUrl: undefined },
+} as unknown as ModuleSettings;
+const mail: Parameters<typeof workerModuleJobs>[0] = {
+  portalOrigin: 'http://portal.localhost',
+  sender: { send: () => Promise.resolve({ sent: true }) },
+};
+const modules = composeModules({
+  publicTenants: database.publicTenants,
+  mail,
+  jobs,
+  settings: moduleSettings,
+});
+const api = await buildApp({
+  logger,
+  checkDatabase: () => database.check(),
+  inTenant: database.inTenant,
+  auth: auth.module,
+  workflow: createWorkflowService(approvalKinds, () => Promise.resolve()),
+  ...modules,
+});
+const workerSettings = databaseSettings('app_worker', 1);
+const worker = createDatabase<unknown>({
+  host: workerSettings.host,
+  port: workerSettings.port,
+  database: workerSettings.database,
+  password: workerSettings.password,
+  role: 'app_worker',
+  maxConnections: 1,
+  applicationName: 'tps-db-tests',
+});
+const accountsJob = workerModuleJobs(mail, { jobs, settings: moduleSettings }).find(
+  ({ queue }) => queue.name === 'finance.accounts_work',
+);
+
+const xero = new XeroStandIn();
+
+async function call(
+  actor: Actor,
+  method: 'GET' | 'POST' | 'PUT',
+  path: string,
+  payload?: object,
+  stale = false,
+) {
+  const session = testSession({
+    userId: actor.userId,
+    tenant: actor.tenant.id,
+    recentAuthAt: stale ? null : new Date(),
+  });
+  return api.inject({
+    method,
+    url: `/api/console${path}`,
+    headers: {
+      ...auth.as({ app: 'console', session }, actor.token),
+      ...(method === 'POST' ? { 'idempotency-key': randomUUID() } : {}),
+    },
+    ...(payload === undefined ? {} : { payload }),
+  });
+}
+
+async function ok<T>(answer: ReturnType<typeof call>, status = 200): Promise<T> {
+  const response = await answer;
+  expect(response.statusCode, response.body).toBe(status);
+  return response.json<T>();
+}
+
+async function refused(answer: ReturnType<typeof call>, detail: string, status = 409) {
+  const response = await answer;
+  expect(response.statusCode, response.body).toBe(status);
+  expect(response.json<{ detail?: string }>().detail).toBe(detail);
+}
+
+const LINK = '/payments/accounts-link';
+const today = new Date();
+const daysAgo = (days: number) =>
+  new Date(today.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+
+let tenantA: TestTenant;
+/** Sets the link up; does not prepare payments. */
+let manager: Actor;
+/** Sends; may not set the link up. */
+let clerk: Actor;
+let lead: Actor;
+let clerkB: Actor;
+let trust: string;
+let grant: Submission;
+let first: string | undefined;
+
+const overview = () => ok<AccountsOverview>(call(clerk, 'GET', LINK));
+const ready = async (query = ''): Promise<ReadyRecord[]> =>
+  (await ok<ReadyList>(call(clerk, 'GET', `${LINK}/ready${query}`))).records;
+const records = async (query = '') =>
+  (await ok<AccountsRecordList>(call(clerk, 'GET', `${LINK}/records${query}`))).records;
+const send = (rows: readonly ReadyRecord[]) =>
+  ok<SendAnswer>(
+    call(clerk, 'POST', `${LINK}/send`, {
+      records: rows.map(({ kind, sourceId, turn }) => ({ kind, sourceId, turn })),
+    }),
+  );
+const save = (change: Partial<AccountsLinkSettings>, link: AccountsOverview['link']) =>
+  ok<AccountsOverview>(call(manager, 'PUT', `${LINK}/settings`, { ...link?.settings, ...change }));
+
+/** One job, as the worker runs it. What it queues next is left for the test to run. */
+async function work(task: 'refresh' | 'send' | 'check') {
+  const { link } = await overview();
+  await withTenant(worker, trustedTenantId(tenantA.id), (trx) =>
+    Promise.resolve(
+      accountsJob?.handler(trx, {
+        id: randomUUID(),
+        data: { linkId: link?.id, task, tries: 0 },
+        context: { sender: jobs, requestId: randomUUID(), causingUserId: clerk.id },
+      }),
+    ),
+  );
+}
+
+/** The award's schedule: £9,000 owed, and the rest only once a report is in. */
+const schedule = (contingent: number) =>
+  call(lead, 'PUT', `/submissions/${grant.application}/payments`, {
+    payments: [
+      {
+        ...(first === undefined ? {} : { id: first }),
+        dueOn: daysAgo(20),
+        amountMinor: 900_000,
+        basis: 'liability',
+        condition: '',
+        paidOn: null,
+      },
+      {
+        dueOn: daysAgo(-60),
+        amountMinor: contingent,
+        basis: 'contingent',
+        condition: 'A progress report we accept.',
+        paidOn: null,
+      },
+    ],
+  });
+
+/** A payment the bank has made, as a finished run leaves it. */
+const pay = (source: string, amountMinor: number, paidOn: string, payee = trust): Promise<string> =>
+  asMigratorIn(tenantA.id, async (client) => {
+    const triggers = ['check_payment_request_insert', 'check_payment_request_again'];
+    for (const name of triggers) {
+      await client.query(`ALTER TABLE finance.payment_request DISABLE TRIGGER ${name}`);
+    }
+    const id = await insertRow(client, 'finance.payment_request', {
+      tenant_id: tenantA.id,
+      payee_party_id: payee,
+      amount_minor: amountMinor,
+      base_amount_minor: amountMinor,
+      base_currency: 'GBP',
+      currency: 'GBP',
+      due_on: paidOn,
+      source_module: 'grants',
+      source_kind: 'award_payment',
+      source_id: source,
+      status: 'paid',
+      requested_by: clerk.id,
+      requested_at: `${paidOn}T09:00:00Z`,
+      paid_on: paidOn,
+    });
+    for (const name of triggers) {
+      await client.query(`ALTER TABLE finance.payment_request ENABLE TRIGGER ${name}`);
+    }
+    return id;
+  });
+
+beforeAll(async () => {
+  vi.stubGlobal('fetch', xero.fetch);
+  const [a, b] = await Promise.all([createTestTenant(), createTestTenant()]);
+  tenantA = a;
+  [manager, clerk, lead, clerkB] = await Promise.all([
+    addActor(a, ['payments_approver']),
+    addActor(a, ['payments_preparer']),
+    addActor(a, ['programme_manager']),
+    addActor(b, ['payments_preparer']),
+  ]);
+  await Promise.all([
+    switchModule(a, 'finance'),
+    switchModule(a, 'grants'),
+    switchModule(b, 'finance'),
+  ]);
+  await asMigratorIn(a.id, async (client) => {
+    trust = await addOrganisation(client, a, { name: 'Riverside Community Trust' });
+    grant = await addSubmission(client, a);
+    await client.query('UPDATE grants.application SET organisation_id = $2 WHERE id = $1', [
+      grant.application,
+      trust,
+    ]);
+    const decision = await insertRow(client, 'grants.decision', decisionRow(a, grant));
+    await release(client, decision, grant.manager);
+  });
+  const { payments } = await ok<{ payments: { id: string }[] }>(schedule(600_000));
+  first = payments[0]?.id;
+}, 60_000);
+
+afterAll(async () => {
+  vi.unstubAllGlobals();
+  await worker.destroy();
+  await api.close();
+  await database.close();
+});
+
+describe('practice accounts', () => {
+  it('is set up by a member who manages it, after signing in again, once', async () => {
+    const input = { package: 'practice', startOn: daysAgo(90) };
+    expect((await call(clerk, 'POST', LINK, input)).statusCode).toBe(403);
+    expect((await call(manager, 'POST', LINK, input, true)).statusCode).toBe(403);
+    const made = await ok<AccountsOverview>(call(manager, 'POST', LINK, input), 201);
+    expect(made).toMatchObject({
+      link: { package: 'practice', status: 'new', refreshedAt: null },
+      canKeepCredentials: true,
+      steps: ['grants_account', 'bank_account'],
+    });
+    await refused(call(manager, 'POST', LINK, input), financeRefusals.accountsLinked);
+    await refused(
+      call(clerk, 'POST', `${LINK}/send`, {
+        records: [{ kind: 'award', sourceId: grant.application, turn: 1 }],
+      }),
+      financeRefusals.accountsNotRefreshed,
+    );
+    expect(await ok<AccountsOverview>(call(clerkB, 'GET', LINK))).toMatchObject({ link: null });
+  });
+
+  it("reads the package's accounts, which are then all there is to choose from", async () => {
+    await work('refresh');
+    const { link } = await overview();
+    expect(link).toMatchObject({ status: 'working', organisationName: 'Practice accounts' });
+    const choices = await ok<AccountsChoices>(call(clerk, 'GET', `${LINK}/choices`));
+    expect(choices.accounts.map(({ id }) => id)).toContain('300');
+    expect(choices.mappings).toContainEqual(
+      expect.objectContaining({ subject: 'programme', key: grant.programme, accountCode: null }),
+    );
+    await refused(
+      call(manager, 'PUT', `${LINK}/settings`, {
+        ...link?.settings,
+        accounts: { ...link?.settings.accounts, grants: '999' },
+      }),
+      financeMessages.accountsCode,
+      400,
+    );
+    const saved = await save(
+      {
+        sends: ['awards', 'payments', 'returns', 'repayments', 'owed'],
+        accounts: { grants: '300', payable: null, bank: 'practice-current', returned: null },
+        programmeCategoryId: 'programme',
+      },
+      link,
+    );
+    expect(saved.steps).toEqual(['payable_account']);
+  });
+
+  it('holds an award until there is an account for what is owed, and codes it by programme', async () => {
+    const [award, ...rest] = await ready();
+    expect(rest).toEqual([]);
+    // What waits on a condition is not owed yet, so it is not sent.
+    expect(award).toMatchObject({
+      kind: 'award',
+      amountMinor: 900_000,
+      partyName: 'Riverside Community Trust',
+      holds: ['no_payable'],
+      uncoded: true,
+      path: `/grants/${grant.application}`,
+    });
+    expect(await send([award as ReadyRecord])).toEqual({ queued: 0, skipped: 1 });
+    const { link } = await overview();
+    await save(
+      { accounts: { grants: '300', payable: '840', bank: 'practice-current', returned: null } },
+      link,
+    );
+    await ok(
+      call(manager, 'PUT', `${LINK}/mappings`, {
+        subject: 'programme',
+        key: grant.programme,
+        accountCode: '310',
+        optionId: 'programme-2',
+      }),
+    );
+    expect((await ready())[0]).toMatchObject({
+      holds: [],
+      uncoded: false,
+      lines: [
+        { account: '310', accountName: 'Grants to people', options: ['Young people'] },
+        { account: '840', amountMinor: -900_000 },
+      ],
+    });
+  });
+
+  it('sends what a member chose, once, and reads back where it stands', async () => {
+    expect(await send(await ready())).toEqual({ queued: 1, skipped: 0 });
+    expect(await ready()).toEqual([]);
+    expect((await overview()).counts).toMatchObject({ waiting: 1, sent: 0 });
+    await work('send');
+    await work('send');
+    await work('check');
+    const [award] = await records();
+    expect(award).toMatchObject({
+      kind: 'award',
+      status: 'sent',
+      ledgerStatus: 'draft',
+      difference: null,
+    });
+    const history = await ok<{ events: { action: string }[] }>(
+      call(clerk, 'GET', `${LINK}/records/${award?.id ?? ''}/history`),
+    );
+    expect(history.events.map(({ action }) => action)).toEqual([
+      'finance.accounts_record.status_read',
+      'finance.accounts_record.sent',
+      'finance.accounts_record.queued',
+    ]);
+  });
+
+  it('sends the difference when what is owed on an award changes', async () => {
+    await ok(schedule(400_000));
+    // The rest of the award has no date yet, and nothing it waits on, so it is owed.
+    const [change] = await ready();
+    expect(change).toMatchObject({ kind: 'award', turn: 2, amountMinor: 200_000, down: false });
+  });
+
+  it('leaves a record out with a reason, and puts it back', async () => {
+    const [change] = await ready();
+    const pick = { kind: change?.kind, sourceId: change?.sourceId, turn: change?.turn };
+    await ok(
+      call(clerk, 'POST', `${LINK}/leave-out`, {
+        records: [pick],
+        reason: 'Our auditors entered this one.',
+      }),
+    );
+    expect(await ready()).toEqual([]);
+    const [left] = await records('?show=left_out');
+    expect(left).toMatchObject({ reason: 'Our auditors entered this one.', turn: 2 });
+    const after = await ok<AccountsOverview>(
+      call(clerk, 'POST', `${LINK}/records/${left?.id ?? ''}/put-back`),
+    );
+    expect(after.counts).toMatchObject({ leftOut: 0, ready: 1 });
+    const [sent] = await records('?show=sent');
+    await refused(
+      call(clerk, 'POST', `${LINK}/records/${sent?.id ?? ''}/put-back`),
+      financeRefusals.accountsNotLeftOut,
+    );
+  });
+
+  it('ends, keeps nothing open, and takes no more', async () => {
+    expect((await call(clerk, 'POST', `${LINK}/end`)).statusCode).toBe(403);
+    expect(await ok<AccountsOverview>(call(manager, 'POST', `${LINK}/end`))).toMatchObject({
+      link: null,
+    });
+    await refused(call(clerk, 'GET', `${LINK}/ready`), financeRefusals.accountsNoLink);
+  });
+});
+
+describe('Xero', () => {
+  const secretInput = {
+    package: 'xero',
+    accountName: standInApp.accountName,
+    startOn: daysAgo(90),
+  };
+
+  it('stops on a secret Xero does not accept, and never gives the secret back', async () => {
+    const made = await call(manager, 'POST', LINK, { ...secretInput, secret: 'wrong-secret' });
+    expect(made.statusCode, made.body).toBe(201);
+    expect(made.body).not.toContain('wrong-secret');
+    await work('refresh');
+    expect((await overview()).link).toMatchObject({ status: 'stopped', problem: 'signed_out' });
+    const kept = await asMigratorIn(tenantA.id, (client) =>
+      client.query<{ sealed_secret: Buffer }>(
+        "SELECT sealed_secret FROM finance.accounts_link WHERE package = 'xero'",
+      ),
+    );
+    expect(kept.rows[0]?.sealed_secret.toString('latin1')).not.toContain('wrong-secret');
+    const fixed = await call(manager, 'PUT', `${LINK}/credentials`, standInApp);
+    expect(fixed.body).not.toContain(standInApp.secret);
+    await work('refresh');
+    expect((await overview()).link).toMatchObject({
+      status: 'working',
+      organisationName: 'Synthetic Giving',
+      problem: null,
+    });
+  });
+
+  it('sends a payment as a bill, and the money against it once the bill is approved there', async () => {
+    const { link } = await overview();
+    await save(
+      {
+        sends: ['payments'],
+        paymentsAs: 'bill',
+        accounts: { grants: '300', payable: '840', bank: standInBank, returned: null },
+        fundCategoryId: standInCategories.fund,
+      },
+      link,
+    );
+    const paymentId = await pay(first ?? '', 900_000, daysAgo(2));
+    const both = await ready();
+    expect(both.map(({ kind, holds }) => [kind, holds])).toEqual([
+      ['bill', []],
+      ['payment', ['bill_first']],
+    ]);
+    expect(await send(both)).toEqual({ queued: 1, skipped: 1 });
+    await work('send');
+    const [bill] = xero.kept.Invoices;
+    expect(bill).toMatchObject({ Type: 'ACCPAY', Status: 'DRAFT' });
+    expect(xero.kept.Contacts).toMatchObject([
+      { Name: 'Riverside Community Trust', ContactNumber: trust },
+    ]);
+
+    expect(await send(await ready())).toEqual({ queued: 1, skipped: 0 });
+    await work('send');
+    const [failed] = await records('?show=failed');
+    expect(failed).toMatchObject({ kind: 'payment', problem: 'waits_for_approval' });
+    Object.assign(bill ?? {}, { Status: 'AUTHORISED' });
+    const again = await ok<AccountsRecordDetail>(
+      call(clerk, 'POST', `${LINK}/records/${failed?.id ?? ''}/retry`),
+    );
+    expect(again).toMatchObject({
+      status: 'waiting',
+      settles: { number: bill?.['InvoiceNumber'] },
+    });
+    await work('send');
+    expect(xero.kept.Payments).toMatchObject([{ Amount: 9000 }]);
+
+    await work('check');
+    const [paidBill] = await records('?kind=bill');
+    expect(paidBill).toMatchObject({ ledgerStatus: 'paid', difference: null });
+    expect(
+      await ok<AccountsRecordDetail>(call(clerk, 'GET', `${LINK}/records/${paidBill?.id ?? ''}`)),
+    ).toMatchObject({
+      link: expect.stringContaining('go.xero.com') as string,
+      settledBy: [{ number: failed?.number }],
+      attempts: 1,
+    });
+    expect(paymentId).toBe(paidBill?.sourceId);
+  });
+
+  it('shows a record voided there, and changes nothing here', async () => {
+    const { link } = await overview();
+    await save({ paymentsAs: 'spend' }, link);
+    const paymentId = await pay(randomUUID(), 12_345, daysAgo(1));
+    expect(await send(await ready())).toEqual({ queued: 1, skipped: 0 });
+    await work('send');
+    const [spent] = xero.kept.BankTransactions;
+    expect(spent).toMatchObject({ Type: 'SPEND', LineItems: [{ UnitAmount: 123.45 }] });
+    Object.assign(spent ?? {}, { Status: 'DELETED' });
+    await work('check');
+    expect(await records('?show=differs')).toMatchObject([
+      { sourceId: paymentId, ledgerStatus: 'voided', difference: 'voided_there' },
+    ]);
+    const { rows } = await asMigratorIn(tenantA.id, (client) =>
+      client.query('SELECT status FROM finance.payment_request WHERE id = $1', [paymentId]),
+    );
+    expect(rows).toEqual([{ status: 'paid' }]);
+  });
+
+  it('makes nothing twice when a job stops after Xero has answered', async () => {
+    await pay(randomUUID(), 5_000, daysAgo(1));
+    await send(await ready());
+    const before = xero.kept.BankTransactions.length;
+    const { link } = await overview();
+    const crash = withTenant(worker, trustedTenantId(tenantA.id), async (trx) => {
+      await accountsJob?.handler(trx, {
+        id: randomUUID(),
+        data: { linkId: link?.id, task: 'send', tries: 0 },
+        context: { sender: jobs, requestId: randomUUID(), causingUserId: clerk.id },
+      });
+      throw new Error('The worker stopped before it committed.');
+    });
+    await expect(crash).rejects.toThrow('The worker stopped');
+    expect((await overview()).counts.waiting).toBe(1);
+    await work('send');
+    expect(xero.kept.BankTransactions).toHaveLength(before + 1);
+    expect((await overview()).counts.waiting).toBe(0);
+  });
+
+  it('waits when Xero is busy, and stops when it says no to the link', async () => {
+    await pay(randomUUID(), 7_000, daysAgo(1));
+    await send(await ready());
+    xero.next.push(() => new Response('{}', { status: 429, headers: { 'retry-after': '5' } }));
+    await work('send');
+    expect(await overview()).toMatchObject({ link: { status: 'working' }, counts: { waiting: 1 } });
+    xero.next.push(() => new Response('{}', { status: 403 }));
+    await work('send');
+    expect(await overview()).toMatchObject({
+      link: { status: 'stopped', problem: 'not_allowed' },
+      counts: { waiting: 1 },
+    });
+    await pay(randomUUID(), 8_000, daysAgo(1));
+    const [next] = await ready();
+    await refused(
+      call(clerk, 'POST', `${LINK}/send`, {
+        records: [{ kind: next?.kind, sourceId: next?.sourceId, turn: next?.turn }],
+      }),
+      financeRefusals.accountsStopped,
+    );
+    await ok(call(clerk, 'POST', `${LINK}/refresh`));
+    await work('refresh');
+    await work('send');
+    expect(await overview()).toMatchObject({ link: { status: 'working' }, counts: { waiting: 0 } });
+  });
+
+  it('says what a held record needs when it is tried again', async () => {
+    await send(await ready());
+    xero.next.push(
+      () => new Response('{"BankTransactions":[]}', { status: 200 }),
+      () =>
+        new Response(
+          JSON.stringify({ Elements: [{ ValidationErrors: [{ Message: 'Period is locked.' }] }] }),
+          { status: 400 },
+        ),
+    );
+    await work('send');
+    const [failed] = await records('?show=failed');
+    expect(failed).toMatchObject({ problem: 'refused', problemDetail: 'Period is locked.' });
+    const { link } = await overview();
+    await save({ accounts: { grants: null, payable: null, bank: null, returned: null } }, link);
+    await refused(
+      call(clerk, 'POST', `${LINK}/records/${failed?.id ?? ''}/retry`),
+      accountsHolds.no_account,
+    );
+  });
+
+  it('names nobody in a record for someone erased since, and says it goes in by hand', async () => {
+    const { link } = await overview();
+    await save(
+      {
+        sends: ['payments'],
+        paymentsAs: 'spend',
+        accounts: { grants: '300', payable: '840', bank: standInBank, returned: null },
+        fundCategoryId: null,
+      },
+      link,
+    );
+    const person = await asMigratorIn(tenantA.id, (client) =>
+      insertRow(client, 'party.party', { tenant_id: tenantA.id, kind: 'person' }),
+    );
+    const paid = await pay(randomUUID(), 50_000, daysAgo(1), person);
+    await asMigratorIn(tenantA.id, async (client) => {
+      await client.query("UPDATE party.party SET status = 'erased' WHERE id = $1", [person]);
+    });
+    const mine = (await ready()).filter((entry) => entry.sourceId === paid);
+    expect(mine).toMatchObject([{ kind: 'payment', partyName: null, holds: [] }]);
+    expect(await send(mine)).toEqual({ queued: 1, skipped: 0 });
+    await work('send');
+    const [failed] = (await records('?show=failed')).filter((entry) => entry.sourceId === paid);
+    expect(failed).toMatchObject({ problem: 'no_payee', partyName: null, problemDetail: null });
+  });
+});

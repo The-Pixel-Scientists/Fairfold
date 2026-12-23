@@ -3,8 +3,9 @@
 // Payments' contribution to subject access (ADR 0016, ADR 0027, ADR 0043):
 // the payee's bank details versions, with who approved and how each was
 // checked, the payments asked for them, the run items that paid them, the
-// finance tasks on those payments and the references the funder's finance
-// system uses for them. Runs and their approvals name no payee, so none is
+// finance tasks on those payments, the references the funder's finance
+// system uses for them, the money they owed back with every reminder about
+// it, and the records of theirs sent to the accounts package. Runs and their approvals name no payee, so none is
 // included. The column lists copy the classification map, which a module
 // may not import; a test keeps them in step. Read in the caller's
 // transaction, so row-level security leaves out any other tenant, and
@@ -53,11 +54,12 @@ const approvalLink = internal(
 
 /**
  * Each table, its classified columns, and its subject path: the column that
- * holds the payee's party id or, with a `parent`, the column that joins to
+ * holds the payee's party id, two of them where a row is about two parties,
+ * or, with a `parent`, the column that joins to
  * the parent's rows. Parents come before the tables joined to them.
  */
 export const subjectTables: Readonly<
-  Record<string, { column: string; parent?: string; columns: Columns }>
+  Record<string, { column: string | readonly [string, string]; parent?: string; columns: Columns }>
 > = {
   'finance.bank_account_version': {
     column: 'payee_party_id',
@@ -160,6 +162,152 @@ export const subjectTables: Readonly<
       'updated_by',
     ),
   },
+  'finance.owed': {
+    column: 'payer_party_id',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'reference',
+      'payer_party_id',
+      'kind_key',
+      'amount_minor',
+      'currency',
+      'agreed_on',
+      'reason',
+      'source_module',
+      'source_kind',
+      'source_id',
+      'status',
+      'close_reason',
+      'closed_at',
+      'closed_by',
+      'created_at',
+      'created_by',
+      'updated_at',
+      'updated_by',
+    ),
+  },
+  'finance.owed_plan': {
+    column: 'owed_id',
+    parent: 'finance.owed',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'owed_id',
+      'version',
+      'reason',
+      'created_at',
+      'created_by',
+    ),
+  },
+  'finance.owed_due': {
+    column: 'plan_id',
+    parent: 'finance.owed_plan',
+    columns: internal('tenant_id', 'id', 'plan_id', 'due_on', 'amount_minor'),
+  },
+  'finance.owed_receipt': {
+    column: 'owed_id',
+    parent: 'finance.owed',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'owed_id',
+      'received_on',
+      'amount_minor',
+      'reference',
+      'note',
+      'linked_id',
+      'status',
+      'voided_at',
+      'voided_by',
+      'created_at',
+      'created_by',
+    ),
+  },
+  'finance.owed_write_off': {
+    column: 'owed_id',
+    parent: 'finance.owed',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'owed_id',
+      'amount_minor',
+      'reason',
+      'status',
+      'approval_request_id',
+      'definition_key',
+      'step_id',
+      'settled_at',
+      'settled_by',
+      'created_at',
+      'created_by',
+    ),
+  },
+  'finance.owed_chase': {
+    column: ['payer_party_id', 'person_id'],
+    columns: [
+      ...internal(
+        'tenant_id',
+        'id',
+        'owed_id',
+        'payer_party_id',
+        'way',
+        'chased_on',
+        'person_id',
+        'template_key',
+      ),
+      ...personal('subject', 'body'),
+      ...internal('status', 'outcome_code', 'created_at', 'created_by'),
+    ],
+  },
+  'finance.owed_task': {
+    column: 'owed_id',
+    parent: 'finance.owed',
+    columns: internal('tenant_id', 'id', 'task_id', 'owed_id'),
+  },
+  'finance.accounts_contact': {
+    column: 'party_id',
+    columns: internal('tenant_id', 'id', 'link_id', 'party_id', 'external_id', 'created_at'),
+  },
+  'finance.accounts_record': {
+    column: 'party_id',
+    columns: [
+      ...internal(
+        'tenant_id',
+        'id',
+        'link_id',
+        'kind',
+        'source_id',
+        'turn',
+        'party_id',
+        'number',
+        'dated',
+        'due_on',
+        'amount_minor',
+        'currency',
+        'down',
+        'detail',
+        'path',
+        'lines',
+        'settles_id',
+        'status',
+        'reason',
+        'problem',
+      ),
+      ...personal('problem_detail'),
+      ...internal(
+        'attempts',
+        'external_id',
+        'ledger_status',
+        'ledger_paid_on',
+        'sent_at',
+        'checked_at',
+        'created_at',
+        'created_by',
+        'updated_at',
+      ),
+    ],
+  },
 };
 
 type Tables = Record<string, Record<string, unknown>>;
@@ -176,7 +324,7 @@ function cellValue(column: string, value: unknown): Cell['value'] {
 function rowsOf(
   tx: Tx,
   table: string,
-  matching: string,
+  matching: string | readonly [string, string],
   columns: Columns,
   values: readonly string[],
 ): Promise<StoredRow[]> {
@@ -190,7 +338,7 @@ function rowsOf(
         name.endsWith('_on') ? eb.cast<string>(name, 'text').as(name) : eb.ref(name).as(name),
       ),
     )
-    .where(matching, 'in', values)
+    .where((eb) => eb.or([matching].flat().map((column) => eb(column, 'in', [...values]))))
     .orderBy('id')
     .execute();
 }

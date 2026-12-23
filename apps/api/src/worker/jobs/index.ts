@@ -63,6 +63,11 @@ export const passportFanOutQueue = defineFanOut('platform.passport_fan_out', [
   'passport.document_reminder_scan',
 ]);
 
+/** Migration 0424's daily fan-out, which sends each tenant its look at the accounts package (ADR 0073). */
+export const financeFanOutQueue = defineFanOut('platform.finance_fan_out', [
+  'finance.accounts_scan',
+]);
+
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
   logger: RunLogger,
@@ -80,6 +85,7 @@ export function platformHandlers(
     fanOutHandler(privacyFanOutQueue, logger),
     fanOutHandler(volunteersFanOutQueue, logger),
     fanOutHandler(passportFanOutQueue, logger),
+    fanOutHandler(financeFanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),

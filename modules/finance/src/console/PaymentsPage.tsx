@@ -34,6 +34,8 @@ import {
   returnReasons,
 } from '../contracts/index.ts';
 import type {
+  AccountsOverview,
+  OwedOverview,
   PaymentRequest,
   PaymentRunGroup,
   PaymentRunList,
@@ -218,6 +220,8 @@ function Payments({
     open: PaymentRunSummary[];
     paid: PaymentRunList['totals'];
     requests: PaymentRequest[];
+    owed: OwedOverview | null;
+    accounts: AccountsOverview | null;
   };
 }) {
   const [requests, setRequests] = useState(loaded.requests);
@@ -375,7 +379,13 @@ function Payments({
   return (
     <>
       <Said action={action} />
-      <PaymentsOverview requests={requests} runs={loaded.open} paid={loaded.paid} />
+      <PaymentsOverview
+        requests={requests}
+        runs={loaded.open}
+        paid={loaded.paid}
+        owed={loaded.owed}
+        accounts={loaded.accounts}
+      />
       <Panel title="Waiting to be paid">
         {requests.length > 0 && view.toolbar}
         {requests.length === 0 ? (

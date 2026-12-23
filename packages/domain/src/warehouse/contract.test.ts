@@ -164,6 +164,44 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
           currency: 'text internal finance.payment_run_item.currency',
         },
       },
+      finance_owed: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finance.owed.id',
+          payer_party_id: 'uuid internal finance.owed.payer_party_id',
+          kind: 'text internal finance.owed.kind_key,finance.owed_settings.kinds',
+          amount_minor: 'bigint internal finance.owed.amount_minor',
+          currency: 'text internal finance.owed.currency',
+          agreed_on: 'date internal finance.owed.agreed_on',
+          source_module: 'text? internal finance.owed.source_module',
+          source_kind: 'text? internal finance.owed.source_kind',
+          source_id: 'uuid? internal finance.owed.source_id',
+          status: 'text internal finance.owed.status',
+          closed_at: 'timestamptz? internal finance.owed.closed_at',
+          created_at: 'timestamptz internal finance.owed.created_at',
+        },
+      },
+      finance_owed_due: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finance.owed_due.id',
+          owed_id: 'uuid internal finance.owed_plan.owed_id',
+          due_on: 'date internal finance.owed_due.due_on',
+          amount_minor: 'bigint internal finance.owed_due.amount_minor',
+          currency: 'text internal finance.owed.currency',
+        },
+      },
+      finance_owed_receipt: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finance.owed_receipt.id',
+          owed_id: 'uuid internal finance.owed_receipt.owed_id',
+          received_on: 'date internal finance.owed_receipt.received_on',
+          amount_minor: 'bigint internal finance.owed_receipt.amount_minor',
+          currency: 'text internal finance.owed.currency',
+          created_at: 'timestamptz internal finance.owed_receipt.created_at',
+        },
+      },
     },
   },
   crm: {
@@ -1020,6 +1058,9 @@ describe('the data contract registry', () => {
       'finance_payment',
       'finance_payment_run',
       'finance_payment_run_item',
+      'finance_owed',
+      'finance_owed_due',
+      'finance_owed_receipt',
     ]);
     expect(dataContracts.governance.version).toBe(1);
     expect(Object.keys(dataContracts.governance.tables)).toEqual([

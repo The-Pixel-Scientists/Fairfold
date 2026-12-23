@@ -41,8 +41,8 @@ then add it to the record you keep.
 
 ## Making an export
 
-1. In the main navigation, choose **Payments**, then **Export for your
-   ledger**.
+1. In the main navigation, choose **Payments**, **Payments ledger**, then
+   **Export for your ledger**.
 2. Under **Make an export**, choose **Payments made** or **Commitments due**.
 3. Fill in **From** and **To**. The span can be up to five years.
 4. Choose **Make the export**. The page shows how many rows the file holds
