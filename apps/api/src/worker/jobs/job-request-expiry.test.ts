@@ -33,6 +33,7 @@ const files: FilesJobDependencies = {
   scan: () => Promise.resolve('clean'),
   scanStream: () => Promise.resolve('clean'),
   version: () => Promise.resolve(null),
+  versionNow: () => Promise.resolve(null),
 };
 
 interface Due {

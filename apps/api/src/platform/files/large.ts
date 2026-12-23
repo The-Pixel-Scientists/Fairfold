@@ -60,6 +60,7 @@ function lastBytes(window: number) {
 /**
  * Scans an object in one pass, and finds its size, hash and type on the way.
  * More than `max` bytes ends the stream, which makes the verdict an error.
+ * An object that cannot be read to its end rejects: that says nothing of what is in it.
  */
 export async function inspect(
   object: AsyncIterable<Uint8Array>,
@@ -70,8 +71,17 @@ export async function inspect(
   const start: Uint8Array[] = [];
   const end = lastBytes(SNIFF_WINDOW_BYTES);
   let bytes = 0;
+  let broken: unknown;
+  async function* source(): AsyncGenerator<Uint8Array> {
+    try {
+      yield* object;
+    } catch (error) {
+      broken = error;
+      throw error;
+    }
+  }
   async function* watched(): AsyncGenerator<Uint8Array> {
-    for await (const chunk of object) {
+    for await (const chunk of source()) {
       if (bytes < SNIFF_WINDOW_BYTES) start.push(chunk);
       bytes += chunk.length;
       if (bytes > max) throw new SafeError('An object is larger than its row says.');
@@ -81,6 +91,9 @@ export async function inspect(
     }
   }
   const verdict = await scan(watched());
+  if (verdict === 'error' && broken !== undefined) {
+    throw new SafeError('Storage stopped part-way through a file.', { cause: broken });
+  }
   const type = sniffLargeFileType(
     Buffer.concat(start).subarray(0, SNIFF_WINDOW_BYTES),
     end.take(),

@@ -39,6 +39,8 @@ Three rules do not move:
    SHA-256 and its type in the same pass. If it passed and is what its name
    says, the worker copies it to `clean/`, checking every byte written against
    the scan, and marks it clean. The quarantined copy is deleted either way.
+   When clamd or the store cannot answer, the file is not refused: the job
+   runs again, up to eight more times over about an hour.
 5. **Attach.** The browser watches until the scan has finished, then asks the
    module's own route to attach the file. That route checks the record and the
    question again. A file that is still being checked is a 409.
@@ -120,7 +122,9 @@ place offers it with `largeUploadRoutes()` and one route that attaches.
 
 - The person waits for the scan with the page open: seconds for most files, up
   to about a minute for a large Word file. If they leave, the file is not
-  attached and they choose it again.
+  attached and they choose it again. After ten minutes the page stops
+  waiting, and choosing the same file again there goes on from the scan
+  without sending it twice.
 - The worker needs to be running for a large upload to finish. A small one
   never needed it.
 - The worker holds one database connection for each scan, for up to five

@@ -63,12 +63,28 @@ export interface UploadStorage {
   begin(key: string): Promise<string>;
   /** Stores part `number` (from 1) and returns the store's receipt for it. */
   putPart(key: string, upload: string, number: number, bytes: Uint8Array): Promise<string>;
-  /** Puts the parts together, by their receipts in order. The object does not exist until then. */
+  /**
+   * Puts the parts together, by their receipts in order. The object does not
+   * exist until then. Asked again after it worked, it is done.
+   */
   complete(key: string, upload: string, receipts: readonly string[]): Promise<void>;
   /** Drops an upload and the parts that arrived. One already gone is not an error. */
   abort(key: string, upload: string): Promise<void>;
   get(key: string): Promise<ReadableStream<Uint8Array> | null>;
   delete(key: string): Promise<void>;
+}
+
+/**
+ * Drops all of an upload. One not marked finished may still have been put
+ * together, by a request that failed afterwards, so the object goes either way.
+ */
+export async function dropUpload(
+  storage: Pick<UploadStorage, 'abort' | 'delete'>,
+  key: string,
+  upload: { readonly storage_upload_id: string; readonly finished_at: Date | null },
+): Promise<void> {
+  if (upload.finished_at === null) await storage.abort(key, upload.storage_upload_id);
+  await storage.delete(key);
 }
 
 /** What a key pair may do, to the prefixes it is allowed. */
@@ -200,6 +216,14 @@ function objectClient(
       );
       const url = objectUrl(objectKey, { uploadId: upload });
       const response = await call('POST', url, body, COMPLETE_TIMEOUT_MS);
+      if (response.status === 404) {
+        // The store forgets an upload once it is an object, as when an earlier answer was lost.
+        const object = await call('HEAD', objectUrl(objectKey));
+        if (object.ok) {
+          await response.body?.cancel();
+          return;
+        }
+      }
       if (!response.ok) return refuse(response, 'a finished upload');
       // A store may answer 200 and then say in the body that it failed.
       if (!(await response.text()).includes('<CompleteMultipartUploadResult')) {

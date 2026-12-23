@@ -36,8 +36,12 @@ const file = {
 
 type State = 'receiving' | 'checking' | 'ready' | 'refused';
 
-/** A server that answers `states` in turn once the upload is finished, and fails a part as told. */
-function server(states: readonly State[], failures: (Error | undefined)[] = []) {
+/** A server that answers `states` in turn once the upload is finished, and fails a part, or the finish, as told. */
+function server(
+  states: readonly State[],
+  failures: (Error | undefined)[] = [],
+  finishFailures: Error[] = [],
+) {
   const steps: string[] = [];
   const left = [...states];
   const status = () => {
@@ -50,6 +54,8 @@ function server(states: readonly State[], failures: (Error | undefined)[] = []) 
     if (step.trim() === 'POST') {
       return Promise.resolve({ id: UPLOAD, partBytes: UPLOAD_PART_BYTES, parts: PARTS });
     }
+    const failure = step.endsWith('/finish') ? finishFailures.shift() : undefined;
+    if (failure !== undefined) return Promise.reject(failure);
     return Promise.resolve(route.method === 'DELETE' ? undefined : status());
   });
   const send = vi.fn(
@@ -78,7 +84,7 @@ function server(states: readonly State[], failures: (Error | undefined)[] = []) 
       ...(signal === undefined ? {} : { signal }),
       ...(onProgress === undefined ? {} : { onProgress }),
     });
-  return { run, steps, waits };
+  return { run, steps, waits, left };
 }
 
 describe('uploadInParts', () => {
@@ -124,10 +130,31 @@ describe('uploadInParts', () => {
     });
   });
 
-  it('gives up watching a scan that never ends', async () => {
-    const { run, waits } = server(['checking']);
+  it('says again that the last part was sent, when the first time was lost', async () => {
+    const { run, steps, waits } = server(['ready'], [], [new ProblemError(503, 'Busy.')]);
+    await expect(run()).resolves.toBe(UPLOAD);
+    expect(steps.slice(-2)).toEqual(['POST /:uploadId/finish', 'POST /:uploadId/finish']);
+    expect(waits).toEqual([1_000]);
+  });
+
+  it('stops watching a slow scan without cancelling it, and carries on when the file is chosen again', async () => {
+    const { run, steps, waits, left } = server(['checking']);
     await expect(run()).rejects.toMatchObject({ status: 503 });
     expect(waits.reduce((sum, ms) => sum + ms, 0)).toBeLessThan(11 * 60_000);
+    expect(steps).not.toContain('DELETE /:uploadId');
+
+    const sent = steps.length;
+    left.splice(0, 1, 'checking', 'ready');
+    await expect(run()).resolves.toBe(UPLOAD);
+    expect(steps.slice(sent)).toEqual(['GET /:uploadId', 'GET /:uploadId']);
+  });
+
+  it('sends a file again when its slow scan ended in a refusal', async () => {
+    const slow = server(['checking']);
+    await expect(slow.run()).rejects.toMatchObject({ status: 503 });
+    const refused = server(['refused']);
+    await expect(refused.run()).rejects.toMatchObject({ status: 400 });
+    expect(refused.steps.slice(0, 2)).toEqual(['GET /:uploadId', 'POST']);
   });
 
   it('stops where it is when the person leaves, and cancels the upload', async () => {

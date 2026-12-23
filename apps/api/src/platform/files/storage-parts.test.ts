@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Secret } from '../../config.ts';
-import { createStorage, createUploadStorage, quarantineKey } from './storage.ts';
+import { createStorage, createUploadStorage, dropUpload, quarantineKey } from './storage.ts';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const FILE = '33333333-3333-4333-8333-333333333333';
@@ -90,6 +90,29 @@ describe('an upload in parts', () => {
     const { calls, uploads } = store();
     await expect(uploads.complete(KEY, 'a', ['</ETag><x>'])).rejects.toThrow('receipt');
     expect(calls).toEqual([]);
+  });
+
+  it('takes an upload the store has already put together as finished', async () => {
+    const done = store(new Response('', { status: 404 }), new Response(null));
+    await done.uploads.complete(KEY, 'abc', ['"one"']);
+    expect(done.calls.map(({ method, url }) => `${method} ${url.pathname}`)).toEqual([
+      `POST /tps-files/${KEY}`,
+      `HEAD /tps-files/${KEY}`,
+    ]);
+    const gone = store(new Response('', { status: 404 }), new Response(null, { status: 404 }));
+    await expect(gone.uploads.complete(KEY, 'abc', ['"one"'])).rejects.toThrow('status 404');
+  });
+
+  it('drops the parts and the object of an upload never marked finished', async () => {
+    const { calls, uploads } = store(
+      new Response('', { status: 404 }),
+      new Response(null, { status: 204 }),
+    );
+    await dropUpload(uploads, KEY, { storage_upload_id: 'abc', finished_at: null });
+    expect(calls.map(({ method, url }) => `${method} ${url.search}`)).toEqual([
+      'DELETE ?uploadId=abc',
+      'DELETE ',
+    ]);
   });
 
   it('drops an upload, and takes one already gone as dropped', async () => {

@@ -266,7 +266,10 @@ RESET ROLE;
 REVOKE CREATE ON SCHEMA app FROM owner_app_delete_swept_file;
 
 SELECT pgboss.create_queue('platform.upload_scan.dead', '{"policy": "standard"}');
+-- A scanner that is restarting or loading its signatures is back in minutes:
+-- eight more tries, from 30 seconds apart to 10 minutes, cover about an hour.
 SELECT pgboss.create_queue('platform.upload_scan',
-  '{"policy": "exclusive", "deadLetter": "platform.upload_scan.dead"}');
+  '{"policy": "exclusive", "deadLetter": "platform.upload_scan.dead",
+    "retryLimit": 8, "retryDelay": 30, "retryBackoff": true, "retryDelayMax": 600}');
 INSERT INTO app.job_queue (name, kind)
   VALUES ('platform.upload_scan.dead', 'tenant'), ('platform.upload_scan', 'tenant');

@@ -29,7 +29,7 @@ import {
 import { z } from 'zod';
 
 import { ApiError } from '../../problems.ts';
-import { quarantineKey, type UploadStorage } from './storage.ts';
+import { dropUpload, quarantineKey, type UploadStorage } from './storage.ts';
 import type { BeginInput, FileRequest, FileTables, TakeResult, UploadRef } from './types.ts';
 import { notFound } from './withhold.ts';
 
@@ -327,12 +327,7 @@ export function createUploads(deps: UploadDependencies) {
       // A file already judged is left for the sweep, as nothing links it.
       if (upload.scan_state !== 'pending') return;
       await giveUp(request, upload.id, 'cancelled');
-      const key = quarantineKey(request.tenant, upload.id);
-      await stored(
-        upload.finished_at === null
-          ? storage.abort(key, upload.storage_upload_id)
-          : storage.delete(key),
-      );
+      await stored(dropUpload(storage, quarantineKey(request.tenant, upload.id), upload));
     },
 
     /** A file that passed, to attach to its record in this transaction. */

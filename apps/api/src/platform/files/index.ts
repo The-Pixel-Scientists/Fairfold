@@ -153,6 +153,7 @@ export function createFilesJob(
     scanStream: largeScan(settings),
     scan: (bytes) => scan(settings.clamd, bytes),
     version: cachedVersion(() => signatureVersion(settings.clamd)),
+    versionNow: () => signatureVersion(settings.clamd),
   };
 }
 export type { Verdict } from './clamd.ts';

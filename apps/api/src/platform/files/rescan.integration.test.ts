@@ -571,6 +571,7 @@ describe('the tenant files job', { timeout: 60_000 }, () => {
     ...recheckOver(objects, 'clean'),
     removal: removalOver(objects, lists),
     uploads: noUploadStorage,
+    versionNow: () => Promise.resolve(null),
   });
   const run = (tenant: TestTenant, deps: ReturnType<typeof depsOver>) =>
     withTenant(worker, trustedTenantId(tenant.id), (trx) =>

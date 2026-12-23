@@ -63,6 +63,27 @@ describe('inspect', () => {
   });
 });
 
+describe('inspect, when the bytes stop part-way', () => {
+  async function* cut(): AsyncGenerator<Uint8Array> {
+    yield* pieces(body.subarray(0, 65_536));
+    throw new Error('The connection was reset.');
+  }
+
+  it('fails, rather than blaming the file, whatever the scanner made of it', async () => {
+    const scan = (content: AsyncIterable<Uint8Array>) =>
+      drained(content).then(
+        () => 'clean' as const,
+        () => 'error' as const,
+      );
+    await expect(inspect(cut(), scan, body.length)).rejects.toThrow('part-way');
+  });
+
+  it('keeps the verdict on a file the scanner refused of its own accord', async () => {
+    const found = await inspect(pieces(body), () => Promise.resolve('error' as const), body.length);
+    expect(found.verdict).toBe('error');
+  });
+});
+
 describe('verified', () => {
   it('gives every byte of a file that is what was scanned', async () => {
     const read = await given(verified(pieces(body), expected));

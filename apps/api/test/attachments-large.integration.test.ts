@@ -205,9 +205,9 @@ async function sent(application: Application, bytes: Buffer, name = 'Plans.pdf')
 }
 
 /** The scan job, as the worker runs it. */
-const scanned = (fileId: string) =>
+const scanned = (fileId: string, deps = job) =>
   withTenant(worker, trustedTenantId(t.tenantA.id), (trx) =>
-    scanUpload(trx, job, t.tenantA.id, fileId, {
+    scanUpload(trx, deps, t.tenantA.id, fileId, {
       kind: 'job',
       jobId: randomUUID(),
       originMembershipId: null,
@@ -452,6 +452,60 @@ describe('another person', () => {
       expect(await seen(t.tenantA.id)).toBeGreaterThan(0);
       expect(await seen(t.tenantB.id)).toBe(0);
     }
+  });
+});
+
+describe('when the scanner or the store drops out', () => {
+  /** What finish asks of the store, whose answer then never reached the database. */
+  async function putTogether(plan: UploadPlan) {
+    const [upload] = await t.rows<{ storage_upload_id: string }>(
+      'SELECT storage_upload_id FROM app.file_upload WHERE id = $1',
+      [plan.id],
+    );
+    const parts = await t.rows<{ etag: string }>(
+      'SELECT etag FROM app.file_upload_part WHERE file_id = $1 ORDER BY part',
+      [plan.id],
+    );
+    await stored.complete(
+      `quarantine/${t.tenantA.id}/${plan.id}`,
+      upload?.storage_upload_id ?? '',
+      parts.map(({ etag }) => etag),
+    );
+    expect(await quarantined(plan)).not.toBeNull();
+  }
+
+  it('finishes an upload the store had already put together', async () => {
+    const draft = await t.aDraft(t.ann, roundId);
+    const plan = await sent(draft, pdf());
+    await putTogether(plan);
+    expect(await answer(step(draft, plan, 'finish'))).toMatchObject({ state: 'checking' });
+    await scanned(plan.id);
+    expect(await statusOf(draft, plan)).toMatchObject({ state: 'ready' });
+  });
+
+  it('leaves nothing behind when such an upload is cancelled instead', async () => {
+    const draft = await t.aDraft(t.ann, roundId);
+    const plan = await sent(draft, pdf());
+    await putTogether(plan);
+    const cancelled = await t.send(t.ann, 'DELETE', uploadsPath(draft, `/${plan.id}`));
+    expect(cancelled.statusCode).toBe(204);
+    expect(await quarantined(plan)).toBeNull();
+  });
+
+  it('scans the file another time, rather than refuse it, when the scanner goes away', async () => {
+    const draft = await t.aDraft(t.ann, roundId);
+    const plan = await sent(draft, pdf());
+    await answer(step(draft, plan, 'finish'));
+    // The version it gave a moment ago is still remembered.
+    const gone = {
+      ...job,
+      scanStream: () => Promise.resolve('error' as const),
+      versionNow: () => Promise.resolve(null),
+    };
+    await expect(scanned(plan.id, gone)).rejects.toThrow('did not answer');
+    expect(await statusOf(draft, plan)).toMatchObject({ state: 'checking' });
+    await scanned(plan.id);
+    expect(await statusOf(draft, plan)).toMatchObject({ state: 'ready' });
   });
 });
 

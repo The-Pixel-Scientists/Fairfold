@@ -21,7 +21,13 @@ import {
 import { recordAudit, type JobActor } from '../../audit/writer.ts';
 import { SafeError } from '../../serialize-error.ts';
 import { allowScanTime, copyObject, inspect, type Inspection, type ScanStream } from './large.ts';
-import { cleanKey, quarantineKey, type Storage, type UploadStorage } from './storage.ts';
+import {
+  cleanKey,
+  dropUpload,
+  quarantineKey,
+  type Storage,
+  type UploadStorage,
+} from './storage.ts';
 import type { WorkerFileTables } from './sweep.ts';
 
 type WorkerUploadTables = WorkerFileTables & {
@@ -41,8 +47,10 @@ export interface UploadScanDependencies {
   /** The write key: puts the scanned copy under clean/. */
   readonly restore: Pick<Storage, 'putStream'>;
   readonly scanStream: ScanStream;
-  /** clamd's signature version now, or null if it cannot say. */
+  /** clamd's signature version, which may be a minute old, or null if it cannot say. */
   readonly version: () => Promise<number | null>;
+  /** The same, always asked of clamd itself. */
+  readonly versionNow: () => Promise<number | null>;
 }
 
 /** Why a scanned file is not taken, or null when it is. What clamd found comes before what the file is. */
@@ -87,7 +95,7 @@ export async function scanUpload(
   const found =
     object === null ? null : await inspect(object, deps.scanStream, MAX_LARGE_FILE_BYTES);
   // An error may be the file's, such as a password, or a scanner that went away: ask which.
-  if (found?.verdict === 'error' && (await deps.version()) === null) {
+  if (found?.verdict === 'error' && (await deps.versionNow()) === null) {
     throw new SafeError('The virus scanner did not answer.');
   }
   const refusal = found === null ? 'not_checked' : refusalOf(found, { name: file.name, bytes });
@@ -167,8 +175,7 @@ export async function giveUpUploads(
       continue;
     }
     const key = quarantineKey(tenant, id);
-    if (upload.finished_at === null) await deps.uploads.abort(key, upload.storage_upload_id);
-    else await deps.uploads.delete(key);
+    await dropUpload(deps.uploads, key, upload);
     await db.updateTable('app.file').set({ scan_state: 'error' }).where('id', '=', id).execute();
     await db
       .updateTable('app.file_upload')
