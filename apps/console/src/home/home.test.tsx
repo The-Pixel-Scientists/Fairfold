@@ -177,6 +177,22 @@ describe('the console home', () => {
     expect(screen.getByText('We could not load approvals.')).toBeTruthy();
   });
 
+  it('gives examples when most of the page could not be loaded', async () => {
+    stubApi({
+      [SESSION]: ok(
+        consoleSession({ roles: ['tenant_admin'], modules: ['privacy', 'governance', 'passport'] }),
+      ),
+    });
+    openConsole('/northfield/');
+
+    expect(
+      await screen.findByText(
+        /^We could not load \d parts of this page, such as your tasks, approvals and rights requests\.$/,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('Nothing is waiting for you')).toBeNull();
+  });
+
   it('says nothing is waiting when only figures are missing, and that they are', async () => {
     stubApi({
       ...noTasks,

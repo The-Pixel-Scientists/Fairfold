@@ -43,6 +43,14 @@ const percent = (part: number, whole: number) =>
 
 const names = new Intl.ListFormat(LANGUAGE, { type: 'conjunction' });
 
+/** The most parts named in full. When the whole service is busy, a few examples say enough. */
+const NAMED = 5;
+
+const unreadWords = (unread: readonly string[]) =>
+  unread.length > NAMED
+    ? `We could not load ${formatNumber(unread.length)} parts of this page, such as ${names.format(unread.slice(0, 3))}.`
+    : `We could not load ${names.format(unread)}.`;
+
 /** Says which parts of the page did not load, so what is missing is not taken for nothing to do. */
 function Unread({ home, retry }: { home: Home; retry: () => void }) {
   return (
@@ -55,7 +63,7 @@ function Unread({ home, retry }: { home: Home; retry: () => void }) {
       }
       action={<Button onClick={retry}>Try again</Button>}
     >
-      We could not load {names.format(home.unread)}.
+      {unreadWords(home.unread)}
     </Notice>
   );
 }
