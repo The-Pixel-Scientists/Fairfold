@@ -67,11 +67,34 @@ describe('visibleItems for a tool', () => {
     ).toEqual([]);
   });
 
-  it('shows Forms to someone who only sets how long responses are kept', () => {
+  it('names the link for the setting when that is all the member may open in the tool', () => {
+    const forms = moduleItem({ id: 'forms', path: '/forms' });
+    const insight = moduleItem({ id: 'insight', path: '/reporting' });
+    const settingsOnly = [
+      'crm.mail_log.manage',
+      'crm.records.export',
+      'forms.retention.manage',
+      'insight.disclosure_rules.manage',
+    ];
+    expect(
+      labels(
+        visibleItems({ permissions: settingsOnly, modules: ['crm', 'forms', 'insight'] }, [
+          crm,
+          forms,
+          insight,
+        ]),
+      ),
+    ).toEqual(['CRM settings', 'Forms settings', 'Reporting settings']);
+  });
+
+  it('keeps the name of the tool once the member may open another of its pages', () => {
     const forms = moduleItem({ id: 'forms', path: '/forms' });
     expect(
       labels(
-        visibleItems({ permissions: ['forms.retention.manage'], modules: ['forms'] }, [forms]),
+        visibleItems(
+          { permissions: ['forms.retention.manage', 'forms.forms.manage'], modules: ['forms'] },
+          [forms],
+        ),
       ),
     ).toEqual(['Forms']);
   });

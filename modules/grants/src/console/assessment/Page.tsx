@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { EmptyState, PageHeading, useCan, useParams } from '@pixel-scientists/ui';
+import { AccessAdvice, EmptyState, PageHeading, useCan, useParams } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
@@ -17,7 +17,7 @@ export function AssignPage({ title, children }: { title: string; children: React
     <div className="flex flex-col gap-stack">
       <PageHeading>{title}</PageHeading>
       <EmptyState title="You cannot manage reviewers">
-        <p>Ask an administrator at your funder to give you access.</p>
+        <AccessAdvice />
       </EmptyState>
     </div>
   );
@@ -32,7 +32,7 @@ export function ScorePage({ title, children }: { title: string; children: ReactN
     <div className="flex flex-col gap-stack">
       <PageHeading>{title}</PageHeading>
       <EmptyState title="You cannot review applications">
-        <p>Ask an administrator at your funder to give you access.</p>
+        <AccessAdvice />
       </EmptyState>
     </div>
   );

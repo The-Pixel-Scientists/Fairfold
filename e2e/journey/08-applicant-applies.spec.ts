@@ -65,7 +65,7 @@ test.describe('step 8: the applicant applies', () => {
     const page = await pages.applicant('applicant1');
     await page.goto(applicationPath());
     await page.getByRole('link', { name: /^Continue with / }).click();
-    await expect(page.getByText(/^Section 1 of 3/)).toBeVisible();
+    await expect(page.getByText(/^Section 2 of 4/)).toBeVisible();
     await answerQuestions(page);
     await main(page)
       .getByRole('textbox', { name: /^Organisation name/ })
@@ -92,7 +92,7 @@ test.describe('step 8: the applicant applies', () => {
 
     // The project section has a word limit of 300.
     await page.getByRole('link', { name: 'Your project', exact: true }).click();
-    await expect(page.getByText(/^Section 2 of 3/)).toBeVisible();
+    await expect(page.getByText(/^Section 3 of 4/)).toBeVisible();
     const project = main(page).getByRole('textbox', { name: /What will you do with the money/ });
     await project.fill(Array.from({ length: 301 }, (_, index) => `word${String(index)}`).join(' '));
     await expect(main(page)).toContainText('You have 1 word too many');
@@ -105,7 +105,7 @@ test.describe('step 8: the applicant applies', () => {
     const page = await pages.applicant('applicant1');
     await page.goto(applicationPath());
     await page.getByRole('link', { name: 'Your budget', exact: true }).click();
-    await expect(page.getByText(/^Section 3 of 3/)).toBeVisible();
+    await expect(page.getByText(/^Section 4 of 4/)).toBeVisible();
 
     await main(page)
       .getByRole('textbox', { name: /How much are you asking for/ })

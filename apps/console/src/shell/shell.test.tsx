@@ -102,7 +102,10 @@ describe('the console shell', () => {
 
     const banner = screen.getByRole('banner');
     expect(within(banner).getByText('Northfield Foundation')).toBeTruthy();
-    expect(within(banner).getByText('ada@example.org')).toBeTruthy();
+    // Who is signed in opens the account links on a wide screen.
+    expect(
+      within(banner).getByRole('button', { name: 'ada@example.org, your account' }),
+    ).toBeTruthy();
     const navigation = screen.getByRole('navigation', { name: 'Main' });
     expect(within(navigation).getByRole('list', { name: 'Grant-making' })).toBeTruthy();
     const link = within(navigation).getByRole('link', { name: 'Programmes' });
@@ -117,8 +120,50 @@ describe('the console shell', () => {
     openConsole('/northfield/programmes');
 
     await heading('Programmes');
-    const who = within(screen.getByRole('banner')).getByText('Ada Lovelace');
+    const who = within(screen.getByRole('banner')).getByRole('button', {
+      name: 'Ada Lovelace, your account',
+    });
     expect(who.getAttribute('title')).toBe('ada@example.org');
+  });
+
+  it('opens the account links from the name, and closes them on Escape with focus back on it', async () => {
+    const user = userEvent.setup();
+    stubApi(session(consoleSession()));
+    openConsole('/northfield/programmes');
+    await heading('Programmes');
+
+    const who = screen.getByRole('button', { name: 'ada@example.org, your account' });
+    expect(who.getAttribute('aria-expanded')).toBe('false');
+    await user.click(who);
+    expect(who.getAttribute('aria-expanded')).toBe('true');
+    const list = document.getElementById(who.getAttribute('aria-controls') ?? '');
+    expect(list).not.toBeNull();
+    if (list === null) return;
+    expect(within(list).getByRole('link', { name: 'Account security' })).toBeTruthy();
+    expect(within(list).getByRole('button', { name: 'Sign out' })).toBeTruthy();
+
+    await user.keyboard('{Escape}');
+    expect(who.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(who);
+
+    await user.click(who);
+    await user.click(screen.getByRole('main'));
+    expect(who.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('opens search from a button on a phone, with the cursor in the box', async () => {
+    const user = userEvent.setup();
+    stubApi(session(consoleSession({ roles: ['programme_manager'] })));
+    openConsole('/northfield/programmes');
+    await heading('Programmes');
+
+    const opener = screen.getByRole('button', { name: 'Open search' });
+    expect(opener.getAttribute('aria-expanded')).toBe('false');
+    await user.click(opener);
+    expect(screen.getByRole('button', { name: 'Close search' }).getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Search' }));
   });
 
   it('leaves out pages the person has no permission for, and keeps the ones they have', async () => {

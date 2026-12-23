@@ -178,15 +178,19 @@ jobs:
         run: pnpm test:db
 
   # Playwright splits the tests between the shards one by one (fullyParallel
-  # in playwright.config.ts), so the shards take about as long as each other.
-  # Add a shard when the slowest one passes about 45 minutes. A draft pull
+  # in playwright.config.ts). It counts tests, not minutes, so with equal
+  # shards the first two took twice as long as the fifth in every run. The
+  # weights below give each of the ten its share of the tests by how long that
+  # part of the suite takes: the medians of 11 runs up to 23 December 2026.
+  # Work them out again when one shard keeps finishing last by a long way, and
+  # add a shard when the slowest one passes about 45 minutes. A draft pull
   # request leaves out the @a11y specs in Firefox and WebKit, which are about
-  # 44% of the tests, so it runs on six shards, not ten.
+  # 44% of the tests, so it runs on six shards, not ten, all equal.
   e2e:
     name: End-to-end and accessibility tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -221,6 +225,9 @@ jobs:
       - name: Run the shard's specs against the dev servers, production builds and gallery build
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          # Playwright reads this but does not document it. It stops with an
+          # error if the number of weights is not the number of shards.
+          PWTEST_SHARD_WEIGHTS: ${{ github.event.pull_request.draft == true && '' || '70:75:84:114:152:117:98:95:90:106' }}
           TPS_E2E_CHROMIUM_ONLY: ${{ github.event.pull_request.draft == true && '1' || '' }}
         run: pnpm test:e2e --shard="$SHARD"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

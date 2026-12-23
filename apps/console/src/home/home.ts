@@ -6,18 +6,24 @@
 // its own: a part that cannot be read is left out, never an error on the
 // page. Every count links to the list behind it, already filtered.
 
-import { formatDay } from '@pixel-scientists/domain/platform';
+import {
+  formatDay,
+  formatNumber,
+  momentWords,
+  readyModuleIds,
+} from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import { getTeam } from '@pixel-scientists/domain/platform/team';
 import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
-import { listChecks, listScreeningMatches } from '@pixel-scientists/assure/contracts';
+import { listChecks, listScreeningMatches, listVisits } from '@pixel-scientists/assure/contracts';
 import { getFieldOverview } from '@pixel-scientists/field/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
 import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/grants/contracts';
 import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts';
-import { listDashboards } from '@pixel-scientists/insight/contracts';
+import { listDashboards, listReportDefinitions } from '@pixel-scientists/insight/contracts';
 import { getProfile } from '@pixel-scientists/passport/contracts';
 import type { TodoKind } from '@pixel-scientists/passport/contracts';
 import {
@@ -54,8 +60,35 @@ export interface Home {
   years: GrantYears['years'] | null;
   /** The member's own live grants, when they are grants officer on any. */
   mine: { grants: number; late: number } | null;
+  /**
+   * A few figures from each tool the member works in (#412), so that a member
+   * with nothing waiting still sees where their work stands. Each set comes
+   * only from a tool that is on and that the member may open.
+   */
+  figures: readonly Figures[];
   /** The dashboards the member may open, latest changed first, for a member who reads reports. */
   dashboards: readonly HomeDashboard[] | null;
+  /** The reports in use, latest changed first, for a member who reads reports. */
+  reports: readonly HomeReport[] | null;
+}
+
+/** A few figures from one tool, with the page they come from. */
+export interface Figures {
+  key: string;
+  title: string;
+  /** The page behind the figures. */
+  to: string;
+  action: string;
+  items: readonly { label: string; value: string; detail?: string }[];
+}
+
+/** A report the member may open from the home. */
+export interface HomeReport {
+  id: string;
+  name: string;
+  description: string | null;
+  /** The day it last changed, as "3 January 2027". */
+  changed: string;
 }
 
 /** A dashboard the member may open from the home. */
@@ -71,6 +104,25 @@ export const HOME_YEARS = 5;
 
 /** The most dashboards the home names; the rest are a link away. */
 export const HOME_DASHBOARDS = 4;
+
+/** The most reports the home names; the rest are a link away. */
+export const HOME_REPORTS = 4;
+
+/** How many days ahead the home looks for planned visits, as the due diligence overview does. */
+export const HOME_VISIT_DAYS = 90;
+
+/** The local date `days` from today, as `YYYY-MM-DD`. */
+function dayFromToday(days: number, now: Date = new Date()): string {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${String(day.getFullYear())}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}
+
+/** The dates the home reads planned visits between: today and 90 days on. */
+export const visitWindow = (now: Date = new Date()) => ({
+  from: dayFromToday(0, now),
+  to: dayFromToday(HOME_VISIT_DAYS, now),
+});
 
 /** What the home needs of the session. */
 export interface HomeAccess {
@@ -103,6 +155,9 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     profile,
     dashboards,
     field,
+    visits,
+    team,
+    reports,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
     can('platform.approvals.decide')
@@ -140,6 +195,13 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     on('passport') && can('passport.profile.manage') ? settle(callApi(getProfile, {})) : null,
     on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
     on('field') && can('field.work.use') ? settle(callApi(getFieldOverview, {})) : null,
+    on('assure') && can('assure.visits.manage')
+      ? settle(callApi(listVisits, { query: visitWindow() }))
+      : null,
+    can('platform.members.manage') ? settle(callApi(getTeam, {})) : null,
+    on('insight') && can('insight.reports.read')
+      ? settle(callApi(listReportDefinitions, {}))
+      : null,
   ]);
 
   const tasks: Task[] = [];
@@ -481,8 +543,133 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     });
   }
 
+  const figures: Figures[] = [];
+  const count = (value: number) => formatNumber(value);
+
+  // A reviewer's own reviews: how many they were given, how many are in, and the next date.
+  if (reviews !== null && reviews.reviews.length > 0) {
+    const open = reviews.reviews.filter((review) => review.status === 'assigned');
+    const submitted = reviews.reviews.filter((review) => review.status === 'submitted');
+    const next = open
+      .filter((review) => review.stage.reviewsDueOn !== null)
+      .sort((a, b) => (a.stage.reviewsDueOn ?? '').localeCompare(b.stage.reviewsDueOn ?? ''))[0];
+    const due = next?.stage.reviewsDueOn ?? null;
+    figures.push({
+      key: 'reviews',
+      title: 'Your reviews',
+      to: '/reviews',
+      action: 'See your reviews',
+      items: [
+        { label: 'Given to you', value: count(reviews.reviews.length) },
+        {
+          label: 'Submitted',
+          value: count(submitted.length),
+          detail: open.length === 0 ? 'Every one is in' : `${count(open.length)} still to score`,
+        },
+        {
+          label: 'Next due',
+          value: due === null ? 'No date set' : words(due),
+          ...(next !== undefined && { detail: `${next.programme.title}, ${next.round.title}` }),
+        },
+      ],
+    });
+  }
+
+  // Due diligence: the checks, the screening matches and the visits ahead, each for who may see it.
+  const assure: Figures['items'][number][] = [];
+  if (checks !== null) {
+    assure.push(
+      { label: 'Checks under way', value: count(checks.counts.in_progress) },
+      {
+        label: 'Checks complete',
+        value: count(checks.counts.complete),
+        detail:
+          checks.counts.expiring === 0
+            ? 'None runs out soon'
+            : `${count(checks.counts.expiring)} ${checks.counts.expiring === 1 ? 'runs' : 'run'} out soon`,
+      },
+    );
+  }
+  if (matches !== null) {
+    assure.push({
+      label: 'Possible matches to review',
+      value: `${count(matches.matches.length)}${matches.nextCursor === null ? '' : ' or more'}`,
+    });
+  }
+  if (visits !== null) {
+    const planned = visits.visits
+      .filter((visit) => visit.planned)
+      .sort((a, b) => a.visitedOn.localeCompare(b.visitedOn));
+    const first = planned[0];
+    assure.push({
+      label: 'Visits planned',
+      value: `${count(planned.length)}${visits.nextCursor === null ? '' : ' or more'}`,
+      detail:
+        first === undefined
+          ? `None in the next ${String(HOME_VISIT_DAYS)} days`
+          : `The next is on ${words(first.visitedOn)}, to ${first.organisationName}`,
+    });
+  }
+  // One figure on its own says little, so the set waits for a second.
+  if (assure.length > 1) {
+    figures.push({
+      key: 'assure',
+      title: 'Due diligence',
+      to: '/assure',
+      action: 'Open due diligence',
+      items: assure,
+    });
+  }
+
+  // The team, for a member who manages it: who is in, who has been asked, and the tools in use.
+  if (team !== null) {
+    const active = team.members.filter((member) => member.status === 'active').length;
+    const suspended = team.members.length - active;
+    const expires = team.invitations.map((invitation) => invitation.expiresAt).sort()[0];
+    const tools = readyModuleIds.filter((id) => on(id)).length;
+    figures.push({
+      key: 'team',
+      title: 'Your team',
+      to: '/team',
+      action: 'Manage the team',
+      items: [
+        {
+          label: 'Team members',
+          value: count(active),
+          detail: suspended === 0 ? 'All of them can sign in' : `${count(suspended)} suspended`,
+        },
+        {
+          label: 'Invitations waiting',
+          value: count(team.invitations.length),
+          detail:
+            expires === undefined
+              ? 'Nobody is waiting to join'
+              : `The first runs out on ${day(expires)}`,
+        },
+        {
+          label: 'Tools switched on',
+          value: count(tools),
+          detail: `Of the ${count(readyModuleIds.length)} in Fairfold`,
+        },
+      ],
+    });
+  }
+
   return {
     tasks: tasks.sort((a, b) => order[a.tone] - order[b.tone]),
+    figures,
+    reports:
+      reports === null
+        ? null
+        : reports.reports
+            .filter((report) => report.archivedAt === null)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+            .map(({ id, name, description, updatedAt }) => ({
+              id,
+              name,
+              description,
+              changed: day(updatedAt),
+            })),
     grants: overview?.totals ?? null,
     currency: overview?.currency ?? 'GBP',
     years: overview === null ? null : overview.years.slice(-HOME_YEARS),
@@ -505,6 +692,9 @@ const hours = (count: number) => `${String(count)} hour${count === 1 ? '' : 's'}
 /** One privacy record when there is only one, else the list it is in. */
 const viewOf = (view: 'breach', id: string, count: number) =>
   count === 1 ? `/privacy?view=${view}&id=${id}` : '/privacy?view=breaches';
+
+/** The day of a moment, where the member is, as "3 January 2027". */
+const day = (moment: string) => momentWords(new Date(moment)).day;
 
 /** A date as "3 January 2027". */
 const words = (date: string): string => formatDay(date);

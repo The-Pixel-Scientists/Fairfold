@@ -263,7 +263,24 @@ describe('the submissions list', () => {
       await screen.findByRole('heading', { level: 2, name: 'You cannot view submissions' }),
     ).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Submissions' })).toBeTruthy();
+    expect(
+      screen.getByText('Ask an administrator at your funder to give you access.'),
+    ).toBeTruthy();
     expect(sent.map(({ key }) => key)).toEqual([SESSION]);
+  });
+
+  it('sends an administrator without the permission to the Team page, not to an administrator', async () => {
+    stubApi({ [SESSION]: ok(consoleSession({ roles: ['tenant_admin'] })) });
+    openConsole(PATH);
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'You cannot view submissions' }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Ask an administrator/)).toBeNull();
+    expect(screen.getByText(/None of your roles lets you/)).toBeTruthy();
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Team' }).getAttribute('href'),
+    ).toBe('/northfield/team');
   });
 
   it('turns to the next page from a link in the address, and back to the first', async () => {

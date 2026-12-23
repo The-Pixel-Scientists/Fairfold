@@ -360,6 +360,9 @@ async function unfoldAccount(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
   const menu = page.getByRole('button', { name: 'Menu', exact: true });
   if (await menu.isVisible()) await menu.click();
+  // On a wide screen the account links open from the member's name.
+  const account = page.getByRole('button', { name: /, your account$/ });
+  if (await account.isVisible()) await account.click();
 }
 
 for (const variant of variants) {

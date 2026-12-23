@@ -23,6 +23,12 @@ export interface AppShellProps {
   /** Names the area under the product name, for example "Staff console". */
   areaName?: string;
   /**
+   * On a phone, show the product's mark without its name, which is still
+   * read out. For a header that also carries the funder's own logo, so both
+   * fit on one row with the Menu button.
+   */
+  compactProduct?: boolean;
+  /**
    * The contents of the main navigation, normally a list of links. Leave it
    * out and the shell has no navigation landmark.
    */
@@ -54,12 +60,15 @@ const productNameClassName =
  * ones fold it away behind a Menu button at the end of the header, so the
  * first screen on a phone shows the page and not the list of links, and
  * nothing scrolls sideways at 320px. Following a link in the menu folds it
- * again. Nothing is sticky, so a focused element is never hidden behind the header.
+ * again. With navigation the header is one row from a tablet up: the search
+ * narrows before anything wraps, and the area name waits for a wide screen.
+ * Nothing is sticky, so a focused element is never hidden behind the header.
  */
 export function AppShell({
   productName,
   homeHref,
   areaName,
+  compactProduct = false,
   navigation,
   navigationLabel = 'Main',
   actions,
@@ -92,7 +101,7 @@ export function AppShell({
   const product = (
     <>
       <ProductMark />
-      {productName}
+      <span className={cx(compactProduct && 'max-sm:sr-only')}>{productName}</span>
     </>
   );
 
@@ -113,10 +122,10 @@ export function AppShell({
         <header
           className={cx(
             'col-span-full flex flex-wrap items-center justify-between gap-x-gutter gap-y-2 border-b border-divider px-gutter py-2 print:hidden',
-            hasNavigation && 'md:border-b-0 md:pl-5',
+            hasNavigation && 'md:flex-nowrap md:border-b-0 md:pl-5',
           )}
         >
-          <p className="flex flex-wrap items-center gap-x-3">
+          <p className="flex shrink-0 flex-wrap items-center gap-x-3 self-start">
             {homeHref === undefined ? (
               <span className={productNameClassName}>{product}</span>
             ) : (
@@ -129,15 +138,34 @@ export function AppShell({
             )}
             {areaName && (
               <>
-                <span aria-hidden="true" className="hidden h-4 w-px bg-edge sm:inline" />
-                <span className="hidden text-body text-muted sm:inline">{areaName}</span>
+                <span
+                  aria-hidden="true"
+                  className={cx(
+                    'hidden h-4 w-px bg-edge',
+                    hasNavigation ? 'lg:inline' : 'sm:inline',
+                  )}
+                />
+                <span
+                  className={cx(
+                    'hidden text-body text-muted',
+                    hasNavigation ? 'lg:inline' : 'sm:inline',
+                  )}
+                >
+                  {areaName}
+                </span>
               </>
             )}
           </p>
           {(actions || hasAccount || hasNavigation) && (
             // min-w-0 and max-w-full let long account text shrink inside the
             // header rather than push the controls past the edge of a phone.
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-2">
+            <div
+              className={cx(
+                'flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2',
+                // Shares the row with the product name and gives way inside itself.
+                hasNavigation && 'flex-1 justify-end md:flex-nowrap',
+              )}
+            >
               {actions}
               {hasNavigation && (
                 <button

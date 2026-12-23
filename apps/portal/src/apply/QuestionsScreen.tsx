@@ -32,6 +32,7 @@ import {
   questionOf,
   questionsOn,
   shownIds,
+  partsAfterSections,
   shownScreens,
   withFiles,
 } from './form.ts';
@@ -117,10 +118,20 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
   }
 
   // Where "Save and continue" goes depends on the answers, which can show or hide the sections after this one.
-  const sections = shownScreens(definition, answers).filter(({ id }) => id !== ELIGIBILITY_SCREEN);
+  const listed = shownScreens(definition, answers);
+  const sections = listed.filter(({ id }) => id !== ELIGIBILITY_SCREEN);
   const at = sections.findIndex(({ id }) => id === screen.id);
   const following = sections[at + 1];
-  const step = eligibility ? undefined : { current: Math.max(at, 0) + 1, total: sections.length };
+  // The number is the section's place on the application's task list, which
+  // starts with the check that you can apply and ends with the budget and the
+  // countries where the round asks for them, so the two always agree.
+  const before = listed.length - sections.length;
+  const step = eligibility
+    ? undefined
+    : {
+        current: before + Math.max(at, 0) + 1,
+        total: listed.length + partsAfterSections(application),
+      };
   let next = { to: applicationPath(application.id), label: 'Save and continue' };
   if (!eligibility) {
     next =
