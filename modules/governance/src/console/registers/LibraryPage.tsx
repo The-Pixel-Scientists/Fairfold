@@ -64,8 +64,9 @@ function Library() {
         breadcrumbs={[{ label: 'Governance', to: GOVERNANCE_PATH }, { label: 'Policies to read' }]}
         title="Policies to read"
         description="The policies in force. Open one to read it, then say that you have."
-      />
-      <SectionNav current="library" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading the policies" retry={retry}>
         {({ policies }) => {
           const waiting = policies.filter((row) => row.asked && row.readAt === null);

@@ -191,8 +191,9 @@ function LoadedRegister() {
         breadcrumbs={[{ label: 'Governance', to: GOVERNANCE_PATH }, { label: 'Decision register' }]}
         title="Decision register"
         description="Every decision of every board, committee and panel, latest first. Open one for its meeting, minutes and how each member voted."
-      />
-      <SectionNav current="decisions" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading the decision register" retry={retry}>
         {(register) => <Register register={register} />}
       </WhenLoaded>

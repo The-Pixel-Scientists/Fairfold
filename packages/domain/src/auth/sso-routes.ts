@@ -10,11 +10,6 @@
 // which bind the tenant and provider, so no route takes a tenant, a user or
 // a target to redirect to. An SSO step-up starts from a complete session and
 // returns through the same ends, its state naming that session.
-//
-// The handlers forward to the SSO plugin's sign-in/sso, callback and SAML
-// ACS endpoints behind our own checks (S11-62 and S11-90 confirm the names
-// against the pinned plugin); its registration and domain endpoints stay off
-// the allowlist.
 
 import { z } from 'zod';
 
@@ -91,6 +86,10 @@ export const completeOidc = defineRoute({
   responses: { 303: null },
 });
 
+/**
+ * The one route that takes a POST from another site, as a form. Its only
+ * authority is the signed answer to a request of ours (ADR 0010).
+ */
 export const samlAcs = defineRoute({
   ...common,
   method: 'POST',
@@ -104,7 +103,8 @@ export const samlAcs = defineRoute({
       .string()
       .max(262_144)
       .regex(/^[A-Za-z0-9+/=\r\n]+$/),
-    RelayState: opaque,
+    /** Ours comes back as it went. A provider that started by itself sends its own, or none, read as empty. */
+    RelayState: text(1024),
   }),
   responses: { 303: null },
 });

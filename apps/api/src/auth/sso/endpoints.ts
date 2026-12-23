@@ -146,29 +146,44 @@ export async function discover(
   return checkDiscovery(issuer, document);
 }
 
+const MINIMUM_RSA_BITS = 2048;
+
+/** Whether a certificate's key is one a SAML signature is checked with: RSA, and not a short one. */
+export function isSigningKey(certificate: X509Certificate): boolean {
+  const { asymmetricKeyType, asymmetricKeyDetails } = certificate.publicKey;
+  return (
+    asymmetricKeyType === 'rsa' && (asymmetricKeyDetails?.modulusLength ?? 0) >= MINIMUM_RSA_BITS
+  );
+}
+
 export interface CertificateFacts {
+  readonly pem: string;
   readonly sha256: string;
   readonly expiresAt: string;
 }
 
-/** Each certificate's fingerprint and expiry, or a problem naming the one that will not parse. */
+/** Each certificate, its fingerprint and its expiry, or a problem naming the one that cannot be used. */
 export function certificateFacts(
   certificates: readonly string[],
-  field = 'body.certificates',
+  fieldOf = (index: number) => `body.certificates.${String(index)}`,
 ): CertificateFacts[] {
   return certificates.map((pem, index) => {
+    const problem = (message: string) =>
+      refused([{ field: fieldOf(index), message }], 'sso_certificate');
+    let certificate: X509Certificate;
+    let usable: boolean;
     try {
-      const certificate = new X509Certificate(pem);
-      return {
-        sha256: certificate.fingerprint256.replaceAll(':', '').toLowerCase(),
-        expiresAt: certificate.validToDate.toISOString(),
-      };
+      certificate = new X509Certificate(pem);
+      usable = isSigningKey(certificate);
     } catch {
-      throw refused(
-        [{ field: `${field}.${String(index)}`, message: messages.certificate }],
-        'sso_certificate',
-      );
+      throw problem(messages.certificate);
     }
+    if (!usable) throw problem(messages.certificateKey);
+    return {
+      pem,
+      sha256: certificate.fingerprint256.replaceAll(':', '').toLowerCase(),
+      expiresAt: certificate.validToDate.toISOString(),
+    };
   });
 }
 
@@ -176,7 +191,8 @@ export function certificateFacts(
 export function checkSigningPair(privateKey: string, certificate: string): void {
   let matches: boolean;
   try {
-    matches = new X509Certificate(certificate).checkPrivateKey(createPrivateKey(privateKey));
+    const parsed = new X509Certificate(certificate);
+    matches = isSigningKey(parsed) && parsed.checkPrivateKey(createPrivateKey(privateKey));
   } catch {
     matches = false;
   }
@@ -186,7 +202,7 @@ export function checkSigningPair(privateKey: string, certificate: string): void 
         {
           field: 'body.spSigning.privateKey',
           message:
-            'This private key does not match the signing certificate. Paste the key and certificate that were made together.',
+            'This private key does not match the signing certificate, or is not RSA of 2,048 bits or more. Paste the key and certificate that were made together.',
         },
       ],
       'sso_signing_pair',

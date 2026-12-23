@@ -25,6 +25,10 @@
 //   TPS_AUTH_BREACH_CHECK                     on (the default) or off: the
 //                                             breached-password check; off
 //                                             only for offline installs
+//   TPS_AUTH_SAML                             on or off (the default): SAML
+//                                             single sign-on, beside OpenID
+//                                             Connect (ADR 0010). Off until its
+//                                             independent review
 //   TPS_DEMO                                  1 for a hosted demo, or unset:
 //                                             persona sign-in with no
 //                                             password (ADR 0051), only on a
@@ -65,6 +69,8 @@ export interface AuthSettings {
   readonly consolePathPrefix?: string;
   /** Whether new and pending passwords are checked against known breaches (ADR 0010). */
   readonly breachCheck: boolean;
+  /** Whether SAML providers may be set up and used (ADR 0010). */
+  readonly saml: boolean;
   /** TPS_DEMO=1: persona sign-in, for a hosted demo on a marked database (ADR 0051). */
   readonly demo?: boolean;
 }
@@ -242,6 +248,9 @@ export function loadAuthSettings(env: Env, readFile?: (path: string) => string):
     problems.push('TPS_AUTH_BREACH_CHECK must be on or off.');
   }
 
+  const saml = env['TPS_AUTH_SAML'] || 'off';
+  if (saml !== 'on' && saml !== 'off') problems.push('TPS_AUTH_SAML must be on or off.');
+
   const demo = env['TPS_DEMO'] || undefined;
   if (demo !== undefined && demo !== '1') problems.push('TPS_DEMO must be 1, or unset.');
 
@@ -255,6 +264,7 @@ export function loadAuthSettings(env: Env, readFile?: (path: string) => string):
     ...(embedOrigin === undefined ? {} : { embedOrigin: embedOrigin as string }),
     ...(prefix === undefined ? {} : { consolePathPrefix: prefix }),
     breachCheck: breachCheck === 'on',
+    saml: saml === 'on',
     ...(demo === '1' ? { demo: true } : {}),
   };
 }

@@ -190,8 +190,84 @@ describe('listing submissions', () => {
     );
   });
 
-  it('refuses answer fields, sorting and unknown keys', async () => {
-    for (const query of ['?f_title=x', '?sort=organisation', '?search=Northfield', '?answers=x']) {
+  it('sorts by applicant, round, stage and date both ways, and pages in that order (#417)', async () => {
+    const { open, review } = await aRound();
+    const original = await submitted(open);
+    const names = ['aardvark Trust', 'Beech Lane Hall', 'zebra Players'];
+    // Withdrawn copies, twenty for each name, whose times differ by less than a millisecond.
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      for (const [at, name] of names.entries()) {
+        const { rows } = await client.query<{ id: string }>(
+          `INSERT INTO party.party (tenant_id, kind) VALUES ($1, 'organisation') RETURNING id`,
+          [t.tenantA.id],
+        );
+        const id = rows[0]?.id;
+        await client.query(
+          `INSERT INTO party.organisation
+             (tenant_id, id, name, legal_form, address_line1, address_town, address_postcode)
+           VALUES ($1, $2, $3, 'community_benefit_society', '1 High Street', 'Northfield',
+                   'NF1 2AB')`,
+          [t.tenantA.id, id, name],
+        );
+        await client.query(
+          `INSERT INTO grants.application
+             (tenant_id, round_id, form_version_id, applicant_person_id, organisation_id, status,
+              stage_id, submitted_at, withdrawn_at, created_by, updated_by)
+           SELECT a.tenant_id, a.round_id, a.form_version_id, a.applicant_person_id, $2,
+                  'withdrawn', CASE WHEN n % 2 = 0 THEN a.stage_id ELSE $3::uuid END,
+                  a.submitted_at - (n * 3 + $4::int) * interval '1 microsecond', a.submitted_at,
+                  a.created_by, a.updated_by
+             FROM grants.application a, generate_series(1, 20) n WHERE a.id = $1`,
+          [original, id, review.id, at],
+        );
+      }
+    });
+
+    const every = async (order: string) => {
+      const query = `?roundId=${open.round.id}${order}`;
+      const first = await list(query);
+      expect(first.submissions).toHaveLength(50);
+      const second = await list(`${query}&cursor=${first.nextCursor ?? ''}`);
+      expect(second.nextCursor).toBeNull();
+      const rows = [...first.submissions, ...second.submissions];
+      expect(new Set(rows.map(({ id }) => id)).size).toBe(61);
+      return rows;
+    };
+    const runs = (values: string[]) => values.filter((value, at) => value !== values[at - 1]);
+    const applicants = async (order: string) =>
+      runs((await every(order)).map(({ organisation }) => organisation.name));
+    const upwards = [
+      'aardvark Trust',
+      'Beech Lane Hall',
+      'Northfield Allotment Society',
+      'zebra Players',
+    ];
+    expect(await applicants('&sort=organisation')).toEqual(upwards);
+    expect(await applicants('&sort=organisation&dir=desc')).toEqual([...upwards].reverse());
+
+    const stages = async (order: string) =>
+      runs((await every(order)).map(({ stage }) => stage.name));
+    expect(await stages('&sort=stage')).toEqual(['Intake', 'Review']);
+    expect(await stages('&sort=stage&dir=desc')).toEqual(['Review', 'Intake']);
+
+    const latest = (await every('')).map(({ id }) => id);
+    expect(latest[0]).toBe(original);
+    expect((await every('&sort=submitted&dir=desc')).map(({ id }) => id)).toEqual(latest);
+    expect((await every('&sort=submitted')).map(({ id }) => id)).toEqual([...latest].reverse());
+    expect(runs((await every('&sort=round')).map(({ round }) => round.title))).toEqual([
+      'Autumn 2026',
+    ]);
+  });
+
+  it('refuses answer fields, sorts it does not offer and unknown keys', async () => {
+    for (const query of [
+      '?f_title=x',
+      '?sort=f_title',
+      '?sort=status',
+      '?dir=up',
+      '?search=Northfield',
+      '?answers=x',
+    ]) {
       expect((await t.send(t.managerA, 'GET', listPath(query))).statusCode, query).toBe(400);
     }
   });

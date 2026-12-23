@@ -13,6 +13,7 @@ import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-a
 import { decide, ids, stubDecisions } from './decisions-api.ts';
 import type { DecisionOptions, DecisionStub } from './decisions-api.ts';
 import { decisionRows } from './decisions-steps.ts';
+import { pressAction } from './submissions-steps.ts';
 import { confirmItsYou } from './team-steps.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
@@ -64,7 +65,7 @@ async function openBulkDialog(page: Page): Promise<void> {
   await openList(page);
   await decisionRows(page).nth(3).getByRole('checkbox').check();
   await decisionRows(page).nth(4).getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Record decisions' }).click();
+  await pressAction(page, 'Record decisions');
   await expect(page.getByRole('dialog', { name: 'Record decisions' })).toBeVisible();
 }
 

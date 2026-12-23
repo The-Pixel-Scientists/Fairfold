@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks on save. A throwaway certificate and key are made with the
-// openssl command for the signing-pair cases, in a temporary folder that is
-// removed afterwards.
+// The checks on save, with throwaway certificates and keys for the
+// signing-pair cases.
 
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-
+import { signingKey } from '../../../test/saml-provider.ts';
 import { ApiError } from '../../problems.ts';
 import {
   certificateFacts,
@@ -144,46 +139,8 @@ describe('discover', () => {
 });
 
 describe('certificates and signing keys', () => {
-  let folder = '';
-  let certificate = '';
-  let privateKey = '';
-  let otherKey = '';
-
-  beforeAll(() => {
-    folder = mkdtempSync(join(tmpdir(), 'tps-sso-'));
-    const make = (name: string) => {
-      const result = spawnSync('openssl', [
-        'req',
-        '-x509',
-        '-newkey',
-        'ec',
-        '-pkeyopt',
-        'ec_paramgen_curve:P-256',
-        '-nodes',
-        '-subj',
-        '/CN=sp.example.test',
-        '-days',
-        '2',
-        '-keyout',
-        join(folder, `${name}.key`),
-        '-out',
-        join(folder, `${name}.crt`),
-      ]);
-      if (result.status !== 0) throw new Error('These tests need the openssl command.');
-      return {
-        key: readFileSync(join(folder, `${name}.key`), 'utf8'),
-        crt: readFileSync(join(folder, `${name}.crt`), 'utf8').trim(),
-      };
-    };
-    const one = make('one');
-    certificate = one.crt;
-    privateKey = one.key;
-    otherKey = make('two').key;
-  });
-
-  afterAll(() => {
-    rmSync(folder, { recursive: true, force: true });
-  });
+  const { certificate, key: privateKey } = signingKey();
+  const otherKey = signingKey().key;
 
   it('gives each certificate its SHA-256 fingerprint and expiry', () => {
     const [facts] = certificateFacts([certificate]);

@@ -380,8 +380,9 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
             </Button>
           )
         }
-      />
-      <SectionNav current="delegations" />
+      >
+        <SectionNav />
+      </PageHeader>
       <Notice
         tone="info"
         title={`With no rule, an approval takes ${String(DEFAULT_APPROVERS)} people`}

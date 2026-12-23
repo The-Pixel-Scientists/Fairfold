@@ -298,6 +298,8 @@ export async function exportCells(
     switch (sort.by) {
       case 'organisation':
         return organisations.get(row.organisationId) ?? '';
+      case 'round':
+        return row.round;
       case 'stage':
         return row.stage;
       case 'status':

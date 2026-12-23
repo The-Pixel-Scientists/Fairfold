@@ -273,8 +273,9 @@ function Settings() {
         breadcrumbs={[{ label: 'Governance', to: GOVERNANCE_PATH }, { label: 'Register settings' }]}
         title="Register settings"
         description="Your own words, categories and review times. What is already on record keeps the words it was given."
-      />
-      <SectionNav current="settings" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading the settings" retry={retry}>
         {(settings) => <SettingsForm initial={settings} />}
       </WhenLoaded>

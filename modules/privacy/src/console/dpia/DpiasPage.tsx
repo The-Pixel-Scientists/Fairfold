@@ -15,6 +15,7 @@ import { usePages, useZone } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
 import { dpiaWords, formatDate, todayIn } from '../words.ts';
+import { PrivacySections } from '../PrivacySections.tsx';
 
 const load = (cursor: string | undefined) =>
   call(listDpias, { query: cursor === undefined ? {} : { cursor } }).then(
@@ -35,7 +36,9 @@ export function DpiasPage() {
         title="Data protection impact assessments"
         description="Assess the risk to people before you start processing that is likely to be high risk."
         actions={start}
-      />
+      >
+        <PrivacySections current="dpias" />
+      </PageHeader>
       <Reading state={state} label="Loading DPIAs" retry={reload}>
         {({ items, next }) => (
           <>

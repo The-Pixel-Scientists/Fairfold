@@ -33,6 +33,7 @@ import { useRelationshipKindChoices } from '../relationships/kinds.ts';
 import { ownFieldChoices, useOwnFields } from './ownFields.ts';
 import { fieldLabels, filterFields, operatorLabels, valueChoices } from './words.ts';
 import type { FilterField } from './words.ts';
+import { SectionNav } from '../SectionNav.tsx';
 
 /** One filter as the builder holds it. Its values live here and in the request, never in an address. */
 interface Row {
@@ -271,7 +272,9 @@ function Segments() {
       <PageHeader
         title="Segments"
         description="A segment is a saved filter. Its members are worked out each time you open it, so they stay current. CRM sends nothing to a segment; a mailing can go to one, and only to people who agreed."
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <PagedTable
         paged={paged}
         label="Loading segments"

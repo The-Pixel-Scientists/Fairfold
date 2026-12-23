@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The form to add or change an OIDC or SAML provider. A client secret or
-// certificate lives in the form while it is open and nowhere else: not in
-// the address, history, storage or an attribute. The browser's own file
-// reader turns a chosen certificate file into text for the field.
+// private key lives in the form while it is open and nowhere else: not in
+// the address, history, storage or an attribute.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import type { CallInput } from '@pixel-scientists/domain/api';
@@ -22,6 +21,7 @@ import { useState } from 'react';
 
 import { certificatesIn, linesOf, onFormFields } from './change.ts';
 import type { Provider } from './change.ts';
+import { SamlFields, type SamlMetadata } from './SamlFields.tsx';
 import { useFocusFirst } from './useFocusFirst.ts';
 
 export type ProviderBody = CallInput<typeof changeSsoProvider>['body'];
@@ -32,27 +32,23 @@ export interface ProviderFormProps {
   provider: Provider | null;
   /** Saves it, then the page closes the form. Throws the API's problem. */
   save: (body: ProviderBody) => Promise<void>;
+  /** What a SAML provider's metadata document says. */
+  readMetadata: (metadata: string) => Promise<SamlMetadata | null>;
   onCancel: () => void;
 }
 
 const OIDC_FIELDS = ['name', 'issuer', 'clientId', 'clientSecret', 'amr', 'acr'] as const;
-const SAML_FIELDS = ['name', 'entityId', 'ssoUrl', 'certificates', 'mfaContexts'] as const;
+const SAML_FIELDS = [
+  'name',
+  'entityId',
+  'ssoUrl',
+  'certificates',
+  'spKey',
+  'spCertificate',
+  'mfaContexts',
+] as const;
 
 const noValues = 'Enter at least one value that counts as MFA, or choose to ask for a code here.';
-
-/** Reads a chosen file as text in the browser. Nothing is uploaded. */
-function readText(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      resolve(typeof reader.result === 'string' ? reader.result : '');
-    };
-    reader.onerror = () => {
-      reject(new Error('The file could not be read.'));
-    };
-    reader.readAsText(file);
-  });
-}
 
 function refuse(field: string, message: string): ProblemError {
   return new ProblemError(400, message, { errors: [{ field: `body.${field}`, message }] });
@@ -129,89 +125,14 @@ function Mfa({
           area(
             'mfaContexts',
             'AuthnContextClassRef values that count as MFA',
-            'One value to a line.',
+            'One value to a line. Microsoft Entra ID sends http://schemas.microsoft.com/claims/multipleauthn.',
           )
         ))}
     </>
   );
 }
 
-function CertificateField({
-  provider,
-  error,
-}: {
-  provider: Provider | null;
-  error: string | undefined;
-}) {
-  const [text, setText] = useState('');
-  const [fileProblem, setFileProblem] = useState<string | undefined>(undefined);
-  const prints = provider?.kind === 'saml' ? provider.certificates : [];
-
-  return (
-    <div className="flex flex-col gap-3">
-      <FormField
-        label="Identity provider signing certificate"
-        id="certificates"
-        error={error}
-        hint={
-          prints.length > 0
-            ? `Saved: ${prints.map(({ sha256 }) => `SHA-256 ${sha256}`).join('; ')}. Paste the certificate again to save a change.`
-            : 'Paste the certificate in PEM form, from BEGIN CERTIFICATE to END CERTIFICATE.'
-        }
-      >
-        <Textarea
-          name="certificates"
-          rows={5}
-          spellCheck={false}
-          autoComplete="off"
-          value={text}
-          onChange={(event) => {
-            setText(event.currentTarget.value);
-          }}
-        />
-      </FormField>
-      {/* Outside the field above, so it keeps its own id, label and description. */}
-      <div className="flex flex-col gap-field-gap">
-        <label htmlFor="certificate-file" className="text-body font-medium text-ink">
-          Or choose a certificate file
-        </label>
-        <p id="certificate-file-hint" className="text-body text-muted">
-          A .pem, .crt or .cer file under 16 KB. It is read in your browser and not uploaded.
-        </p>
-        {fileProblem !== undefined && (
-          <p id="certificate-file-error" role="alert" className="text-body font-medium text-danger">
-            <span className="sr-only">Error:</span> {fileProblem}
-          </p>
-        )}
-        <Input
-          type="file"
-          id="certificate-file"
-          aria-describedby={
-            fileProblem === undefined
-              ? 'certificate-file-hint'
-              : 'certificate-file-hint certificate-file-error'
-          }
-          aria-invalid={fileProblem === undefined ? undefined : true}
-          accept=".pem,.crt,.cer,.txt"
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            setFileProblem(undefined);
-            if (file === undefined) return;
-            if (file.size > 16_384) {
-              setFileProblem('Choose a certificate file under 16 KB.');
-              return;
-            }
-            readText(file).then(setText, () => {
-              setFileProblem('The file could not be read. Paste the certificate instead.');
-            });
-          }}
-        />
-      </div>
-    </div>
-  );
-}
-
-export function ProviderForm({ kind, provider, save, onCancel }: ProviderFormProps) {
+export function ProviderForm({ kind, provider, save, readMetadata, onCancel }: ProviderFormProps) {
   const changing = provider !== null;
   const oidc = provider?.kind === 'oidc' ? provider : null;
   const saml = provider?.kind === 'saml' ? provider : null;
@@ -234,6 +155,7 @@ export function ProviderForm({ kind, provider, save, onCancel }: ProviderFormPro
         mfa: { amr, acr },
       };
     } else {
+      const signing = formText(data, 'signing');
       const mfaContexts = trust ? linesOf(formText(data, 'mfaContexts')) : [];
       if (trust && mfaContexts.length === 0) throw refuse('mfaContexts', noValues);
       body = {
@@ -243,6 +165,20 @@ export function ProviderForm({ kind, provider, save, onCancel }: ProviderFormPro
         ssoUrl: formText(data, 'ssoUrl').trim(),
         certificates: certificatesIn(formText(data, 'certificates')),
         mfaContexts,
+        // Left out, the saved key stays; null stops the signing.
+        ...(signing === 'keep'
+          ? {}
+          : {
+              spSigning:
+                signing === 'sign'
+                  ? {
+                      privateKey: formText(data, 'spKey'),
+                      certificate: formText(data, 'spCertificate'),
+                    }
+                  : changing
+                    ? null
+                    : undefined,
+            }),
       };
     }
     try {
@@ -305,35 +241,7 @@ export function ProviderForm({ kind, provider, save, onCancel }: ProviderFormPro
           </FormField>
         </>
       ) : (
-        <>
-          <FormField
-            label="Identity provider entity ID"
-            id="entityId"
-            error={form.errorFor('entityId')}
-          >
-            <Input
-              name="entityId"
-              autoComplete="off"
-              spellCheck={false}
-              defaultValue={saml?.entityId ?? ''}
-            />
-          </FormField>
-          <FormField
-            label="Single sign-on URL"
-            id="ssoUrl"
-            hint="An https address."
-            error={form.errorFor('ssoUrl')}
-          >
-            <Input
-              name="ssoUrl"
-              type="url"
-              autoComplete="off"
-              spellCheck={false}
-              defaultValue={saml?.ssoUrl ?? ''}
-            />
-          </FormField>
-          <CertificateField provider={provider} error={form.errorFor('certificates')} />
-        </>
+        <SamlFields provider={saml} errorFor={form.errorFor} readMetadata={readMetadata} />
       )}
       <Mfa kind={kind} provider={provider} errorFor={form.errorFor} />
       <div className="flex flex-wrap gap-2">

@@ -5,7 +5,12 @@
   "compilerOptions": {
     "outDir": "node_modules/.cache/tsc",
     "tsBuildInfoFile": "node_modules/.cache/tsc/tsconfig.tsbuildinfo",
-    "types": ["node"]
+    "types": ["node"],
+    // Their own types load the browser's library (sso/saml/types/xmldom.d.ts).
+    "paths": {
+      "@xmldom/xmldom": ["./src/auth/sso/saml/types/xmldom.d.ts"],
+      "xml-crypto": ["./src/auth/sso/saml/types/xml-crypto.d.ts"]
+    }
   },
   "include": ["src", "test", "*.ts", "package.json"],
   "references": [

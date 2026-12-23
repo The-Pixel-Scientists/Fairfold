@@ -342,6 +342,57 @@ describe('Question', () => {
       expect(screen.getByText('Choose all that apply.')).toBeTruthy();
     });
 
+    it("says how many to choose once, when the form's own hint already does", () => {
+      render(
+        <SectionHarness
+          fields={[
+            question({
+              id: 'f_where',
+              type: 'multiple_choice',
+              label: 'Where',
+              hint: 'Choose all that apply. We may ask to see them.',
+              options,
+            }),
+            question({
+              id: 'f_who',
+              type: 'multiple_choice',
+              label: 'Who',
+              hint: 'Pick up to two.',
+              options,
+              minSelections: 1,
+              maxSelections: 2,
+            }),
+          ]}
+        />,
+      );
+
+      expect(screen.getByText('Choose all that apply. We may ask to see them.')).toBeTruthy();
+      expect(screen.queryByText('Choose all that apply.')).toBeNull();
+      expect(screen.getByText('Pick up to two.')).toBeTruthy();
+      expect(screen.queryByText(/^Choose (up to|from)/)).toBeNull();
+    });
+
+    it("keeps its own line when the form's hint is about something else", () => {
+      render(
+        <SectionHarness
+          fields={[
+            question({
+              id: 'f_where',
+              type: 'multiple_choice',
+              label: 'Where',
+              hint: 'We fund work in these areas only.',
+              options,
+              minSelections: 1,
+              maxSelections: 2,
+            }),
+          ]}
+        />,
+      );
+
+      expect(screen.getByText('We fund work in these areas only.')).toBeTruthy();
+      expect(screen.getByText('Choose up to 2.')).toBeTruthy();
+    });
+
     it('shows a dropdown as a native select with a first choice that clears it', async () => {
       const user = userEvent.setup();
       const onAnswer = vi.fn();
