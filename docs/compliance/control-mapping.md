@@ -22,7 +22,7 @@ project is certified, or that any audit has passed.
 | Topic | Evidence |
 | --- | --- |
 | Accounts, sessions and MFA | [ADR 0010](../adr/0010-authentication-security-rules.md), `apps/api/src/auth/` |
-| Tenant isolation | [Architecture rule 2](../ARCHITECTURE.md), `packages/db/test/cross-tenant.ts` |
+| Tenant isolation | [Architecture rule 2](../ARCHITECTURE.md), `packages/db/test/cross-tenant.ts` (every table), `apps/api/test/isolation/` (every route) |
 | Audit and retention purge | [Architecture rule 4](../ARCHITECTURE.md), [ADR 0003](../adr/0003-query-builder-and-migrations.md), `packages/db/test/app/audit-event.test.ts`, `packages/db/test/app/audit-purge.test.ts` |
 | Field classification | [Architecture rule 5](../ARCHITECTURE.md), `packages/db/classification.ts`, `packages/db/src/records-of-processing.ts` |
 | Logging and monitoring | `infra/observability/`, `apps/api/src/redaction.ts` |
