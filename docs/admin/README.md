@@ -76,6 +76,8 @@ looks after your servers.
     reminders and write-offs.
 25. [Your accounts package](accounts-package.md): send awards, payments and
     money owed to Xero, and see where each stands there.
+26. [Recruitment](recruitment.md): vacancies, shortlisting without names,
+    interviews, offers and how long records are kept.
 
 ## What is not available yet
 

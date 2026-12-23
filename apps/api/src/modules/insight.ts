@@ -33,6 +33,7 @@ import {
   regulatoryHandlers,
   scanReportSchedules,
   sendReportEmail,
+  type InsightDependencies,
   type WarehouseRead,
   type WarehouseRow,
 } from '@pixel-scientists/insight/server';
@@ -63,6 +64,12 @@ import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { passportWarehouse } from '@pixel-scientists/passport/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
+import {
+  peopleWarehouse,
+  recruitmentMonitoringCounts,
+  recruitmentMonitoringYears,
+  recruitmentYearOf,
+} from '@pixel-scientists/people/server';
 import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 
 import { z } from 'zod';
@@ -97,6 +104,7 @@ export const reportContributions: readonly Contribution[] = [
   volunteersWarehouse,
   fieldWarehouse,
   passportWarehouse,
+  peopleWarehouse,
 ];
 
 /** The publication preparation queue (migration 0118): a run's id and nothing else. */
@@ -176,23 +184,50 @@ type Members = {
   'app.tenant_module': { module: string; enabled: boolean };
 };
 
-/** Whether insight is on for the tenant, as its routes need. */
-async function insightOn(tx: TenantTransaction): Promise<boolean> {
+/** Whether a tool is on for the tenant, as its routes need. */
+async function toolOn(tx: TenantTransaction, module: 'insight' | 'people'): Promise<boolean> {
   const row = await tx
     .$extendTables<Members>()
     .selectFrom('app.tenant_module')
     .select('enabled')
-    .where('module', '=', 'insight')
+    .where('module', '=', module)
     .executeTakeFirst();
   return row?.enabled === true;
 }
+
+/**
+ * Equality counts for a report: a round's from Grants, or a year of
+ * recruitment's from Recruitment (ADR 0077). A report counts one or the
+ * other, and either goes straight to the suppression function.
+ */
+const equalityCounts: InsightDependencies['monitoringCounts'] = async (tx, ids) => {
+  const [id] = ids;
+  if (id === undefined || recruitmentYearOf(id) === null) return monitoringCounts(tx, ids);
+  if (!(await toolOn(tx, 'people'))) return { status: 'recruitment_off' };
+  const counted = await recruitmentMonitoringCounts(tx, id, new Date());
+  return { status: 'counted', rounds: counted === null ? [] : [counted] };
+};
+
+/** What a report can count: Grants' rounds, then each year of recruitment that is over. */
+const equalityRounds: InsightDependencies['monitoringRounds'] = async (tx) => {
+  const listed = await monitoringRounds(tx);
+  if (!(await toolOn(tx, 'people'))) return listed;
+  const years = (await recruitmentMonitoringYears(tx, new Date())).map((year) => ({
+    id: year.id,
+    title: year.title,
+    programmeTitle: 'Recruitment',
+    closesAt: year.endedAt,
+  }));
+  const rounds = listed.status === 'listed' ? listed.rounds : [];
+  return { status: 'listed', rounds: [...years, ...rounds].slice(0, 500) };
+};
 
 export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, platform }) => {
   const insight = insightHandlers({
     notFound: platform.notFound,
     refuse: platform.refuse,
-    monitoringCounts,
-    monitoringRounds,
+    monitoringCounts: equalityCounts,
+    monitoringRounds: equalityRounds,
     tenantWords: async (tx) => {
       const { id } = await settingsTables(tx)
         .selectFrom('app.tenant')
@@ -257,7 +292,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
       if (!reportScheduleScanQueue.data.safeParse(job.data).success) {
         throw new JobError('invalid_payload');
       }
-      if (!(await insightOn(trx))) return;
+      if (!(await toolOn(trx, 'insight'))) return;
       await scanReportSchedules(trx, async (tx, reportEmailId) => {
         await sendJob(tx, reportEmailSendQueue, { reportEmailId }, job.context, {
           singletonOn: ['reportEmailId'],

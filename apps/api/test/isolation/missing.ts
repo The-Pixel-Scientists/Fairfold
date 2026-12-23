@@ -26,6 +26,12 @@ import { runRow } from '../../../../packages/db/test/insight/fixtures.ts';
 import { requestRow } from '../../../../packages/db/test/job-request/fixtures.ts';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
+  documentRow,
+  monitoringRow,
+  offerRow,
+  wantedDocumentRow,
+} from '../../../../packages/db/test/people/fixtures.ts';
+import {
   addShareParts,
   bankRow,
   extraDetailRow,
@@ -456,6 +462,28 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   }
   const claim = await insertRow(client, 'volunteers.expense_claim', claimRow(tenant, parts));
   await insertRow(client, 'volunteers.expense_item', claimItemRow(tenant, parts, claim));
+
+  // Recruitment. The demo's applicant is asked to choose an interview time, for a job wanting no file.
+  const jobApplication = await one(
+    `SELECT c.id AS candidate, c.vacancy_id AS vacancy, w.item_id AS item
+       FROM people.candidate c JOIN party.person p ON p.id = c.person_id
+       JOIN people.stage t ON t.id = c.stage_id CROSS JOIN people.wanted_document w
+      WHERE p.user_id IS NOT NULL AND t.kind = 'interview'`,
+    'people.candidate c',
+    'party.person p',
+    'people.stage t',
+    'people.wanted_document w',
+  );
+  const candidate = {
+    member,
+    candidate: jobApplication['candidate'] ?? '',
+    vacancy: jobApplication['vacancy'] ?? '',
+    item: jobApplication['item'] ?? '',
+  };
+  await insertRow(client, 'people.wanted_document', wantedDocumentRow(tenant, candidate));
+  await insertRow(client, 'people.document', documentRow(tenant, candidate, await file()));
+  await insertRow(client, 'people.monitoring_response', monitoringRow(tenant, candidate));
+  await insertRow(client, 'people.offer', offerRow(tenant, candidate));
 
   // Organisations, people and CRM.
   await insertRow(client, 'crm.external_reference', referenceRow(tenant, organisation, member));

@@ -18,6 +18,7 @@
     "@pixel-scientists/impact": "workspace:*",
     "@pixel-scientists/party": "workspace:*",
     "@pixel-scientists/passport": "workspace:*",
+    "@pixel-scientists/people": "workspace:*",
     "@pixel-scientists/ui": "workspace:*",
     "@pixel-scientists/volunteers": "workspace:*",
     "react": "19.3.1",

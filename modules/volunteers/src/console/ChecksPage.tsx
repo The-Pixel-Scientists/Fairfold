@@ -4,16 +4,22 @@
 // missing, asked for, lapsing or lapsed. Reminder emails link here.
 
 import { EmptyState, PageHeader, Stats, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  FilterSelect,
+  PagedTable,
+  anId,
+  count,
+  oneOf,
+  useFilters,
+  usePaged,
+} from '@pixel-scientists/ui/tool';
 
 import type { Settings } from '../contracts/index.ts';
-import { anId, FilterSelect, oneOf, useFilters } from './filters.tsx';
 import { loadSettings, pageOfEvidence } from './loaders.ts';
-import { usePaged } from './paged.ts';
-import { PagedTable } from './PagedTable.tsx';
 import { Gate } from './Page.tsx';
 import { SectionNav } from './SectionNav.tsx';
 import { evidenceColumns } from './tables.tsx';
-import { count, evidenceStateWords } from './words.ts';
+import { evidenceStateWords } from './words.ts';
 
 const states = ['lapsed', 'soon', 'missing', 'asked', 'good'] as const;
 const known = { state: oneOf(states), requirement: anId };

@@ -4,7 +4,7 @@
 // and reached again with Back. A name someone searches for is never one of
 // them: it stays in the page and goes to the API in the request's body.
 
-import { FormField, Select, useLocation, useNavigate } from '@pixel-scientists/ui';
+import { FormField, Select, useLocation, useNavigate } from '../index.ts';
 import { useCallback, useId, useMemo } from 'react';
 
 export type Filters = Readonly<Record<string, string>>;

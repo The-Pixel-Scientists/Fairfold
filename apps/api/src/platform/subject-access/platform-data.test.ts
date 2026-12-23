@@ -87,7 +87,10 @@ describe('platform subject tables', () => {
   });
 
   it('withholds the equality monitoring events and their count in the erasure event (ADR 0032)', () => {
-    expect(Object.keys(withheldAuditEntityTypes)).toEqual(['grants.monitoring']);
+    expect(Object.keys(withheldAuditEntityTypes)).toEqual([
+      'grants.monitoring',
+      'people.monitoring',
+    ]);
     expect(withheldAuditFields).toHaveProperty(['grants.monitoring_response.id']);
   });
 });

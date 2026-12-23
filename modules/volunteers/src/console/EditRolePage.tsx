@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { PageHeader, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import { useParam } from '@pixel-scientists/ui/tool';
 
 import { loadRoleForm } from './loaders.ts';
-import { Gate, useParam } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { rolePath, VOLUNTEER_ROLES_PATH, VOLUNTEERS_PATH } from './paths.ts';
 import { RoleForm } from './RoleForm.tsx';
 

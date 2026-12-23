@@ -17,6 +17,27 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import {
+  AreaField,
+  ChoiceField,
+  ConfirmDialog,
+  FilterSelect,
+  FormDialog,
+  PagedTable,
+  TextField,
+  aDay,
+  anId,
+  chosen,
+  counted,
+  naming,
+  oneOf,
+  refuseFields,
+  titled,
+  topField,
+  useFilters,
+  usePaged,
+} from '@pixel-scientists/ui/tool';
+import type { Paged } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -30,17 +51,11 @@ import {
   settleVolunteerHours,
 } from '../contracts/index.ts';
 import type { HoursEntry, HoursPage as Hours, RoleSummary } from '../contracts/index.ts';
-import { AreaField, ChoiceField, TextField, titled } from './fields.tsx';
-import { aDay, anId, FilterSelect, oneOf, useFilters } from './filters.tsx';
 import { loadRoles, pageOfHours } from './loaders.ts';
-import { usePaged } from './paged.ts';
-import type { Paged } from './paged.ts';
-import { PagedTable } from './PagedTable.tsx';
-import { ConfirmDialog, FormDialog, Gate } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { nameOf, VolunteerLink } from './PersonName.tsx';
-import { chosen, naming, refuseFields, topField } from './problems.ts';
 import { SectionNav } from './SectionNav.tsx';
-import { counted, hoursWords } from './words.ts';
+import { hoursWords } from './words.ts';
 import { VolunteerField } from './VolunteerPicker.tsx';
 import type { ChosenVolunteer } from './VolunteerPicker.tsx';
 
@@ -276,6 +291,7 @@ function Table({
                     <span className="sr-only">{`${nameOf(row.person)}, ${formatDay(row.workedOn)}`}</span>
                   </Button>
                   <Button
+                    variant="dangerOutline"
                     onClick={() => {
                       ask({ kind: 'remove', entry: row });
                     }}

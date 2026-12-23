@@ -17,7 +17,7 @@ import { PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { volunteerRolePath } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
-import { Card, startCrumb } from './parts.tsx';
+import { Card, startCrumb } from '../own/parts.tsx';
 
 const TITLE = 'Volunteer';
 const breadcrumbs = [startCrumb, { label: TITLE }];

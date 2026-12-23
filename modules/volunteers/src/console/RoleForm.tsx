@@ -9,14 +9,21 @@ import {
   useNavigate,
   useSubmit,
 } from '@pixel-scientists/ui';
+import {
+  AreaField,
+  ChoiceField,
+  LinkButton,
+  TextField,
+  named,
+  naming,
+  refuseFields,
+  topField,
+} from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import { createVolunteerRole, updateVolunteerRole } from '../contracts/index.ts';
 import type { Role, RoleChoices } from '../contracts/index.ts';
-import { AreaField, ChoiceField, named, TextField } from './fields.tsx';
-import { LinkButton } from './Page.tsx';
 import { rolePath, VOLUNTEER_ROLES_PATH } from './paths.ts';
-import { naming, refuseFields, topField } from './problems.ts';
 
 const FIELDS = [
   'title',

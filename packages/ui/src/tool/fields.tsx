@@ -3,8 +3,8 @@
 // Labelled boxes the section's forms share. Each takes the form, so its
 // error shows under the box the API or the page named.
 
-import { FormField, Input, Select, Textarea } from '@pixel-scientists/ui';
-import type { UseSubmit } from '@pixel-scientists/ui';
+import { FormField, Input, Select, Textarea } from '../index.ts';
+import type { UseSubmit } from '../index.ts';
 import type { ReactNode } from 'react';
 
 interface FieldProps {

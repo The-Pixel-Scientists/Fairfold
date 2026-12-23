@@ -14,17 +14,25 @@ import {
   useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import {
+  ChoiceField,
+  LinkButton,
+  PersonField,
+  TextField,
+  chosen,
+  named,
+  naming,
+  titled,
+  topField,
+} from '@pixel-scientists/ui/tool';
+import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { addVolunteer } from '../contracts/index.ts';
-import { ChoiceField, named, TextField, titled } from './fields.tsx';
 import { loadChoices } from './loaders.ts';
 import type { Choices } from './loaders.ts';
-import { Gate, LinkButton } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { NEW_ROLE_PATH, PEOPLE_PATH, volunteerPath, VOLUNTEERS_PATH } from './paths.ts';
-import { PersonField } from './PersonPicker.tsx';
-import type { FoundPerson } from './PersonPicker.tsx';
-import { chosen, naming, topField } from './problems.ts';
 
 function Form({ choices }: { choices: Choices }) {
   const navigate = useNavigate();

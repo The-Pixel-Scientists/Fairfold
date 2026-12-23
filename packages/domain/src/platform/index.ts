@@ -124,6 +124,13 @@ export {
 } from './money.ts';
 export { addDays, todayIn } from './today.ts';
 export { instantAt, localAt } from './clock.ts';
+export type {
+  NoticeOutcome,
+  PersonEmail,
+  PersonEmailFacts,
+  PersonEmailResult,
+  SendPersonEmail,
+} from './person-email.ts';
 export {
   changeableRoles,
   CUSTOM_ROLE_PREFIX,

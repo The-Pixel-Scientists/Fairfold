@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, DataTable, EmptyState, LoadingState } from '@pixel-scientists/ui';
-import type { Column, RowSelection } from '@pixel-scientists/ui';
+import { Button, DataTable, EmptyState, LoadingState } from '../index.ts';
+import type { Column, RowSelection } from '../index.ts';
 import type { ReactNode } from 'react';
 
 import type { Paged } from './paged.ts';

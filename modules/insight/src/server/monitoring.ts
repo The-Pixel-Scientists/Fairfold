@@ -56,13 +56,19 @@ export function monitoringHandlers(deps: InsightDependencies) {
 
     const breakdown: MonitoringBreakdown | null = Object.values(definition.groupBy)[0] ?? null;
     const filter = Object.values(definition.filters)[0] ?? null;
-    // Grants counts by round alone for now.
+    // Grants counts by round alone for now, and Recruitment by a year of its own.
     if (filter?.field !== 'round') throw deps.refuse(409, serverRefusals.oneRound);
 
     const rule = await appliedRule(tx);
     const counted = await deps.monitoringCounts(tx, [filter.value]);
     if (counted.status === 'grants_off') throw deps.refuse(409, serverRefusals.needsGrants);
+    if (counted.status === 'recruitment_off') {
+      throw deps.refuse(409, serverRefusals.needsRecruitment);
+    }
     const [round] = counted.rounds;
+    if (breakdown !== null && round?.totalsOnly === true) {
+      throw deps.refuse(409, serverRefusals.totalsOnly);
+    }
     if (breakdown !== null && round?.settled === false) {
       throw deps.refuse(409, serverRefusals.notSettled);
     }

@@ -15,9 +15,9 @@
 // the hour goes out within a few minutes of it. Rights requests due within a
 // week or late are looked for at 07:45, so their reminders are waiting when
 // the working day starts. Volunteers' checks and training that lapse follow at
-// 07:50.
-// The accounts package is asked where each record sent to it stands at 05:10,
-// before anyone is at work in either.
+// 07:50. Candidates' records whose time is up are deleted at 04:40, before
+// anyone starts work. The accounts package is asked where each record sent to
+// it stands at 05:10, before anyone is at work in either.
 
 import { defineSchedule, type JobSchedule } from '@pixel-scientists/db/jobs';
 
@@ -32,6 +32,7 @@ import {
   passportFanOutQueue,
   privacyFanOutQueue,
   volunteersFanOutQueue,
+  peopleFanOutQueue,
 } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
 import { registerQueue } from './jobs/registers.ts';
@@ -46,6 +47,7 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(fileFanOutQueue, '0 2 * * *', { target: 'platform.file_scan' }),
   defineSchedule(auditPurgeQueue, '30 3 * * *', { target: retentionSweepQueue.name }),
   defineSchedule(connectFanOutQueue, '20 4 * * *', { target: 'connect.sweep' }),
+  defineSchedule(peopleFanOutQueue, '40 4 * * *', { target: 'people.clear_scan' }),
   defineSchedule(financeFanOutQueue, '10 5 * * *', { target: 'finance.accounts_scan' }),
   defineSchedule(sanctionsListQueue, '15 6 * * *', {}),
   defineSchedule(registerQueue, '30 6 * * *', {}),

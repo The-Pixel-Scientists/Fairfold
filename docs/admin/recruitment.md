@@ -1,0 +1,145 @@
+# Recruitment
+
+Choose **Recruitment** in the main navigation. It takes a post from the
+decision to recruit to an accepted offer. If it is not there, switch the
+module on first ([Modules](modules.md)).
+
+## Who can do what
+
+| Task                                                      | Permission                                                              |
+| --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| See vacancies and figures                                 | View vacancies and the recruitment figures                              |
+| Write vacancies, set criteria and panels, advertise       | Write vacancies, say how candidates are chosen, and advertise jobs      |
+| Approve recruiting for a post                             | Approve recruiting for a post                                           |
+| See candidates, scores and interviews                     | View candidates, their applications, scores and interviews              |
+| Add and move candidates, book interviews, make offers     | Work with candidates: add and move them, run interviews and make offers |
+| Score candidates                                          | Score candidates for vacancies whose panel you are on                   |
+| Change stages, lists, rules and how long records are kept | Set up recruitment: stages, lists, rules and how long records are kept  |
+
+**Administrator** has all seven. **Recruiter** has all but approving, so the
+person who asks to recruit is not the one who agrees to it. **Reviewer** and
+**Programme manager** can score, and see only the vacancies whose panel they
+are on. Change who has what under [Team and roles](team-and-roles.md).
+
+## Set it up
+
+The first time you open **Recruitment**, choose **Use the suggested set-up**.
+Then open **Settings** and make it yours.
+
+- **Rules.** Whether someone else approves each vacancy, whether new
+  vacancies hide who candidates are, and whether candidates are emailed when
+  there is news. The emails name no job and no result.
+- **Scoring.** How many people score each candidate, and what each score
+  means, one on each line. A vacancy keeps the scale it was made with.
+- **How long records are kept.** Months for someone you did not hire, and for
+  someone you did. See [How long records are kept](#how-long-records-are-kept).
+- **Equality monitoring.** Which questions you ask. Asking none turns it off.
+- **Stages.** Name your own, in your order. **What it means** tells Fairfold
+  whether a stage is shortlisting, interview, offer, hired, unsuccessful or
+  withdrawn. **What they read on the portal** is what a candidate sees while
+  they are there, so read it as they would.
+- **Lists.** Kinds of contract, where people heard of a job, why someone is
+  not taken further, what you see before someone starts, and files to ask for.
+
+## Make a vacancy
+
+1. Under **Vacancies**, choose **Make a vacancy**. Say what the job is, what
+   it pays and why the post is needed. The reason is for whoever approves it
+   and is never published.
+2. In **Questions to answer**, choose a form you built in Forms. Without one,
+   people say in a message why they are applying.
+3. Open **Criteria and panel**. Say what you are looking for, which parts are
+   essential and how much each counts. Add the people who will shortlist and
+   interview. If names are hidden, tick any other questions that could give
+   someone away, such as where they work now.
+4. Choose **Ask for approval**. Someone else approves it on the vacancy's page.
+   If you change the posts, the pay or the contract later, it needs approving
+   again.
+5. Choose **Advertise job**. Anyone can then read it on your portal, and people
+   who sign in can apply. It closes at the time you set, or when you choose
+   **Close to applications**.
+
+To recruit for the same job again, choose **Copy**.
+
+## Shortlist without names
+
+While names are hidden, everyone who shortlists knows candidates by number.
+They do not see names, contact details or files, or the answers you chose to
+hold back. This applies on every page, including the search and the person's
+CRM page, and to administrators too. If someone has to be able to ring
+candidates, leave them off the panel.
+
+Each person opens **Scoring**, reads what a candidate sent and gives a score
+for each criterion, with a note if they want one. They see what the others
+gave once they have sent their own. Sent scores cannot be changed, unless
+someone returns them from the candidate's page with a reason.
+
+The **Scores** tab of the vacancy puts everyone's scores side by side.
+**Fairfold never moves or turns down anyone because of a score.** Choose who
+to interview, move them on, and give a reason for those you do not take
+further. When you are done, choose **Finish shortlisting**. Names show from
+then on, and scores are fixed.
+
+Candidates can ask for a copy of what you hold about them, and that includes
+what you write about them.
+
+## Interview
+
+On the vacancy's **Interviews** tab, write the questions you will ask everyone
+and add interview times. Candidates at an interview stage choose a time on the
+portal, or you book them in. They can change it while other times are free.
+
+After an interview, record whether they came. The panel then scores it the
+same way as shortlisting.
+
+## Offer the job
+
+Open the candidate and choose **Offer the job**. Say what you are offering and
+why you chose them. Someone who applied on the portal reads the offer and
+answers it there. Record the answer yourself for anyone else.
+
+Before they start, record what you have seen: a right to work, references, or
+a criminal record check with its level. **Record that you saw it and the day.
+Do not keep a copy, and do not write down what it says.** Fairfold does not
+carry out checks.
+
+Then move them to your hired stage. Fairfold does not hold staff records, so
+set them up in your payroll or HR system.
+
+## Equality monitoring
+
+Once someone has applied, the portal offers them your equality questions. They
+can skip them, and can read or withdraw their answers until shortlisting is
+finished. The answers are kept apart from the application. Nobody can see one
+person's answers, and the candidate's page does not say whether they answered.
+
+You read the totals in **Reporting**, under the fair-funding monitoring
+report. Choose a year of recruitment. It covers every job whose shortlisting
+finished in that financial year, and it is there once the year has ended.
+Small groups are hidden, as they are for a round of grants. The totals get
+smaller as old records are deleted, so note the figures you need soon after
+the year ends.
+
+## How long records are kept
+
+The time starts when an application ends: when someone is hired, turned down or
+withdraws. After the number of months in **Settings**, Fairfold deletes their
+answers, message, files, what anyone wrote about them, what an offer said,
+checks and equality answers, and the link to who they were. The dates, stages
+and scores stay, with no name, so your figures still add up. Candidates can see
+the day on the portal.
+
+An application nobody has settled has not ended, so it is not deleted. The
+overview shows **Closed jobs with candidates not told the outcome** so you can
+settle them.
+
+If someone may bring a claim about your decision, take advice on how long to
+keep records before you shorten the time.
+
+## Figures
+
+**Figures** shows how many people applied each month, how far they got, where
+they heard of the job, why people were not taken further and how long it takes
+to fill a post, for one job or all of them. Recruitment is also in the
+warehouse, with no one named, so you can build your own reports in
+[Reporting](reporting.md).

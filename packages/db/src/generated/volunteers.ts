@@ -133,6 +133,19 @@ export interface VolunteersListItem {
   updated_by: string;
 }
 
+export interface VolunteersNotice {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  kind: string;
+  outcome_code: string | null;
+  shift_id: string | null;
+  shifts: Generated<number>;
+  status: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  volunteer_id: string;
+}
+
 export interface VolunteersReminder {
   created_at: Generated<Timestamp>;
   day: Timestamp;
@@ -196,6 +209,7 @@ export interface VolunteersSetting {
   cancel_notice_hours: Generated<number>;
   created_at: Generated<Timestamp>;
   created_by: string;
+  emails_volunteers: Generated<boolean>;
   hours_need_confirming: Generated<boolean>;
   id: Generated<string>;
   intro: Generated<string>;
@@ -287,6 +301,7 @@ export interface DB {
   'volunteers.hours': VolunteersHours;
   'volunteers.involvement': VolunteersInvolvement;
   'volunteers.list_item': VolunteersListItem;
+  'volunteers.notice': VolunteersNotice;
   'volunteers.reminder': VolunteersReminder;
   'volunteers.requirement': VolunteersRequirement;
   'volunteers.role': VolunteersRole;
