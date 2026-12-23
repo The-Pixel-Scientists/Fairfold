@@ -34,11 +34,19 @@ export async function readPool(tx: Tx, roundId: string): Promise<ReviewerPool> {
     .where('round_id', '=', roundId)
     .execute();
   const counts = await db
-    .selectFrom('grants.assignment')
-    .select(['reviewer_membership_id', (eb) => eb.fn.countAll<string>().as('assignments')])
-    .select((eb) => eb.fn.countAll<string>().filterWhere('status', '=', 'assigned').as('open'))
-    .where('round_id', '=', roundId)
-    .groupBy('reviewer_membership_id')
+    .selectFrom('grants.assignment as a')
+    .innerJoin('grants.application as p', 'p.id', 'a.application_id')
+    .select(['a.reviewer_membership_id', (eb) => eb.fn.countAll<string>().as('assignments')])
+    // A review of a withdrawn application is no longer work for anyone.
+    .select((eb) =>
+      eb.fn
+        .countAll<string>()
+        .filterWhere('a.status', '=', 'assigned')
+        .filterWhere('p.status', '=', 'submitted')
+        .as('open'),
+    )
+    .where('a.round_id', '=', roundId)
+    .groupBy('a.reviewer_membership_id')
     .execute();
   const byMember = new Map(counts.map((row) => [row.reviewer_membership_id, row]));
   const refs = await reviewerRefs(
