@@ -6,6 +6,9 @@
 // worker's connection, a client pinned to each source's host and the hash.
 // A source that fails is marked on its own row, so the job does not fail
 // with it: trying a file of this size again straight away would help nobody.
+// Its statements go through a connection of their own: showing a new file and
+// clearing the old one is a single statement over every grant, which can take
+// longer than the worker's others may.
 // A deployment with no TPS_OPEN_GRANTS_SOURCES withdraws any it once had, but
 // for a demo, whose seed loads made-up grants that no address serves: those
 // are marked as checked and left alone.
@@ -17,7 +20,7 @@ import {
   openGrantsRefresh,
   type RefreshDependencies,
 } from '@pixel-scientists/atlas/server';
-import { isDemoDatabase } from '@pixel-scientists/db';
+import { isDemoDatabase, type createDatabase } from '@pixel-scientists/db';
 import { defineHandler, defineQueue, type JobHandler } from '@pixel-scientists/db/jobs';
 import { z } from 'zod';
 
@@ -27,7 +30,19 @@ export const openGrantsQueue = defineQueue(
   z.strictObject({}),
 );
 
-export type OpenGrantsDependencies = Pick<RefreshDependencies, 'sources' | 'fetcherFor'>;
+export interface OpenGrantsDependencies extends Pick<
+  RefreshDependencies,
+  'sources' | 'fetcherFor'
+> {
+  /** The worker's database with room for a statement over every grant. Its own where left out. */
+  readonly database?: Pick<ReturnType<typeof createDatabase<unknown>>, 'transaction'>;
+}
+
+/** The longest a statement of the load may take, and its client a little longer. */
+export const openGrantsTimeouts = {
+  statementTimeoutMillis: 30 * 60_000,
+  queryTimeoutMillis: 31 * 60_000,
+} as const;
 
 export const openGrantsHandler = (deps: OpenGrantsDependencies): JobHandler<unknown> => {
   const refresh = openGrantsRefresh({ ...deps, hash: () => createHash('sha256') });
@@ -38,7 +53,8 @@ export const openGrantsHandler = (deps: OpenGrantsDependencies): JobHandler<unkn
         await db.transaction().execute(keepOpenGrants);
         return;
       }
-      await refresh((work) => db.transaction().execute(work));
+      const store = deps.database ?? db;
+      await refresh((work) => store.transaction().execute(work));
     },
   );
 };

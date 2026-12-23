@@ -52,6 +52,13 @@ export function csvOf(facts: Facts): FactsFile {
           ],
         ]
       : []),
+    ...(own && facts.ownOtherCurrency > 0
+      ? [
+          [
+            `${String(facts.ownOtherCurrency)} of your grants are in other currencies: counted, but not in the amounts.`,
+          ],
+        ]
+      : []),
     ...facts.credits.map((credit) => [
       `${credit.title}: ${credit.credit}`,
       credit.licence,

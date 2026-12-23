@@ -5,7 +5,7 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ok } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi as stub } from '../testing/api.ts';
@@ -364,6 +364,36 @@ describe('gaps', () => {
     await user.selectOptions(show, 'Finished');
     expect(search().get('show')).toBe('closed');
   });
+
+  it('take no page that was asked of another list', async () => {
+    const user = userEvent.setup();
+    const list = (title: string, nextCursor: string | null) =>
+      ok({ gaps: [{ ...gapSummary, id: uuid(title.length + 100), title }], nextCursor });
+    stubApi({
+      ...session(),
+      [`GET ${API}/gaps`]: list('An open gap', 'next'),
+      [`GET ${API}/gaps?state=open&cursor=next`]: list('A second open gap', null),
+      [`GET ${API}/gaps?state=closed`]: list('A closed gap, at last', 'after'),
+    });
+    const answer = globalThis.fetch;
+    let send = () => {};
+    const held = new Promise<void>((resolve) => (send = resolve));
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const response = await answer(url, init);
+      if (url.includes('cursor=next')) await held;
+      return response;
+    });
+    openConsole(`${AT}/gaps`);
+    await user.click(await screen.findByRole('button', { name: 'Show more' }));
+    await user.selectOptions(screen.getByLabelText('Show'), 'Finished');
+    await screen.findByRole('link', { name: 'A closed gap, at last' });
+    send();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText('A second open gap')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Show more' }).getAttribute('aria-disabled'),
+    ).toBeNull();
+  });
 });
 
 describe('what an administrator sets', () => {
@@ -480,6 +510,26 @@ describe('what an administrator sets', () => {
         ownFunderId: FUNDER,
       });
     });
+  });
+
+  it('does not offer to turn a stage over while gaps are at it', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...session(),
+      [`GET ${API}/settings`]: ok(settings),
+      [`GET ${API}/stages`]: ok(stages),
+    });
+    openConsole(`${AT}/settings`);
+    const label = 'A gap that reaches this stage is finished';
+    for (const [name, offered] of [
+      ['Looking into it', false],
+      ['Acted on', true],
+    ] as const) {
+      await user.click(await screen.findByRole('button', { name: `Edit ${name}` }));
+      const dialog = within(await screen.findByRole('dialog'));
+      expect(dialog.queryByLabelText(label) !== null).toBe(offered);
+      await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+    }
   });
 
   it('says why in the words of the API when a change is refused', async () => {

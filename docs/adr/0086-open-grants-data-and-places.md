@@ -69,7 +69,9 @@ Options 1 and 4.
 - The worker fetches each source once a day, one at a time, with a client
   pinned to that source's host. It asks only for a newer copy where the server
   can say. A file may be up to 1 GB and take 30 minutes. It is read as it
-  arrives and never held whole or stored.
+  arrives and never held whole or stored. Showing a new file and clearing the
+  old one is one statement over every grant, so the job has a connection of its
+  own whose statements may run for 30 minutes, not the worker's 30 seconds.
 - A source is replaced whole, in one step, when its new file has been read to
   the end. Until then, and after any failure, people see the last good copy
   and the date it came. A file with fewer than half the grants of the last

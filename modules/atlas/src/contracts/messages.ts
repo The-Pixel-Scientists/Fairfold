@@ -24,6 +24,8 @@ export const atlasMessages = {
   themeTaken: 'There is already a theme with this name.',
   stageName: 'Enter a name for this stage.',
   stageTaken: 'There is already a stage with this name.',
+  stageInUse:
+    'Whether this stage finishes a gap cannot change while gaps are at it. Move them first.',
   stageLast: 'Keep at least one stage for open gaps and one for closed ones.',
   gapTitle: 'Enter a title for this gap.',
   gapAbout: 'Choose a place, a theme or both.',

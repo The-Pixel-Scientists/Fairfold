@@ -257,13 +257,22 @@ function StageDialog({
           }}
         />
       </FormField>
-      <Checkbox
-        label="A gap that reaches this stage is finished"
-        checked={draft.closes}
-        onCheckedChange={(closes) => {
-          setDraft({ ...draft, closes });
-        }}
-      />
+      {(stage?.gaps ?? 0) > 0 ? (
+        <p className="text-sm text-muted">
+          {draft.closes
+            ? 'A gap that reaches this stage is finished.'
+            : 'A gap at this stage is still open.'}{' '}
+          That cannot change while gaps are at it.
+        </p>
+      ) : (
+        <Checkbox
+          label="A gap that reaches this stage is finished"
+          checked={draft.closes}
+          onCheckedChange={(closes) => {
+            setDraft({ ...draft, closes });
+          }}
+        />
+      )}
       {stage !== undefined && (
         <Checkbox
           label="No longer in use, so no gap can move to it"

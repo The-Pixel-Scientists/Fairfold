@@ -64,14 +64,20 @@ const known = (value: unknown) => {
   return name === 'Undetermined' ? undefined : name;
 };
 
+/** Only two letters say which country for certain. A nation's own code is read as a code. */
+const countryIn = (value: unknown) => {
+  const country = given(value);
+  return country !== undefined && /^[A-Za-z]{2}$/.test(country) ? country : undefined;
+};
+
 const placesIn = (value: unknown): readonly PlaceGiven[] =>
   list(value)
     .map((place) => ({
       name: given(place['name']),
       code: given(place['geoCode']),
       country:
-        given(place['countryCode']) ??
-        given(place['geoCodeType'] === 'CTRY' ? place['geoCode'] : undefined),
+        countryIn(place['countryCode']) ??
+        countryIn(place['geoCodeType'] === 'CTRY' ? place['geoCode'] : undefined),
     }))
     .filter((place) => Object.values(place).some((part) => part !== undefined));
 
@@ -88,13 +94,11 @@ function placed(grant: Fields, recipient: Fields) {
       by: 'delivery' as const,
     };
   }
-  const country = given(recipient['addressCountry']);
   const based = [
     ...placesIn(recipient['location']),
     {
       postcode: given(recipient['postalCode'], 20),
-      // Only a two-letter code says which country for certain.
-      country: country !== undefined && /^[A-Za-z]{2}$/.test(country) ? country : undefined,
+      country: countryIn(recipient['addressCountry']),
     },
     { name: known(extra['recipientRegionName']) },
   ];
