@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0463, up: the directory members choose to be in, and
+-- Migration 0451, up: the directory members choose to be in, and
 -- Membership's three approved definer functions (ADR 0023, ADR 0078), each
 -- with an owner role that owns nothing else.
 --

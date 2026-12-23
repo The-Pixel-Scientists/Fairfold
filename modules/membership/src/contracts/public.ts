@@ -2,7 +2,7 @@
 //
 // What anyone reads before signing in: what membership is and costs, and the
 // members who chose to be found, where the organisation opens its directory
-// to everyone. Both read through functions of their own (migration 0463),
+// to everyone. Both read through functions of their own (migration 0451),
 // which answer the same for an organisation that has nothing to show as for
 // one that does not exist.
 

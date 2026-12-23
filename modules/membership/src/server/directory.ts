@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The directory of members who chose to be found. A function in the
-// database (migration 0463) decides who is in it, so what members see on the
+// database (migration 0451) decides who is in it, so what members see on the
 // portal and what anyone sees where it is open are the same list.
 
 import type { ExpressionBuilder, Kysely } from '@pixel-scientists/db';

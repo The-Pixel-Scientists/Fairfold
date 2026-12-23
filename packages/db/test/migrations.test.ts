@@ -129,7 +129,7 @@ describe('migrations', { timeout: 300_000 }, () => {
       // versions refer to configuration versions, so they go in the same
       // TRUNCATE, with the events (0285) that name a form for sign-ups and
       // every volunteers, people and membership table: a role (0410), a
-      // vacancy (0425) and a grade (0460) name a form, and the downs of the
+      // vacancy (0425) and a grade (0448) name a form, and the downs of the
       // three tools refuse while any table of theirs holds a row.
       await sql`TRUNCATE app.tenant_module, app.config_version, forms.form, forms.form_version,
                          forms.response, forms.respondent_token, engage.event,

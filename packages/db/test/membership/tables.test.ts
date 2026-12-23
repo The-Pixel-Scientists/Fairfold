@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The membership tables' own rules (migrations 0460 to 0463): one member
+// The membership tables' own rules (migrations 0448 to 0451): one member
 // each, terms that never overlap, money that is only ever added to, evidence
 // that stands once it is checked, a directory nobody is in without asking,
 // and erasing a member, which leaves nothing that is about them.
@@ -61,7 +61,7 @@ describe('a member', { timeout: 60_000 }, () => {
     expect(await another({})).toBe('ok');
     expect(await another({ number: own?.['number'] })).toBe(UNIQUE);
     expect(await another({ person_id: null })).toBe(CHECK);
-    // Only an empty record goes, once a merge has moved what it held (0460).
+    // Only an empty record goes, once a merge has moved what it held (0448).
     expect(
       await run('app_api', 'DELETE FROM membership.member WHERE id = $1', [parts.member]),
     ).toBe(HELD);

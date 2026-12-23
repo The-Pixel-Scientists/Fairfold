@@ -7,7 +7,7 @@
 // has checked the module switch, the permission and the step-up window
 // before it runs. The two public routes set no tenant: they read through
 // membership.public_grades() and membership.public_directory() alone
-// (migration 0463), and an organisation with nothing to show reads the same
+// (migration 0451), and an organisation with nothing to show reads the same
 // as one that does not exist.
 //
 // Names come through the party module's server, and staff's names from their
@@ -62,7 +62,7 @@ import { formInvitations, formResponse, latestResponse } from './forms-invitatio
 import { personEmails } from './person-email.ts';
 import type { ModuleFactory } from './types.ts';
 
-/** Migration 0461's queues: the daily scan holds a slot, the send one notice row's id. */
+/** Migration 0449's queues: the daily scan holds a slot, the send one notice row's id. */
 export const membershipDailyQueue = defineQueue(
   'membership.daily_scan',
   'tenant',

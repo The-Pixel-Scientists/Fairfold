@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0460, up: the membership schema (ADR 0016, ADR 0078), the
+-- Migration 0448, up: the membership schema (ADR 0016, ADR 0078), the
 -- Membership tool's own: how an organisation runs its membership, its
 -- grades, its members and their applications.
 --
@@ -11,7 +11,7 @@
 --
 -- A status says what people decided: applying, a member, lapsed, left or
 -- refused. Whether a member is paid up is worked out from their terms
--- (migration 0461) and is never stored, so nobody lapses overnight.
+-- (migration 0449) and is never stored, so nobody lapses overnight.
 
 CREATE SCHEMA membership AUTHORIZATION migrator;
 REVOKE ALL ON SCHEMA membership FROM PUBLIC;

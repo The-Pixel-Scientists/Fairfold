@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Emails to members, and to the people who look after an organisation's
-// membership (migration 0461). None says what someone owes, what was decided
+// membership (migration 0449). None says what someone owes, what was decided
 // or where an event is: a mailbox can be read by others, so each says to
 // sign in and links to their own page. The row is written with the change it
 // tells of, or by the daily scan, and sent by the worker.

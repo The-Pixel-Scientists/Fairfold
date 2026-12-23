@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migrations 0460 to 0462 copy lists and caps from the
+// The checks in migrations 0448 to 0450 copy lists and caps from the
 // membership contracts. This reads each check back from the database and
 // compares it with what it copies, so neither can change alone. packages/db
 // has no dependency on a module, so the contracts are loaded by path at run
@@ -62,7 +62,7 @@ function longest(name: string): number {
   return Number(cap);
 }
 
-describe('the membership checks in migrations 0460 to 0462', () => {
+describe('the membership checks in migrations 0448 to 0450', () => {
   it('copy every list the contracts name', () => {
     expect(literals('setting_year_kind_check')).toEqual(membership.yearKinds);
     expect(literals('setting_directory_check')).toEqual(membership.directoryKinds);

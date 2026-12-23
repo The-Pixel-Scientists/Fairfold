@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0461, up: terms, what members owe and what they have paid, and
+-- Migration 0449, up: terms, what members owe and what they have paid, and
 -- the emails they are sent (ADR 0078).
 --
 -- A term is the time someone is a member for, in one grade. Terms of one

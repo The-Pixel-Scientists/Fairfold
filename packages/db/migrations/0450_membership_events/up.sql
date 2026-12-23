@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0462, up: events for members, and their professional development
+-- Migration 0450, up: events for members, and their professional development
 -- (ADR 0078).
 --
 -- An event and who came to it are the shared rows Communications keeps

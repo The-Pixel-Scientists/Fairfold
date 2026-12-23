@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the membership schema (migrations 0460 to 0463,
+// Field classification for the membership schema (migrations 0448 to 0451,
 // ADR 0016, ADR 0078). How an organisation runs its membership, its grades,
 // its events and the checks it makes are its own words and must not name a
 // person; the screens say so beside the box. membership.member names one

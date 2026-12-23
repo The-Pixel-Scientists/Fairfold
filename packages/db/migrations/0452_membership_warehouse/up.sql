@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0464, up: Membership feeds the warehouse. app_warehouse reads
+-- Migration 0452, up: Membership feeds the warehouse. app_warehouse reads
 -- the columns the membership data contract sends, and the tenant id each
 -- table's row-level security checks. Nothing anyone wrote is ever sent: no
 -- note, message, plan, activity or directory entry, and no decision's words.

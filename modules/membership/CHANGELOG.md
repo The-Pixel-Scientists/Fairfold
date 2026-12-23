@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The first version of Membership (migrations 0460 to 0464,
+- The first version of Membership (migrations 0448 to 0452,
   [ADR 0078](../../docs/adr/0078-membership.md)): people and organisations as
   members, in grades and at prices the organisation sets, with applications on
   the portal, renewals, reminders, lapsing and leaving.
