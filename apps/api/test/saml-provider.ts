@@ -31,10 +31,9 @@ export function signingKey(bits = 2048): SigningKey {
       ],
       { stdio: 'ignore' },
     );
-    return {
-      key: readFileSync(key, 'utf8').trim(),
-      certificate: readFileSync(certificate, 'utf8').trim(),
-    };
+    // On Windows, openssl ends its lines with a carriage return as well.
+    const pem = (path: string) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n').trim();
+    return { key: pem(key), certificate: pem(certificate) };
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
