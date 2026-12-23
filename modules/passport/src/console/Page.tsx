@@ -240,8 +240,7 @@ export function RowButton({
 }) {
   return (
     <Button variant={variant} onClick={onClick}>
-      {children}
-      <span className="sr-only"> {about}</span>
+      {children} <span className="sr-only">{about}</span>
     </Button>
   );
 }
