@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for community votes (migration 0409, ADR 0068): a vote with two
+// Fixtures for community votes (migration 0416, ADR 0068): a vote with two
 // projects, voters with keys, and the public functions called as app_api
 // with no tenant set.
 

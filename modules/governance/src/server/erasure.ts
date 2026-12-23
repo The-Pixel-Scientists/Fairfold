@@ -6,11 +6,11 @@
 // role, dates and a choice, and stay as the record of how the board was
 // made up and decided; with the party erased, they name nobody. Their
 // access to the trustees' pages ends, which removes an address an unanswered
-// invitation was sent to (migration 0410).
+// invitation was sent to (migration 0417).
 //
 // It runs as the erasure job, after the party module's contribution. The
 // worker holds the right to write those columns and no other (migrations
-// 0164 and 0410), and the database refuses any other change to an erased
+// 0164 and 0417), and the database refuses any other change to an erased
 // person's entry. A party that party.is_erased() does not call erased in
 // this transaction's tenant is skipped, so nothing is cleared early and
 // nothing of another tenant is touched. It runs whether or not the tenant

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The tables community votes use (migration 0409), as staff and the worker
+// The tables community votes use (migration 0416), as staff and the worker
 // may read them. No column here says how anybody voted, and `key_hash`,
 // `links_sent` and `link_sent_at` are the worker's alone. Inserts take
 // `tenant_id` from `app.current_tenant_id()`, never from a value.

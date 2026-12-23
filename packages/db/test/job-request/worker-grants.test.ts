@@ -206,7 +206,7 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on grants.fellowship_change',
   'UPDATE on column grants.fellowship_review.note',
   // Emailing voters their links and reminders, and deleting a register once
-  // its time is up (migration 0409). Never a ballot.
+  // its time is up (migration 0416). Never a ballot.
   'SELECT on grants.vote',
   'SELECT on grants.vote_mark',
   'SELECT on grants.vote_voter',

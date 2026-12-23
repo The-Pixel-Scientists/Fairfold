@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0412, up: a duplicate flag for bank details used by two payees
+-- Migration 0419, up: a duplicate flag for bank details used by two payees
 -- (ADR 0043, "Reused bank details"). Payments compares the details by
 -- fingerprint and answers with two party ids; the flag holds those, the new
 -- signal and its dismissal, as every flag does (migration 0110), and nothing

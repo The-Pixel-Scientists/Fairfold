@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The tasks on a board meeting (issue 179, migration 0305), and on a risk or
-// an incident (migration 0410), each linked through a join table (ADR 0030). The platform's shared task handlers
+// an incident (migration 0417), each linked through a join table (ADR 0030). The platform's shared task handlers
 // call these in the request's transaction.
 
 import type { Tx } from './context.ts';
