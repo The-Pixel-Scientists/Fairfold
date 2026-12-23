@@ -735,6 +735,58 @@ export const permissions = {
     label: 'Set up Bid Manager: its stages, fit check, lists and sign-off',
     scopes: ['tenant'],
   },
+  'dca.records.read': {
+    app: 'console',
+    label: 'View projects, buying, contracts, support to grantees and the activity report',
+    scopes: ['tenant'],
+  },
+  'dca.projects.manage': {
+    app: 'console',
+    label: 'Run projects, record what they cost and the support given to grantees',
+    scopes: ['tenant'],
+  },
+  'dca.buying.manage': {
+    app: 'console',
+    label: 'Buy for projects and look after their contracts',
+    scopes: ['tenant'],
+  },
+  'dca.purchases.approve': {
+    app: 'console',
+    label: 'Approve purchases',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'dca.settings.manage': {
+    app: 'console',
+    label: 'Change the words and buying rules for Activities',
+    scopes: ['tenant'],
+  },
+  'fundraising.records.read': {
+    app: 'console',
+    label: 'View supporters, donations, pledges, legacies, campaigns and Gift Aid',
+    scopes: ['tenant'],
+  },
+  'fundraising.gifts.manage': {
+    app: 'console',
+    label: 'Record donations, pledges, legacies and Gift Aid declarations, and thank donors',
+    scopes: ['tenant'],
+  },
+  'fundraising.campaigns.manage': {
+    app: 'console',
+    label: 'Plan campaigns and look after the fundraising pipeline',
+    scopes: ['tenant'],
+  },
+  'fundraising.claims.manage': {
+    app: 'console',
+    label: 'Make up Gift Aid claims and download their schedules',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'fundraising.settings.manage': {
+    app: 'console',
+    label: 'Change the words, letters and Gift Aid wording for Fundraising',
+    scopes: ['tenant'],
+  },
   'engage.mailings.read': {
     app: 'console',
     label: 'View mailings, who they went to, stories and events',
@@ -1016,6 +1068,10 @@ export const decidingPermissions = [
   // Who may open a person's case, and whether their referral is taken.
   'cases.cases.allocate',
   'cases.records.restrict',
+  // Spending: which supplier the organisation buys from, and for how much.
+  'dca.purchases.approve',
+  // Tax claimed from HMRC in the organisation's name.
+  'fundraising.claims.manage',
 ] as const satisfies readonly Permission[];
 
 /** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */

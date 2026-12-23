@@ -169,13 +169,9 @@ export function memberReads(deps: MembershipDependencies) {
       .where('organisation_id', 'is not', null)
       .execute();
     if (organisations.length === 0) return [];
-    const links = new Set(
-      (
-        await deps.contactsOf(
-          tx,
-          organisations.flatMap((row) => row.organisation_id ?? []),
-        )
-      ).map((link) => `${link.organisationId}|${link.personId}`),
+    const current = await deps.contactsOf(
+      tx,
+      organisations.flatMap((row) => row.organisation_id ?? []),
     );
     const contacts = await db
       .selectFrom('membership.contact as c')
@@ -185,7 +181,7 @@ export function memberReads(deps: MembershipDependencies) {
       .execute();
     const reached = new Set(
       contacts
-        .filter((row) => links.has(`${row.organisation_id ?? ''}|${row.person_id}`))
+        .filter((row) => current.get(row.organisation_id ?? '')?.includes(row.person_id))
         .map((row) => row.member_id),
     );
     return organisations.filter((row) => !reached.has(row.id)).map((row) => row.id);

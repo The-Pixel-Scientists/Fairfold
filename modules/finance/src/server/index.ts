@@ -27,6 +27,7 @@ export { openPackages } from './accounts/packages.ts';
 export { linkToCheck, workOnLink, type AccountsWorkDependencies } from './accounts/work.ts';
 export type {
   AccountsAward,
+  AccountsProject,
   AccountsFunds,
   AccountsParts,
   AccountsWork,
@@ -45,6 +46,7 @@ export type {
 } from './context.ts';
 export { csvField, ledgerCsv } from './ledger-csv.ts';
 export {
+  baseOf,
   financePayments,
   type FinancePayments,
   type PaymentAsk,

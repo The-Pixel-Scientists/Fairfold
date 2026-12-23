@@ -141,6 +141,7 @@ export const starTables = {
       framework_id: 'impact_framework',
       indicator_id: 'impact_indicator',
       programme_id: 'programme',
+      project_id: 'dca_project',
     },
     at: 'recorded_at',
   },
@@ -435,6 +436,64 @@ export const starTables = {
 
     at: 'due_on',
   },
+  dca_project: { kind: 'dim', entity: 'project' },
+  dca_milestone: {
+    kind: 'fct',
+    entity: 'project_milestone',
+    refs: { project_id: 'dca_project' },
+    at: 'due_on',
+  },
+  dca_partner: { kind: 'brg', entity: 'project_partner', refs: { project_id: 'dca_project' } },
+  dca_budget_line: {
+    kind: 'fct',
+    entity: 'project_budget_line',
+    refs: { project_id: 'dca_project' },
+  },
+  dca_cost: {
+    kind: 'fct',
+    entity: 'project_cost',
+    refs: { project_id: 'dca_project' },
+    at: 'spent_on',
+  },
+  dca_contract: { kind: 'dim', entity: 'supplier_contract', refs: { project_id: 'dca_project' } },
+  dca_contract_payment: {
+    kind: 'fct',
+    entity: 'supplier_contract_payment',
+    refs: { contract_id: 'dca_contract' },
+    at: 'due_on',
+  },
+  dca_support: {
+    kind: 'fct',
+    entity: 'grantee_support',
+    refs: { project_id: 'dca_project' },
+    at: 'given_on',
+  },
+  fundraising_campaign: { kind: 'dim', entity: 'fundraising_campaign' },
+  fundraising_ask: {
+    kind: 'fct',
+    entity: 'fundraising_ask',
+    refs: { campaign_id: 'fundraising_campaign', fund_id: 'funds_fund' },
+    at: 'created_at',
+  },
+  fundraising_promise: {
+    kind: 'fct',
+    entity: 'promised_gift',
+    refs: { campaign_id: 'fundraising_campaign', fund_id: 'funds_fund' },
+    at: 'starts_on',
+  },
+  fundraising_legacy: {
+    kind: 'fct',
+    entity: 'legacy',
+    refs: { campaign_id: 'fundraising_campaign', fund_id: 'funds_fund' },
+    at: 'told_on',
+  },
+  fundraising_gift: {
+    kind: 'fct',
+    entity: 'gift',
+    refs: { campaign_id: 'fundraising_campaign', fund_id: 'funds_fund' },
+    at: 'received_on',
+  },
+  fundraising_claim: { kind: 'fct', entity: 'gift_aid_claim', at: 'to_on' },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

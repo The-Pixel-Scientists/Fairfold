@@ -13,6 +13,9 @@
   what is not in your accounts yet, send up to 200 records at a time, and see
   where each stands there. Programmes, funds and kinds of money owed can go to
   accounts and tracking categories of their own.
+- Payments under a contract in Activities can be asked for, approved and
+  released like a grant payment. In the accounts they go to an account of their
+  own, never to grants.
 - Home and the Payments page say when money is ready to be chased, when a
   write-off is waiting and when the accounts refused something.
 - Due Diligence can ask which payees share an account. The answer names two

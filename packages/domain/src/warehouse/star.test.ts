@@ -142,6 +142,20 @@ describe('the star schema', () => {
       'dim_opportunity',
       'fct_bid',
       'fct_bid_report',
+      'dim_project',
+      'fct_project_milestone',
+      'brg_project_partner',
+      'fct_project_budget_line',
+      'fct_project_cost',
+      'dim_supplier_contract',
+      'fct_supplier_contract_payment',
+      'fct_grantee_support',
+      'dim_fundraising_campaign',
+      'fct_fundraising_ask',
+      'fct_promised_gift',
+      'fct_legacy',
+      'fct_gift',
+      'fct_gift_aid_claim',
     ]);
   });
 

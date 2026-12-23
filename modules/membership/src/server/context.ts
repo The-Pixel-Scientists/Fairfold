@@ -174,7 +174,7 @@ export interface MembershipDependencies {
   readonly contactsOf: (
     tx: Tx,
     organisationIds: readonly string[],
-  ) => Promise<readonly { readonly organisationId: string; readonly personId: string }[]>;
+  ) => Promise<ReadonlyMap<string, readonly string[]>>;
   readonly isContact: (tx: Tx, personId: string, organisationId: string) => Promise<boolean>;
   /** The organisations a person is a contact of now. */
   readonly organisationsOf: (tx: Tx, personId: string) => Promise<readonly Named[]>;

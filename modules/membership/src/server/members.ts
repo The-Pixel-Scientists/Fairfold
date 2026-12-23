@@ -307,11 +307,8 @@ export function memberHandlers(deps: MembershipDependencies) {
     if ((await deps.organisations(tx, [organisationId])).get(organisationId)?.current !== true) {
       throw deps.notFound();
     }
-    const links = await deps.contactsOf(tx, [organisationId]);
-    const people = await deps.people(
-      tx,
-      links.map((link) => link.personId),
-    );
+    const contacts = await deps.contactsOf(tx, [organisationId]);
+    const people = await deps.people(tx, contacts.get(organisationId) ?? []);
     return {
       people: [...people]
         .flatMap(([id, { name, current }]) => (name === null || !current ? [] : [{ id, name }]))

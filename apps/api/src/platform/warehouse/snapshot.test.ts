@@ -188,6 +188,30 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
     },
     { module: 'cases', tables: feed(['case_service', 'case_month']) },
     { module: 'connect', tables: feed(['agent_proposal']) },
+    {
+      module: 'dca',
+      tables: feed([
+        'dca_project',
+        'dca_milestone',
+        'dca_partner',
+        'dca_budget_line',
+        'dca_cost',
+        'dca_contract',
+        'dca_contract_payment',
+        'dca_support',
+      ]),
+    },
+    {
+      module: 'fundraising',
+      tables: feed([
+        'fundraising_campaign',
+        'fundraising_ask',
+        'fundraising_promise',
+        'fundraising_legacy',
+        'fundraising_gift',
+        'fundraising_claim',
+      ]),
+    },
   ] satisfies Contribution[];
 }
 

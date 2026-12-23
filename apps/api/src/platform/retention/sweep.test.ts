@@ -54,10 +54,12 @@ describe('the sweep policies', () => {
       'crm_import_jobs',
       'crm_import_rows',
       'forms_responses',
+      'gift_aid_records',
       'privacy_breach',
       'privacy_rights_request',
     ]);
     expect(retentionPolicies.has('forms_responses')).toBe(false);
+    expect(retentionPolicies.has('gift_aid_records')).toBe(false);
   });
 });
 
@@ -101,6 +103,7 @@ describe('the audit purge', () => {
       'crm_import_jobs',
       'crm_import_rows',
       'forms_responses',
+      'gift_aid_records',
       'privacy_breach',
       'privacy_rights_request',
     ]);

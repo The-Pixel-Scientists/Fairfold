@@ -10,7 +10,7 @@ after the year end.
 It is not a ledger. It holds no income, no fund balances and nobody's money:
 the organisation's accounts package stays the book of record
 ([ADR 0041](../../docs/adr/0041-money-and-the-finance-boundary.md)). The
-figures come from the awards and payments already in Fairfold
+figures come from the awards, projects and payments already in Fairfold
 ([ADR 0072](../../docs/adr/0072-funds-budgets-and-what-draws-on-them.md)).
 
 ## What it does
@@ -20,7 +20,8 @@ figures come from the awards and payments already in Fairfold
   limits on what it may pay for, for which programmes and by when.
 - **Budgets** for each fund in each period, beside what is spent, promised
   and free, and the period before.
-- **What draws on each fund.** One award can draw on several funds. Its
+- **What draws on each fund.** One award, or one project in Activities, can
+  draw on several funds. Its
   payments are shared between them in proportion, to the penny, and any
   payment can have funds of its own.
 - **Warnings** when an award goes past a fund's budget, its last day, its
@@ -37,12 +38,11 @@ The [guide to funds and budgets](../../docs/admin/funds.md) explains how to set 
 
 ## What it does not do yet
 
-- Only awards draw on funds. The charity's own activities will, once
-  Activities is built.
-- It sends nothing to an accounts package. Payments will send each payment's
-  fund code with the link to one.
+- It sends nothing to an accounts package itself. The link in Payments sends
+  each payment to its fund's account. Moves between budgets are not sent.
 - It does not hold a fund's income or its balance in the accounts, by design.
-- A fund has one currency, and awards in another cannot draw on it.
+- A fund has one currency, and awards and projects in another cannot draw on
+  it.
 - A budget is one amount for a period, not split into months or headings.
 
 Like every Fairfold tool, Fund Accounting works on its own or alongside

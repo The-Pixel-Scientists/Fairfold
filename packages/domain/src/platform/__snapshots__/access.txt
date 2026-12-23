@@ -132,6 +132,16 @@ finder.bids.read (console; tenant)
 finder.bids.manage (console; tenant)
 finder.bids.sign_off (console; tenant)
 finder.settings.manage (console; tenant)
+dca.records.read (console; tenant)
+dca.projects.manage (console; tenant)
+dca.buying.manage (console; tenant)
+dca.purchases.approve (console; tenant, step-up for changes)
+dca.settings.manage (console; tenant)
+fundraising.records.read (console; tenant)
+fundraising.gifts.manage (console; tenant)
+fundraising.campaigns.manage (console; tenant)
+fundraising.claims.manage (console; tenant, step-up for changes)
+fundraising.settings.manage (console; tenant)
 engage.mailings.read (console; tenant)
 engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
@@ -231,6 +241,14 @@ tenant_admin (console, "Administrator"):
   governance.incidents.read
   governance.incidents.manage
   governance.trustees.manage
+  dca.records.read
+  dca.projects.manage
+  dca.buying.manage
+  dca.settings.manage
+  fundraising.records.read
+  fundraising.gifts.manage
+  fundraising.campaigns.manage
+  fundraising.settings.manage
   connect.clients.read
   connect.clients.manage
   connect.agents.authorise
@@ -318,6 +336,12 @@ programme_manager (console, "Programme manager"):
   governance.interests.read
   funds.records.read
   funds.uses.manage
+  dca.records.read
+  dca.projects.manage
+  dca.buying.manage
+  fundraising.records.read
+  fundraising.gifts.manage
+  fundraising.campaigns.manage
   engage.mailings.read
   engage.mailings.manage
   engage.mailings.send
@@ -392,6 +416,8 @@ analyst (console, "Analyst"):
   atlas.gaps.manage
   governance.records.read
   funds.records.read
+  dca.records.read
+  fundraising.records.read
   engage.mailings.read
   connect.agents.authorise
   governance.policies.read
@@ -559,6 +585,51 @@ bid_signatory (console, "Sign off bids"):
   finder.bids.read
   finder.bids.sign_off
   passport.profile.read
+
+activities_manager (console, "Run projects and buying"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  party.records.read
+  platform.approvals.read
+  dca.records.read
+  dca.projects.manage
+  dca.buying.manage
+  dca.settings.manage
+
+purchasing_approver (console, "Approve purchases"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  party.records.read
+  platform.approvals.read
+  platform.approvals.decide
+  dca.records.read
+  dca.purchases.approve
+
+fundraiser (console, "Fundraise and look after supporters"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  party.records.read
+  crm.records.manage
+  fundraising.records.read
+  fundraising.gifts.manage
+  fundraising.campaigns.manage
+  fundraising.settings.manage
+
+gift_aid_claimer (console, "Claim Gift Aid"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  party.records.read
+  fundraising.records.read
+  fundraising.gifts.manage
+  fundraising.claims.manage
 
 applicant (portal, "Applicant"):
   party.profile.manage

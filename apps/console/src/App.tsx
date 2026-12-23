@@ -4,12 +4,14 @@ import { assureConsoleRoutes } from '@pixel-scientists/assure/console';
 import { casesConsoleRoutes } from '@pixel-scientists/cases/console';
 import { connectConsoleRoutes } from '@pixel-scientists/connect/console';
 import { crmConsoleRoutes } from '@pixel-scientists/crm/console';
+import { dcaConsoleRoutes } from '@pixel-scientists/dca/console';
 import { emailChangeLinkPath } from '@pixel-scientists/domain/auth';
 import { engageConsoleRoutes } from '@pixel-scientists/engage/console';
 import { fieldConsoleRoutes, fieldPhoneRoute } from '@pixel-scientists/field/console';
 import { financeConsoleRoutes } from '@pixel-scientists/finance/console';
 import { formsRoutes } from '@pixel-scientists/forms/console';
 import { fundsConsoleRoutes } from '@pixel-scientists/funds/console';
+import { fundraisingConsoleRoutes } from '@pixel-scientists/fundraising/console';
 import { governanceConsoleRoutes } from '@pixel-scientists/governance/console';
 import { grantsRoutes } from '@pixel-scientists/grants/console';
 import { impactConsoleRoutes } from '@pixel-scientists/impact/console';
@@ -68,6 +70,7 @@ import { productName, titleSuffix } from './product.ts';
 import { memberRoutes } from './shell/memberRoutes.tsx';
 import { SEARCH_PATH } from './shell/search/paths.ts';
 import { SearchTermProvider } from './shell/search/SearchTerm.tsx';
+import { withProjectExtensions } from './activities/extensions.tsx';
 import { withCrmExtensions } from './crm/extensions.tsx';
 import { withGrantExtensions } from './grants/extensions.tsx';
 import { passportConsoleRoutes } from '@pixel-scientists/passport/console';
@@ -117,6 +120,8 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('cases', casesConsoleRoutes),
     ...toolRoutes('atlas', atlasConsoleRoutes),
     ...toolRoutes('finder', finderConsoleRoutes),
+    ...toolRoutes('fundraising', fundraisingConsoleRoutes),
+    ...toolRoutes('dca', withProjectExtensions(dcaConsoleRoutes)),
     {
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',

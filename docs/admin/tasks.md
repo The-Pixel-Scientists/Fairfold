@@ -4,13 +4,13 @@ A task is a piece of work for one person, on one record: chase the signed
 agreement, book the site visit, send the panel papers. Each has a title, who
 does it, when it is due and where it stands: open, done or cancelled. Tasks
 sit on applications and grants, organisations, payments waiting to be paid,
-funds and board meetings. Each person sees their own on **My tasks**.
+funds, projects, asks for funding and board meetings. Each person sees their own on **My tasks**.
 
 ## Who can do what
 
 | Task | Permission | Roles that have it |
 | --- | --- | --- |
-| Add a task, mark one done, see **My tasks** | Work on tasks | Administrator, Programme manager, Due diligence officer, Analyst, Prepare payments, Approve payments, Release payments, Look after funds and budgets, Approve moves between budgets, Volunteer coordinator, Recruiter, Membership manager |
+| Add a task, mark one done, see **My tasks** | Work on tasks | Administrator, Programme manager, Due diligence officer, Analyst, Prepare payments, Approve payments, Release payments, Look after funds and budgets, Approve moves between budgets, Volunteer coordinator, Recruiter, Run projects and buying, Approve purchases, Fundraise and look after supporters, Claim Gift Aid, Membership manager |
 | See the tasks on a record | The permission that reads the record | Whoever can open the record |
 | Set the tasks a round makes for itself | Manage programmes | Programme manager |
 

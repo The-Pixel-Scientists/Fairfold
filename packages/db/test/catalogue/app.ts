@@ -186,17 +186,42 @@ export const app: SchemaCatalogue = {
       {
         owner: 'owner_app_apply_retention',
         // Its targets are the crm import tables (migration 0064) and form
-        // responses and their tokens (migration 0113), and closed rights
-        // requests, lifted legal holds and old breaches (migration 0435). It reads the tenant's
-        // settings, writes its own event, and releases a deleted job's file;
-        // never a column the database sets.
+        // responses and their tokens (migration 0113), closed rights
+        // requests, lifted legal holds and old breaches (migration 0435), and
+        // the names and addresses Gift Aid was claimed with, which it empties
+        // and never deletes (migration 0447). It reads the tenant's settings,
+        // writes its own event, and releases a deleted job's file; never a
+        // column the database sets.
         rights: [
           'USAGE on schema app',
           'USAGE on schema crm',
           'USAGE on schema forms',
+          'USAGE on schema fundraising',
+          'USAGE on schema party',
           'USAGE on schema privacy',
           'EXECUTE on function app.current_tenant_id()',
           'EXECUTE on function app.release_file(uuid)',
+          ...['tenant_id', 'id', 'status'].map(
+            (column) => `SELECT on column party.party.${column}`,
+          ),
+          ...['tenant_id', 'id', 'donor_party_id', 'keep_until', 'emptied_at'].map(
+            (column) => `SELECT on column fundraising.claim_line.${column}`,
+          ),
+          ...['title', 'first_name', 'last_name', 'house', 'postcode', 'emptied_at'].map(
+            (column) => `UPDATE on column fundraising.claim_line.${column}`,
+          ),
+          ...[
+            'tenant_id',
+            'id',
+            'donor_party_id',
+            'gift_id',
+            'ended_on',
+            'keep_until',
+            'emptied_at',
+          ].map((column) => `SELECT on column fundraising.declaration.${column}`),
+          ...['title', 'first_name', 'last_name', 'house', 'address', 'postcode', 'emptied_at'].map(
+            (column) => `UPDATE on column fundraising.declaration.${column}`,
+          ),
           ...['tenant_id', 'policy', 'days'].map(
             (column) => `SELECT on column app.retention_policy.${column}`,
           ),
@@ -258,6 +283,8 @@ export const app: SchemaCatalogue = {
             'breach',
             'breach_assessment',
           ].map((table) => `privacy.${table} policy retention_delete`),
+          'fundraising.claim_line policy retention_empty',
+          'fundraising.declaration policy retention_empty',
           'app.audit_event policy retention_insert',
         ],
       },

@@ -28,7 +28,7 @@ import { loadAward, loadOpenFunds, saveAward, savePayment } from './loaders.ts';
 import { FundsScreen, LinkButton, useParam } from './parts.tsx';
 import { AWARDS_PATH, fundPath, FUNDS_PATH } from './paths.ts';
 import { SplitEditor, useSplit } from './SplitEditor.tsx';
-import { formatDate, money, useStateTones } from './words.ts';
+import { formatDate, money, useNouns, useStateTones } from './words.ts';
 
 type Choice = Pick<FundRow, 'id' | 'name' | 'type' | 'figures' | 'currency'>;
 
@@ -107,7 +107,7 @@ function PaymentDialog({
   return (
     <FormDialog
       title={`Funds for the payment of ${money(payment.amountMinor, award.currency)} on ${formatDate(payment.on)}`}
-      description="Only for when this payment comes from different funds than the rest of the award. The funds must add up to the payment."
+      description="Only for when this payment comes from different funds than the rest. The funds must add up to the payment."
       submit="Save funds"
       form={form}
       onClose={onClose}
@@ -134,13 +134,14 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
   const [warned, setWarned] = useState(false);
   const canChange = useCan('funds.uses.manage') && !award.closed;
   const action = useAction();
+  const { noun, amount, open } = useNouns[award.use];
   const split = useSplit(award.funds, award.currency);
   useRecordTitle(`Funds for ${award.name}`);
   const form = useSubmit(splitFields(split.rows.length), async () => {
     try {
       setAward(await saveAward(award.id, split.body));
       setWarned(false);
-      action.say('The funds for this award are saved.');
+      action.say(`The funds for this ${noun} are saved.`);
     } catch (error) {
       if (error instanceof Error && error.message === fundsRefusals.warned) setWarned(true);
       throw error;
@@ -201,12 +202,12 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
                         () => savePayment(award.id, payment.id, { funds: [], reason: '' }),
                         (saved) => {
                           setAward(saved);
-                          return 'This payment now follows the award.';
+                          return `This payment now follows the ${noun}.`;
                         },
                       )
                     }
                   >
-                    Follow the award
+                    Follow the {noun}
                     <span className="sr-only"> for the payment on {formatDate(payment.on)}</span>
                   </Button>
                 )}
@@ -225,17 +226,17 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
         description={award.programme?.title}
         breadcrumbs={[
           { label: 'Fund Accounting', to: FUNDS_PATH },
-          { label: 'Awards', to: `${AWARDS_PATH}?show=all` },
+          { label: 'Awards and projects', to: `${AWARDS_PATH}?show=all` },
           { label: award.name },
         ]}
-        actions={<LinkButton to={award.path}>Open the grant</LinkButton>}
+        actions={<LinkButton to={award.path}>{open}</LinkButton>}
       />
       {action.said}
       <Stats
-        label="This award"
+        label={`This ${noun}`}
         items={[
           {
-            label: 'Award',
+            label: amount,
             value: money(award.amountMinor, award.currency),
             detail: award.closed ? 'Closed, so this is what was paid' : undefined,
           },
@@ -260,7 +261,7 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
           </ul>
         </Notice>
       )}
-      <Panel title="Funds this award draws on">
+      <Panel title={`Funds this ${noun} draws on`}>
         {canChange ? (
           <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
             <ErrorSummary key={form.attempt} errors={form.errors} />
@@ -283,7 +284,7 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
             </div>
           </form>
         ) : award.funds.length === 0 ? (
-          <p className="text-body text-muted">No fund has been chosen for this award.</p>
+          <p className="text-body text-muted">No fund has been chosen for this {noun}.</p>
         ) : (
           <ul className="flex flex-col gap-1 text-body text-ink">
             {award.funds.map((share) => (
@@ -297,11 +298,11 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
       </Panel>
       <Panel title="Payments">
         <p className="text-body text-muted">
-          Each payment is shared between the award's funds in proportion, unless you give it funds
+          Each payment is shared between the {noun}'s funds in proportion, unless you give it funds
           of its own.
         </p>
         <DataTable
-          caption="This award's payments and the funds each comes from"
+          caption={`This ${noun}'s payments and the funds each comes from`}
           captionHidden
           columns={columns}
           rows={award.payments}
@@ -329,13 +330,13 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
   );
 }
 
-/** One award: the funds it draws on, and the funds each of its payments comes from. */
+/** One award or project: the funds it draws on, and the funds each of its payments comes from. */
 export default function AwardFundsPage() {
   const awardId = useParam('awardId');
   const { state, retry } = useLoad(load, awardId);
   return (
-    <FundsScreen title="Funds for an award">
-      <WhenLoaded state={state} label="Loading this award" retry={retry}>
+    <FundsScreen title="Funds for an award or a project">
+      <WhenLoaded state={state} label="Loading these funds" retry={retry}>
         {(loaded) => <Award key={loaded.award.id} loaded={loaded} />}
       </WhenLoaded>
     </FundsScreen>

@@ -29,6 +29,10 @@ const of = (from: string, ids: Record<string, string>, where?: string): Place =>
 const onSubmission = (table: string, param: string) =>
   of(table, { [param]: 'id', submissionId: 'application_id' });
 
+/** A record of one of the charity's own projects. */
+const onProject = (table: string, param: string) =>
+  of(table, { [param]: 'id', projectId: 'project_id' });
+
 /** The same record as its applicant reaches it. */
 const onApplication = (table: string, param: string): Place => ({
   from: table,
@@ -388,6 +392,54 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/payments/accounts-link/records/:recordId': of('finance.accounts_record', {
     recordId: 'id',
   }),
+
+  // Activities.
+  '/console/projects/:projectId': of('dca.project', { projectId: 'id' }, 'closed_at IS NULL'),
+  '/console/projects/:projectId/milestones/:milestoneId': onProject('dca.milestone', 'milestoneId'),
+  '/console/projects/:projectId/team/:teamMemberId': onProject('dca.team_member', 'teamMemberId'),
+  '/console/projects/:projectId/partners/:partnerId': onProject('dca.partner', 'partnerId'),
+  '/console/projects/:projectId/costs/:costId': onProject('dca.cost', 'costId'),
+  '/console/projects/:projectId/documents/:documentId': onProject('dca.document', 'documentId'),
+  '/console/purchases/:purchaseId': of('dca.purchase', { purchaseId: 'id' }),
+  '/console/purchases/:purchaseId/quotes/:quoteId': of('dca.quote', {
+    purchaseId: 'purchase_id',
+    quoteId: 'id',
+  }),
+  '/console/purchases/:purchaseId/approvals/:purchaseApprovalId': of('dca.purchase_approval', {
+    purchaseId: 'purchase_id',
+    purchaseApprovalId: 'id',
+  }),
+  '/console/supplier-contracts/:supplierContractId': of('dca.contract', {
+    supplierContractId: 'id',
+  }),
+  '/console/supplier-contracts/:supplierContractId/payments/:contractPaymentId': of(
+    'dca.contract_payment',
+    { supplierContractId: 'contract_id', contractPaymentId: 'id' },
+  ),
+  '/console/grantee-support/:supportId': of('dca.support', { supportId: 'id' }),
+  '/console/grantees/:granteeId': of('dca.support', { granteeId: 'grantee_party_id' }),
+  '/console/activity-shared-costs/:sharedCostId': of('dca.shared_cost', { sharedCostId: 'id' }),
+
+  // Fundraising.
+  '/console/supporters/:supporterId': of(
+    'fundraising.gift',
+    { supporterId: 'donor_party_id' },
+    'donor_party_id IS NOT NULL',
+  ),
+  '/console/gifts/:giftId': of('fundraising.gift', { giftId: 'id' }),
+  '/console/promised-gifts/:promiseId': of('fundraising.promise', { promiseId: 'id' }),
+  '/console/legacies/:legacyId': of('fundraising.legacy', { legacyId: 'id' }),
+  '/console/fundraising-campaigns/:campaignId': of('fundraising.campaign', { campaignId: 'id' }),
+  '/console/fundraising-asks/:askId': of('fundraising.ask', { askId: 'id' }),
+  '/console/gift-aid-declarations/:declarationId': of('fundraising.declaration', {
+    declarationId: 'id',
+  }),
+  '/console/gift-aid-claims/:claimId': of('fundraising.claim', { claimId: 'id' }),
+  '/console/gift-aid-claims/:claimId/lines/:claimLineId': of('fundraising.claim_line', {
+    claimId: 'claim_id',
+    claimLineId: 'id',
+  }),
+  '/console/supporter-letters/:letterId': of('fundraising.letter', { letterId: 'id' }),
 
   // Fund Accounting.
   '/console/fund-periods/:periodId': of('funds.period', { periodId: 'id' }),
@@ -1024,6 +1076,17 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   attendeePersonId: 'personId',
   payee: 'partyId',
   payer: 'partyId',
+  party: 'partyId',
+  donor: 'partyId',
+  contactId: 'partyId',
+  campaign: 'campaignId',
+  promise: 'promiseId',
+  legacy: 'legacyId',
+  ask: 'askId',
+  project: 'projectId',
+  grantee: 'granteeId',
+  supplierId: 'partyId',
+  givenById: 'membershipId',
   payerPartyId: 'partyId',
   grant: 'submissionId',
   grantId: 'submissionId',

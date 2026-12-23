@@ -66,7 +66,7 @@ export const modules = {
   },
   engage: { label: toolNames.engage, schemas: ['engage'], switchable: true, ready: true },
   connect: { label: toolNames.connect, schemas: ['connect'], switchable: true, ready: true },
-  dca: { label: toolNames.dca, schemas: ['dca'], switchable: true, ready: false },
+  dca: { label: toolNames.dca, schemas: ['dca'], switchable: true, ready: true },
   funds: { label: toolNames.funds, schemas: ['funds'], switchable: true, ready: true },
   people: { label: toolNames.people, schemas: ['people'], switchable: true, ready: true },
   volunteers: {
@@ -81,7 +81,7 @@ export const modules = {
     label: toolNames.fundraising,
     schemas: ['fundraising'],
     switchable: true,
-    ready: false,
+    ready: true,
   },
   cases: { label: toolNames.cases, schemas: ['cases'], switchable: true, ready: true },
   membership: {

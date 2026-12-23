@@ -48,6 +48,12 @@
       "path": "modules/funds"
     },
     {
+      "path": "modules/dca"
+    },
+    {
+      "path": "modules/fundraising"
+    },
+    {
       "path": "modules/governance"
     },
     {

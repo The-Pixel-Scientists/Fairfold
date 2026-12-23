@@ -33,6 +33,8 @@ import { casesWarehouse } from '@pixel-scientists/cases/server';
 import { connectWarehouse } from '@pixel-scientists/connect/server';
 import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { finderWarehouse } from '@pixel-scientists/finder/server';
+import { dcaWarehouse } from '@pixel-scientists/dca/server';
+import { fundraisingWarehouse } from '@pixel-scientists/fundraising/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { crmWarehouse } from '@pixel-scientists/crm/server';
@@ -657,6 +659,8 @@ describe('the classification map', () => {
             atlasWarehouse,
             connectWarehouse,
             finderWarehouse,
+            dcaWarehouse,
+            fundraisingWarehouse,
           ],
           classification: map,
           at: new Date(),

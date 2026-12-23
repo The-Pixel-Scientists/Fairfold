@@ -85,6 +85,8 @@ function stub(
     | 'cases'
     | 'connect'
     | 'finder'
+    | 'dca'
+    | 'fundraising'
     | 'membership',
   repoint: RepointParty<Tx>['repoint'] = () => Promise.resolve({ ok: true, rows: [] }),
 ): RepointParty<Tx> {
@@ -116,6 +118,8 @@ function handlersWith(extra: RepointParty<Tx>[] = [], now = NOW) {
       'cases',
       'connect',
       'finder',
+      'dca',
+      'fundraising',
     ] as const
   )
     .filter((module) => !others.includes(module as never))

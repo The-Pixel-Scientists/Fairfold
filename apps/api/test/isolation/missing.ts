@@ -889,6 +889,12 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
       [requests[kind]],
     );
   }
+  // Activities. The demo's projects keep no files.
+  const { id: project = '' } = await one(
+    'SELECT id FROM dca.project WHERE closed_at IS NULL',
+    'dca.project',
+  );
+  await make('dca.document', { project_id: project, file_id: await file(), title: 'Plan', ...by });
   // Governance. The demo's policies are all words on the page.
   const policy = await insertRow(
     client,

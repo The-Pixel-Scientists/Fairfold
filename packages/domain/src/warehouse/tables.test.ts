@@ -146,6 +146,20 @@ describe('the warehouse model', () => {
       'finder_opportunity',
       'finder_bid',
       'finder_report',
+      'dca_project',
+      'dca_milestone',
+      'dca_partner',
+      'dca_budget_line',
+      'dca_cost',
+      'dca_contract',
+      'dca_contract_payment',
+      'dca_support',
+      'fundraising_campaign',
+      'fundraising_ask',
+      'fundraising_promise',
+      'fundraising_legacy',
+      'fundraising_gift',
+      'fundraising_claim',
     ]);
   });
 
@@ -166,7 +180,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers|field|passport|people|cases|atlas|connect|finder|membership)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers|field|passport|people|cases|atlas|connect|finder|dca|fundraising|membership)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }

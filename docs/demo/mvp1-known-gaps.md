@@ -60,10 +60,18 @@ and most of them are for whoever runs the install:
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, and nothing yet deletes them once that record's time is up.
-- **Fund Accounting** (new in v1.1). Only awards draw on funds so far, not a
-  charity's own activities. It holds no income and no fund balances. The
-  funds an award draws on choose its accounts in the accounts package, but
-  moves between budgets are not sent. A fund has one currency.
+- **Fund Accounting** (new in v1.1). It holds no income and no fund balances.
+  The funds an award or a project draws on choose its accounts in the accounts
+  package, but moves between budgets are not sent. A fund has one currency.
+- **Activities** (new in v1.1). It keeps no invoices and no timesheets, and a
+  project has one currency. The headings of its report on charitable
+  activities have not been checked by an accountant. Purchases are not in the
+  warehouse snapshot.
+- **Fundraising** (new in v1.1). It takes no card or Direct Debit payments and
+  sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
+  and that has not been tried with a real one. The Gift Aid Small Donations
+  Scheme is not covered. The shared record needs an email address for a person,
+  so a donor without one cannot be named on a gift or have Gift Aid claimed.
 - **Impact.** A progress report's form can ask for indicators; a survey or a
   public form in Forms cannot yet.
 - **Governance.** Trustees read their papers in the portal and cannot vote or

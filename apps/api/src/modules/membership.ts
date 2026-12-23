@@ -25,7 +25,7 @@ import { sharedEvents } from '@pixel-scientists/engage/server';
 import {
   applicantsMatching,
   contactDetails,
-  contactLinks,
+  contactsOfEach,
   ensurePersonForUser,
   isCurrentContact,
   organisationNames,
@@ -94,7 +94,7 @@ export const membershipCompositionAt =
       people: peopleByIds,
       organisations: organisationLabels,
       partiesMatching: applicantsMatching,
-      contactsOf: contactLinks,
+      contactsOf: contactsOfEach,
       isContact: isCurrentContact,
       organisationsOf: async (tx, personId) =>
         (await organisationsOfContact(tx, personId)).map(({ id, name }) => ({ id, name })),

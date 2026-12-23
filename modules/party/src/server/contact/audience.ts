@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The people a message could go to, for a module that sends to an audience
-// (ADR 0033). Both only read, in the caller's tenant transaction, and
-// answer person ids: never an address. Neither decides who is contacted:
+// (ADR 0033) or shows who may be written to. They only read, in the caller's tenant transaction, and
+// answer person ids: never an address. None decides who is contacted:
 // the send path asks `mayContact()` about each person at the moment of
 // sending.
 
@@ -59,12 +59,12 @@ export async function currentContacts(
   return rows.map(({ subject_id: id }) => id);
 }
 
-/** Who is a current contact of which of the organisations, each pair once. */
-export async function contactLinks(
+/** The current contacts of each organisation, in id order; one with none is left out. */
+export async function contactsOfEach(
   tx: Tx,
   organisationIds: readonly string[],
-): Promise<readonly { readonly organisationId: string; readonly personId: string }[]> {
-  if (organisationIds.length === 0) return [];
+): Promise<ReadonlyMap<string, readonly string[]>> {
+  if (organisationIds.length === 0) return new Map();
   const rows = await partyDb(tx)
     .selectFrom('party.relationship')
     .select(['object_id', 'subject_id'])
@@ -72,6 +72,47 @@ export async function contactLinks(
     .where('type', '=', 'contact_for')
     .where('ends_on', 'is', null)
     .where('object_id', 'in', [...new Set(organisationIds)])
+    .orderBy('subject_id')
     .execute();
-  return rows.map((row) => ({ organisationId: row.object_id, personId: row.subject_id }));
+  const found = new Map<string, string[]>();
+  for (const { object_id: organisation, subject_id: person } of rows) {
+    found.set(organisation, [...(found.get(organisation) ?? []), person]);
+  }
+  return found;
+}
+
+/** Someone's latest choice about one purpose on one channel. */
+export interface ConsentAnswer {
+  readonly personId: string;
+  readonly purpose: ConsentPurpose;
+  readonly channel: ConsentChannel;
+  /** True only while consent is given and they have not asked for that channel to stop. */
+  readonly allowed: boolean;
+}
+
+/** What each person last said about the purposes, for a page that shows it. No answer, no row. */
+export async function consentAnswers(
+  tx: Tx,
+  personIds: readonly string[],
+  purposes: readonly ConsentPurpose[],
+): Promise<readonly ConsentAnswer[]> {
+  if (personIds.length === 0 || purposes.length === 0) return [];
+  const rows = await partyDb(tx)
+    .selectFrom('party.current_consent')
+    .select(['person_id', 'purpose', 'channel', 'state', 'suppressed'])
+    .where('person_id', 'in', [...new Set(personIds)])
+    .where('purpose', 'in', [...new Set(purposes)])
+    .execute();
+  return rows.flatMap(({ person_id: personId, purpose, channel, state, suppressed }) =>
+    personId === null || purpose === null || channel === null
+      ? []
+      : [
+          {
+            personId,
+            purpose,
+            channel: channel as ConsentChannel,
+            allowed: state === 'given' && suppressed !== true,
+          },
+        ],
+  );
 }

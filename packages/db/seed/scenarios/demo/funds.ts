@@ -21,6 +21,7 @@ import { defineWorkflow, workflowDefinitionSchema } from '@pixel-scientists/doma
 
 import { addOrganisation } from '../wave1/write.ts';
 import type { Organisation, PartWriter } from '../wave1/write.ts';
+import type { DemoProjectKey } from './activities-data.ts';
 import { holder } from './bank.ts';
 import { backdated } from './desk.ts';
 
@@ -230,7 +231,43 @@ const FALLBACK_REASON =
 
 const isoDay = (time: Date) => time.toISOString().slice(0, 10);
 
-export async function writeFunds(writer: PartWriter): Promise<void> {
+/**
+ * The funds each project draws on, as parts of what it is worth (ADR 0074).
+ * The research project has none yet, and the shore cleaning went over its
+ * budget after its fund was chosen, so its fund falls short.
+ */
+const projectFunds: readonly (readonly [
+  project: DemoProjectKey,
+  fund: string,
+  part: number,
+  of: 'worth' | 'budget',
+])[] = [
+  ['hub', 'digital', 0.6, 'worth'],
+  ['hub', 'general', 0.4, 'worth'],
+  ['skillsWeek', 'general', 1, 'worth'],
+  ['lastWeek', 'general', 1, 'worth'],
+  ['shore', 'coast', 1, 'budget'],
+  ['network', 'general', 1, 'worth'],
+  ['boathouse', 'general', 1, 'worth'],
+  ['crafts', 'general', 1, 'worth'],
+];
+
+const PROJECT_REASON =
+  'The donor agreed in September that the hub may use the fund until it closes. The letter is with the project.';
+
+/** What each project had spent and agreed on a day: its costs, and its contracts' payments. */
+const projectFlows = `
+  SELECT c.project_id, c.spent_on AS day, c.amount_minor FROM dca.cost c
+   WHERE c.tenant_id = $1 AND c.status = 'recorded'
+  UNION ALL
+  SELECT k.project_id, coalesce(cp.paid_on, cp.due_on), cp.amount_minor
+    FROM dca.contract_payment cp JOIN dca.contract k ON k.id = cp.contract_id
+   WHERE cp.tenant_id = $1`;
+
+export async function writeFunds(
+  writer: PartWriter,
+  projects: ReadonlyMap<DemoProjectKey, string>,
+): Promise<void> {
   const { client, insert, tenantId } = writer;
   const clerk = await holder(writer, 'funds_manager');
   const approver = await holder(writer, 'funds_approver');
@@ -326,13 +363,36 @@ export async function writeFunds(writer: PartWriter): Promise<void> {
       const fundId = (key: string) => ids.get(key) ?? '';
 
       await writeAllocations(writer, fundId, clerk, thisYear);
+      for (const [project, fund, part, of] of projectFunds) {
+        await client.query(
+          `WITH flow AS (${projectFlows}), worth AS (
+             SELECT p.id, p.created_at, p.ends_on,
+                    coalesce((SELECT sum(b.amount_minor) FROM dca.budget_line b
+                               WHERE b.project_id = p.id), 0) AS budget,
+                    coalesce((SELECT sum(amount_minor) FROM flow WHERE project_id = p.id), 0) AS used
+               FROM dca.project p WHERE p.tenant_id = $1 AND p.id = $2
+           )
+           INSERT INTO funds.allocation
+             (tenant_id, fund_id, source_module, source_kind, source_id, amount_minor, currency,
+              warnings, reason, created_at, created_by)
+           SELECT $1, f.id, 'dca', 'project', w.id,
+                  round((CASE WHEN $5 = 'budget' THEN w.budget ELSE greatest(w.budget, w.used) END)
+                        * $4::numeric),
+                  'GBP',
+                  CASE WHEN w.ends_on > f.spend_by THEN ARRAY['after_end'] ELSE ARRAY[]::text[] END,
+                  CASE WHEN w.ends_on > f.spend_by THEN $6 ELSE '' END,
+                  w.created_at + interval '1 day', $7
+             FROM worth w JOIN funds.fund f ON f.tenant_id = $1 AND f.id = $3`,
+          [tenantId, projects.get(project), fundId(fund), part, of, PROJECT_REASON, clerk],
+        );
+      }
 
       // Each year's budget, from what each fund then spent and promised, to the nearest £500 up.
       for (const fund of demoFunds) {
         await client.query(
-          `WITH used AS (
+          `WITH spent AS (
              SELECT p.id AS period_id, p.starts_on,
-                    sum(gp.amount_minor * al.amount_minor / award.total) AS minor
+                    gp.amount_minor * al.amount_minor / award.total AS minor
                FROM funds.period p
                JOIN funds.allocation al ON al.tenant_id = p.tenant_id AND al.fund_id = $2
                JOIN LATERAL (SELECT d.amount_minor AS total FROM grants.decision d
@@ -342,7 +402,19 @@ export async function writeFunds(writer: PartWriter): Promise<void> {
                 AND gp.application_id = al.source_id
                 AND coalesce(gp.paid_on, gp.due_on) BETWEEN p.starts_on AND p.ends_on
               WHERE p.tenant_id = $1 AND p.id <> $5
-              GROUP BY p.id
+              UNION ALL
+             SELECT p.id, p.starts_on,
+                    flow.amount_minor * al.amount_minor
+                      / (SELECT sum(every.amount_minor) FROM funds.allocation every
+                          WHERE every.tenant_id = al.tenant_id AND every.source_module = 'dca'
+                            AND every.source_id = al.source_id)
+               FROM funds.period p
+               JOIN (${projectFlows}) flow ON flow.day BETWEEN p.starts_on AND p.ends_on
+               JOIN funds.allocation al ON al.tenant_id = p.tenant_id AND al.fund_id = $2
+                AND al.source_module = 'dca' AND al.source_id = flow.project_id
+              WHERE p.tenant_id = $1 AND p.id <> $5
+           ), used AS (
+             SELECT period_id, starts_on, sum(minor) AS minor FROM spent GROUP BY 1, 2
            )
            INSERT INTO funds.budget
              (tenant_id, fund_id, period_id, amount_minor, currency, note,
