@@ -30,7 +30,13 @@
 import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 
-import { readListUrl, readRegistryKeys, type RegistryKeys } from '@pixel-scientists/assure/server';
+import {
+  readListUrl,
+  readRegisterUrls,
+  readRegistryKeys,
+  type RegisterUrls,
+  type RegistryKeys,
+} from '@pixel-scientists/assure/server';
 import { readSources, type GrantsSource } from '@pixel-scientists/atlas/server';
 import { isLoopbackHost, readSecret, type Env } from '@pixel-scientists/db';
 import { emailSchema } from '@pixel-scientists/domain/auth';
@@ -590,10 +596,15 @@ export interface ModuleSettings {
         readonly noProof: boolean;
       }
     | undefined;
-  /** The registry keys, and TPS_SANCTIONS_LIST_URL (ADR 0031); a register without a key is off. */
+  /**
+   * The registry keys, TPS_SANCTIONS_LIST_URL, and the addresses of the
+   * Scottish and Northern Irish charity registers (ADR 0031); a register
+   * without a key, or that has never been downloaded, is off.
+   */
   readonly assure: {
     readonly registryKeys: RegistryKeys;
     readonly sanctionsListUrl: URL | undefined;
+    readonly registerUrls?: RegisterUrls;
   };
   /**
    * TPS_OPEN_GRANTS_SOURCES (ADR 0086): where the open grants data on Funding
@@ -782,6 +793,12 @@ export function loadModuleSettings(
     problems.push(error instanceof Error ? error.message : 'TPS_SANCTIONS_LIST_URL is not valid.');
   }
 
+  let registerUrls: RegisterUrls = {};
+  try {
+    registerUrls = readRegisterUrls(env);
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : 'A register address is not valid.');
+  }
   let openGrants: readonly GrantsSource[] = [];
   try {
     openGrants = readSources(env);
@@ -837,7 +854,7 @@ export function loadModuleSettings(
       proofKey === undefined || hashKey === undefined
         ? undefined
         : { proofKey, hashKey, difficulty: Number(difficulty), noProof: noProof === '1' },
-    assure: { registryKeys, sanctionsListUrl },
+    assure: { registryKeys, sanctionsListUrl, registerUrls },
     atlas: { sources: openGrants },
     connect: connectSecret === undefined ? undefined : { secret: connectSecret },
     warehouse: { secret: warehouseSecret, hostingIdentity, privateNetwork },

@@ -54,6 +54,17 @@ export const demoPersonas = [
       'Runs a gaming collective in Coldwell Staithes. Their Digital Inclusion application was declined, with feedback, and there is another fund open.',
   },
   {
+    id: 'trustee',
+    path: '/board',
+    app: 'portal',
+    tenant: 'hollinsea',
+    email: 'aileen.forsyth@board.hollinsea.example',
+    name: 'Aileen Forsyth',
+    title: 'Chair of trustees',
+    summary:
+      'Chairs the board. A meeting is coming up with its pack to read, and there are policies to read and interests to confirm.',
+  },
+  {
     id: 'programme-manager',
     // Home: what is waiting for them, then how their grants stand.
     path: '/',

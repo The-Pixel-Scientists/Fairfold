@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migrations 0553 and 0554 copy lists and caps from the
+// The checks in migrations 0420 and 0421 copy lists and caps from the
 // passport contracts. This reads each check back from the database and
 // compares it with what it copies, so neither can change alone.
 // packages/db has no dependency on a module, so the contracts are loaded by

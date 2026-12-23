@@ -31,6 +31,8 @@ export type { LoadingStateProps } from './LoadingState.tsx';
 export { PageHeading } from './PageHeading.tsx';
 export type { PageHeadingProps } from './PageHeading.tsx';
 export { ProductMark } from './ProductMark.tsx';
+export { QrCode } from './QrCode.tsx';
+export type { QrCodeProps } from './QrCode.tsx';
 export { RadioGroup } from './RadioGroup.tsx';
 export type { RadioGroupProps, RadioOption } from './RadioGroup.tsx';
 export { SkipLink } from './SkipLink.tsx';

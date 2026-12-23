@@ -14,6 +14,7 @@ import { idempotencyPurgeHandler } from './idempotency-purge.ts';
 import { jobRequestExpiryHandler } from './job-request-expiry.ts';
 import { auditPurgeHandler, retentionSweepHandler } from './retention.ts';
 import { openGrantsHandler, type OpenGrantsDependencies } from './open-grants.ts';
+import { registerHandler, type RegisterDownloads } from './registers.ts';
 import { sanctionsListHandler, type SanctionsListDependencies } from './sanctions-list.ts';
 
 /** Tenant queues the hourly fan-out may send to; each is registered in app.job_queue. */
@@ -29,6 +30,8 @@ export const fileFanOutQueue = defineFanOut('platform.file_fan_out', ['platform.
 /** With no list address the daily sanctions list job runs and does nothing. */
 const NO_SANCTIONS_LIST: SanctionsListDependencies = { url: undefined, fetcher: fetch };
 
+/** With no register address the daily register job does the same. */
+const NO_REGISTERS: RegisterDownloads = { urls: {}, fetcherFor: () => fetch };
 /** With no source the daily open grants load withdraws any there once were. */
 const NO_OPEN_GRANTS: OpenGrantsDependencies = { sources: [], fetcherFor: () => fetch };
 
@@ -58,7 +61,7 @@ export const volunteersFanOutQueue = defineFanOut('platform.volunteers_fan_out',
   'volunteers.reminder_scan',
 ]);
 
-/** Migration 0553's daily fan-out, which sends each tenant passport's scan for documents running out. */
+/** Migration 0420's daily fan-out, which sends each tenant passport's scan for documents running out. */
 export const passportFanOutQueue = defineFanOut('platform.passport_fan_out', [
   'passport.document_reminder_scan',
 ]);
@@ -69,6 +72,7 @@ export function platformHandlers(
   files?: FilesJobDependencies,
   esign?: EsignJobDependencies,
   sanctions: SanctionsListDependencies = NO_SANCTIONS_LIST,
+  registers: RegisterDownloads = NO_REGISTERS,
   openGrants: OpenGrantsDependencies = NO_OPEN_GRANTS,
 ): readonly JobHandler<unknown>[] {
   return [
@@ -84,6 +88,7 @@ export function platformHandlers(
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),
     sanctionsListHandler(sanctions),
+    registerHandler(registers),
     openGrantsHandler(openGrants),
     ...(files === undefined
       ? []

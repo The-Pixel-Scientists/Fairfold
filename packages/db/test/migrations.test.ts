@@ -200,7 +200,7 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent`.execute(
         trx,
       );
-      // And 0553's and 0554's downs refuse while a passport table holds a
+      // And 0420's and 0421's downs refuse while a passport table holds a
       // row or a job waits, which the passport tests leave behind.
       await sql`TRUNCATE passport.profile, passport.extra_detail, passport.profile_person,
                          passport.document_kind, passport.document, passport.document_version,
@@ -214,13 +214,13 @@ describe('migrations', { timeout: 300_000 }, () => {
                  WHERE name LIKE 'passport.%' OR name LIKE 'platform.passport_fan_out%'`.execute(
         trx,
       );
-      // And 0557's down refuses while a workspace keeps anything on the
-      // Funding Map, which the atlas tests leave behind, and 0556's while a
+      // And 0424's down refuses while a workspace keeps anything on the
+      // Funding Map, which the atlas tests leave behind, and 0423's while a
       // load is queued.
       await sql`TRUNCATE atlas.setting, atlas.theme, atlas.place_choice, atlas.gap_stage,
                          atlas.gap, atlas.gap_note, atlas.saved_view`.execute(trx);
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'atlas.%'`.execute(trx);
-      // And 0558's and 0559's downs refuse while Bid Manager keeps anything,
+      // And 0425's and 0426's downs refuse while Bid Manager keeps anything,
       // which the finder tests leave behind.
       await sql`TRUNCATE finder.setting, finder.stage, finder.choice, finder.fit_question,
                          finder.funder, finder.funder_contact, finder.fund, finder.fit_check,

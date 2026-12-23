@@ -165,6 +165,19 @@ first download comes on the first morning it is awake; until then a run
 says it had no list. The list is about 50 MB and the worker holds it while it
 reads it, so watch the console service's memory after the first download.
 
+### The Scottish and Northern Irish charity registers
+
+A lookup on either register reads a file the worker downloads each morning.
+[Registry lookups](../../../modules/assure/docs/registry-lookups.md#set-up-the-scottish-and-northern-irish-registers)
+says where the regulators publish them. Before the services step:
+
+```sh
+export TPS_DEMO_CHARITY_REGISTER_URLS='{"oscr":"<link>","oscr_former":"<link>","ccni":"<link>"}'
+```
+
+Leave out any you do not want. As with the sanctions list, the first download
+comes on the first morning the worker is awake.
+
 ### On your own domain
 
 Cloud Run's domain mapping is free, and Google issues and renews the

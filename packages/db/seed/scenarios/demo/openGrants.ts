@@ -246,7 +246,7 @@ function sequence(seed: number): () => number {
   };
 }
 
-/** The rows a published file would become (atlas.add_open_grants, migration 0556). */
+/** The rows a published file would become (atlas.add_open_grants, migration 0423). */
 export function openGrants(): Readonly<Record<string, string | number | null>>[] {
   const next = sequence(365);
   const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)] as T;

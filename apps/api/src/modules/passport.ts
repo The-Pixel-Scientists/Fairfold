@@ -46,7 +46,7 @@ import { route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleFactory } from './types.ts';
 
-/** Migration 0553's queues: the morning scan holds a slot, the send one reminder row's id. */
+/** Migration 0420's queues: the morning scan holds a slot, the send one reminder row's id. */
 export const documentReminderScanQueue = defineQueue(
   'passport.document_reminder_scan',
   'tenant',
@@ -59,7 +59,7 @@ export const documentReminderSendQueue = defineQueue(
   z.strictObject({ reminderId: idSchema }),
 );
 
-/** Migration 0554's queue: one shared document's row, whose file goes to the funder. */
+/** Migration 0421's queue: one shared document's row, whose file goes to the funder. */
 export const documentCopyQueue = defineQueue(
   'passport.document_copy',
   'tenant',

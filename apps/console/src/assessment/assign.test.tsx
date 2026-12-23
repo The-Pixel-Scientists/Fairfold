@@ -136,6 +136,7 @@ describe("a submission's reviewers", () => {
     expect(sent.find(({ key }) => key === api.assign())?.body).toEqual({
       submissionIds: [one.id],
       membershipIds: [people.tom.membershipId],
+      interestsConfirmed: false,
     });
     expect(
       await within(screen.getByRole('region', { name: 'Reviewers' })).findAllByText('Tom Okafor'),
@@ -181,6 +182,40 @@ describe("a submission's reviewers", () => {
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /Tom Okafor/ }).checked).toBe(
       true,
     );
+  });
+
+  it('names who has declared an interest, and assigns them only once that is considered', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi(
+      detailReads([], {
+        [api.assign()]: (body: unknown) =>
+          (body as { interestsConfirmed: boolean }).interestsConfirmed
+            ? ok({ assigned: 2 })
+            : problem(409, 'A reviewer you chose has declared an interest.', [
+                { field: 'body.interestsConfirmed', message: 'Confirm it.' },
+                { field: 'body.membershipIds.1', message: 'Declared an interest.' },
+              ]),
+      }),
+    );
+    openConsole(DETAIL);
+
+    await user.click(await screen.findByRole('button', { name: 'Assign reviewers' }));
+    await user.click(await screen.findByRole('checkbox', { name: /Priya Shah/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Tom Okafor/ }));
+    const go = screen.getByRole('button', { name: 'Assign 2 reviewers' });
+    await user.click(go);
+
+    expect(
+      await screen.findByText(/^Tom Okafor declared an interest in this applicant/),
+    ).toBeTruthy();
+    await user.click(go);
+    expect(sent.filter(({ key }) => key === api.assign())).toHaveLength(1);
+    await user.click(screen.getByRole('checkbox', { name: /I have considered this/ }));
+    await user.click(go);
+    expect(await screen.findByText('2 reviews assigned.')).toBeTruthy();
+    expect(sent.filter(({ key }) => key === api.assign()).at(-1)?.body).toMatchObject({
+      interestsConfirmed: true,
+    });
   });
 
   it('removes an assignment that has not been scored, after asking', async () => {
@@ -247,6 +282,7 @@ describe('assigning from the list', () => {
     expect(sent.find(({ key }) => key === api.assign())?.body).toEqual({
       submissionIds: [listed[0]?.id, listed[1]?.id],
       membershipIds: [people.priya.membershipId, people.tom.membershipId],
+      interestsConfirmed: false,
     });
     expect(bar().getByText('Select submissions to act on several at once.')).toBeTruthy();
   });

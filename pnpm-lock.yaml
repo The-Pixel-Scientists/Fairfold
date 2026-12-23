@@ -448,6 +448,9 @@ importers:
       '@pixel-scientists/forms':
         specifier: workspace:*
         version: link:../../modules/forms
+      '@pixel-scientists/governance':
+        specifier: workspace:*
+        version: link:../../modules/governance
       '@pixel-scientists/grants':
         specifier: workspace:*
         version: link:../../modules/grants

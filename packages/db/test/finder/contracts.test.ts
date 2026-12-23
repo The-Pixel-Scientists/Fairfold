@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migrations 0558 and 0559 copy lists and defaults from the
+// The checks in migrations 0425 and 0426 copy lists and defaults from the
 // finder contracts. This reads each back from the database and compares it
 // with what it copies, so neither can change alone. packages/db has no
 // dependency on a module, so the contracts are loaded by path at run time.

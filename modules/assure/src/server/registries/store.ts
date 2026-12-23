@@ -74,6 +74,8 @@ export async function insertSnapshot(
   registry: Registry,
   identifier: string,
   result: RegistryResult | null,
+  /** The register download it was copied from, for the registers read from one. */
+  listId: string | null = null,
 ): Promise<string> {
   const db = assureDb(tx);
   const address = result?.registeredAddress;
@@ -107,6 +109,7 @@ export async function insertSnapshot(
       scheme: registries[registry],
       identifier,
       outcome: result === null ? 'not_found' : 'found',
+      list_id: listId,
       ...found,
     }))
     .returning('id')
@@ -136,8 +139,10 @@ export async function latestSnapshot(
 ): Promise<LookupSnapshot | null> {
   const row = await assureDb(tx)
     .selectFrom('assure.lookup_snapshot as s')
+    .leftJoin('assure.reference_list as l', 'l.id', 's.list_id')
     .select((eb) => [
       's.id',
+      eb.cast<string | null>('l.published_on', 'text').as('downloaded_on'),
       's.identifier',
       's.fetched_at',
       's.outcome',
@@ -179,6 +184,7 @@ export async function latestSnapshot(
     registry,
     identifier: row.identifier,
     fetchedAt: row.fetched_at.toISOString(),
+    downloadedOn: row.downloaded_on,
     outcome: row.outcome === 'found' ? 'found' : 'not_found',
     details:
       row.outcome !== 'found'

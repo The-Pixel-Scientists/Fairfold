@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Emailed reminders of a document running out (migration 0553), as
+// Emailed reminders of a document running out (migration 0420), as
 // app_worker in a tenant's transaction. The scan writes one row for each
 // member and each document in use that is inside its kind's reminder or past
 // its day, and once only. The send says which document and links to it, and

@@ -26,14 +26,10 @@ import type {
 } from '../contracts/index.ts';
 import { BoardDialog } from './BoardDialog.tsx';
 import { loadLanding } from './loaders.ts';
-import { Gate, LinkButton, None, Section } from './Page.tsx';
-import {
-  boardPath,
-  DELEGATIONS_PATH,
-  INTERESTS_PATH,
-  meetingPath,
-  REGISTER_PATH,
-} from './paths.ts';
+import { Gate, None, Section } from './Page.tsx';
+import { boardPath, DELEGATIONS_PATH, meetingPath } from './paths.ts';
+import { AskedOfYou, RegistersSection } from './RegistersSection.tsx';
+import { SectionNav } from './SectionNav.tsx';
 import { formatDay, personWords } from './words.ts';
 
 type Seat = TermsEnding['seats'][number];
@@ -305,7 +301,6 @@ const columns = (boards: readonly Board[]): readonly Column<Board>[] => [
 function Boards() {
   const { state, retry } = useLoad(loadLanding);
   const manage = useCan('governance.boards.manage');
-  const register = useCan('governance.interests.read');
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const add = (
@@ -322,16 +317,10 @@ function Boards() {
     <>
       <PageHeader
         title="Governance"
-        description="The boards, committees and other groups that make decisions, with their meetings, minutes and decisions."
-        actions={
-          <>
-            <LinkButton to={REGISTER_PATH}>Decision register</LinkButton>
-            {register && <LinkButton to={INTERESTS_PATH}>Register of interests</LinkButton>}
-            <LinkButton to={DELEGATIONS_PATH}>Delegated authority</LinkButton>
-            {manage && add}
-          </>
-        }
+        description="The boards, committees and other groups that make decisions, with their meetings, minutes and decisions, and the registers your board keeps an eye on."
+        actions={manage && add}
       />
+      <SectionNav current="overview" />
       <WhenLoaded state={state} label="Loading boards and groups" retry={retry}>
         {({ boards, seats, overview }) => (
           <>
@@ -344,6 +333,7 @@ function Boards() {
             )}
             <TermsEndingSection seats={seats} />
             <DelegationsEndingSection rules={overview.delegationsEnding} />
+            <RegistersSection />
             {boards.length === 0 ? (
               <EmptyState title="No boards or groups yet">
                 <p>
@@ -363,6 +353,7 @@ function Boards() {
                 />
               </Section>
             )}
+            <AskedOfYou />
             {adding && (
               <BoardDialog
                 boards={boards}

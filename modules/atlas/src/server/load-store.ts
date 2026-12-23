@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The loader's calls (ADR 0086): the approved functions of migration 0556,
+// The loader's calls (ADR 0086): the approved functions of migration 0423,
 // the only writers of the open data, which app_worker alone may run.
 
 import type { LeftOutReason, LoadFailure } from '../contracts/index.ts';

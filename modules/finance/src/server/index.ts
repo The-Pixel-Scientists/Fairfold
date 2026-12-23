@@ -47,4 +47,5 @@ export function financeHandlers(deps: FinanceDependencies) {
     ...ledgerHandlers(deps),
   };
 }
+export { sharedBankDetails, type SharedBankDetails } from './shared-details.ts';
 export { paymentTasks } from './tasks.ts';

@@ -352,6 +352,7 @@ test.describe('the console shell', () => {
       'Submissions',
       'Grants',
       'Fellowships',
+      'Community votes',
       'Commitments',
       'Progress reports',
       'Risks',

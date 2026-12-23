@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The catalogue test's allowlists for the finder schema (migrations 0558 and
-// 0559): the trigger functions, which run with their caller's rights.
+// The catalogue test's allowlists for the finder schema (migrations 0425 and
+// 0426): the trigger functions, which run with their caller's rights.
 
 import type { SchemaCatalogue } from './index.ts';
 

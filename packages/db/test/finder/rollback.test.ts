@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The downs of migrations 0558 and 0559 refuse, changing nothing, while a
+// The downs of migrations 0425 and 0426 refuse, changing nothing, while a
 // funder or a bid is kept, even one that row-level security hides from
 // migrator. Each runs in a transaction that is rolled back.
 
@@ -20,8 +20,8 @@ describe('the finder downs', { timeout: 30_000 }, () => {
     const [tenant, other] = [await createTestTenant(), await createTestTenant()];
     await asMigratorIn(tenant.id, (client) => addBidParts(client, tenant));
     for (const [folder, message] of [
-      ['0559_finder_bids', 'Migration 0559 cannot be rolled back while Bid Manager keeps bids'],
-      ['0558_finder_core', 'Migration 0558 cannot be rolled back while Bid Manager keeps funders'],
+      ['0426_finder_bids', 'Migration 0426 cannot be rolled back while Bid Manager keeps bids'],
+      ['0425_finder_core', 'Migration 0425 cannot be rolled back while Bid Manager keeps funders'],
     ] as const) {
       const down = await downOf(folder);
       await asRoleIn('migrator', other.id, async (client) => {

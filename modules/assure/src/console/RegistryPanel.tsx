@@ -39,10 +39,17 @@ export const POLL_LIMIT = 10;
 
 const NOT_FOUND_WORDS =
   'The register has no entry for this number. Check the number on the organisation record, then refresh.';
-const NOT_SET_UP_WORDS =
-  'This register is not set up for your funder. Ask an administrator to add its key.';
+const NOT_SET_UP_WORDS = 'This register is not set up. Ask whoever runs this service to set it up.';
+const NEVER_LOOKED_UP_WORDS =
+  'The organisation record has a number for this register, and nobody has looked it up yet.';
 const STILL_WAITING = 'The refresh is taking longer than expected. Check again in a few minutes.';
 const UNEXPECTED = 'Something went wrong. Try again.';
+
+/** What a refresh is asked about: a register, and when it was last looked up. */
+interface Asked {
+  registry: Registry;
+  fetchedAt: string | null;
+}
 
 interface Waiting {
   registry: Registry;
@@ -231,7 +238,9 @@ function Details({ snapshot }: { snapshot: LookupSnapshot }) {
           term: 'Registered address',
           value:
             address === null
-              ? 'Not given'
+              ? snapshot.downloadedOn === null
+                ? 'Not given'
+                : 'Not copied from this register, because it can be a trustee’s home'
               : [
                   address.line1,
                   address.line2,
@@ -289,7 +298,9 @@ function Source({
         {stale && <Tag tone="warning">Out of date</Tag>}
       </div>
       <p className="text-muted">
-        {`From the ${label} register. Fetched ${formatMoment(snapshot.fetchedAt)}.`}
+        {snapshot.downloadedOn === null
+          ? `From the ${label} register. Fetched ${formatMoment(snapshot.fetchedAt)}.`
+          : `From the ${label} register as downloaded on ${formatDay(snapshot.downloadedOn)}. Looked up ${formatMoment(snapshot.fetchedAt)}.`}
         {stale && ' This is more than 30 days old.'}
       </p>
       <Details snapshot={snapshot} />
@@ -358,21 +369,20 @@ export function RegistryPanel({ organisationId }: { organisationId: string }) {
     };
   }, [waiting, organisationId]);
 
-  async function refresh(snapshot: LookupSnapshot) {
+  async function refresh({ registry, fetchedAt }: Asked) {
     if (busy.current || waiting !== null) return;
     busy.current = true;
     setProblem(null);
-    const key = retryKey.current?.registry === snapshot.registry ? retryKey.current.key : undefined;
+    const key = retryKey.current?.registry === registry ? retryKey.current.key : undefined;
     try {
-      await refreshLookup(organisationId, snapshot.registry, key);
+      await refreshLookup(organisationId, registry, key);
       retryKey.current = null;
-      setSaid(`Refresh started for ${registryWords[snapshot.registry]}. This can take a minute.`);
-      setWaiting({ registry: snapshot.registry, since: snapshot.fetchedAt, polls: 0 });
+      setSaid(`Lookup started for ${registryWords[registry]}. This can take a minute.`);
+      setWaiting({ registry, since: fetchedAt, polls: 0 });
     } catch (error) {
       const failure = asProblem(error);
       const sent = (error as { idempotencyKey?: string | null }).idempotencyKey;
-      retryKey.current =
-        typeof sent === 'string' ? { registry: snapshot.registry, key: sent } : null;
+      retryKey.current = typeof sent === 'string' ? { registry, key: sent } : null;
       setProblem(failure?.detail ?? UNEXPECTED);
     } finally {
       busy.current = false;
@@ -383,7 +393,7 @@ export function RegistryPanel({ organisationId }: { organisationId: string }) {
     <Panel title="Registry details">
       <WhenLoaded state={state} label="Loading registry details" retry={retry}>
         {(first) => {
-          const { snapshots, notSetUp } = latest ?? first;
+          const { snapshots, neverLookedUp, notSetUp } = latest ?? first;
           return (
             <>
               <p role="status" aria-live="polite" className="text-muted empty:hidden">
@@ -396,7 +406,7 @@ export function RegistryPanel({ organisationId }: { organisationId: string }) {
                   </Notice>
                 </div>
               )}
-              {snapshots.length === 0 && notSetUp.length === 0 && (
+              {snapshots.length + neverLookedUp.length + notSetUp.length === 0 && (
                 <p>
                   No registry details have been fetched. Add a charity or company number to the
                   organisation record, and the details appear here.
@@ -410,6 +420,29 @@ export function RegistryPanel({ organisationId }: { organisationId: string }) {
                   canRefresh={canRefresh}
                   onRefresh={() => void refresh(snapshot)}
                 />
+              ))}
+              {neverLookedUp.map((registry) => (
+                <section
+                  key={registry}
+                  aria-labelledby={`registry-${registry}`}
+                  className="flex flex-col gap-3"
+                >
+                  <h3 id={`registry-${registry}`} className="text-body font-semibold">
+                    {registryWords[registry]}
+                  </h3>
+                  <p className="text-muted">{NEVER_LOOKED_UP_WORDS}</p>
+                  {canRefresh && (
+                    <div>
+                      <Button
+                        aria-label={`Look up on the ${registryWords[registry]} register`}
+                        aria-disabled={waiting !== null || undefined}
+                        onClick={() => void refresh({ registry, fetchedAt: null })}
+                      >
+                        Look up
+                      </Button>
+                    </div>
+                  )}
+                </section>
               ))}
               {notSetUp.map((registry) => (
                 <section key={registry} aria-labelledby={`registry-${registry}`}>

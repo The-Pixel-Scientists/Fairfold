@@ -31,6 +31,31 @@ const denied = {
     advice:
       'The register is kept to the people who need it. Ask an administrator at your organisation if you should be one of them.',
   },
+  'governance.policies.manage': {
+    title: 'You cannot change policies',
+    advice: 'You can read the policies in force under Policies to read.',
+  },
+  'governance.policies.read': {
+    title: 'You cannot read policies here',
+    advice: 'Ask an administrator at your organisation to give you access.',
+  },
+  'governance.incidents.read': {
+    title: 'You cannot see incidents',
+    advice:
+      'Incidents are kept to the people who deal with them. Ask an administrator at your organisation if you should be one of them.',
+  },
+  'governance.interests.declare': {
+    title: 'You cannot declare interests here',
+    advice: 'Tell whoever keeps the register of interests at your organisation.',
+  },
+  'governance.trustees.manage': {
+    title: "You cannot manage trustees' access",
+    advice: 'Ask an administrator at your organisation.',
+  },
+  'governance.settings.manage': {
+    title: "You cannot change the registers' settings",
+    advice: 'Ask an administrator at your organisation.',
+  },
 } as const;
 
 /** The page for someone who holds `permission`. Anyone else is told so, under the page's own title. */
@@ -168,17 +193,19 @@ export function FormDialog({
   );
 }
 
-/** Asks before something is removed. `action` removes it; the page closes the dialog and reloads. */
+/** Asks before something is removed or opened again. `action` does it; the page closes the dialog and reloads. */
 export function RemoveDialog({
   title,
   description,
   submit,
+  tone = 'danger',
   action,
   onClose,
 }: {
   title: string;
   description: ReactNode;
   submit: string;
+  tone?: 'primary' | 'danger';
   action: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -188,7 +215,7 @@ export function RemoveDialog({
       title={title}
       description={description}
       submit={submit}
-      tone="danger"
+      tone={tone}
       form={form}
       onClose={onClose}
     />

@@ -218,6 +218,27 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.application.fellowship_review_recorded',
   'grants.application.fellowship_review_removed',
   'grants.application.fellowship_changed',
+  // A community vote (#119, ADR 0068). Ids, states and counts, never an
+  // address, a code or a choice. `ballot_cast` names the vote and nothing else.
+  'grants.vote.created',
+  'grants.vote.changed',
+  'grants.vote.moved',
+  'grants.vote.option_added',
+  'grants.vote.option_changed',
+  'grants.vote.option_removed',
+  'grants.vote.options_ordered',
+  'grants.vote.voters_added',
+  'grants.vote.codes_made',
+  'grants.vote.voter_removed',
+  'grants.vote.voter_details_removed',
+  'grants.vote.voter_signed_up',
+  'grants.vote.links_sent',
+  'grants.vote.reminded',
+  'grants.vote.ballot_cast',
+  'grants.vote.counted',
+  'grants.vote.confirmed',
+  'grants.vote.published',
+  'grants.vote.voters_deleted',
 ]);
 
 export type GrantsAuditAction = (typeof grantsAuditActions)[number];

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks and defaults in migrations 0556 and 0557 copy lists from the
+// The checks and defaults in migrations 0423 and 0424 copy lists from the
 // atlas contracts. This reads each back from the database and compares it
 // with what it copies, so neither can change alone. packages/db has no
 // dependency on a module, so the contracts are loaded by path at run time.

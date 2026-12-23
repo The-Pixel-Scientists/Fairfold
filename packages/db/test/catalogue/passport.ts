@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The catalogue test's allowlists for the passport schema (migrations 0553
-// and 0554). Its four definer functions are the only way from one workspace
+// The catalogue test's allowlists for the passport schema (migrations 0420
+// and 0421). Its four definer functions are the only way from one workspace
 // to another (ADR 0084).
 
 import type { SchemaCatalogue } from './index.ts';
