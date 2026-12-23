@@ -33,6 +33,7 @@ import {
   PersonPartnershipsPanel,
 } from '@pixel-scientists/grants/console';
 import { PersonConsentPanel } from '@pixel-scientists/privacy/console';
+import { PersonVolunteeringPanel } from '@pixel-scientists/volunteers/console';
 import { hasPermission, useSession } from '@pixel-scientists/ui';
 import type { RouteDefinition } from '@pixel-scientists/ui';
 import { lazy } from 'react';
@@ -146,6 +147,14 @@ export const personExtensions: readonly PersonExtension[] = [
   {
     key: 'engage',
     Panels: onlyWhen<PersonPartProps>('engage', 'engage.mailings.read', PersonEngagePanels),
+  },
+  {
+    key: 'volunteers',
+    Panels: onlyWhen<PersonPartProps>(
+      'volunteers',
+      'volunteers.records.read',
+      PersonVolunteeringPanel,
+    ),
   },
   {
     key: 'privacy',

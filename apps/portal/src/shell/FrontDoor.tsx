@@ -2,6 +2,7 @@
 
 import { Link, useSession } from '@pixel-scientists/ui';
 
+import { PageTitle } from '../apply/parts.tsx';
 import { standaloneLink } from '../links.ts';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import { GetReady } from '../party/GetReady.tsx';
@@ -12,9 +13,12 @@ import { visibleSections } from './modules.ts';
 export function FrontDoor() {
   const { state } = useSession();
   const sections = visibleSections(state.status === 'ready' ? state.session : null);
+  // Applying for a grant is one of several things to do here where another tool is on.
+  const more = sections.some(({ id }) => !['party', 'grants', 'forms'].includes(id));
   return (
     <PageColumn>
-      <PageIntro title="Apply for a grant">
+      {more && <PageTitle title="Start page" />}
+      <PageIntro title={more ? 'Start page' : 'Apply for a grant'}>
         <SavedNotice />
         <p>You are signed in. Choose where you want to go.</p>
       </PageIntro>

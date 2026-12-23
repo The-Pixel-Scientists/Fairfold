@@ -63,6 +63,7 @@ looks after your servers.
     hosts, supervisors, reviews, pauses and a stipend.
 18. [Funds and budgets](funds.md): what each fund has to spend, and which
     funds each award draws on.
+19. [Volunteers](volunteers.md): roles, checks, shifts, hours and expenses.
 
 ## What is not available yet
 
