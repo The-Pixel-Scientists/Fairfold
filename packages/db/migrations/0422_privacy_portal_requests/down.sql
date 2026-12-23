@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0415, down: no requests from the portal. A request that came from
+-- Migration 0422, down: no requests from the portal. A request that came from
 -- there has nowhere to go, so the rollback stops while there are any.
 
 ALTER TABLE privacy.rights_request NO FORCE ROW LEVEL SECURITY;

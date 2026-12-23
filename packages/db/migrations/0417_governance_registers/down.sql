@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0410, down: drops the registers, the policies and the trustees'
+-- Migration 0417, down: drops the registers, the policies and the trustees'
 -- access. It refuses, changing nothing, while they hold a row. Row-level
 -- security hides rows from migrator, but validating a check reads every row.
 
@@ -13,7 +13,7 @@ BEGIN
   ALTER TABLE governance.trustee_access ADD CONSTRAINT rollback_empty CHECK (false);
   ALTER TABLE governance.register_setting ADD CONSTRAINT rollback_empty CHECK (false);
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0410 cannot be rolled back while the registers hold rows: they would be lost.'
+  RAISE EXCEPTION 'Migration 0417 cannot be rolled back while the registers hold rows: they would be lost.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

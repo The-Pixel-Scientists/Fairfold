@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The registers' words, categories and rules (migration 0410). A tenant that
+// The registers' words, categories and rules (migration 0417). A tenant that
 // has set nothing reads the defaults, and its first change writes the row.
 
 import { LANGUAGE } from '@pixel-scientists/domain/platform';

@@ -371,7 +371,7 @@ describe('impact.result and its evidence', { timeout: 60_000 }, () => {
     expect(await row({ source: 'monitoring_report' })).toBe('23514');
     expect(await row({ source: 'manual', application_id: application })).toBe('23514');
     expect(await row({ application_id: application })).toBe('23514');
-    // The report it came in belongs to the grant, so it needs one (migration 0414).
+    // The report it came in belongs to the grant, so it needs one (migration 0421).
     const report = randomUUID();
     expect(
       await row({ source: 'monitoring_report', application_id: application, report_id: report }),
@@ -475,7 +475,7 @@ describe('impact.reported_figure and its evidence', { timeout: 60_000 }, () => {
     ).toBe('ok');
   });
 
-  it('is made once for each indicator a report asks for (migration 0414)', async () => {
+  it('is made once for each indicator a report asks for (migration 0421)', async () => {
     const own = await moreParts();
     const reported = { report_id: randomUUID() };
     await asRoleIn('app_api', tenant.id, async (client) => {

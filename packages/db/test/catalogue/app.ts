@@ -182,7 +182,7 @@ export const app: SchemaCatalogue = {
         owner: 'owner_app_apply_retention',
         // Its targets are the crm import tables (migration 0064) and form
         // responses and their tokens (migration 0113), and closed rights
-        // requests, lifted legal holds and old breaches (migration 0417). It reads the tenant's
+        // requests, lifted legal holds and old breaches (migration 0424). It reads the tenant's
         // settings, writes its own event, and releases a deleted job's file;
         // never a column the database sets.
         rights: [

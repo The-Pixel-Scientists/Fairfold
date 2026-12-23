@@ -206,7 +206,7 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on grants.fellowship_change',
   'UPDATE on column grants.fellowship_review.note',
   // Emailing voters their links and reminders, and deleting a register once
-  // its time is up (migration 0409). Never a ballot.
+  // its time is up (migration 0416). Never a ballot.
   'SELECT on grants.vote',
   'SELECT on grants.vote_mark',
   'SELECT on grants.vote_voter',
@@ -273,7 +273,7 @@ const RELEASE_EMAIL_RIGHTS = [
     'created_at',
   ].map((column) => `SELECT on column grants.progress_report.${column}`),
   'UPDATE on column grants.progress_report.answers',
-  // The period a report covers, for the export (0413).
+  // The period a report covers, for the export (0420).
   'SELECT on column grants.progress_report.covers_from',
   'SELECT on column grants.progress_report.covers_to',
   // The notes on each section of a report sent back, for the export (0307).

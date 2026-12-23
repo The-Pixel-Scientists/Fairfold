@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migrations 0089 to 0091, 0415 and 0416 copy lists and caps from the privacy
+// The checks in migrations 0089 to 0091, 0422 and 0423 copy lists and caps from the privacy
 // contracts, and module ids from the domain. This reads each check back from
 // the database and compares it with what it copies, so neither can change
 // alone. packages/db has no dependency on a module, so the contracts are

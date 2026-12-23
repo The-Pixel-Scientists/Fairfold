@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0413, down: a progress report holds no period of its own.
+-- Migration 0420, down: a progress report holds no period of its own.
 
 ALTER TABLE grants.progress_report
   DROP CONSTRAINT progress_report_covers,
