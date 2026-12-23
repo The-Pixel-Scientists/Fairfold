@@ -30,6 +30,7 @@ const about: Record<ReadyModuleId, string> = {
   funds: 'Your funds and budgets, and which fund each award is paid from.',
   volunteers:
     'Roles, applications, checks, shifts, hours and expenses for people who give their time.',
+  field: 'Records taken out on a phone, filled in without a signal and sent back.',
 };
 
 function ModuleList({ initial }: { initial: readonly ModuleState[] }) {

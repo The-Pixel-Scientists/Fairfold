@@ -44,6 +44,8 @@ export interface SessionProviderProps {
   load: () => Promise<SessionData | null>;
   /** Ends the session in the API. Define it once, outside any component. */
   signOut: () => Promise<void>;
+  /** Leaves out the warning before the session ends, for a page that works without a session. */
+  quiet?: boolean;
   children: ReactNode;
 }
 
@@ -53,7 +55,12 @@ export interface SessionProviderProps {
  * person signed in; when time runs out the state becomes `signed-out` with
  * the reason `timeout`. Pages read the state with useSession().
  */
-export function SessionProvider({ load, signOut: endSession, children }: SessionProviderProps) {
+export function SessionProvider({
+  load,
+  signOut: endSession,
+  quiet = false,
+  children,
+}: SessionProviderProps) {
   const [state, setState] = useState<SessionState>({ status: 'loading' });
   useFormatsOf(state.status === 'ready' ? state.session : null);
 
@@ -104,6 +111,7 @@ export function SessionProvider({ load, signOut: endSession, children }: Session
   const remainingMs = deadline === null ? 0 : deadline - now;
   // A session waiting for MFA cannot be extended, so it is not warned about.
   const warn =
+    !quiet &&
     session !== null &&
     (session.mfa === 'complete' || session.mfa === 'not_required') &&
     remainingMs > 0 &&

@@ -68,6 +68,7 @@ const modulePages: Readonly<Record<ReadyModuleId, NavigationPage>> = {
   connect: 'connect',
   funds: 'funds',
   volunteers: 'volunteers',
+  field: 'field',
 };
 
 /** A tool's one link: shown to a member who holds any of the console permissions that open its pages. */

@@ -80,7 +80,12 @@ export {
   type DuplicateContext,
   type DuplicateDependencies,
 } from './duplicates/index.ts';
-export { visitHandlers } from './visits/index.ts';
+export {
+  VISIT_KIND,
+  visitFieldSource,
+  visitHandlers,
+  type VisitDependencies,
+} from './visits/index.ts';
 export {
   riskHandlers,
   type ApplicationFacts,

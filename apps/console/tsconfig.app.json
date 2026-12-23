@@ -57,6 +57,9 @@
     },
     {
       "path": "../../modules/connect/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/field/tsconfig.web.json"
     }
   ]
 }

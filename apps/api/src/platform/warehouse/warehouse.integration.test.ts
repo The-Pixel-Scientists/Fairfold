@@ -29,6 +29,7 @@ import { countField } from './handler.ts';
 import { buildSnapshot } from './snapshot.ts';
 import { grantsWarehouse } from '@pixel-scientists/grants/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
+import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { crmWarehouse } from '@pixel-scientists/crm/server';
@@ -641,6 +642,7 @@ describe('the classification map', () => {
             engageWarehouse,
             fundsWarehouse,
             volunteersWarehouse,
+            fieldWarehouse,
           ],
           classification: map,
           at: new Date(),

@@ -257,6 +257,9 @@ importers:
       '@pixel-scientists/engage':
         specifier: workspace:*
         version: link:../../modules/engage
+      '@pixel-scientists/field':
+        specifier: workspace:*
+        version: link:../../modules/field
       '@pixel-scientists/finance':
         specifier: workspace:*
         version: link:../../modules/finance
@@ -348,6 +351,9 @@ importers:
       '@pixel-scientists/engage':
         specifier: workspace:*
         version: link:../../modules/engage
+      '@pixel-scientists/field':
+        specifier: workspace:*
+        version: link:../../modules/field
       '@pixel-scientists/finance':
         specifier: workspace:*
         version: link:../../modules/finance
@@ -497,6 +503,9 @@ importers:
       '@pixel-scientists/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@pixel-scientists/field':
+        specifier: workspace:*
+        version: link:../field
       '@pixel-scientists/party':
         specifier: workspace:*
         version: link:../party
@@ -592,6 +601,31 @@ importers:
         version: 19.3.1(react@19.3.1)
 
   modules/engage:
+    dependencies:
+      '@pixel-scientists/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pixel-scientists/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@pixel-scientists/party':
+        specifier: workspace:*
+        version: link:../party
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@pixel-scientists/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+
+  modules/field:
     dependencies:
       '@pixel-scientists/db':
         specifier: workspace:*
