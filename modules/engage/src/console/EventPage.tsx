@@ -315,6 +315,7 @@ function PeopleTable({
                   Change <span className="sr-only">{row.personName ?? 'this person'}</span>
                 </Button>
                 <Button
+                  variant="dangerOutline"
                   onClick={() => {
                     onRemove(row);
                   }}
@@ -446,6 +447,7 @@ function EventView({ initial }: { initial: Event }) {
               <LinkButton to={editEventPath(event.id)}>Edit</LinkButton>
               {event.counts.total === 0 ? (
                 <Button
+                  variant="dangerOutline"
                   onClick={() => {
                     setAsking({ kind: 'remove' });
                   }}

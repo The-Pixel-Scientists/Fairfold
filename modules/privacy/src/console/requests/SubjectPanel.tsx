@@ -201,7 +201,7 @@ export function SubjectPanel({ request, person, onStarted }: Props) {
           )}
           {erasable && preview !== null && !held && (
             <Button
-              variant="danger"
+              variant="dangerOutline"
               onClick={() => {
                 setDialog('erase');
               }}

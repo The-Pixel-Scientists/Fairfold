@@ -281,6 +281,7 @@ function StoryView({ initial }: { initial: Story }) {
                   </Button>
                   {draft && (
                     <Button
+                      variant="dangerOutline"
                       onClick={() => {
                         setAsking({ kind: 'remove-consent', consent: row });
                       }}
@@ -324,6 +325,7 @@ function StoryView({ initial }: { initial: Story }) {
                   </Button>
                   <LinkButton to={editStoryPath(story.id)}>Edit</LinkButton>
                   <Button
+                    variant="dangerOutline"
                     onClick={() => {
                       setAsking({ kind: 'remove' });
                     }}

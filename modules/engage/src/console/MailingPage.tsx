@@ -379,6 +379,7 @@ function MailingView({ initial }: { initial: MailingPageData }) {
             )}
             {draft && manage && (
               <Button
+                variant="dangerOutline"
                 onClick={() => {
                   setAsking('remove');
                 }}
