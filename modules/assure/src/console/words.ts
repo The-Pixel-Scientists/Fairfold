@@ -122,6 +122,7 @@ export const listOf = (values: readonly string[]): string =>
   values.length === 0 ? 'Not given' : values.join(', ');
 
 export const signalWords = {
+  shared_bank_details: 'Has the same bank details as',
   shared_identifier: 'Shares a verified identifier with',
   similar_name: 'Has a similar name to',
   shared_contact_point: 'Shares a contact email or phone with',
@@ -185,4 +186,5 @@ export const dismissReasonWords = {
   different_person: 'They are different people',
   related_but_separate: 'Related, but separate records',
   duplicate_allowed: 'A duplicate that is allowed',
+  shared_account: 'They share the account on purpose, and we have checked why',
 } as const satisfies Record<(typeof flagDismissReasons)[number], string>;

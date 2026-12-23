@@ -37,6 +37,7 @@ describe('grants audit actions', () => {
         'grants.historic_import',
         'grants.historic_file',
         'grants.history_import',
+        'grants.vote',
       ]),
     );
   });
@@ -191,6 +192,25 @@ describe('grants audit actions', () => {
       'Application fellowship review recorded',
       'Application fellowship review removed',
       'Application fellowship changed',
+      'Vote created',
+      'Vote changed',
+      'Vote moved',
+      'Vote option added',
+      'Vote option changed',
+      'Vote option removed',
+      'Vote options ordered',
+      'Vote voters added',
+      'Vote codes made',
+      'Vote voter removed',
+      'Vote voter details removed',
+      'Vote voter signed up',
+      'Vote links sent',
+      'Vote reminded',
+      'Vote ballot cast',
+      'Vote counted',
+      'Vote confirmed',
+      'Vote published',
+      'Vote voters deleted',
     ]);
   });
 });

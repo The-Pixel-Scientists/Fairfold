@@ -200,7 +200,7 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent`.execute(
         trx,
       );
-      // And 0553's and 0554's downs refuse while a passport table holds a
+      // And 0420's and 0421's downs refuse while a passport table holds a
       // row or a job waits, which the passport tests leave behind.
       await sql`TRUNCATE passport.profile, passport.extra_detail, passport.profile_person,
                          passport.document_kind, passport.document, passport.document_version,

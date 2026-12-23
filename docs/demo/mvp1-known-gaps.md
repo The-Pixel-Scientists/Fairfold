@@ -32,14 +32,15 @@ and most of them are for whoever runs the install:
 - **Grants.** A programme's set-up file holds its texts, emails, rounds,
   stages, rubrics and forms, but not its flow, labels, saved views,
   reminders, reviewer assignments or own fields: those are set up again by
-  hand. Participatory voting is not built.
+  hand. A ranked community vote is counted by points; transferable votes are
+  not offered.
 - **CRM.** It links to no other system, such as Twenty or Salesforce.
-- **Due Diligence.** No lookups from OSCR or CCNI, no check for bank details
-  reused between applications, and no politically exposed person or
-  adverse-media checks. Filling in a visit with no signal comes with the Field
-  App. Screening reads the UK sanctions list only where the operator has set
-  `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key
-  is set. Do not rely on screening alone to clear anyone.
+- **Due Diligence.** No politically exposed person or adverse-media checks.
+  Filling in a visit with no signal comes with the Field App. Screening reads
+  the UK sanctions list only where the operator has set
+  `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key,
+  or for OSCR and CCNI the address of its download, is set. Do not rely on
+  screening alone to clear anyone.
 - **Forms.** A form on a funder's own website takes no files, and only a form
   that needs no sign-in can go there. The Compose kit and the Helm chart serve
   it; the Google Cloud module and the demo do not yet.
@@ -62,9 +63,11 @@ and most of them are for whoever runs the install:
   sends nothing to an accounts package yet. A fund has one currency.
 - **Impact.** A result links to the application but not to the monitoring
   report it came from, and indicators are not yet a question type in Forms.
-- **Governance.** Declared interests are not checked against the
-  applications a reviewer is asked to score. There is no trustees' view in
-  the portal, and no register of risks, policies or incidents.
+- **Governance.** Trustees read their papers in the portal and cannot vote or
+  comment there. An interest somebody declares in their own words is checked
+  against applications only once staff link it to the organisation's record.
+  Safeguarding concerns have no register yet: they wait for records that only
+  named people may open.
 - **Communications.** A mailing's purposes are the shared record's own list,
   not the funder's. There is no public page of what a funder funds, and
   stories take no pictures.

@@ -102,6 +102,16 @@ funds.funds.manage (console; tenant)
 funds.uses.manage (console; tenant)
 funds.moves.request (console; tenant)
 funds.moves.approve (console; tenant)
+governance.interests.declare (console; tenant)
+governance.settings.manage (console; tenant)
+governance.risks.manage (console; tenant)
+governance.policies.read (console; tenant)
+governance.policies.manage (console; tenant)
+governance.incidents.read (console; tenant)
+governance.incidents.manage (console; tenant)
+governance.trustees.manage (console; tenant, step-up for changes)
+governance.boards.join (portal; own_person)
+governance.boards.attend (portal; own_board)
 passport.profile.read (console; tenant)
 passport.profile.manage (console; tenant)
 passport.shares.approve (console; tenant)
@@ -172,6 +182,14 @@ tenant_admin (console, "Administrator"):
   funds.funds.manage
   funds.uses.manage
   funds.moves.request
+  governance.interests.declare
+  governance.settings.manage
+  governance.risks.manage
+  governance.policies.read
+  governance.policies.manage
+  governance.incidents.read
+  governance.incidents.manage
+  governance.trustees.manage
   connect.clients.read
   connect.clients.manage
   connect.agents.authorise
@@ -243,6 +261,10 @@ programme_manager (console, "Programme manager"):
   connect.agents.authorise
   field.work.use
   field.sends.oversee
+  governance.policies.read
+  governance.interests.declare
+  governance.risks.manage
+  governance.policies.manage
   passport.profile.read
   passport.requests.manage
   passport.received.read
@@ -251,6 +273,8 @@ reviewer (console, "Reviewer"):
   platform.files.download
   grants.reviews.score
   platform.search.use
+  governance.policies.read
+  governance.interests.declare
 
 due_diligence_officer (console, "Due diligence officer"):
   platform.files.download
@@ -271,6 +295,10 @@ due_diligence_officer (console, "Due diligence officer"):
   connect.agents.authorise
   field.work.use
   field.sends.oversee
+  governance.policies.read
+  governance.interests.declare
+  governance.incidents.read
+  governance.incidents.manage
   passport.requests.manage
   passport.received.read
 
@@ -292,6 +320,8 @@ analyst (console, "Analyst"):
   funds.records.read
   engage.mailings.read
   connect.agents.authorise
+  governance.policies.read
+  governance.interests.declare
 
 payments_preparer (console, "Prepare payments"):
   platform.search.use
@@ -304,6 +334,8 @@ payments_preparer (console, "Prepare payments"):
   finance.payments.read
   finance.payment_runs.prepare
   platform.rates.manage
+  governance.policies.read
+  governance.interests.declare
 
 payments_approver (console, "Approve payments"):
   platform.search.use
@@ -318,6 +350,8 @@ payments_approver (console, "Approve payments"):
   finance.payments.read
   finance.payment_runs.approve
   platform.rates.manage
+  governance.policies.read
+  governance.interests.declare
 
 payments_releaser (console, "Release payments"):
   platform.search.use
@@ -327,6 +361,8 @@ payments_releaser (console, "Release payments"):
   finance.payees.read
   finance.payments.read
   finance.payment_runs.release
+  governance.policies.read
+  governance.interests.declare
 
 funds_manager (console, "Look after funds and budgets"):
   platform.search.use
@@ -373,4 +409,10 @@ applicant (portal, "Applicant"):
   forms.responses.submit
   impact.figures.report
   volunteers.own.manage
+  governance.boards.join
   passport.requests.open
+
+trustee (portal, "Trustee"):
+  party.profile.manage
+  governance.boards.join
+  governance.boards.attend

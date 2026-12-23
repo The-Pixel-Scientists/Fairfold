@@ -177,7 +177,9 @@ export async function writePaymentRuns(writer: PartWriter, secret: string): Prom
         verifiedBy: approvers,
       });
       versions.set(row.organisation_id, version.id);
-      index += 1;
+      // The second and third payees share a treasurer, and so an account, for
+      // Due Diligence to ask about (#396).
+      if (versions.size !== 2) index += 1;
     }
   });
 

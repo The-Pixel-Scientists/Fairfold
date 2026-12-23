@@ -66,7 +66,11 @@ looks after your servers.
 19. [Volunteers](volunteers.md): roles, checks, shifts, hours and expenses.
 20. [Field App](field-app.md): visits on a phone with no signal, what a phone
     may hold, and a lost phone.
-21. [Organisation Profile](organisation-profile.md): keep your details once and
+21. [Community votes](community-votes.md): rounds where local people or
+    members say what they would fund, from the register to the results.
+22. [Risks, policies, incidents and trustees' access](governance-registers.md):
+    the registers your board answers for, and the trustees' own pages.
+23. [Organisation Profile](organisation-profile.md): keep your details once and
     share them by choice, or ask organisations for theirs.
 
 ## What is not available yet

@@ -274,8 +274,14 @@ describe('app_warehouse', () => {
         expect(await outcome(client, 'SELECT count(*) FROM governance.declared_interest')).toBe(
           '42501',
         );
+        // The registers' dates and numbers (migration 0417), never what an incident was.
+        expect(await outcome(client, 'SELECT id, severity FROM governance.incident')).toBe('ok');
+        expect(await outcome(client, 'SELECT title FROM governance.incident')).toBe('42501');
+        expect(await outcome(client, 'SELECT count(*) FROM governance.trustee_access')).toBe(
+          '42501',
+        );
         // CRM's, Due Diligence's, Data Protection's, Communications' and Organisation Profile's
-        // contract columns (migrations 0405 and 0555), never who a row is about or what was written.
+        // contract columns (migrations 0405 and 0422), never who a row is about or what was written.
         for (const allowed of [
           'SELECT id, party_id, kind FROM crm.interaction',
           'SELECT id, status, matches_raised FROM assure.screening_run',

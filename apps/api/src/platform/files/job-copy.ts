@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The bytes of a copied file (ADR 0084, migration 0554), for passport's
+// The bytes of a copied file (ADR 0084, migration 0421), for passport's
 // document copy job. The database has already made the copy's row, clean as
 // the original is and with its hash, and named the key it is stored under.
 // The caller read the original through job-read.ts, which checked it

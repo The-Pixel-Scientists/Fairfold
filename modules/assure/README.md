@@ -8,12 +8,13 @@ rejects, holds or pays an applicant.
 
 ## What the first release includes
 
-- Registry lookups from the Charity Commission and Companies House, kept as
-  dated copies and refreshed on request
+- Registry lookups from the Charity Commission, Companies House, OSCR and
+  CCNI, kept as dated copies and refreshed on request
   ([ADR 0031](../../docs/adr/0031-registry-lookups-and-sanctions-data.md)).
 - Sanctions screening against the UK sanctions list when an application is
   submitted. A named person reviews and decides every possible match.
-- Possible duplicate applications, shown as advisory flags.
+- Possible duplicate applications, and payees who share bank details, shown
+  as advisory flags.
 - Due diligence checklists, versioned, answered for each application.
 - Monitoring visit records, with who is going, a checklist, follow-up and
   evidence. With [Field App](../field) on, a planned visit goes on a phone and
@@ -21,8 +22,6 @@ rejects, holds or pays an applicant.
 
 ## What comes later
 
-- Lookups from OSCR and CCNI.
-- Checking reused bank details between applications.
 - Politically exposed person and adverse-media checks.
 
 ## Switching it on

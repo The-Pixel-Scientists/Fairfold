@@ -1,8 +1,10 @@
 # Governance
 
-**Part of v1.0, planned for 8 January 2027.** A first slice is built: boards and
+**A first version is part of v1.0, planned for 8 January 2027:** boards and
 groups and who sits on them, their meetings and decisions with each
-member's vote, the register of interests, and who may approve what.
+member's vote, the register of interests, and who may approve what. The
+registers of risks, policies and incidents and the trustees' own pages follow
+in v1.1.
 
 Trustee boards, board packs, decisions, conflicts of interest, risks, policies
 and incidents in one place.
@@ -67,20 +69,35 @@ Code name: `governance`.
   that covers the amount the request is refused. With no rule for an action,
   the approval step's own count applies. Recording and releasing an award
   ask the award rules too.
+- **Risks.** Likelihood and impact in the organisation's own words, a score,
+  an aim, an owner, actions as tasks and a review date. Every review is kept,
+  so the page shows the picture month by month
+  ([ADR 0069](../../docs/adr/0069-trustee-access-and-governance-registers.md)).
+- **Policies.** Versions that cannot change once their approval is recorded,
+  with the decision that approved them, when each is next reviewed, and who
+  has read the one in force.
+- **Incidents.** What happened, how serious it was, what was done and learned,
+  and which outside bodies were told. They have permissions of their own.
+- **Trustees' pages in the portal.** By invitation, tied to a person who holds
+  a seat: their groups' meetings, packs, approved minutes and decisions, the
+  policies they are asked to read, and their own declared interests.
+- **A check on reviewers.** Assigning a reviewer who has declared an interest
+  in an applicant warns or stops, as the organisation chooses. Automatic
+  assignment always leaves them out.
 - **Reporting.** Boards, seats, meetings and who attended, decisions with
   their named votes and the organisations they were about, and the
-  delegation rules reach the data warehouse, so Reporting can count meetings,
-  attendance and decisions by board and by financial year
+  delegation rules reach the data warehouse, with risks and how each was
+  judged, policies, and each incident's kind, severity and dates. Reporting
+  can count them by board and by financial year
   ([data contracts](../insight/docs/data-contracts.md#governance-version-1)).
-  Minutes, places, agenda notes, a decision's wording and the register of
-  interests never do.
+  Minutes, places, agenda notes, a decision's wording, what an incident was
+  and the register of interests never do.
 
 ## What is not built yet
 
-- A check of declared interests against the applications a reviewer is
-  asked to score.
-- A view for trustees in the portal.
-- Risks, policies and incidents.
+- A register of safeguarding concerns. It waits for records that only named
+  people may open.
+- Voting or commenting in the portal.
 
 ## Switching it on
 
@@ -91,14 +108,26 @@ keeps its data, which returns when it is switched back on.
 
 ## Who can do what
 
-| Permission                      | What it allows                                        | Roles that have it by default            |
-| ------------------------------- | ----------------------------------------------------- | ---------------------------------------- |
-| `governance.records.read`       | Read boards, meetings, decisions and delegation rules | Tenant admin, programme manager, analyst |
-| `governance.meetings.manage`    | Plan meetings, write minutes, record decisions        | Tenant admin, programme manager          |
-| `governance.boards.manage`      | Add, change and archive boards, and who sits on them  | Tenant admin                             |
-| `governance.delegations.manage` | Set, change and remove delegation rules               | Tenant admin                             |
-| `governance.interests.read`     | Read the register of interests                        | Tenant admin, programme manager          |
-| `governance.interests.manage`   | Record, change and remove declared interests          | Tenant admin                             |
+| Permission                      | What it allows                                         | Roles that have it by default            |
+| ------------------------------- | ------------------------------------------------------ | ---------------------------------------- |
+| `governance.records.read`       | Read boards, meetings, decisions and delegation rules  | Tenant admin, programme manager, analyst |
+| `governance.meetings.manage`    | Plan meetings, write minutes, record decisions         | Tenant admin, programme manager          |
+| `governance.boards.manage`      | Add, change and archive boards, and who sits on them   | Tenant admin                             |
+| `governance.delegations.manage` | Set, change and remove delegation rules                | Tenant admin                             |
+| `governance.interests.read`     | Read the register of interests                         | Tenant admin, programme manager          |
+| `governance.interests.manage`   | Record, change and remove declared interests           | Tenant admin                             |
+| `governance.interests.declare`  | Declare, end and confirm interests of your own         | Every role on the team                   |
+| `governance.risks.manage`       | Add, change, review and close risks                    | Tenant admin, programme manager          |
+| `governance.policies.read`      | Read the policies in force and say you have            | Every role on the team                   |
+| `governance.policies.manage`    | Write policies, record approval, see who has read them | Tenant admin, programme manager          |
+| `governance.incidents.read`     | Read incidents                                         | Tenant admin, due diligence officer      |
+| `governance.incidents.manage`   | Record, change and close incidents                     | Tenant admin, due diligence officer      |
+| `governance.settings.manage`    | Set the registers' words, categories and rules         | Tenant admin                             |
+| `governance.trustees.manage`    | Invite trustees and end their access                   | Tenant admin                             |
+
+In the portal, `governance.boards.join` lets any account take up an
+invitation, and `governance.boards.attend` opens the trustees' pages. Only
+taking up an invitation gives the second one.
 
 ## What belongs to this module
 
@@ -126,6 +155,10 @@ record, and nowhere else. That link is what the privacy tools work from:
 
 - **Subject access.** A person's export includes their seats, their votes
   and the interests they declared.
+- **Trustees.** A person's export includes when they confirmed their
+  interests and when they had access to the trustees' pages. Erasing them ends
+  that access and removes the address the invitation went to. A merge moves
+  both to the surviving record, unless it has access of its own.
 - **Erasure.** When a person is erased, the kind and wording of each interest
   they declared is replaced with "erased". Their seats and votes stay, since
   they hold no free text and a decision's count must still add up; the

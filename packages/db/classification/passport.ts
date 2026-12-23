@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the passport schema (migrations 0553 and 0554,
+// Field classification for the passport schema (migrations 0420 and 0421,
 // ADR 0016, ADR 0084). A profile describes an organisation, so its name, numbers,
 // words about its work, figures and dates are internal, as an organisation's
 // are in the shared record. How to reach it is personal: for a small group

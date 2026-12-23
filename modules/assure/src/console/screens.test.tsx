@@ -96,6 +96,7 @@ function snapshot(fetchedAt: string) {
     registry: 'charity_commission',
     identifier: '1000001',
     fetchedAt,
+    downloadedOn: null as string | null,
     outcome: 'found',
     details: {
       status: 'registered',
@@ -120,7 +121,11 @@ describe('registry panel', () => {
     stubFetch({
       [LOOKUPS]: {
         status: 200,
-        body: { snapshots: [snapshot(new Date().toISOString())], notSetUp: ['oscr'] },
+        body: {
+          snapshots: [snapshot(new Date().toISOString())],
+          neverLookedUp: [],
+          notSetUp: ['oscr'],
+        },
       },
     });
     open(`/assure/organisations/${ORGANISATION}`);
@@ -128,8 +133,46 @@ describe('registry panel', () => {
     expect(await screen.findByText(/From the Charity Commission register\. Fetched/)).toBeTruthy();
     expect(screen.getByText('Riverside Lunch Club')).toBeTruthy();
     expect(screen.queryByText('Out of date')).toBeNull();
-    expect(screen.getByText(/not set up for your funder/)).toBeTruthy();
+    expect(screen.getByText(/This register is not set up/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /officers/ })).toBeNull();
+  });
+
+  it('says which download a register was read from, and looks up a number nobody has', async () => {
+    const user = userEvent.setup();
+    const asked: unknown[] = [];
+    stubFetch({
+      [LOOKUPS]: {
+        status: 200,
+        body: {
+          snapshots: [
+            {
+              ...snapshot('2026-12-20T09:00:00.000Z'),
+              registry: 'oscr',
+              identifier: 'SC999001',
+              downloadedOn: '2026-12-19',
+            },
+          ],
+          neverLookedUp: ['ccni'],
+          notSetUp: [],
+        },
+      },
+      [REFRESH]: (body) => {
+        asked.push(body);
+        return {
+          status: 202,
+          body: { jobId: id(20), registry: 'ccni', queuedAt: '2026-12-22T09:00:00.000Z' },
+        };
+      },
+    });
+    open(`/assure/organisations/${ORGANISATION}`);
+
+    expect(
+      await screen.findByText(/From the OSCR register as downloaded on 19 December 2026/),
+    ).toBeTruthy();
+    expect(screen.getByText(/Not copied from this register/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Look up on the CCNI register' }));
+    expect(await screen.findByText(/Lookup started for CCNI/)).toBeTruthy();
+    expect(asked).toEqual([{ registry: 'ccni' }]);
   });
 
   it('keeps the officers button, names it by register, and announces the list and a failure', async () => {
@@ -145,6 +188,7 @@ describe('registry panel', () => {
               details: { ...snapshot('x').details, officerCount: 2 },
             },
           ],
+          neverLookedUp: [],
           notSetUp: [],
         },
       },
@@ -194,6 +238,7 @@ describe('registry panel', () => {
               details: { ...snapshot('x').details, officerCount: 1 },
             },
           ],
+          neverLookedUp: [],
           notSetUp: [],
         },
       },
@@ -245,7 +290,11 @@ describe('registry panel', () => {
     stubFetch({
       [LOOKUPS]: {
         status: 200,
-        body: { snapshots: [snapshot('2020-01-01T10:00:00.000Z')], notSetUp: [] },
+        body: {
+          snapshots: [snapshot('2020-01-01T10:00:00.000Z')],
+          neverLookedUp: [],
+          notSetUp: [],
+        },
       },
     });
     open(`/assure/organisations/${ORGANISATION}`);
@@ -260,7 +309,7 @@ describe('registry panel', () => {
     const sent = stubFetch({
       [LOOKUPS]: () => ({
         status: 200,
-        body: { snapshots: [reads[Math.min(read++, 1)]], notSetUp: [] },
+        body: { snapshots: [reads[Math.min(read++, 1)]], neverLookedUp: [], notSetUp: [] },
       }),
       [REFRESH]: {
         status: 202,
@@ -279,7 +328,7 @@ describe('registry panel', () => {
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
     await user.dblClick(button);
 
-    expect(await screen.findByText(/Refresh started for Charity Commission/)).toBeTruthy();
+    expect(await screen.findByText(/Lookup started for Charity Commission/)).toBeTruthy();
     await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS));
 
     expect(await screen.findByText('Charity Commission details are up to date.')).toBeTruthy();
@@ -294,7 +343,11 @@ describe('registry panel', () => {
     stubFetch({
       [LOOKUPS]: {
         status: 200,
-        body: { snapshots: [snapshot('2020-01-01T10:00:00.000Z')], notSetUp: [] },
+        body: {
+          snapshots: [snapshot('2020-01-01T10:00:00.000Z')],
+          neverLookedUp: [],
+          notSetUp: [],
+        },
       },
       [REFRESH]: problem(429, 'The register is busy. Try again in a few minutes.'),
     });
@@ -315,7 +368,11 @@ describe('registry panel', () => {
     stubFetch({
       [LOOKUPS]: {
         status: 200,
-        body: { snapshots: [snapshot('2020-01-01T10:00:00.000Z')], notSetUp: [] },
+        body: {
+          snapshots: [snapshot('2020-01-01T10:00:00.000Z')],
+          neverLookedUp: [],
+          notSetUp: [],
+        },
       },
     });
     open(`/assure/organisations/${ORGANISATION}`, session(['assure.lookup.read']));

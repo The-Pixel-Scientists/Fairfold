@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Emailed reminders that a document is running out or has (migration 0553).
+// Emailed reminders that a document is running out or has (migration 0420).
 // The landing page says so too, but only to somebody who signs in, and a
 // lapsed insurance certificate is found when a funder asks for it. Each
 // morning the worker's scan writes one row for each member who keeps the

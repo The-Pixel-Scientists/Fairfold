@@ -17,16 +17,25 @@ import {
   type TestTenant,
 } from '../tenants.ts';
 import {
+  accessRow,
   addGovernanceParts,
   agendaItemRow,
   attendanceRow,
   boardRow,
+  confirmationRow,
   decisionRow,
+  incidentRow,
   insertOutcome,
   interestRow,
   meetingRow,
+  noticeRow,
+  policyRow,
+  ratingRow,
+  riskRow,
   ruleRow,
   seatRow,
+  settingRow,
+  versionRow,
   voteRow,
   type GovernanceParts,
 } from './fixtures.ts';
@@ -75,6 +84,53 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       organisation_id: await addOrganisation(client, tenant),
     };
   },
+  'governance.register_setting': async (client, tenant) =>
+    settingRow(tenant, await addMember(client, tenant)),
+  'governance.risk': async (client, tenant) => riskRow(tenant, await addMember(client, tenant)),
+  'governance.risk_rating': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    return ratingRow(
+      tenant,
+      member,
+      await insertRow(client, 'governance.risk', riskRow(tenant, member)),
+    );
+  },
+  'governance.policy': async (client, tenant) => policyRow(tenant, await addMember(client, tenant)),
+  'governance.policy_version': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    return versionRow(
+      tenant,
+      member,
+      await insertRow(client, 'governance.policy', policyRow(tenant, member)),
+    );
+  },
+  'governance.policy_reading': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    const policy = await insertRow(client, 'governance.policy', policyRow(tenant, member));
+    return {
+      tenant_id: tenant.id,
+      policy_version_id: await insertRow(
+        client,
+        'governance.policy_version',
+        versionRow(tenant, member, policy),
+      ),
+      membership_id: member,
+    };
+  },
+  'governance.incident': async (client, tenant) =>
+    incidentRow(tenant, await addMember(client, tenant)),
+  'governance.incident_notice': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    return noticeRow(
+      tenant,
+      member,
+      await insertRow(client, 'governance.incident', incidentRow(tenant, member)),
+    );
+  },
+  'governance.interest_confirmation': async (client, tenant) =>
+    confirmationRow(tenant, await addMember(client, tenant), await addPerson(client, tenant)),
+  'governance.trustee_access': async (client, tenant) =>
+    accessRow(tenant, await addMember(client, tenant), await addPerson(client, tenant)),
 };
 
 describe('governance cross-tenant denial', { timeout: 120_000 }, () => {
@@ -133,6 +189,12 @@ describe('governance foreign keys across tenants', { timeout: 60_000 }, () => {
     ['person', 'governance.declared_interest', interestRow(a, own.member, otherPerson)],
     ['decision', 'governance.vote', voteRow(a, otherDecision, ownPerson)],
     ['person', 'governance.vote', voteRow(a, ownDecision, otherPerson)],
+    ['board', 'governance.risk', riskRow(a, own.member, { board_id: other.board })],
+    ['owner', 'governance.risk', riskRow(a, own.member, { owner_id: other.member })],
+    ['board', 'governance.policy', policyRow(a, own.member, { board_id: other.board })],
+    ['owner', 'governance.incident', incidentRow(a, own.member, { owner_id: other.member })],
+    ['person', 'governance.interest_confirmation', confirmationRow(a, own.member, otherPerson)],
+    ['person', 'governance.trustee_access', accessRow(a, own.member, otherPerson)],
   ];
 
   it('refuse each reference to another tenant', async () => {

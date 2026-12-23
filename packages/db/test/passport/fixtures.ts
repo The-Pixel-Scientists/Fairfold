@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the passport tests (migrations 0553 and 0554), with plainly
+// Fixtures for the passport tests (migrations 0420 and 0421), with plainly
 // synthetic values. Rows are added through a client with the tenant set, as
 // migrator.
 

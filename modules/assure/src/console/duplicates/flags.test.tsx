@@ -17,6 +17,7 @@ const flag = (n: number, signal: string) => ({
   applicationId: APPLICATION,
   otherApplicationId: null,
   signal,
+  otherParty: null as { kind: 'organisation' | 'person'; name: string } | null,
   raisedAt: '2026-12-01T10:00:00.000Z',
   dismissal: null,
 });
@@ -40,6 +41,28 @@ describe('duplicate flags panel', () => {
     expect(screen.getByText('Shares a contact email or phone with another record')).toBeTruthy();
     expect(screen.getByText(/Nothing has been blocked or held/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /merge|verify|link/i })).toBeNull();
+  });
+
+  it('names who shares an account, and sends them to that list instead', async () => {
+    const shared = {
+      ...flag(12, 'shared_bank_details'),
+      otherParty: { kind: 'organisation' as const, name: 'Wexcombe Allotments' },
+    };
+    stubFetch({
+      [FLAGS]: { status: 200, body: { flags: [shared] } },
+      [CHECKLISTS]: { status: 200, body: { checklists: [] } },
+    });
+    open(
+      `/assure/applications/${APPLICATION}`,
+      session(['assure.duplicates.review', 'crm.duplicates.review']),
+    );
+    expect(
+      await screen.findByText('Has the same bank details as Wexcombe Allotments'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Review in duplicates' })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'See shared bank details' }).getAttribute('href'),
+    ).toMatch(/\/assure\/shared-bank-details$/);
   });
 
   it('links to the CRM duplicates list only for someone who reviews them there', async () => {

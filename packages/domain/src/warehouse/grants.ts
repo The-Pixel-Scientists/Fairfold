@@ -241,4 +241,19 @@ export const grantsTables = {
       cohort: column('text', 'grants.fellowship.cohort'),
     },
   },
+  grants_vote: {
+    module: 'grants',
+    rows: 'Each community vote whose results are published: when it ran, how many could vote and how many did. Never a voter or a ballot.',
+    key: 'id',
+    columns: {
+      id: column('uuid', 'grants.vote.id', 'grants.vote.status'),
+      round_id: column('uuid', 'grants.vote.round_id'),
+      kind: column('text', 'grants.vote.kind'),
+      opens_at: column('timestamptz', 'grants.vote.opens_at'),
+      closes_at: column('timestamptz', 'grants.vote.closes_at'),
+      // From the last count, which outlasts the register.
+      voters: column('integer', 'grants.vote_count.voters'),
+      ballots: column('integer', 'grants.vote_count.ballots'),
+    },
+  },
 } as const satisfies Record<string, WarehouseTable>;
