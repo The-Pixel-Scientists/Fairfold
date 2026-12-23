@@ -399,6 +399,9 @@ function takenWords({ added, already, anonymous }: RegistrationsTaken): string {
 function EventView({ initial }: { initial: Event }) {
   const navigate = useNavigate();
   const manage = useCan('engage.events.manage');
+  // A member who cannot open the programme or the form sees its name without a link to it.
+  const programmes = useCan('grants.programmes.manage');
+  const forms = useCan('forms.forms.manage');
   const kindWord = useEventKindWord();
   const [event, setEvent] = useState(initial);
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -490,6 +493,8 @@ function EventView({ initial }: { initial: Event }) {
               value:
                 event.programme === null ? (
                   'Not part of a programme'
+                ) : !programmes ? (
+                  event.programme.title
                 ) : (
                   <Link to={programmePagePath(event.programme.id)}>{event.programme.title}</Link>
                 ),
@@ -501,9 +506,13 @@ function EventView({ initial }: { initial: Event }) {
                   'None. People are added by hand.'
                 ) : (
                   <span className="flex flex-wrap items-center gap-3">
-                    <Link to={formPagePath(event.registrationForm.id)}>
-                      {event.registrationForm.title}
-                    </Link>
+                    {forms ? (
+                      <Link to={formPagePath(event.registrationForm.id)}>
+                        {event.registrationForm.title}
+                      </Link>
+                    ) : (
+                      event.registrationForm.title
+                    )}
                     {manage && open && (
                       <Button
                         onClick={() => {
