@@ -27,7 +27,7 @@ Planned as `privacy-v0.1.0`, the first release, for the wave 1 launch in March
   them, follow it there, write to you about it and withdraw it. You choose
   whether the portal takes requests and what the page says.
 - Legal holds: nobody can erase a person while one is open, and their closed
-  requests and form responses are not deleted for their age.
+  requests, form responses and job applications are not deleted for their age.
 - Before anyone erases a person, the request shows what the law keeps, until
   when, and why.
 - Closed requests, lifted holds and breaches are deleted after six years, or

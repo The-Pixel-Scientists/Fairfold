@@ -46,6 +46,7 @@ import {
   recruitmentMonitoringYears,
   sendCandidateNotice,
 } from '@pixel-scientists/people/server';
+import { privacyHold } from '@pixel-scientists/privacy/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
@@ -59,6 +60,7 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../packages/db/test/tenants.ts';
+import { holdRow } from '../../../packages/db/test/privacy/fixtures.ts';
 import type { Email } from '../src/email/sender.ts';
 import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
@@ -1030,16 +1032,25 @@ describe('the person behind it', () => {
     return { vacancy, candidate };
   };
 
-  it('is deleted once the organisation’s time is up, and not before', async () => {
-    const [due, kept] = [await settled(7), await settled(2)];
+  /** Runs the worker's scan, and answers who it cleared. */
+  const clearDue = async () => {
     const cleared: string[] = [];
     await asWorker((tx) =>
-      clearDueCandidates(tx, (_tx, id) => {
-        cleared.push(id);
-        return Promise.resolve();
-      }),
+      clearDueCandidates(
+        tx,
+        (_tx, id) => {
+          cleared.push(id);
+          return Promise.resolve();
+        },
+        privacyHold,
+      ),
     );
-    expect(cleared).toEqual([due.candidate.id]);
+    return cleared;
+  };
+
+  it('is deleted once the organisation’s time is up, and not before', async () => {
+    const [due, kept] = [await settled(7), await settled(2)];
+    expect(await clearDue()).toEqual([due.candidate.id]);
     const after = await get<Candidate>(`/candidates/${due.candidate.id}`);
     expect(JSON.stringify(after)).not.toContain('Perdita');
     expect(after.person).toBeNull();
@@ -1049,6 +1060,24 @@ describe('the person behind it', () => {
     );
     // The figures still count them.
     expect((await get<Vacancy>(`/vacancies/${due.vacancy.id}`)).applied).toBe(1);
+  });
+
+  it('stays while they are under a legal hold, and goes once it is lifted', async () => {
+    const { candidate } = await settled(7);
+    const person = candidate.person?.personId ?? '';
+    await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'privacy.legal_hold', holdRow(t.tenantA, person, recruiter.membershipId)),
+    );
+    expect(await clearDue()).toEqual([]);
+    expect((await get<Candidate>(`/candidates/${candidate.id}`)).person?.personId).toBe(person);
+
+    await rowsOf(
+      t.tenantA,
+      `UPDATE privacy.legal_hold SET lifted_at = now(), lifted_by = created_by
+        WHERE person_id = $1`,
+      [person],
+    );
+    expect(await clearDue()).toEqual([candidate.id]);
   });
 
   it('is erased at once, which frees their interview time', async () => {

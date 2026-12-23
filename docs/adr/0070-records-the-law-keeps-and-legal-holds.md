@@ -98,7 +98,9 @@ Options 2, 5 and 7.
   changing a row if a hold was placed in between. Both sides take the same
   lock on the person, so a hold and an erasure cannot cross.
 - The retention sweep leaves the person's closed rights requests and form
-  responses alone. It does not stop the sweep of import rows, which hold a
+  responses alone, and Recruitment's own sweep leaves their job applications.
+  A module that deletes people's records on a clock of its own takes the same
+  check, `privacyHold`, from the API. The sweep does not stop the sweep of import rows, which hold a
   copy of what the person's record already has, or of the audit log.
 - Passing the review date does nothing but show on the overview. Somebody
   lifts a hold, and a lifted one stays lifted. Nothing is erased by lifting.
