@@ -12,7 +12,7 @@ import { problem } from './auth-api.ts';
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
 import { crowd, stubSubmissions } from './submissions-api.ts';
 import type { SubmissionStub } from './submissions-api.ts';
-import { submissionRows } from './submissions-steps.ts';
+import { pressAction, submissionRows } from './submissions-steps.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
 const expect = strictExpect.configure({ timeout: 15_000 });
@@ -47,7 +47,7 @@ async function openMoveDialog(page: Page): Promise<void> {
   await waitForRows(page);
   await submissionRows(page).nth(0).getByRole('checkbox').check();
   await submissionRows(page).nth(1).getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Move to stage' }).click();
+  await pressAction(page, 'Move to stage');
   await expect(page.getByRole('dialog', { name: 'Move to stage' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Stage' }).last()).toBeVisible();
 }
@@ -109,7 +109,7 @@ const states: State[] = [
       await waitForRows(page);
       await submissionRows(page).nth(0).getByRole('checkbox').check();
       await submissionRows(page).nth(6).getByRole('checkbox').check();
-      await page.getByRole('button', { name: 'Move to stage' }).click();
+      await pressAction(page, 'Move to stage');
       const dialog = page.getByRole('dialog', { name: 'Move to stage' });
       await dialog.getByRole('combobox', { name: 'Stage' }).selectOption({ label: 'Review' });
       await dialog.getByRole('button', { name: 'Move 2 submissions to Review' }).click();
@@ -122,7 +122,7 @@ const states: State[] = [
       await page.goto('/northfield/submissions');
       await waitForRows(page);
       await submissionRows(page).nth(0).getByRole('checkbox').check();
-      await page.getByRole('button', { name: 'Move to stage' }).click();
+      await pressAction(page, 'Move to stage');
       const dialog = page.getByRole('dialog', { name: 'Move to stage' });
       await dialog.getByRole('combobox', { name: 'Stage' }).selectOption({ label: 'Review' });
       await dialog.getByRole('button', { name: 'Move 1 submission to Review' }).click();

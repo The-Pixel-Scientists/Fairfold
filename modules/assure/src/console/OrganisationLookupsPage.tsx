@@ -27,10 +27,9 @@ import { useMemo } from 'react';
 import type { CheckQueue } from '../contracts/index.ts';
 import { Gate, useParam } from './Gate.tsx';
 import { loadOrganisationRecord } from './loaders.ts';
-import { applicationPath, NEW_VISIT_PATH, visitPath } from './paths.ts';
+import { applicationPath, NEW_VISIT_PATH, visitPath, ASSURE_PATH } from './paths.ts';
 import { RegistryPanel } from './RegistryPanel.tsx';
 import { OrganisationRiskPanel } from './risk/RiskPanel.tsx';
-import { SectionNav } from './SectionNav.tsx';
 import { age, checkStatusWords, formatDay, untilWords, visitTypeWords } from './words.ts';
 
 type Loaded = Exclude<Awaited<ReturnType<typeof loadOrganisationRecord>>, { state: 'not_found' }>;
@@ -175,6 +174,7 @@ function Record({ organisationId, record }: { organisationId: string; record: Lo
     <>
       <PageHeader
         title={name ?? UNNAMED}
+        breadcrumbs={[{ label: 'Due diligence', to: ASSURE_PATH }, { label: name ?? UNNAMED }]}
         description={
           name === null
             ? 'What the charity and company registers say about this organisation.'
@@ -216,7 +216,6 @@ export default function OrganisationLookupsPage() {
   const organisationId = useParam('organisationId');
   return (
     <Gate permission={['assure.lookup.read', 'assure.checklists.complete']}>
-      <SectionNav />
       <Screen organisationId={organisationId} />
     </Gate>
   );

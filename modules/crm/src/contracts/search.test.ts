@@ -36,6 +36,8 @@ describe('crm search', () => {
     expect(partySearchRequestSchema.parse(request)).toEqual({ ...request, limit: 25 });
     for (const change of [
       { limit: 51 },
+      { sort: 'email' },
+      { sort: 'name', dir: 'up' },
       { kinds: ['person', 'person'] },
       { email: 'a@example.org' },
       { term: undefined },

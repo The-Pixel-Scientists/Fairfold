@@ -18,7 +18,7 @@ import {
 } from './assessment-steps.ts';
 import { problem } from './auth-api.ts';
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
-import { submissionRows } from './submissions-steps.ts';
+import { pressAction, submissionRows } from './submissions-steps.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
 const expect = strictExpect.configure({ timeout: 15_000 });
@@ -166,7 +166,7 @@ const states: State[] = [
     open: async (page) => {
       await inReview(page);
       await choose(page, 2);
-      await page.getByRole('button', { name: 'Assign reviewers' }).click();
+      await pressAction(page, 'Assign reviewers');
       const dialog = page.getByRole('dialog', { name: 'Assign reviewers' });
       await expect(dialog.getByRole('checkbox', { name: /Tom Okafor/ })).toBeVisible();
     },
@@ -180,7 +180,7 @@ const states: State[] = [
     open: async (page) => {
       await inReview(page);
       await choose(page, 1);
-      await page.getByRole('button', { name: 'Assign reviewers' }).click();
+      await pressAction(page, 'Assign reviewers');
       await expect(page.getByRole('link', { name: 'Set up reviewers' })).toBeVisible();
     },
   },
@@ -193,7 +193,7 @@ const states: State[] = [
       // The first six are in Review and the rest in Intake.
       await submissionRows(page).nth(0).getByRole('checkbox').check();
       await submissionRows(page).nth(10).getByRole('checkbox').check();
-      await page.getByRole('button', { name: 'Assign reviewers' }).click();
+      await pressAction(page, 'Assign reviewers');
       await expect(page.getByText(/not all in the same one/)).toBeVisible();
     },
   },
@@ -203,7 +203,7 @@ const states: State[] = [
     open: async (page) => {
       await inReview(page);
       await choose(page, 3);
-      await page.getByRole('button', { name: 'Assign automatically' }).click();
+      await pressAction(page, 'Assign automatically');
       await expect(
         page.getByRole('combobox', { name: 'Reviewers for each submission' }),
       ).toBeVisible();
@@ -215,7 +215,7 @@ const states: State[] = [
     open: async (page) => {
       await inReview(page);
       await choose(page, 1);
-      await page.getByRole('button', { name: 'Assign automatically' }).click();
+      await pressAction(page, 'Assign automatically');
       const dialog = page.getByRole('dialog', { name: 'Assign automatically' });
       await dialog.getByRole('combobox').selectOption('5');
       await dialog.getByRole('button', { name: 'Assign 5 reviewers to each' }).click();

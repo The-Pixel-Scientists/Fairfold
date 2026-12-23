@@ -19,7 +19,7 @@ import { eventKinds } from '../contracts/index.ts';
 import type { EventList, EventSummary } from '../contracts/index.ts';
 import { cameCount, eventDays, eventStage, todayIso, useEventKindWord } from './eventWords.ts';
 import { loadEvents } from './loaders.ts';
-import { Gate, LinkButton, None, Section } from './Page.tsx';
+import { Gate, LinkButton, None, Section, EngageSections } from './Page.tsx';
 import { ENGAGE_PATH, eventPath, NEW_EVENT_PATH } from './paths.ts';
 
 const count = (n: number) => formatNumber(n);
@@ -188,7 +188,9 @@ function Events() {
             </LinkButton>
           )
         }
-      />
+      >
+        <EngageSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading events" retry={retry}>
         {({ figures, events }) => {
           if (events.length === 0) {

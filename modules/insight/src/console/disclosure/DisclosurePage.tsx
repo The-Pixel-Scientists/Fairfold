@@ -21,6 +21,7 @@ import type { DisclosureRule } from '../../contracts/index.ts';
 import { changeDisclosureRule, loadDisclosureRule } from '../api.ts';
 import { formatDate } from '../format.ts';
 import { useStepUp } from '../useStepUp.tsx';
+import { InsightSections } from '../InsightSections.tsx';
 
 const FIELDS = ['threshold', 'minimumGroup'] as const;
 
@@ -123,7 +124,9 @@ function Content({ initial }: { initial: DisclosureRule }) {
             </Button>
           )
         }
-      />
+      >
+        <InsightSections current="disclosure" />
+      </PageHeader>
       <p role="status" className="text-body font-medium text-success empty:sr-only">
         {saved}
       </p>
@@ -179,7 +182,9 @@ export default function DisclosurePage() {
   // The page keeps its title while it loads or when it cannot, so it is never untitled.
   return (
     <div className="flex flex-col gap-stack">
-      <PageHeader title="Disclosure rule" />
+      <PageHeader title="Disclosure rule">
+        <InsightSections current="disclosure" />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading the disclosure rule" retry={retry}>
         {(rule: DisclosureRule) => <Content initial={rule} />}
       </WhenLoaded>

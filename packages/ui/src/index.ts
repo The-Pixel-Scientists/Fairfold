@@ -38,6 +38,7 @@ export type { SkipLinkProps } from './SkipLink.tsx';
 export { CopyButton } from './CopyButton.tsx';
 export type { CopyButtonProps } from './CopyButton.tsx';
 export { cx } from './cx.ts';
+export { focusElement, scrollBehavior } from './focus.ts';
 export { DateInput } from './forms/DateInput.tsx';
 export type { DateInputProps } from './forms/DateInput.tsx';
 export { CurrencyInput } from './forms/NumberInput.tsx';
