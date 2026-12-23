@@ -66,7 +66,7 @@ export default defineConfig({
         test: {
           name: 'db-admin',
           environment: 'node',
-          include: ['packages/db/scripts/**/*.db.test.ts'],
+          include: ['packages/db/{scripts,test}/**/*.db.test.ts'],
           exclude,
           // These change server-wide roles, so files run one at a time.
           fileParallelism: false,
@@ -83,7 +83,7 @@ export default defineConfig({
             'modules/*/src/**/*.integration.test.ts',
             'tools/*/src/**/*.integration.test.ts',
           ],
-          exclude,
+          exclude: [...exclude, '**/*.db.test.ts'],
           // Database tests share one database, so files run one at a time.
           fileParallelism: false,
         },

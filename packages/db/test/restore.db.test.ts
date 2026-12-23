@@ -2,7 +2,7 @@
 //
 // The database's part of a restore (restore.ts), with a real pg_dump and
 // pg_restore run inside the development PostgreSQL container, as
-// test/erasure-ledger/restore-dump.test.ts runs them. The "live" database is
+// erasure-ledger/restore-dump.test.ts runs them. The "live" database is
 // a copy of the test database, so the restore can rename it. It connects as
 // the superuser, so it runs in the db-admin project (`pnpm test:db`).
 
@@ -14,9 +14,9 @@ import type pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { keyEncryptionKeys, wrapKey } from '../src/subject-keys.ts';
-import { withSuperuser } from './db.ts';
-import { finishRestore, prepareRestore, restoredName, settleRestore } from './restore.ts';
-import { MAINTENANCE_DATABASE, readDatabaseName } from './settings.ts';
+import { withSuperuser } from '../scripts/db.ts';
+import { finishRestore, prepareRestore, restoredName, settleRestore } from '../scripts/restore.ts';
+import { MAINTENANCE_DATABASE, readDatabaseName } from '../scripts/settings.ts';
 
 const COMPOSE_FILE = resolve(import.meta.dirname, '../../../infra/compose/compose.dev.yaml');
 const testDatabase = readDatabaseName(process.env, 'TPS_TEST_DB_NAME');
