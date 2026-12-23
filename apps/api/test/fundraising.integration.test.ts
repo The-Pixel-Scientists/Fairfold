@@ -79,7 +79,16 @@ const mail: Parameters<typeof workerModuleJobs>[0] = {
     },
   },
 };
-const worker = createDatabase<unknown>(databaseSettings('app_worker', 1));
+const settings = databaseSettings('app_worker', 1);
+const worker = createDatabase<unknown>({
+  host: settings.host,
+  port: settings.port,
+  database: settings.database,
+  password: settings.password,
+  role: 'app_worker',
+  maxConnections: 1,
+  applicationName: 'tps-db-tests',
+});
 
 let t: ProgrammeApi;
 let fundraiser: Staff;

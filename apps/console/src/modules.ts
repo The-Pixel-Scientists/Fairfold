@@ -57,13 +57,13 @@ export const consoleModules: readonly ConsoleModule[] = [
   },
   { id: 'field', path: '/field', load: () => import('@pixel-scientists/field/console') },
   {
-    id: 'passport',
-    path: '/organisation-profile',
-    load: () => import('@pixel-scientists/passport/console'),
-  },
-  {
     id: 'fundraising',
     path: '/fundraising',
     load: () => import('@pixel-scientists/fundraising/console'),
+  },
+  {
+    id: 'passport',
+    path: '/organisation-profile',
+    load: () => import('@pixel-scientists/passport/console'),
   },
 ];
