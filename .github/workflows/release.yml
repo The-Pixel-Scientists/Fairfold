@@ -238,7 +238,7 @@ jobs:
         run: |
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
           for image in $IMAGES; do
-            docker push --quiet "$PUBLIC_REGISTRY/$image:$TAG"
+            .github/scripts/push-image.sh "$PUBLIC_REGISTRY/$image:$TAG"
             digest=$(docker inspect --format '{{json .RepoDigests}}' "$PUBLIC_REGISTRY/$image:$TAG" \
               | jq --exit-status --raw-output --arg repo "$PUBLIC_REGISTRY/$image" '.[] | select(startswith($repo + "@sha256:"))')
             echo "$image=$digest" >> "$GITHUB_OUTPUT"
@@ -302,7 +302,7 @@ jobs:
         run: |
           for image in api console portal backup; do
             docker tag "$PUBLIC_REGISTRY/$image:$TAG" "$REGISTRY/$image:$TAG"
-            docker push --quiet "$REGISTRY/$image:$TAG"
+            .github/scripts/push-image.sh "$REGISTRY/$image:$TAG"
             ref=$(docker inspect --format '{{json .RepoDigests}}' "$REGISTRY/$image:$TAG" \
               | jq --exit-status --raw-output --arg repo "$REGISTRY/$image" '.[] | select(startswith($repo + "@sha256:"))')
             "$RUNNER_TEMP/tools/cosign-linux-amd64" sign --yes "$ref"
@@ -615,7 +615,7 @@ jobs:
           fi
           docker login --username oauth2accesstoken --password-stdin "${seed%%/*}" < "$RUNNER_TEMP/google-token"
           docker build --file infra/docker/demo.Dockerfile --tag "$seed:$TAG" .
-          docker push "$seed:$TAG"
+          .github/scripts/push-image.sh "$seed:$TAG"
           SEED_IMAGE="$seed@$(docker buildx imagetools inspect "$seed:$TAG" --format '{{json .Manifest}}' \
             | jq --exit-status --raw-output .digest)"
           update jobs demo-reset '.template.template.containers[0].image = $seed'
