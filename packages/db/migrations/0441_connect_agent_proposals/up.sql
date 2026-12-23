@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0439, up: changes an agent proposes and a person decides (ADR
+-- Migration 0441, up: changes an agent proposes and a person decides (ADR
 -- 0082, issue #376).
 --
 -- A proposal holds what an agent asked to change on one record, how that

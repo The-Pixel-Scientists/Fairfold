@@ -36,14 +36,14 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Sixteen tools fill their contract today: the people and organisations tool
+Seventeen tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
 Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`),
 Organisation Profile (`passport`), Recruitment (`people`), Case Management
-(`cases`) and Integrations (`connect`). Other tools join as their
-contributions are built.
+(`cases`), Funding Map (`atlas`) and Integrations (`connect`). Other tools
+join as their contributions are built.
 
 ### `party`, version 1
 
@@ -308,6 +308,20 @@ here, and nothing else leaves Case Management. A count from 1 to 4 could
 point to someone, so it is empty and `withheld` is true. `wait_days` is the
 middle wait from referral to opening, and is empty unless five or more cases
 opened that month. Every column is internal.
+
+### `atlas`, version 1
+
+| Table       | One row for                                                                                 | Columns                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `atlas_gap` | Every gap noted on the map, with the figures of the day, without its title, reason or notes | `id`, `place`, `theme`, `stage`, `closed`, `review_on`, `currency`, `grants_then`, `amount_then_minor`, `own_grants_then`, `own_amount_then_minor`, `created_at`, `closed_at` |
+
+`place` is the Office for National Statistics code of a nation or region of
+the UK, `UK` for all of it, `XX` for somewhere outside it, or empty for a gap
+about a cause anywhere. `grants_then` counts other funders' grants in open
+data on the day the gap was noted, and `own_grants_then` your own. `closed`
+follows the stage: some stages finish a gap. The open grants themselves stay
+out, as each source publishes its own file under its own licence. Every
+column is internal. The table is empty if you do not use Funding Map.
 
 ### `connect`, version 1
 

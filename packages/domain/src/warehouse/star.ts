@@ -377,6 +377,7 @@ export const starTables = {
     refs: { service_id: 'case_service' },
     at: 'month',
   },
+  atlas_gap: { kind: 'fct', entity: 'funding_gap', at: 'created_at' },
   agent_proposal: { kind: 'fct', entity: 'agent_proposal', at: 'created_at' },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 

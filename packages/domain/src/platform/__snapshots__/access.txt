@@ -125,6 +125,9 @@ passport.settings.manage (console; tenant)
 passport.requests.manage (console; tenant)
 passport.requests.open (portal; own_application)
 passport.received.read (console; tenant)
+atlas.map.read (console; tenant)
+atlas.gaps.manage (console; tenant)
+atlas.settings.manage (console; tenant)
 engage.mailings.read (console; tenant)
 engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
@@ -241,6 +244,9 @@ tenant_admin (console, "Administrator"):
   people.settings.manage
   cases.figures.read
   cases.settings.manage
+  atlas.map.read
+  atlas.gaps.manage
+  atlas.settings.manage
 
 programme_manager (console, "Programme manager"):
   platform.files.download
@@ -306,6 +312,8 @@ programme_manager (console, "Programme manager"):
   passport.requests.manage
   passport.received.read
   people.panel.score
+  atlas.map.read
+  atlas.gaps.manage
 
 reviewer (console, "Reviewer"):
   platform.files.download
@@ -356,6 +364,8 @@ analyst (console, "Analyst"):
   insight.publications.manage
   insight.monitoring.report
   impact.frameworks.read
+  atlas.map.read
+  atlas.gaps.manage
   governance.records.read
   funds.records.read
   engage.mailings.read

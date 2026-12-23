@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Changes an agent proposes (migration 0439, ADR 0082). The database keeps
+// Changes an agent proposes (migration 0441, ADR 0082). The database keeps
 // what was proposed as it was, names who settles it from the transaction's
 // own member, settles it once and in time, asks for a second person where
 // the tenant does, and lets nothing about an erased party come back.

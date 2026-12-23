@@ -221,7 +221,7 @@ export const connect = {
     settled_at: internal,
     created_at: internal,
   },
-  // A change an agent proposed (migration 0439): the values and the words
+  // A change an agent proposed (migration 0441): the values and the words
   // are a record's own, so they count as personal whatever the record is.
   'connect.agent_proposal': {
     tenant_id: proposed,

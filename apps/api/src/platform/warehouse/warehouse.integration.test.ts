@@ -39,6 +39,7 @@ import { assureWarehouse } from '@pixel-scientists/assure/server';
 import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { passportWarehouse } from '@pixel-scientists/passport/server';
+import { atlasWarehouse } from '@pixel-scientists/atlas/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
 import { peopleWarehouse } from '@pixel-scientists/people/server';
@@ -650,6 +651,7 @@ describe('the classification map', () => {
             passportWarehouse,
             peopleWarehouse,
             casesWarehouse,
+            atlasWarehouse,
             connectWarehouse,
           ],
           classification: map,

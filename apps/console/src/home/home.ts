@@ -32,6 +32,7 @@ import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
 import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/grants/contracts';
 import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts';
 import { listDashboards, listReportDefinitions } from '@pixel-scientists/insight/contracts';
+import { getAtlasTodo } from '@pixel-scientists/atlas/contracts';
 import { getProfile } from '@pixel-scientists/passport/contracts';
 import type { TodoKind } from '@pixel-scientists/passport/contracts';
 import {
@@ -156,6 +157,7 @@ const PARTS = {
   payments: { name: 'payments', waits: true },
   owed: { name: 'money owed', waits: true },
   accounts: { name: 'your accounts package', waits: true },
+  fundingMap: { name: 'the Funding Map', waits: true },
   funds: { name: 'funds', waits: true },
   checks: { name: 'due diligence checks', waits: true },
   matches: { name: 'sanctions matches', waits: true },
@@ -210,6 +212,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     profile,
     owed,
     accounts,
+    fundingMap,
     dashboards,
     field,
     casework,
@@ -270,6 +273,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     on('finance') && can('finance.payments.read') && can('finance.accounts.send')
       ? settle('accounts', callApi(financeRoutes.getAccountsOverview, {}))
       : null,
+    on('atlas') && can('atlas.map.read') ? settle('fundingMap', callApi(getAtlasTodo, {})) : null,
     on('insight') && can('insight.reports.read')
       ? settle('dashboards', callApi(listDashboards, {}))
       : null,
@@ -673,6 +677,31 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       to: '/cases/all?view=mine&only=late',
       action: 'Open them',
     });
+  }
+  if (fundingMap !== null) {
+    add({
+      key: 'gaps_due',
+      tone: 'warning',
+      count: fundingMap.myGapsDue,
+      one: 'funding gap of yours is due another look',
+      other: 'funding gaps of yours are due another look',
+      detail: 'See who funds the place and cause now, and move the gap on.',
+      to: '/funding-map/gaps?show=due',
+      action: 'Look again',
+    });
+    // Only whoever keeps the settings can ask for a source to be put right.
+    if (can('atlas.settings.manage')) {
+      add({
+        key: 'grants_data_failing',
+        tone: 'info',
+        count: fundingMap.failing.length,
+        one: 'source of open grants data did not load',
+        other: 'sources of open grants data did not load',
+        detail: 'The Funding Map still shows the last good copy.',
+        to: '/funding-map/sources',
+        action: 'See why',
+      });
+    }
   }
   if (ladder !== null) {
     const late = ladder.counts.overdue + ladder.counts.escalate;

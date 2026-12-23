@@ -253,6 +253,7 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
         passport_request: [],
       }),
     },
+    { module: 'atlas', tables: fed({ atlas_gap: [] }) },
     {
       module: 'engage',
       tables: fed({

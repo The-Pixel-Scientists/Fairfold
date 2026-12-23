@@ -119,6 +119,17 @@ party.person | party | party_records | legitimate_interests | personal | tenant_
 party.relationship | party | party_records | legitimate_interests | internal | tenant_lifetime - | other | party.relationship.subject_id,party.relationship.object_id
 party.suppression | party | party_records | legal_obligation | personal | tenant_lifetime - | contact,other | party.suppression.person_id
 party.value_history | party | party_records | legitimate_interests | personal | tenant_lifetime - | identity,contact | party.value_history.party_id
+atlas.gap | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+atlas.gap_note | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+atlas.gap_stage | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+atlas.open_funder | atlas | programme_administration | legitimate_interests | public | tenant_lifetime - | - | -
+atlas.open_grant | atlas | programme_administration | legitimate_interests | public | tenant_lifetime - | - | -
+atlas.place_choice | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+atlas.saved_view | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+atlas.setting | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+atlas.source | atlas | programme_administration | legitimate_interests | public | tenant_lifetime - | - | -
+atlas.source_load | atlas | programme_administration | legitimate_interests | public | tenant_lifetime - | - | -
+atlas.theme | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 grants.audit_sample | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.document_host | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.document_link | grants | programme_administration | contract | internal | tenant_lifetime - | - | grants.document_link.organisation_id

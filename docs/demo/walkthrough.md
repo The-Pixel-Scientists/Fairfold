@@ -102,6 +102,21 @@ being planned.
 - Any report can be emailed weekly or monthly to yourself or a team: open a
   report and choose **Email this report**.
 
+### Who else funds what
+
+![A map of the UK with a tile for each nation and region](walkthrough/callum-funding-map.webp)
+
+- Open **Funding Map**, then **Map**. Each tile is what other funders gave
+  there, from the grants they publish. Every funder and grant in the demo is
+  made up, and the credit at the foot of each page says so.
+- The table under the map holds the same figures by place, theme, funder, size
+  or year, with Hollinsea's own beside them.
+
+![Every theme against every place, with the thin ones shaded](walkthrough/callum-places-and-causes.webp)
+
+- **Places and causes** shades the pairs few funders reach. **Noted** opens a
+  gap Callum is following, and **Note it** starts another.
+
 ### An AI agent working for him
 
 - Open **Integrations**. Callum has connected the **Office assistant** twice.

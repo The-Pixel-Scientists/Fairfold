@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0439, down: remove proposed changes and their settings. The
+-- Migration 0441, down: remove proposed changes and their settings. The
 -- changes people made through them stay, as the records' own.
 
 REVOKE USAGE ON SCHEMA connect FROM app_warehouse;

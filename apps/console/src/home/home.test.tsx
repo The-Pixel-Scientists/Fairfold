@@ -594,6 +594,35 @@ describe('the console home', () => {
     expect(screen.queryByRole('link', { name: 'Question bank' })).toBeNull();
   });
 
+  it('sends a member back to their own funding gaps, and an administrator to data that failed', async () => {
+    const todo = {
+      failing: [{ id: ids.round, title: 'Made-up grants', reason: 'refused' }],
+      stale: 1,
+      unplaced: 3,
+      unplacedGrants: 9,
+      gapsDue: 4,
+      myGapsDue: 2,
+      openGaps: 6,
+    };
+    const answers = (role: 'tenant_admin' | 'programme_manager') => ({
+      [SESSION]: ok(consoleSession({ roles: [role], modules: ['atlas'] })),
+      'GET /console/funding-map/todo': ok(todo),
+    });
+    stubApi(answers('programme_manager'));
+    const { unmount } = openConsole('/northfield/');
+    const mine = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    expect(mine.getByText(/2 funding gaps of yours are due another look/)).toBeTruthy();
+    expect(mine.getByRole('link', { name: 'Look again' }).getAttribute('href')).toBe(
+      '/northfield/funding-map/gaps?show=due',
+    );
+    expect(mine.queryByText(/did not load/)).toBeNull();
+    unmount();
+
+    stubApi(answers('tenant_admin'));
+    openConsole('/northfield/');
+    expect(await screen.findByText(/1 source of open grants data did not load/)).toBeTruthy();
+  });
+
   it('gives someone who reads reports their dashboards, latest changed first', async () => {
     const dashboard = (n: number, updatedAt: string) => ({
       id: `5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,

@@ -91,7 +91,7 @@ export const modules = {
     ready: false,
   },
   assist: { label: toolNames.assist, schemas: ['assist'], switchable: true, ready: false },
-  atlas: { label: toolNames.atlas, schemas: ['atlas'], switchable: true, ready: false },
+  atlas: { label: toolNames.atlas, schemas: ['atlas'], switchable: true, ready: true },
   passport: { label: toolNames.passport, schemas: ['passport'], switchable: true, ready: true },
 } as const satisfies Record<
   ModuleId,

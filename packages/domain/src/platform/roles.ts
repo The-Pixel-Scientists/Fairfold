@@ -99,6 +99,9 @@ export const roles = {
       'people.settings.manage',
       'cases.figures.read',
       'cases.settings.manage',
+      'atlas.map.read',
+      'atlas.gaps.manage',
+      'atlas.settings.manage',
     ],
   },
   programme_manager: {
@@ -168,6 +171,8 @@ export const roles = {
       'passport.requests.manage',
       'passport.received.read',
       'people.panel.score',
+      'atlas.map.read',
+      'atlas.gaps.manage',
     ],
   },
   reviewer: {
@@ -236,6 +241,8 @@ export const roles = {
       'insight.publications.manage',
       'insight.monitoring.report',
       'impact.frameworks.read',
+      'atlas.map.read',
+      'atlas.gaps.manage',
       'governance.records.read',
       'funds.records.read',
       'engage.mailings.read',

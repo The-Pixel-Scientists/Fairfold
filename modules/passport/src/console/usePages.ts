@@ -14,6 +14,21 @@ interface Page {
   readonly nextCursor: string | null;
 }
 
+/** What has been read of the list `key` names, and where its next page starts. */
+interface List<K, Item> {
+  readonly key: K;
+  readonly items: readonly Item[];
+  readonly cursor: string | null;
+}
+
+/** The last page asked for after the first. */
+interface Asked<K> {
+  readonly key: K;
+  readonly cursor: string;
+  readonly pending: boolean;
+  readonly problem: string;
+}
+
 export interface Pages<P extends Page> {
   /** The first page as it came, for anything it says about the whole list. */
   state: Loaded<P>;
@@ -29,10 +44,8 @@ export function usePages<K, P extends Page>(
   key: K,
 ): Pages<P> {
   const [state, setState] = useState<Loaded<P>>({ status: 'loading' });
-  const [items, setItems] = useState<readonly P['items'][number][]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState('');
+  const [list, setList] = useState<List<K, P['items'][number]> | null>(null);
+  const [asked, setAsked] = useState<Asked<K> | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -40,9 +53,8 @@ export function usePages<K, P extends Page>(
     load(key).then(
       (page) => {
         if (!current) return;
-        setItems(page.items);
-        setCursor(page.nextCursor);
-        setProblem('');
+        setList({ key, items: page.items, cursor: page.nextCursor });
+        setAsked(null);
         setState({ status: 'ready', value: page });
       },
       (error: unknown) => {
@@ -59,25 +71,42 @@ export function usePages<K, P extends Page>(
     setAttempt((count) => count + 1);
   }, []);
 
+  // What was asked of another list, or of this one before it started again, says nothing here.
+  const cursor = list?.key === key ? list.cursor : null;
+  const more = asked?.key === key && asked.cursor === cursor ? asked : null;
+
   async function read(from: string) {
-    if (pending) return;
-    setPending(true);
-    setProblem('');
+    if (more?.pending === true) return;
+    const ask = { key, cursor: from };
+    setAsked({ ...ask, pending: true, problem: '' });
+    const answered = (before: Asked<K> | null, next: Asked<K> | null) =>
+      before?.key === key && before.cursor === from ? next : before;
     try {
       const page = await load(key, from);
-      setItems((before) => [...before, ...page.items]);
-      setCursor(page.nextCursor);
+      // Only a list that still ends where this page starts takes it.
+      setList((before) =>
+        before?.key === key && before.cursor === from
+          ? { key, items: [...before.items, ...page.items], cursor: page.nextCursor }
+          : before,
+      );
+      setAsked((before) => answered(before, null));
     } catch (error) {
-      setProblem(asProblem(error)?.detail ?? FAILED);
-    } finally {
-      setPending(false);
+      const problem = asProblem(error)?.detail ?? FAILED;
+      setAsked((before) => answered(before, { ...ask, pending: false, problem }));
     }
   }
 
   return {
     state,
-    items,
-    more: cursor === null ? null : { pending, problem, read: () => void read(cursor) },
+    items: list?.items ?? [],
+    more:
+      cursor === null
+        ? null
+        : {
+            pending: more?.pending ?? false,
+            problem: more?.problem ?? '',
+            read: () => void read(cursor),
+          },
     retry,
   };
 }

@@ -128,6 +128,7 @@ describe('the star schema', () => {
       'fct_job_offer',
       'dim_case_service',
       'fct_case_month',
+      'fct_funding_gap',
       'fct_agent_proposal',
     ]);
   });

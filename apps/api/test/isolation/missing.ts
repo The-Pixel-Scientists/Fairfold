@@ -39,6 +39,7 @@ import {
   yearRow,
 } from '../../../../packages/db/test/passport/fixtures.ts';
 import {
+  asMigratorIn,
   committedIn,
   insertRow,
   type Row,
@@ -86,6 +87,26 @@ export async function seatTrustee(
     [access, member],
   );
 }
+
+/**
+ * Says which funder in the open grants data a funder is, so a request can name
+ * one. That data is the same for everybody, so both funders say the same one.
+ */
+export const nameOpenFunder = (tenant: TestTenant): Promise<unknown> =>
+  asMigratorIn(tenant.id, async (client) => {
+    // Only the role that loads the data can read it here.
+    await client.query('SET LOCAL ROLE owner_atlas_add_open_grants');
+    const { rows } = await client.query<{ id: string }>(
+      'SELECT id FROM atlas.open_funder ORDER BY name LIMIT 1',
+    );
+    await client.query('RESET ROLE');
+    await client.query(
+      `INSERT INTO atlas.setting (tenant_id, own_funder_id, created_by, updated_by)
+       SELECT tenant_id, $1, id, id FROM app.membership LIMIT 1
+       ON CONFLICT (tenant_id) DO UPDATE SET own_funder_id = excluded.own_funder_id`,
+      [rows[0]?.id],
+    );
+  });
 
 export async function addMissing(tenant: TestTenant, order: Order): Promise<void> {
   await withClient('migrator', (client) =>

@@ -153,7 +153,10 @@
     "assessmentId": "@absent",
     "caseId": "@absent",
     "goalId": "@absent",
-    "serviceId": "@absent"
+    "serviceId": "@absent",
+    "funderId": "@absent",
+    "gapId": "@absent",
+    "themeId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -174,7 +177,8 @@
       "volunteers": "/volunteers",
       "field": "/field",
       "passport": "/organisation-profile",
-      "cases": "/cases"
+      "cases": "/cases",
+      "atlas": "/funding-map"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

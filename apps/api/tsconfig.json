@@ -42,6 +42,9 @@
       "path": "../../modules/passport/tsconfig.server.json"
     },
     {
+      "path": "../../modules/atlas/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/engage/tsconfig.server.json"
     },
     {

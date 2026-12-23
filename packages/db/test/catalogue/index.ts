@@ -8,6 +8,7 @@
 import type { AppRole, SetRole } from '../connect.ts';
 import { app } from './app.ts';
 import { assure } from './assure.ts';
+import { atlas } from './atlas.ts';
 import { auth } from './auth.ts';
 import { cases } from './cases.ts';
 import { crm } from './crm.ts';
@@ -74,6 +75,7 @@ const SCHEMAS: Readonly<Record<string, SchemaCatalogue>> = {
   people,
   engage,
   volunteers,
+  atlas,
   passport,
   cases,
 };

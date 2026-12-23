@@ -12,6 +12,7 @@
 
 import * as appFile from './classification/app.ts';
 import * as assureFile from './classification/assure.ts';
+import * as atlasFile from './classification/atlas.ts';
 import * as authFile from './classification/auth.ts';
 import * as casesFile from './classification/cases.ts';
 import * as connectFile from './classification/connect.ts';
@@ -301,6 +302,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   volunteers: volunteersFile.volunteers,
   cases: casesFile.cases,
   field: fieldFile.field,
+  atlas: atlasFile.atlas,
   passport: passportFile.passport,
 });
 
@@ -320,6 +322,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   funds: fundsFile.fundsSubjects,
   people: peopleFile.peopleSubjects,
   volunteers: volunteersFile.volunteersSubjects,
+  atlas: atlasFile.atlasSubjects,
   passport: passportFile.passportSubjects,
   forms: formsFile.formsSubjects,
   cases: casesFile.casesSubjects,
@@ -355,6 +358,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   volunteers: volunteersFile,
   cases: casesFile,
   field: fieldFile,
+  atlas: atlasFile,
   passport: passportFile,
 };
 

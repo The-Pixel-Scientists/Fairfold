@@ -84,6 +84,10 @@ and most of them are for whoever runs the install:
   the same install, and a profile does not fill in an application's answers.
   In the demo no file is stored, so a profile's documents show their dates
   and versions and cannot be downloaded.
+- **Funding Map** (after v1.0). It goes no smaller than a nation or region, and
+  reads JSON and CSV, not the spreadsheets most single funders publish. Funders
+  who publish nothing are not on it. The demo's open grants are invented, and
+  its own made-up postcodes are placed by hand.
 
 ## Tools that follow v1.0
 

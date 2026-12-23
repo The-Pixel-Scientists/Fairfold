@@ -269,6 +269,7 @@ const contributions: Contribution[] = [
       privacy_processor: [],
     }),
   },
+  { module: 'atlas', tables: fed({ atlas_gap: [] }) },
   {
     module: 'passport',
     tables: fed({

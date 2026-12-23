@@ -185,6 +185,7 @@ describe('warehouseSnapshotHandler', () => {
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
+    { module: 'atlas', tables: { atlas_gap: () => Promise.resolve([]) } },
     {
       module: 'passport',
       tables: Object.fromEntries(

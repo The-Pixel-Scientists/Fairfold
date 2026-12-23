@@ -60,6 +60,7 @@ import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
 import { writeProposals } from './scenarios/demo/proposals.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
+import { writeFundingMap } from './scenarios/demo/openGrants.ts';
 import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
 import { writeVolunteers } from './scenarios/demo/volunteers.ts';
 import { writeRecruitment } from './scenarios/demo/recruitment.ts';
@@ -131,6 +132,7 @@ export async function writeDemo(
     await writeField(writer);
     await writeMoneyOwed(writer);
     await writeAccountsLink(writer);
+    await writeFundingMap(writer);
     const den = await writeTenant(client, charity, password);
     await writeProfiles(writer, partWriter(client, charity, den, {}));
     await writeRecruitment(writer);
