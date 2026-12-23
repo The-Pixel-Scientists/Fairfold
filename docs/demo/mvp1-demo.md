@@ -9,7 +9,7 @@ Every step names who does it, what to click and what you should see. The
 sixteen steps are the same ones the automated journey tests run
 (`e2e/journey/`), so a step that stops working shows up there first.
 
-This is pre-release software on synthetic data. Say so when you present it.
+The demo holds synthetic data only. Say so when you present it.
 
 For a shorter tour of the seeded demo, one persona at a time with a
 screenshot of each page, see the [persona walkthrough](walkthrough.md).
@@ -565,8 +565,6 @@ A role gives a right only while its tool is on.
   person's data, and note that the file is removed after 7 days. Show the
   screens for breaches, DPIAs and processing records.
 - **Avoid:** erasing anyone you want to keep in the demo: erasure is permanent.
-  Keep this tool off for any funder that holds real data until the
-  [gate list](mvp1-known-gaps.md) says it is safe.
 - Guide: [Data Protection](../../modules/privacy/docs/README.md).
 
 ### Reporting

@@ -10,6 +10,7 @@ import {
   publishedPort,
   seedEnvironment,
   selfSignedCertificate,
+  REMOVAL_POLICY,
   STACK_HOSTS,
   storageIdentities,
   storageSecurity,
@@ -91,14 +92,11 @@ describe('storageIdentities', () => {
         {
           name: 'tps-removal',
           credentials: [{ accessKey: 'tps-removal', secretKey: 'removal_secret_key-for-tests' }],
-          actions: [
-            'List:tps-files/clean/*',
-            'Delete:tps-files/clean/*',
-            'List:tps-files/withheld/*',
-            'Delete:tps-files/withheld/*',
-          ],
+          actions: [],
+          policyNames: ['files-removal'],
         },
       ],
+      policies: [{ name: 'files-removal', content: JSON.stringify(REMOVAL_POLICY) }],
     });
   });
 

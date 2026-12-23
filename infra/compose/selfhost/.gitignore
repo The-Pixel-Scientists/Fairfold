@@ -8,3 +8,4 @@ acme/
 letsencrypt/
 backup-recipients.txt
 restore-drills.log
+restores.log

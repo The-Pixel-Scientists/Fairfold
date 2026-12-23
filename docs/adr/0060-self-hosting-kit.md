@@ -104,7 +104,9 @@ Options 1 and 4.
   The job reaches a database or store without TLS only on loopback, so its
   container forwards two loopback ports over the internal networks, as the
   stack's mail forwarder does. `./fairfold restore-drill` restores the
-  newest snapshot into a throwaway PostgreSQL and times it. On Google
+  newest snapshot into a throwaway PostgreSQL and times it, and
+  `./fairfold restore` restores one for real, into a second database that
+  changes names with the live one at the end. On Google
   Cloud, Cloud SQL's own backups and a timed point-in-time clone stand in
   for v1.0 (ADR 0011, decided 11 December 2026).
 

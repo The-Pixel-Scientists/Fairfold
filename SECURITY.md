@@ -29,8 +29,7 @@ the release notes unless you would rather not be named.
 
 ## Supported versions
 
-Fairfold is pre-release. Only the latest release and the `main` branch are
-supported, and neither should be used with live personal data yet.
+The latest release and the `main` branch are supported.
 
 ## Scope
 
