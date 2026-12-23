@@ -81,7 +81,11 @@ export const messages = {
     'Paste the private key in PEM form, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----.',
   ssoDomainConflict:
     'Another organisation has already verified this domain. Contact support if it should be yours.',
-  ssoSamlNotYet: 'SAML providers are not available yet. Add your provider as OIDC instead.',
+  certificateKey: 'This certificate cannot be used. It must hold an RSA key of 2,048 bits or more.',
+  ssoSamlOff:
+    'SAML is switched off for this service. Ask whoever runs it to switch it on, or add your provider as OIDC instead.',
+  samlMetadata:
+    "Paste the provider's whole metadata document, which starts with EntityDescriptor, or choose its file.",
   ssoKindFixed: 'A provider cannot change between OIDC and SAML. Add a new provider instead.',
   ssoDomainTaken: 'This domain is already on one of your providers.',
   ssoDnsNotFound:

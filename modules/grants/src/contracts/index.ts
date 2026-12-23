@@ -855,6 +855,8 @@ export {
   MAX_STAGE_MOVE,
   stageMoveInputSchema,
   submissionQuerySchema,
+  submissionSorts,
+  type SubmissionSort,
   type StageMoveInput,
   type SubmissionQuery,
 } from './submissions/inputs.ts';

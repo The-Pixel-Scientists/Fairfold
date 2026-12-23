@@ -51,6 +51,8 @@ spec:
               value: /run/secrets/app_auth_password
             - name: TPS_AUTH_SECRET_FILE
               value: /run/secrets/auth_secret
+            - name: TPS_AUTH_SAML
+              value: {{ ternary "on" "off" (default false .Values.api.saml) | quote }}
             - name: TPS_REQUEST_LIMIT_KEY_FILE
               value: /run/secrets/request_limit_key
             {{- with .Values.secrets }}

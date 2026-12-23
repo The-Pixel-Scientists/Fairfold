@@ -21,6 +21,7 @@ import { insightPath } from '../paths.ts';
 import { LinkButton } from '../parts.tsx';
 import { barsOf, Chart, WarehouseResult } from '../reports/ReportResult.tsx';
 import { sharedWith } from './words.ts';
+import { InsightSections } from '../InsightSections.tsx';
 
 const UNEXPECTED = 'Something went wrong. Try again.';
 
@@ -104,7 +105,7 @@ function Content({ dashboard }: { dashboard: Dashboard }) {
                 Change dashboard
               </LinkButton>
               <Button
-                variant="danger"
+                variant="dangerOutline"
                 onClick={() => {
                   setProblem(null);
                   setRemoving(true);
@@ -115,7 +116,9 @@ function Content({ dashboard }: { dashboard: Dashboard }) {
             </>
           ) : undefined
         }
-      />
+      >
+        <InsightSections current="dashboards" />
+      </PageHeader>
       <SummaryList
         items={[
           { term: 'Who sees it', value: sharedWith(dashboard, dashboard.mine) },

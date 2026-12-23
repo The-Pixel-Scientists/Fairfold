@@ -29,7 +29,12 @@ export function certificatesIn(text: string): string[] {
 }
 
 /** The form fields the server's problem paths land on: `body.certificates.0` is `certificates`. */
-const fieldOf: Record<string, string> = { 'mfa.amr': 'amr', 'mfa.acr': 'acr' };
+const fieldOf: Record<string, string> = {
+  'mfa.amr': 'amr',
+  'mfa.acr': 'acr',
+  'spSigning.privateKey': 'spKey',
+  'spSigning.certificate': 'spCertificate',
+};
 
 /**
  * Gives the server's field problems the ids of this form's fields. Anything

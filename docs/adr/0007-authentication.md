@@ -126,6 +126,15 @@ We reopen this decision, with Keycloak as the first alternative, if:
 - The pen test scope names auth first, including SAML. A move to Keycloak
   would stay inside `apps/api/src/auth` and its migrations.
 
+- **As built, December 2026.** Part of option 4 after all: the API uses Better
+  Auth's core and passkey plugin, and our own OIDC code on Node's `crypto`.
+  Neither `@better-auth/sso` nor `samlify` is installed. SAML verification is
+  ours too, in `apps/api/src/auth/sso/saml`, on `xml-crypto` for the signature
+  and `@xmldom/xmldom` for parsing. It takes one shape of response only and
+  reads its claims from the bytes the signature covers, never from the
+  document around them. That is the code the independent review must read
+  before `TPS_AUTH_SAML` is on by default.
+
 ## Dependency check
 
 | Package | Version | Licence | Released | Notes |
@@ -134,7 +143,8 @@ We reopen this decision, with Keycloak as the first alternative, if:
 | @better-auth/sso | 1.7.5 | MIT | 2026-09-14 | Uses samlify 2.13 |
 | @better-auth/passkey | 1.7.5 | MIT | 2026-09-14 | Uses @simplewebauthn/server 13 |
 | samlify | 2.13.1 | MIT | 2026-05-18 | 661 stars; last push 2026-08-11 |
-| xml-crypto | 6.3.0 | MIT | 2026-09-18 | Through samlify |
+| xml-crypto | 6.3.0 | MIT | 2026-09-18 | Through samlify; 6.4.0 (2026-10-14) is what we installed |
+| @xmldom/xmldom | 0.8.15 | MIT | 2026-08-21 | Parses SAML documents |
 | Keycloak (considered) | 26.7.4 | Apache-2.0 | 2026-09-16 | Active; 37k stars |
 | Zitadel (not chosen) | 4.19.1 | AGPL-3.0 | 2026-09-23 | Active; 15k stars |
 | @node-saml/node-saml (not chosen) | 5.1.0 | MIT | 2025-07-21 | Two critical advisories July 2025 |

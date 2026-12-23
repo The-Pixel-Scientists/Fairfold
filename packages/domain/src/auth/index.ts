@@ -68,6 +68,7 @@ export {
   changeSsoProvider,
   getSsoProvider,
   listSsoProviders,
+  readSamlMetadata,
   removeSsoDomain,
   removeSsoProvider,
   ssoAdminRoutes,

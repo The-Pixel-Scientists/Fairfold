@@ -2,8 +2,10 @@
 //
 // A SAML AuthnRequest sent by the HTTP-Redirect binding only (ADR 0010, SAML
 // rules; SAML 2.0 Bindings 3.4.4.1), so no auto-submitting page is needed
-// under our CSP. The request is deflated and the query string, not the XML,
-// is signed with RSA-SHA256 by the provider's SP key. Its id holds 256 bits
+// under our CSP. The request is deflated. Where the provider's settings hold
+// a signing key, the query string, not the XML, is signed with RSA-SHA256;
+// most providers ask for no signature, as the answer goes only to the
+// address they have registered. Its id holds 256 bits
 // from the CSPRNG. Every value comes from the stored provider, our own
 // settings or the flow, never from the request.
 
@@ -21,8 +23,8 @@ export interface AuthnRequestInput {
   readonly ssoUrl: string;
   readonly spEntityId: string;
   readonly acsUrl: string;
-  /** The provider's SP private key, opened from its sealed column. */
-  readonly signingKey: KeyObject;
+  /** The provider's SP private key, opened from its sealed column. Left out, the request is not signed. */
+  readonly signingKey?: KeyObject;
   /** Our own opaque value, never a place to go. */
   readonly relayState: string;
   /** Make the provider ask again (step-up). */
@@ -61,7 +63,8 @@ const PARAMETERS = ['SAMLRequest', 'RelayState', 'SigAlg', 'Signature'];
 
 /** Where to send the browser. Our parameters replace any of the same name the stored URL carries. */
 export function authnRequestUrl(input: AuthnRequestInput): string {
-  if (input.signingKey.asymmetricKeyType !== 'rsa') {
+  const { signingKey } = input;
+  if (signingKey !== undefined && signingKey.asymmetricKeyType !== 'rsa') {
     throw new Error('A SAML request is signed with an RSA key only.');
   }
   const url = new URL(input.ssoUrl);
@@ -70,11 +73,13 @@ export function authnRequestUrl(input: AuthnRequestInput): string {
   const pairs: readonly (readonly [string, string])[] = [
     ['SAMLRequest', deflated],
     ['RelayState', input.relayState],
-    ['SigAlg', SIG_ALG],
+    ...(signingKey === undefined ? [] : [['SigAlg', SIG_ALG] as const]),
   ];
-  const signed = pairs.map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join('&');
-  const signature = sign('sha256', Buffer.from(signed, 'utf8'), input.signingKey);
-  const query = `${signed}&Signature=${encodeURIComponent(signature.toString('base64'))}`;
+  let query = pairs.map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join('&');
+  if (signingKey !== undefined) {
+    const signature = sign('sha256', Buffer.from(query, 'utf8'), signingKey).toString('base64');
+    query += `&Signature=${encodeURIComponent(signature)}`;
+  }
   url.search = url.search === '' ? query : `${url.search.slice(1)}&${query}`;
   return url.href;
 }

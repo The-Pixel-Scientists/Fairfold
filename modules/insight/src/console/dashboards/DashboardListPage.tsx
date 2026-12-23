@@ -9,6 +9,7 @@ import { formatDate } from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { LinkButton } from '../parts.tsx';
 import { sharedWith } from './words.ts';
+import { InsightSections } from '../InsightSections.tsx';
 
 type Row = DashboardList['dashboards'][number];
 
@@ -43,7 +44,9 @@ export default function DashboardListPage() {
             </LinkButton>
           ) : undefined
         }
-      />
+      >
+        <InsightSections current="dashboards" />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading dashboards" retry={retry}>
         {({ dashboards }) => (
           <DataTable
