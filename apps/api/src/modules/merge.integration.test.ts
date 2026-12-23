@@ -342,7 +342,7 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
         },
         crm: { 'crm.interaction': 1 },
         assure: { 'assure.visit_attendee': 1 },
-        privacy: { 'privacy.rights_request': 1 },
+        privacy: { 'privacy.legal_hold': 1, 'privacy.rights_request': 1 },
       },
     });
     for (const back of [
