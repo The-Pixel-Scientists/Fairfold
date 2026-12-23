@@ -14,7 +14,7 @@ import type { Column } from '@pixel-scientists/ui';
 
 import type { StorySummary } from '../contracts/index.ts';
 import { loadStories } from './loaders.ts';
-import { Gate, LinkButton, None } from './Page.tsx';
+import { Gate, LinkButton, None, EngageSections } from './Page.tsx';
 import { ENGAGE_PATH, NEW_STORY_PATH, storyPath } from './paths.ts';
 import { formatMoment, storyStateWords } from './words.ts';
 
@@ -70,7 +70,9 @@ function Stories() {
             </LinkButton>
           )
         }
-      />
+      >
+        <EngageSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading stories" retry={retry}>
         {({ stories }) =>
           stories.length === 0 ? (

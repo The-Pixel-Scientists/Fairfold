@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-  buttonClassName,
   DataTable,
   EmptyState,
   FormField,
@@ -27,6 +26,7 @@ import type { PaymentLedger, PaymentLedgerQuery, PaymentRequest } from '../contr
 import { loadLedger } from './loaders.ts';
 import { EVER, LEDGER_PATH, PAYMENTS_PATH, payeePath } from './paths.ts';
 import { formatDate, paymentsCount, pounds, sourceWords, today } from './words.ts';
+import { PaymentsSections } from './PaymentsSections.tsx';
 
 const NO_QUERY: PaymentLedgerQuery = {};
 
@@ -278,12 +278,9 @@ export default function LedgerPage() {
         description="Every payment made, by the date the bank paid it. Download the list to reconcile it with your accounts."
 
         breadcrumbs={[{ label: 'Payments', to: PAYMENTS_PATH }, { label: 'Ledger' }]}
-        actions={
-          <Link to={PAYMENTS_PATH} className={buttonClassName('secondary')}>
-            Waiting to be paid
-          </Link>
-        }
-      />
+      >
+        <PaymentsSections />
+      </PageHeader>
       {useCan('finance.payments.read') ? (
         <WhenLoaded state={state} label="Loading the ledger" retry={retry}>
           {(ledger) => <Ledger key={key} ledger={ledger} query={query} />}

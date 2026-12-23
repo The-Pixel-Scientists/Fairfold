@@ -45,6 +45,11 @@ export const termSchema = z
 /** The most results a page holds. */
 export const SEARCH_PAGE_LIMIT = 50;
 
+/** What the results can be ordered by: the columns with a sortable heading. */
+export const partySearchSorts = ['name', 'kind', 'status', 'verification'] as const;
+
+export type PartySearchSort = (typeof partySearchSorts)[number];
+
 export const partySearchRequestSchema = z.strictObject({
   term: termSchema,
   /** Both kinds when left out. */
@@ -64,6 +69,10 @@ export const partySearchRequestSchema = z.strictObject({
   verification: choice(verificationStates, crmMessages.verification).optional(),
   /** Only members of this list. */
   listId: idSchema.optional(),
+  /** The order, the best match first when left out. */
+  sort: z.enum(partySearchSorts).optional(),
+  /** Ascending when left out and a `sort` is given. */
+  dir: z.enum(['asc', 'desc']).optional(),
   limit: z.int().min(1).max(SEARCH_PAGE_LIMIT).default(25),
   cursor: cursorSchema.optional(),
 });

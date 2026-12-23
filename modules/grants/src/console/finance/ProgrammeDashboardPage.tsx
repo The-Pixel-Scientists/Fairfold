@@ -22,6 +22,7 @@ import { AwardedPaidYears } from './AwardedPaidYears.tsx';
 import { loadProgrammeDashboard, percent, roundRows } from './dashboards.ts';
 import { pounds } from './drafts.ts';
 import { dashboardPath } from './paths.ts';
+import { ProgrammeSections } from '../programme/ProgrammeSections.tsx';
 
 type RoundRow = ReturnType<typeof roundRows>[number];
 
@@ -180,7 +181,9 @@ function ProgrammeDashboardDetail({ programmeId }: { programmeId: string }) {
         ]}
         title={loaded === null ? 'Programme dashboard' : `${loaded.programme.title}: dashboard`}
         description="Every round side by side, and what the programme awarded and paid each year."
-      />
+      >
+        <ProgrammeSections programmeId={programmeId} />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading the programme's figures" retry={retry}>
         {(dashboard) =>
           dashboard.rounds.length === 0 ? (

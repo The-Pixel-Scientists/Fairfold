@@ -25,6 +25,7 @@ import { comparePath } from '../paths.ts';
 import { dismiss, loadDuplicates, noDuplicateFilters } from './api.ts';
 import type { DuplicateFilters } from './api.ts';
 import { bandWords, matchWords, reasonsFor, reasonWords, signalWords } from './words.ts';
+import { SectionNav } from '../SectionNav.tsx';
 
 const pairKey = (pair: DuplicatePair) => `${pair.partyId}:${pair.otherPartyId}`;
 
@@ -146,7 +147,9 @@ function Duplicates() {
       <PageHeader
         title="Possible duplicates"
         description="Records that look like the same organisation or person. Compare two records to decide. Nothing is merged until you confirm it."
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <FormField label="Kind">
           <Select

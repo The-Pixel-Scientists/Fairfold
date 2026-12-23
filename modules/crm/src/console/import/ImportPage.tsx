@@ -24,7 +24,7 @@ import { Needs } from '../Needs.tsx';
 import { Outcome } from '../Outcome.tsx';
 import { usePaged } from '../paged.ts';
 import { PagedTable } from '../PagedTable.tsx';
-import { CRM_PATH } from '../paths.ts';
+import { CRM_PATH, START_IMPORT_PATH } from '../paths.ts';
 import { useStepUp } from '../useStepUp.tsx';
 import { confirm, loadJob, loadRows } from './api.ts';
 import { counted, failureWords, importFieldWords, rowsWords, stateWords } from './words.ts';
@@ -264,6 +264,10 @@ function ImportView() {
   return (
     <div className="flex flex-col gap-stack">
       <PageHeader
+        breadcrumbs={[
+          { label: 'Import records', to: START_IMPORT_PATH },
+          { label: `Import ${targetNoun(job.target)}` },
+        ]}
         title={`Import ${targetNoun(job.target)}`}
         description="Check the rows from your file, then import them. Nothing is created until you confirm."
       />

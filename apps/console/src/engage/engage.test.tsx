@@ -153,7 +153,7 @@ describe('the mailings list', () => {
     openConsole('/northfield/communications');
 
     expect(await screen.findByText('No mailings yet')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /mailing/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /(new|write a) mailing/i })).toBeNull();
   });
 
   it('says so, with a way to try again, when the list does not load', async () => {
