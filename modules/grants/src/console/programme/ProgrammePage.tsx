@@ -16,7 +16,7 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 
 import { outcomeIds, outcomes } from '../../contracts/index.ts';
-import type { EmailTemplates, Outcome, Round } from '../../contracts/index.ts';
+import type { EmailTemplates, Outcome, ProgrammeFile, Round } from '../../contracts/index.ts';
 import { useState } from 'react';
 
 import { ConfigHistory } from './ConfigHistory.tsx';
@@ -32,7 +32,7 @@ import {
 import { KindTag, LinkButton, ManagePage, Section, StatusTag, useParam } from './Page.tsx';
 import { ProgrammeCaseSection } from './ProgrammeCase.tsx';
 import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
-import { DownloadSetUp, FileProblem } from './ProgrammeFile.tsx';
+import { DownloadSetUp, FileProblem, FullFile } from './ProgrammeFile.tsx';
 import {
   editProgrammePath,
   emailsPath,
@@ -170,6 +170,7 @@ function Programme({ programmeId }: { programmeId: string }) {
   const { state, retry } = useLoad(loadProgramme, programmeId);
   const programme = state.status === 'ready' ? state.value : null;
   const [problem, setProblem] = useState<string[]>([]);
+  const [saved, setSaved] = useState<ProgrammeFile | null>(null);
 
   return (
     <>
@@ -194,6 +195,7 @@ function Programme({ programmeId }: { programmeId: string }) {
               <DownloadSetUp
                 programmeId={programmeId}
                 title={programme.title}
+                onSaved={setSaved}
                 onProblem={setProblem}
               />
             )}
@@ -205,6 +207,7 @@ function Programme({ programmeId }: { programmeId: string }) {
         }
       >
         <FileProblem title="We could not download the set-up" messages={problem} />
+        <FullFile file={saved} />
         <ProgrammeSections programmeId={programmeId} />
       </PageHeader>
       <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
