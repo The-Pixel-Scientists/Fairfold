@@ -2,8 +2,7 @@
 //
 // Only this folder imports pg-boss, only sendJob() sends, and no code writes
 // to the pgboss schema directly (ADR 0009), until S11-96's Semgrep rules
-// take over. Tests of the schema itself, in packages/db/test, are exempt, and
-// so is the restore's, which puts back jobs a backup caught waiting.
+// take over. Tests of the schema itself, in packages/db/test, are exempt.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,7 +15,6 @@ const ROOT = join(import.meta.dirname, '..', '..', '..', '..');
 const SOURCE = /\.(?:[cm]?[jt]s|tsx)$/;
 const IMPORT = /(?:from|import\(|require\()\s*['"]pg-boss['"]/;
 const INSERT = /insert\s+into\s+"?pgboss"?\./i;
-const RESTORE_TEST = 'packages/db/scripts/restore.db.test.ts';
 const SEND = /\.send(?:After|Throttled|Debounced)?\(|\.insert\(/;
 
 /** Source files under `folder`, relative to the root, leaving out installed and built files. */
@@ -35,7 +33,7 @@ describe('pg-boss', () => {
     () => {
       const found: string[] = [];
       for (const path of ['apps', 'modules', 'packages', 'scripts', 'e2e'].flatMap(sourceFiles)) {
-        if (path.startsWith('packages/db/test/') || path === RESTORE_TEST) continue;
+        if (path.startsWith('packages/db/test/')) continue;
         const text = readFileSync(join(ROOT, path), 'utf8');
         const jobs = path.startsWith('packages/db/src/jobs/');
         if (IMPORT.test(text) && !jobs) found.push(`${path} imports pg-boss`);
