@@ -207,7 +207,7 @@ function Year({
 function Loaded({ overview, onSetUp }: { overview: Overview; onSetUp: () => void }) {
   const manage = useCan('finder.settings.manage');
   const { currency, thisYear, lastYear, waiting, waitingMinor } = overview;
-  if (!overview.setUp && overview.stages.length === 0) {
+  if (!overview.setUp) {
     return <SetUp manage={manage} onDone={onSetUp} />;
   }
   return (

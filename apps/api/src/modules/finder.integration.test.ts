@@ -218,6 +218,13 @@ describe('setting up', () => {
   it('starts empty, and one press writes the usual stages, questions and lists once', async () => {
     expect(await overview()).toMatchObject({ setUp: false, stages: [], waiting: 0 });
     expect((await send(writer, 'POST', '/set-up')).statusCode).toBe(403);
+    // Settings saved first, or a stage of its own, are kept and do not stand in for the rest.
+    const kept = await ok<object>('GET', '/settings', undefined, admin);
+    // The currency is the workspace's, shown here and not set here.
+    const early = { ...kept, currency: undefined };
+    await ok('PUT', '/settings', { ...early, closingDays: 45 }, admin);
+    await ok('POST', '/stages', { name: 'Ours', kind: 'dropped' }, admin);
+    expect(await overview()).toMatchObject({ setUp: false });
     const [first, second] = [
       await ok<Overview>('POST', '/set-up', undefined, admin),
       await ok<Overview>('POST', '/set-up', undefined, admin),
@@ -231,6 +238,8 @@ describe('setting up', () => {
       'Questions from the funder',
     ]);
     expect(second.stages).toEqual(first.stages);
+    expect(await ok('GET', '/settings', undefined, admin)).toMatchObject({ closingDays: 45 });
+    await ok('PUT', '/settings', early, admin);
     expect((await stages()).map(({ kind }) => kind)).toEqual(
       expect.arrayContaining(['preparing', 'sent', 'won', 'lost', 'dropped']),
     );
@@ -596,6 +605,17 @@ describe('a bid', () => {
         lines: [{ ...line('A van', 'funder', 1), headingId: randomUUID() }],
       }),
     ).toEqual([expect.any(Number), 'Choose one from the list.']);
+  });
+
+  it('holds its stage to what the stage means', async () => {
+    const stage = (await stages()).find(({ bids }) => bids > 0);
+    const { id = '', name = '' } = stage ?? {};
+    const turned = { name, kind: 'won', archived: false };
+    expect(await refused('PUT', `/stages/${id}`, turned, admin)).toEqual([
+      409,
+      'What a stage means cannot change while bids are in it. Move them first.',
+    ]);
+    await ok('PUT', `/stages/${id}`, { ...turned, kind: stage?.kind }, admin);
   });
 
   it('keeps notes, files and tasks', async () => {

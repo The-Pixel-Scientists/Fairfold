@@ -23,7 +23,7 @@ import {
   type Tx,
 } from './context.ts';
 import { sentBids, tally } from './figures.ts';
-import { readSettings, readStages } from './setup.ts';
+import { isSetUp, readSettings, readStages } from './setup.ts';
 import { yearName, yearOf } from './years.ts';
 
 type Member = FinderContext['membership'];
@@ -217,7 +217,6 @@ export function overviewHandlers(deps: FinderDependencies) {
     }: Pick<Args<unknown>, 'tx' | 'context'>): Promise<Overview> => {
       const today = await deps.today(tx);
       const { currency, yearStart } = await deps.books(tx);
-      const { saved } = await readSettings(tx);
       const asked = new Map(
         (
           await finderDb(tx)
@@ -229,7 +228,8 @@ export function overviewHandlers(deps: FinderDependencies) {
             .execute()
         ).map((row) => [row.stage_id, num(row.asked)]),
       );
-      const stages = (await readStages(tx))
+      const allStages = await readStages(tx);
+      const stages = allStages
         .filter(({ kind, archived, bids }) => OPEN.includes(kind) && (!archived || bids > 0))
         .map(({ id, name, kind, bids }) => ({
           stage: { id, name, kind },
@@ -244,7 +244,7 @@ export function overviewHandlers(deps: FinderDependencies) {
       });
       const waiting = stages.filter(({ stage }) => stage.kind === 'sent');
       return {
-        setUp: saved,
+        setUp: isSetUp(allStages),
         currency,
         todo: await readTodo(tx, today, context.membership),
         stages,

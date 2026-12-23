@@ -17,6 +17,7 @@ export const finderMessages = {
   words: 'Keep each word or phrase to 60 characters, with a letter or number in it.',
   nameTaken: 'There is already one with this name.',
   name: 'Enter a name.',
+  stageInUse: 'What a stage means cannot change while bids are in it. Move them first.',
   stageLast: 'Keep at least one stage of each kind.',
   question: 'Enter a question.',
   weight: 'Choose how much it counts.',

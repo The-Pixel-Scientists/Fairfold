@@ -72,6 +72,10 @@ export async function readSettings(tx: Tx): Promise<SettingsInput & { readonly s
   };
 }
 
+/** Whether a bid can go from start to finish: there is a stage of every kind. */
+export const isSetUp = (stages: readonly Stage[]) =>
+  stageKinds.every((kind) => stages.some((stage) => stage.kind === kind));
+
 /** Every stage in order, archived ones too, with how many bids are in each. */
 export async function readStages(tx: Tx): Promise<Stage[]> {
   const rows = await finderDb(tx)
@@ -304,15 +308,16 @@ export function setupHandlers(deps: FinderDependencies) {
     readFitQuestion,
     readChoice,
 
-    /** Writes the usual stages, questions and lists, once. A second time changes nothing. */
+    /** Writes the usual stages, questions and lists that are missing. A second time changes nothing. */
     startUp: async (tx: Tx, context: FinderContext): Promise<void> => {
-      const { saved, ...settings } = await readSettings(tx);
-      if (saved) return;
+      if (isSetUp(await readStages(tx))) return;
       const by = context.membership.id;
-      await saveSettings(tx, context, settings);
-      if ((await readStages(tx)).length === 0) {
-        for (const [position, stage] of usualStages.entries()) {
-          const { id } = await insertStage(tx, by, stage, position);
+      // Saved as they stand, so that a second person setting up waits for the first.
+      await saveSettings(tx, context, await readSettings(tx));
+      const kinds = new Set((await readStages(tx)).map(({ kind }) => kind));
+      for (const [position, stage] of usualStages.entries()) {
+        if (!kinds.has(stage.kind)) {
+          const { id } = await naming(() => insertStage(tx, by, stage, position));
           await context.audit.record({ action: 'finder.stage.added', entityId: id });
         }
       }
@@ -352,9 +357,11 @@ export function setupHandlers(deps: FinderDependencies) {
       input,
     }: Args<{ params: { stageId: string }; body: StageUpdate }>): Promise<Stage> => {
       const { stageId } = input.params;
-      const { name, archived } = input.body;
+      const { name, kind, archived } = input.body;
       const before = await readStage(tx, stageId);
-      const kind = before.bids > 0 ? before.kind : input.body.kind;
+      if (before.bids > 0 && kind !== before.kind) {
+        throw deps.refuse(409, finderMessages.stageInUse);
+      }
       const left = (await readStages(tx)).filter(
         (stage) => stage.id !== stageId && !stage.archived,
       );
