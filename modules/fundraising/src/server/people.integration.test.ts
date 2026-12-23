@@ -106,6 +106,10 @@ async function addFixture(): Promise<Fixture> {
       `UPDATE fundraising.claim SET status = 'sent', sent_on = '2026-07-01' WHERE id = $1`,
       [sent],
     );
+    await client.query(
+      `UPDATE fundraising.claim_line SET keep_until = '2999-03-31' WHERE claim_id = $1`,
+      [sent],
+    );
 
     const draft = await insert('claim', await claimRow(client, tenant, member));
     const add = async (donor: string) => {

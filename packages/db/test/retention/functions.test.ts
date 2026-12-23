@@ -191,9 +191,9 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
       'crm_import_jobs',
       'crm_import_rows',
       'forms_responses',
+      'gift_aid_records',
       'privacy_breach',
       'privacy_rights_request',
-      'gift_aid_records',
     ]);
     const { rows } = await withClient('migrator', (client) =>
       client.query<{ source: string }>(

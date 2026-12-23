@@ -136,14 +136,14 @@ async function kept(tx: Tx, partyIds: readonly string[]): Promise<ErasureKept[]>
   const lines = await db
     .selectFrom('fundraising.claim_line as line')
     .innerJoin('fundraising.claim as claim', 'claim.id', 'line.claim_id')
-    .select('line.keep_until')
+    .select((eb) => eb.cast<string | null>('line.keep_until', 'text').as('keep_until'))
     .where('line.donor_party_id', 'in', [...partyIds])
     .where('line.emptied_at', 'is', null)
     .where((eb) => eb.or([eb('claim.status', '<>', 'draft'), eb('line.kind', '<>', 'gift')]))
     .execute();
   const declarations = await db
     .selectFrom('fundraising.declaration')
-    .select('keep_until')
+    .select((eb) => eb.cast<string | null>('keep_until', 'text').as('keep_until'))
     .where('donor_party_id', 'in', [...partyIds])
     .where('emptied_at', 'is', null)
     .where((eb) => eb('keep_until', '>=', eb.cast<string>(eb.fn('now', []), 'date')))
