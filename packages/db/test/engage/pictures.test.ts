@@ -22,6 +22,7 @@ import { addStory, publishStory, type TestStory } from './page-fixtures.ts';
 const STAYS = '55000';
 const CHECK = '23514';
 const DENIED = '42501';
+const NAMED = '23503';
 
 let tenant: TestTenant;
 let member: string;
@@ -65,6 +66,39 @@ describe('a picture', { timeout: 60_000 }, () => {
     expect(await as('app_api', remove, [live.picture])).toBe(STAYS);
     expect(await as('app_api', remove, [draft.picture])).toBe('ok');
     expect(await as('app_api', 'DELETE FROM engage.story WHERE id = $1', [draft.story])).toBe('ok');
+  });
+});
+
+describe('a consent', { timeout: 60_000 }, () => {
+  const REMOVE = 'DELETE FROM engage.story_consent WHERE id = $1';
+
+  it('stays while a picture names it, and can go once none does', async () => {
+    const { consent, picture } = await asMigratorIn(tenant.id, (client) =>
+      addStory(client, tenant, member, { publish: false }),
+    );
+    expect(await as('app_api', REMOVE, [consent])).toBe(NAMED);
+    const after = await asRoleIn('app_api', tenant.id, async (client) => {
+      await client.query('DELETE FROM engage.story_picture WHERE id = $1', [picture]);
+      return outcome(client, REMOVE, [consent]);
+    });
+    expect(after).toBe('ok');
+  });
+
+  it('goes with its draft, and so does the picture that names it', async () => {
+    const { story } = await asMigratorIn(tenant.id, (client) =>
+      addStory(client, tenant, member, { publish: false }),
+    );
+    const left = await asRoleIn('app_api', tenant.id, async (client) => {
+      await client.query('DELETE FROM engage.story WHERE id = $1', [story]);
+      const { rows } = await client.query<{ story_id: string }>(
+        `SELECT story_id FROM engage.story_consent WHERE story_id = $1
+         UNION ALL SELECT story_id FROM engage.story_picture WHERE story_id = $1
+         UNION ALL SELECT story_id FROM engage.story_picture_person WHERE story_id = $1`,
+        [story],
+      );
+      return rows;
+    });
+    expect(left).toEqual([]);
   });
 });
 
@@ -129,5 +163,25 @@ describe('engage.erase_subject()', { timeout: 60_000 }, () => {
     expect(await rowOf('engage.story', kept.story)).toMatchObject({ state: 'published' });
     const again = await callAs('app_worker', tenant, CALL, [live.person]);
     expect(again.row).toEqual({ counts: { 'engage.story': 0, 'engage.story_picture': 0 } });
+  });
+
+  it('leaves a draft that can be written again and published without them', async () => {
+    const added = await asMigratorIn(tenant.id, (client) =>
+      addStory(client, tenant, member, { publish: false }),
+    );
+    const request = await asMigratorIn(tenant.id, (client) =>
+      addErasureRequest(client, tenant, member, added.person),
+    );
+    expect((await erase(tenant, added.person, request)).code).toBeUndefined();
+    const { row } = await callAs('app_worker', tenant, CALL, [added.person]);
+    expect(row).toEqual({ counts: { 'engage.story': 1, 'engage.story_picture': 1 } });
+    expect(await rowOf('engage.story_picture', added.picture)).toBeUndefined();
+    expect((await rowOf('app.file', added.file))?.['released_at']).toBeInstanceOf(Date);
+
+    await asMigratorIn(tenant.id, async (client) => {
+      await client.query('DELETE FROM engage.story_consent WHERE id = $1', [added.consent]);
+      await publishStory(client, added.story, member);
+    });
+    expect(await rowOf('engage.story', added.story)).toMatchObject({ state: 'published' });
   });
 });

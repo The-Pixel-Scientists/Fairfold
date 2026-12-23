@@ -5,7 +5,8 @@
 // written here. What can't be matched is left out and said so, in words for
 // whoever imported the file, and never in a way that makes a flow looser: a
 // rule or path that tests something missing goes, and a path whose reason
-// for sign-off is missing always needs sign-off.
+// for sign-off is missing always needs sign-off. Where a path goes, so does
+// anything that would let its moves through without it.
 
 import {
   savesToOf,
@@ -30,6 +31,8 @@ export interface Here {
 }
 
 export const nameKey = (name: string): string => name.trim().toLocaleLowerCase(LANGUAGE);
+
+type FlowPath = Flow['paths'][number];
 
 const listed = (words: readonly string[]): string =>
   words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1) ?? ''}`;
@@ -111,19 +114,39 @@ export function matchFlow(
     );
     return [];
   });
-  const paths = file.paths.flatMap((path, index): Flow['paths'] => {
+  const lost: FlowPath[] = [];
+  const fitting = file.paths.flatMap((path, index): { path: FlowPath; words: string }[] => {
     const from = path.from === null ? ('any' as const) : stage(path.from);
     const base = { ...path, id: `path_${String(index + 1)}`, from, to: stage(path.to) };
-    if (fits({ paths: [base] })) return [base];
     const words = `the path from ${path.from === null ? 'any stage' : `“${path.from}”`} to “${path.to}”`;
+    if (fits({ paths: [base] })) return [{ path: base, words }];
     const always = { ...base, signOff: 'always' as const, signOffWhen: [] };
     if (path.signOff === 'when' && fits({ paths: [always] })) {
       leftOut.push(`when ${words} needs sign-off, so it now always does`);
-      return [always];
+      return [{ path: always, words }];
     }
     leftOut.push(`${words}, which tests something you do not have`);
+    lost.push(base);
     return [];
   });
+  // Without its path, a move would go by a wider path to the same stage or, in
+  // an open flow, by none, and so skip the conditions and the sign-off that
+  // went with it. What would stand in goes too, and the flow is closed: the
+  // move waits until staff draw its path again.
+  const paths = fitting.flatMap(({ path, words }) => {
+    const standsIn = lost.some(
+      ({ from, to }) => path.to === to && (path.from === from || path.from === 'any'),
+    );
+    if (!standsIn) return [path];
+    leftOut.push(`${words}, which would let a move skip what a path left out asks for`);
+    return [];
+  });
+  const open = file.open && lost.length === 0;
+  if (file.open && !open) {
+    leftOut.push(
+      'moves that have no path, which it allowed, so that none skips what a path left out asks for',
+    );
+  }
   const actions = file.actions.flatMap((action, index): Flow['actions'] => {
     const at = { id: `action_${String(index + 1)}`, stage: stage(action.stage) };
     const matched: Flow['actions'][number] =
@@ -146,7 +169,7 @@ export function matchFlow(
   });
   return {
     flow: {
-      open: file.open,
+      open,
       arrival,
       paths,
       actions,

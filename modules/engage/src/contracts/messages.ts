@@ -73,6 +73,8 @@ export const engageRefusals = {
   storyPublished:
     'Consent can only be added to or removed from a story before it is published. Write a new story instead.',
   noConsent: 'Record the consent of everyone in the story, then publish it.',
+  consentShown:
+    "A picture in this story shows this person, so their entry can't be removed. Take the picture away or change who it shows first.",
   consentLapsed:
     "Someone in this story has withdrawn consent or is no longer on record, so it can't be published. Remove their entry or write a new story.",
   alreadyInStory: 'This person is already recorded against this story.',

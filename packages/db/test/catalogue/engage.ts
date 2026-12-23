@@ -230,6 +230,7 @@ export const engage: SchemaCatalogue = {
             'person_id',
           ]),
           'SELECT on engage.story_picture',
+          'DELETE on engage.story_picture',
           ...columns('UPDATE', 'engage.story_picture', [
             'file_id',
             'removed_at',

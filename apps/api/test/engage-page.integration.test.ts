@@ -280,6 +280,32 @@ describe('a story’s picture', () => {
     expect(await ask(story.consents.map(({ id }) => id))).toBe(engageRefusals.noPictureConsent);
   });
 
+  it('keeps the consent of everyone it shows until it no longer shows them', async () => {
+    const story = await aStory();
+    const other = await asMigratorIn(t.tenantA.id, (client) => addPerson(client, t.tenantA));
+    const { consents } = await answer<Story>(
+      send('POST', `${STORIES}/${story.id}/consents`, {
+        personId: other,
+        givenOn: '2026-12-01',
+        givenHow: 'in_writing',
+        coversPictures: true,
+      }),
+    );
+    const consentIds = consents.map(({ id }) => id);
+    const shown = { showsPeople: true, consentIds };
+    const { pictures } = await answer<Story>(addPicture(story.id, await uploaded(), shown));
+    const [gone = '', stays = ''] = consentIds;
+    const consent = `${STORIES}/${story.id}/consents/${gone}`;
+    const refused = await answer<Problem>(send('DELETE', consent), 409);
+    expect(refused.detail).toBe(engageRefusals.consentShown);
+
+    const picture = `${STORIES}/${story.id}/pictures/${pictures[0]?.id ?? ''}`;
+    await answer(send('PUT', picture, words({ showsPeople: true, consentIds: [stays] })));
+    const after = await answer<Story>(send('DELETE', consent));
+    expect(after.consents.map(({ id }) => id)).toEqual([stays]);
+    expect(after.pictures).toMatchObject([{ consentIds: [stays], agreed: true }]);
+  });
+
   it('is fixed once its story is published, but can still be taken away', async () => {
     const story = await aPublishedStory();
     const [picture] = story.pictures;

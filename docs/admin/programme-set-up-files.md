@@ -67,6 +67,12 @@ something you do not have, the whole path or rule is left out. If only the
 reason for a sign-off is missing, that path always needs sign-off, until you
 change it.
 
+When a path is left out, two more things go, so that no move can skip what the
+path asked for. Any wider path that would let the same move through is left
+out too, and if the flow let staff make moves with no path drawn, it no longer
+does. The page lists each of these. Draw the path again in the round's flow
+and choose what it asks for, and then widen the flow if you want to.
+
 If the connection drops and the import is sent again, you get the programme
 the first try made, not a second one. The page then asks you to check what was
 left out, because the first list has gone.

@@ -69352,7 +69352,7 @@
                                                     "default": 10485760,
                                                     "type": "integer",
                                                     "minimum": 1024,
-                                                    "maximum": 10485760
+                                                    "maximum": 104857600
                                                   },
                                                   "maxFiles": {
                                                     "default": 1,
@@ -78128,7 +78128,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,
@@ -451394,7 +451394,7 @@
                         "text/csv"
                       ]
                     },
-                    "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                    "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                     "uploadedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -547706,7 +547706,24 @@
                                                   "type": "boolean"
                                                 },
                                                 "min": { "type": "number" },
-                                                "max": { "type": "number" }
+                                                "max": { "type": "number" },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
+                                                }
                                               },
                                               "required": [
                                                 "id",
@@ -547900,6 +547917,23 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
                                                 }
                                               },
                                               "required": [
@@ -551539,7 +551573,24 @@
                                                   "type": "boolean"
                                                 },
                                                 "min": { "type": "number" },
-                                                "max": { "type": "number" }
+                                                "max": { "type": "number" },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
+                                                }
                                               },
                                               "required": [
                                                 "id",
@@ -551733,6 +551784,23 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
                                                 }
                                               },
                                               "required": [
@@ -555110,7 +555178,24 @@
                                                   "type": "boolean"
                                                 },
                                                 "min": { "type": "number" },
-                                                "max": { "type": "number" }
+                                                "max": { "type": "number" },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
+                                                }
                                               },
                                               "required": [
                                                 "id",
@@ -555304,6 +555389,23 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
                                                 }
                                               },
                                               "required": [
@@ -559313,7 +559415,24 @@
                                                   "type": "boolean"
                                                 },
                                                 "min": { "type": "number" },
-                                                "max": { "type": "number" }
+                                                "max": { "type": "number" },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
+                                                }
                                               },
                                               "required": [
                                                 "id",
@@ -559507,6 +559626,23 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
                                                 }
                                               },
                                               "required": [
@@ -562921,7 +563057,24 @@
                                                   "type": "boolean"
                                                 },
                                                 "min": { "type": "number" },
-                                                "max": { "type": "number" }
+                                                "max": { "type": "number" },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
+                                                }
                                               },
                                               "required": [
                                                 "id",
@@ -563115,6 +563268,23 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
                                                 }
                                               },
                                               "required": [
@@ -566504,7 +566674,24 @@
                                                   "type": "boolean"
                                                 },
                                                 "min": { "type": "number" },
-                                                "max": { "type": "number" }
+                                                "max": { "type": "number" },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
+                                                }
                                               },
                                               "required": [
                                                 "id",
@@ -566698,6 +566885,23 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
                                                 }
                                               },
                                               "required": [
@@ -570062,7 +570266,24 @@
                                                   "type": "boolean"
                                                 },
                                                 "min": { "type": "number" },
-                                                "max": { "type": "number" }
+                                                "max": { "type": "number" },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
+                                                }
                                               },
                                               "required": [
                                                 "id",
@@ -570256,6 +570477,23 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
                                                 }
                                               },
                                               "required": [
@@ -576246,7 +576484,24 @@
                                                   "type": "boolean"
                                                 },
                                                 "min": { "type": "number" },
-                                                "max": { "type": "number" }
+                                                "max": { "type": "number" },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
+                                                }
                                               },
                                               "required": [
                                                 "id",
@@ -576440,6 +576695,23 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
                                                 }
                                               },
                                               "required": [
@@ -579624,7 +579896,24 @@
                                                   "type": "boolean"
                                                 },
                                                 "min": { "type": "number" },
-                                                "max": { "type": "number" }
+                                                "max": { "type": "number" },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
+                                                }
                                               },
                                               "required": [
                                                 "id",
@@ -579818,6 +580107,23 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
                                                 }
                                               },
                                               "required": [
@@ -586824,7 +587130,24 @@
                                         "type": { "type": "string", "enum": ["number"] },
                                         "wholeNumber": { "default": false, "type": "boolean" },
                                         "min": { "type": "number" },
-                                        "max": { "type": "number" }
+                                        "max": { "type": "number" },
+                                        "measures": {
+                                          "type": "object",
+                                          "properties": {
+                                            "frameworkId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "indicatorId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            }
+                                          },
+                                          "required": ["frameworkId", "indicatorId"],
+                                          "additionalProperties": false
+                                        }
                                       },
                                       "required": [
                                         "id",
@@ -587012,6 +587335,23 @@
                                           "type": "integer",
                                           "minimum": 0,
                                           "maximum": 9007199254740991
+                                        },
+                                        "measures": {
+                                          "type": "object",
+                                          "properties": {
+                                            "frameworkId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "indicatorId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            }
+                                          },
+                                          "required": ["frameworkId", "indicatorId"],
+                                          "additionalProperties": false
                                         }
                                       },
                                       "required": [
@@ -589558,7 +589898,24 @@
                                                   "type": "boolean"
                                                 },
                                                 "min": { "type": "number" },
-                                                "max": { "type": "number" }
+                                                "max": { "type": "number" },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
+                                                }
                                               },
                                               "required": [
                                                 "id",
@@ -589752,6 +590109,23 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
                                                 }
                                               },
                                               "required": [
@@ -592845,7 +593219,24 @@
                                                   "type": "boolean"
                                                 },
                                                 "min": { "type": "number" },
-                                                "max": { "type": "number" }
+                                                "max": { "type": "number" },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
+                                                }
                                               },
                                               "required": [
                                                 "id",
@@ -593039,6 +593430,23 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "measures": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "frameworkId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    },
+                                                    "indicatorId": {
+                                                      "type": "string",
+                                                      "format": "uuid",
+                                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                    }
+                                                  },
+                                                  "required": ["frameworkId", "indicatorId"],
+                                                  "additionalProperties": false
                                                 }
                                               },
                                               "required": [

@@ -100,7 +100,8 @@ five more minutes by somebody who had just read it, and the console says so.
 - Staff say whether anyone can be recognised. If so they choose each person
   from the story's consents, and only somebody who agreed to their picture can
   be chosen. The database refuses to publish a story with a picture of anyone
-  who did not. Whether a face can be recognised is for a person to judge:
+  who did not. A person's consent cannot be removed while a picture names it,
+  or the picture would go on showing them with no record of it. Whether a face can be recognised is for a person to judge:
   Fairfold does not look for faces.
 - Pictures are added and changed while the story is a draft. Taking one away
   is allowed at any time, deletes its file, and leaves the row that says what
@@ -120,7 +121,8 @@ five more minutes by somebody who had just read it, and the console says so.
 
 Erasing a person clears the words of every story they are in, takes a published
 one down, deletes the pictures they are in, and clears what those pictures said
-and who took them. Another person's part in the same story goes too: words
+and who took them. A draft loses those pictures altogether, so that it can be
+written again and published without the person. Another person's part in the same story goes too: words
 about two people cannot be half cleared. The consent rows stay, with no name,
 as the record that consent was held. `engage.erase_subject(party_id)` does it,
 for a party already erased in this tenant, with its own owner role.

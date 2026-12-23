@@ -84,7 +84,9 @@ Add pictures while the story is a draft: up to six, each a JPEG or a PNG.
 - **Can anyone in it be recognised?** If yes, choose each person. Only
   somebody who has agreed to their picture is there to choose. When you
   record a person's consent, **They also agreed to their picture being used**
-  is a separate question from agreeing to the words.
+  is a separate question from agreeing to the words. To remove a person's
+  entry from a draft, first take away the pictures that show them, or change
+  who those pictures show.
 
 Fairfold takes the hidden details out of every picture, such as where and when
 it was taken, and checks it for viruses. It does not look for faces: whether

@@ -109,6 +109,10 @@ CREATE TABLE engage.story_picture (
 );
 CREATE INDEX story_picture_story ON engage.story_picture (tenant_id, story_id, created_at, id);
 
+-- Who can be recognised in a picture, by their consent. A consent stays while a
+-- picture names it, or the picture would go on showing them with nothing to
+-- say so. NO ACTION, not RESTRICT, and the key to the story: a draft that is
+-- removed takes these rows first, and then its consents.
 CREATE TABLE engage.story_picture_person (
   tenant_id uuid NOT NULL,
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -118,10 +122,11 @@ CREATE TABLE engage.story_picture_person (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   CONSTRAINT story_picture_person_once UNIQUE (tenant_id, picture_id, consent_id),
+  FOREIGN KEY (tenant_id, story_id) REFERENCES engage.story (tenant_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, story_id, picture_id)
     REFERENCES engage.story_picture (tenant_id, story_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, story_id, consent_id)
-    REFERENCES engage.story_consent (tenant_id, story_id, id) ON DELETE CASCADE
+    REFERENCES engage.story_consent (tenant_id, story_id, id) ON DELETE NO ACTION
 );
 CREATE INDEX story_picture_person_consent
   ON engage.story_picture_person (tenant_id, consent_id);
@@ -475,6 +480,7 @@ DECLARE
   erase_tenant CONSTANT uuid := app.current_tenant_id();
   stories integer;
   pictures integer;
+  drafted integer;
 BEGIN
   IF erase_tenant IS NULL THEN
     RAISE EXCEPTION 'Erasure needs a tenant.' USING ERRCODE = 'object_not_in_prerequisite_state';
@@ -485,6 +491,18 @@ BEGIN
     RAISE EXCEPTION 'A party''s stories are erased only once the party is erased in this tenant.'
       USING ERRCODE = 'object_not_in_prerequisite_state';
   END IF;
+
+  -- A draft forgets the picture, or nobody could publish it afterwards.
+  DELETE FROM engage.story_picture p
+   USING engage.story s
+   WHERE p.tenant_id = erase_tenant AND s.tenant_id = p.tenant_id AND s.id = p.story_id
+     AND s.state = 'draft'
+     AND EXISTS (
+       SELECT FROM engage.story_picture_person w
+         JOIN engage.story_consent c ON c.tenant_id = w.tenant_id AND c.id = w.consent_id
+        WHERE w.tenant_id = p.tenant_id AND w.picture_id = p.id
+          AND c.person_id = erase_subject.party_id);
+  GET DIAGNOSTICS drafted = ROW_COUNT;
 
   UPDATE engage.story_picture p SET file_id = NULL, alt_text = 'erased', caption = NULL, credit = NULL
    WHERE p.tenant_id = erase_tenant AND p.file_id IS NOT NULL
@@ -514,7 +532,8 @@ BEGIN
                   WHERE c.tenant_id = p.tenant_id AND c.story_id = p.story_id
                     AND c.person_id = erase_subject.party_id);
 
-  RETURN pg_catalog.jsonb_build_object('engage.story', stories, 'engage.story_picture', pictures);
+  RETURN pg_catalog.jsonb_build_object('engage.story', stories,
+                                       'engage.story_picture', pictures + drafted);
 END
 $function$;
 
@@ -571,7 +590,7 @@ GRANT SELECT, UPDATE (title, body, state, withdrawn_at, withdrawal_reason, updat
    ON engage.story TO owner_engage_erase_subject;
 GRANT SELECT (tenant_id, id, story_id, person_id) ON engage.story_consent
    TO owner_engage_erase_subject;
-GRANT SELECT, UPDATE (file_id, removed_at, alt_text, caption, credit, updated_at, updated_by)
+GRANT SELECT, DELETE, UPDATE (file_id, removed_at, alt_text, caption, credit, updated_at, updated_by)
    ON engage.story_picture TO owner_engage_erase_subject;
 GRANT SELECT (tenant_id, picture_id, consent_id) ON engage.story_picture_person
    TO owner_engage_erase_subject;

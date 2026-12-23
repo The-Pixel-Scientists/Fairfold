@@ -3,7 +3,8 @@
 import type { CustomField } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
-import { fieldFits, freeName, quoted } from './file-match.ts';
+import type { FlowFile } from '../../contracts/index.ts';
+import { fieldFits, freeName, matchFlow, quoted } from './file-match.ts';
 
 const field = (change: Partial<CustomField> = {}): CustomField => ({
   key: 'theme',
@@ -54,5 +55,62 @@ describe('names in a sentence', () => {
   it('are quoted, each once', () => {
     expect(quoted(['A'])).toBe('“A”');
     expect(quoted(['A', 'B', 'A', 'C'])).toBe('“A”, “B” and “C”');
+  });
+});
+
+describe('a flow whose path tests something this organisation lacks', () => {
+  const stages = ['Intake', 'Panel', 'Decision'].map((name) => ({ id: `s_${name}`, name }));
+  const path = (from: string | null, to: string, change = {}): FlowFile['paths'][number] => ({
+    from,
+    to,
+    label: '',
+    when: [],
+    signOff: 'never',
+    signOffWhen: [],
+    ...change,
+  });
+  const lost = {
+    when: [{ source: 'grant_field' as const, ref: 'theme', test: 'is' as const, value: 'play' }],
+    signOff: 'always' as const,
+  };
+  const matched = (paths: FlowFile['paths'], open = false) =>
+    matchFlow(
+      { open, arrival: [], paths, actions: [], layout: [] },
+      { stages, questions: new Map() },
+      { labels: new Map(), teams: new Map(), fields: [], readers: new Set() },
+    );
+  const drawn = ({ flow }: ReturnType<typeof matched>) =>
+    flow.paths.map(({ from, to }) => [from, to]);
+
+  it('no longer lets staff make a move that has no path', () => {
+    const result = matched([path('Panel', 'Decision', lost), path('Intake', 'Panel')], true);
+    expect(result.flow.open).toBe(false);
+    expect(drawn(result)).toEqual([['s_Intake', 's_Panel']]);
+    expect(result.leftOut).toEqual([
+      'the path from “Panel” to “Decision”, which tests something you do not have',
+      'moves that have no path, which it allowed, so that none skips what a path left out asks for',
+    ]);
+  });
+
+  it('loses the wider path that the move would go by instead, and no other', () => {
+    const result = matched([
+      path('Panel', 'Decision', lost),
+      path(null, 'Decision'),
+      path('Intake', 'Decision'),
+      path(null, 'Intake'),
+    ]);
+    expect(drawn(result)).toEqual([
+      ['s_Intake', 's_Decision'],
+      ['any', 's_Intake'],
+    ]);
+    expect(result.leftOut).toContain(
+      'the path from any stage to “Decision”, which would let a move skip what a path left out asks for',
+    );
+  });
+
+  it('is as open as it was when every path fits', () => {
+    const result = matched([path('Panel', 'Decision', { signOff: 'always' })], true);
+    expect(result.flow.open).toBe(true);
+    expect(result.leftOut).toEqual([]);
   });
 });

@@ -305,6 +305,12 @@ export function storyHandlers(deps: EngageDependencies) {
   async function removeStoryConsent({ tx, context, input }: Args<ConsentParams>): Promise<Story> {
     const story = await draft(tx, input.params.storyId, engageRefusals.storyPublished);
     const consent = await readConsent(tx, input.params);
+    const shown = await engageDb(tx)
+      .selectFrom('engage.story_picture_person')
+      .select('id')
+      .where('consent_id', '=', consent.id)
+      .executeTakeFirst();
+    if (shown !== undefined) throw deps.refuse(409, engageRefusals.consentShown);
     await context.audit.record({ action: 'engage.story_consent.removed', entityId: consent.id });
     await engageDb(tx).deleteFrom('engage.story_consent').where('id', '=', consent.id).execute();
     return toStory(tx, story);
