@@ -17,9 +17,7 @@
         "standing": "We would like to interview you.",
         "appliedAt": "2026-10-30T12:00:00.000Z",
         "ended": false,
-        "toDo": [
-          "interview"
-        ]
+        "toDo": ["interview"]
       }
     ]
   },
@@ -303,9 +301,7 @@
     "standing": "We would like to interview you.",
     "appliedAt": "2026-10-30T12:00:00.000Z",
     "ended": false,
-    "toDo": [
-      "interview"
-    ],
+    "toDo": ["interview"],
     "timeZone": "Europe/London",
     "message": "My last job was in a warehouse, planning thirty deliveries a day. When something slipped I rang people before they rang me. I would like to use that somewhere it matters more.",
     "documents": [],
@@ -417,12 +413,8 @@
           "Has handled money or records for someone else",
           "Accurate, and asks when something looks odd"
         ],
-        "desirable": [
-          "Knows a bookkeeping package"
-        ],
-        "documents": [
-          "CV"
-        ]
+        "desirable": ["Knows a bookkeeping package"],
+        "documents": ["CV"]
       },
       {
         "id": "00000000-0000-4000-8000-000000000047",
@@ -446,9 +438,7 @@
           "Can plan a session and then change the plan"
         ],
         "desirable": [],
-        "documents": [
-          "CV"
-        ]
+        "documents": ["CV"]
       }
     ]
   }

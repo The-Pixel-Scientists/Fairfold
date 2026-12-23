@@ -463,11 +463,7 @@
                 "hint": "What did you do, and what could they do afterwards? Paid work, volunteering and home life all count.",
                 "required": true,
                 "identity": false,
-                "audiences": [
-                  "applicant",
-                  "staff",
-                  "reviewer"
-                ],
+                "audiences": ["applicant", "staff", "reviewer"],
                 "classification": "personal",
                 "conditions": [],
                 "type": "long_text",
@@ -478,11 +474,7 @@
                 "label": "Tell us about a decision you made without all the facts",
                 "required": true,
                 "identity": false,
-                "audiences": [
-                  "applicant",
-                  "staff",
-                  "reviewer"
-                ],
+                "audiences": ["applicant", "staff", "reviewer"],
                 "classification": "personal",
                 "conditions": [],
                 "type": "long_text",
@@ -494,11 +486,7 @@
                 "hint": "By any means. We pay for travel, and for taxis where there is no bus.",
                 "required": true,
                 "identity": false,
-                "audiences": [
-                  "applicant",
-                  "staff",
-                  "reviewer"
-                ],
+                "audiences": ["applicant", "staff", "reviewer"],
                 "classification": "internal",
                 "conditions": [],
                 "type": "yes_no"
@@ -1705,11 +1693,7 @@
                 "hint": "What did you do, and what could they do afterwards? Paid work, volunteering and home life all count.",
                 "required": true,
                 "identity": false,
-                "audiences": [
-                  "applicant",
-                  "staff",
-                  "reviewer"
-                ],
+                "audiences": ["applicant", "staff", "reviewer"],
                 "classification": "personal",
                 "conditions": [],
                 "type": "long_text",
@@ -1720,11 +1704,7 @@
                 "label": "Tell us about a decision you made without all the facts",
                 "required": true,
                 "identity": false,
-                "audiences": [
-                  "applicant",
-                  "staff",
-                  "reviewer"
-                ],
+                "audiences": ["applicant", "staff", "reviewer"],
                 "classification": "personal",
                 "conditions": [],
                 "type": "long_text",
@@ -1736,11 +1716,7 @@
                 "hint": "By any means. We pay for travel, and for taxis where there is no bus.",
                 "required": true,
                 "identity": false,
-                "audiences": [
-                  "applicant",
-                  "staff",
-                  "reviewer"
-                ],
+                "audiences": ["applicant", "staff", "reviewer"],
                 "classification": "internal",
                 "conditions": [],
                 "type": "yes_no"
@@ -2417,12 +2393,7 @@
         },
         "scored": 0,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -2437,12 +2408,7 @@
         },
         "scored": 0,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -2457,12 +2423,7 @@
         },
         "scored": 0,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -2477,12 +2438,7 @@
         },
         "scored": 0,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -2497,12 +2453,7 @@
         },
         "scored": 0,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -2517,12 +2468,7 @@
         },
         "scored": 0,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       }
@@ -2749,11 +2695,7 @@
         },
         "scored": 2,
         "shown": true,
-        "averages": [
-          3,
-          3.5,
-          2.5
-        ],
+        "averages": [3, 3.5, 2.5],
         "average": 3.08,
         "spread": 0.5
       },
@@ -2768,11 +2710,7 @@
         },
         "scored": 2,
         "shown": true,
-        "averages": [
-          3,
-          3.5,
-          2.5
-        ],
+        "averages": [3, 3.5, 2.5],
         "average": 3.08,
         "spread": 0.5
       },
@@ -2787,11 +2725,7 @@
         },
         "scored": 2,
         "shown": true,
-        "averages": [
-          3,
-          3.5,
-          2.5
-        ],
+        "averages": [3, 3.5, 2.5],
         "average": 3.08,
         "spread": 0.5
       },
@@ -2806,11 +2740,7 @@
         },
         "scored": 2,
         "shown": true,
-        "averages": [
-          3.5,
-          4,
-          3.5
-        ],
+        "averages": [3.5, 4, 3.5],
         "average": 3.67,
         "spread": 0.33
       }
@@ -2864,9 +2794,7 @@
       "Good evidence",
       "Strong evidence"
     ],
-    "hiddenFields": [
-      "f_now"
-    ],
+    "hiddenFields": ["f_now"],
     "formQuestions": [
       {
         "id": "f_explain",
@@ -3074,12 +3002,7 @@
         },
         "scored": 2,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -3094,12 +3017,7 @@
         },
         "scored": 2,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -3114,12 +3032,7 @@
         },
         "scored": 2,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -3134,12 +3047,7 @@
         },
         "scored": 2,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -3154,12 +3062,7 @@
         },
         "scored": 2,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -3174,12 +3077,7 @@
         },
         "scored": 1,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -3194,12 +3092,7 @@
         },
         "scored": 1,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -3214,12 +3107,7 @@
         },
         "scored": 1,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -3234,12 +3122,7 @@
         },
         "scored": 1,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -3254,12 +3137,7 @@
         },
         "scored": 0,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -3274,12 +3152,7 @@
         },
         "scored": 0,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       },
@@ -3294,12 +3167,7 @@
         },
         "scored": 0,
         "shown": false,
-        "averages": [
-          null,
-          null,
-          null,
-          null
-        ],
+        "averages": [null, null, null, null],
         "average": null,
         "spread": null
       }
