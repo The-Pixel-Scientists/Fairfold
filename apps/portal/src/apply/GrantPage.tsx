@@ -25,7 +25,16 @@ import type {
 } from '@pixel-scientists/grants/contracts';
 import { formatFigure, getApplicantFigures } from '@pixel-scientists/impact/contracts';
 import type { ApplicantFigures } from '@pixel-scientists/impact/contracts';
-import { Link, Stats, Tag, buttonClassName, useParams, useWording } from '@pixel-scientists/ui';
+import {
+  Button,
+  Link,
+  Notice,
+  Stats,
+  Tag,
+  buttonClassName,
+  useParams,
+  useWording,
+} from '@pixel-scientists/ui';
 import type { StatItem, TagTone } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 import type { ReactNode } from 'react';
@@ -45,6 +54,7 @@ import {
 } from '../paths.ts';
 import { reportWaiting } from './grantLink.tsx';
 import { reportStanding } from './reportStanding.ts';
+import { maybe } from './maybe.ts';
 import { MessagesLink } from './messagesLink.tsx';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
@@ -59,18 +69,11 @@ interface Loaded {
   spend: ApplicantSpend | null;
   figures: ApplicantFigures | null;
   changes: VariationRequestList | null;
+  /** Whether a part could not be read, so the page may be short of something. */
+  unsure: boolean;
 }
 
 type Word = ReturnType<typeof useWording>;
-
-/** A part the funder may not use reads as nothing, so the page still opens without it. */
-async function maybe<T>(read: () => Promise<T>): Promise<T | null> {
-  try {
-    return await read();
-  } catch {
-    return null;
-  }
-}
 
 const row = 'flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-4';
 
@@ -163,7 +166,29 @@ function tasksOf({ application, reports, agreement, figures }: Loaded, word: Wor
   return tasks;
 }
 
-function ToDo({ tasks }: { tasks: readonly Task[] }) {
+function ToDo({
+  tasks,
+  unsure,
+  retry,
+}: {
+  tasks: readonly Task[];
+  unsure: boolean;
+  retry: () => void;
+}) {
+  if (unsure) {
+    return (
+      <>
+        <Notice
+          tone="warning"
+          title="Some of this page did not load"
+          action={<Button onClick={retry}>Try again</Button>}
+        >
+          There may be something for you to do that is not shown here.
+        </Notice>
+        {tasks.length > 0 && <TaskList tasks={tasks} />}
+      </>
+    );
+  }
   if (tasks.length === 0) {
     return (
       <p className="max-w-prose text-body text-ink">
@@ -171,6 +196,10 @@ function ToDo({ tasks }: { tasks: readonly Task[] }) {
       </p>
     );
   }
+  return <TaskList tasks={tasks} />;
+}
+
+function TaskList({ tasks }: { tasks: readonly Task[] }) {
   return (
     <ul role="list" aria-label="What to do next" className="flex flex-col gap-3">
       {tasks.map((task) => (
@@ -428,7 +457,7 @@ function Changes({
   );
 }
 
-function grantView(loaded: Loaded, word: Word): View {
+function grantView(loaded: Loaded, word: Word, retry: () => void): View {
   const { application, reports, agreement, spend, figures, changes } = loaded;
   const title = word('award.overview');
   const stats = headline(loaded);
@@ -451,7 +480,7 @@ function grantView(loaded: Loaded, word: Word): View {
       <>
         {stats.length > 0 && <Stats label="Your grant in figures" items={stats} />}
         <Block title="What to do next">
-          <ToDo tasks={tasksOf(loaded, word)} />
+          <ToDo tasks={tasksOf(loaded, word)} unsure={loaded.unsure} retry={retry} />
         </Block>
         {reports !== null && reports.length > 0 && (
           <Reports application={application} reports={reports} />
@@ -521,18 +550,25 @@ function Grant() {
   const word = useWording();
   const read = useCallback(async (): Promise<Loaded> => {
     const params = { applicationId };
+    let unsure = false;
+    const missed = () => {
+      unsure = true;
+    };
     const [application, reports, agreement, spend, figures, changes] = await Promise.all([
       callApi(getApplication, { params }),
-      maybe(async () => (await callApi(listApplicantReports, { params })).reports),
-      maybe(() => callApi(getApplicantAgreement, { params })),
-      maybe(() => callApi(getApplicantSpend, { params })),
-      maybe(() => callApi(getApplicantFigures, { params })),
-      maybe(() => callApi(listApplicantVariationRequests, { params })),
+      maybe(
+        callApi(listApplicantReports, { params }).then((sent) => sent.reports),
+        missed,
+      ),
+      maybe(callApi(getApplicantAgreement, { params }), missed),
+      maybe(callApi(getApplicantSpend, { params }), missed),
+      maybe(callApi(getApplicantFigures, { params }), missed),
+      maybe(callApi(listApplicantVariationRequests, { params }), missed),
     ]);
-    return { application, reports, agreement, spend, figures, changes };
+    return { application, reports, agreement, spend, figures, changes, unsure };
   }, [applicationId]);
   const { read: loaded, retry } = useRead(read);
-  const view = useCallback((data: Loaded) => grantView(data, word), [word]);
+  const view = useCallback((data: Loaded) => grantView(data, word, retry), [word, retry]);
   return (
     <ApplyPage
       read={loaded}
