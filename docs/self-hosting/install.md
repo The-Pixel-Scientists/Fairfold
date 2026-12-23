@@ -81,8 +81,10 @@ cd /opt/fairfold/release/infra/compose/selfhost
 ```
 
 `install` makes the random secrets in `secrets/`, each in its own file only
-you can read, and copies `fairfold.env.example` to `fairfold.env`. It never
-replaces a secret.
+you can read, and copies `fairfold.env.example` to `fairfold.env`. It also
+makes a certificate for the database there
+([The database connection](#the-database-connection)). It never replaces a
+secret.
 
 **Copy `secrets/` somewhere safe now**, away from the server, such as your
 password manager or an encrypted USB key kept in a safe. Without
@@ -271,6 +273,7 @@ Bash, on the server, in the kit folder:
 | `./fairfold invite-admin ...`         | A first administrator again, for an organisation with none |
 | `./fairfold backup`                   | An off-site backup now                                     |
 | `./fairfold restore-drill ...`        | A timed restore into a throwaway database                  |
+| `./fairfold certificate database`     | A new certificate for the connections to the database      |
 | `./fairfold upgrade --version vX.Y.Z` | Back up, verify, migrate and restart on a new release      |
 | `./fairfold down`                     | Stop everything. The data stays in Docker volumes          |
 
@@ -280,7 +283,8 @@ hands Compose the secrets, which never sit in a file Compose reads.
 ## Keep an eye on it
 
 `./fairfold check` checks that every service is running and healthy, the
-API is ready, the certificate has more than 14 days left, the last backup
+API is ready, the certificate has more than 14 days left, so has the
+database's, every connection to the database is encrypted, the last backup
 finished within 26 hours, a restore drill has run in the last three months,
 and the kit's and Docker's disks are under 85% full. It prints one line per
 check and exits 1 if any fails. Change a limit with `--certificate-days`,
@@ -316,10 +320,13 @@ whole server is down.
 | `storage-bucket`    | Makes the files bucket, then exits                                             |
 | `clamd`             | The virus scanner. Every upload is scanned before it is stored                 |
 | `freshclam`         | Keeps the scanner's signatures current; it never sees an upload                |
+| `egress`            | Only with `TPS_EGRESS_PROXY=on`: the one way out, to the hosts you list        |
 
 The database, storage and scanner sit on internal networks with no way out.
-Only the API and worker reach the internet, for mail, the breached-password
-check and webhooks.
+The API and worker reach the internet for mail, the breached-password check
+and whatever an organisation connects, such as a webhook; the backup job
+reaches its bucket. To limit them to a list of hosts, see
+[Choose which hosts Fairfold may call](#choose-which-hosts-fairfold-may-call).
 
 ## Where things are kept
 
@@ -330,6 +337,114 @@ check and webhooks.
 | `certs/`, `letsencrypt/`       | The certificate and Let's Encrypt's account              |
 | Docker volume `postgres-data`  | The database                                             |
 | Docker volume `seaweedfs-data` | Uploaded files                                           |
+
+## The database connection
+
+Every connection to the bundled database is encrypted with TLS, and
+everything that connects checks it is talking to this install's database
+before it sends a password. The database refuses a connection without TLS,
+even from inside the server. There is nothing to set.
+
+`./fairfold install` makes the certificate and its key,
+`secrets/database_certificate` and `secrets/database_key`. It is signed by
+itself, names the database's containers and nothing else, and lasts ten
+years. It has nothing to do with the certificate visitors see, and nobody
+outside the server ever meets it. Only the database's containers are given
+the key.
+
+`./fairfold check` says whether the certificate is running out and whether
+the database still turns plain connections away. To replace it, for example
+because someone has seen the key, run this. The database, API and worker
+restart, which takes the site down for under a minute.
+
+Bash, on the server:
+
+```bash
+./fairfold certificate database
+```
+
+Losing these two files loses no data, unlike the rest of `secrets/`: the same
+command makes new ones.
+
+**A database somewhere else.** The kit always runs its own. To use a managed
+PostgreSQL, or a server of your own, install with [Kubernetes](kubernetes.md)
+or [Google Cloud](google-cloud.md): both check the database's certificate
+against an authority you give them (`database.ca` in the Helm chart, the
+database root's `ca_certificate` on Google Cloud).
+
+## Choose which hosts Fairfold may call
+
+The API, the worker and the backup job can reach any public address over
+HTTPS, because organisations connect services of their own choosing. If your
+policies ask for a list of allowed hosts, turn on the kit's outgoing proxy.
+It is off by default.
+
+With it on, no container has a way out of the server except the two proxies:
+`proxy`, which visitors come in through, and `egress`. Everything that calls
+out asks `egress`, which connects to the hosts you list and refuses the rest.
+What passes through is encrypted from end to end, so it reads none of it and
+holds no secret.
+
+1. In `fairfold.env`, turn it on and list the hosts, separated by spaces:
+
+   ```bash
+   TPS_EGRESS_PROXY=on
+   TPS_EGRESS_ALLOW="hooks.example.org login.microsoftonline.com *.example.net db.example.org:5432"
+   ```
+
+   Give a port after a colon when it is not 443. `*.example.net` means every
+   name under `example.net`, and not `example.net` itself. An IP address
+   cannot go on the list, because every connection checks a certificate and a
+   certificate names a host.
+
+2. Start it.
+
+   Bash, on the server:
+
+   ```bash
+   ./fairfold up
+   ./fairfold mail-test --to you@example.org
+   ```
+
+You do not list your mail relay, the backup bucket, the breached-password
+check or the virus signatures. The proxy takes those from the settings you
+already have, so turning it on stops none of them. If you change the mail relay
+or the backup bucket later, `./fairfold mail-test` and `./fairfold backup` pass
+the new address to the proxy first. The running services take it at the next
+`./fairfold up`.
+
+Add a host for each of these an organisation uses:
+
+| What they use                                                    | Hosts to list                                                                                                                                                                                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Single sign-on](../admin/single-sign-on.md) with OpenID Connect | The provider's host and any other its discovery document names: `login.microsoftonline.com` for Microsoft Entra ID; `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com` for Google |
+| Webhooks, in Integrations                                        | The host of each webhook's address                                                                                                                                                                     |
+| Companies House and Charity Commission checks, in Due Diligence  | `api.company-information.service.gov.uk`, `api.charitycommission.gov.uk`                                                                                                                               |
+| [An accounts package](../admin/accounts-package.md), in Payments | `identity.xero.com` and `api.xero.com` for Xero                                                                                                                                                        |
+| A nightly copy to a warehouse of their own                       | The PostgreSQL server with its port, such as `db.example.org:5432`; or `bigquery.googleapis.com` and `oauth2.googleapis.com`                                                                           |
+
+Checking that an organisation owns a sign-in domain needs no entry: `egress`
+looks up that one kind of DNS record itself. SAML sign-in needs none either,
+because it goes through the person's browser.
+
+**When a call is refused,** the screens for webhooks and warehouse copies say
+this server may not connect there. You see each refusal in the log, with the
+host and port and nothing about what was sent.
+
+Bash, on the server:
+
+```bash
+./fairfold compose logs egress | grep refused
+```
+
+Two things do not use the proxy, because they run on the server and not in
+Fairfold: `./fairfold pull`, which fetches images, and `./fairfold certificate
+letsencrypt`. To turn the proxy off, set `TPS_EGRESS_PROXY=off` and run
+`./fairfold up`.
+
+This is the way out of Fairfold's containers. It does not limit the server
+itself, which is your firewall's job. On Kubernetes, use the chart's network
+policies ([Kubernetes](kubernetes.md)).
 
 ## Forms on other websites
 
@@ -433,6 +548,13 @@ own ends TLS in front of it instead:
   Nothing else restarted.
 - **The API is not ready.** `./fairfold compose logs api` names every setting
   it refuses, one per line.
+- **The API says it cannot check the database's certificate.** The files in
+  `secrets/` and the running database do not match, usually because the
+  folder was copied without `database_certificate` or `database_key`. Run
+  `./fairfold certificate database`.
+- **A webhook, sign-in provider or register check stopped working when the
+  outgoing proxy came on.** Its host is not on `TPS_EGRESS_ALLOW`:
+  `./fairfold compose logs egress` names it.
 - **Let's Encrypt fails.** Check both DNS records point at this server and
   port 80 reaches it from the internet.
 - **Uploads say the file could not be checked.** The scanner is still loading

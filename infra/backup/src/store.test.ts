@@ -13,6 +13,7 @@ const STORE: StoreSettings = {
   bucket: 'backups',
   credentialsFile: '/run/secrets/store',
   caFile: null,
+  proxy: null,
 };
 
 function recording(responses: Record<string, unknown> = {}) {
@@ -182,6 +183,16 @@ describe('sourceStage', () => {
       key,
     );
     assert.equal(stage.env['AWS_CA_BUNDLE'], '/etc/ca.pem');
+  });
+
+  it('goes through the outgoing proxy only where one is named', () => {
+    const stage = sourceStage(
+      { ...settings, source: { ...settings.source, proxy: 'http://egress:3129' } },
+      '/scratch',
+      key,
+    );
+    assert.equal(stage.env['HTTPS_PROXY'], 'http://egress:3129');
+    assert.ok(!Object.keys(sourceStage(settings, '/scratch', key).env).includes('HTTPS_PROXY'));
   });
 
   it('refuses any other key', () => {

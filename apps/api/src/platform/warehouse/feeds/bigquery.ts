@@ -112,14 +112,17 @@ function jobProblem(reason: unknown): FeedFailure {
   }
 }
 
-const networkProblem = (error: unknown): FeedFailure =>
-  error instanceof FeedFailure
-    ? error
-    : new FeedFailure(
-        error instanceof OutboundError && error.code === 'address_refused'
-          ? 'address_refused'
-          : 'unreachable',
-      );
+/** `fetch` wraps the refusal it met in an error of its own. */
+const networkProblem = (error: unknown): FeedFailure => {
+  if (error instanceof FeedFailure) return error;
+  const met = error instanceof Error && error.cause instanceof OutboundError ? error.cause : error;
+  return new FeedFailure(
+    met instanceof OutboundError &&
+      (met.code === 'address_refused' || met.code === 'host_not_allowed')
+      ? met.code
+      : 'unreachable',
+  );
+};
 
 /** The value as BigQuery's JSON loader takes it. */
 function jsonValue(value: string | number | boolean | null, type: WarehouseType): unknown {

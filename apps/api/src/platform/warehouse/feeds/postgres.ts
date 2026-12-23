@@ -23,6 +23,8 @@ import {
   type Resolve,
 } from '../../../outbound/connect.ts';
 import { OutboundError } from '../../../outbound/errors.ts';
+import { LIMITS } from '../../../outbound/limits.ts';
+import { egressProxy, openTunnel, PUBLIC_PORT } from '../../../outbound/tunnel.ts';
 import type { PublishedTable } from '../publish.ts';
 import { FEED_TABLE, FeedFailure, safeName, type FeedBatch, type FeedWriter } from './writer.ts';
 
@@ -59,7 +61,11 @@ const NETWORK_CODES = new Set([
 export function postgresProblem(error: unknown): FeedFailure {
   if (error instanceof FeedFailure) return error;
   if (error instanceof OutboundError) {
-    return new FeedFailure(error.code === 'address_refused' ? 'address_refused' : 'unreachable');
+    return new FeedFailure(
+      error.code === 'address_refused' || error.code === 'host_not_allowed'
+        ? error.code
+        : 'unreachable',
+    );
   }
   const code = (error as { code?: unknown } | null)?.code;
   const message = error instanceof Error ? error.message : '';
@@ -140,11 +146,25 @@ export function postgresWriter(options: PostgresWriterOptions): FeedWriter {
       let client: OutsideClient;
       try {
         const resolve = options.resolve ?? systemResolve;
-        const address = options.privateNetwork
-          ? ((await resolve(target.host.replace(/^\[|\]$/g, '')))[0] ?? target.host)
-          : await checkedAddress(target.host, resolve);
+        const proxy = egressProxy(PUBLIC_PORT);
+        const reached =
+          proxy !== undefined
+            ? // The outgoing proxy resolves the host and checks its address.
+              {
+                address: target.host,
+                socket: await openTunnel(
+                  proxy,
+                  { host: target.host, port: target.port },
+                  LIMITS.connectMs,
+                ),
+              }
+            : {
+                address: options.privateNetwork
+                  ? ((await resolve(target.host.replace(/^\[|\]$/g, '')))[0] ?? target.host)
+                  : await checkedAddress(target.host, resolve),
+              };
         client = await (options.connect ?? connectOutside)({
-          address,
+          ...reached,
           serverName: target.tls ? serverName(target.host) : undefined,
           port: target.port,
           database: target.database,

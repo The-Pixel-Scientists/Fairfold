@@ -19,6 +19,9 @@ umask 077
 # A store with a private certificate authority (compose.backup-ca.yaml).
 if [ -n "${TPS_BACKUP_STORE_CA_FILE:-}" ]; then export AWS_CA_BUNDLE="$TPS_BACKUP_STORE_CA_FILE"; fi
 
+# The Compose kit's outgoing proxy, when it is on (compose.egress.yaml).
+if [ -n "${TPS_BACKUP_STORE_PROXY:-}" ]; then export HTTPS_PROXY="$TPS_BACKUP_STORE_PROXY"; fi
+
 # As the backup job sets its client (infra/backup/src/store.ts): a checksum
 # only where an operation needs one, which every S3-compatible store accepts.
 printf '[default]\nrequest_checksum_calculation = when_required\nresponse_checksum_validation = when_required\n' \
@@ -74,7 +77,14 @@ decrypt "$work/keys.age" "$work/keys"
 host=${TPS_DRILL_HOST:-drill-postgres}
 printf '%s:5432:tps:postgres:%s\n' "$host" "$(cat "$TPS_DRILL_POSTGRES_PASSWORD_FILE")" >"$work/pgpass"
 export PGPASSFILE="$work/pgpass"
-target="host=$host port=5432 dbname=tps user=postgres sslmode=disable"
+target="host=$host port=5432 dbname=tps user=postgres"
+# The Compose kit's throwaway server has the install's certificate. The
+# chart's is in the same pod, on loopback, and has none.
+if [ -n "${TPS_DRILL_TLS_CA_FILE:-}" ]; then
+  target="$target sslmode=verify-full sslrootcert=$TPS_DRILL_TLS_CA_FILE"
+else
+  target="$target sslmode=disable"
+fi
 bin=/usr/lib/postgresql/17/bin
 
 # The backup image's client is PostgreSQL 17, newer than the server, as
