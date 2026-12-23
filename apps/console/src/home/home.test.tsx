@@ -301,6 +301,38 @@ describe('the console home', () => {
     expect(screen.getByText('What is waiting for you at Northfield Foundation.')).toBeTruthy();
   });
 
+  it('tells the keeper of a profile what funders and documents are waiting for', async () => {
+    const todo = (kind: string, id: string, on: string) => ({ kind, id, name: 'Eastmere', on });
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['tenant_admin'], modules: ['passport'] })),
+      'GET /console/organisation-profile': ok({
+        details: null,
+        extraDetails: [],
+        people: [],
+        documents: [],
+        years: [],
+        bankAccounts: [],
+        todo: [
+          todo('share_waiting', ids.round, '2027-01-06'),
+          todo('document_run_out', ids.programme, '2026-12-10'),
+        ],
+        currency: 'GBP',
+        ready: { done: 1, of: 9 },
+      }),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles[0]).toContain('1 document in your profile has run out');
+    expect(titles[1]).toContain('1 request for your profile is waiting');
+    expect(waiting.getByRole('link', { name: 'Answer them' }).getAttribute('href')).toBe(
+      `/northfield/organisation-profile/shares/${ids.round}`,
+    );
+    // No grants and no forms, so nothing to keep a question bank for.
+    expect(screen.queryByRole('link', { name: 'Question bank' })).toBeNull();
+  });
+
   it('gives someone who reads reports their dashboards, latest changed first', async () => {
     const dashboard = (n: number, updatedAt: string) => ({
       id: `5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,

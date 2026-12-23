@@ -116,6 +116,13 @@ governance.incidents.manage (console; tenant)
 governance.trustees.manage (console; tenant, step-up for changes)
 governance.boards.join (portal; own_person)
 governance.boards.attend (portal; own_board)
+passport.profile.read (console; tenant)
+passport.profile.manage (console; tenant)
+passport.shares.approve (console; tenant)
+passport.settings.manage (console; tenant)
+passport.requests.manage (console; tenant)
+passport.requests.open (portal; own_application)
+passport.received.read (console; tenant)
 dca.records.read (console; tenant)
 dca.projects.manage (console; tenant)
 dca.buying.manage (console; tenant)
@@ -206,6 +213,12 @@ tenant_admin (console, "Administrator"):
   volunteers.expenses.approve
   volunteers.settings.manage
   field.settings.manage
+  passport.profile.read
+  passport.profile.manage
+  passport.shares.approve
+  passport.settings.manage
+  passport.requests.manage
+  passport.received.read
 
 programme_manager (console, "Programme manager"):
   platform.files.download
@@ -268,6 +281,9 @@ programme_manager (console, "Programme manager"):
   governance.interests.declare
   governance.risks.manage
   governance.policies.manage
+  passport.profile.read
+  passport.requests.manage
+  passport.received.read
 
 reviewer (console, "Reviewer"):
   platform.files.download
@@ -299,6 +315,8 @@ due_diligence_officer (console, "Due diligence officer"):
   governance.interests.declare
   governance.incidents.read
   governance.incidents.manage
+  passport.requests.manage
+  passport.received.read
 
 data_protection_lead (console, "Data protection lead"):
   grants.monitoring.disclose
@@ -436,6 +454,7 @@ applicant (portal, "Applicant"):
   impact.figures.report
   volunteers.own.manage
   governance.boards.join
+  passport.requests.open
 
 trustee (portal, "Trustee"):
   party.profile.manage

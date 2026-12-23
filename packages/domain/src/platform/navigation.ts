@@ -50,6 +50,7 @@ export const navigationPages = {
   engage: 'relationships',
   forms: 'relationships',
   volunteers: 'relationships',
+  passport: 'relationships',
   insight: 'insight',
   impact: 'insight',
   governance: 'running',

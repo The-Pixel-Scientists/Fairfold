@@ -74,7 +74,7 @@ SET LOCAL lock_timeout = '30s';
 
 DO $roles$
 DECLARE
-  roles_version CONSTANT text := '11';
+  roles_version CONSTANT text := '12';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
@@ -116,7 +116,11 @@ DECLARE
     'owner_volunteers_public_roles',           -- volunteers.public_roles() (ADR 0076)
     'owner_grants_public_vote',                -- grants.public_vote() (ADR 0068)
     'owner_grants_join_vote',                  -- grants.join_vote() (ADR 0068)
-    'owner_grants_cast_vote'                   -- grants.cast_vote() (ADR 0068)
+    'owner_grants_cast_vote',                  -- grants.cast_vote() (ADR 0068)
+    'owner_passport_open_request',             -- passport.open_request() (ADR 0084)
+    'owner_passport_deliver_share',            -- passport.deliver_share() (ADR 0084)
+    'owner_passport_copy_shared_file',         -- passport.copy_shared_file() (ADR 0084)
+    'owner_passport_ask_again'                 -- passport.ask_again() (ADR 0084)
   ];
   all_roles CONSTANT text[] := login_roles || worker_set_roles || owner_roles;
   admin record;

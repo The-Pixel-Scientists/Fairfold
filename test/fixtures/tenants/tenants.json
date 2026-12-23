@@ -130,6 +130,13 @@
     "volunteerId": "@absent",
     "deviceId": "@absent",
     "packetId": "@absent",
+    "profileId": "@absent",
+    "detailId": "@absent",
+    "entryId": "@absent",
+    "yearId": "@absent",
+    "accountId": "@absent",
+    "shareId": "@absent",
+    "receivedId": "@absent",
     "projectId": "@absent",
     "milestoneId": "@absent",
     "teamMemberId": "@absent",
@@ -160,6 +167,7 @@
       "funds": "/funds",
       "volunteers": "/volunteers",
       "field": "/field",
+      "passport": "/organisation-profile",
       "dca": "/activities"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }

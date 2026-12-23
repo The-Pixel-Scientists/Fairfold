@@ -112,6 +112,7 @@ describe('permissionsFor', () => {
       'impact.figures.report',
       'volunteers.own.manage',
       'governance.boards.join',
+      'passport.requests.open',
     ]);
     expect(permissionsFor(['applicant'], 'console')).toEqual([]);
   });

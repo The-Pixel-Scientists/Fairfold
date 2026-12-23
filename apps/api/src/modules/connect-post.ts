@@ -22,6 +22,7 @@ export function failureOf(error: unknown): PostFailure {
     if (cause instanceof OutboundError) {
       if (cause.code === 'timeout') return 'timeout';
       return cause.code === 'address_refused' ||
+        cause.code === 'host_not_allowed' ||
         cause.code === 'unresolvable' ||
         cause.code === 'scheme_refused'
         ? 'address_refused'

@@ -300,7 +300,9 @@ export function supportHandlers(deps: DcaDependencies) {
     tx,
     input,
   }: Args<{ params: { granteeId: string } }>): Promise<GranteeGrants> {
-    const grants = await deps.awards(tx, input.params.granteeId);
+    const { granteeId } = input.params;
+    if (!(await deps.partyNames(tx, [granteeId])).has(granteeId)) throw deps.notFound();
+    const grants = await deps.awards(tx, granteeId);
     return { grants: grants.map(({ id, title }) => ({ id, title })) };
   }
 

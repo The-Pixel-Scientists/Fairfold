@@ -29,6 +29,7 @@ import {
   mailLogFanOutQueue,
   warehouseFanOutQueue,
   reportFanOutQueue,
+  passportFanOutQueue,
   privacyFanOutQueue,
   volunteersFanOutQueue,
 } from './jobs/index.ts';
@@ -53,4 +54,6 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
   defineSchedule(privacyFanOutQueue, '45 7 * * *', { target: 'privacy.request_reminder_scan' }),
   defineSchedule(volunteersFanOutQueue, '50 7 * * *', { target: 'volunteers.reminder_scan' }),
+  // Documents running out are reminded about just after.
+  defineSchedule(passportFanOutQueue, '55 7 * * *', { target: 'passport.document_reminder_scan' }),
 ];

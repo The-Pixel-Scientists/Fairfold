@@ -40,7 +40,11 @@ export const newPartyTerms = {
 };
 
 /** The permissions a staff create may stand under: an import's, or changing records by hand. */
-export const newPartyPermissions = ['crm.imports.run', 'crm.records.manage'] as const;
+export const newPartyPermissions = [
+  'crm.imports.run',
+  'crm.records.manage',
+  'passport.profile.manage',
+] as const;
 
 export type NewPartyPermission = (typeof newPartyPermissions)[number];
 

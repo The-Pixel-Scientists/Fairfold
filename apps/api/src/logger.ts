@@ -26,6 +26,8 @@ export interface LoggerOptions {
   destination?: DestinationStream;
   /** The field classification map. The shipped map when left out. */
   registry?: ClassificationRegistry;
+  /** The process, on every line. */
+  service?: string;
 }
 
 /** The methods that add fields to a logger once, outside any log call. */
@@ -46,7 +48,7 @@ export function createLogger(options: LoggerOptions): Logger {
   const logger = pino(
     {
       level: options.level,
-      base: { service: 'tps-api' },
+      base: { service: options.service ?? 'tps-api' },
       timestamp: stdTimeFunctions.isoTime,
       messageKey: 'msg',
       serializers,

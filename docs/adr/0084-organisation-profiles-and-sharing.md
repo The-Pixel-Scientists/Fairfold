@@ -86,9 +86,11 @@ Options 3, 6 and 8.
 
 1. The funder's tenant makes a request (`passport.profile_request`). It says
    what the request is for, which sections and kinds of document it wants,
-   and when it closes. An applicant makes one from their own application in
-   the portal, or a member of staff makes one for an organisation. Fairfold
-   shows a code once and stores only its SHA-256 hash.
+   and when it closes. A member of staff makes one for an organisation, or an
+   applicant makes one from their own application in the portal, where the
+   funder offers a set of questions there. One set at a time is offered. A
+   code is made in a step of its own, so a lost one is replaced without a
+   second request. Fairfold shows it once and stores only its SHA-256 hash.
 2. A member of the charity's workspace enters the code. Fairfold shows the
    funder's name and what it asks for, and saves the request as a share
    waiting for a decision.
@@ -109,14 +111,17 @@ Options 3, 6 and 8.
 
 Each has its own `NOLOGIN` owner (ADR 0023), with rights on the columns named
 and policies that serve no other role. Each checks that both tenants are
-active and have the tool on. None takes a tenant id from its caller.
+active and have the tool on. None takes a tenant id from its caller. A row
+that must name the other tenant holds its id with no foreign key, so neither
+tenant's rows hold the other's in place, and no app role can read
+`received_profile.source_tenant_id`.
 
-| Function                                        | Runs in                               | Does                                                                                                                                                                            |
-| ----------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `passport.open_request(token_hash)`             | The charity's tenant, as `app_api`    | Returns the open request the hash names: the funder's name, what it is for, what it asks and when it closes. Nothing for a closed, used or unknown code.                        |
-| `passport.deliver_share(share_id)`              | The charity's tenant, as `app_api`    | For an approved share of the calling tenant, adds the received profile, its people and its documents to the tenant whose request it answers, and closes the request. Once only. |
-| `passport.copy_shared_file(shared_document_id)` | The charity's tenant, as `app_worker` | Adds the file row for one document of a delivered share to the funder's tenant, with the hash and size of the clean original, and returns the key to store it under.            |
-| `passport.ask_again(received_profile_id, …)`    | The funder's tenant, as `app_api`     | Adds a share waiting for a decision to the charity's tenant, where the charity still allows that funder to ask. Says when it does not.                                          |
+| Function                                 | Runs in                               | Does                                                                                                                                                                                                                                                   |
+| ---------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `passport.open_request(token_hash)`      | The charity's tenant, as `app_api`    | Returns the open request the hash names: the funder's name, what it is for, what it asks and when it closes. Nothing for a closed, used or unknown code.                                                                                               |
+| `passport.deliver_share(share_id)`       | The charity's tenant, as `app_api`    | For an approved share of the calling tenant, adds the received profile, its people and its documents to the tenant whose request it answers, and closes the request. For a refused one it only closes the request, and says nothing of why. Once only. |
+| `passport.copy_shared_file(document_id)` | The charity's tenant, as `app_worker` | Adds the file row for one document of a delivered share to the funder's tenant, with the hash and size of the clean original, and returns the key to store it under.                                                                                   |
+| `passport.ask_again(request_id)`         | The funder's tenant, as `app_api`     | For a new request that follows a received profile, adds a share waiting for a decision to the charity's tenant, where the charity still allows that funder to ask. Says when it does not.                                                              |
 
 A code has 100 bits of randomness, works for 14 days unless the funder sets a
 shorter time, and is used once. Guessing is limited per member, as sign-in
@@ -140,8 +145,10 @@ for its own decisions, under its own retention. In the funder's tenant the
 people in a received profile are names until a member links one to a person
 on record, as registry officers are
 ([ADR 0031](0031-registry-lookups-and-sanctions-data.md)). From then on
-subject access and erasure reach that row. The guide tells each side what it
-must answer for.
+subject access and erasure reach that row. A funder that erases the
+organisation itself clears the contact details, bank details, extra answers
+and every name from its copy, matched or not, and cancels a request that has
+not been answered. The guide tells each side what it must answer for.
 
 ## Consequences
 

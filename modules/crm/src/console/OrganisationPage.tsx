@@ -188,7 +188,13 @@ function Loaded({ organisationId }: { organisationId: string }) {
               <PendingChange organisationId={organisation.id} />
               {extensions.map(
                 ({ key, Summary }) =>
-                  Summary !== undefined && <Summary key={key} organisationId={organisation.id} />,
+                  Summary !== undefined && (
+                    <Summary
+                      key={key}
+                      organisationId={organisation.id}
+                      organisationName={organisation.name}
+                    />
+                  ),
               )}
               <Details organisation={organisation} changing={changing} />
               <CustomFieldsPanel
@@ -271,7 +277,13 @@ function Loaded({ organisationId }: { organisationId: string }) {
               <RelationshipsPanel partyId={organisation.id} partyKind="organisation" />
               {extensions.map(
                 ({ key, Panels }) =>
-                  Panels !== undefined && <Panels key={key} organisationId={organisation.id} />,
+                  Panels !== undefined && (
+                    <Panels
+                      key={key}
+                      organisationId={organisation.id}
+                      organisationName={organisation.name}
+                    />
+                  ),
               )}
               {record.lists.length > 0 && (
                 <Panel title="Lists">

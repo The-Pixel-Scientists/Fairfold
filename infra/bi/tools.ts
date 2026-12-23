@@ -245,6 +245,15 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       }),
     },
     {
+      module: 'passport',
+      tables: fed({
+        passport_document: [],
+        passport_year: [],
+        passport_share: [],
+        passport_request: [],
+      }),
+    },
+    {
       module: 'engage',
       tables: fed({
         engage_mailing: [],

@@ -211,6 +211,20 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent`.execute(
         trx,
       );
+      // And 0420's and 0421's downs refuse while a passport table holds a
+      // row or a job waits, which the passport tests leave behind.
+      await sql`TRUNCATE passport.profile, passport.extra_detail, passport.profile_person,
+                         passport.document_kind, passport.document, passport.document_version,
+                         passport.document_reminder, passport.profile_year,
+                         passport.bank_evidence, passport.request_template,
+                         passport.profile_request, passport.received_profile,
+                         passport.received_person, passport.received_document,
+                         passport.funder_connection, passport.share, passport.share_person,
+                         passport.share_document`.execute(trx);
+      await sql`DELETE FROM pgboss.job
+                 WHERE name LIKE 'passport.%' OR name LIKE 'platform.passport_fan_out%'`.execute(
+        trx,
+      );
       // And 0183's and 0184's downs refuse while any connect table holds a
       // row, which the connect tests leave behind.
       await sql`TRUNCATE connect.api_client, connect.api_client_secret, connect.api_token,
