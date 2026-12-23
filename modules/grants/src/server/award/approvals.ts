@@ -62,15 +62,27 @@ export const grantsApprovalKinds = [
     definition: stageMoveWorkflow,
     decidedInTool: true,
     subjects: {
+      // A move still waiting on an application its applicant has withdrawn
+      // can never be made, so nobody is asked for it (#441). Its request
+      // stays open behind that: only whoever asked may withdraw a request.
       async reach(tx: Tx, _reader: Reader, requestIds: readonly string[]) {
         if (requestIds.length === 0) return new Map<string, string>();
         const rows = await tx
           .$extendTables<{
-            'grants.stage_move': { approval_request_id: string; application_id: string };
+            'grants.stage_move': {
+              approval_request_id: string;
+              application_id: string;
+              status: string;
+            };
+            'grants.application': { id: string; status: string };
           }>()
-          .selectFrom('grants.stage_move')
-          .select(['approval_request_id', 'application_id'])
-          .where('approval_request_id', 'in', [...requestIds])
+          .selectFrom('grants.stage_move as m')
+          .innerJoin('grants.application as a', 'a.id', 'm.application_id')
+          .select(['m.approval_request_id', 'm.application_id'])
+          .where('m.approval_request_id', 'in', [...requestIds])
+          .where((eb) =>
+            eb.or([eb('m.status', '<>', 'requested'), eb('a.status', '<>', 'withdrawn')]),
+          )
           .execute();
         return new Map(rows.map((row) => [row.approval_request_id, row.application_id]));
       },

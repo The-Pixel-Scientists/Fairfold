@@ -84,6 +84,7 @@ const messages = {
   notYours: 'Only whoever asked for this move can withdraw it.',
   notSignedOff: 'This move has not been signed off yet.',
   moved: 'This application has moved on since the move was asked for, so it can’t be made.',
+  withdrawn: 'The applicant withdrew this application, so it can no longer move.',
   flow: 'The flow names things the round or your organisation does not have. Fix them, then save again.',
 } as const;
 
@@ -439,7 +440,9 @@ export function flowHandlers(deps: FlowDependencies) {
         ];
       });
     let waiting: StageMove | null = null;
-    const row = await waitingMove(tx, application.id);
+    // A withdrawn application moves nowhere, so nothing waits on it.
+    const row =
+      application.status === 'withdrawn' ? undefined : await waitingMove(tx, application.id);
     const approval = row === undefined ? undefined : await approvalOf(tx, context, row);
     if (
       row !== undefined &&
@@ -470,7 +473,11 @@ export function flowHandlers(deps: FlowDependencies) {
     return view(tx, context, input.params.submissionId);
   }
 
-  /** The waiting move named, on a locked application, or a refusal. */
+  /**
+   * The waiting move named, on a locked application, or a refusal. The
+   * database keeps a withdrawn application as it was, so a move on one is
+   * neither made nor answered (#441).
+   */
   async function namedMove(tx: Tx, context: FlowContext, params: MoveParams['params']) {
     const application = await submission(tx, params.submissionId, true);
     const row = await waitingMove(tx, application.id);
@@ -484,6 +491,7 @@ export function flowHandlers(deps: FlowDependencies) {
       if (any === undefined) throw deps.notFound();
       throw deps.refuse(409, messages.notWaiting);
     }
+    if (application.status === 'withdrawn') throw deps.refuse(409, messages.withdrawn);
     return { application, row };
   }
 

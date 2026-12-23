@@ -11,6 +11,7 @@ import { useId, useRef, useState } from 'react';
 import {
   exportProgrammeFile,
   importProgrammeFile,
+  MAX_FILE_ROUNDS,
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileSchema,
   type ProgrammeFile,
@@ -52,14 +53,37 @@ export function FileProblem({ title, messages }: { title: string; messages: read
   );
 }
 
-/** Saves the programme's set-up as a file; says what went wrong through `onProblem`. */
+/**
+ * What a full file leaves out, under the page's header. It goes by the file
+ * alone, which cannot say whether the programme has older rounds.
+ */
+export function FullFile({ file }: { file: ProgrammeFile | null }) {
+  return (
+    <div role="status" className="text-body text-ink empty:hidden">
+      {file !== null && file.rounds.length >= MAX_FILE_ROUNDS && (
+        <>
+          <p className="font-medium">The set-up file has the newest {MAX_FILE_ROUNDS} rounds</p>
+          <p>One file holds no more than that, so any older rounds are not in it.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Saves the programme's set-up as a file. Hands the file over through
+ * `onSaved`, or null as a download starts, and says what went wrong through
+ * `onProblem`.
+ */
 export function DownloadSetUp({
   programmeId,
   title,
+  onSaved,
   onProblem,
 }: {
   programmeId: string;
   title: string;
+  onSaved: (file: ProgrammeFile | null) => void;
   onProblem: (messages: string[]) => void;
 }) {
   const [pending, setPending] = useState(false);
@@ -68,9 +92,11 @@ export function DownloadSetUp({
     if (pending) return;
     setPending(true);
     onProblem([]);
+    onSaved(null);
     try {
       const file = await call(exportProgrammeFile, { params: { programmeId } });
       saveText(fileName(title), `${JSON.stringify(file, null, 2)}\n`, 'application/json');
+      onSaved(file);
     } catch (error) {
       onProblem([asProblem(error)?.detail ?? TRY_AGAIN]);
     } finally {

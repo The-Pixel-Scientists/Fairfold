@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A programme's set-up as a file (contracts/programme/file.ts). Reading one
-// gathers the programme's texts, its latest email templates and each round,
-// the earliest first, with its stages, rubrics and forms. Importing one runs
-// the same handlers staff use one step at a time, in the request's single
-// transaction: so every step writes its own configuration version and audit
-// event, checks what it would check by hand, and a refusal at any step undoes
-// the whole import. The new programme is a draft, and its application forms
-// stay drafts for staff to check and publish. A monitoring form must be
-// published to be chosen, so it is published, which opens nothing.
+// gathers the programme's texts, its latest email templates and its newest
+// rounds, as many as a file holds and the earliest first, each with its
+// stages, rubrics and forms. Importing one runs the same handlers staff use
+// one step at a time, in the request's single transaction: so every step
+// writes its own configuration version and audit event, checks what it would
+// check by hand, and a refusal at any step undoes the whole import. The new
+// programme is a draft, and its application forms stay drafts for staff to
+// check and publish. A monitoring form must be published to be chosen, so it
+// is published, which opens nothing.
 
 import type {
   FormVersion,
@@ -29,7 +30,7 @@ import type {
   RubricInput,
   StagesInput,
 } from '../../contracts/index.ts';
-import { reviewKinds } from '../../contracts/index.ts';
+import { MAX_FILE_ROUNDS, reviewKinds } from '../../contracts/index.ts';
 import { definitionOf } from '../forms/read.ts';
 import { formsDb } from '../forms/tables.ts';
 import type { Args, GrantsDependencies, ProgrammeParams, RoundParams } from './context.ts';
@@ -95,8 +96,10 @@ export function programmeFileHandlers(
     if (programme === undefined) throw deps.notFound();
     const templates = await readTemplates(tx, programmeId);
     const template = ({ subject, body }: EmailTemplates['accepted']) => ({ subject, body });
-    // The earliest first, so an import makes them in the order they were made.
-    const rounds = (await readRounds(tx, programmeId)).reverse();
+    // The newest as many as a file holds: a fund that opens several rounds a
+    // year has more after a few years. The earliest of them first, so an
+    // import makes them in the order they were made.
+    const rounds = (await readRounds(tx, programmeId)).slice(0, MAX_FILE_ROUNDS).reverse();
     return {
       format: 'programme-configuration',
       formatVersion: 1,

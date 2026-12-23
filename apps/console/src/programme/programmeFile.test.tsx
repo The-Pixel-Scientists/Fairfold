@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { defaultEmailTemplates } from '@pixel-scientists/grants/contracts';
+import { defaultEmailTemplates, MAX_FILE_ROUNDS } from '@pixel-scientists/grants/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -100,6 +100,23 @@ describe('downloading a set-up', () => {
     });
     expect(saved[0]?.name).toBe('community-spaces-fund-set-up.json');
     expect(JSON.parse(await (saved[0]?.blob.text() ?? Promise.resolve('')))).toEqual(setUpFile);
+    expect(screen.queryByText(/any older rounds are not in it/)).toBeNull();
+  });
+
+  it('says that a full file leaves older rounds out', async () => {
+    const [entry] = setUpFile.rounds;
+    const rounds = Array.from({ length: MAX_FILE_ROUNDS }, () => entry);
+    stubApi({ ...manager(), ...reads, [FILE]: ok({ ...setUpFile, rounds }) });
+    openConsole(`/northfield/programmes/${programme.id}`);
+    await heading('Community Spaces Fund');
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Download set-up' }));
+
+    const note = await screen.findByText('The set-up file has the newest 10 rounds');
+    expect(note.closest('[role="status"]')?.textContent).toContain(
+      'One file holds no more than that, so any older rounds are not in it.',
+    );
+    expect(saved).toHaveLength(1);
   });
 
   it('says why it could not', async () => {
