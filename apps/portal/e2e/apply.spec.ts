@@ -40,7 +40,7 @@ test.describe('finding a programme', () => {
     await card.getByRole('link', { name: 'Read more and apply for Community Spaces Fund' }).click();
 
     await expect(h1(page, 'Community Spaces Fund')).toBeFocused();
-    await expect(page).toHaveTitle(`Community Spaces Fund ${SUFFIX}`);
+    await expect(page).toHaveTitle(`Community Spaces Fund – Programme ${SUFFIX}`);
     await expect(page.getByText('We pay for the everyday costs of a project.')).toBeVisible();
     await expect(
       page.getByText('This programme is open to registered charities only.'),
@@ -113,7 +113,9 @@ test.describe('applying', () => {
     // The first sitting: part of one section, then leave.
     await page.getByRole('link', { name: 'Continue with About your organisation' }).click();
     await expect(h1(page, 'About your organisation')).toBeFocused();
-    await expect(page).toHaveTitle(`Section 2 of 4: About your organisation ${SUFFIX}`);
+    await expect(page).toHaveTitle(
+      `Section 2 of 4: About your organisation – Your application ${SUFFIX}`,
+    );
     await expect(page.getByText('Section 2 of 4')).toBeVisible();
     await page
       .getByRole('textbox', { name: /^Organisation name/ })
@@ -189,7 +191,9 @@ test.describe('applying', () => {
     await page.getByRole('button', { name: 'Submit application' }).click();
 
     await expect(h1(page, 'Application submitted')).toBeFocused();
-    await expect(page).toHaveTitle(`Application submitted ${SUFFIX}`);
+    await expect(page).toHaveTitle(
+      `Community Spaces Fund, Spring 2027 – Application submitted ${SUFFIX}`,
+    );
     await expect(page.getByText('You do not need to do anything now.')).toBeVisible();
     await expect(page.getByText('Submitted', { exact: true })).toBeVisible();
     expect(stub.applications[0]?.status).toBe('submitted');
@@ -222,7 +226,7 @@ test.describe('applying', () => {
 
     const summary = page.getByRole('alert', { name: 'There is a problem' });
     await expect(summary).toBeFocused();
-    await summary.getByRole('link', { name: 'Choose an answer to this question.' }).click();
+    await summary.getByRole('link', { name: /Choose an answer to this question\.$/ }).click();
     await expect(page.getByRole('radio', { name: 'Yes' })).toBeFocused();
     expect(stub.sent.some(({ key }) => key.includes('eligibility-check'))).toBe(false);
   });

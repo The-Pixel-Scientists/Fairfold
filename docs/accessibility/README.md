@@ -9,7 +9,7 @@ statement for your deployment and keep track of known accessibility problems.
   every check still to do, and the evidence behind them.
 - [screen-reader-script.md](screen-reader-script.md) is the script for the
   check by hand with a screen reader, persona by persona, with a sheet to
-  record each pass.
+  record each pass and the passes made so far.
 
 The statement follows the wording and structure of the model statement for the
 Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility
