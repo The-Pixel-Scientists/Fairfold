@@ -26,6 +26,7 @@ import { dateFormatOf, numberFormatOf } from '@pixel-scientists/domain/platform'
 import { insertRows } from '../../bulk.ts';
 import { costItems, projects } from '../../names.ts';
 import { generator, organisationsOf, peopleOf, templates, volumeForm } from '../../volume.ts';
+import type { VolumeOrganisation } from '../../volume.ts';
 import type { PartWriter } from '../wave1/write.ts';
 import { backdated } from './desk.ts';
 import { bankedField } from './questions.ts';
@@ -347,6 +348,23 @@ async function writeMailings(
   );
 }
 
+/**
+ * The volume scenario types some groups a second time in lower case, for the
+ * search for duplicates to find. In a demo that reads as a mistake of ours, so
+ * here the second is the same group with "The" in front of its name.
+ */
+export function tidied(organisations: readonly VolumeOrganisation[]): VolumeOrganisation[] {
+  const typed = new Map(
+    organisations
+      .filter(({ name }) => name !== name.toLowerCase())
+      .map(({ name }) => [name.toLowerCase(), name]),
+  );
+  return organisations.map((organisation) => {
+    const original = typed.get(organisation.name);
+    return original === undefined ? organisation : { ...organisation, name: `The ${original}` };
+  });
+}
+
 export async function writeArchive(writer: PartWriter): Promise<void> {
   const { client, insert, tenantId } = writer;
   const manager = writer.member('programme_manager');
@@ -356,7 +374,7 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
   const now = Date.now();
 
   // The people and organisations who applied: everyone CRM lists beside the hand-made groups.
-  const organisations = organisationsOf(random).map((organisation) => ({
+  const organisations = tidied(organisationsOf(random)).map((organisation) => ({
     organisation,
     party: randomUUID(),
   }));
