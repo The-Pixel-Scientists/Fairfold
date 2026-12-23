@@ -85,6 +85,23 @@ const onPanel = (step: 'sift' | 'interview'): Place => ({
   membership: 's.membership_id',
 });
 
+/** A member's own record, as they reach it in the portal. Few of the demo's members sign in. */
+const ofMember = (
+  from: string,
+  ids: Record<string, string>,
+  member: string,
+  where = '',
+): Place => ({
+  from,
+  ids,
+  where: `EXISTS (SELECT FROM party.person p WHERE p.id = ${memberIs(member)} AND p.user_id IS NOT NULL)${where}`,
+  person: memberIs(member),
+});
+
+function memberIs(member: string): string {
+  return `(SELECT belongs.person_id FROM membership.member belongs WHERE belongs.id = ${member})`;
+}
+
 /** What the funder's trustee reaches in the portal, with the account that took up the invitation. */
 const ofTrustee = (from: string, param: string, where?: string): Place => ({
   ...of(from, { [param]: 'id' }, where),
@@ -456,6 +473,97 @@ export const places: Readonly<Record<string, Place>> = {
     'people.offer',
     {},
     'candidate_id',
+  ),
+
+  // Membership.
+  '/console/membership/organisations/:organisationId/contacts': of(
+    'membership.member',
+    { organisationId: 'organisation_id' },
+    'organisation_id IS NOT NULL',
+  ),
+  '/console/membership/members/:memberId': of(
+    'membership.member',
+    { memberId: 'id' },
+    "status = 'member'",
+  ),
+  '/console/membership/members/:memberId/evidence/:fileId': of('membership.evidence', {
+    memberId: 'member_id',
+    fileId: 'file_id',
+  }),
+  '/console/membership/applications/:applicationId': of(
+    'membership.application',
+    { applicationId: 'id' },
+    "status = 'waiting'",
+  ),
+  '/console/membership/charges/:chargeId': of(
+    'membership.charge',
+    { chargeId: 'id' },
+    "status = 'open'",
+  ),
+  '/console/membership/charges/:chargeId/payments/:paymentId': of(
+    'membership.payment',
+    { chargeId: 'charge_id', paymentId: 'id' },
+    "kind = 'payment'",
+  ),
+  '/console/membership/events/:eventId': of('membership.event', { eventId: 'id' }),
+  '/console/membership/events/:eventId/bookings/:bookingId': of('membership.booking', {
+    eventId: 'event_id',
+    bookingId: 'id',
+  }),
+  '/console/membership/events/:eventId/attendance': of('membership.booking', {
+    eventId: 'event_id',
+    bookingId: 'id',
+  }),
+  '/console/membership/reviews/:reviewId': of(
+    'membership.review',
+    { reviewId: 'id' },
+    'closed_at IS NULL',
+  ),
+  '/console/membership/reviews/:reviewId/members/:memberId': of(
+    'membership.review_member',
+    { reviewId: 'review_id', memberId: 'member_id' },
+    "status = 'returned'",
+  ),
+  '/portal/membership/:memberId': ofMember(
+    'membership.member own',
+    { memberId: 'own.id' },
+    'own.id',
+  ),
+  '/portal/membership/:memberId/application': ofMember(
+    'membership.application',
+    { memberId: 'member_id' },
+    'member_id',
+    " AND status = 'waiting'",
+  ),
+  '/portal/membership/grades/:gradeId': of(
+    'membership.grade',
+    { gradeId: 'id' },
+    'open AND archived_at IS NULL',
+  ),
+  '/portal/membership/events/:eventId/place': ofMember(
+    'membership.booking',
+    { eventId: 'event_id', memberId: 'member_id' },
+    'member_id',
+  ),
+  '/portal/membership/development/activities/:activityId': ofMember(
+    'membership.activity',
+    { activityId: 'id' },
+    'member_id',
+  ),
+  '/portal/membership/development/activities/:activityId/files/:fileId': ofMember(
+    'membership.evidence',
+    { activityId: 'activity_id', fileId: 'file_id' },
+    'member_id',
+  ),
+  '/portal/membership/development/goals/:goalId': ofMember(
+    'membership.goal',
+    { goalId: 'id' },
+    'member_id',
+  ),
+  '/portal/membership/development/reviews/:reviewId': ofMember(
+    'membership.review_member',
+    { reviewId: 'review_id' },
+    'member_id',
   ),
 
   // Community votes.
@@ -850,6 +958,8 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   requirement: 'requirementId',
   vacancy: 'vacancyId',
   receiptsSeen: 'claimItemId',
+  grade: 'gradeId',
+  interest: 'interestId',
 };
 
 /** Records a body or a query names, where a path's would not do or there is none. */
@@ -880,5 +990,11 @@ export const named: Readonly<Record<string, Place>> = {
   jobReasonId: of('people.list_item', { jobReasonId: 'id' }, "list = 'reason'"),
   jobStageId: of('people.stage', { jobStageId: 'id' }, "kind = 'interview'"),
   heardId: of('people.list_item', { heardId: 'id' }, "list = 'heard'"),
+  gradeId: of('membership.grade', { gradeId: 'id' }, 'open AND archived_at IS NULL'),
+  contactId: of('membership.contact', { contactId: 'person_id' }),
+  chargeId: of('membership.charge', { chargeId: 'id' }, "status = 'open'"),
+  goalId: of('membership.goal', { goalId: 'id' }),
+  methodId: of('membership.list_item', { methodId: 'id' }, "list = 'payment_method'"),
+  interestId: of('membership.list_item', { interestId: 'id' }, "list = 'interest'"),
   bankQuestion: of('app.question_bank', { bankQuestion: 'id' }),
 };

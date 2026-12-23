@@ -15,6 +15,7 @@ import { writeDemo } from '../../../../packages/db/seed/demo.ts';
 import { hollinsea } from '../../../../packages/db/seed/scenarios/demo/hollinsea.ts';
 import { digitalDen } from '../../../../packages/db/seed/scenarios/demo/workspace.ts';
 import { connectionSettings, withClient } from '../../../../packages/db/test/connect.ts';
+import { settingRow } from '../../../../packages/db/test/membership/fixtures.ts';
 import {
   asMigratorIn,
   createTestTenant,
@@ -210,6 +211,10 @@ export async function openWorld(port: string) {
   const secondStaff = await join(second, 'console', everyConsoleRole);
   const secondApplicant = await join(second, 'portal', ['applicant', 'trustee']);
   await asMigratorIn(second.id, (client) => seatTrustee(client, second, secondApplicant));
+  // Membership refuses anyone whose funder has not set it up before it looks for a record.
+  await asMigratorIn(second.id, (client) =>
+    insertRow(client, 'membership.setting', settingRow(second, secondStaff.membershipId)),
+  );
   await restore(first);
   await restore(second);
 
