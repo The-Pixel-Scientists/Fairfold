@@ -110,6 +110,9 @@ export const roles = {
       'atlas.map.read',
       'atlas.gaps.manage',
       'atlas.settings.manage',
+      'finder.bids.read',
+      'finder.bids.manage',
+      'finder.settings.manage',
     ],
   },
   programme_manager: {
@@ -462,6 +465,43 @@ export const roles = {
       'cases.records.restrict',
     ],
   },
+  /**
+   * Writes bids. Bid Manager's settings say which bids must be signed off, so
+   * whoever writes them does not hold those.
+   */
+  bid_manager: {
+    label: 'Bid manager',
+    app: 'console',
+    tool: 'finder',
+    permissions: [
+      'platform.files.download',
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'platform.approvals.read',
+      'party.records.read',
+      'finder.bids.read',
+      'finder.bids.manage',
+      'passport.profile.read',
+      'atlas.map.read',
+    ],
+  },
+  /** Signs bids off and does not write them: whoever asked can never sign off their own. */
+  bid_signatory: {
+    label: 'Sign off bids',
+    app: 'console',
+    tool: 'finder',
+    permissions: [
+      'platform.files.download',
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.approvals.read',
+      'platform.approvals.decide',
+      'finder.bids.read',
+      'finder.bids.sign_off',
+      'passport.profile.read',
+    ],
+  },
   applicant: {
     label: 'Applicant',
     app: 'portal',
@@ -511,8 +551,6 @@ export const plannedRoles: Readonly<Record<string, App>> = {
   purchasing_approver: 'console',
   fundraiser: 'console',
   gift_aid_claimer: 'console',
-  bid_manager: 'console',
-  bid_signatory: 'console',
 };
 
 /** Whether a role is offered: it belongs to no one tool, or its tool is finished. */

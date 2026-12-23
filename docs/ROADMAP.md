@@ -28,9 +28,11 @@ Last updated 21 December 2026.
   finished, polished and tested, in a signed release that an organisation can
   install on its own servers and domain.
 - **On main, for v1.1:** Organisation Profile, the first of the wave 3 and 4
-  tools: an organisation gives its details once and shares them by choice. And
+  tools: an organisation gives its details once and shares them by choice.
   Funding Map: who funds what, and where, from the grants funders publish, with
-  your own beside them.
+  your own beside them. And Bid Manager, for charities that apply: funders to
+  ask, bids and their deadlines, answers to use again, sign-off, and win rate
+  over time.
 - **After v1.0:** independent security and accessibility testing before any
   real personal data. The tools of waves 3 and 4 are being built now, for v1.1
   and the releases after it.

@@ -43,6 +43,8 @@ describe('team schemas', () => {
       'case_worker',
       'case_manager',
       'safeguarding_lead',
+      'bid_manager',
+      'bid_signatory',
     ]);
   });
 

@@ -123,7 +123,7 @@ describe('the audit log', () => {
     expect(items[0]?.textContent).toContain('Beforedraft');
     expect(items[0]?.textContent).toContain('Afteropen');
     expect(items[1]?.textContent).toContain('BeforeNot recorded');
-    expect(items[1]?.textContent).toContain('After2026-12-01');
+    expect(items[1]?.textContent).toContain('After1 December 2026');
     expect(items[2]?.textContent).toContain('Changed');
     expect(items[2]?.textContent).not.toContain('Before');
   });

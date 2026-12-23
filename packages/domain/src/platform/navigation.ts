@@ -53,6 +53,7 @@ export const navigationPages = {
   volunteers: 'relationships',
   membership: 'relationships',
   passport: 'relationships',
+  finder: 'relationships',
   insight: 'insight',
   impact: 'insight',
   atlas: 'insight',

@@ -157,6 +157,11 @@
     "funderId": "@absent",
     "gapId": "@absent",
     "themeId": "@absent",
+    "contactId": "@absent",
+    "answerId": "@absent",
+    "bidId": "@absent",
+    "fitQuestionId": "@absent",
+    "choiceId": "@absent",
     "chargeId": "@absent",
     "bookingId": "@absent",
     "reviewId": "@absent",
@@ -183,6 +188,7 @@
       "passport": "/organisation-profile",
       "cases": "/cases",
       "atlas": "/funding-map",
+      "finder": "/bid-manager",
       "membership": "/membership"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }

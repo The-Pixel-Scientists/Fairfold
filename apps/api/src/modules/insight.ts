@@ -55,6 +55,7 @@ import {
 } from '@pixel-scientists/grants/server';
 import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
+import { finderWarehouse } from '@pixel-scientists/finder/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { casesWarehouse } from '@pixel-scientists/cases/server';
@@ -113,6 +114,7 @@ export const reportContributions: readonly Contribution[] = [
   casesWarehouse,
   atlasWarehouse,
   connectWarehouse,
+  finderWarehouse,
 ];
 
 /** The publication preparation queue (migration 0118): a run's id and nothing else. */

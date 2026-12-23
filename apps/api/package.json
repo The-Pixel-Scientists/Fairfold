@@ -29,6 +29,7 @@
     "@pixel-scientists/engage": "workspace:*",
     "@pixel-scientists/field": "workspace:*",
     "@pixel-scientists/finance": "workspace:*",
+    "@pixel-scientists/finder": "workspace:*",
     "@pixel-scientists/forms": "workspace:*",
     "@pixel-scientists/funds": "workspace:*",
     "@pixel-scientists/governance": "workspace:*",

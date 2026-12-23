@@ -422,6 +422,19 @@ export const starTables = {
   },
   atlas_gap: { kind: 'fct', entity: 'funding_gap', at: 'created_at' },
   agent_proposal: { kind: 'fct', entity: 'agent_proposal', at: 'created_at' },
+  finder_opportunity: { kind: 'dim', entity: 'opportunity' },
+  finder_bid: {
+    kind: 'fct',
+    entity: 'bid',
+    refs: { opportunity_id: 'finder_opportunity' },
+    at: 'created_at',
+  },
+  finder_report: {
+    kind: 'fct',
+    entity: 'bid_report',
+
+    at: 'due_on',
+  },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

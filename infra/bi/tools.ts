@@ -255,6 +255,10 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
     },
     { module: 'atlas', tables: fed({ atlas_gap: [] }) },
     {
+      module: 'finder',
+      tables: fed({ finder_opportunity: [], finder_bid: [], finder_report: [] }),
+    },
+    {
       module: 'engage',
       tables: fed({
         engage_mailing: [],

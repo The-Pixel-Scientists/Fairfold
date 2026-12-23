@@ -57,6 +57,9 @@
       "path": "modules/atlas"
     },
     {
+      "path": "modules/finder"
+    },
+    {
       "path": "modules/engage"
     },
     {

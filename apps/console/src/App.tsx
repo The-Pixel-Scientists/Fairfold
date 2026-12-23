@@ -72,6 +72,7 @@ import { withCrmExtensions } from './crm/extensions.tsx';
 import { withGrantExtensions } from './grants/extensions.tsx';
 import { passportConsoleRoutes } from '@pixel-scientists/passport/console';
 import { atlasConsoleRoutes } from '@pixel-scientists/atlas/console';
+import { finderConsoleRoutes } from '@pixel-scientists/finder/console';
 import { moduleRoutes, toolRoutes } from './shell/moduleRoutes.tsx';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
 
@@ -115,6 +116,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('membership', membershipConsoleRoutes),
     ...toolRoutes('cases', casesConsoleRoutes),
     ...toolRoutes('atlas', atlasConsoleRoutes),
+    ...toolRoutes('finder', finderConsoleRoutes),
     {
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',

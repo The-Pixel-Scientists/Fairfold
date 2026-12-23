@@ -715,6 +715,26 @@ export const permissions = {
     label: 'Set up the Funding Map: its themes, stages, sizes and places',
     scopes: ['tenant'],
   },
+  'finder.bids.read': {
+    app: 'console',
+    label: 'View funders, bids and kept answers, and how bids have gone',
+    scopes: ['tenant'],
+  },
+  'finder.bids.manage': {
+    app: 'console',
+    label: 'Add funders and funds, write bids, and keep answers to use again',
+    scopes: ['tenant'],
+  },
+  'finder.bids.sign_off': {
+    app: 'console',
+    label: 'Sign a bid off before it is sent, or turn it back',
+    scopes: ['tenant'],
+  },
+  'finder.settings.manage': {
+    app: 'console',
+    label: 'Set up Bid Manager: its stages, fit check, lists and sign-off',
+    scopes: ['tenant'],
+  },
   'engage.mailings.read': {
     app: 'console',
     label: 'View mailings, who they went to, stories and events',

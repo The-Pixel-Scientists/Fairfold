@@ -138,6 +138,27 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/delegation-rules': delegation,
   'PUT /console/delegation-rules/:ruleId': delegation,
   'PUT /console/governance-settings': () => ({ body: registerDefaults }),
+  'GET /console/bid-manager/funds': (idFor) => ({ query: { funder: idFor('funderId') } }),
+  'GET /console/bid-manager/bids': (idFor) => ({
+    query: { funder: idFor('funderId'), stage: idFor('bidStageId') },
+  }),
+  'POST /console/bid-manager/funders': body({ website: 'https://probe.example.org/' }),
+  'PUT /console/bid-manager/funders/:funderId': body({ website: 'https://probe.example.org/' }),
+  'POST /console/bid-manager/funders/:funderId/contacts': body({ newPerson: null }),
+  'POST /console/bid-manager/funds': body({ link: 'https://probe.example.org/' }),
+  'PUT /console/bid-manager/funds/:fundId': body({ link: 'https://probe.example.org/' }),
+  'POST /console/bid-manager/bids': (idFor) => ({ body: { fundId: idFor('bidFundId') } }),
+  'PUT /console/bid-manager/bids/:bidId': (idFor) => ({ body: { fundId: idFor('bidFundId') } }),
+  'POST /console/bid-manager/bids/:bidId/move': (idFor) => ({
+    body: { stageId: idFor('bidStageId'), reasonId: idFor('resultReasonId') },
+  }),
+  'PUT /console/bid-manager/bids/:bidId/question-order': (idFor) => ({
+    body: { ids: [idFor('bidQuestionId')] },
+  }),
+  'PUT /console/bid-manager/bids/:bidId/result': (idFor) => ({
+    body: { reasonId: idFor('resultReasonId') },
+  }),
+  'PUT /console/bid-manager/settings': body({ signOffOverMinor: null }),
   'PUT /console/organisation-profile': body({ website: 'https://probe.example.org/' }),
   'POST /console/organisation-profile/people': body({ newPerson: null }),
   // A code of the right shape that no funder gave.

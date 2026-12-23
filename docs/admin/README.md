@@ -78,8 +78,6 @@ looks after your servers.
     money owed to Xero, and see where each stands there.
 26. [Recruitment](recruitment.md): vacancies, shortlisting without names,
     interviews, offers and how long records are kept.
-27. [Membership](membership.md): grades and prices, renewals, money, events,
-    professional development and the directory.
 27. [A public page of what you fund](public-page.md): released awards and
     published stories for anyone to read, and pictures in stories.
 28. [Copying a programme with a set-up file](programme-set-up-files.md): what
@@ -90,6 +88,10 @@ looks after your servers.
     causes few others reach.
 31. [AI agents](ai-agents.md): letting an agent read, and deciding on the
     changes it proposes.
+32. [Bid Manager](bid-manager.md): for organisations that apply for grants. Find
+    funders, write bids, have them signed off, and see how they go.
+33. [Membership](membership.md): grades and prices, renewals, money, events,
+    professional development and the directory.
 
 ## What is not available yet
 
