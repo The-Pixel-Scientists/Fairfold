@@ -6,12 +6,7 @@ lists what it does not do yet, in plain words, so nobody mistakes it for more
 than it is. Each module's own readme has the same list for that tool, and the
 [roadmap](../ROADMAP.md) says when each item is planned.
 
-## Before real personal data goes in
-
-v1.0 is ready to install and try. It is not yet ready for real applicants'
-data, and the [quickstart](../self-hosting/quickstart.md) and
-[install guide](../self-hosting/install.md) say the same. These come first,
-and most of them are for whoever runs the install:
+## Checks and paperwork
 
 - **Independent testing.** The penetration test, Cyber Essentials Plus and
   the external accessibility audit have not run.
