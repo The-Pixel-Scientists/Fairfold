@@ -144,6 +144,7 @@ function OneRequest({
           open &&
           ask && (
             <Button
+              variant="dangerOutline"
               onClick={() => {
                 setCancelling(true);
               }}
