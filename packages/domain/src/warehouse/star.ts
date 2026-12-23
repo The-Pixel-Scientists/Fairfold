@@ -333,6 +333,15 @@ export const starTables = {
     at: 'created_at',
   },
   field_submission: { kind: 'fct', entity: 'field_submission', at: 'created_at' },
+  passport_document: { kind: 'dim', entity: 'profile_document' },
+  passport_year: { kind: 'fct', entity: 'profile_year', at: 'ended_on' },
+  passport_share: { kind: 'fct', entity: 'share', at: 'opened_at' },
+  passport_request: {
+    kind: 'fct',
+    entity: 'profile_request',
+    refs: { organisation_id: 'organisation' },
+    at: 'created_at',
+  },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

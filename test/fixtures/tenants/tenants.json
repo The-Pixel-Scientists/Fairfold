@@ -125,7 +125,14 @@
     "thanksId": "@absent",
     "volunteerId": "@absent",
     "deviceId": "@absent",
-    "packetId": "@absent"
+    "packetId": "@absent",
+    "profileId": "@absent",
+    "detailId": "@absent",
+    "entryId": "@absent",
+    "yearId": "@absent",
+    "accountId": "@absent",
+    "shareId": "@absent",
+    "receivedId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -143,7 +150,8 @@
       "connect": "/integrations",
       "funds": "/funds",
       "volunteers": "/volunteers",
-      "field": "/field"
+      "field": "/field",
+      "passport": "/organisation-profile"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

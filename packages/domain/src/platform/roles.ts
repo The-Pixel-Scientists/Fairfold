@@ -80,6 +80,12 @@ export const roles = {
       'volunteers.expenses.approve',
       'volunteers.settings.manage',
       'field.settings.manage',
+      'passport.profile.read',
+      'passport.profile.manage',
+      'passport.shares.approve',
+      'passport.settings.manage',
+      'passport.requests.manage',
+      'passport.received.read',
     ],
   },
   programme_manager: {
@@ -143,6 +149,9 @@ export const roles = {
       'governance.interests.declare',
       'governance.risks.manage',
       'governance.policies.manage',
+      'passport.profile.read',
+      'passport.requests.manage',
+      'passport.received.read',
     ],
   },
   reviewer: {
@@ -182,6 +191,8 @@ export const roles = {
       'governance.interests.declare',
       'governance.incidents.read',
       'governance.incidents.manage',
+      'passport.requests.manage',
+      'passport.received.read',
     ],
   },
   /**
@@ -339,6 +350,7 @@ export const roles = {
       'impact.figures.report',
       'volunteers.own.manage',
       'governance.boards.join',
+      'passport.requests.open',
     ],
   },
   /**

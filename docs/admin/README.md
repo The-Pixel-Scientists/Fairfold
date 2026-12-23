@@ -70,6 +70,8 @@ looks after your servers.
     members say what they would fund, from the register to the results.
 22. [Risks, policies, incidents and trustees' access](governance-registers.md):
     the registers your board answers for, and the trustees' own pages.
+23. [Organisation Profile](organisation-profile.md): keep your details once and
+    share them by choice, or ask organisations for theirs.
 
 ## What is not available yet
 

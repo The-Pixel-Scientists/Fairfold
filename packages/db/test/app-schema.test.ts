@@ -117,6 +117,11 @@ describe('the app schema', () => {
         'owner_grants_public_vote USAGE',
         'owner_grants_join_vote USAGE',
         'owner_grants_cast_vote USAGE',
+        // The four functions that share a profile, migration 0421.
+        'owner_passport_ask_again USAGE',
+        'owner_passport_copy_shared_file USAGE',
+        'owner_passport_deliver_share USAGE',
+        'owner_passport_open_request USAGE',
       ].sort(),
     });
   });
@@ -188,6 +193,11 @@ describe('app.current_tenant_id()', () => {
         'owner_grants_public_vote',
         'owner_grants_join_vote',
         'owner_grants_cast_vote',
+        // The functions that share a profile, migration 0421.
+        'owner_passport_ask_again',
+        'owner_passport_copy_shared_file',
+        'owner_passport_deliver_share',
+        'owner_passport_open_request',
       ]
         .map((role) => `${role} EXECUTE`)
         .sort(),

@@ -17,6 +17,7 @@ import {
 import { applicationTaskRoutes, submissionQuerySchema } from '../../contracts/index.ts';
 import type { Submission, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignmentsPanel } from '../assessment/AssignmentsPanel.tsx';
+import { useSubmissionExtensions } from '../extensions.tsx';
 import { FlowPanel } from '../flow/FlowPanel.tsx';
 import { DecisionPanel } from '../decisions/DecisionPanel.tsx';
 import { FinanceTab } from '../finance/FinanceTab.tsx';
@@ -90,6 +91,7 @@ function Detail({ submissionId }: { submissionId: string }) {
   const query = search.success ? search.data : NO_QUERY;
   const { state, retry } = useLoad(loadSubmission, submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
+  const extensions = useSubmissionExtensions();
   const name = loaded?.submission.organisation.name ?? 'Submission';
   useRecordTitle(loaded?.submission.organisation.name);
   const asked = useLocation().hash.slice(1);
@@ -178,6 +180,15 @@ function Detail({ submissionId }: { submissionId: string }) {
                 params={{ submissionId: submission.id }}
                 record="this application"
               />
+              {submission.applicantKind !== 'individual' &&
+                extensions.map(({ key, Panels }) => (
+                  <Panels
+                    key={key}
+                    submissionId={submission.id}
+                    organisationId={submission.organisation.id}
+                    organisationName={submission.organisation.name}
+                  />
+                ))}
               <RevisionsPanel submission={submission} />
               <ColleaguesPanel submissionId={submission.id} />
               <AdjustmentsPanel submission={submission} />

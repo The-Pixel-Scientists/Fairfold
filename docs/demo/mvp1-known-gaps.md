@@ -75,6 +75,11 @@ and most of them are for whoever runs the install:
   save drafts for a person to use; no tool proposes a change to a record.
   There is no software development kit, and nothing brings data in from the
   system a funder uses today.
+- **Organisation Profile** (after v1.0). An operator makes a charity's
+  workspace; there is no sign-up page. The charity and the funder must be on
+  the same install, and a profile does not fill in an application's answers.
+  In the demo no file is stored, so a profile's documents show their dates
+  and versions and cannot be downloaded.
 
 ## Tools that follow v1.0
 

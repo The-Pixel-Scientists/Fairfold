@@ -37,6 +37,7 @@ import {
 } from './form.ts';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
+import { ProfileShare } from './ProfileShare.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
 import { canChange, crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
@@ -250,6 +251,8 @@ function overviewView(loaded: ApplicationWithFiles): View {
             </div>
           </Block>
         )}
+
+        <ProfileShare application={application} />
 
         <Block title="When you have finished">
           <p className="max-w-prose text-body text-ink">
