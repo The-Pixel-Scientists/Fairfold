@@ -251,8 +251,9 @@ function Trustees() {
         breadcrumbs={[{ label: 'Governance', to: GOVERNANCE_PATH }, { label: 'Trustee access' }]}
         title="Trustee access"
         description="Everyone who holds a seat, whether they can open the trustees' pages in the portal, and whether they have confirmed their interests."
-      />
-      <SectionNav current="trustees" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading who has access" retry={retry}>
         {(list) => <Access initial={list} />}
       </WhenLoaded>

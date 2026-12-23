@@ -6,9 +6,10 @@
 // is refused the way the API would refuse it.
 
 import { submissionQuerySchema } from '../../contracts/index.ts';
-import type { SubmissionQuery } from '../../contracts/index.ts';
+import type { SubmissionQuery, SubmissionSort } from '../../contracts/index.ts';
+import type { SortState } from '@pixel-scientists/ui';
 
-/** In the order they appear in the address. A page's `cursor` comes last. */
+/** In the order they appear in the address. The order follows, and a page's `cursor` comes last. */
 const FILTER_KEYS = [
   'programmeId',
   'roundId',
@@ -22,6 +23,8 @@ const FILTER_KEYS = [
   'q',
 ] as const;
 
+const ORDER_KEYS = ['sort', 'dir'] as const;
+
 type FilterKey = (typeof FILTER_KEYS)[number];
 
 /** A change to filters: a value sets one, undefined clears it. */
@@ -30,7 +33,7 @@ export type FilterChange = Partial<Record<FilterKey, string | undefined>>;
 /** "?status=submitted", or an empty string when there is nothing to say. */
 export function searchOf(query: SubmissionQuery): string {
   const params = new URLSearchParams();
-  for (const key of [...FILTER_KEYS, 'cursor'] as const) {
+  for (const key of [...FILTER_KEYS, ...ORDER_KEYS, 'cursor'] as const) {
     const value = query[key];
     if (value !== undefined) params.set(key, String(value));
   }
@@ -41,7 +44,8 @@ export function searchOf(query: SubmissionQuery): string {
 /**
  * The query after a filter changes. Any change returns to the first page, and
  * a round belongs to one programme and a stage to one round, so changing a
- * programme clears both and changing a round clears the stage.
+ * programme clears both and changing a round clears the stage. The order
+ * stays as it was.
  */
 export function withFilter(query: SubmissionQuery, change: FilterChange): SubmissionQuery {
   const cleared: FilterChange =
@@ -55,7 +59,34 @@ export function withFilter(query: SubmissionQuery, change: FilterChange): Submis
     const value = { ...query, ...cleared, ...change }[key];
     if (value !== undefined) next[key] = String(value);
   }
-  return submissionQuerySchema.parse(next);
+  return submissionQuerySchema.parse({ ...next, ...orderOf(query) });
+}
+
+/** The order a query asks for, and nothing else of it. */
+export function orderOf({ sort, dir }: SubmissionQuery): Pick<SubmissionQuery, 'sort' | 'dir'> {
+  return { ...(sort !== undefined && { sort }), ...(dir !== undefined && { dir }) };
+}
+
+/** The sorted column, for the table: the latest submitted first unless the query says otherwise. */
+export function sortOf({ sort, dir }: SubmissionQuery): SortState {
+  const direction = dir ?? (sort === undefined ? 'desc' : 'asc');
+  return {
+    key: sort ?? 'submitted',
+    direction: direction === 'desc' ? 'descending' : 'ascending',
+  };
+}
+
+/** The query in a new order, from its first page. The list's own order leaves the address clean. */
+export function withSort(query: SubmissionQuery, { key, direction }: SortState): SubmissionQuery {
+  const rest = withCursor(query, undefined);
+  delete rest.sort;
+  delete rest.dir;
+  if (key === 'submitted' && direction === 'descending') return rest;
+  return {
+    ...rest,
+    sort: key as SubmissionSort,
+    ...(direction === 'descending' && { dir: 'desc' as const }),
+  };
 }
 
 export function withCursor(query: SubmissionQuery, cursor: string | undefined): SubmissionQuery {
@@ -64,7 +95,7 @@ export function withCursor(query: SubmissionQuery, cursor: string | undefined): 
   return cursor === undefined ? rest : { ...rest, cursor };
 }
 
-/** True when any filter is set. A page of results is not a filter. */
+/** True when any filter is set. A page of results is not a filter, and nor is their order. */
 export function isFiltered(query: SubmissionQuery): boolean {
   return FILTER_KEYS.some((key) => query[key] !== undefined);
 }

@@ -52,6 +52,31 @@ describe('SectionTabs', () => {
     expect(current()).toEqual(['Awards']);
   });
 
+  it('marks the section it is told is open where all share one path', () => {
+    renderRouter(
+      '/funds?view=lists',
+      <Router
+        routes={[
+          {
+            path: '/funds',
+            title: 'Page',
+            component: () => (
+              <SectionTabs
+                label="Fund sections"
+                sections={[
+                  { to: '/funds?view=home', label: 'Home' },
+                  { to: '/funds?view=lists', label: 'Lists' },
+                ]}
+                current="/funds?view=lists"
+              />
+            ),
+          },
+        ]}
+      />,
+    );
+    expect(current()).toEqual(['Lists']);
+  });
+
   it('goes to the section', async () => {
     renderAt('/funds');
     await userEvent.click(screen.getByRole('link', { name: 'Budgets' }));

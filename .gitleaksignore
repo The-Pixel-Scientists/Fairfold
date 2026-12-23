@@ -28,3 +28,7 @@ cee033192cfdbf9f9eef456434db52b4c291a911:apps/api/test/isolation/world.ts:generi
 # and no key signed it.
 2e4ba53c3cdbaa8f05b75f44c77efd91bd3d8278:apps/portal/e2e/unsubscribe-api.ts:generic-api-key:6
 80b44c15e457a40e8b2b6bcd9c5b4fb4a9eb7e90:apps/portal/src/unsubscribe/unsubscribe.test.tsx:generic-api-key:13
+#
+# The made-up private key in the single sign-on screens' test, before it was
+# written once. It is base64 of "secret" between a key's first and last lines.
+e54c95e9c782687274ee62df3cf9e35b41c3f6f3:apps/console/src/platform/sso/sso.test.tsx:private-key:359

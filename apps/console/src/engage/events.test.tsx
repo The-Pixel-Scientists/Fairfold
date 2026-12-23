@@ -168,7 +168,7 @@ describe('the events list', () => {
     openConsole('/northfield/communications/events');
 
     expect(await screen.findByText('No events yet')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /event/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /(new|make an) event/i })).toBeNull();
   });
 });
 

@@ -422,6 +422,11 @@ including:
   - Used assertion ids are kept until they expire, to refuse replays. A
     response or IdP metadata document containing a DTD is refused before
     parsing. Single logout stays off.
+  - Off unless the operator sets `TPS_AUTH_SAML=on`, until an independent
+    review of the code (added December 2026).
+  - A certificate's end date is shown to administrators and not enforced:
+    trust comes from the certificate saved for the provider, so an expired one
+    is trusted until it is removed (added December 2026).
 
 #### Outbound requests
 

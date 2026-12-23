@@ -25,6 +25,11 @@
 //     must come to the console's host with no `Origin` at all, as JSON. It
 //     reads a bearer token and never a cookie, so a page has nothing to
 //     ride on, and a request that names any origin is refused.
+//     With SAML on, a provider's answer (ADR 0010) is a third exemption: a
+//     form posted by the browser from the provider's own site, so from any
+//     `Origin`, to exactly the SAML ACS route on the console's host. Its
+//     authority is the provider's signature on an answer to a request of
+//     ours. The route reads no cookie and signs nobody in.
 //
 // CORS stays off: no route or hook sends an Access-Control-* header.
 
@@ -78,6 +83,7 @@ import { ssoAdmin, type SsoAdmin } from './sso/admin.ts';
 import { systemTxtLookup, type TxtLookup } from './sso/domains.ts';
 import { JwksCache, type FetchJson } from './sso/oidc/jwks.ts';
 import { ssoRoutes } from './sso/routes.ts';
+import { isSamlAcs, registerSamlTransport } from './sso/saml/transport.ts';
 import { ssoSecretKeys } from './sso/secrets.ts';
 import { stepUpRoutes } from './step-up.ts';
 import { formatRoutes } from './formats.ts';
@@ -442,6 +448,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     if (resolved === 'portal' && isOneClickUnsubscribe(request)) return undefined;
     if (isClientTokenRequest(request)) return undefined;
     if (isInboundMailRequest(request)) return undefined;
+    if (settings.saml && resolved === 'console' && isSamlAcs(request)) return undefined;
     if (isAgentEndpoint(request)) {
       // An agent is a program, not a page: a request that names an origin came from a browser, and is refused.
       if (resolved !== 'console' || request.headers.origin !== undefined) {
@@ -470,6 +477,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     });
     await app.register(
       (scope, _options, done) => {
+        if (settings.saml) registerSamlTransport(scope);
         registerRoutes(scope, routes, {
           readSession,
           inTenant: () => Promise.reject(new Error('Auth routes run with no tenant transaction.')),
@@ -494,6 +502,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
       auth,
       keys: ssoKeys,
       consoleBase,
+      saml: settings.saml,
       lookupTxt: deps.sso?.lookupTxt ?? systemTxtLookup(),
       ...(deps.sso?.fetcher === undefined ? {} : { fetcher: deps.sso.fetcher }),
     }),

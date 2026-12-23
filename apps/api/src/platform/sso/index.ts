@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The console's single sign-on settings (ADR 0010, SSO): a funder's OIDC
-// providers and the email domains each may sign in. The policy checks
+// and SAML providers and the email domains each may sign in. The policy checks
 // platform.sso.manage, and step-up for each change, before these run; the
 // auth module does the work as app_auth (Auth['sso']), and these record
 // the audit event in the request's own transaction. No event holds a
@@ -13,6 +13,7 @@ import {
   changeSsoProvider,
   getSsoProvider,
   listSsoProviders,
+  readSamlMetadata,
   removeSsoDomain,
   removeSsoProvider,
   verifySsoDomain,
@@ -49,6 +50,8 @@ export function ssoAdminRoutes(auth: SsoAuth): readonly Route[] {
   const { sso } = auth;
   return [
     route(listSsoProviders, async ({ tx, context }) => sso.list(await tenantOf(tx, context))),
+
+    route(readSamlMetadata, ({ input }) => Promise.resolve(sso.readMetadata(input.body.metadata))),
 
     route(getSsoProvider, async ({ tx, context, input }) =>
       sso.read(await tenantOf(tx, context), input.params.providerId),

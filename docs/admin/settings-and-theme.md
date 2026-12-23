@@ -2,9 +2,11 @@
 
 Use **Settings** to set your funder's name, time zone, logo and colours. You
 need the **Administrator** role. Choose **Settings** in the main navigation.
-The page has these sections: **General**, **Look**, **Wording**, **Menu**,
-**Websites**, **Modules** and **Approvals**. Modules have their [own page](modules.md).
-[Single sign-on](single-sign-on.md) joins them once this version serves it.
+The settings pages are listed down the side, such as **General**, **Look**,
+**Wording** and **Menu**. On a phone or a narrow window, choose **All
+settings** above the page to see the list. Modules have their
+[own page](modules.md). [Single sign-on](single-sign-on.md) joins the list
+once this version serves it.
 
 ## Change your funder's details
 
@@ -66,7 +68,10 @@ one does not move. A funder keeps at most 400 days off.
 Fairfold ships with everyday words for roles, decisions and statuses. Every
 organisation names these differently, so you can replace any of them.
 
-1. Choose **Settings**, then **Wording**.
+1. Choose **Settings**, then **Wording**. The words are grouped by the tool
+   that uses them. Choose a group at the top of the page to go to it, or type
+   in **Find a word** to see only the boxes that match. **Find a word** looks
+   at the shipped word, your own word, and the names of the tools and groups.
 2. Type your own word in any box. The box shows the shipped word until you
    do. Leave a box empty to keep the shipped word.
    - **Roles**: what you call the people who use Fairfold, such as "Grants

@@ -153,6 +153,19 @@ without=$(helm template tps "$chart" --values "$values" --kube-version "$oldest"
 if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG|OPEN_GRANTS)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
   fail 'The chart names a module feature that was left off.'
 fi
+# SAML sign-in is off unless api.saml turns it on, for an install whose
+# values say nothing about it as well.
+grep --quiet --after-context=1 'name: TPS_AUTH_SAML' "$work/rendered.yaml" \
+  || fail 'The API is not told whether SAML is on.'
+for setting in true=on false=off null=off; do
+  helm template tps "$chart" --values "$values" --kube-version "$oldest" \
+    --set "api.saml=${setting%=*}" --show-only templates/api.yaml > "$work/rendered-saml.yaml" \
+    || fail "The schema refused api.saml=${setting%=*}."
+  grep --after-context=1 'name: TPS_AUTH_SAML' "$work/rendered-saml.yaml" > "$work/saml.txt" || true
+  grep --quiet "value: \"${setting#*=}\"" "$work/saml.txt" \
+    || fail "api.saml=${setting%=*} does not set TPS_AUTH_SAML to ${setting#*=}."
+done
+refuses --set-string api.saml=on
 # Forms on other websites are off without a host of their own, which must be
 # on a different domain from the apps'. A certificate of its own is mounted
 # in place of the edge's.

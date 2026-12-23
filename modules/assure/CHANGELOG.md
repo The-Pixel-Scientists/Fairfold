@@ -10,6 +10,8 @@ Planned as `assure-v0.1.0`, the first release, for the wave 1 launch in March
 
 ### Added
 
+- The way between Due Diligence's own pages is a row of tabs under the title,
+  and an organisation's page leads back with breadcrumbs.
 - Registry lookups from the Charity Commission and Companies House, kept as
   dated copies and refreshed on request.
 - Lookups of Scottish and Northern Irish charities (OSCR and CCNI), read from

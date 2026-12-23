@@ -152,8 +152,9 @@ function Interests({ initial }: { initial: OwnInterests }) {
             Declare an interest
           </Button>
         }
-      />
-      <SectionNav current="own" />
+      >
+        <SectionNav />
+      </PageHeader>
       <p role="status" className="text-body font-medium text-success empty:hidden">
         {status}
       </p>
