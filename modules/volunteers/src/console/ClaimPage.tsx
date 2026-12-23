@@ -25,7 +25,7 @@ import {
   useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import type { Column } from '@pixel-scientists/ui';
+import type { ButtonVariant, Column } from '@pixel-scientists/ui';
 import {
   AreaField,
   ConfirmDialog,
@@ -263,9 +263,9 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
     setAsking(null);
     setChanging(false);
   };
-  const button = (label: string, to: Asking, primary = false) => (
+  const button = (label: string, to: Asking, variant: ButtonVariant = 'secondary') => (
     <Button
-      {...(primary ? { variant: 'primary' as const } : {})}
+      variant={variant}
       onClick={() => {
         setAsking(to);
       }}
@@ -298,7 +298,7 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
         ]}
         actions={
           <>
-            {check && claim.status === 'claimed' && button('Check claim', 'check', true)}
+            {check && claim.status === 'claimed' && button('Check claim', 'check', 'primary')}
             {check && early && !changing && (
               <Button
                 onClick={() => {
@@ -311,15 +311,15 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
             {check && claim.status === 'claimed' && button('Send back', 'return')}
             {claim.status === 'asked' && approval?.canDecide === true && (
               <>
-                {button('Approve claim', 'approve', true)}
-                {button('Refuse claim', 'refuse')}
+                {button('Approve claim', 'approve', 'primary')}
+                {button('Refuse claim', 'refuse', 'dangerOutline')}
               </>
             )}
             {check &&
               claim.status === 'asked' &&
               approval?.own === true &&
               button('Take back', 'take-back')}
-            {check && claim.status === 'approved' && button('Record as paid', 'pay', true)}
+            {check && claim.status === 'approved' && button('Record as paid', 'pay', 'primary')}
           </>
         }
       />

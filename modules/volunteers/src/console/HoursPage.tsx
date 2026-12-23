@@ -291,6 +291,7 @@ function Table({
                     <span className="sr-only">{`${nameOf(row.person)}, ${formatDay(row.workedOn)}`}</span>
                   </Button>
                   <Button
+                    variant="dangerOutline"
                     onClick={() => {
                       ask({ kind: 'remove', entry: row });
                     }}

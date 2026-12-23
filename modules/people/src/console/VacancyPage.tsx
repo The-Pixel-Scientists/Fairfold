@@ -12,6 +12,7 @@ import {
   Notice,
   PageHeader,
   Panel,
+  PermittedLink,
   RecordHistory,
   Stats,
   SummaryList,
@@ -274,7 +275,6 @@ function Standing({ vacancy, timeZone }: { vacancy: Vacancy; timeZone: string })
 }
 
 function Job({ vacancy, change }: { vacancy: Vacancy; change: boolean }) {
-  const forms = useCan('forms.forms.manage');
   const essential = vacancy.criteria.filter((criterion) => criterion.essential);
   const desirable = vacancy.criteria.filter((criterion) => !criterion.essential);
   const salary = formatSalary(vacancy);
@@ -323,10 +323,10 @@ function Job({ vacancy, change }: { vacancy: Vacancy; change: boolean }) {
               value:
                 vacancy.form === null ? (
                   'Why they are applying'
-                ) : forms ? (
-                  <Link to={formPath(vacancy.form.id)}>{vacancy.form.name}</Link>
                 ) : (
-                  vacancy.form.name
+                  <PermittedLink permission="forms.forms.manage" to={formPath(vacancy.form.id)}>
+                    {vacancy.form.name}
+                  </PermittedLink>
                 ),
             },
             {
@@ -821,6 +821,9 @@ function Dialogs({
   }
 }
 
+/** Steps that cannot be taken back, so their buttons stand apart. */
+const ends: ReadonlySet<Asking> = new Set(['refuse', 'cancel', 'remove']);
+
 /** The steps open to this member now, the one to take next first. */
 function useSteps(vacancy: Vacancy, now: number): readonly (readonly [Asking, string])[] {
   const write = useCan('people.vacancies.manage');
@@ -897,7 +900,13 @@ function VacancyView({ initial }: { initial: Vacancy }) {
         actions={steps.map(([step, label], index) => (
           <Button
             key={step}
-            {...(index === 0 && step !== 'copy' ? { variant: 'primary' as const } : {})}
+            variant={
+              ends.has(step)
+                ? 'dangerOutline'
+                : index === 0 && step !== 'copy'
+                  ? 'primary'
+                  : 'secondary'
+            }
             onClick={() => {
               setAsking(step);
             }}

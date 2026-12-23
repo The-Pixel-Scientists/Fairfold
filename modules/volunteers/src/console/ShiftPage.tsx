@@ -523,6 +523,7 @@ function ShiftView({ initial }: { initial: Shift }) {
                     Change shift
                   </Button>
                   <Button
+                    variant="dangerOutline"
                     onClick={() => {
                       setAsking('cancel');
                     }}

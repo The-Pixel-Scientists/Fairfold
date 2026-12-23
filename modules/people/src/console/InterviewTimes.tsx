@@ -284,6 +284,7 @@ export function InterviewTimes({
   };
   const button = (label: string, slot: Slot, to: Asking) => (
     <Button
+      variant={to.kind === 'remove' ? 'dangerOutline' : 'secondary'}
       onClick={() => {
         setAsking(to);
       }}

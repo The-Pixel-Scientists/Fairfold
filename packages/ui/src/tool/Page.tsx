@@ -6,6 +6,7 @@ import { useId } from 'react';
 import type { ReactNode } from 'react';
 
 import {
+  AccessAdvice,
   Button,
   buttonClassName,
   Dialog,
@@ -49,7 +50,7 @@ export function gateFor<const P extends string>(denied: Readonly<Record<P, Denie
       <div className="flex flex-col gap-stack">
         <PageHeading>{title}</PageHeading>
         <EmptyState title={denied[permission].title}>
-          <p>{denied[permission].advice}</p>
+          <AccessAdvice>{denied[permission].advice}</AccessAdvice>
         </EmptyState>
       </div>
     );

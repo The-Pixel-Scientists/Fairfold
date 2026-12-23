@@ -10,6 +10,7 @@ import {
   Meter,
   PageHeader,
   Panel,
+  PermittedLink,
   RecordHistory,
   Stats,
   SummaryList,
@@ -145,7 +146,6 @@ function Shifts({ role }: { role: Role }) {
 function RoleView({ initial }: { initial: Role }) {
   const navigate = useNavigate();
   const manage = useCan('volunteers.roles.manage');
-  const forms = useCan('forms.forms.manage');
   const timeZone = useTenantTimeZone();
   const [role, setRole] = useState(initial);
   const [asking, setAsking] = useState<'open' | 'close' | 'remove' | null>(null);
@@ -199,6 +199,7 @@ function RoleView({ initial }: { initial: Role }) {
               )}
               {role.removable && (
                 <Button
+                  variant="dangerOutline"
                   onClick={() => {
                     setAsking('remove');
                   }}
@@ -259,12 +260,13 @@ function RoleView({ initial }: { initial: Role }) {
               value:
                 role.applicationFormId === null ? (
                   'None: people send a short message'
-                ) : forms ? (
-                  <Link to={formPath(role.applicationFormId)}>
-                    {role.applicationForm ?? 'Untitled form'}
-                  </Link>
                 ) : (
-                  (role.applicationForm ?? 'A form')
+                  <PermittedLink
+                    permission="forms.forms.manage"
+                    to={formPath(role.applicationFormId)}
+                  >
+                    {role.applicationForm ?? 'Untitled form'}
+                  </PermittedLink>
                 ),
             },
             { term: 'Looked after by', value: role.lead?.name ?? 'No one yet' },

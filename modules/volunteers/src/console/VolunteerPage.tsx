@@ -310,6 +310,7 @@ function EvidenceTab({
                   Change <span className="sr-only">{row.requirement.name}</span>
                 </Button>
                 <Button
+                  variant="dangerOutline"
                   onClick={() => {
                     ask({ kind: 'remove-evidence', evidence: row });
                   }}
@@ -437,6 +438,7 @@ function ThanksTab({
               </div>
               {open && (
                 <Button
+                  variant="dangerOutline"
                   onClick={() => {
                     ask({ kind: 'remove-thanks', thanks });
                   }}
