@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { committedIn, type TestTenant } from '../../../../packages/db/test/tenants.ts';
 import { requestsByHand } from './by-hand.ts';
 import { alsoCalled, named, places, type Place } from './places.ts';
+import type { Order } from './order.ts';
 import { requestFor, type IdFor, type MadeRequest } from './requests.ts';
 import { keyOf, type MemberContract } from './world.ts';
 
@@ -41,8 +42,12 @@ export function placeOf(path: string): Place | undefined {
   return closest === undefined ? undefined : places[closest];
 }
 
-async function find(client: Client, tenant: TestTenant, place: Place): Promise<Found | null> {
-  // The oldest row by where it is stored, so every run of the walk picks the same kind of record.
+async function find(
+  client: Client,
+  tenant: TestTenant,
+  order: Order,
+  place: Place,
+): Promise<Found | null> {
   const [, table, alias] = /^([\w.]+)(?:\s+(?!JOIN)(\w+))?/.exec(place.from) ?? [];
   const columns = Object.entries(place.ids).map(([name, column]) => `${column}::text AS "${name}"`);
   const membership =
@@ -53,9 +58,9 @@ async function find(client: Client, tenant: TestTenant, place: Place): Promise<F
   const { rows } = await committedIn(client, tenant.id, (inTenant) =>
     inTenant.query<Record<string, string> & { reached_by: string | null }>(
       `SELECT * FROM (SELECT ${columns.join(', ')}, ${membership} AS reached_by,
-              ${table === undefined ? 'NULL' : `${alias ?? table}.ctid`} AS stored_at
+              row_number() OVER (${table === undefined ? '' : `ORDER BY ${order(table, alias, place.last === true ? 'DESC' : 'ASC')}`}) AS age
          FROM ${place.from}${place.where === undefined ? '' : ` WHERE ${place.where}`}) AS found
-        ORDER BY reached_by IS NULL, stored_at LIMIT 1`,
+        ORDER BY reached_by IS NULL, age LIMIT 1`,
     ),
   );
   const [row] = rows;
@@ -65,15 +70,16 @@ async function find(client: Client, tenant: TestTenant, place: Place): Promise<F
 }
 
 /**
- * Finds and remembers the first funder's records, as migrator on `client`.
+ * Finds and remembers the first funder's records, as migrator on `client`: the
+ * first of each in `order`, so every run of the walk names the same ones.
  * `forget` them when a request may have changed one.
  */
-export function recordsOf(client: Client, tenant: TestTenant) {
+export function recordsOf(client: Client, tenant: TestTenant, order: Order) {
   const found = new Map<Place, Found | null>();
   const at = async (place: Place): Promise<Found | null> => {
     const known = found.get(place);
     if (known !== undefined) return known;
-    const record = await find(client, tenant, place);
+    const record = await find(client, tenant, order, place);
     found.set(place, record);
     return record;
   };

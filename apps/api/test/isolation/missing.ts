@@ -47,6 +47,7 @@ import {
   involvementRow,
   volunteerRow,
 } from '../../../../packages/db/test/volunteers/fixtures.ts';
+import type { Order } from './order.ts';
 
 type Client = Parameters<typeof insertRow>[0];
 
@@ -80,16 +81,18 @@ export async function seatTrustee(
   );
 }
 
-export async function addMissing(tenant: TestTenant): Promise<void> {
+export async function addMissing(tenant: TestTenant, order: Order): Promise<void> {
   await withClient('migrator', (client) =>
-    committedIn(client, tenant.id, (inTenant) => add(inTenant, tenant)),
+    committedIn(client, tenant.id, (inTenant) => add(inTenant, tenant, order)),
   );
 }
 
-async function add(client: Client, tenant: TestTenant): Promise<void> {
-  /** The first row of a query, which the demo's data always has. */
-  const one = async (sql: string): Promise<Record<string, string>> => {
-    const { rows } = await client.query<Record<string, string>>(`${sql} LIMIT 1`);
+async function add(client: Client, tenant: TestTenant, order: Order): Promise<void> {
+  /** The first row of a query in the order `tables` were written, each with any alias after it. */
+  const one = async (sql: string, ...tables: string[]): Promise<Record<string, string>> => {
+    const { rows } = await client.query<Record<string, string>>(
+      `${sql} ORDER BY ${tables.map((named) => order(...(named.split(' ') as [string, string?]))).join(', ')} LIMIT 1`,
+    );
     const [row] = rows;
     if (row === undefined) throw new Error(`The demo's data has nothing for: ${sql}`);
     return row;
@@ -99,13 +102,20 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
 
   const { id: member = '' } = await one(
     "SELECT id FROM app.membership WHERE roles @> ARRAY['programme_manager']",
+    'app.membership',
   );
-  const { id: organisation = '' } = await one('SELECT id FROM party.organisation');
+  const { id: organisation = '' } = await one(
+    'SELECT id FROM party.organisation',
+    'party.organisation',
+  );
   const application = await one(
     `SELECT a.id, a.round_id, a.organisation_id, a.form_version_id FROM grants.application a
        JOIN party.person p ON p.id = a.applicant_person_id
        JOIN app.membership m ON m.user_id = p.user_id
       WHERE a.status = 'submitted' AND a.organisation_id IS NOT NULL`,
+    'grants.application a',
+    'party.person p',
+    'app.membership m',
   );
   /** A clean file whose bytes are STORED, which the walk's storage answers for every key. */
   const file = async (change: Row = {}): Promise<string> => {
@@ -247,17 +257,22 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
     reason_code: 'access_needs',
     granted_by: member,
   });
-  const colleague = await one('SELECT id, application_id FROM grants.application_colleague');
+  const colleague = await one(
+    'SELECT id, application_id FROM grants.application_colleague',
+    'grants.application_colleague',
+  );
   await make('grants.application_handover', {
     application_id: colleague['application_id'],
     colleague_id: colleague['id'],
-    requested_by: (await one("SELECT id FROM app.membership WHERE roles @> ARRAY['applicant']"))[
-      'id'
-    ],
+    requested_by: (
+      await one("SELECT id FROM app.membership WHERE roles @> ARRAY['applicant']", 'app.membership')
+    )['id'],
   });
   const message = await one(
     `SELECT m.id, t.application_id FROM grants.application_message t
        JOIN app.message m ON m.thread_id = t.thread_id`,
+    'grants.application_message t',
+    'app.message m',
   );
   await make('grants.application_revision', {
     application_id: message['application_id'],
@@ -280,7 +295,7 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
   await make('grants.history_import', {
     title: 'Earlier grants',
     kind: 'applications',
-    programme_id: (await one('SELECT id FROM grants.programme'))['id'],
+    programme_id: (await one('SELECT id FROM grants.programme', 'grants.programme'))['id'],
     mapping: JSON.stringify({
       kind: 'applications',
       columns: {
@@ -314,9 +329,12 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
   const stages = await one(
     `SELECT a.id AS application_id, a.round_id, f.id AS from_stage_id, t.id AS to_stage_id
        FROM grants.application a
-       JOIN grants.stage f ON f.round_id = a.round_id
+       JOIN grants.stage f ON f.id = a.stage_id
        JOIN grants.stage t ON t.round_id = a.round_id AND t.id <> f.id
       WHERE a.status = 'submitted'`,
+    'grants.application a',
+    'grants.stage f',
+    'grants.stage t',
   );
   await make('grants.stage_move', {
     ...stages,
@@ -345,6 +363,8 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
     `SELECT a.round_id, a.form_version_id, a.applicant_person_id, o.id AS organisation_id
        FROM grants.application a, party.organisation o
       WHERE NOT EXISTS (SELECT FROM grants.application t WHERE t.organisation_id = o.id)`,
+    'grants.application a',
+    'party.organisation o',
   );
   await make('grants.application', { ...assisted, submission_route: 'assisted' });
   const { application_id: applied = '', ...monitored } = await one(
@@ -353,6 +373,10 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
        JOIN app.membership m ON m.user_id = p.user_id
        JOIN grants.round r ON r.id = a.round_id
       WHERE a.status = 'submitted' AND r.closes_at < now()`,
+    'grants.application a',
+    'party.person p',
+    'app.membership m',
+    'grants.round r',
   );
   await client.query('UPDATE grants.round SET monitoring_form_version_id = $2 WHERE id = $1', [
     monitored['round_id'],
@@ -366,7 +390,7 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
   });
   await client.query(
     `UPDATE grants.historic_file SET file_id = $1, state = 'stored', stored_by = $2, stored_at = now()
-      WHERE id = (SELECT id FROM grants.historic_file LIMIT 1)`,
+      WHERE id = (SELECT id FROM grants.historic_file ORDER BY ${order('grants.historic_file')} LIMIT 1)`,
     [await file(), member],
   );
 
@@ -379,6 +403,9 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
          JOIN party.person p ON p.user_id IS NOT NULL
          JOIN app.membership m ON m.user_id = p.user_id
         WHERE f.status = 'published' AND m.roles = ARRAY['applicant']`,
+      'forms.form_version f',
+      'party.person p',
+      'app.membership m',
     )),
     route: 'signed_in',
     status: 'submitted',
@@ -391,12 +418,18 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
     `SELECT p.id FROM party.person p JOIN app.membership m ON m.user_id = p.user_id
       WHERE m.roles = ARRAY['applicant']
         AND NOT EXISTS (SELECT FROM volunteers.volunteer v WHERE v.person_id = p.id)`,
+    'party.person p',
+    'app.membership m',
   );
   const settled = await one(
     `SELECT s.id AS shift, s.role_id AS role, t.id AS stage, k.id AS kind, q.id AS requirement
        FROM volunteers.shift s, volunteers.stage t, volunteers.list_item k, volunteers.requirement q
       WHERE s.status = 'planned' AND s.starts_at > now()
         AND t.kind = 'active' AND k.list = 'expense_kind'`,
+    'volunteers.shift s',
+    'volunteers.stage t',
+    'volunteers.list_item k',
+    'volunteers.requirement q',
   );
   const parts = {
     member,
@@ -460,14 +493,17 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
     snapshotRow(tenant, organisation),
   );
   await insertRow(client, 'assure.lookup_officer', officerRow(tenant, snapshot));
-  const run = await one('SELECT id, party_id FROM assure.screening_run');
+  const run = await one('SELECT id, party_id FROM assure.screening_run', 'assure.screening_run');
   const list = await addList(client);
   await insertRow(
     client,
     'assure.screening_match',
     matchRow(tenant, run['id'] ?? '', run['party_id'] ?? '', list),
   );
-  const { id: response } = await one('SELECT id FROM assure.checklist_response');
+  const { id: response } = await one(
+    'SELECT id FROM assure.checklist_response',
+    'assure.checklist_response',
+  );
   await make('assure.checklist_response_file', {
     response_id: response,
     item_id: '0b9f3c1e-5d2a-4b7e-9c1f-2a3b4c5d6e7f',
@@ -475,7 +511,9 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
     ...by,
   });
   await make('assure.visit_evidence', {
-    visit_id: (await one('SELECT id FROM assure.monitoring_visit'))['id'],
+    visit_id: (await one('SELECT id FROM assure.monitoring_visit', 'assure.monitoring_visit'))[
+      'id'
+    ],
     file_id: await file(),
     caption: 'The hall',
     added_by: member,
@@ -489,6 +527,9 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
        JOIN assure.visit_member w ON w.membership_id = d.membership_id
        JOIN assure.monitoring_visit v ON v.id = w.visit_id
       WHERE d.stopped_at IS NULL`,
+    'field.device d',
+    'assure.visit_member w',
+    'assure.monitoring_visit v',
   );
   for (let copies = 0; copies < 3; copies += 1) {
     await make('field.packet', {
@@ -500,16 +541,24 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
   }
 
   // Impact.
-  const result = await one(`SELECT i.id AS result_id, i.framework_id FROM impact.result i
-       JOIN impact.framework f ON f.id = i.framework_id WHERE f.archived_at IS NULL`);
+  const result = await one(
+    `SELECT i.id AS result_id, i.framework_id FROM impact.result i
+       JOIN impact.framework f ON f.id = i.framework_id WHERE f.archived_at IS NULL`,
+    'impact.result i',
+    'impact.framework f',
+  );
   await make('impact.result_evidence', {
     ...result,
     file_id: await file(),
     caption: 'Synthetic survey summary',
     added_by: member,
   });
-  const figure = await one(`SELECT i.id AS figure_id, i.framework_id FROM impact.reported_figure i
-       JOIN impact.framework f ON f.id = i.framework_id WHERE i.state <> 'accepted' AND f.archived_at IS NULL`);
+  const figure = await one(
+    `SELECT i.id AS figure_id, i.framework_id FROM impact.reported_figure i
+       JOIN impact.framework f ON f.id = i.framework_id WHERE i.state <> 'accepted' AND f.archived_at IS NULL`,
+    'impact.reported_figure i',
+    'impact.framework f',
+  );
   await make('impact.reported_figure_evidence', {
     ...figure,
     file_id: await file(),
@@ -521,6 +570,7 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
     one(
       `SELECT id AS report_id, version AS report_version FROM insight.report_definition
         WHERE kind = '${kind}'`,
+      'insight.report_definition',
     );
   const ran = { outcome: 'shown', ...by, updated_by: member };
   await make('insight.report_run', { ...(await report('warehouse')), kind: 'warehouse', ...ran });
@@ -590,7 +640,8 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
   ] as const) {
     await client.query(
       `UPDATE privacy.rights_request SET ${column} = $1
-        WHERE id = (SELECT id FROM privacy.rights_request WHERE export_job_request_id IS NULL LIMIT 1)`,
+        WHERE id = (SELECT id FROM privacy.rights_request WHERE export_job_request_id IS NULL
+                     ORDER BY ${order('privacy.rights_request')} LIMIT 1)`,
       [requests[kind]],
     );
   }
