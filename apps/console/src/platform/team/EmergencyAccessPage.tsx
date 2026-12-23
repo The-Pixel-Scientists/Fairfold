@@ -185,7 +185,6 @@ function Unreachable() {
       align: 'end',
       cell: (row) => (
         <Button
-          variant="quiet"
           onClick={() => {
             setAsked(row);
           }}

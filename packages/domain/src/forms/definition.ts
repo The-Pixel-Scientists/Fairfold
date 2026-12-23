@@ -80,6 +80,11 @@ export const savesToSchema = z.strictObject({
 
 export type SavesTo = z.output<typeof savesToSchema>;
 
+/** Marks a question as asking for one of the funder's indicators, whose answer goes to Impact (measures.ts). */
+const measuresSchema = z.strictObject({ frameworkId: z.uuid(), indicatorId: z.uuid() });
+
+export type Measures = Readonly<z.output<typeof measuresSchema>>;
+
 const question = {
   id: fieldIdSchema,
   label: z.string().min(1).max(500),
@@ -157,8 +162,18 @@ export const fieldSchema = z.discriminatedUnion('type', [
     maxWords: limit(5000),
     maxCharacters: limit(LONG_TEXT_MAX_CHARACTERS),
   }),
-  z.strictObject({ ...question, type: z.literal('number'), ...numberLimits }),
-  z.strictObject({ ...question, type: z.literal('currency'), ...currencyLimits }),
+  z.strictObject({
+    ...question,
+    type: z.literal('number'),
+    ...numberLimits,
+    measures: measuresSchema.optional(),
+  }),
+  z.strictObject({
+    ...question,
+    type: z.literal('currency'),
+    ...currencyLimits,
+    measures: measuresSchema.optional(),
+  }),
   z.strictObject({ ...question, type: z.literal('date') }),
   z.strictObject({ ...question, type: z.literal('email') }),
   z.strictObject({ ...question, type: z.literal('phone') }),

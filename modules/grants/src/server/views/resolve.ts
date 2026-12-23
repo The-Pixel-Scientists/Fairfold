@@ -129,6 +129,18 @@ async function visibleAnswers(
   return new Set([...verdict].filter(([, allowed]) => allowed).map(([id]) => id));
 }
 
+/** A stored view's filter, sort and columns, or nothing where they no longer read. */
+export function parseView(
+  row: Pick<ViewRow, 'filter' | 'sort' | 'columns'>,
+): Pick<ResolvedView, 'filter' | 'sort' | 'columns'> | undefined {
+  const filter = viewFilterSchema.safeParse(row.filter);
+  const sort = viewSortSchema.safeParse(row.sort);
+  const columns = viewInputSchema.shape.columns.safeParse(row.columns.map(columnOf));
+  return filter.success && sort.success && columns.success
+    ? { filter: filter.data, sort: sort.data, columns: columns.data }
+    : undefined;
+}
+
 /** The stored view as this viewer may use it, or the code that refuses it. */
 export async function resolveView(
   tx: Tx,
@@ -136,13 +148,11 @@ export async function resolveView(
   row: ViewRow,
 ): Promise<ResolvedView | Unusable> {
   if (!viewer.permissions.has('grants.applications.read')) return { code: 'forbidden' };
-  const filter = viewFilterSchema.safeParse(row.filter);
-  const sort = viewSortSchema.safeParse(row.sort);
-  const columns = viewInputSchema.shape.columns.safeParse(row.columns.map(columnOf));
-  if (!filter.success || !sort.success || !columns.success) return { code: 'unusable' };
+  const view = parseView(row);
+  if (view === undefined) return { code: 'unusable' };
 
-  const answers = columns.data.some((column) => column.kind === 'answer')
-    ? await visibleAnswers(tx, viewer.audience, filter.data)
+  const answers = view.columns.some((column) => column.kind === 'answer')
+    ? await visibleAnswers(tx, viewer.audience, view.filter)
     : new Set<string>();
   return {
     id: row.id,
@@ -150,11 +160,7 @@ export async function resolveView(
     createdBy: row.created_by,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
-    ...restrictView(
-      { filter: filter.data, sort: sort.data, columns: columns.data },
-      viewer.audience,
-      answers,
-    ),
+    ...restrictView(view, viewer.audience, answers),
   };
 }
 

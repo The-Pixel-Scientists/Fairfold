@@ -80,7 +80,9 @@ export const exemptionWords: Readonly<Record<CopyExemption, string>> = {
 
 /** A code in the organisation's own words; the code itself if its list has lost it. */
 export const labelOf = (lists: CaseLists, list: CaseListName, code: string): string =>
-  lists[list].find((item) => item.code === code)?.label ?? code;
+  lists[list].find((item) => item.code === code)?.label ??
+  // The database ends a case with this reason when the person is erased.
+  (code === 'erased' ? 'Their details were erased' : code);
 
 /** What a list offers now, with the one already chosen kept in it even when it is put away. */
 export const offered = (

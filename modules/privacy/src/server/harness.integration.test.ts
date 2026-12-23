@@ -52,6 +52,10 @@ export const deps: PrivacyDependencies = {
   tenantTimeZone: () => Promise.resolve('Europe/London'),
   now: () => clock.now,
   nonWorkingDates: () => Promise.resolve(new Set()),
+  ownPerson: () => Promise.reject(new Error('A test of the portal gives its own.')),
+  requestManagers: () => Promise.resolve([]),
+  queueReminder: () => Promise.resolve(),
+  personNames: () => Promise.resolve(new Map()),
 };
 
 export const handlers = privacyHandlers(deps);
@@ -120,6 +124,8 @@ export async function as<T>(
       };
     return work(tx, {
       audit: { record: keep('record'), read: keep('read') },
+      config: { record: () => Promise.resolve() },
+      requestId: randomUUID(),
       session: { tenant: fixture.tenant.id },
       membership: { id: member },
     });

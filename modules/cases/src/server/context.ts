@@ -54,6 +54,8 @@ export interface CaseContext {
     readonly id: string;
     readonly permissions: ReadonlySet<Permission>;
   };
+  /** Ties the events the database writes to the request that asked. */
+  readonly requestId: string;
 }
 
 /** A framework in Impact, with the outcomes a case is closed against. */

@@ -252,6 +252,7 @@ describe('the warehouse columns the classification map lets through', () => {
         'indicator_id',
         'programme_id',
         'application_id',
+        'report_id',
         'period_start',
         'period_end',
         'value',

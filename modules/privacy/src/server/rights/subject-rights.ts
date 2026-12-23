@@ -8,7 +8,7 @@
 
 import type { ErasureStatus, JobRequest } from '@pixel-scientists/domain/platform/subject-access';
 
-import type { ConsentHistory } from '../../contracts/index.ts';
+import type { ConsentHistory, ErasurePreview } from '../../contracts/index.ts';
 import type { PrivacyContext } from '../context.ts';
 
 export interface SubjectRights {
@@ -16,6 +16,8 @@ export interface SubjectRights {
   startExport(personId: string): Promise<string>;
   /** Starts the platform's erasure for a person with the reason `subject_request`, and answers the job request's id. A person already erased fails as the platform's 404. */
   startErasure(personId: string): Promise<string>;
+  /** Whether a hold stops an erasure of this person, and what one would leave (ADR 0070). */
+  erasurePreview(personId: string): Promise<ErasurePreview>;
   /** The export's status, or null where there is no such export in the tenant. */
   exportStatus(jobRequestId: string): Promise<JobRequest | null>;
   /** The erasure's status, or null where there is no such erasure in the tenant. */

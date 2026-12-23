@@ -36,6 +36,7 @@ const report = (n: number, change: object = {}) => ({
   opensOn: '2027-06-16',
   writable: true,
   returnNotes: [],
+  covers: null,
   ...change,
 });
 
@@ -105,6 +106,16 @@ describe('the progress reports page', () => {
 
 describe('a progress report page', () => {
   const one = report(1).id;
+
+  it('says which months it covers, once the funder has set them', async () => {
+    const covers = { from: '2027-04-01', to: '2027-09-30' };
+    open(`${home}/progress-reports/${one}`, {
+      [`GET ${route}/${one}`]: ok(detail(1, { covers })),
+    });
+    expect(
+      await screen.findByText(/This report covers 1 April 2027 to 30 September 2027/),
+    ).toBeTruthy();
+  });
 
   it('saves a draft a moment after writing, and sends the report once', async () => {
     const user = userEvent.setup();

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0431, down: no emergency access functions, reviews or alerts.
+-- Migration 0437, down: no emergency access functions, reviews or alerts.
 -- Reviews and alerts are part of the record of who opened what, so this
 -- refuses, before it changes anything, while there are any, or while an
 -- audit event names a restrictable record. Row-level security hides every
@@ -15,7 +15,7 @@ BEGIN
   ALTER TABLE app.access_alert ADD CONSTRAINT rollback_empty CHECK (false);
   ALTER TABLE app.audit_event ADD CONSTRAINT rollback_empty CHECK (reach_record_id IS NULL);
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0431 cannot be rolled back while emergency access has been used: its record would be lost.'
+  RAISE EXCEPTION 'Migration 0437 cannot be rolled back while emergency access has been used: its record would be lost.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

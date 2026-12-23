@@ -57,7 +57,13 @@ export async function eraseCases(
 ): Promise<Erased> {
   const { erased } = await casesDb(tx)
     .selectNoFrom((eb) =>
-      eb.fn<Erased>('cases.erase', [eb.val(what), eb.cast(eb.val(target), 'uuid')]).as('erased'),
+      eb
+        .fn<Erased>('cases.erase', [
+          eb.val(what),
+          eb.cast(eb.val(target), 'uuid'),
+          eb.cast(eb.val(null), 'uuid'),
+        ])
+        .as('erased'),
     )
     .executeTakeFirstOrThrow();
   return erased;
@@ -66,7 +72,8 @@ export async function eraseCases(
 /**
  * Runs after party's own part, which marks the person erased; anyone else is
  * skipped. It counts nothing back: whoever asks for the erasure reads the
- * counts, and a count of cases would say the person had one.
+ * counts, and a count of cases would say the person had one. The database
+ * writes each case's event, which only someone who can open that case sees.
  */
 export const casesErasure: ErasureContribution<'cases', Tx> = {
   module: 'cases',
@@ -128,6 +135,34 @@ const FIGURES = ['referred', 'opened', 'closed', 'declined', 'waiting', 'open'] 
 /** A number that may leave: itself, or null with `withheld` when it is from 1 to 4. */
 export const mayLeave = (n: number): boolean => n === 0 || n >= FEWEST;
 
+type Figures = Readonly<Record<(typeof FIGURES)[number], number>> & {
+  /** How many cases `wait_days` is the middle of. */
+  readonly waited: number;
+  readonly wait_days: string | null;
+};
+
+interface CaseMonth extends Figures {
+  service_id: string;
+  month: Date;
+}
+
+/** One service's month as it may leave. */
+export function leavingFigures(row: Figures) {
+  const kept = (n: number) => (mayLeave(n) ? n : null);
+  return {
+    referred: kept(row.referred),
+    opened: kept(row.opened),
+    closed: kept(row.closed),
+    declined: kept(row.declined),
+    waiting: kept(row.waiting),
+    open: kept(row.open),
+    // A middle of a few people's waits is as good as saying who. `opened` cannot
+    // stand in for how many: it counts a case that was opened again too.
+    wait_days: row.waited >= FEWEST && row.wait_days !== null ? Number(row.wait_days) : null,
+    withheld: FIGURES.some((figure) => !mayLeave(row[figure])),
+  };
+}
+
 /** Counts by service and month, and nothing else. */
 export const casesWarehouse: WarehouseContribution<'cases', Tx> = {
   module: 'cases',
@@ -147,36 +182,16 @@ export const casesWarehouse: WarehouseContribution<'cases', Tx> = {
     },
     async case_month(tx) {
       const rows = await casesDb(tx)
-        .selectFrom((eb) =>
-          eb
-            .fn<
-              { service_id: string; month: Date; wait_days: string | null } & Record<
-                (typeof FIGURES)[number],
-                number
-              >
-            >('cases.counts', [eb.val(MONTHS)])
-            .as('c'),
-        )
+        .selectFrom((eb) => eb.fn<CaseMonth>('cases.counts', [eb.val(MONTHS)]).as('c'))
         .selectAll()
         .select((eb) => eb.cast<string>('c.month', 'text').as('first_day'))
         .execute();
-      return rows.map((row) => {
-        const kept = (n: number) => (mayLeave(n) ? n : null);
-        return {
-          id: `${row.service_id}:${row.first_day}`,
-          service_id: row.service_id,
-          month: row.first_day,
-          referred: kept(row.referred),
-          opened: kept(row.opened),
-          closed: kept(row.closed),
-          declined: kept(row.declined),
-          waiting: kept(row.waiting),
-          open: kept(row.open),
-          // A middle of a few people's waits is as good as saying who.
-          wait_days: row.opened >= FEWEST && row.wait_days !== null ? Number(row.wait_days) : null,
-          withheld: FIGURES.some((figure) => !mayLeave(row[figure])),
-        };
-      });
+      return rows.map((row) => ({
+        id: `${row.service_id}:${row.first_day}`,
+        service_id: row.service_id,
+        month: row.first_day,
+        ...leavingFigures(row),
+      }));
     },
   },
 };

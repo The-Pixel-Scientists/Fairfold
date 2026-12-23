@@ -52,6 +52,7 @@ export {
   type Condition,
   type FileField,
   type FormField,
+  type Measures,
   type Question,
   type SavedRecord,
   type SavesTo,
@@ -61,6 +62,15 @@ export {
 export { checkEligibility, type EligibilityResult } from './eligibility.ts';
 export { checkFile } from './file.ts';
 export { formMessages, MAX_FIELDS } from './messages.ts';
+export {
+  asksForFigures,
+  measuredAnswers,
+  measuresOf,
+  questionFromIndicator,
+  type AskableIndicator,
+  type MeasuredAnswer,
+  type MeasureUnit,
+} from './measures.ts';
 export { projectAnswers } from './project.ts';
 export {
   changedFieldTypes,

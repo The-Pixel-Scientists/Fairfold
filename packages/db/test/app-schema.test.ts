@@ -125,7 +125,12 @@ describe('the app schema', () => {
         // Reading a tenant's open jobs before sign-in, and clearing a candidate, migration 0427.
         'owner_people_public_vacancies USAGE',
         'owner_people_clear_candidate USAGE',
-        // Emergency access and restricted cases, migrations 0431 and 0432.
+        // The public page of what a funder funds and the erasure of a person's stories, migration 0436.
+        'owner_engage_public_funding USAGE',
+        'owner_engage_public_stories USAGE',
+        'owner_engage_public_story_picture USAGE',
+        'owner_engage_erase_subject USAGE',
+        // Emergency access and restricted cases, migrations 0437 and 0438.
         'owner_app_open_break_glass USAGE',
         'owner_app_break_glass_reads USAGE',
         'owner_cases_named_cases USAGE',
@@ -218,7 +223,12 @@ describe('app.current_tenant_id()', () => {
         'owner_passport_copy_shared_file',
         'owner_passport_deliver_share',
         'owner_passport_open_request',
-        // Emergency access and restricted cases, migrations 0431 and 0432.
+        // The tenant policies on the tables the public page and a story's erasure read, migration 0436.
+        'owner_engage_public_funding',
+        'owner_engage_public_stories',
+        'owner_engage_public_story_picture',
+        'owner_engage_erase_subject',
+        // Emergency access and restricted cases, migrations 0437 and 0438.
         'owner_app_open_break_glass',
         'owner_app_break_glass_reads',
         'owner_cases_named_cases',

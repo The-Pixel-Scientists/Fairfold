@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0431, up: what migration 0099 left to a later one (ADR 0037, as
+-- Migration 0437, up: what migration 0099 left to a later one (ADR 0037, as
 -- ADR 0081 builds it).
 --
 -- - app.enable_reach_rls(): the restrictive policies a table of a

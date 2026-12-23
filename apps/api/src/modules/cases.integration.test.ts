@@ -1058,6 +1058,29 @@ describe('erasing', () => {
       expect(await aboutCase('cases.case.erased', each.id)).toHaveLength(1);
     }
     await refused(note(made, 'More.'), 409, caseRefusals.erased);
+    // The first was being worked on and the second waited for a decision: both end here.
+    expect(gone).toMatchObject({ state: 'closed', endReason: 'erased' });
+    expect(await read(second, manager)).toMatchObject({ state: 'declined', endReason: 'erased' });
+    const overview = await ok<CaseOverview>(send(manager, 'GET', '/console/case-overview'));
+    expect(overview.toDecide.map(({ id }) => id)).not.toContain(second.id);
+  });
+
+  it('waits for a decision on a copy they asked for', async () => {
+    const made = await opened();
+    const id = await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'cases.copy_request', {
+        tenant_id: tenant.id,
+        case_id: made.id,
+        due_on: '2027-01-31',
+      }),
+    );
+    const erase = () => send(manager, 'POST', at(made, '/erase'), { confirm: true });
+    await refused(erase(), 409, caseRefusals.copyWaiting);
+    expect((await read(made, manager)).erased).toBe(false);
+    await ok(
+      send(manager, 'POST', at(made, `/copy-requests/${id}`), { release: true, exemption: null }),
+    );
+    expect(await ok<Case>(erase())).toMatchObject({ erased: true });
   });
 
   it('clears a closed case by itself once its keeping time is over', async () => {

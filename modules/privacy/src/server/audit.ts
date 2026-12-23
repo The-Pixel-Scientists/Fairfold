@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The party each privacy audit event is about (ADR 0027). A rights request
-// and its clock events and tasks are about the person who asked; the platform
+// and its clock events, messages and tasks are about the person who asked; the platform
 // finds them in the request's transaction, so a record in another tenant
 // finds nothing. A breach, an assessment and a DPIA have no column that
 // names a person, so their events have none.
@@ -36,6 +36,18 @@ const task: SubjectRule = {
     )?.subject_person_id ?? null,
 };
 
+/** The entity is a legal hold, which is about the person it holds. */
+const hold: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await privacyDb(tx)
+        .selectFrom('privacy.legal_hold')
+        .select('person_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
+
 /** The entity is the person whose consent history was read, if the tenant has them. */
 const person: SubjectRule = {
   subject: async (tx, { entityId }) =>
@@ -46,6 +58,7 @@ const breach: SubjectRule = {
   none: 'A breach and its assessments name no person; their text may, but no column links one.',
 };
 const dpia: SubjectRule = { none: 'A DPIA covers processing activities, not a person.' };
+const setting: SubjectRule = { none: 'How the portal takes requests, not a person.' };
 const register: SubjectRule = { none: 'The tenant records its own processing, not a person.' };
 
 export const privacySubjectRules: Readonly<Record<PrivacyAuditAction, SubjectRule>> = {
@@ -59,6 +72,13 @@ export const privacySubjectRules: Readonly<Record<PrivacyAuditAction, SubjectRul
   'privacy.rights_request.export_started': request,
   'privacy.rights_request.export_viewed': request,
   'privacy.rights_request.erasure_started': request,
+  'privacy.rights_request.sent': request,
+  'privacy.request_message.sent': request,
+  'privacy.legal_hold.placed': hold,
+  'privacy.legal_hold.updated': hold,
+  'privacy.legal_hold.lifted': hold,
+  'privacy.legal_hold.viewed': hold,
+  'privacy.portal_setting.changed': setting,
   'privacy.request_task.created': task,
   'privacy.request_task.updated': task,
   'privacy.request_task.completed': task,

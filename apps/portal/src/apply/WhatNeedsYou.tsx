@@ -30,6 +30,7 @@ import {
 } from '../paths.ts';
 import { dateOf, deadlineOf } from './format.ts';
 import { hasGrant, reportWaiting } from './grantLink.tsx';
+import { maybe } from './maybe.ts';
 import { reportDate, reportStanding } from './reportStanding.ts';
 
 /** The most shown here. The rest are on the applicant's own list. */
@@ -81,20 +82,18 @@ function unsent(application: ApplicationSummary, now: number): Waiting[] {
   ];
 }
 
-/** An answer, or nothing where the funder does not use that part or it cannot be read, as the award's page has it. */
-const maybe = <T,>(answer: Promise<T>): Promise<T | null> => answer.catch(() => null);
-
 /** What the funder is waiting for on an award. */
 async function forAward(
   application: ApplicationSummary,
   agreementName: string,
+  missed: () => void,
 ): Promise<Waiting[]> {
   const params = { applicationId: application.id };
   const about = aboutOf(application);
   const [agreement, reports, figures] = await Promise.all([
-    maybe(callApi(getApplicantAgreement, { params })),
-    maybe(callApi(listApplicantReports, { params })),
-    maybe(callApi(getApplicantFigures, { params })),
+    maybe(callApi(getApplicantAgreement, { params }), missed),
+    maybe(callApi(listApplicantReports, { params }), missed),
+    maybe(callApi(getApplicantFigures, { params }), missed),
   ]);
   const waiting: Waiting[] = [];
   if (agreement?.agreement?.state === 'offered') {
@@ -141,16 +140,21 @@ async function forAward(
 async function readWaiting(agreementName: string) {
   const { applications } = await callApi(listApplications, {});
   const now = Date.now();
+  let unsure = false;
+  const missed = () => {
+    unsure = true;
+  };
   const lists = await Promise.all(
     applications.map(async (application) =>
       // Nothing more is asked for once an award is closed.
       application.status === 'awarded' && hasGrant(application)
-        ? forAward(application, agreementName)
+        ? forAward(application, agreementName, missed)
         : unsent(application, now),
     ),
   );
   return {
     applied: applications.length > 0,
+    unsure,
     waiting: lists.flat().sort((a, b) => Number(b.first) - Number(a.first) || a.due - b.due),
   };
 }
@@ -166,20 +170,37 @@ export function WhatNeedsYou() {
       </h2>
       {read.status === 'loading' && <LoadingState label="Checking what is waiting for you" />}
       {read.status === 'failed' && (
-        <p className="max-w-prose text-body text-ink">
-          We could not check what is waiting for you.{' '}
-          <Link to={APPLICATIONS_PATH} className={standaloneLink}>
-            See your applications
-          </Link>
-        </p>
+        <Unchecked>We could not check what is waiting for you.</Unchecked>
       )}
       {read.status === 'ready' && <List {...read.data} />}
     </section>
   );
 }
 
-function List({ applied, waiting }: { applied: boolean; waiting: Waiting[] }) {
+/** Says that something may be missing, with the way to look for it. */
+function Unchecked({ children }: { children: string }) {
+  return (
+    <p className="max-w-prose text-body text-ink">
+      {children}{' '}
+      <Link to={APPLICATIONS_PATH} className={standaloneLink}>
+        See your applications
+      </Link>
+    </p>
+  );
+}
+
+function List({
+  applied,
+  unsure,
+  waiting,
+}: {
+  applied: boolean;
+  /** Whether part of an award could not be read, so something may be missing here. */
+  unsure: boolean;
+  waiting: Waiting[];
+}) {
   if (waiting.length === 0) {
+    if (unsure) return <Unchecked>We could not check what is waiting for you.</Unchecked>;
     return applied ? (
       <p className="max-w-prose text-body text-ink">
         Nothing is waiting for you. We will email you when the funder asks for something.
@@ -222,6 +243,7 @@ function List({ applied, waiting }: { applied: boolean; waiting: Waiting[] }) {
           </li>
         ))}
       </ul>
+      {unsure && <Unchecked>We could not check everything, so there may be more.</Unchecked>}
       {waiting.length > SHOWN && (
         <Link to={APPLICATIONS_PATH} className={standaloneLink}>
           See all {waiting.length} on your applications

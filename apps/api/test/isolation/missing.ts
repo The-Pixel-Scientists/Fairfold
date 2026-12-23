@@ -683,6 +683,19 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     added_by: member,
   });
 
+  // Communications. The demo's stories have no pictures.
+  await make('engage.story_picture', {
+    story_id: (await one("SELECT id FROM engage.story WHERE state = 'draft'", 'engage.story'))[
+      'id'
+    ],
+    file_id: await file({ name: 'Garden.jpg', content_type: 'image/jpeg' }),
+    alt_text: 'A garden with nobody in it',
+    usage_right: 'own',
+    shows_people: false,
+    ...by,
+    updated_by: member,
+  });
+
   // Reporting.
   const report = (kind: string) =>
     one(

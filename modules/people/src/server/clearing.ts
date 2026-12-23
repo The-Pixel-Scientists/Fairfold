@@ -5,7 +5,10 @@
 // due and clears them through people.clear_candidate(), which checks the
 // time itself: no one, the worker included, can clear a candidate early. An
 // application nobody has settled has not ended, so it is never due; the
-// overview counts those for someone to settle.
+// overview counts those for someone to settle. Someone under a legal hold
+// waits until it is lifted (ADR 0070).
+
+import type { ErasureHold } from '@pixel-scientists/domain/platform/subject-access';
 
 import { peopleDb, type Tx } from './context.ts';
 import { readRules } from './settings.ts';
@@ -37,18 +40,20 @@ export async function clearCandidate(tx: Tx, candidateId: string): Promise<boole
 
 /**
  * The worker's scan in one tenant. `record` audits each one in the same
- * transaction. The rest of a long list waits for the next run.
+ * transaction, and `held` says whether a legal hold keeps what there is on
+ * a person. The rest of a long list waits for the next run.
  */
 export async function clearDueCandidates(
   tx: Tx,
   record: (tx: Tx, candidateId: string) => Promise<void>,
+  held: ErasureHold<Tx>,
 ): Promise<number> {
   const rules = await readRules(tx);
   if (rules === null) return 0;
   const due = await peopleDb(tx)
     .selectFrom('people.candidate as c')
     .innerJoin('people.stage as s', 's.id', 'c.stage_id')
-    .select('c.id')
+    .select(['c.id', 'c.person_id'])
     .where('c.cleared_at', 'is', null)
     .where((eb) =>
       eb(
@@ -73,7 +78,8 @@ export async function clearDueCandidates(
     .limit(BATCH)
     .execute();
   let cleared = 0;
-  for (const { id } of due) {
+  for (const { id, person_id: personId } of due) {
+    if (personId !== null && (await held(tx, [personId]))) continue;
     if (!(await clearCandidate(tx, id))) continue;
     await record(tx, id);
     cleared += 1;

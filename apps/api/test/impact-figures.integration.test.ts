@@ -349,3 +349,246 @@ describe("a grantee's figures", () => {
     );
   });
 });
+
+describe('a progress report that asks for an indicator', () => {
+  interface Report {
+    id: string;
+    state: string;
+    covers: { from: string; to: string } | null;
+  }
+  const reports = (id: string, tail = '') => `/console/submissions/${id}/progress-reports${tail}`;
+  const own = (id: string, tail = '') => `/portal/applications/${id}/progress-reports${tail}`;
+  const fromToday = (days: number) =>
+    new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  /** A funded grant whose round's report form asks for both indicators, with a plain question. */
+  async function reporting() {
+    const grant = await funded();
+    await answer(t.release(grant.round.open.round.id));
+    const ask = (id: string, label: string, indicatorId: string) => ({
+      id,
+      type: 'number',
+      label,
+      measures: { frameworkId: grant.frameworkId, indicatorId },
+    });
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/rounds/${grant.round.open.round.id}/report-form`, {
+        definition: {
+          sections: [
+            {
+              id: 's_reach',
+              title: 'Reach',
+              fields: [
+                ask('f_people', 'People taking part', grant.people),
+                ask('f_hours', 'Volunteer hours', grant.hours),
+                { id: 'f_story', type: 'short_text', label: 'One story' },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    return grant;
+  }
+
+  const schedule = (id: string, title: string, dueOn: string, covers?: object) =>
+    answer<Report>(
+      t.send(
+        t.managerA,
+        'POST',
+        reports(id),
+        { title, dueOn, ...(covers === undefined ? {} : { covers }) },
+        'console',
+        null,
+        randomUUID(),
+      ),
+      201,
+    );
+
+  const send = (id: string, reportId: string, answers: object) =>
+    answer<Report>(
+      t.send(
+        t.ann,
+        'POST',
+        own(id, `/${reportId}/submission`),
+        { answers },
+        'portal',
+        null,
+        randomUUID(),
+      ),
+    );
+
+  const figuresOf = async (id: string) =>
+    (
+      await answer<{ figures: (Figure & Record<string, unknown>)[] }>(
+        t.send(t.managerA, 'GET', `/console/grant-figures?applicationId=${id}`),
+      )
+    ).figures;
+
+  it('brings each answer to Impact for a person to accept, as a result that names the report', async () => {
+    const grant = await reporting();
+    const covers = { from: '2027-04-01', to: '2027-09-30' };
+    const report = await schedule(grant.id, 'Year 1 report', fromToday(5), covers);
+    expect(report.covers).toEqual(covers);
+
+    await send(grant.id, report.id, { f_people: 180, f_hours: 41.256, f_story: 'A good year' });
+    const arrived = await figuresOf(grant.id);
+    expect(
+      arrived.map(({ indicatorId, value, state, ...rest }) => [
+        indicatorId,
+        value,
+        state,
+        rest.report,
+        rest.periodStart,
+        rest.periodEnd,
+      ]),
+    ).toEqual(
+      expect.arrayContaining([
+        [grant.people, 180, 'submitted', 'Year 1 report', covers.from, covers.to],
+        [grant.hours, 41.26, 'submitted', 'Year 1 report', covers.from, covers.to],
+      ]),
+    );
+    expect(arrived).toHaveLength(2);
+    // The grantee sees both, and the one with no target takes a figure from a report alone.
+    const seen = await answer<Figures>(t.send(t.ann, 'GET', mine(grant.id), undefined, 'portal'));
+    expect(seen.indicators.map(({ id, targets }) => [id, targets.length])).toEqual([
+      [grant.people, 1],
+      [grant.hours, 0],
+    ]);
+
+    const people = arrived.find(({ indicatorId }) => indicatorId === grant.people);
+    const accept = await answer<Figure>(
+      t.send(t.managerA, 'POST', `${REPORTED}/${people?.id ?? ''}/accept`),
+    );
+    const results = await answer<{ results: Record<string, unknown>[] }>(
+      t.send(t.managerA, 'GET', `/console/indicator-results?frameworkId=${grant.frameworkId}`),
+    );
+    expect(results.results).toEqual([
+      expect.objectContaining({
+        id: accept.resultId,
+        applicationId: grant.id,
+        reportId: report.id,
+        report: 'Year 1 report',
+        source: 'monitoring_report',
+      }),
+    ]);
+
+    // Sent back and sent again: the accepted figure stays, and the one no longer given goes.
+    await answer(
+      t.send(
+        t.managerA,
+        'POST',
+        reports(grant.id, `/${report.id}/return`),
+        { reason: 'Check the people.', sections: [] },
+        'console',
+        null,
+        randomUUID(),
+      ),
+    );
+    await send(grant.id, report.id, { f_people: 999 });
+    const left = await figuresOf(grant.id);
+    expect(left.map(({ value, state }) => [value, state])).toEqual([[180, 'accepted']]);
+  });
+
+  it('changes a figure nobody has accepted when the report is sent again', async () => {
+    const grant = await reporting();
+    const first = await schedule(grant.id, 'First report', fromToday(3));
+    const second = await schedule(grant.id, 'Second report', fromToday(9));
+    // With no period set, a report covers the time since the one before it.
+    expect(first.covers).toEqual({ from: fromToday(0), to: fromToday(3) });
+    expect(second.covers).toEqual({ from: fromToday(4), to: fromToday(9) });
+
+    await send(grant.id, second.id, { f_people: 10 });
+    const [figure] = await figuresOf(grant.id);
+    await answer(
+      t.send(t.managerA, 'POST', `${REPORTED}/${figure?.id ?? ''}/query`, { question: 'Sure?' }),
+    );
+    await answer(
+      t.send(
+        t.managerA,
+        'POST',
+        reports(grant.id, `/${second.id}/return`),
+        { reason: 'Check the people.', sections: [] },
+        'console',
+        null,
+        randomUUID(),
+      ),
+    );
+    await send(grant.id, second.id, { f_people: 12 });
+    expect((await figuresOf(grant.id)).map(({ id, value, state }) => [id, value, state])).toEqual([
+      [figure?.id, 12, 'submitted'],
+    ]);
+    const events = await t.rows<{ action: string }>(
+      'SELECT action FROM app.audit_event WHERE entity_id = $1 ORDER BY occurred_at, id',
+      [figure?.id],
+    );
+    expect(events.map(({ action }) => action)).toEqual([
+      'impact.figure.reported',
+      'impact.figure.queried',
+      'impact.figure.changed',
+    ]);
+  });
+
+  it('is sent all the same when the framework is archived', async () => {
+    const grant = await reporting();
+    const report = await schedule(grant.id, 'Year 1 report', fromToday(5));
+    await answer(
+      t.send(t.managerA, 'POST', `/console/outcome-frameworks/${grant.frameworkId}/archive`),
+    );
+    await send(grant.id, report.id, { f_people: 5 });
+    expect(await figuresOf(grant.id)).toEqual([]);
+  });
+
+  it("takes only a report the result's own grant has sent", async () => {
+    const grant = await reporting();
+    const report = await schedule(grant.id, 'Year 1 report', fromToday(5));
+    const choices = () =>
+      answer<{ reports: { id: string; title: string }[] }>(
+        t.send(t.managerA, 'GET', `/console/outcome-reports?applicationId=${grant.id}`),
+      );
+    expect((await choices()).reports).toEqual([]);
+    const result = (change: object) => ({
+      frameworkId: grant.frameworkId,
+      indicatorId: grant.people,
+      programmeId: grant.round.open.programmeId,
+      applicationId: grant.id,
+      reportId: report.id,
+      ...period,
+      value: 3,
+      note: '',
+      evidence: [],
+      ...change,
+    });
+    const record = (change: object = {}) =>
+      t.send(
+        t.managerA,
+        'POST',
+        '/console/indicator-results',
+        result(change),
+        'console',
+        null,
+        randomUUID(),
+      );
+    const early = await record();
+    expect(early.statusCode).toBe(400);
+    expect(early.json<Problem>().detail).toBe(impactMessages.report);
+    await send(grant.id, report.id, { f_story: 'No figures yet' });
+    expect((await choices()).reports).toEqual([
+      { id: report.id, title: 'Year 1 report', dueOn: fromToday(5) },
+    ]);
+    expect((await record({ applicationId: null })).statusCode).toBe(400);
+    expect(await answer(record(), 201)).toMatchObject({ reportId: report.id });
+    // Another funder reads none of the grant's reports, and offers none of its indicators.
+    expect(
+      await answer(t.send(t.managerB, 'GET', `/console/outcome-reports?applicationId=${grant.id}`)),
+    ).toEqual({ reports: [] });
+    const { indicators } = await answer<{ indicators: { indicatorId: string }[] }>(
+      t.send(t.managerB, 'GET', '/console/outcome-indicators'),
+    );
+    expect(indicators.map(({ indicatorId }) => indicatorId)).not.toContain(grant.people);
+    const offered = await answer<{ indicators: { indicatorId: string; framework: string }[] }>(
+      t.send(t.managerA, 'GET', '/console/outcome-indicators'),
+    );
+    expect(offered.indicators.map(({ indicatorId }) => indicatorId)).toContain(grant.people);
+  });
+});

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The tables behind emergency access (migrations 0099 and 0431), as the
+// The tables behind emergency access (migrations 0099 and 0437), as the
 // API's and the worker's roles may reach them.
 
 import type { BreakGlassOutcome, BreakGlassReason } from '@pixel-scientists/domain/platform/team';

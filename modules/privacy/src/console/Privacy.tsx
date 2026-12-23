@@ -16,6 +16,8 @@ import { ConsentPage } from './consent/ConsentPage.tsx';
 import { DpiaPage } from './dpia/DpiaPage.tsx';
 import { DpiasPage } from './dpia/DpiasPage.tsx';
 import { OverviewPage } from './overview/OverviewPage.tsx';
+import { HoldPage } from './holds/HoldPage.tsx';
+import { HoldsPage } from './holds/HoldsPage.tsx';
 import { UnsavedContext, useRead, ZoneContext } from './hooks.ts';
 import { loadTimeZone } from './loaders.ts';
 import { useSections } from './PrivacySections.tsx';
@@ -25,6 +27,7 @@ import type { View } from './paths.ts';
 import { ProcessingPage } from './processing/ProcessingPage.tsx';
 import { RequestPage } from './requests/RequestPage.tsx';
 import { RequestsPage } from './requests/RequestsPage.tsx';
+import { SettingsPage } from './settings/SettingsPage.tsx';
 
 interface Address {
   view: View | undefined;
@@ -53,11 +56,14 @@ const sectionOf: Record<View, Section> = {
   requests: 'requests',
   request: 'requests',
   consent: 'requests',
+  holds: 'holds',
+  hold: 'holds',
   breaches: 'breaches',
   breach: 'breaches',
   dpias: 'dpias',
   dpia: 'dpias',
   processing: 'processing',
+  settings: 'settings',
 };
 
 export default function Privacy() {
@@ -97,6 +103,12 @@ export default function Privacy() {
     case 'consent':
       if (id !== undefined && id !== 'new') page = <ConsentPage personId={id} />;
       break;
+    case 'holds':
+      page = <HoldsPage />;
+      break;
+    case 'hold':
+      if (id !== undefined && id !== 'new') page = <HoldPage holdId={id} />;
+      break;
     case 'breaches':
       page = <BreachesPage />;
       break;
@@ -111,6 +123,9 @@ export default function Privacy() {
       break;
     case 'processing':
       page = <ProcessingPage />;
+      break;
+    case 'settings':
+      page = <SettingsPage />;
       break;
   }
 

@@ -94,6 +94,9 @@ comes out in v1.1:
 - **Community votes** on a round: who may vote, one secret ballot each, four
   ways of voting, the count and its checks, and results published once every
   applicant has heard ([guide](admin/community-votes.md)).
+- **A public page of what a funder funds**, made from released awards and
+  published stories, and pictures in stories with the consent of whoever is in
+  them ([guide](admin/public-page.md)).
 - **Number and date formats**: each funder chooses the country whose formats it
   uses, and each person can choose their own
   ([guide](admin/settings-and-theme.md)).

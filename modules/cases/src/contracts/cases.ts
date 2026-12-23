@@ -285,7 +285,7 @@ export type CaseOutcome = z.infer<typeof caseOutcomeSchema>;
 export const copyRequestSchema = z.strictObject({
   id: idSchema,
   dueOn: dateSchema,
-  state: z.enum(['waiting', 'released', 'withheld']),
+  state: z.enum(['waiting', 'released', 'withheld', 'erased']),
   exemption: z.enum(copyExemptions).nullable(),
   decidedAt: timestampSchema.nullable(),
   decidedBy: personSchema.nullable(),

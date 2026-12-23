@@ -78,7 +78,11 @@ looks after your servers.
     money owed to Xero, and see where each stands there.
 26. [Recruitment](recruitment.md): vacancies, shortlisting without names,
     interviews, offers and how long records are kept.
-27. [Case Management](case-management.md): services, who can open a case,
+27. [A public page of what you fund](public-page.md): released awards and
+    published stories for anyone to read, and pictures in stories.
+28. [Copying a programme with a set-up file](programme-set-up-files.md): what
+    the file holds, and what is left out when it does not fit.
+29. [Case Management](case-management.md): services, who can open a case,
     referrals, emergencies, copies and erasure.
 
 ## What is not available yet

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the cases schema (migration 0432, ADR 0081): the
+// Field classification for the cases schema (migration 0438, ADR 0081): the
 // people an organisation supports, and their cases.
 //
 // Anything written about a person's situation is special category, because

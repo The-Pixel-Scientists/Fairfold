@@ -95,7 +95,10 @@ export function overviewHandlers<Context extends CaseContext>(deps: CaseDependen
     const me = context.membership.id;
     const reachable = () => within(casesFrom(tx), deps.reach(context, 'reachable'));
     const mine = () => within(reachable(), deps.reach(context, 'caseload'));
-    const referred = () => reachable().where('cases.case.state', '=', 'referred');
+    const referred = () =>
+      reachable()
+        .where('cases.case.state', '=', 'referred')
+        .where('cases.case.erased_at', 'is', null);
     const lateMine = () =>
       mine()
         .where('cases.case.erased_at', 'is', null)
@@ -104,6 +107,7 @@ export function overviewHandlers<Context extends CaseContext>(deps: CaseDependen
     const tallied = await reachable()
       .select((eb) => ['cases.case.state', eb.cast<number>(eb.fn.countAll(), 'integer').as('n')])
       .where('cases.case.state', 'in', ['referred', 'waiting', 'open'])
+      .where('cases.case.erased_at', 'is', null)
       .groupBy('cases.case.state')
       .execute();
     const tally = (state: string) => tallied.find((row) => row.state === state)?.n ?? 0;
@@ -163,6 +167,7 @@ export function overviewHandlers<Context extends CaseContext>(deps: CaseDependen
     const copies = await reachable()
       .innerJoin('cases.copy_request as r', 'r.case_id', 'cases.case.id')
       .where('r.state', '=', 'waiting')
+      .where('cases.case.erased_at', 'is', null)
       .select((eb) => [
         eb.cast<string>('r.due_on', 'text').as('due_on'),
         'cases.case.id as case_id',

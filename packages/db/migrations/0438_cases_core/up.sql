@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0432, up: the cases schema (ADR 0016, ADR 0081): the people an
+-- Migration 0438, up: the cases schema (ADR 0016, ADR 0081): the people an
 -- organisation supports, and their cases from referral to close. Lists and
 -- caps copy modules/cases/src/contracts; test/cases/contracts.test.ts reads
 -- them back.
@@ -171,7 +171,8 @@ CREATE TRIGGER keep_published BEFORE UPDATE ON cases.assessment_version
 
 -- Someone the organisation supports. Only a name is asked for. person_id is
 -- the same person in CRM, set only by someone who can read both, and
--- merged_from the CRM record it was before a merge there.
+-- merged_from the CRM records it was before each merge there, oldest first,
+-- so that a chain of merges can be undone one at a time.
 CREATE TABLE cases.client (
   tenant_id uuid NOT NULL REFERENCES app.tenant (id) ON DELETE RESTRICT,
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -198,16 +199,15 @@ CREATE TABLE cases.client (
   emergency_contact text NOT NULL DEFAULT '' CHECK (char_length(emergency_contact) BETWEEN 0 AND 500
     AND emergency_contact !~ '[\u0001-\u0009\u000b-\u001f\u007f]' AND emergency_contact = btrim(emergency_contact, E' \n')),
   person_id uuid,
-  merged_from uuid,
+  merged_from uuid[] NOT NULL DEFAULT '{}',
   erased_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now(),
   updated_by uuid NOT NULL,
   UNIQUE (tenant_id, id),
-  CONSTRAINT client_merged CHECK (merged_from IS NULL OR person_id IS NOT NULL),
+  CONSTRAINT client_merged CHECK (cardinality(merged_from) = 0 OR person_id IS NOT NULL),
   FOREIGN KEY (tenant_id, person_id) REFERENCES party.person (tenant_id, id) ON DELETE RESTRICT,
-  FOREIGN KEY (tenant_id, merged_from) REFERENCES party.person (tenant_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, created_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, updated_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT
 );
@@ -245,7 +245,7 @@ CREATE TABLE cases."case" (
   referrer_contact text NOT NULL DEFAULT '' CHECK (char_length(referrer_contact) BETWEEN 0 AND 254
     AND referrer_contact !~ '[[:cntrl:]]' AND referrer_contact = btrim(referrer_contact)),
   referrer_organisation_id uuid,
-  referrer_merged_from uuid,
+  referrer_merged_from uuid[] NOT NULL DEFAULT '{}',
   -- The response in Forms it was taken in from, once.
   form_response_id uuid,
   opened_on date,
@@ -274,9 +274,7 @@ CREATE TABLE cases."case" (
   FOREIGN KEY (tenant_id, referrer_organisation_id)
     REFERENCES party.organisation (tenant_id, id) ON DELETE RESTRICT,
   CONSTRAINT case_referrer_merged CHECK (
-    referrer_merged_from IS NULL OR referrer_organisation_id IS NOT NULL),
-  FOREIGN KEY (tenant_id, referrer_merged_from)
-    REFERENCES party.organisation (tenant_id, id) ON DELETE RESTRICT,
+    cardinality(referrer_merged_from) = 0 OR referrer_organisation_id IS NOT NULL),
   FOREIGN KEY (tenant_id, created_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (tenant_id, updated_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT
 );
@@ -637,7 +635,8 @@ CREATE TABLE cases.case_event (
   -- Which came first of two on one day, or in one transaction.
   step bigint NOT NULL GENERATED ALWAYS AS IDENTITY,
   created_at timestamptz NOT NULL DEFAULT now(),
-  created_by uuid NOT NULL,
+  -- Nobody, where erasing the person ended the case.
+  created_by uuid,
   CONSTRAINT case_event_state CHECK ((kind IN ('state', 'service')) = (to_state IS NOT NULL)),
   CONSTRAINT case_event_who CHECK (
     (kind IN ('assigned', 'unassigned')) = (num_nonnulls(membership_id, team_id) = 1)),
@@ -1002,13 +1001,14 @@ CREATE TRIGGER refuse_erased_person BEFORE INSERT OR UPDATE OF name, result, not
 
 -- A copy of a case the person asked for, waiting for someone on the case to
 -- read it and release it, or withhold it with a reason. The member dealing
--- with the request never sees that there is one (ADR 0081).
+-- with the request never sees that there is one (ADR 0081). One still
+-- waiting when the person is erased is 'erased': nothing is left to copy.
 CREATE TABLE cases.copy_request (
   tenant_id uuid NOT NULL,
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   case_id uuid NOT NULL,
   due_on date NOT NULL,
-  state text NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'released', 'withheld')),
+  state text NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'released', 'withheld', 'erased')),
   exemption text CHECK (exemption IN (
     'serious_harm', 'about_others', 'crime', 'legal_advice', 'other')),
   decided_at timestamptz,
@@ -1016,7 +1016,7 @@ CREATE TABLE cases.copy_request (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT copy_request_decided CHECK (
-    (state = 'waiting') = (decided_by IS NULL) AND (decided_by IS NULL) = (decided_at IS NULL)
+    (state IN ('waiting', 'erased')) = (decided_by IS NULL) AND (decided_by IS NULL) = (decided_at IS NULL)
     AND (state = 'withheld') = (exemption IS NOT NULL)),
   FOREIGN KEY (tenant_id, decided_by) REFERENCES app.membership (tenant_id, id) ON DELETE RESTRICT,
   UNIQUE (tenant_id, id),
@@ -1218,10 +1218,12 @@ GRANT CREATE ON SCHEMA cases TO owner_cases_look_up;
 ALTER FUNCTION cases.look_up(text, text, date) OWNER TO owner_cases_look_up;
 REVOKE CREATE ON SCHEMA cases FROM owner_cases_look_up;
 
--- The restricted cases that nobody can open: no active member is named on
--- them, and no team in use with one. For a member who may review emergency
--- access, and for the daily scan, which has no member.
-CREATE FUNCTION cases.unreached_cases()
+-- The restricted cases that nobody can open: no active member who may read
+-- cases is named on them, and no team in use with one. `able` is every
+-- member whose role lets them read cases, which only the server can work out
+-- (migration 0199). For a member who may review emergency access, and for
+-- the daily scan, which has no member.
+CREATE FUNCTION cases.unreached_cases(able uuid[])
   RETURNS TABLE (case_id uuid, reference text)
   LANGUAGE sql
   STABLE
@@ -1242,7 +1244,7 @@ BEGIN ATOMIC
                   AND tm.removed_at IS NULL AND t.archived_at IS NULL
              JOIN app.membership m ON m.tenant_id = a.tenant_id
                   AND m.id = COALESCE(a.membership_id, tm.membership_id)
-                  AND m.status IN ('active', 'suspended')
+                  AND m.status = 'active' AND m.id = ANY (able)
             WHERE a.tenant_id = c.tenant_id AND a.case_id = c.id AND a.kind <> 'break_glass')
    ORDER BY c.reference
    LIMIT 500;
@@ -1259,16 +1261,18 @@ GRANT SELECT (tenant_id, id, status, roles) ON app.membership TO owner_cases_unr
 GRANT SELECT (tenant_id, id, archived_at) ON app.team TO owner_cases_unreached_cases;
 GRANT SELECT (tenant_id, team_id, membership_id, removed_at) ON app.team_member
    TO owner_cases_unreached_cases;
-REVOKE ALL ON FUNCTION cases.unreached_cases() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION cases.unreached_cases() TO app_api, app_worker;
+REVOKE ALL ON FUNCTION cases.unreached_cases(uuid[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION cases.unreached_cases(uuid[]) TO app_api, app_worker;
 GRANT CREATE ON SCHEMA cases TO owner_cases_unreached_cases;
-ALTER FUNCTION cases.unreached_cases() OWNER TO owner_cases_unreached_cases;
+ALTER FUNCTION cases.unreached_cases(uuid[]) OWNER TO owner_cases_unreached_cases;
 REVOKE CREATE ON SCHEMA cases FROM owner_cases_unreached_cases;
 
 -- Give a case that nobody can open to one active member, by a member who may
--- review emergency access and never to themselves. True when it was done.
+-- review emergency access and never to themselves. The one it goes to has
+-- to be `able` to read cases, as above. True when it was done.
 -- Every reviewer and the member named are told.
-CREATE FUNCTION cases.hand_on_case(case_id uuid, to_membership uuid, request_id uuid)
+CREATE FUNCTION cases.hand_on_case(
+    case_id uuid, to_membership uuid, able uuid[], request_id uuid)
   RETURNS boolean
   LANGUAGE plpgsql
   VOLATILE
@@ -1288,11 +1292,12 @@ BEGIN
     RETURN false;
   END IF;
   PERFORM FROM app.membership m
-   WHERE m.tenant_id = this_tenant AND m.id = to_membership AND m.status = 'active';
+   WHERE m.tenant_id = this_tenant AND m.id = to_membership AND m.status = 'active'
+     AND m.id = ANY (able);
   IF NOT FOUND THEN
     RETURN false;
   END IF;
-  PERFORM FROM cases.unreached_cases() u WHERE u.case_id = hand_on_case.case_id;
+  PERFORM FROM cases.unreached_cases(able) u WHERE u.case_id = hand_on_case.case_id;
   IF NOT FOUND THEN
     RETURN false;
   END IF;
@@ -1326,12 +1331,12 @@ GRANT INSERT (tenant_id, request_id, actor_kind, actor_id, action, entity_type, 
 GRANT INSERT (tenant_id, kind, record_type, record_id, recipient_membership_id)
    ON app.access_alert TO owner_cases_hand_on_case;
 SET LOCAL ROLE owner_cases_unreached_cases;
-GRANT EXECUTE ON FUNCTION cases.unreached_cases() TO owner_cases_hand_on_case;
+GRANT EXECUTE ON FUNCTION cases.unreached_cases(uuid[]) TO owner_cases_hand_on_case;
 RESET ROLE;
-REVOKE ALL ON FUNCTION cases.hand_on_case(uuid, uuid, uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION cases.hand_on_case(uuid, uuid, uuid) TO app_api;
+REVOKE ALL ON FUNCTION cases.hand_on_case(uuid, uuid, uuid[], uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION cases.hand_on_case(uuid, uuid, uuid[], uuid) TO app_api;
 GRANT CREATE ON SCHEMA cases TO owner_cases_hand_on_case;
-ALTER FUNCTION cases.hand_on_case(uuid, uuid, uuid) OWNER TO owner_cases_hand_on_case;
+ALTER FUNCTION cases.hand_on_case(uuid, uuid, uuid[], uuid) OWNER TO owner_cases_hand_on_case;
 REVOKE CREATE ON SCHEMA cases FROM owner_cases_hand_on_case;
 
 -- Subject access (ADR 0081): each case about a person waits for someone on
@@ -1395,8 +1400,9 @@ ALTER FUNCTION cases.hold_back_copies(uuid, date) OWNER TO owner_cases_hold_back
 REVOKE CREATE ON SCHEMA cases FROM owner_cases_hold_back_copies;
 
 -- A merge in CRM, and undoing one. The count alone comes back. merged_from
--- and referrer_merged_from hold what each row named before, so an undo
--- finds its own rows without the merge's record listing a client's id.
+-- and referrer_merged_from hold what each row named before each merge, so an
+-- undo finds its own rows without the merge's record listing a client's id,
+-- and takes off that merge and any before it that went with it.
 CREATE FUNCTION cases.repoint_party(from_party uuid, to_party uuid, undo boolean)
   RETURNS integer
   LANGUAGE plpgsql
@@ -1410,18 +1416,26 @@ DECLARE
   referrers integer;
 BEGIN
   IF undo THEN
-    UPDATE cases.client p SET person_id = from_party, merged_from = NULL
-     WHERE p.tenant_id = this_tenant AND p.person_id = to_party AND p.merged_from = from_party
-       AND p.erased_at IS NULL;
+    UPDATE cases.client p
+       SET person_id = from_party,
+           merged_from = p.merged_from[1 : pg_catalog.array_position(p.merged_from, from_party) - 1]
+     WHERE p.tenant_id = this_tenant AND p.person_id = to_party
+       AND from_party = ANY (p.merged_from) AND p.erased_at IS NULL;
     GET DIAGNOSTICS clients = ROW_COUNT;
-    UPDATE cases."case" c SET referrer_organisation_id = from_party, referrer_merged_from = NULL
+    UPDATE cases."case" c
+       SET referrer_organisation_id = from_party,
+           referrer_merged_from = c.referrer_merged_from[
+             1 : pg_catalog.array_position(c.referrer_merged_from, from_party) - 1]
      WHERE c.tenant_id = this_tenant AND c.referrer_organisation_id = to_party
-       AND c.referrer_merged_from = from_party AND c.erased_at IS NULL;
+       AND from_party = ANY (c.referrer_merged_from) AND c.erased_at IS NULL;
   ELSE
-    UPDATE cases.client p SET person_id = to_party, merged_from = from_party
+    UPDATE cases.client p
+       SET person_id = to_party, merged_from = p.merged_from || from_party
      WHERE p.tenant_id = this_tenant AND p.person_id = from_party AND p.erased_at IS NULL;
     GET DIAGNOSTICS clients = ROW_COUNT;
-    UPDATE cases."case" c SET referrer_organisation_id = to_party, referrer_merged_from = from_party
+    UPDATE cases."case" c
+       SET referrer_organisation_id = to_party,
+           referrer_merged_from = c.referrer_merged_from || from_party
      WHERE c.tenant_id = this_tenant AND c.referrer_organisation_id = from_party
        AND c.erased_at IS NULL;
   END IF;
@@ -1453,21 +1467,41 @@ REVOKE CREATE ON SCHEMA cases FROM owner_cases_repoint_party;
 -- - 'client': one client, for a member who reaches every case of theirs
 --   without emergency access, or nothing is erased;
 -- - 'due': the cases whose keeping time is over, at most 200 a call, for
---   the daily job. A client goes with their last case.
--- It returns how many rows it changed by table, and the ids of the cases,
--- for the caller's audit events. A repeat finds nothing left to do.
-CREATE FUNCTION cases.erase(what text, target uuid)
+--   the daily job. A client goes with their last case;
+-- - 'ledger': a client erased before, whom a restored backup brought back,
+--   in restore mode only (ADR 0027).
+-- A copy somebody asked for is decided first: until then 'client' erases
+-- nothing and gives back {"waiting": true}, and 'due' leaves the case for
+-- another day. Erasing the person ends the wait instead.
+-- A legal hold on the person a client is linked to keeps everything (ADR
+-- 0070): 'client' gives back {"held": true} and 'due' leaves their cases.
+-- It takes the same lock as placing a hold, so the two cannot cross. The
+-- erasure job has checked already.
+-- A case still being worked on ends that day, with the reason 'erased', or
+-- it would count as open for ever.
+-- It returns how many rows it changed by table, and the ids of the cases.
+-- Each case gets its own event here, but for 'due', whose events name the
+-- job and are the job's to write. An erased client goes in the ledger, by
+-- id alone; one that went with a person is there as the person. A repeat
+-- finds nothing left to do.
+CREATE FUNCTION cases.erase(what text, target uuid, request_id uuid)
   RETURNS jsonb
   LANGUAGE plpgsql
   VOLATILE
   SECURITY DEFINER
   SET search_path = pg_catalog, pg_temp
 AS $function$
+#variable_conflict use_variable
 DECLARE
   this_tenant CONSTANT uuid := app.current_tenant_id();
   member CONSTANT uuid := app.current_membership_id();
+  request CONSTANT uuid := COALESCE(request_id, pg_catalog.gen_random_uuid());
   the_clients uuid[] := '{}';
   the_cases uuid[] := '{}';
+  each_case uuid;
+  each_person uuid;
+  event_id uuid;
+  today date;
   files integer;
 BEGIN
   IF this_tenant IS NULL OR (what = 'client') <> (member IS NOT NULL) THEN
@@ -1488,6 +1522,38 @@ BEGIN
     IF FOUND THEN
       RETURN NULL;
     END IF;
+    SELECT p.person_id INTO each_person FROM cases.client p
+     WHERE p.tenant_id = this_tenant AND p.id = target;
+    IF each_person IS NOT NULL THEN
+      PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended('privacy.legal_hold:' || each_person, 0));
+      PERFORM FROM privacy.legal_hold h
+       WHERE h.tenant_id = this_tenant AND h.person_id = each_person AND h.lifted_at IS NULL;
+      IF FOUND THEN
+        RETURN '{"held": true}';
+      END IF;
+    END IF;
+    PERFORM FROM cases."case" c
+      JOIN cases.copy_request q ON q.tenant_id = c.tenant_id AND q.case_id = c.id
+     WHERE c.tenant_id = this_tenant AND c.client_id = target AND c.erased_at IS NULL
+       AND q.state = 'waiting';
+    IF FOUND THEN
+      RETURN '{"waiting": true}';
+    END IF;
+    the_clients := ARRAY[target];
+  ELSIF what = 'ledger' THEN
+    PERFORM FROM app.restore_mode m
+      JOIN app.erasure_ledger l ON l.tenant_id = this_tenant AND l.subject_party_id = target
+           AND l.kind = 'case_client_erased'
+     WHERE m.active;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'A client is erased again only in restore mode, by their ledger row.'
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    PERFORM FROM cases.client p WHERE p.tenant_id = this_tenant AND p.id = target;
+    IF NOT FOUND THEN
+      RETURN NULL;
+    END IF;
     the_clients := ARRAY[target];
   ELSIF what = 'due' THEN
     SELECT COALESCE(array_agg(d.id), '{}') INTO the_cases FROM (
@@ -1495,7 +1561,32 @@ BEGIN
         JOIN cases.service s ON s.tenant_id = c.tenant_id AND s.id = c.service_id
        WHERE c.tenant_id = this_tenant AND c.erased_at IS NULL
          AND c.closed_on + pg_catalog.make_interval(months => s.keep_months) < pg_catalog.now()
+         AND NOT EXISTS (SELECT FROM cases.copy_request q
+                          WHERE q.tenant_id = c.tenant_id AND q.case_id = c.id
+                            AND q.state = 'waiting')
+         AND NOT EXISTS (SELECT FROM cases.client p
+                           JOIN privacy.legal_hold h
+                             ON h.tenant_id = p.tenant_id AND h.person_id = p.person_id
+                          WHERE p.tenant_id = c.tenant_id AND p.id = c.client_id
+                            AND h.lifted_at IS NULL)
        ORDER BY c.closed_on, c.id LIMIT 200) AS d;
+    FOR each_person IN
+      SELECT DISTINCT p.person_id FROM cases.client p
+        JOIN cases."case" c ON c.tenant_id = p.tenant_id AND c.client_id = p.id
+       WHERE p.tenant_id = this_tenant AND c.id = ANY (the_cases) AND p.person_id IS NOT NULL
+       ORDER BY p.person_id
+    LOOP
+      PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended('privacy.legal_hold:' || each_person, 0));
+    END LOOP;
+    -- Without whoever was put on hold while this waited for the locks.
+    SELECT COALESCE(array_agg(c.id), '{}') INTO the_cases FROM cases."case" c
+     WHERE c.tenant_id = this_tenant AND c.id = ANY (the_cases)
+       AND NOT EXISTS (SELECT FROM cases.client p
+                         JOIN privacy.legal_hold h
+                           ON h.tenant_id = p.tenant_id AND h.person_id = p.person_id
+                        WHERE p.tenant_id = c.tenant_id AND p.id = c.client_id
+                          AND h.lifted_at IS NULL);
     SELECT COALESCE(array_agg(p.id), '{}') INTO the_clients FROM cases.client p
      WHERE p.tenant_id = this_tenant AND p.erased_at IS NULL
        AND EXISTS (SELECT FROM cases."case" c WHERE c.tenant_id = p.tenant_id
@@ -1507,9 +1598,24 @@ BEGIN
     RAISE EXCEPTION 'Unknown erasure.' USING ERRCODE = 'invalid_parameter_value';
   END IF;
   IF what <> 'due' THEN
-    SELECT COALESCE(array_agg(c.id), '{}') INTO the_cases FROM cases."case" c
+    SELECT COALESCE(array_agg(c.id ORDER BY c.referred_on, c.id), '{}') INTO the_cases
+      FROM cases."case" c
      WHERE c.tenant_id = this_tenant AND c.client_id = ANY (the_clients) AND c.erased_at IS NULL;
   END IF;
+
+  -- Held still, so that the step written is from the state it is in.
+  PERFORM FROM cases."case" c
+   WHERE c.tenant_id = this_tenant AND c.id = ANY (the_cases) ORDER BY c.id FOR UPDATE;
+  SELECT (pg_catalog.now() AT TIME ZONE t.timezone)::date INTO today
+    FROM app.tenant t WHERE t.id = this_tenant;
+  INSERT INTO cases.case_event (tenant_id, case_id, kind, from_state, to_state, service_id,
+                                happened_on, created_by)
+  SELECT this_tenant, c.id, 'state', c.state,
+         CASE WHEN c.state = 'open' THEN 'closed' ELSE 'declined' END, c.service_id, today, member
+    FROM cases."case" c
+   WHERE c.tenant_id = this_tenant AND c.id = ANY (the_cases) AND c.closed_on IS NULL;
+  UPDATE cases.copy_request q SET state = 'erased'
+   WHERE q.tenant_id = this_tenant AND q.case_id = ANY (the_cases) AND q.state = 'waiting';
 
   UPDATE cases.contact x SET body = 'erased', names_others = false
    WHERE x.tenant_id = this_tenant AND x.case_id = ANY (the_cases);
@@ -1536,25 +1642,45 @@ BEGIN
    WHERE x.tenant_id = this_tenant AND x.case_id = ANY (the_cases);
   UPDATE cases."case" c
      SET referral_reason = 'erased', referrer = '', referrer_contact = '', referrer_organisation_id = NULL,
-         referrer_merged_from = NULL, form_response_id = NULL, end_summary = '',
+         referrer_merged_from = '{}', form_response_id = NULL, end_summary = '',
+         state = CASE WHEN c.closed_on IS NOT NULL THEN c.state
+                      WHEN c.state = 'open' THEN 'closed' ELSE 'declined' END,
+         closed_on = COALESCE(c.closed_on, today), end_reason = COALESCE(c.end_reason, 'erased'),
          erased_at = pg_catalog.now()
    WHERE c.tenant_id = this_tenant AND c.id = ANY (the_cases);
   -- The link to a person who is still here goes; to an erased one, it is all that is left.
-  UPDATE cases.client p SET person_id = NULL, merged_from = NULL
+  UPDATE cases.client p SET person_id = NULL, merged_from = '{}'
    WHERE what <> 'person' AND p.tenant_id = this_tenant AND p.id = ANY (the_clients)
      AND p.erased_at IS NULL;
   UPDATE cases.client p
      SET given_name = 'erased', family_name = '', known_as = '', pronouns = '', born_on = NULL,
          email = '', phone = '', address = '', language = '', contact_advice = '',
-         emergency_contact = '', merged_from = NULL, erased_at = pg_catalog.now()
+         emergency_contact = '', merged_from = '{}', erased_at = pg_catalog.now()
    WHERE p.tenant_id = this_tenant AND p.id = ANY (the_clients) AND p.erased_at IS NULL;
+
+  IF what <> 'due' THEN
+    FOREACH each_case IN ARRAY the_cases LOOP
+      event_id := pg_catalog.gen_random_uuid();
+      INSERT INTO app.audit_event (tenant_id, id, request_id, actor_kind, actor_id, action,
+                                   entity_type, entity_id, changes, reach_record_type,
+                                   reach_record_id)
+      VALUES (this_tenant, event_id, request, CASE WHEN member IS NULL THEN 'system' ELSE 'user' END,
+              member, 'cases.case.erased', 'cases.case', each_case, '{}', 'cases.case', each_case);
+    END LOOP;
+  END IF;
+  IF what = 'client' AND event_id IS NOT NULL THEN
+    INSERT INTO app.erasure_ledger (tenant_id, subject_party_id, kind, audit_event_id)
+    VALUES (this_tenant, target, 'case_client_erased', event_id)
+    ON CONFLICT DO NOTHING;
+  END IF;
   RETURN pg_catalog.jsonb_build_object(
     'clients', pg_catalog.cardinality(the_clients), 'files', files,
     'cases', pg_catalog.to_jsonb(the_cases));
 END
 $function$;
 
-GRANT USAGE ON SCHEMA app, cases, party TO owner_cases_erase;
+GRANT USAGE ON SCHEMA app, cases, party, privacy TO owner_cases_erase;
+GRANT SELECT (tenant_id, person_id, lifted_at) ON privacy.legal_hold TO owner_cases_erase;
 GRANT EXECUTE ON FUNCTION app.current_tenant_id(), app.current_membership_id()
    TO owner_cases_erase;
 SET LOCAL ROLE owner_party_is_erased;
@@ -1568,10 +1694,29 @@ GRANT SELECT (tenant_id, id, person_id, erased_at),
       UPDATE (given_name, family_name, known_as, pronouns, born_on, email, phone, address, language,
               contact_advice, emergency_contact, merged_from, person_id, erased_at)
    ON cases.client TO owner_cases_erase;
-GRANT SELECT (tenant_id, id, client_id, service_id, closed_on, erased_at),
+GRANT SELECT (tenant_id, id, client_id, service_id, state, referred_on, closed_on, end_reason, erased_at),
       UPDATE (referral_reason, referrer, referrer_contact, referrer_organisation_id, referrer_merged_from,
-              form_response_id, end_summary, erased_at)
+              form_response_id, end_summary, state, closed_on, end_reason, erased_at)
    ON cases."case" TO owner_cases_erase;
+GRANT INSERT (tenant_id, case_id, kind, from_state, to_state, service_id, happened_on, created_by)
+   ON cases.case_event TO owner_cases_erase;
+GRANT SELECT (tenant_id, case_id, state), UPDATE (state) ON cases.copy_request TO owner_cases_erase;
+GRANT SELECT (id, timezone) ON app.tenant TO owner_cases_erase;
+GRANT SELECT (tenant_id, id, roles) ON app.membership TO owner_cases_erase;
+GRANT SELECT (tenant_id, policy, days) ON app.retention_policy TO owner_cases_erase;
+GRANT INSERT (tenant_id, id, request_id, actor_kind, actor_id, action, entity_type, entity_id,
+              changes, reach_record_type, reach_record_id)
+   ON app.audit_event TO owner_cases_erase;
+GRANT SELECT (active) ON app.restore_mode TO owner_cases_erase;
+GRANT SELECT (tenant_id, subject_party_id, kind),
+      INSERT (tenant_id, subject_party_id, kind, audit_event_id)
+   ON app.erasure_ledger TO owner_cases_erase;
+ALTER POLICY restore_mode_select ON app.restore_mode
+  TO app_api, app_worker, migrator, owner_party_erase_party, owner_app_destroy_subject_key,
+     owner_app_erase_file, owner_app_reapply_erasure_ledger, owner_cases_erase;
+ALTER TABLE app.erasure_ledger DROP CONSTRAINT erasure_ledger_kind_check;
+ALTER TABLE app.erasure_ledger ADD CONSTRAINT erasure_ledger_kind_check
+  CHECK (kind IN ('party_erased', 'subject_key_destroyed', 'case_client_erased'));
 GRANT SELECT (tenant_id, case_id), UPDATE (body, names_others) ON cases.contact
    TO owner_cases_erase;
 GRANT SELECT (tenant_id, case_id), UPDATE (answers) ON cases.assessment TO owner_cases_erase;
@@ -1584,18 +1729,175 @@ GRANT SELECT (tenant_id, case_id, ended_on), UPDATE (detail, end_note) ON cases.
 GRANT SELECT (tenant_id, case_id), UPDATE (note) ON cases.outcome TO owner_cases_erase;
 GRANT SELECT (tenant_id, case_id, file_id), UPDATE (title) ON cases.document TO owner_cases_erase;
 GRANT SELECT (tenant_id, id, erased_at), UPDATE (erased_at) ON app.file TO owner_cases_erase;
-REVOKE ALL ON FUNCTION cases.erase(text, uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION cases.erase(text, uuid) TO app_api, app_worker;
+REVOKE ALL ON FUNCTION cases.erase(text, uuid, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION cases.erase(text, uuid, uuid) TO app_api, app_worker;
 GRANT CREATE ON SCHEMA cases TO owner_cases_erase;
-ALTER FUNCTION cases.erase(text, uuid) OWNER TO owner_cases_erase;
+ALTER FUNCTION cases.erase(text, uuid, uuid) OWNER TO owner_cases_erase;
 REVOKE CREATE ON SCHEMA cases FROM owner_cases_erase;
+
+-- Re-applying the erasure ledger after a restore, as migration 0049, now with
+-- the cases of each person erased again, and each client erased by
+-- themselves, who is in no other tool.
+GRANT USAGE ON SCHEMA cases TO owner_app_reapply_erasure_ledger;
+SET LOCAL ROLE owner_cases_erase;
+GRANT EXECUTE ON FUNCTION cases.erase(text, uuid, uuid) TO owner_app_reapply_erasure_ledger;
+RESET ROLE;
+GRANT CREATE ON SCHEMA app TO owner_app_reapply_erasure_ledger;
+SET LOCAL ROLE owner_app_reapply_erasure_ledger;
+CREATE OR REPLACE FUNCTION app.reapply_erasure_ledger()
+  RETURNS jsonb
+  LANGUAGE plpgsql
+  VOLATILE
+  SECURITY DEFINER
+  SET search_path = pg_catalog, pg_temp
+AS $function$
+DECLARE
+  reapply_tenant CONSTANT uuid := app.current_tenant_id();
+  restore_request uuid;
+  entry record;
+  party_status text;
+  member record;
+  application record;
+  linked_file uuid;
+  field_count integer;
+  entries integer := 0;
+  re_erased integer := 0;
+  keys_destroyed integer := 0;
+  absent integer := 0;
+  memberships_removed integer := 0;
+  answers_cleared integer := 0;
+  files_erased integer := 0;
+  cleared jsonb;
+  cases_erased integer := 0;
+  counts jsonb;
+BEGIN
+  IF reapply_tenant IS NULL THEN
+    RAISE EXCEPTION 'Re-applying the erasure ledger needs a tenant.'
+      USING ERRCODE = 'object_not_in_prerequisite_state';
+  END IF;
+  SELECT m.request_id INTO restore_request FROM app.restore_mode m WHERE m.active;
+  IF restore_request IS NULL THEN
+    RAISE EXCEPTION 'The erasure ledger is re-applied only in restore mode.'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  FOR entry IN
+    SELECT l.subject_party_id, l.kind
+      FROM app.erasure_ledger l
+     WHERE l.tenant_id = reapply_tenant
+     ORDER BY l.kind, l.erased_at, l.id
+  LOOP
+    entries := entries + 1;
+    IF entry.kind = 'case_client_erased' THEN
+      cleared := cases.erase('ledger', entry.subject_party_id, restore_request);
+      IF cleared IS NULL THEN
+        absent := absent + 1;
+      ELSE
+        cases_erased := cases_erased + pg_catalog.jsonb_array_length(cleared -> 'cases');
+      END IF;
+      CONTINUE;
+    END IF;
+    SELECT p.status INTO party_status
+      FROM party.party p
+     WHERE p.tenant_id = reapply_tenant AND p.id = entry.subject_party_id;
+    IF NOT FOUND THEN
+      absent := absent + 1;
+      CONTINUE;
+    END IF;
+    IF entry.kind = 'subject_key_destroyed' THEN
+      IF app.destroy_subject_key(entry.subject_party_id) THEN
+        keys_destroyed := keys_destroyed + 1;
+      END IF;
+      CONTINUE;
+    END IF;
+
+    IF party_status <> 'erased' THEN
+      SELECT m.id, m.status, m.roles INTO member
+        FROM party.person p
+        JOIN app.membership m ON m.tenant_id = p.tenant_id AND m.user_id = p.user_id
+       WHERE p.tenant_id = reapply_tenant AND p.id = entry.subject_party_id
+         AND m.status <> 'removed';
+      IF member.id IS NOT NULL THEN
+        IF member.status = 'active' AND 'tenant_admin' = ANY (member.roles)
+           AND NOT EXISTS (SELECT FROM app.membership a
+                            WHERE a.tenant_id = reapply_tenant AND a.id <> member.id
+                              AND a.status = 'active' AND 'tenant_admin' = ANY (a.roles)) THEN
+          RAISE EXCEPTION 'Re-applying the erasure ledger stopped: removing this membership would leave the tenant with no admin.'
+            USING ERRCODE = 'ER001';
+        END IF;
+        UPDATE app.membership m SET status = 'removed'
+         WHERE m.tenant_id = reapply_tenant AND m.id = member.id;
+        INSERT INTO app.audit_event (tenant_id, request_id, actor_kind, action, entity_type,
+                                     entity_id, changes)
+        VALUES (reapply_tenant, restore_request, 'system', 'platform.membership.removed',
+                'platform.membership', member.id,
+                pg_catalog.jsonb_build_object('app.membership.status',
+                  pg_catalog.jsonb_build_object('before', member.status, 'after', 'removed')));
+        memberships_removed := memberships_removed + 1;
+      END IF;
+      PERFORM party.erase_party(entry.subject_party_id, NULL);
+      re_erased := re_erased + 1;
+    END IF;
+    cleared := cases.erase('person', entry.subject_party_id, restore_request);
+    cases_erased := cases_erased + pg_catalog.jsonb_array_length(cleared -> 'cases');
+
+    FOR application IN
+      SELECT a.id,
+             ARRAY(SELECT stored.key
+                     FROM pg_catalog.jsonb_object_keys(a.answers) AS stored(key)
+                    WHERE NOT EXISTS (
+                      SELECT FROM pg_catalog.jsonb_array_elements(v.definition -> 'sections') AS s(section),
+                                  pg_catalog.jsonb_array_elements(section -> 'fields') AS f(field)
+                       WHERE field ->> 'id' = stored.key AND field ->> 'type' <> 'content'
+                         AND field ->> 'classification' IN ('public', 'internal'))) AS field_ids
+        FROM grants.application a
+        JOIN grants.form_version v ON v.tenant_id = a.tenant_id AND v.id = a.form_version_id
+       WHERE a.tenant_id = reapply_tenant AND a.applicant_person_id = entry.subject_party_id
+    LOOP
+      field_count := pg_catalog.cardinality(application.field_ids);
+      IF field_count > 0 THEN
+        FOR batch IN 0 .. (field_count - 1) / 500 LOOP
+          answers_cleared := answers_cleared
+            + grants.clear_answer_fields(application.id,
+                application.field_ids[batch * 500 + 1 : (batch + 1) * 500]);
+        END LOOP;
+      END IF;
+      FOR linked_file IN
+        SELECT l.file_id
+          FROM grants.application_file l
+         WHERE l.tenant_id = reapply_tenant AND l.application_id = application.id
+         ORDER BY l.file_id
+      LOOP
+        IF app.erase_file(linked_file, NULL) THEN
+          files_erased := files_erased + 1;
+        END IF;
+      END LOOP;
+    END LOOP;
+  END LOOP;
+
+  counts := pg_catalog.jsonb_build_object(
+    'entries', entries, 're_erased', re_erased, 'keys_destroyed', keys_destroyed,
+    'absent', absent, 'memberships_removed', memberships_removed,
+    'answers_cleared', answers_cleared, 'files_erased', files_erased,
+    'cases_erased', cases_erased);
+  INSERT INTO app.audit_event (tenant_id, request_id, actor_kind, action, entity_type, entity_id,
+                               changes)
+  VALUES (reapply_tenant, restore_request, 'system', 'platform.erasure_ledger.reapplied',
+          'platform.erasure_ledger', reapply_tenant, counts);
+  RETURN counts;
+END
+$function$;
+RESET ROLE;
+REVOKE CREATE ON SCHEMA app FROM owner_app_reapply_erasure_ledger;
 
 -- How many, by service and month, over every case. Numbers only: who may
 -- see them is the route's to decide, and the warehouse leaves out any under
--- five. The last month is the one now, so its ends are as they stand.
+-- five. `waited` is how many cases `wait_days` is the middle of. The last
+-- month is the one now, so its ends are as they stand.
 CREATE FUNCTION cases.counts(months integer)
   RETURNS TABLE (service_id uuid, month date, referred integer, opened integer, closed integer,
-                 declined integer, waiting integer, open integer, wait_days numeric)
+                 declined integer, waiting integer, open integer, waited integer,
+                 wait_days numeric)
   LANGUAGE sql
   STABLE
   SECURITY DEFINER
@@ -1627,6 +1929,9 @@ BEGIN ATOMIC
             AND (x.until IS NULL OR x.until >= span.next)))::integer,
          (count(*) FILTER (WHERE x.to_state = 'open'
             AND (x.until IS NULL OR x.until >= span.next)))::integer,
+         (SELECT count(*)::integer FROM cases."case" c
+           WHERE c.tenant_id = s.tenant_id AND c.service_id = s.id
+             AND c.opened_on >= span.month AND c.opened_on < span.next),
          (SELECT (percentile_cont(0.5) WITHIN GROUP (
                     ORDER BY (c.opened_on - c.referred_on)::double precision))::numeric(8, 1)
             FROM cases."case" c

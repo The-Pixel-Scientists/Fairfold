@@ -23,6 +23,7 @@ import {
   type PrivacyDependencies,
 } from '../context.ts';
 import type { RequestParams } from './handlers.ts';
+import { tellSender } from './notices.ts';
 import {
   clockEnv,
   readEventRows,
@@ -121,6 +122,10 @@ export function clockHandlers(deps: PrivacyDependencies) {
           [`${TABLE}.due_on`]: { before: found.due_on, after: clock.dueOn },
         },
       });
+      // Whoever sent it from the portal hears that its dates have changed, unless they did it.
+      if (found.sent_by !== null && found.sent_by !== context.membership.id) {
+        await tellSender(deps, tx, context, { requestId, sentBy: found.sent_by, today: env.today });
+      }
       return toRightsRequest(tx, { ...found, clock_state: state, due_on: clock.dueOn }, env);
     };
 

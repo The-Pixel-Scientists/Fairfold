@@ -1024,6 +1024,8 @@ const additions: Record<string, Record<number, string[]>> = {
   governance: {
     1: ['governance_risk', 'governance_risk_rating', 'governance_policy', 'governance_incident'],
   },
+  // The progress report a result came from (#397).
+  impact: { 1: ['impact_result.report_id'] },
   // Answers to questions classified public or internal, one row each.
   forms: { 1: ['forms_answer'] },
   // Verified identifiers as columns, and every identifier as a bridge (#214).

@@ -421,8 +421,9 @@ describe("a form's response", { timeout: 60_000 }, () => {
 });
 
 describe('a case nobody can open', { timeout: 60_000 }, () => {
-  it('is listed for a reviewer, who may give it to a colleague but not themselves', async () => {
-    const lost = await asMigratorIn(on.tenant.id, async (client) => {
+  /** A restricted case with one new colleague on it, who then loses their way in. */
+  const lose = (statement: string) =>
+    asMigratorIn(on.tenant.id, async (client) => {
       const gone = await addMember(client, on.tenant, ['case_worker']);
       const id = await addClient(client);
       const parts = { member: on.worker, service: on.service, client: id };
@@ -433,29 +434,66 @@ describe('a case nobody can open', { timeout: 60_000 }, () => {
       );
       const row = childRow.access(on.tenant, { ...parts, caseId }, { membership_id: gone });
       await insertRow(client, 'cases.case_access', row);
-      await client.query("UPDATE app.membership SET status = 'removed' WHERE id = $1", [gone]);
-      return caseId;
+      await client.query(statement, [gone]);
+      return { caseId, gone };
     });
-    const list = async (member: string | null) =>
-      committed('app_api', member, async (client) => {
-        const { rows } = await client.query<{ case_id: string }>(
-          'SELECT case_id FROM cases.unreached_cases()',
-        );
-        return rows.map((row): string => row.case_id);
-      });
+  /** Every member whose role reads cases, which the server works out. */
+  const able = () =>
+    asMigratorIn(on.tenant.id, async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        "SELECT id FROM app.membership WHERE status <> 'removed' AND 'case_worker' = ANY (roles)",
+      );
+      return [...rows.map(({ id }) => id), on.colleague];
+    });
+  const list = async (member: string | null) => {
+    const members = await able();
+    return committed('app_api', member, async (client) => {
+      const { rows } = await client.query<{ case_id: string }>(
+        'SELECT case_id FROM cases.unreached_cases($1)',
+        [members],
+      );
+      return rows.map((row): string => row.case_id);
+    });
+  };
+
+  it.each([
+    ['suspended', "UPDATE app.membership SET status = 'suspended' WHERE id = $1"],
+    [
+      'given a role that cannot read cases',
+      "UPDATE app.membership SET roles = '{reviewer}' WHERE id = $1",
+    ],
+  ])('is listed when the only person on it is %s', async (_, statement) => {
+    const { caseId, gone } = await lose(statement);
+    expect(await list(on.admin)).toContain(caseId);
+    expect(await list(null)).toContain(caseId);
+    await asMigratorIn(on.tenant.id, (client) =>
+      client.query(
+        "UPDATE app.membership SET status = 'active', roles = '{case_worker}' WHERE id = $1",
+        [gone],
+      ),
+    );
+    expect(await list(on.admin)).not.toContain(caseId);
+  });
+
+  it('is listed for a reviewer, who may give it to a colleague but not themselves', async () => {
+    const { caseId: lost } = await lose(
+      "UPDATE app.membership SET status = 'removed' WHERE id = $1",
+    );
     expect(await list(on.admin)).toEqual([lost]);
     expect(await list(on.colleague)).toEqual([]);
 
-    const handOn = (member: string, to: string) =>
+    const members = await able();
+    const handOn = (member: string, to: string, readers = members) =>
       committed('app_api', member, async (client) => {
         const { rows } = await client.query<{ done: boolean }>(
-          'SELECT cases.hand_on_case($1, $2, $3) AS done',
-          [lost, to, randomUUID()],
+          'SELECT cases.hand_on_case($1, $2, $3, $4) AS done',
+          [lost, to, readers, randomUUID()],
         );
         return rows[0]?.done;
       });
     expect(await handOn(on.colleague, on.worker)).toBe(false);
     expect(await handOn(on.admin, on.admin)).toBe(false);
+    expect(await handOn(on.admin, on.colleague, [on.worker])).toBe(false);
     expect(await handOn(on.admin, on.colleague)).toBe(true);
     expect(await handOn(on.admin, on.colleague)).toBe(false);
     expect(await list(on.admin)).toEqual([]);
@@ -508,15 +546,47 @@ describe('what CRM and Data Protection ask of a case', { timeout: 60_000 }, () =
     expect(await person()).toBe(loser);
   });
 
+  it('gives each client back to their own person as a chain of merges is undone', async () => {
+    const [first, second, third] = await asMigratorIn(on.tenant.id, async (client) => [
+      await addPerson(client, on.tenant),
+      await addPerson(client, on.tenant),
+      await addPerson(client, on.tenant),
+    ]);
+    const mine = await newCase({ person_id: first });
+    const theirs = await newCase({ person_id: second });
+    const repoint = (from: string, to: string, undo: boolean) =>
+      committed('app_api', on.admin, (client) =>
+        client.query('SELECT cases.repoint_party($1, $2, $3)', [from, to, undo]),
+      );
+    const people = () =>
+      committed('app_api', on.worker, async (client) => {
+        const { rows } = await client.query<{ id: string; person_id: string }>(
+          'SELECT id, person_id FROM cases.client WHERE id = ANY ($1)',
+          [[mine.client, theirs.client]],
+        );
+        return [mine, theirs].map(({ client: id }) => rows.find((row) => row.id === id)?.person_id);
+      });
+    await repoint(first, second, false);
+    await repoint(second, third, false);
+    expect(await people()).toEqual([third, third]);
+    await repoint(second, third, true);
+    expect(await people()).toEqual([second, second]);
+    await repoint(first, second, true);
+    expect(await people()).toEqual([first, second]);
+  });
+
   it('clears what a case says when the person is erased, and keeps what the totals need', async () => {
     const person = await asMigratorIn(on.tenant.id, (client) => addPerson(client, on.tenant));
     const made = await newCase({ person_id: person, contact_advice: 'Ring after six.' });
     const erase = (client: pg.ClientBase) =>
       client.query<{ done: { clients: number; cases: string[] } }>(
-        "SELECT cases.erase('person', $1) AS done",
+        "SELECT cases.erase('person', $1, NULL) AS done",
         [person],
       );
     await expect(committed('app_worker', null, erase)).rejects.toMatchObject({ code: '55000' });
+    await committed('app_worker', null, (client) =>
+      client.query('SELECT cases.hold_back_copies($1, $2)', [person, '2027-01-31']),
+    );
     const request = await asMigratorIn(on.tenant.id, (client) =>
       addErasureRequest(client, on.tenant, on.admin, person),
     );
@@ -531,7 +601,8 @@ describe('what CRM and Data Protection ask of a case', { timeout: 60_000 }, () =
     await asRoleIn('app_api', on.tenant.id, async (client) => {
       await as(client, on.worker);
       const { rows } = await client.query(
-        `SELECT c.referral_reason, c.state, c.referred_on::text, p.given_name, p.family_name,
+        `SELECT c.referral_reason, c.state, c.end_reason, c.closed_on IS NOT NULL AS ended,
+                c.referred_on::text, p.given_name, p.family_name,
                 p.contact_advice, n.body, g.title, f.detail
            FROM cases."case" c JOIN cases.client p ON p.id = c.client_id
            JOIN cases.contact n ON n.case_id = c.id JOIN cases.goal g ON g.case_id = c.id
@@ -542,7 +613,10 @@ describe('what CRM and Data Protection ask of a case', { timeout: 60_000 }, () =
       expect(rows).toEqual([
         {
           referral_reason: 'erased',
-          state: 'referred',
+          // It cannot be declined by anyone now, and would wait to be for ever.
+          state: 'declined',
+          end_reason: 'erased',
+          ended: true,
           referred_on: '2026-11-02',
           given_name: 'erased',
           family_name: '',
@@ -552,6 +626,21 @@ describe('what CRM and Data Protection ask of a case', { timeout: 60_000 }, () =
           detail: 'erased',
         },
       ]);
+      const { rows: steps } = await client.query(
+        'SELECT from_state, to_state, created_by FROM cases.case_event WHERE case_id = $1 ORDER BY step DESC LIMIT 1',
+        [made.caseId],
+      );
+      expect(steps).toEqual([{ from_state: 'referred', to_state: 'declined', created_by: null }]);
+      const { rows: asked } = await client.query(
+        'SELECT state, decided_by FROM cases.copy_request WHERE case_id = $1',
+        [made.caseId],
+      );
+      expect(asked).toEqual([{ state: 'erased', decided_by: null }]);
+      const { rows: events } = await client.query(
+        "SELECT actor_kind, subject_party_id FROM app.audit_event WHERE action = 'cases.case.erased' AND entity_id = $1",
+        [made.caseId],
+      );
+      expect(events).toEqual([{ actor_kind: 'system', subject_party_id: null }]);
       const refused = outcome.bind(null, client);
       const later: [string, unknown[]][] = [
         ['UPDATE cases.client SET phone = $2 WHERE id = $1', [made.client, '01632 960 002']],
@@ -570,13 +659,100 @@ describe('what CRM and Data Protection ask of a case', { timeout: 60_000 }, () =
     const erase = (member: string) =>
       committed('app_api', member, async (client) => {
         const { rows } = await client.query<{ done: { cases: string[] } | null }>(
-          "SELECT cases.erase('client', $1) AS done",
-          [made.client],
+          "SELECT cases.erase('client', $1, $2) AS done",
+          [made.client, randomUUID()],
         );
         return rows[0]?.done;
       });
     expect(await erase(on.colleague)).toBeNull();
     expect((await erase(on.worker))?.cases).toEqual([made.caseId]);
+    await asRoleIn('app_worker', on.tenant.id, async (client) => {
+      const { rows } = await client.query(
+        'SELECT kind FROM app.erasure_ledger WHERE subject_party_id = $1',
+        [made.client],
+      );
+      expect(rows).toEqual([{ kind: 'case_client_erased' }]);
+    });
+  });
+
+  it('erases nothing they have asked for a copy of until it is decided', async () => {
+    const person = await asMigratorIn(on.tenant.id, (client) => addPerson(client, on.tenant));
+    const made = await newCase({ person_id: person });
+    await committed('app_worker', null, (client) =>
+      client.query('SELECT cases.hold_back_copies($1, $2)', [person, '2027-01-31']),
+    );
+    await asMigratorIn(on.tenant.id, (client) =>
+      client.query(
+        `UPDATE cases."case" SET state = 'closed', opened_on = '2010-01-04', closed_on = '2010-02-01',
+                end_reason = 'done' WHERE id = $1`,
+        [made.caseId],
+      ),
+    );
+    const erase = async (what: 'client' | 'due') => {
+      const [role, member, target] =
+        what === 'client'
+          ? (['app_api', on.worker, made.client] as const)
+          : (['app_worker', null, null] as const);
+      return committed(role, member, async (client) => {
+        const { rows } = await client.query<{ done: { cases?: string[] } }>(
+          'SELECT cases.erase($1, $2, NULL) AS done',
+          [what, target],
+        );
+        return rows[0]?.done;
+      });
+    };
+    expect(await erase('client')).toEqual({ waiting: true });
+    expect((await erase('due'))?.cases).not.toContain(made.caseId);
+    await committed('app_api', on.worker, (client) =>
+      client.query(
+        "UPDATE cases.copy_request SET state = 'released', decided_at = now(), decided_by = $2 WHERE case_id = $1",
+        [made.caseId, on.worker],
+      ),
+    );
+    expect((await erase('due'))?.cases).toContain(made.caseId);
+  });
+
+  it('erases nothing of somebody under a legal hold until it is lifted', async () => {
+    const [person, hold] = await asMigratorIn(on.tenant.id, async (client) => {
+      const id = await addPerson(client, on.tenant);
+      return [
+        id,
+        await insertRow(client, 'privacy.legal_hold', {
+          tenant_id: on.tenant.id,
+          person_id: id,
+          reason: 'legal_claim',
+          review_on: '2030-01-31',
+          created_by: on.worker,
+          updated_by: on.worker,
+        }),
+      ];
+    });
+    const made = await newCase({ person_id: person });
+    await asMigratorIn(on.tenant.id, (client) =>
+      client.query(
+        `UPDATE cases."case" SET state = 'closed', opened_on = '2010-01-04', closed_on = '2010-02-01',
+                end_reason = 'done' WHERE id = $1`,
+        [made.caseId],
+      ),
+    );
+    const due = () =>
+      committed('app_worker', null, async (client) => {
+        const { rows } = await client.query<{ done: { cases: string[] } }>(
+          "SELECT cases.erase('due', NULL, NULL) AS done",
+        );
+        return rows[0]?.done.cases;
+      });
+    expect(await due()).not.toContain(made.caseId);
+    const byHand = await committed('app_api', on.worker, (client) =>
+      client.query<{ done: unknown }>("SELECT cases.erase('client', $1, NULL) AS done", [
+        made.client,
+      ]),
+    );
+    expect(byHand.rows[0]?.done).toEqual({ held: true });
+    await asMigratorIn(on.tenant.id, (client) =>
+      client.query('UPDATE privacy.legal_hold SET lifted_by = $2 WHERE id = $1', [hold, on.worker]),
+    );
+    expect(await due()).toContain(made.caseId);
   });
 });
 
@@ -635,6 +811,7 @@ describe('the totals', { timeout: 60_000 }, () => {
         declined: 0,
         waiting: 1,
         open: 1,
+        waited: 1,
         wait_days: '40.0',
       });
       expect(rows.reduce((sum: number, row: { referred: number }) => sum + row.referred, 0)).toBe(

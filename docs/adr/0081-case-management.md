@@ -83,7 +83,7 @@ it without reading the organisation's own role settings.
 
 ### The rest of 0037, as built
 
-Built here for every tool, in migration 0431:
+Built here for every tool, in migration 0437:
 
 - `app.open_break_glass()`, which a module's own open function calls. It
   checks the member, their role, a sign-in confirmed in the last 5 minutes and
@@ -146,9 +146,26 @@ Four differences from 0037:
   call one approved function, which refuses to write to an erased client
   afterwards. It clears the names, notes, answers and files,
   and keeps the dates, service, stage and outcomes, which are what the totals
-  are made of.
+  are made of. Each case gets an event, which only someone who could open the
+  case sees.
+- A case still being worked on ends as it is erased, with the reason `erased`.
+  Left as it was, it would count as open for ever and nobody could close it.
+- A copy the person asked for comes first. Their cases cannot be erased by
+  hand, or by the daily job, until someone has given it or withheld it.
+  Erasing the person in CRM still goes ahead, and ends the request.
+- **A legal hold comes before both** (ADR 0070). While the person a client is
+  linked to is on hold, nobody can erase the client by hand and the daily job
+  leaves their cases. The function takes the same lock as placing a hold, so
+  the two cannot cross. A client with no CRM link cannot be put on hold.
 - A closed case is erased the same way when its keeping time ends. The default
   is 7 years after it closed, and each service can set its own.
+- **After a restore, both kinds are erased again** (ADR 0027). Re-applying the
+  ledger now clears the cases of each person it lists. A client erased by hand
+  is in no other tool, so they get a ledger row of their own,
+  `case_client_erased`, with the client's id. A case whose time was up needs
+  none, because the daily job finds it again.
+- A client remembers every CRM record they were linked to before a merge,
+  oldest first, so a chain of merges can be undone one at a time.
 
 ### What leaves Case Management
 
@@ -156,7 +173,9 @@ Four differences from 0037:
   and waiting, by service and month, and how long people waited. It counts
   every case and returns numbers only.
 - The warehouse has two tables, services and months. A number from 1 to 4 is
-  left out and marked as withheld.
+  left out and marked as withheld. The usual wait is left out when it is of
+  fewer than 5 cases, counted by itself, because a case opened again adds to
+  how many opened but not to the waits.
   Nothing else from Case Management goes there. Nothing goes to CRM,
   Communications, webhooks, API clients or agents.
 - Case Management offers nothing to the Field App. ADR 0080 does not allow
@@ -187,12 +206,14 @@ Four differences from 0037:
 - A case nobody is on cannot be seen by anyone. The database refuses to
   leave a restricted case with nobody named, removing the last member of a
   team alerts the reviewers, and a reviewer can hand the case to someone else.
+  Someone suspended, or whose role no longer reads cases, does not count as
+  being on it.
 - A mistake in the choice of team hides new cases from the right people. The
   settings page shows how many people are in each team, and says when it is
   none.
 - Notes are not edited. A correction is a new note that points at the old one,
   so the record says what was known when.
-- Volunteers and Governance can use what 0431 adds. Each needs its own
+- Volunteers and Governance can use what 0437 adds. Each needs its own
   access table and functions, as 0037 says.
 - All of this is closed to real personal data until the independent security
   test, like the rest of the product.

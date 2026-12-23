@@ -2,12 +2,12 @@
 
 - Cases from referral to close: intake by staff or from a public form, a
   waiting list, notes, goals and actions, appointments, concerns, documents and
-  assessments the organisation designs (migration 0432).
+  assessments the organisation designs (migration 0438).
 - Cases kept to the people and teams on them, by the API and by row-level
   security, with every reading audited.
 - Emergency access for a safeguarding lead, with a queue for whoever checks it,
   alerts by email, and a way to hand on a case nobody can open
-  (migration 0431).
+  (migration 0437).
 - Copies for the person, erasure, and a keeping time for each service.
 - Figures over 12, 24 or 36 months, and counts for the warehouse with small
   numbers withheld.

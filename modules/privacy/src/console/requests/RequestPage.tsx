@@ -10,11 +10,14 @@ import {
   Panel,
   SummaryList,
   Tag,
+  useCan,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { getRightsRequest, updateRightsRequest } from '../../contracts/index.ts';
 import type { RightsRequest } from '../../contracts/index.ts';
+import { RequestHistory } from '../History.tsx';
+import { PersonHold } from '../holds/PersonHold.tsx';
 import { useNow, useRead, useZone } from '../hooks.ts';
 import { loadPersonName } from '../loaders.ts';
 import { ActionDialog, Reading, text } from '../parts.tsx';
@@ -30,6 +33,7 @@ import {
   todayIn,
 } from '../words.ts';
 import { ClockPanel } from './ClockPanel.tsx';
+import { MessagesPanel } from './MessagesPanel.tsx';
 import { REQUEST_FIELDS, RequestFields } from './RequestFields.tsx';
 import { SubjectPanel } from './SubjectPanel.tsx';
 import { TasksPanel } from './TasksPanel.tsx';
@@ -47,7 +51,9 @@ function Request({ request, onChange, reload }: Props) {
   const name = useRead(loadPersonName, request.personId);
   const person = name.state.status === 'ready' ? name.state.value : null;
   const [editing, setEditing] = useState(false);
+  const canHold = useCan('privacy.holds.manage');
   const { clock } = request;
+  const fromPortal = request.channel === 'portal';
 
   return (
     <div className="flex flex-col gap-stack">
@@ -80,7 +86,13 @@ function Request({ request, onChange, reload }: Props) {
             { term: 'Person', value: person ?? 'Name not available' },
             { term: 'Received', value: formatDate(request.receivedOn) },
             { term: 'How it arrived', value: channelWords[request.channel] },
-            { term: 'Identity check', value: identityWords[request.identityCheck] },
+            {
+              term: 'Identity check',
+              value:
+                fromPortal && request.identityCheck === 'verified'
+                  ? 'Verified: they confirmed their sign-in to send it'
+                  : identityWords[request.identityCheck],
+            },
             {
               term: 'Summary',
               value: (
@@ -97,12 +109,25 @@ function Request({ request, onChange, reload }: Props) {
                 </Link>
               ),
             },
+            ...(canHold
+              ? [
+                  {
+                    term: 'Legal hold',
+                    value: <PersonHold personId={request.personId} name={person} />,
+                  },
+                ]
+              : []),
           ]}
         />
       </Panel>
       <ClockPanel request={request} onChange={onChange} />
+      {fromPortal && <MessagesPanel requestId={request.id} person={person} />}
       <TasksPanel requestId={request.id} />
       <SubjectPanel request={request} person={person} onStarted={reload} />
+      <RequestHistory
+        key={`${request.kind}-${request.identityCheck}-${request.summary}-${String(request.clockEvents.length)}`}
+        requestId={request.id}
+      />
       <ActionDialog
         open={editing}
         onClose={() => {

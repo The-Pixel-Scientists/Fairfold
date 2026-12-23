@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the Case Management tests (migration 0432), with plainly
+// Fixtures for the Case Management tests (migration 0438), with plainly
 // synthetic values. Rows are added through a client with the tenant set, as
 // migrator, whom no reach policy covers.
 

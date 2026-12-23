@@ -80,7 +80,7 @@ describe('who may use the retention routes', () => {
 });
 
 describe('reading the policies', () => {
-  it('lists every policy the classification map names, at its platform minimum with no row', async () => {
+  it('lists every policy the classification map names, at its default with no row', async () => {
     expect(await policiesOf(t.adminA)).toEqual([
       {
         policyId: 'audit',
@@ -106,6 +106,14 @@ describe('reading the policies', () => {
         defaultDays: 30,
         changed: false,
       },
+      ...['privacy_breach', 'privacy_rights_request'].map((policyId) => ({
+        policyId,
+        labelKey: policyId,
+        days: 2190,
+        minimumDays: 365,
+        defaultDays: 2190,
+        changed: false,
+      })),
     ]);
   });
 });

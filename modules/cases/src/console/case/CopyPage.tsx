@@ -145,6 +145,8 @@ function Requests({ first }: { first: Case }) {
                   </Button>
                 </span>
               </>
+            ) : request.state === 'erased' ? (
+              <span className="text-ink">Their details were erased before it was answered</span>
             ) : (
               <>
                 <span className="text-ink">

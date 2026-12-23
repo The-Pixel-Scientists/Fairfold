@@ -13,28 +13,25 @@ protection adviser.
 ## Who can do what
 
 Each task needs a permission. Today only the **Administrator** role holds all
-six. See [Team and roles](../../../docs/admin/team-and-roles.md).
+seven. See [Team and roles](../../../docs/admin/team-and-roles.md).
 
 | Task | Permission |
 | --- | --- |
 | Log, track and close requests; read consent history | `privacy.requests.manage` |
 | Export a person's data | `privacy.requests.export` (asks you to confirm it is you) |
 | Erase a person's data | `privacy.requests.erase` (asks you to confirm it is you) |
+| Place and lift legal holds | `privacy.holds.manage` |
 | Record breaches | `privacy.breaches.manage` |
 | Write impact assessments | `privacy.dpias.manage` |
 | Keep records of processing | `privacy.processing.manage` |
 
 ## What the tool does not do yet
 
-- A person cannot send a request through the applicant portal. You log each
-  request by hand.
-- It does not set statutory retention periods. Every privacy record is kept
-  for the life of your funder's account.
-- It does not send reminders about request deadlines, breach deadlines or
-  impact assessment reviews. Check the lists every working day. The requests
-  list shows the soonest due date first.
-- It never sends anything to the ICO or to a person. You record that you told
-  them.
+- It does not hand an export to the person through the portal. You check the
+  file and send it.
+- It does not send reminders about breach deadlines, impact assessment reviews
+  or legal hold reviews. The overview shows what is due first.
+- It never sends anything to the ICO. You record that you told them.
 - Nothing is exported or erased without a named person choosing to do it.
 
 ## The guides
@@ -43,6 +40,7 @@ six. See [Team and roles](../../../docs/admin/team-and-roles.md).
 | --- | --- | --- |
 | [Rights requests and deadlines](rights-requests.md) | Log a request, watch the clock, set tasks and close it | 12, 15 to 22 |
 | [Export and erase a person's data](export-and-erasure.md) | Answer an access, portability or erasure request | 15, 17, 20 |
+| [Legal holds](legal-holds.md) | Stop a person's records being erased while a claim needs them | 17(3) |
 | [Personal data breaches](breaches.md) | Record a breach, assess it and record who was told | 33, 34 |
 | [Impact assessments](dpias.md) | Screen, assess and sign off a DPIA | 35 |
 | [DPIA template](templates/dpia.md) | Copy a plain template for your own records | 35 |

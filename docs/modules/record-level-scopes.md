@@ -18,7 +18,7 @@ Case Management is the first tool to use this, and the one to copy
   `packages/domain/src/platform/access.ts`.
 - The resolvers and the shared list filter, in `apps/api/src/policy/reach.ts`.
 - Teams, their routes and the console's Teams screen.
-- `app.enable_reach_rls()`, in migration `0431_app_emergency_access`. It puts
+- `app.enable_reach_rls()`, in migration `0437_app_emergency_access`. It puts
   the same rule in row-level security, as a second check on your routes. The
   API names the member to the database at the start of each request, and the
   policies read that.

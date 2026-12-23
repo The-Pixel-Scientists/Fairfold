@@ -7,6 +7,7 @@ import '../../jitless/index.ts';
 
 export type {
   ErasureContribution,
+  ErasureHold,
   ErasureSubject,
   SubjectDataContribution,
 } from './contribution.ts';
@@ -21,6 +22,13 @@ export {
   type ErasureRequest,
   type ErasureStatus,
 } from './erasure.ts';
+export {
+  erasureKeptSchema,
+  keepBases,
+  keepBasisSchema,
+  type ErasureKept,
+  type KeepBasisId,
+} from './keep.ts';
 export {
   readErasureRequest,
   readSubjectAccessRequest,

@@ -307,14 +307,17 @@ export function stepHandlers<Context extends CaseContext>(
     const { erased } = await casesDb(tx)
       .selectNoFrom((eb) =>
         eb
-          .fn<{ cases: string[] } | null>('cases.erase', [eb.val('client'), eb.val(row.client_id)])
+          .fn<{ waiting?: true; held?: true } | null>('cases.erase', [
+            eb.val('client'),
+            eb.cast(eb.val(row.client_id), 'uuid'),
+            eb.cast(eb.val(context.requestId), 'uuid'),
+          ])
           .as('erased'),
       )
       .executeTakeFirstOrThrow();
     if (erased === null) throw refuse(409, caseRefusals.notAllYours);
-    for (const id of erased.cases) {
-      await context.audit.record({ action: 'cases.case.erased', entityId: id });
-    }
+    if (erased.held === true) throw refuse(409, caseRefusals.onHold);
+    if (erased.waiting === true) throw refuse(409, caseRefusals.copyWaiting);
     return read.readCase(tx, context, caseId);
   }
 

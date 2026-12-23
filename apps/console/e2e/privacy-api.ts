@@ -22,6 +22,7 @@ export const permissions = [
   'privacy.requests.manage',
   'privacy.requests.export',
   'privacy.requests.erase',
+  'privacy.holds.manage',
   'privacy.breaches.manage',
   'privacy.dpias.manage',
   'privacy.processing.manage',
@@ -156,6 +157,27 @@ const steppedUp = {
   modules: ['grants', 'privacy'],
 };
 
+export const hold = (changes: Record<string, unknown> = {}) => ({
+  id: uid(400),
+  personId: person.id,
+  personName: 'Sam Taylor',
+  reason: 'legal_claim',
+  details: 'Disputes a repayment.',
+  reviewOn: '2027-02-05',
+  state: 'open',
+  placedAt: '2027-01-02T09:00:00.000Z',
+  placedBy: northfield.id,
+  liftedAt: null,
+  liftedBy: null,
+  ...changes,
+});
+
+/** The same as the list gives it: without what it is about, or who placed or lifted it. */
+export const listedHold = (row: ReturnType<typeof hold>) =>
+  Object.fromEntries(
+    Object.entries(row).filter(([key]) => !['details', 'placedBy', 'liftedBy'].includes(key)),
+  );
+
 export interface PrivacyStub {
   sent: SentRequest[];
   /** Whether the member has confirmed it is them. */
@@ -196,6 +218,10 @@ export async function stubPrivacy(
         dueLater: 0,
         paused: 1,
         closedLast90Days: 1,
+        awaitingReply: 0,
+        awaitingFirst: null,
+        holdsOpen: 1,
+        holdsToReview: 0,
         soonest: [
           { id: uid(2), kind: 'erasure', dueOn: '2027-01-01', daysLeft: -3 },
           { id: uid(1), kind: 'access', dueOn: '2027-01-12', daysLeft: 8 },
@@ -245,6 +271,7 @@ export async function stubPrivacy(
         organisations: [],
         consents: [],
       }),
+      'GET /console/legal-holds': ok({ holds: [], nextCursor: null }),
       'POST /auth/step-up': () => {
         stub.recent = true;
         return ok(steppedUp);
@@ -254,6 +281,10 @@ export async function stubPrivacy(
         requests.flatMap((request): [string, Handler][] => [
           [`GET /console/rights-requests/${request.id}`, ok(request)],
           [`GET /console/rights-requests/${request.id}/tasks`, ok({ tasks: [] })],
+          [
+            `GET /console/rights-requests/${request.id}/erasure-preview`,
+            ok({ onHold: false, kept: [] }),
+          ],
         ]),
       ),
       [`POST /console/rights-requests/${uid(1)}/export`]: needsStepUp({

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The catalogue test's allowlists for the cases schema (migration 0432, ADR
+// The catalogue test's allowlists for the cases schema (migration 0438, ADR
 // 0081). Each function acts where the caller's own policies hide a case.
 
 import type { SchemaCatalogue } from './index.ts';
@@ -15,11 +15,11 @@ export const cases: SchemaCatalogue = {
     ['cases.reached_clients(boolean)', ['app_api', 'app_worker']],
     ['cases.open_break_glass(uuid, uuid, uuid, text, bytea)', ['app_api']],
     ['cases.look_up(text, text, date)', ['app_api']],
-    ['cases.unreached_cases()', ['app_api', 'app_worker']],
-    ['cases.hand_on_case(uuid, uuid, uuid)', ['app_api']],
+    ['cases.unreached_cases(uuid[])', ['app_api', 'app_worker']],
+    ['cases.hand_on_case(uuid, uuid, uuid[], uuid)', ['app_api']],
     ['cases.hold_back_copies(uuid, date)', ['app_worker']],
     ['cases.repoint_party(uuid, uuid, boolean)', ['app_api']],
-    ['cases.erase(text, uuid)', ['app_api', 'app_worker']],
+    ['cases.erase(text, uuid, uuid)', ['app_api', 'app_worker']],
     ['cases.counts(integer)', ['app_api', 'app_warehouse']],
     ['cases.breakdown(integer)', ['app_api']],
   ],
@@ -171,7 +171,7 @@ export const cases: SchemaCatalogue = {
       },
     ],
     [
-      'cases.unreached_cases()',
+      'cases.unreached_cases(uuid[])',
       {
         owner: 'owner_cases_unreached_cases',
         // It gives back an id and a reference, never what the case says.
@@ -207,7 +207,7 @@ export const cases: SchemaCatalogue = {
       },
     ],
     [
-      'cases.hand_on_case(uuid, uuid, uuid)',
+      'cases.hand_on_case(uuid, uuid, uuid[], uuid)',
       {
         owner: 'owner_cases_hand_on_case',
         rights: [
@@ -243,7 +243,7 @@ export const cases: SchemaCatalogue = {
             'record_id',
             'recipient_membership_id',
           ]),
-          'EXECUTE on function cases.unreached_cases()',
+          'EXECUTE on function cases.unreached_cases(uuid[])',
         ],
         policies: [],
       },
@@ -320,7 +320,7 @@ export const cases: SchemaCatalogue = {
       },
     ],
     [
-      'cases.erase(text, uuid)',
+      'cases.erase(text, uuid, uuid)',
       {
         owner: 'owner_cases_erase',
         // Never DELETE, nor any column that says when something happened.
@@ -328,10 +328,13 @@ export const cases: SchemaCatalogue = {
           'USAGE on schema app',
           'USAGE on schema cases',
           'USAGE on schema party',
+          'USAGE on schema privacy',
           'EXECUTE on function app.current_tenant_id()',
           'EXECUTE on function app.current_membership_id()',
           'EXECUTE on function party.is_erased(uuid,uuid)',
           'EXECUTE on function cases.reaches_case(uuid,boolean)',
+          // Who is under a legal hold, and so not erased (ADR 0070).
+          ...columns('SELECT', 'privacy.legal_hold', ['tenant_id', 'person_id', 'lifted_at']),
           ...columns('SELECT', 'cases.service', ['tenant_id', 'id', 'keep_months']),
           ...columns('SELECT', 'cases.client', ['tenant_id', 'id', 'person_id', 'erased_at']),
           ...columns('UPDATE', 'cases.client', [
@@ -355,7 +358,10 @@ export const cases: SchemaCatalogue = {
             'id',
             'client_id',
             'service_id',
+            'state',
+            'referred_on',
             'closed_on',
+            'end_reason',
             'erased_at',
           ]),
           ...columns('UPDATE', 'cases.case', [
@@ -366,8 +372,23 @@ export const cases: SchemaCatalogue = {
             'referrer_merged_from',
             'form_response_id',
             'end_summary',
+            'state',
+            'closed_on',
+            'end_reason',
             'erased_at',
           ]),
+          ...columns('INSERT', 'cases.case_event', [
+            'tenant_id',
+            'case_id',
+            'kind',
+            'from_state',
+            'to_state',
+            'service_id',
+            'happened_on',
+            'created_by',
+          ]),
+          ...columns('SELECT', 'cases.copy_request', ['tenant_id', 'case_id', 'state']),
+          ...columns('UPDATE', 'cases.copy_request', ['state']),
           ...columns('SELECT', 'cases.contact', ['tenant_id', 'case_id']),
           ...columns('UPDATE', 'cases.contact', ['body', 'names_others']),
           ...columns('SELECT', 'cases.assessment', ['tenant_id', 'case_id']),
@@ -386,8 +407,32 @@ export const cases: SchemaCatalogue = {
           ...columns('UPDATE', 'cases.document', ['title']),
           ...columns('SELECT', 'app.file', ['tenant_id', 'id', 'erased_at']),
           ...columns('UPDATE', 'app.file', ['erased_at']),
+          ...columns('SELECT', 'app.tenant', ['id', 'timezone']),
+          ...columns('SELECT', 'app.membership', ['tenant_id', 'id', 'roles']),
+          ...columns('SELECT', 'app.retention_policy', ['tenant_id', 'policy', 'days']),
+          ...columns('INSERT', 'app.audit_event', [
+            'tenant_id',
+            'id',
+            'request_id',
+            'actor_kind',
+            'actor_id',
+            'action',
+            'entity_type',
+            'entity_id',
+            'changes',
+            'reach_record_type',
+            'reach_record_id',
+          ]),
+          ...columns('SELECT', 'app.restore_mode', ['active']),
+          ...columns('SELECT', 'app.erasure_ledger', ['tenant_id', 'subject_party_id', 'kind']),
+          ...columns('INSERT', 'app.erasure_ledger', [
+            'tenant_id',
+            'subject_party_id',
+            'kind',
+            'audit_event_id',
+          ]),
         ],
-        policies: [],
+        policies: ['app.restore_mode policy restore_mode_select'],
       },
     ],
     [

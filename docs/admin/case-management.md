@@ -145,6 +145,17 @@ the person asks for a copy instead, with the day it is due:
   chooses **Erase this person** on the case.
 - A closed case is erased by itself when its keeping time ends.
 
+If they have asked for a copy, deal with that first. Fairfold will not erase
+the case by hand, or when its time is up, until the copy was given or withheld.
+Erasing the person in CRM does not wait for it.
+
+Someone under a [legal hold](../../modules/privacy/docs/legal-holds.md) in Data
+Protection is not erased in any of these ways until the hold is lifted. Only a
+person in CRM can be put on hold, so link the client first if you need one.
+
+A case still being worked on ends when it is erased. Figures show the reason as
+**Their details were erased**.
+
 Names, notes, plans, answers and files go. Dates, the service and how it ended
 stay, for the figures.
 
@@ -155,7 +166,8 @@ where referrals come from, why cases end and what people reached. It opens no
 case and names no client.
 
 Reporting gets counts by service and month, and nothing else. A count from 1
-to 4 is left out and marked as withheld.
+to 4 is left out and marked as withheld, and so is the usual wait of fewer than
+5 cases.
 
 ## Not yet available
 

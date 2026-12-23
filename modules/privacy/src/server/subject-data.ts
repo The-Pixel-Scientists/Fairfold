@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The privacy module's contribution to subject access (ADR 0016, ADR 0027):
-// the person's rights requests, with the clock events and tasks that join to
-// them, each classified column keyed by its field id with its sensitivity.
+// the person's rights requests, with the clock events, tasks, messages and
+// emails that join to them, and any legal hold on them, each classified column keyed by its field id with its sensitivity.
 // A request's summary is special category and is the person's own words, so
 // it is exported as such. A breach names no person, so none is included. The
 // column lists copy the classification map, which a module may not import; a
@@ -50,6 +50,7 @@ export const subjectTables: Readonly<
         'created_by',
         'updated_at',
         'updated_by',
+        'sent_by',
       ),
     ],
   },
@@ -103,6 +104,34 @@ export const subjectTables: Readonly<
       'created_at',
       'updated_at',
     ),
+  },
+  // What the person and the funder wrote to each other about it (migration 0433).
+  'privacy.request_message': {
+    column: 'request_id',
+    parent: 'privacy.rights_request',
+    columns: [
+      ...internal('tenant_id', 'id', 'request_id', 'side'),
+      ['body', 'special_category'],
+      ...internal('author_id', 'created_at'),
+    ],
+  },
+  // Why their records are held, open or lifted (migration 0434). Staff read the
+  // export before anyone sends it, and take out what the law lets them withhold.
+  'privacy.legal_hold': {
+    column: 'person_id',
+    columns: [
+      ...internal('tenant_id', 'id', 'person_id', 'reason'),
+      ['details', 'special_category'],
+      ...internal(
+        'review_on',
+        'lifted_by',
+        'lifted_at',
+        'created_at',
+        'created_by',
+        'updated_at',
+        'updated_by',
+      ),
+    ],
   },
 };
 

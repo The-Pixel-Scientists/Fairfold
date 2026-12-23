@@ -116,7 +116,7 @@ export interface CasesCase {
   referred_on: Timestamp;
   referrer: Generated<string>;
   referrer_contact: Generated<string>;
-  referrer_merged_from: string | null;
+  referrer_merged_from: Generated<string[]>;
   referrer_organisation_id: string | null;
   restricted: Generated<boolean>;
   restriction_reason: string | null;
@@ -144,7 +144,7 @@ export interface CasesCaseAccess {
 export interface CasesCaseEvent {
   case_id: string;
   created_at: Generated<Timestamp>;
-  created_by: string;
+  created_by: string | null;
   from_state: string | null;
   happened_on: Timestamp;
   id: Generated<string>;
@@ -171,7 +171,7 @@ export interface CasesClient {
   id: Generated<string>;
   known_as: Generated<string>;
   language: Generated<string>;
-  merged_from: string | null;
+  merged_from: Generated<string[]>;
   person_id: string | null;
   phone: Generated<string>;
   pronouns: Generated<string>;

@@ -18,6 +18,7 @@
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { messages } from '@pixel-scientists/domain/platform';
 import {
+  erasureKeptSchema,
   erasureStatusSchema,
   jobRequestSchema,
   requestAcceptedSchema,
@@ -59,6 +60,25 @@ export const getRequestExport = defineRoute({
   responses: { 200: jobRequestSchema },
 });
 
+/** What stands in the way of an erasure and what it would leave (ADR 0070). It names no one. */
+export const erasurePreviewSchema = z.strictObject({
+  /** An open legal hold: the erasure is refused until somebody lifts it. */
+  onHold: z.boolean(),
+  /** What stays because the law says to keep it. */
+  kept: z.array(erasureKeptSchema),
+});
+
+export type ErasurePreview = z.infer<typeof erasurePreviewSchema>;
+
+export const getErasurePreview = defineRoute({
+  ...erasing,
+  method: 'GET',
+  path: '/console/rights-requests/:requestId/erasure-preview',
+  summary:
+    "Read what an erasure would leave about the request's subject, and whether a hold stops it",
+  responses: { 200: erasurePreviewSchema },
+});
+
 export const startRequestErasure = defineRoute({
   ...erasing,
   method: 'POST',
@@ -79,6 +99,7 @@ export const getRequestErasure = defineRoute({
 });
 
 export const subjectActionRoutes = {
+  getErasurePreview,
   startRequestExport,
   getRequestExport,
   startRequestErasure,

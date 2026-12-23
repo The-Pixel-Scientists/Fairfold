@@ -103,7 +103,7 @@ export const wordingGroups = {
   },
   cases: {
     tool: 'cases',
-    title: 'Case Management',
+    title: 'The people you help',
     hint: 'What your team calls the people it helps. Change the kinds of contact, concern and document in the Case Management settings.',
   },
 } as const satisfies Record<string, { tool: ModuleId; title: string; hint: string }>;

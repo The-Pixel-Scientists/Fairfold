@@ -10,6 +10,7 @@ import { cachedVersion, scan, scanStream, signatureVersion } from './clamd.ts';
 import { jobCopies, type JobCopies } from './job-copy.ts';
 import { jobOutputs, type JobOutputs } from './job-output.ts';
 import { jobFiles, type JobFiles } from './job-read.ts';
+import { publicFiles, type PublicFiles } from './public-read.ts';
 import { LARGE_SCAN_TIMEOUT_MS, type ScanStream } from './large.ts';
 import type { FileSettings } from './settings.ts';
 import { sendJobOutput, sendStoredFile } from './send.ts';
@@ -110,6 +111,16 @@ export { recheckTenant, type RecheckCounts, type RecheckDependencies } from './r
 export { scanUpload, type UploadScanDependencies } from './upload-scan.ts';
 export { uploadScanQueue } from './uploads.ts';
 export { sweepTenant, type SweepCounts, type SweepStorage } from './sweep.ts';
+
+export { publicFiles, type PublicFiles } from './public-read.ts';
+
+/** What a public page's pictures are read with: the read key alone. */
+export function createPublicFiles(
+  settings: FileSettings,
+  fetchImpl: typeof fetch = fetch,
+): PublicFiles {
+  return publicFiles(createStorage(settings.storage, fetchImpl));
+}
 
 /** What a job reads a clean file with: the read key and clamd, for crm's import parse job. */
 export function createJobFiles(settings: FileSettings, fetchImpl: typeof fetch = fetch): JobFiles {

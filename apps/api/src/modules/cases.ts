@@ -49,6 +49,7 @@ import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
 import { recordHistory } from '../platform/audit-log/record-history.ts';
 import type { RestrictedRecord } from '../platform/break-glass/record.ts';
+import { membersWith } from '../platform/members.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { reachDescriptor, reachFilter } from '../policy/reach.ts';
 import { route, type Route } from '../routes/register.ts';
@@ -83,7 +84,7 @@ type Tables = Pick<FormsTables, 'forms.form' | 'forms.form_version' | 'forms.res
 
 const db = (tx: Transaction<unknown>) => tx.$extendTables<Tables>();
 
-/** Migration 0432's queue: the daily fan-out sends each tenant a slot. */
+/** Migration 0438's queue: the daily fan-out sends each tenant a slot. */
 export const caseEraseDueQueue = defineQueue(
   'cases.erase_due',
   'tenant',
@@ -126,21 +127,26 @@ const caseRecord: RestrictedRecord = {
     return opened !== null;
   },
   async unreached(tx) {
+    const able = await membersWith(tx, 'cases.cases.read');
     return tx
       .selectFrom((eb) =>
-        eb.fn<{ case_id: string; reference: string }>('cases.unreached_cases', []).as('c'),
+        eb
+          .fn<{ case_id: string; reference: string }>('cases.unreached_cases', [eb.val(able)])
+          .as('c'),
       )
       .select(['c.case_id as id', 'c.reference'])
       .orderBy('c.reference')
       .execute();
   },
   async handOn(tx, { recordId, membershipId, requestId }) {
+    const able = await membersWith(tx, 'cases.cases.read');
     const { done } = await tx
       .selectNoFrom((eb) =>
         eb
           .fn<boolean>('cases.hand_on_case', [
             eb.cast(eb.val(recordId), 'uuid'),
             eb.cast(eb.val(membershipId), 'uuid'),
+            eb.val(able),
             eb.cast(eb.val(requestId), 'uuid'),
           ])
           .as('done'),

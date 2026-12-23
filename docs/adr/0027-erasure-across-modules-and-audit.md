@@ -558,7 +558,9 @@ holder's request:
 
 - **Ledger.** `app.erasure_ledger` records each erasure as ids, codes and
   times only: `id`, `tenant_id`, `subject_party_id`, a `kind`
-  (`party_erased` or `subject_key_destroyed`), the erasure's
+  (`party_erased`, `subject_key_destroyed` or, since ADR 0081,
+  `case_client_erased`, whose `subject_party_id` is a Case Management
+  client's id), the erasure's
   `audit_event_id`, and `erased_at` and `retain_until`, both set by the
   database. Each party in a merge set gets its own rows. Rows are kept for
   a fixed 7 years from `erased_at`, the longest backup tier, never under a
@@ -637,6 +639,8 @@ holder's request:
     event; if that would leave the tenant with no admin, re-apply stops for
     the tenant and alerts the operator;
   - every listed key that still exists is destroyed;
+  - the cases of every listed person, and every listed client of Case
+    Management, are erased again through `cases.erase()` (ADR 0081);
   - a party absent from the restore is counted, and its rows kept, so they
     reach every later backup manifest.
 
@@ -707,11 +711,9 @@ after acceptance.
 
 ### Not decided here
 
-- Statutory retention that overrides erasure, such as Gift Aid records,
-  legal claims and safeguarding, and legal hold: a later ADR in the first
-  quarter of 2027. Until then, a tenant that must keep a record by law
-  declines that part of the request outside the system rather than erasing
-  in part.
+- Statutory retention that overrides erasure, such as Gift Aid records, and
+  legal holds:
+  [ADR 0070](0070-records-the-law-keeps-and-legal-holds.md) decides both.
 - Tenant offboarding, when a funder leaves and its whole tenant is deleted,
   is a separate path and not this ADR's.
 

@@ -19,6 +19,8 @@ import {
   consentPurposesIn,
   partyConsentCounts,
   partyConsentHistory,
+  partyErasureTarget,
+  peopleByIds,
 } from '@pixel-scientists/party/server';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
@@ -31,6 +33,7 @@ import {
   overviewHandlers,
   privacyErasure,
   privacyHandlers,
+  privacyHold,
   privacyRepoint,
   privacySubjectData,
   privacyWarehouse,
@@ -43,6 +46,7 @@ import { z } from 'zod';
 
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
+import { recordHistory } from '../platform/audit-log/index.ts';
 import { daysOffOf } from '../platform/days-off.ts';
 import { membersWith } from '../platform/members.ts';
 import { consoleLink, memberContact } from '../platform/members/contact.ts';
@@ -51,6 +55,7 @@ import { ApiError } from '../problems.ts';
 import { route } from '../routes/register.ts';
 import { startSubjectExport, subjectExportStatus } from './privacy-subject-export.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { ownPerson } from './own-person.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** Migration 0390's queues: the morning scan holds a slot, the send one reminder row's id. */
@@ -70,9 +75,10 @@ export const requestReminderSendQueue = defineQueue(
 const TRANSIENT = new Set(['connection_failed', 'timeout']);
 
 const MANAGE = 'privacy.requests.manage';
+const SEND = 'privacy.requests.send';
 
 type WorkerTables = {
-  'app.tenant': { timezone: string };
+  'app.tenant': { timezone: string; name: string; slug: string };
   'app.tenant_module': { module: string; enabled: boolean };
 };
 
@@ -99,7 +105,7 @@ async function reminderDay(tx: TenantTransaction, now: Date): Promise<string | n
  */
 export const privacyCompositionAt =
   (now: () => Date): ModuleFactory =>
-  ({ platform, jobs, mail }) => {
+  ({ platform, jobs, mail, erasure }) => {
     const deps = {
       notFound: platform.notFound,
       refuse: platform.refuse,
@@ -107,13 +113,30 @@ export const privacyCompositionAt =
       now,
       nonWorkingDates: async (tx: TenantTransaction, tenant: string) =>
         new Set(await daysOffOf(tx, tenant)),
+      ownPerson,
+      requestManagers: (tx: TenantTransaction) => membersWith(tx, MANAGE),
+      queueReminder: async (
+        tx: TenantTransaction,
+        context: { readonly requestId: string; readonly membership: { readonly id: string } },
+        reminderId: string,
+      ) => {
+        await sendJob(
+          tx,
+          requestReminderSendQueue,
+          { reminderId },
+          { sender: jobs, requestId: context.requestId, causingUserId: context.membership.id },
+          { singletonOn: ['reminderId'] },
+        );
+      },
+      personNames: async (tx: TenantTransaction, personIds: readonly string[]) =>
+        new Map([...(await peopleByIds(tx, personIds))].map(([id, { name }]) => [id, name])),
     };
     const handlers = privacyHandlers(deps);
     const overview = overviewHandlers({
       ...deps,
       consent: { ...partyConsentCounts, purposes: consentPurposesIn },
     });
-    const startErasure = requestErasureHandler(jobs);
+    const startErasure = requestErasureHandler(jobs, privacyHold);
     const startExport = startSubjectExport(jobs);
     const consent = partyConsentHistory({ forbidden: platform.forbidden });
 
@@ -132,6 +155,14 @@ export const privacyCompositionAt =
               input: { body: { partyId: personId, reason: 'subject_request', confirm: true } },
             })
           ).requestId,
+        erasurePreview: async (personId) => {
+          const parties = (await partyErasureTarget(tx, personId))?.subjects.map(
+            (subject) => subject.partyId,
+          ) ?? [personId];
+          const kept = [];
+          for (const module of erasure()) kept.push(...((await module.kept?.(tx, parties)) ?? []));
+          return { onHold: await privacyHold(tx, parties), kept };
+        },
         erasureStatus: async (requestId) => {
           try {
             return await readErasureRequestHandler({
@@ -171,6 +202,20 @@ export const privacyCompositionAt =
     };
     const sendReminder = sendRequestReminder({
       recipient: (tx, membershipId) => memberContact(tx, membershipId, MANAGE),
+      sender: async (tx, membershipId, requestId) => {
+        const contact = await memberContact(tx, membershipId, SEND);
+        if (contact === null) return null;
+        const { name, slug } = await tx
+          .$extendTables<WorkerTables>()
+          .selectFrom('app.tenant')
+          .select(['name', 'slug'])
+          .executeTakeFirstOrThrow();
+        return {
+          ...contact,
+          funder: name,
+          link: `${mail.portalOrigin}/${encodeURIComponent(slug)}/your-data/${requestId}`,
+        };
+      },
       requestLink: (tx, requestId) =>
         consoleLink(tx, mail.consoleAddress ?? null, `/privacy?view=request&id=${requestId}`),
       send: (email) => mail.sender.send(email),
@@ -198,6 +243,7 @@ export const privacyCompositionAt =
           replay: handlers.replayRequest,
         }),
         route(routes.getRightsRequest, handlers.getRightsRequest),
+        route(routes.getRightsRequestHistory, recordHistory('privacy.rights_request', 'requestId')),
         route(routes.updateRightsRequest, handlers.updateRightsRequest),
         route(routes.pauseRightsRequest, handlers.pauseRightsRequest, {
           replay: handlers.replayRequest,
@@ -219,6 +265,9 @@ export const privacyCompositionAt =
         route(routes.completeRequestTask, handlers.completeRequestTask, {
           replay: handlers.replayRequestTask,
         }),
+        route(subjectActionRoutes.getErasurePreview, ({ tx, context, input }) =>
+          handlers.getErasurePreview({ tx, context: withRights(tx, context), input }),
+        ),
         route(
           subjectActionRoutes.startRequestErasure,
           ({ tx, context, input }) =>
@@ -240,6 +289,29 @@ export const privacyCompositionAt =
         route(routes.getConsentHistory, ({ tx, context, input }) =>
           handlers.getConsentHistory({ tx, context: withRights(tx, context), input }),
         ),
+        route(routes.listPortalRequests, handlers.listPortalRequests),
+        route(routes.sendPortalRequest, handlers.sendPortalRequest, {
+          replay: handlers.replaySentRequest,
+        }),
+        route(routes.getPortalRequest, handlers.getPortalRequest),
+        route(routes.writePortalMessage, handlers.writePortalMessage, {
+          replay: handlers.replayPortalRequest,
+        }),
+        route(routes.withdrawPortalRequest, handlers.withdrawPortalRequest, {
+          replay: handlers.replayPortalRequest,
+        }),
+        route(routes.listRequestMessages, handlers.listRequestMessages),
+        route(routes.writeRequestMessage, handlers.writeRequestMessage, {
+          replay: handlers.replayRequestMessage,
+        }),
+        route(routes.getPortalSetting, handlers.getPortalSetting),
+        route(routes.updatePortalSetting, handlers.updatePortalSetting),
+        route(routes.listLegalHolds, handlers.listLegalHolds),
+        route(routes.placeLegalHold, handlers.placeLegalHold, { replay: handlers.replayHold }),
+        route(routes.getLegalHold, handlers.getLegalHold),
+        route(routes.getLegalHoldHistory, recordHistory('privacy.legal_hold', 'holdId')),
+        route(routes.updateLegalHold, handlers.updateLegalHold),
+        route(routes.liftLegalHold, handlers.liftLegalHold, { replay: handlers.replayHold }),
         route(routes.listBreaches, handlers.listBreaches),
         route(routes.createBreach, handlers.createBreach, { replay: handlers.replayCreatedBreach }),
         route(routes.getBreach, handlers.getBreach),
@@ -274,6 +346,7 @@ export const privacyCompositionAt =
         route(routes.getConsentOverview, overview.getConsentOverview),
       ],
       erasure: [privacyErasure],
+      holds: [privacyHold],
       subjectData: [privacySubjectData],
       warehouse: [privacyWarehouse],
       repoints: [privacyRepoint],

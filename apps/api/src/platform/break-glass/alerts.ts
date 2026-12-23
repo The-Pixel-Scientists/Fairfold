@@ -23,7 +23,7 @@ import { membersWith } from '../members.ts';
 import type { RestrictedRecord } from './record.ts';
 import { accessTables, type AlertKind } from './tables.ts';
 
-/** Migration 0431's queues: the morning scan holds a slot, the send one alert's id. */
+/** Migration 0437's queues: the morning scan holds a slot, the send one alert's id. */
 export const accessAlertScanQueue = defineQueue(
   'platform.access_alert_scan',
   'tenant',

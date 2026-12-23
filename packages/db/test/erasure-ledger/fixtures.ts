@@ -61,7 +61,7 @@ export function ledgerRow(
   client: pg.ClientBase,
   tenant: TestTenant,
   party: string,
-  kind: 'party_erased' | 'subject_key_destroyed' = 'party_erased',
+  kind: 'party_erased' | 'subject_key_destroyed' | 'case_client_erased' = 'party_erased',
 ): Promise<string> {
   return insertRow(client, 'app.erasure_ledger', {
     tenant_id: tenant.id,

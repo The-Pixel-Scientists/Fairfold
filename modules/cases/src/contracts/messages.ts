@@ -99,6 +99,10 @@ export const caseRefusals = {
   fileNotReady: 'The file has not finished its virus check. Try again in a moment.',
   takenIn: 'This response has already been taken in.',
   copyDecided: 'Someone has already dealt with this copy.',
+  copyWaiting:
+    'This person has asked for a copy of a case. Release it or withhold it first, then erase them.',
+  onHold:
+    'This person is under a legal hold, so nothing about them can be erased until it is lifted. Ask whoever looks after Data Protection.',
   notAllYours: 'This person has another case that you are not on, so you cannot erase them.',
   notHandedOn: 'This case could not be given to them. Reload the page and try again.',
   formNoAccess:

@@ -6,6 +6,7 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/engage';
+import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
 import type { ConsentPurposeDefinition, FieldProblem } from '@pixel-scientists/domain/platform';
 import type { ConsentPurpose, MayContact, MessageKind } from '@pixel-scientists/party/contracts';
 
@@ -14,7 +15,21 @@ import type { Audience, AudienceOptions, EngageAuditAction } from '../contracts/
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
 
-type Tables = Omit<DB, never> & { 'app.tenant_module': { module: string; enabled: boolean } };
+type Tables = Omit<DB, never> & {
+  'app.tenant_module': { module: string; enabled: boolean };
+  /** The columns a story's picture is checked against (ADR 0030). */
+  'app.file': {
+    id: string;
+    name: string;
+    content_type: string;
+    size_bytes: string;
+    created_by: string;
+    created_at: Date;
+    scan_state: string;
+    linked_at: Date | null;
+    erased_at: Date | null;
+  };
+};
 
 /** The transaction typed to the engage tables. */
 export function engageDb(tx: Tx) {
@@ -35,6 +50,25 @@ export interface EngageContext {
   readonly membership: { readonly id: string };
   /** The request's id, which a job it queues carries for tracing. */
   readonly requestId: string;
+  /** The file service, bound to the request's transaction: for a story's pictures. */
+  readonly files: {
+    store(input: {
+      readonly name: string;
+      readonly bytes: Uint8Array;
+      readonly allowedTypes: readonly FileType[];
+      readonly maxBytes: number;
+    }): Promise<{ readonly file: FileView } | { readonly refusal: FileRefusal }>;
+    send(
+      fileId: string,
+      options: { readonly audit: boolean },
+    ): Promise<{
+      readonly type: FileType;
+      readonly body: NodeJS.ReadableStream;
+      readonly headers: Readonly<Record<string, string>>;
+    }>;
+  };
+  /** Runs `work` once the request's transaction has committed; a failure there answers the request. */
+  afterCommit(work: () => Promise<void>): void;
 }
 
 /**
@@ -84,6 +118,40 @@ export interface PersonLabel {
   readonly name: string | null;
   /** False once the record is merged into another or erased. */
   readonly current: boolean;
+}
+
+/** Which released awards the public page would list, for the grants module to find. */
+export interface AwardFilter {
+  /** Whether awards to people are listed at all. */
+  readonly individuals: boolean;
+  /** The first day that counts, as YYYY-MM-DD. Null for every one. */
+  readonly from: string | null;
+  readonly only?: readonly string[];
+  readonly except?: readonly string[];
+  readonly search?: string;
+}
+
+/** The funder's released awards, through the grants module (ADR 0016). */
+export interface ReleasedAwards {
+  /** Whether the grants tool is on for this funder. */
+  on(tx: Tx): Promise<boolean>;
+  count(tx: Tx, filter: AwardFilter): Promise<number>;
+  list(
+    tx: Tx,
+    filter: AwardFilter,
+    page: { readonly skip: number; readonly limit: number },
+  ): Promise<
+    readonly {
+      readonly applicationId: string;
+      /** Null for an award to a person. */
+      readonly recipient: string | null;
+      readonly programme: string;
+      readonly round: string;
+      readonly awardedOn: string;
+      readonly amountMinor: number | null;
+      readonly currency: string | null;
+    }[]
+  >;
 }
 
 /** What the platform passes in. */
@@ -138,6 +206,11 @@ export interface EngageDependencies {
     tx: Tx,
     formId: string,
   ) => Promise<{ readonly people: readonly string[]; readonly anonymous: number }>;
+  readonly awards: ReleasedAwards;
+  /** Where the public page is on the funder's portal. */
+  readonly publicAddress: (tx: Tx) => Promise<string>;
+  /** The funder's own time zone. */
+  readonly timeZone: (tx: Tx) => Promise<string>;
   /** Whether this server is set up to send marketing email: both secrets are set. */
   readonly canSend: boolean;
   /** Queues the worker's send job for the mailing, in the request's transaction. */
@@ -165,6 +238,14 @@ export interface StoryParams {
   readonly params: { readonly storyId: string };
 }
 
+export interface PictureParams {
+  readonly params: { readonly storyId: string; readonly pictureId: string };
+}
+
+export interface AwardParams {
+  readonly params: { readonly applicationId: string };
+}
+
 export interface ConsentParams {
   readonly params: { readonly storyId: string; readonly consentId: string };
 }
@@ -179,6 +260,29 @@ export interface AttendeeParams {
 
 export interface MailingParams {
   readonly params: { readonly mailingId: string };
+}
+
+export interface StoryRow {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+  readonly state: string;
+  readonly published_at: Date | null;
+  readonly withdrawn_at: Date | null;
+  readonly withdrawal_reason: string | null;
+  readonly created_at: Date;
+  readonly updated_at: Date;
+}
+
+export interface ConsentRow {
+  readonly id: string;
+  readonly story_id: string;
+  readonly person_id: string;
+  readonly given_on: string | Date;
+  readonly given_how: string;
+  readonly covers_pictures: boolean;
+  readonly withdrawn_on: string | Date | null;
+  readonly withdrawal_reason: string | null;
 }
 
 export const iso = (time: Date): string => time.toISOString();

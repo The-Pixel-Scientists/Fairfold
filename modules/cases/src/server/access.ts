@@ -396,7 +396,7 @@ export function accessHandlers<Context extends CaseContext>(
       .updateTable('cases.client')
       .set({
         ...values,
-        ...(changed.includes('person_id') ? { merged_from: null } : {}),
+        ...(changed.includes('person_id') ? { merged_from: [] } : {}),
         updated_by: context.membership.id,
       })
       .where('id', '=', row.client_id)

@@ -364,7 +364,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       copyRequests: copies.map((copy) => ({
         id: copy.id,
         dueOn: copy.due_on,
-        state: copy.state as 'waiting' | 'released' | 'withheld',
+        state: copy.state as 'waiting' | 'released' | 'withheld' | 'erased',
         exemption: copy.exemption as CopyExemption | null,
         decidedAt: isoOrNull(copy.decided_at),
         decidedBy: copy.decided_by === null ? null : named(copy.decided_by),

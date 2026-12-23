@@ -7,6 +7,8 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { AskableIndicator } from '@pixel-scientists/domain/forms';
+
 import type { FormPurpose } from './FieldEditor.tsx';
 import { FormEditor } from './FormEditor.tsx';
 import { loweredProblems, placeOf } from './problems.ts';
@@ -29,11 +31,13 @@ function Harness({
   selected,
   onChange,
   purpose,
+  indicators,
 }: {
   start: FormDefinition;
   selected: string;
   onChange?: (definition: FormDefinition) => void;
   purpose?: FormPurpose;
+  indicators?: readonly AskableIndicator[];
 }) {
   const [definition, setDefinition] = useState(start);
   const [selection, setSelection] = useState<Selection>({ sectionId: 's_one', fieldId: selected });
@@ -49,6 +53,7 @@ function Harness({
       onSelect={setSelection}
       problems={problems}
       showAll={false}
+      {...(indicators === undefined ? {} : { indicators })}
       onImport={vi.fn()}
       {...(purpose === undefined ? {} : { purpose })}
     />
@@ -240,5 +245,70 @@ describe('earlier versions', () => {
     const draft = definitionOf({ ...text, classification: 'internal' });
 
     expect(loweredProblems([earlier], draft)).toHaveLength(1);
+  });
+});
+
+describe('indicators', () => {
+  const visits: AskableIndicator = {
+    frameworkId: '11111111-1111-4111-8111-111111111111',
+    framework: 'Stronger places',
+    indicatorId: '22222222-2222-4222-8222-222222222222',
+    name: 'Home visits made',
+    unit: 'count',
+    unitLabel: 'home visits',
+  };
+
+  it('adds a question made from an indicator, once, and can unlink it', async () => {
+    const user = userEvent.setup();
+    const changed = vi.fn<(definition: FormDefinition) => void>();
+    render(
+      <Harness
+        start={definitionOf(text)}
+        selected="f_text"
+        onChange={changed}
+        purpose="report"
+        indicators={[visits]}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Add an indicator' });
+    await user.click(button);
+    await user.selectOptions(
+      screen.getByLabelText('Which indicator should this form ask for?'),
+      'Home visits made',
+    );
+    await user.click(screen.getByRole('button', { name: 'Add this indicator' }));
+    const added = () => changed.mock.lastCall?.[0].sections[0]?.fields[1];
+    expect(added()).toMatchObject({
+      type: 'number',
+      label: 'Home visits made',
+      hint: 'Enter the number of home visits, as a whole number.',
+      measures: { frameworkId: visits.frameworkId, indicatorId: visits.indicatorId },
+    });
+    expect(screen.getByText(/This question asks for the indicator/).textContent).toContain(
+      'Home visits made in Stronger places',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add an indicator' }));
+    const option = screen.getByRole('option', { name: 'Home visits made, already asked' });
+    expect((option as HTMLOptionElement).disabled).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Stop sending answers to Impact' }));
+    expect(added()).not.toHaveProperty('measures');
+    expect(screen.queryByText(/This question asks for the indicator/)).toBeNull();
+  });
+
+  it('says when the indicator is gone, and offers none on a form without them', () => {
+    const { measures } = {
+      measures: { frameworkId: visits.frameworkId, indicatorId: visits.indicatorId },
+    };
+    render(
+      <Harness
+        start={definitionOf({ id: 'f_visits', type: 'number', label: 'Visits', measures })}
+        selected="f_visits"
+        indicators={[]}
+      />,
+    );
+    expect(screen.getByText(/its answers stay in the report alone/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add an indicator' })).toBeNull();
   });
 });
