@@ -15,6 +15,7 @@ import { APPROVALS_PATH } from '../platform/approvals/paths.ts';
 import { MY_TASKS_PATH } from '../platform/tasks/paths.ts';
 import { AUDIT_LOG_PATH } from '../platform/audit-log/paths.ts';
 import { DATA_PATH } from '../platform/data/paths.ts';
+import { IMPORTS_PATH } from '../platform/imports/paths.ts';
 import { QUESTION_BANK_PATH } from '../platform/questions/paths.ts';
 import { TEAM_PATH } from '../platform/team/paths.ts';
 import { hasPermission } from '@pixel-scientists/ui';
@@ -137,6 +138,7 @@ export const navigationItems: readonly NavigationItem[] = [
     permission: 'platform.warehouse.export',
     or: 'grants.data.export',
   },
+  { page: 'imports', to: IMPORTS_PATH, label: 'Bring data in', permission: 'platform.imports.use' },
   { page: 'audit_log', to: AUDIT_LOG_PATH, label: 'Audit log', permission: 'platform.audit.read' },
   { page: 'settings', to: '/settings', label: 'Settings', permission: 'platform.settings.manage' },
 ];

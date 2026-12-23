@@ -66,6 +66,7 @@ export const navigationPages = {
   settings: 'admin',
   connect: 'admin',
   data: 'admin',
+  imports: 'admin',
   documents: 'admin',
   history: 'admin',
   audit_log: 'admin',

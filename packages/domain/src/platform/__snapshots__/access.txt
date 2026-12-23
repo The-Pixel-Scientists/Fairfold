@@ -5,6 +5,7 @@ platform.audit.read (console; tenant)
 platform.warehouse.export (console; tenant)
 platform.warehouse_feeds.manage (console; tenant)
 platform.audit.export (console; tenant, step-up for changes)
+platform.imports.use (console; tenant)
 platform.search.use (console; tenant)
 platform.rates.manage (console; tenant)
 platform.questions.manage (console; tenant)
@@ -21,7 +22,7 @@ platform.teams.manage (console; tenant, step-up for changes)
 platform.break_glass.use (console; tenant, step-up for changes)
 platform.break_glass.review (console; tenant)
 party.records.read (console; tenant, an API client may hold it)
-party.records.manage (console; tenant)
+party.records.manage (console; tenant, an API client may hold it)
 party.profile.manage (portal; own_person, own_organisation)
 grants.programmes.manage (console; tenant)
 grants.applications.apply (portal; own_application, open_round)
@@ -42,11 +43,11 @@ grants.adjustments.manage (console; tenant)
 grants.applications.assist (console; tenant)
 grants.monitoring.disclose (console; tenant, step-up for changes)
 crm.records.read (console; tenant, an API client may hold it)
-crm.records.manage (console; tenant)
+crm.records.manage (console; tenant, an API client may hold it)
 crm.records.export (console; tenant, step-up for changes)
 crm.duplicates.review (console; tenant)
 crm.parties.merge (console; tenant, step-up for changes)
-crm.lists.manage (console; tenant)
+crm.lists.manage (console; tenant, an API client may hold it)
 crm.segments.manage (console; tenant)
 crm.imports.run (console; tenant, step-up for changes)
 crm.mail_log.manage (console; tenant, step-up for changes)
@@ -83,7 +84,7 @@ insight.monitoring.report (console; tenant)
 insight.disclosure_rules.manage (console; tenant)
 impact.frameworks.read (console; tenant, an API client may hold it)
 impact.frameworks.manage (console; tenant)
-impact.results.manage (console; tenant)
+impact.results.manage (console; tenant, an API client may hold it)
 impact.figures.report (portal; own_application)
 finance.payees.read (console; tenant)
 finance.bank_details.propose (console; tenant, step-up for changes)
@@ -128,11 +129,11 @@ passport.received.read (console; tenant)
 atlas.map.read (console; tenant)
 atlas.gaps.manage (console; tenant)
 atlas.settings.manage (console; tenant)
-engage.mailings.read (console; tenant)
+engage.mailings.read (console; tenant, an API client may hold it)
 engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
 engage.stories.manage (console; tenant)
-engage.events.manage (console; tenant)
+engage.events.manage (console; tenant, an API client may hold it)
 engage.page.manage (console; tenant)
 connect.clients.read (console; tenant)
 connect.clients.manage (console; tenant, step-up for changes)
@@ -179,6 +180,7 @@ tenant_admin (console, "Administrator"):
   platform.approvals.decide
   grants.documents.manage
   grants.history.load
+  platform.imports.use
   platform.rates.manage
   platform.retention.manage
   platform.subject_access.request
@@ -278,6 +280,7 @@ programme_manager (console, "Programme manager"):
   crm.lists.manage
   crm.segments.manage
   crm.imports.run
+  platform.imports.use
   assure.lookup.read
   assure.screening.read
   assure.visits.manage

@@ -142,6 +142,11 @@ export interface ConnectDependencies {
         readonly keyVersion: number;
       })
     | undefined;
+  /** The names of members, by membership id, for a screen that says who approved something. */
+  readonly memberNames: (
+    tx: Tx,
+    ids: readonly string[],
+  ) => Promise<ReadonlyMap<string, string | null>>;
   /** Every event the server's modules define. */
   readonly events: () => readonly ListedEvent[];
   /** Queues one attempt at a delivery, in the request's transaction. */

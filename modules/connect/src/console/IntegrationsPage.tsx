@@ -3,7 +3,8 @@
 // Integrations: the funder's API clients, webhooks and agent access on one
 // page. Anyone who may view them sees what exists and what state it is in;
 // someone who may set them up makes, revokes, pauses and removes them, and
-// is asked to confirm it is them first. A secret is shown once, straight
+// is asked to confirm it is them first. A client that may change records
+// shows who approved that, and says so once they have left. A secret is shown once, straight
 // after it is made, and never again. A member whose role lets them connect
 // an AI agent sees their own connections here, whatever else they may see.
 
@@ -22,7 +23,6 @@ import {
   PageHeader,
   PageHeading,
   Panel,
-  RadioGroup,
   Select,
   Tag,
   useCan,
@@ -34,8 +34,8 @@ import { useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
-  DEFAULT_CLIENT_REQUESTS_PER_MINUTE,
-  MAX_CLIENT_REQUESTS_PER_MINUTE,
+  approveClientChanges,
+  changesRecords,
   createClient,
   createClientSecret,
   createWebhook,
@@ -47,26 +47,21 @@ import {
 } from '../contracts/index.ts';
 import type { Client, Webhook } from '../contracts/index.ts';
 import { AgentAccess } from './AgentAccess.tsx';
+import { ClientFields, clientFields, clientFrom } from './ClientFields.tsx';
 import { loadIntegrations, type Integrations } from './loaders.ts';
 import { MyConnections } from './MyConnections.tsx';
 import { MyDrafts } from './MyDrafts.tsx';
+import { ActionDialog, problemWords, text, texts, useStepUp } from './parts.tsx';
 import { ProposalsPanel } from './ProposalsPanel.tsx';
-import { ActionDialog, problemWords, text, texts, useStepUp, wholeNumber } from './parts.tsx';
 import { deliveriesPath } from './paths.ts';
-import {
-  ceilingOptions,
-  eventWords,
-  formatDay,
-  permissionOptions,
-  permissionWords,
-  statusWords,
-} from './words.ts';
+import { eventWords, formatDay, permissionWords, statusWords } from './words.ts';
 
 type Open =
   | { kind: 'client' }
   | { kind: 'webhook' }
   | { kind: 'revoke'; client: Client }
-  | { kind: 'limit'; client: Client }
+  | { kind: 'change'; client: Client }
+  | { kind: 'approve'; client: Client }
   | { kind: 'remove'; webhook: Webhook }
   | null;
 
@@ -81,67 +76,11 @@ const liveSecrets = (client: Client): number =>
     (secret) => secret.revokedAt === null && new Date(secret.expiresAt).getTime() > Date.now(),
   ).length;
 
-function ClientFields({ errorFor }: { errorFor: (field: string) => string | undefined }) {
-  const [held, setHeld] = useState<string[]>([]);
-  const [ceiling, setCeiling] = useState('internal');
-  return (
-    <>
-      <FormField
-        label="Name"
-        id="name"
-        hint="What the client is, such as your finance system. Do not name a person."
-        error={errorFor('name')}
-      >
-        <Input name="name" maxLength={100} autoComplete="off" />
-      </FormField>
-      <CheckboxGroup
-        legend="What it may read"
-        id="permissions"
-        name="permissions"
-        values={held}
-        onValuesChange={setHeld}
-        options={permissionOptions}
-        hint="A client only reads. It can never decide, approve or change anything."
-        error={errorFor('permissions')}
-      />
-      <RadioGroup
-        legend="Personal data"
-        id="ceiling"
-        name="ceiling"
-        value={ceiling}
-        onValueChange={setCeiling}
-        options={ceilingOptions}
-        error={errorFor('ceiling')}
-      />
-      <LimitField errorFor={errorFor} value={DEFAULT_CLIENT_REQUESTS_PER_MINUTE} />
-    </>
-  );
-}
+const changesARecord = (id: Client['permissions'][number]): boolean => changesRecords([id]);
 
-/** How many requests a minute a client may make, at most a member's own limit. */
-function LimitField({
-  errorFor,
-  value,
-}: {
-  errorFor: (field: string) => string | undefined;
-  value: number;
-}) {
-  return (
-    <FormField
-      label="Requests a minute"
-      id="requestsPerMinute"
-      hint={`Up to ${String(MAX_CLIENT_REQUESTS_PER_MINUTE)}. A request over it is refused with a message saying so, and the client can try again a minute later.`}
-      error={errorFor('requestsPerMinute')}
-    >
-      <Input
-        name="requestsPerMinute"
-        inputMode="numeric"
-        defaultValue={String(value)}
-        autoComplete="off"
-        className="max-w-32"
-      />
-    </FormField>
-  );
+function approvedWords({ name, at, active }: NonNullable<Client['changesApproved']>): string {
+  const who = name ?? 'A team member';
+  return `${who}${active ? '' : ', who is no longer active,'} approved its changes on ${formatDay(at)}`;
 }
 
 function WebhookFields({
@@ -236,8 +175,8 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
       cell: (row) => <span className="whitespace-normal">{row.name}</span>,
     },
     {
-      key: 'reads',
-      header: 'May read',
+      key: 'may',
+      header: 'What it may do',
       cell: (row) => (
         <ul className="flex min-w-48 flex-col whitespace-normal">
           {row.permissions.map((id) => (
@@ -249,6 +188,9 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
           <li className="text-sm text-muted">
             Up to {formatNumber(row.requestsPerMinute)} requests a minute
           </li>
+          {row.changesApproved !== null && (
+            <li className="text-sm text-muted">{approvedWords(row.changesApproved)}</li>
+          )}
         </ul>
       ),
     },
@@ -260,6 +202,8 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
           <Tag tone="neutral">Revoked</Tag>
         ) : liveSecrets(row) === 0 ? (
           <Tag tone="warning">Needs a secret</Tag>
+        ) : row.changesApproved?.active === false ? (
+          <Tag tone="warning">Needs approving again</Tag>
         ) : (
           <Tag tone="success">In use</Tag>
         ),
@@ -296,13 +240,23 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
                     Make a secret
                   </Button>
                   <Button
-                    aria-label={`Change limit for ${row.name}`}
+                    aria-label={`Change ${row.name}`}
                     onClick={() => {
-                      setOpen({ kind: 'limit', client: row });
+                      setOpen({ kind: 'change', client: row });
                     }}
                   >
-                    Change limit
+                    Change
                   </Button>
+                  {row.changesApproved?.active === false && (
+                    <Button
+                      aria-label={`Approve again what ${row.name} may change`}
+                      onClick={() => {
+                        setOpen({ kind: 'approve', client: row });
+                      }}
+                    >
+                      Approve again
+                    </Button>
+                  )}
                   <Button
                     variant="dangerOutline"
                     aria-label={`Revoke ${row.name}`}
@@ -443,8 +397,8 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
             <EmptyState title="No API clients yet">
               <p>
                 An API client is one of your own systems, such as a finance system or a data
-                warehouse, reading from Fairfold. It reads only what you allow and never changes
-                anything.
+                warehouse, using Fairfold. It reads and changes only what you allow, and it can
+                never award, pay or decide.
               </p>
             </EmptyState>
           }
@@ -486,47 +440,49 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
         open={open?.kind === 'client'}
         onClose={close}
         title="New API client"
-        description="You make its secret next. The client can then read what you choose here."
+        description="You make its secret next. The client can then do what you choose here, and nothing else."
         submit="Make client"
-        fields={['name', 'permissions', 'ceiling', 'requestsPerMinute']}
-        action={(form) =>
-          send(() =>
-            call(createClient, {
-              body: {
-                name: text(form, 'name'),
-                permissions: texts(form, 'permissions'),
-                ceiling: text(form, 'ceiling'),
-                requestsPerMinute: wholeNumber(form, 'requestsPerMinute'),
-              },
-            }),
-          )
-        }
+        fields={clientFields}
+        action={(form) => send(() => call(createClient, { body: clientFrom(form) }))}
       >
         {(errorFor) => <ClientFields errorFor={errorFor} />}
       </ActionDialog>
-      {open?.kind === 'limit' && (
+      {open?.kind === 'change' && (
         <ActionDialog
           open
           onClose={close}
-          title={`Change the limit for ${open.client.name}`}
-          description="The new limit counts from its next request."
-          submit="Save limit"
-          fields={['requestsPerMinute']}
+          title={`Change ${open.client.name}`}
+          description="This counts from the client's next request. If you change what it may do, you approve its changes and the audit log names you beside them."
+          submit="Save client"
+          fields={clientFields}
           action={(form) =>
             send(() =>
-              call(updateClient, {
-                params: { clientId: open.client.id },
-                body: {
-                  name: open.client.name,
-                  permissions: [...open.client.permissions],
-                  ceiling: open.client.ceiling,
-                  requestsPerMinute: wholeNumber(form, 'requestsPerMinute'),
-                },
-              }),
+              call(updateClient, { params: { clientId: open.client.id }, body: clientFrom(form) }),
             )
           }
         >
-          {(errorFor) => <LimitField errorFor={errorFor} value={open.client.requestsPerMinute} />}
+          {(errorFor) => <ClientFields errorFor={errorFor} client={open.client} />}
+        </ActionDialog>
+      )}
+      {open?.kind === 'approve' && (
+        <ActionDialog
+          open
+          onClose={close}
+          title={`Approve what ${open.client.name} may change?`}
+          description="Whoever approved this has left your team or been suspended. Read the list, then approve it in your own name. The audit log names you beside each change the client makes from now on."
+          submit="Approve"
+          fields={[]}
+          action={() =>
+            send(() => call(approveClientChanges, { params: { clientId: open.client.id } }))
+          }
+        >
+          {() => (
+            <ul className="flex list-disc flex-col gap-1 pl-5">
+              {open.client.permissions.filter(changesARecord).map((id) => (
+                <li key={id}>{permissionWords(id)}</li>
+              ))}
+            </ul>
+          )}
         </ActionDialog>
       )}
       <ActionDialog
@@ -588,7 +544,7 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
 }
 
 const DESCRIPTION =
-  'Let your own systems read from Fairfold and hear when something happens. Each client reads only what you choose, and every message is signed.';
+  'Let your own systems use Fairfold and hear when something happens. Each client reads and changes only what you choose, and every message is signed.';
 const MEMBER_DESCRIPTION =
   'The AI agents that work in Fairfold for you. Each one sees only what you can already see, and changes nothing unless a person says yes.';
 

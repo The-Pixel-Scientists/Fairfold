@@ -7,6 +7,7 @@
 // the console checks each one against its contract.
 
 import { themeCss as buildThemeCss } from '@pixel-scientists/domain/platform/settings';
+import type { PortalCssSettings } from '@pixel-scientists/domain/platform/settings';
 import type { Page } from '@playwright/test';
 
 import { consoleSession, stubSignedIn } from './auth-api.ts';
@@ -65,6 +66,35 @@ const tokens = (funder: Funder) => ({
   hasLogo: funder.hasLogo,
 });
 
+const found = { removed: [], removedCount: 0, advice: [], adviceCount: 0 };
+
+/** What the Look page reads of the portal's own stylesheets: one in use, and a draft with findings of each kind. */
+export const portalStylesheets: PortalCssSettings = {
+  allowed: true,
+  live: {
+    css: "[data-part='header'] { border-block-end: 4px solid var(--color-accent); }",
+    report: found,
+    at: '2027-01-05T09:00:00Z',
+    by: 'Priya Shah',
+  },
+  draft: {
+    css: '@import "fonts.css";',
+    report: {
+      removed: [
+        { line: 1, text: '@import "fonts.css"', reason: 'import' },
+        { line: 12, text: 'background: url(https://example.org/pattern.png)', reason: 'address' },
+      ],
+      removedCount: 2,
+      advice: [{ line: 20, text: '.rounded-lg', reason: 'class' }],
+      adviceCount: 1,
+    },
+    at: '2027-01-06T14:30:00Z',
+    by: 'Priya Shah',
+    id: '00000000-0000-4000-8000-0000000000d1',
+    preview: 'http://portal.localhost/northfield/?draft-look=00000000-0000-4000-8000-0000000000d1',
+  },
+};
+
 export interface SettingsStub {
   /** What is saved. A spec may change it between steps. */
   funder: Funder;
@@ -115,6 +145,8 @@ export async function stubSettings(
         Object.assign(funder, body);
         return ok(tokens(funder));
       },
+      // A portal stylesheet in use and a newer one waiting, with something found in each kind.
+      'GET /console/settings/portal-css': () => ok(portalStylesheets),
       'PUT /console/settings/theme/logo': () => {
         funder.hasLogo = true;
         return ok(tokens(funder));

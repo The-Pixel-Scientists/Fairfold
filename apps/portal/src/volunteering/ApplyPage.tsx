@@ -11,7 +11,7 @@ import {
   FormField,
   Link,
   Textarea,
-  buttonClassName,
+  buttonLook,
   useNavigate,
   useParams,
   useSubmit,
@@ -115,10 +115,7 @@ function Apply() {
               You have already applied for this role, or you volunteer in it.
             </p>
             <div>
-              <Link
-                to={VOLUNTEERING_PATH}
-                className={buttonClassName('primary', 'w-full sm:w-auto')}
-              >
+              <Link to={VOLUNTEERING_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
                 See where you stand
               </Link>
             </div>

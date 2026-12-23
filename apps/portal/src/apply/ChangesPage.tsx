@@ -33,7 +33,7 @@ import {
   RadioGroup,
   Tag,
   Textarea,
-  buttonClassName,
+  buttonLook,
   useParams,
 } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
@@ -381,10 +381,7 @@ function Changes({ application, list: first }: Loaded) {
         </Block>
       )}
       <div>
-        <Link
-          to={grantPath(application.id)}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={grantPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Back to your grant
         </Link>
       </div>

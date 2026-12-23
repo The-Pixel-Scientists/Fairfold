@@ -7,10 +7,13 @@ import { describe, expect, it } from 'vitest';
 
 import { formsMessages } from './messages.ts';
 import {
+  followUpInputSchema,
+  noteInputSchema,
   referenceInputSchema,
   responseQuerySchema,
   responseSchema,
   spamInputSchema,
+  watchInputSchema,
 } from './responses.ts';
 
 const id = '5c1d2e3f-4a5b-4c6d-8e7f-a0b1c2d3e4f5';
@@ -57,6 +60,9 @@ const summary = {
   submittedAt: '2027-03-02T10:00:00Z',
   sentWithoutCheck: false,
   spamReason: null,
+  followUp: 'new',
+  assignedTo: null,
+  followedUpAt: null,
 };
 
 describe('a response for staff', () => {
@@ -91,6 +97,29 @@ describe('a response for staff', () => {
     expect(spamInputSchema.parse({ reason: 'automated' })).toEqual({ reason: 'automated' });
     const result = spamInputSchema.safeParse({ reason: 'looks fake' });
     expect(result.error?.issues.map(messageForIssue)).toEqual([formsMessages.spamReason]);
+  });
+
+  it('is followed up in one of three steps, by a member or by nobody', () => {
+    expect(followUpInputSchema.parse({ followUp: 'in_hand', assignedTo: id })).toEqual({
+      followUp: 'in_hand',
+      assignedTo: id,
+    });
+    expect(followUpInputSchema.safeParse({ followUp: 'done', assignedTo: null }).success).toBe(
+      true,
+    );
+    // Both are replaced together, so leaving one out can't clear it by accident.
+    expect(followUpInputSchema.safeParse({ followUp: 'done' }).success).toBe(false);
+    const result = followUpInputSchema.safeParse({ followUp: 'rejected', assignedTo: null });
+    expect(result.error?.issues.map(messageForIssue)).toEqual([formsMessages.followUp]);
+  });
+
+  it('takes a note with something in it, and a choice of how often to hear', () => {
+    expect(noteInputSchema.parse({ body: ' Rang them. ' })).toEqual({ body: 'Rang them.' });
+    const empty = noteInputSchema.safeParse({ body: '  ' });
+    expect(empty.error?.issues.map(messageForIssue)).toEqual([formsMessages.note]);
+    expect(watchInputSchema.safeParse({ howOften: 'daily' }).success).toBe(true);
+    const often = watchInputSchema.safeParse({ howOften: 'hourly' });
+    expect(often.error?.issues.map(messageForIssue)).toEqual([formsMessages.howOften]);
   });
 
   it('finds a response by its reference, refused with a fixed message that repeats nothing', () => {

@@ -21,18 +21,18 @@ import type { Column } from '@pixel-scientists/ui';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { formKinds, listForms } from '../../contracts/index.ts';
-import type { Form, FormKind } from '../../contracts/index.ts';
+import type { FormKind, formViews } from '../../contracts/index.ts';
 import { formatMoment } from '../format.ts';
 import { FormsPage, LinkButton, FormsSections } from '../Page.tsx';
 import { usePages, useRemembered } from '../pages.ts';
 import { ShowMore } from '../ShowMore.tsx';
 import { formPath, NEW_FORM_PATH, responsesPath, TEMPLATES_PATH } from '../paths.ts';
 import { RetentionList } from '../retention/RetentionListPage.tsx';
-import { kindKeys, respondentWords, statusWords } from '../words.ts';
+import { kindKeys, respondentWords, standingOf, standingTones, standingWords } from '../words.ts';
 
 type Row = Awaited<ReturnType<typeof readForms>>['items'][number];
 
-type Filter = '' | Form['status'];
+type Filter = '' | (typeof formViews)[number];
 type KindFilter = '' | FormKind;
 
 async function readForms(status: Filter, kind: KindFilter, cursor: string | null) {
@@ -72,9 +72,10 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
   {
     key: 'status',
     header: 'Status',
-    cell: (row) => (
-      <Tag tone={row.status === 'published' ? 'success' : 'neutral'}>{statusWords[row.status]}</Tag>
-    ),
+    cell: (row) => {
+      const standing = standingOf(row, row.responses);
+      return <Tag tone={standingTones[standing]}>{standingWords[standing]}</Tag>;
+    },
   },
   {
     key: 'who',
@@ -96,20 +97,28 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
     key: 'responses',
     header: 'Responses',
     align: 'end',
-    cell: (row) =>
-      row.responses === 0 ? (
-        '0'
-      ) : (
-        <Link to={responsesPath(row.id)} aria-label={responsesLabel(row)}>
-          {formatNumber(row.responses)}
-        </Link>
-      ),
+    cell: (row) => (
+      <>
+        {row.responses === 0 ? (
+          '0'
+        ) : (
+          <Link to={responsesPath(row.id)} aria-label={responsesLabel(row)}>
+            {formatNumber(row.responses)}
+          </Link>
+        )}
+        {row.responseLimit !== null && (
+          <span className="block text-sm whitespace-nowrap text-muted">
+            {`of ${formatNumber(row.responseLimit)} places`}
+          </span>
+        )}
+      </>
+    ),
   },
   {
-    key: 'version',
-    header: 'Version',
+    key: 'followUp',
+    header: 'To follow up',
     align: 'end',
-    cell: (row) => (row.latestVersion === null ? none : String(row.latestVersion)),
+    cell: (row) => (row.toFollowUp === null ? none : formatNumber(row.toFollowUp)),
   },
 ];
 
@@ -159,7 +168,11 @@ function FormsTable({ status, kind }: { status: Filter; kind: KindFilter }) {
       </EmptyState>
     ) : (
       <EmptyState title="No forms match">
-        <p>Choose another status or kind to see more forms.</p>
+        <p>
+          {status === 'archived' && kind === ''
+            ? 'No form has been archived. You can archive one in its settings when you have finished with it.'
+            : 'Choose another status or kind to see more forms.'}
+        </p>
       </EmptyState>
     );
   }
@@ -202,9 +215,10 @@ function FormsList() {
               setStatus(event.target.value as Filter);
             }}
           >
-            <option value="">All forms</option>
+            <option value="">All but archived</option>
             <option value="draft">Drafts</option>
             <option value="published">Published</option>
+            <option value="archived">Archived</option>
           </Select>
         </FormField>
         <FormField label="For" className="max-w-64">

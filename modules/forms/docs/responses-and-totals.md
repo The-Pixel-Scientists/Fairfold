@@ -5,8 +5,8 @@ by opening a form and choosing **Responses**.
 
 ## Read responses
 
-The page shows a totals table, filters, and a list of responses, the newest
-first. Choose **Show more responses** for older ones.
+The page shows filters, totals, a chart of when responses came in, the answers
+at a glance, and a list of responses, the newest first. Choose **Show more responses** for older ones.
 
 1. Use **Show** to choose **Received**, **Sent without the browser check** or
    **Marked as spam**.
@@ -36,20 +36,68 @@ sent, its state, and the answers you may read.
 Opening a response is a sensitive read and writes an audit event
 (`forms.response.viewed`). The list itself does not.
 
+## Follow up responses
+
+Switch on **Follow up each response** in **Form settings** for enquiries,
+registrations and anything else someone must act on. Each response then says
+how far it has got, **New**, **In hand** or **Done**, and who has it.
+
+1. Open a response. Under **Follow-up**, choose how far it has got and who has
+   it, then **Save follow-up**. Only members who may read responses are
+   offered.
+2. Under **Notes**, write down what was said or done. Every member who may read
+   the response sees its notes, with who wrote each and when. A note cannot be
+   changed or removed.
+3. Narrow the list with **Follow-up** and **Who has it**: yours, or nobody's.
+
+[Home](../../../docs/admin/home.md) tells each member how many responses they
+have to follow up, and tells members who may hand responses out how many nobody
+has picked up. An administrator can rename the three steps under **Settings**,
+**Wording**, in the group **Forms**.
+
+A note is about the person who answered. Someone who signed in and asks for the
+data held about them is given the notes too, so write what you would be content
+for them to read. Notes are deleted with the response, and when the person is
+erased.
+
+## Hear about new responses
+
+Under **Email me about new responses**, choose **As they arrive** (at
+most one email every 15 minutes) or **Once a day, at 8am** in your
+organisation's time zone. The choice is yours alone and is for that form. The
+email says how many came in and links to them. It holds no answer. It stops if
+you may no longer read responses, or the form is archived.
+
 ## Totals
 
-The table above the list counts responses that match your filters:
-**Received**, **Signed in**, **Anonymous**, **Sent without the browser
-check** and **Marked as spam**.
+The figures count the responses that match your filters: **Received**, and of
+how many places; **To follow up**, by how far they have got; **Signed in** and
+**Anonymous**, where the form has had both; **Sent without the browser check**;
+and **Marked as spam**, which no other figure counts.
 
-Totals count responses, never answers. That has two consequences today:
+**When responses came in** counts them by day, by week once they span more than
+about six weeks, and by month past a year.
 
-- No screen counts or charts an answer, so an **Only in totals** answer is
-  collected and stored but not shown anywhere in forms yet.
-- The counts are not rounded or hidden when they are small. Rules that hide
-  small counts apply to equality and monitoring reports in the insight tool,
-  not to this table. If you need to avoid identifying someone from a small
-  count, do not share the table when a form has few responses.
+These counts are not rounded or hidden when they are small. Rules that hide
+small counts apply to equality and monitoring reports in Reporting, not to this
+page. If you need to avoid identifying someone from a small count, do not share
+the page when a form has few responses.
+
+## Answers at a glance
+
+Each choice and yes or no question shows how many responses gave each answer,
+and each number or amount shows its range, average, middle value and total.
+Only answers staff may read are counted, so an **Only in totals** answer is
+never here. Marking a response as spam takes it out.
+
+**Compare by** splits every other question by the answers to one of them, such
+as what each fund's grantees thought. Choose a question with a single answer: a
+yes or no, or one choice. A group with fewer than five responses is held back,
+and the page says how many were, because a handful of people tells you little
+about a group and a lot about them.
+
+**Download responses (CSV)** gives the same responses as a file, with how far
+each has got and who has it where the form is followed up.
 
 ## How long responses are kept, and requests from respondents
 
@@ -62,20 +110,18 @@ Each night the platform's retention job deletes the responses whose date has
 passed, with their answers, and records how many it deleted in the audit log.
 Nobody needs to delete them by hand.
 
-When a person asks for their data or to be erased, the platform's own
-request process applies, and the database has a forms step that clears a
-signed-in person's answers above internal sensitivity. There are no screens
-for these requests yet, so the operator does the work. A signed-in respondent
-is found through their person record. An anonymous respondent is found only
-by the reference they were given, which is why the confirmation page asks them
-to keep it. See
+When a person asks for their data, they are given every response they made
+after signing in, with its answers and the notes staff wrote about it. When
+they are erased, their answers above internal sensitivity are cleared and those
+notes are deleted. An anonymous respondent is found only by the reference they
+were given, which is why the confirmation page asks them to keep it. See
 [Retention and subject access](../../../docs/admin/retention-and-subject-access.md).
 
 ## Rules that apply
 
 - Another funder's responses are never visible, to staff or in the API.
-- Reading a response, marking and unmarking spam, and sending a response are
-  audited.
+- Reading a response, marking and unmarking spam, following one up, adding a
+  note and sending a response are audited. No audit event holds a note's words.
 - Every response stays pinned to the form version it was answered on.
 - Humans decide. Nothing marks, hides or removes a response without a named
   member of staff.

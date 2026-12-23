@@ -8,16 +8,25 @@
 // the respondent's party as its subject when there is one (ADR 0027). Marking
 // takes the response's row lock first, writes nothing when the mark would not
 // change, and otherwise writes its event with the reason code and no answer.
-// Code never marks a response itself (rule 9).
+// Code never marks a response itself (rule 9). Following a response up works
+// the same way, and gives it only to someone who can read responses. What a
+// note says never reaches an audit value.
 
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import { answersSchema, formDefinitionSchema } from '@pixel-scientists/domain/forms';
+import type { MemberName } from '@pixel-scientists/domain/notes';
+import { messages } from '@pixel-scientists/domain/platform';
 
-import type {
-  FormResponse,
-  ResponseRoute,
-  ResponseSummary,
-  SpamReason,
+import {
+  formsMessages,
+  type FollowUpInput,
+  type FollowUpState,
+  type FormResponse,
+  type ResponseNote,
+  type ResponseRoute,
+  type ResponseSummary,
+  type SpamReason,
+  type WatchChoice,
 } from '../../contracts/index.ts';
 import { tokenHash } from '../public/hash.ts';
 import { decodeCursor, encodeCursor } from '../staff/forms.ts';
@@ -26,6 +35,7 @@ import {
   type Args,
   type DetailRow,
   type Filters,
+  type FormFacts,
   type ResponseDependencies,
   type SummaryRow,
 } from './context.ts';
@@ -41,6 +51,8 @@ export interface TotalsQuery {
 
 export interface Query extends TotalsQuery {
   readonly view: 'received' | 'without_check' | 'spam';
+  readonly followUp?: FollowUpState;
+  readonly assigned?: 'me' | 'nobody';
   readonly cursor?: string;
 }
 
@@ -54,7 +66,14 @@ export const filtersOf = (query: TotalsQuery): Filters => ({
   route: query.route,
 });
 
-export function toSummary(row: SummaryRow): ResponseSummary {
+type Names = ReadonlyMap<string, string | null>;
+
+const memberOf = (names: Names, membershipId: string): MemberName => ({
+  membershipId,
+  name: names.get(membershipId) ?? null,
+});
+
+export function toSummary(row: SummaryRow, names: Names): ResponseSummary {
   return {
     id: row.id,
     formId: row.formId,
@@ -65,16 +84,19 @@ export function toSummary(row: SummaryRow): ResponseSummary {
     submittedAt: row.submittedAt.toISOString(),
     sentWithoutCheck: row.sentWithoutCheck,
     spamReason: row.spamReason,
+    followUp: row.followUp,
+    assignedTo: row.assignedTo === null ? null : memberOf(names, row.assignedTo),
+    followedUpAt: row.followedUpAt?.toISOString() ?? null,
   };
 }
 
-function toResponse(row: DetailRow): FormResponse {
+function toResponse(row: DetailRow, names: Names): FormResponse {
   const definition = formDefinitionSchema.safeParse(row.definition);
   const answers = answersSchema.safeParse(row.answers);
   // The errors are not passed on: they could repeat a stored value.
   if (!definition.success || !answers.success) throw new Error('A stored response does not parse.');
   return {
-    ...toSummary(row),
+    ...toSummary(row, names),
     definition: definition.data,
     answers: projectedAnswers(definition.data, answers.data, 'staff'),
   };
@@ -85,42 +107,57 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     return (await deps.store(tx).find(responseId, lock)) ?? Promise.reject(deps.notFound());
   }
 
-  async function formOf(tx: Tx, formId: string): Promise<void> {
-    if (!(await deps.store(tx).formExists(formId))) throw deps.notFound();
+  async function formOf(tx: Tx, formId: string): Promise<FormFacts> {
+    return (await deps.store(tx).form(formId)) ?? Promise.reject(deps.notFound());
   }
 
+  const namesFor = (tx: Tx, rows: readonly SummaryRow[]) =>
+    deps.memberNames(
+      tx,
+      rows.flatMap(({ assignedTo }) => (assignedTo === null ? [] : [assignedTo])),
+    );
+
   /** The response as staff read it, recorded as a sensitive read. */
-  async function viewed({ context }: Pick<Args<Tx, unknown>, 'context'>, row: DetailRow) {
+  async function viewed(
+    { tx, context }: Pick<Args<Tx, unknown>, 'tx' | 'context'>,
+    row: DetailRow,
+  ) {
     await context.audit.read({
       action: 'forms.response.viewed',
       entityId: row.id,
       ...(row.personId === null ? {} : { subjectPartyId: row.personId }),
     });
-    return toResponse(row);
+    return toResponse(row, await namesFor(tx, [row]));
   }
 
   async function listResponses({
     tx,
+    context,
     input,
   }: Args<Tx, { params: { formId: string }; query: Query }>) {
     const { formId } = input.params;
-    const { view, cursor } = input.query;
+    const { view, followUp, assigned, cursor } = input.query;
     const after = cursor === undefined ? null : decodeCursor(cursor);
     if (after === undefined) throw deps.refuse(400, responseRefusals.cursor);
     await formOf(tx, formId);
-    const rows = await deps
-      .store(tx)
-      .list(
-        formId,
+    const rows = await deps.store(tx).list(
+      formId,
+      {
         view,
-        filtersOf(input.query),
-        after === null ? null : { submittedAt: after.updatedAt, id: after.id },
-        PAGE_SIZE + 1,
-      );
+        followUp,
+        ...(assigned === undefined
+          ? {}
+          : { assignedTo: assigned === 'me' ? context.membership.id : null }),
+      },
+      filtersOf(input.query),
+      after === null ? null : { submittedAt: after.updatedAt, id: after.id },
+      PAGE_SIZE + 1,
+    );
     const page = rows.slice(0, PAGE_SIZE);
     const last = page.at(-1);
+    const names = await namesFor(tx, page);
     return {
-      responses: page.map(toSummary),
+      responses: page.map((row) => toSummary(row, names)),
       nextCursor:
         rows.length > PAGE_SIZE && last !== undefined
           ? encodeCursor({ updatedAt: last.submittedAt, id: last.id })
@@ -132,8 +169,13 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     tx,
     input,
   }: Args<Tx, { params: { formId: string }; query: TotalsQuery }>) {
-    await formOf(tx, input.params.formId);
-    return deps.store(tx).totals(input.params.formId, filtersOf(input.query));
+    const form = await formOf(tx, input.params.formId);
+    const totals = await deps.store(tx).totals(input.params.formId, filtersOf(input.query));
+    return {
+      ...totals,
+      responseLimit: form.responseLimit,
+      followUp: form.followUp ? totals.followUp : null,
+    };
   }
 
   async function getResponse(args: Args<Tx, { params: { responseId: string } }>) {
@@ -165,7 +207,8 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
         ...(found.personId === null ? {} : { subjectPartyId: found.personId }),
       });
     }
-    return toSummary({ ...found, spamReason: reason });
+    const after = { ...found, spamReason: reason };
+    return toSummary(after, await namesFor(tx, [after]));
   }
 
   const markResponseSpam = (
@@ -175,7 +218,141 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
   const unmarkResponseSpam = (args: Args<Tx, { params: { responseId: string } }>) =>
     mark(args, args.input.params.responseId, null);
 
+  /** Replaces how far staff have got and who has it; a request that would change nothing writes nothing. */
+  async function followUpResponse({
+    tx,
+    context,
+    input,
+  }: Args<Tx, { params: { responseId: string }; body: FollowUpInput }>): Promise<ResponseSummary> {
+    const { followUp, assignedTo } = input.body;
+    const found = await read(tx, input.params.responseId, true);
+    if (found.followUp === followUp && found.assignedTo === assignedTo) {
+      return toSummary(found, await namesFor(tx, [found]));
+    }
+    if (assignedTo !== null && assignedTo !== found.assignedTo) {
+      if (!(await deps.responseReaders(tx)).includes(assignedTo)) {
+        throw deps.refuse(400, messages.fixFields, [
+          { field: 'body.assignedTo', message: formsMessages.assignee },
+        ]);
+      }
+    }
+    const followedUpAt = await deps
+      .store(tx)
+      .setFollowUp(found.id, input.body, context.membership.id);
+    await context.audit.record({
+      action: 'forms.response.followed_up',
+      entityId: found.id,
+      changes: {
+        ...(found.followUp === followUp
+          ? {}
+          : { 'forms.response.follow_up': { before: found.followUp, after: followUp } }),
+        ...(found.assignedTo === assignedTo
+          ? {}
+          : { 'forms.response.assigned_to': { before: found.assignedTo, after: assignedTo } }),
+      },
+      ...(found.personId === null ? {} : { subjectPartyId: found.personId }),
+    });
+    const after = { ...found, followUp, assignedTo, followedUpAt };
+    return toSummary(after, await namesFor(tx, [after]));
+  }
+
+  async function notesOf(tx: Tx, responseId: string): Promise<ResponseNote[]> {
+    const notes = await deps.store(tx).notes(responseId);
+    const names = await deps.memberNames(
+      tx,
+      notes.map(({ authorId }) => authorId),
+    );
+    return notes.map(({ id, body, authorId, createdAt }) => ({
+      id,
+      body,
+      author: memberOf(names, authorId),
+      createdAt: createdAt.toISOString(),
+    }));
+  }
+
+  async function listResponseNotes({ tx, input }: Args<Tx, { params: { responseId: string } }>) {
+    const { id } = await read(tx, input.params.responseId);
+    const readers = await deps.responseReaders(tx);
+    const names = await deps.memberNames(tx, readers);
+    return {
+      notes: await notesOf(tx, id),
+      assignable: readers
+        .map((membershipId) => memberOf(names, membershipId))
+        .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '')),
+    };
+  }
+
+  /** What a repeat of adding a note answers: the note the first one made. */
+  async function replayNote({
+    tx,
+    input,
+    id,
+  }: Args<Tx, { params: { responseId: string } }> & { readonly id: string }) {
+    const found = (await notesOf(tx, input.params.responseId)).find((note) => note.id === id);
+    if (found === undefined) throw deps.notFound();
+    return found;
+  }
+
+  async function addResponseNote(
+    args: Args<Tx, { params: { responseId: string }; body: { body: string } }>,
+  ): Promise<ResponseNote> {
+    const { tx, context, input } = args;
+    const found = await read(tx, input.params.responseId);
+    const id = await deps.store(tx).addNote(found.id, input.body.body, context.membership.id);
+    if (id === null) throw deps.refuse(409, responseRefusals.erased);
+    await context.audit.record({
+      action: 'forms.response_note.added',
+      entityId: id,
+      changes: {
+        'forms.response_note.response_id': { after: found.id },
+        'forms.response_note.body': {},
+      },
+      ...(found.personId === null ? {} : { subjectPartyId: found.personId }),
+    });
+    return replayNote({ ...args, id });
+  }
+
+  async function getFormWatch({ tx, context, input }: Args<Tx, { params: { formId: string } }>) {
+    const { formId } = input.params;
+    await formOf(tx, formId);
+    const watching = await deps.store(tx).watch(formId, context.membership.id);
+    return { howOften: watching ?? ('off' as const) };
+  }
+
+  async function setFormWatch({
+    tx,
+    context,
+    input,
+  }: Args<Tx, { params: { formId: string }; body: { howOften: WatchChoice } }>) {
+    const { formId } = input.params;
+    const { howOften } = input.body;
+    await formOf(tx, formId);
+    await deps
+      .store(tx)
+      .setWatch(formId, context.membership.id, howOften === 'off' ? null : howOften);
+    return { howOften };
+  }
+
+  async function getFollowUpsWaiting({ tx, context }: Args<Tx, unknown>) {
+    const rows = await deps.store(tx).waiting(context.membership.id);
+    const counted = (whose: 'mine' | 'nobodys') => {
+      const forms = rows.filter((row) => row[whose] > 0);
+      return {
+        count: forms.reduce((sum, row) => sum + row[whose], 0),
+        formId: forms.length === 1 ? (forms[0]?.formId ?? null) : null,
+      };
+    };
+    return { mine: counted('mine'), nobodys: counted('nobodys') };
+  }
+
   return {
+    getFollowUpsWaiting,
+    followUpResponse,
+    listResponseNotes,
+    addResponseNote,
+    replayNote,
+    getFormWatch,
+    setFormWatch,
     listResponses,
     getResponseTotals,
     getResponse,

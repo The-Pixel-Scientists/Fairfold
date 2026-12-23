@@ -6,7 +6,7 @@
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { formatDay, listPublicVolunteerRoles } from '@pixel-scientists/volunteers/contracts';
 import type { PublicVolunteerRole } from '@pixel-scientists/volunteers/contracts';
-import { FormField, Input, Link, buttonClassName } from '@pixel-scientists/ui';
+import { FormField, Input, Link, buttonLook } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -55,10 +55,7 @@ function Role({ role }: { role: PublicVolunteerRole }) {
         </dl>
       )}
       <div className="border-t border-divider pt-4">
-        <Link
-          to={volunteerRolePath(role.id)}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={volunteerRolePath(role.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Read more <span className="sr-only">about {role.title}</span>
         </Link>
       </div>

@@ -258,9 +258,9 @@ export function parseTokenStylesheet(text: string): StylesheetResult {
   };
 }
 
-/** The file's size in UTF-8, stopping once it is over the limit. */
-function utf8Length(text: string): number {
-  if (text.length > TOKEN_STYLESHEET_MAX_BYTES) return text.length;
+/** The file's size in UTF-8, stopping once it is over `limit`. */
+export function utf8Length(text: string, limit = TOKEN_STYLESHEET_MAX_BYTES): number {
+  if (text.length > limit) return text.length;
   let bytes = 0;
   for (const char of text) {
     const code = char.codePointAt(0) ?? 0;

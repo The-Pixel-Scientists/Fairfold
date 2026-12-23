@@ -21,5 +21,5 @@ export type {
   SearchResult,
   SearchSchema,
 } from './context.ts';
-export { InvalidAppPathError, isAppPath } from './paths.ts';
+export { InvalidAppPathError, isAppPath, matchPath } from './paths.ts';
 export type { Params } from './paths.ts';

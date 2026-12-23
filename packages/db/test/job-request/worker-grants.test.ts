@@ -77,6 +77,7 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'new_value',
     'changed_by',
     'changed_at',
+    'client_id',
   ],
   'grants.application': [
     'tenant_id',
@@ -321,6 +322,9 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on column app.tenant.slug',
   // The funder's name, for the operator's new first invitation (0388).
   'SELECT on column app.tenant.formats',
+  // What an import row is compared with, and how its own fields are read (0444).
+  ...['custom_fields', 'base_currency'].map((column) => `SELECT on column app.tenant.${column}`),
+  ...['website', 'custom'].map((column) => `SELECT on column party.organisation.${column}`),
   'SELECT on column app.tenant.name',
   ...['funder_identifier', 'funder_name', 'identifier_prefix', 'updated_at'].map(
     (column) => `SELECT on column grants.publisher_setting.${column}`,

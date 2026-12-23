@@ -4,7 +4,7 @@
 // the amount, the conditions, what happens next and who to ask. It shows
 // nothing before release, and never a score or a reviewer.
 
-import { Button, Link, SummaryList, Tag, buttonClassName } from '@pixel-scientists/ui';
+import { Button, Link, SummaryList, Tag, buttonLook } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
 import { PageColumn } from '../PageColumn.tsx';
@@ -123,7 +123,7 @@ export default function Outcome() {
       </Section>
 
       <div className="flex flex-col gap-3 border-t border-divider pt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
-        <Link to="/outcome/letter" className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+        <Link to="/outcome/letter" {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Read or print your decision letter
         </Link>
         <Link to="/applications" className="inline-flex min-h-control items-center">

@@ -132,8 +132,8 @@ describe('migrations', { timeout: 300_000 }, () => {
       // name a form, and the downs of 0410, 0411, 0425 and 0426 refuse while
       // any of theirs holds a row.
       await sql`TRUNCATE app.tenant_module, app.config_version, forms.form, forms.form_version,
-                         forms.response, forms.respondent_token, engage.event,
-                         engage.event_attendee,
+                         forms.response, forms.respondent_token, forms.response_note,
+                         forms.form_watcher, engage.event, engage.event_attendee,
                          volunteers.setting, volunteers.stage, volunteers.requirement,
                          volunteers.list_item, volunteers.role, volunteers.role_requirement,
                          volunteers.volunteer, volunteers.involvement, volunteers.stage_move,

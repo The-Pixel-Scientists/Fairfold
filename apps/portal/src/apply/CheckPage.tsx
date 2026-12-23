@@ -17,7 +17,7 @@ import {
   AnswerView,
   Button,
   Link,
-  buttonClassName,
+  buttonLook,
   labelledProblem,
   useNavigate,
   useParams,
@@ -275,7 +275,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
               )}
               <Link
                 to={applicationPath(application.id)}
-                className={buttonClassName('secondary', 'w-full sm:w-auto')}
+                {...buttonLook('secondary', 'w-full sm:w-auto')}
               >
                 Back to your application
               </Link>
@@ -289,7 +289,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
             <div>
               <Link
                 to={applicationPath(application.id)}
-                className={buttonClassName('secondary', 'w-full sm:w-auto')}
+                {...buttonLook('secondary', 'w-full sm:w-auto')}
               >
                 Back to your application
               </Link>

@@ -178,8 +178,9 @@ The only way an anonymous response reaches the database:
   their response is checked against, and pinned to, the version they
   answered, and is still accepted.
 - Every not-found case (unknown slug, suspended tenant, `forms` off, unknown
-  form, signed-in-only, archived, closed or unpublished form) returns
-  `not_found` and writes nothing. A version id that is not a published
+  form, signed-in-only, archived or unpublished form, or one not yet open)
+  returns `not_found` and writes nothing. A closed or full form has codes of
+  its own ("Closed and full forms" below). A version id that is not a published
   version of that form, or was published for signed-in respondents only,
   returns `form_changed` and writes nothing.
 - The request never sets a tenant. Like ADR 0019's functions, it resolves
@@ -193,6 +194,31 @@ The only way an anonymous response reaches the database:
   and `forms.public_form(text, uuid, uuid)`, "a published, open anonymous
   form or one of its anonymous versions by slug and id, with no tenant
   set".
+
+### Closed and full forms
+
+Added December 2026, issue #423, migration `0447`. The first version answered
+the same 404 for a form that had closed as for one that never was. Someone
+sent a link to a sign-up that filled this morning was told that it did not
+exist, and wrote to the funder to say that the link was broken. So:
+
+- A published anonymous form that has closed, or has as many responses as the
+  funder gave it places, is no longer a not-found case.
+  `forms.public_form()` gives its title, the code `closed` or `full` and the
+  funder's message for people who come too late, and neither its description,
+  its questions nor a version id. Anyone with the address learns that the form
+  existed. They had the address from the funder, a form id is a random UUID,
+  and the slug alone still finds nothing, so this gives no way to list forms.
+- An archived form, and one that has not opened yet, stay not found.
+- `forms.submit_public_response()` returns `closed` or `full` and writes
+  nothing; the API answers `/problems/form-closed` or `/problems/form-full`
+  (`409`). Places are counted behind a lock on the form that both routes in
+  take, anonymous and signed in, so the last place goes to one response.
+  Spam takes no place.
+- To do this both owners read more: `response_limit` and, for
+  `forms.public_form()`, `closed_message` of `forms.form`, and the `form_id`,
+  `status` and `spam_reason` of `forms.response`, to count them. Neither
+  function returns a count, so nobody outside learns how many places are left.
 
 ### The routes and validation
 
@@ -227,7 +253,8 @@ The submit route, in this order:
   below the proxy's 1 MiB first layer. Each answer is held to the form
   engine's own caps for its field type, and the number of answers to the
   engine's field limit. A larger body gets 413.
-- Problems: `404` for not found; `/problems/form-changed` (`409`) when the
+- Problems: `404` for not found; `/problems/form-closed` and
+  `/problems/form-full` (`409`), as above; `/problems/form-changed` (`409`) when the
   version answered is not, or is no longer, one the form takes anonymous
   answers against, after which the page reads the form again, keeps every
   answer whose field id still exists, and asks the person to check and

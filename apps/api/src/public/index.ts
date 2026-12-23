@@ -5,6 +5,8 @@
 import {
   getLogo,
   getPublicEmbedOrigins,
+  getPublicPortalCss,
+  getPublicPortalCssDraft,
   getPublicTenant,
   getThemeCss,
 } from '@pixel-scientists/domain/platform/settings';
@@ -21,13 +23,16 @@ export function publicRoutes(
   tenants: PublicTenants,
   log?: PublicLog,
   openToAll: readonly OpenToAll[] = [],
+  portalCss = true,
 ): readonly Route[] {
-  const handlers = publicHandlers(tenants, log, openToAll);
+  const handlers = publicHandlers(tenants, log, openToAll, portalCss);
   const programmes = programmeHandlers(tenants);
   return [
     route(getPublicTenant, handlers.getPublicTenantHandler),
     route(getThemeCss, handlers.getThemeCssHandler),
     route(getLogo, handlers.getLogoHandler),
+    route(getPublicPortalCss, handlers.getPublicPortalCssHandler),
+    route(getPublicPortalCssDraft, handlers.getPublicPortalCssDraftHandler),
     route(listPublicRounds, programmes.listPublicRoundsHandler),
     route(getPublicRound, programmes.getPublicRoundHandler),
     route(getPublicEmbedOrigins, embedOriginHandlers(tenants).getPublicEmbedOriginsHandler),

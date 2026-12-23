@@ -25,16 +25,21 @@ export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface FormsForm {
   archived_at: Timestamp | null;
+  closed_message: Generated<string>;
   closes_at: Timestamp | null;
   confirmation_message: Generated<string>;
   created_at: Generated<Timestamp>;
   created_by: string;
   description: string | null;
+  follow_up: Generated<boolean>;
   id: Generated<string>;
   kind: Generated<string>;
+  one_each: Generated<boolean>;
   opens_at: Timestamp | null;
   respondents: string;
+  response_limit: number | null;
   retention_months: Generated<number>;
+  send_receipt: Generated<boolean>;
   tenant_id: string;
   title: string;
   updated_at: Generated<Timestamp>;
@@ -58,6 +63,17 @@ export interface FormsFormVersion {
   version: number;
 }
 
+export interface FormsFormWatcher {
+  created_at: Generated<Timestamp>;
+  form_id: string;
+  how_often: string;
+  id: Generated<string>;
+  membership_id: string;
+  tenant_id: string;
+  told_until: Generated<Timestamp>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface FormsRespondentToken {
   created_at: Generated<Timestamp>;
   expires_at: Timestamp;
@@ -72,8 +88,12 @@ export interface FormsRespondentToken {
 
 export interface FormsResponse {
   answers: Generated<Json>;
+  assigned_to: string | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
+  follow_up: Generated<string>;
+  followed_up_at: Timestamp | null;
+  followed_up_by: string | null;
   form_id: string;
   form_version_id: string;
   id: Generated<string>;
@@ -93,9 +113,21 @@ export interface FormsResponse {
   updated_by: string | null;
 }
 
+export interface FormsResponseNote {
+  author_id: string;
+  body: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  response_id: string;
+  retain_until: Timestamp;
+  tenant_id: string;
+}
+
 export interface DB {
   'forms.form': FormsForm;
   'forms.form_version': FormsFormVersion;
+  'forms.form_watcher': FormsFormWatcher;
   'forms.respondent_token': FormsRespondentToken;
   'forms.response': FormsResponse;
+  'forms.response_note': FormsResponseNote;
 }

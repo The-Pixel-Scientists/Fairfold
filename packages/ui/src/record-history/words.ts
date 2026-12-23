@@ -4,6 +4,7 @@
 // 2:05pm, codes as plain names, and values as text.
 
 import { momentWords, modules } from '@pixel-scientists/domain/platform';
+import { auditClientWords } from '@pixel-scientists/domain/platform/audit-log';
 import type { AuditEvent } from '@pixel-scientists/domain/platform/audit-log';
 
 const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -25,7 +26,7 @@ export function actorName(actor: AuditEvent['actor']): string {
     case 'applicant':
       return 'Applicant';
     case 'client':
-      return 'API client';
+      return auditClientWords(actor);
     case 'system':
       return 'System';
     case 'operator':

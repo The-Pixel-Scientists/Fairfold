@@ -6,7 +6,8 @@
 // are staff-written configuration that must not name a person. A response's
 // answers are classified field by field from the version it pinned (ADR
 // 0027); the column itself is special category, the most any answer can be.
-// The token, idempotency key and request hashes are personal, as
+// A staff note about a response is personal, and is kept as long as the
+// response. The token, idempotency key and request hashes are personal, as
 // pseudonymous identifiers of an anonymous respondent (ADR 0036). Links to
 // people and memberships are internal ids, as elsewhere in the map.
 //
@@ -64,6 +65,11 @@ export const forms = {
     retention_months: internal,
     confirmation_message: internal,
     archived_at: internal,
+    response_limit: internal,
+    one_each: internal,
+    closed_message: internal,
+    send_receipt: internal,
+    follow_up: internal,
     ...times,
     ...actors,
   },
@@ -101,6 +107,10 @@ export const forms = {
     spam_reason: response,
     spam_marked_by: response,
     spam_marked_at: response,
+    follow_up: response,
+    assigned_to: response,
+    followed_up_at: response,
+    followed_up_by: response,
     idempotency_key_hash: responseHash,
     request_hash: responseHash,
     proof_hash: response,
@@ -120,11 +130,31 @@ export const forms = {
     created_at: token,
     updated_at: token,
   },
+  // What staff wrote about a response, which may name the person who sent it.
+  'forms.response_note': {
+    tenant_id: response,
+    id: response,
+    response_id: response,
+    body: { ...response, sensitivity: 'personal' },
+    author_id: response,
+    retain_until: response,
+    created_at: response,
+  },
+  // Which members are emailed about a form's new responses.
+  'forms.form_watcher': {
+    ...key,
+    form_id: internal,
+    membership_id: internal,
+    how_often: internal,
+    told_until: internal,
+    ...times,
+  },
 } as const satisfies ClassificationRegistry;
 
 export const formsSubjects: SubjectPathRegistry = {
   'forms.response': { kind: 'party', column: 'respondent_person_id' },
   'forms.respondent_token': { kind: 'join', column: 'response_id', table: 'forms.response' },
+  'forms.response_note': { kind: 'join', column: 'response_id', table: 'forms.response' },
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -154,4 +184,10 @@ export const formsProcessing: ProcessingRegistry<typeof forms> = {
     dataSubjects: ['visitor'],
     dataCategories: ['online_identifiers'],
   },
+  'forms.response_note': {
+    ...setUp,
+    dataSubjects: ['applicant', 'visitor'],
+    dataCategories: ['other'],
+  },
+  'forms.form_watcher': setUp,
 };

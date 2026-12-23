@@ -89,6 +89,9 @@ looks after your servers.
 31. [AI agents](ai-agents.md): letting an agent read, and deciding on the
     changes it proposes.
 
+17. [Bringing data in](bringing-data-in.md): records from the system you use
+    today, and later files that update them.
+
 ## What is not available yet
 
 Where the software does not do something yet, the guide says "not yet

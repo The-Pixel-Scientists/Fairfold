@@ -280,16 +280,16 @@ describe('where notes are never returned', () => {
       publicTenants: {
         tenant: () => Promise.resolve(undefined),
         logo: () => Promise.resolve(undefined),
+        portalCss: () => Promise.resolve(undefined),
         rounds: () => Promise.resolve([]),
         embedOrigins: () => Promise.resolve([]),
       },
     });
-    // Case Management's notes are on its own cases and the Funding Map's on gaps, not on an application.
+    // Notes on a form's response, a case and a gap in the Funding Map are those modules' own, not an application's.
     const noteRoutes = routes.filter(
       ({ contract }) =>
         /\/(notes|mentionable-members)/.test(contract.path) &&
-        contract.module !== 'cases' &&
-        contract.module !== 'atlas',
+        !['forms', 'cases', 'atlas'].includes(contract.module),
     );
 
     expect(noteRoutes).toHaveLength(3);

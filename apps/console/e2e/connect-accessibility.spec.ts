@@ -24,6 +24,29 @@ async function integrations(page: Page) {
 const states = [
   { name: 'integrations with agent access, for someone who looks after it', open: integrations },
   {
+    name: 'the dialog to make an API client, with its problems',
+    open: async (page: Page) => {
+      await integrations(page);
+      await page.getByRole('button', { name: 'New API client' }).click();
+      const dialog = page.getByRole('dialog', { name: 'New API client' });
+      await dialog.getByRole('checkbox', { name: /^Make and change events/ }).check();
+      await dialog.getByRole('button', { name: 'Make client' }).click();
+      await expect(dialog.getByRole('alert', { name: 'There is a problem' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the dialog to approve a client again',
+    open: async (page: Page) => {
+      await integrations(page);
+      await page
+        .getByRole('button', { name: 'Approve again what Synthetic events system may change' })
+        .click();
+      await expect(
+        page.getByRole('dialog', { name: 'Approve what Synthetic events system may change?' }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: 'the dialog to register an agent, with its problems',
     open: async (page: Page) => {
       await integrations(page);

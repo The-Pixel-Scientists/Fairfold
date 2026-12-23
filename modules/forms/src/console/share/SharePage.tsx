@@ -8,6 +8,7 @@ import { call } from '@pixel-scientists/domain/api';
 import { canSee } from '@pixel-scientists/domain/forms';
 import type { FormDefinition } from '@pixel-scientists/domain/forms';
 import {
+  Button,
   Checkbox,
   CopyButton,
   FormField,
@@ -17,6 +18,9 @@ import {
   Notice,
   PageHeader,
   Panel,
+  QrCode,
+  qrSquares,
+  qrSvg,
   RadioGroup,
   useCan,
   useLoad,
@@ -80,6 +84,78 @@ function LinkPanel({ sharing }: { sharing: FormSharing }) {
           {sharing.link}
         </code>
         <CopyButton what="link to the form" value={sharing.link} />
+      </div>
+    </Panel>
+  );
+}
+
+/** Pixels along each side of the picture, near enough: whole pixels to a square keep every edge sharp. */
+const PICTURE_SIDE = 1200;
+
+function save(name: string, file: Blob): void {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** The code as a PNG, or null where this browser will not draw one. */
+function pngOf(value: string): Promise<Blob | null> {
+  const { size, dark } = qrSquares(value);
+  const scale = Math.floor(PICTURE_SIDE / size);
+  const canvas = document.createElement('canvas');
+  canvas.width = size * scale;
+  canvas.height = size * scale;
+  const drawing = canvas.getContext('2d');
+  if (drawing === null) return Promise.resolve(null);
+  drawing.fillStyle = '#ffffff';
+  drawing.fillRect(0, 0, canvas.width, canvas.height);
+  drawing.fillStyle = '#000000';
+  for (const [x, y] of dark) drawing.fillRect(x * scale, y * scale, scale, scale);
+  return new Promise((resolve) => {
+    canvas.toBlob(resolve, 'image/png');
+  });
+}
+
+function QrPanel({ title, link }: { title: string; link: string }) {
+  const [problem, setProblem] = useState('');
+  // The title as a file name: letters and numbers, in any script, joined by hyphens.
+  const name = `${title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'form'}-QR-code`;
+
+  async function download() {
+    setProblem('');
+    const file = await pngOf(link);
+    if (file === null) setProblem('This browser could not make the picture. Try the SVG instead.');
+    else save(`${name}.png`, file);
+  }
+
+  return (
+    <Panel title="QR code">
+      <p className="max-w-prose text-body">
+        For a poster, a leaflet or a slide. Someone who points their phone’s camera at it opens the
+        form. Print it at least 2 cm wide, keep the white border, and scan it once yourself before
+        you print a hundred.
+      </p>
+      <QrCode
+        value={link}
+        label="QR code of the link to the form"
+        className="h-48 w-48 max-w-full rounded-sm"
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button onClick={() => void download()}>Download as a picture (PNG)</Button>
+        <Button
+          onClick={() => {
+            setProblem('');
+            save(`${name}.svg`, new Blob([qrSvg(link)], { type: 'image/svg+xml' }));
+          }}
+        >
+          Download for print (SVG)
+        </Button>
+        <p role="status" className="text-body text-danger">
+          {problem}
+        </p>
       </div>
     </Panel>
   );
@@ -268,7 +344,7 @@ function Share({ form, sharing, shown }: Shared) {
           { label: 'Share' },
         ]}
         title="Share the form"
-        description="A link to send people, and code that shows the form on your own website."
+        description="A link and a QR code to send people, and code that shows the form on your own website."
       />
       {shown === null ? (
         <Notice tone="info" title="Publish the form first">
@@ -279,6 +355,7 @@ function Share({ form, sharing, shown }: Shared) {
       ) : (
         <>
           <LinkPanel sharing={sharing} />
+          <QrPanel title={form.title} link={sharing.link} />
           <OnYourWebsite form={form} sharing={sharing} />
           {sharing.anyone && <PreviewPanel definition={shown} />}
         </>

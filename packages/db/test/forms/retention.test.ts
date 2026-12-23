@@ -1,18 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Retention of form responses (migration 0113): app.apply_retention(
-// 'forms_responses') deletes respondent tokens a day past their expiry, then
-// submitted responses a day past their retain_until that no token refers
-// to, in the tenant set alone, with one event for each target it deletes
-// from. It keeps younger responses and drafts. Even its owner cannot delete
-// a response or token inside its time.
+// 'forms_responses') deletes respondent tokens a day past their expiry and
+// staff notes a day past their end (migration 0447), then submitted
+// responses a day past their retain_until that neither refers to, in the
+// tenant set alone, with one event for each target it deletes from. It keeps
+// younger responses and drafts, and what a legal hold covers. Even its owner
+// cannot delete a response or token inside its time.
 
 import type pg from 'pg';
 import { describe, expect, it } from 'vitest';
 
 import { withClient } from '../connect.ts';
 import { asMigratorIn, createTestTenant, insertRow, type TestTenant } from '../tenants.ts';
-import { addFormsParts, anonymousRow, responseRow, tokenRow, type FormsParts } from './fixtures.ts';
+import {
+  addFormsParts,
+  anonymousRow,
+  noteRow,
+  responseRow,
+  tokenRow,
+  type FormsParts,
+} from './fixtures.ts';
 
 interface Tenant {
   readonly tenant: TestTenant;
@@ -39,6 +47,10 @@ async function age(client: pg.ClientBase, response: string, days: number): Promi
     'UPDATE forms.respondent_token SET expires_at = now() - make_interval(days => $2) WHERE response_id = $1',
     [response, days],
   );
+  await client.query(
+    'UPDATE forms.response_note SET retain_until = now() - make_interval(days => $2) WHERE response_id = $1',
+    [response, days],
+  );
 }
 
 /** A signed-in response and an anonymous one with its token, each `days` past its time. */
@@ -47,9 +59,14 @@ async function responsesAged({ tenant, parts }: Tenant, days: number) {
     const signedIn = await insertRow(client, 'forms.response', responseRow(tenant, parts));
     const anonymous = await insertRow(client, 'forms.response', anonymousRow(tenant, parts));
     const token = await insertRow(client, 'forms.respondent_token', tokenRow(tenant, anonymous));
+    const note = await insertRow(
+      client,
+      'forms.response_note',
+      noteRow(tenant, signedIn, parts.member),
+    );
     await age(client, signedIn, days);
     await age(client, anonymous, days);
-    return { signedIn, anonymous, token };
+    return { signedIn, anonymous, token, note };
   });
 }
 
@@ -96,10 +113,12 @@ describe("app.apply_retention('forms_responses')", { timeout: 120_000 }, () => {
 
     expect(await apply(a)).toEqual([
       { target: 'forms.respondent_token', deleted: 1 },
+      { target: 'forms.response_note', deleted: 1 },
       { target: 'forms.response', deleted: 2 },
     ]);
     expect(await apply(a)).toEqual([
       { target: 'forms.respondent_token', deleted: 0 },
+      { target: 'forms.response_note', deleted: 0 },
       { target: 'forms.response', deleted: 0 },
     ]);
     expect(await present(a, 'forms.respondent_token', [expired.token, young.token])).toEqual([
@@ -118,6 +137,7 @@ describe("app.apply_retention('forms_responses')", { timeout: 120_000 }, () => {
     expect(await events(a)).toEqual([
       { policy: 'forms_responses', target: 'forms.respondent_token', deleted: 1 },
       { policy: 'forms_responses', target: 'forms.response', deleted: 2 },
+      { policy: 'forms_responses', target: 'forms.response_note', deleted: 1 },
     ]);
     expect(await events(b)).toEqual([]);
   });
@@ -132,10 +152,39 @@ describe("app.apply_retention('forms_responses')", { timeout: 120_000 }, () => {
     );
     expect(await apply(a)).toEqual([
       { target: 'forms.respondent_token', deleted: 0 },
+      { target: 'forms.response_note', deleted: 1 },
       { target: 'forms.response', deleted: 1 },
     ]);
     expect(await present(a, 'forms.response', [anonymous])).toEqual([anonymous]);
     expect(await present(a, 'forms.respondent_token', [token])).toEqual([token]);
+  });
+
+  it('keeps a response and its notes while the person who sent it is under a legal hold', async () => {
+    const a = await newTenant();
+    const { signedIn, anonymous, note } = await responsesAged(a, 2);
+    const hold = await asMigratorIn(a.tenant.id, (client) =>
+      insertRow(client, 'privacy.legal_hold', {
+        tenant_id: a.tenant.id,
+        person_id: a.parts.person,
+        reason: 'legal_claim',
+        review_on: '2027-06-30',
+        created_by: a.parts.member,
+        updated_by: a.parts.member,
+      }),
+    );
+    await apply(a);
+    expect(await present(a, 'forms.response', [signedIn, anonymous])).toEqual([signedIn]);
+    expect(await present(a, 'forms.response_note', [note])).toEqual([note]);
+
+    await asMigratorIn(a.tenant.id, (client) =>
+      client.query(
+        'UPDATE privacy.legal_hold SET lifted_at = now(), lifted_by = $2 WHERE id = $1',
+        [hold, a.parts.member],
+      ),
+    );
+    await apply(a);
+    expect(await present(a, 'forms.response', [signedIn])).toEqual([]);
+    expect(await present(a, 'forms.response_note', [note])).toEqual([]);
   });
 
   it('holds even its owner to rows past their time', async () => {
@@ -154,7 +203,10 @@ describe("app.apply_retention('forms_responses')", { timeout: 120_000 }, () => {
         const responses = await client.query('DELETE FROM forms.response WHERE id = $1', [
           young.signedIn,
         ]);
-        expect([tokens.rowCount, responses.rowCount]).toEqual([0, 0]);
+        const notes = await client.query('DELETE FROM forms.response_note WHERE id = $1', [
+          young.note,
+        ]);
+        expect([tokens.rowCount, responses.rowCount, notes.rowCount]).toEqual([0, 0, 0]);
       } finally {
         await client.query('ROLLBACK');
       }

@@ -43,6 +43,7 @@ let note: string;
 let keptNote: string;
 let created: string;
 let matched: string;
+let compared: string;
 let keptRow: string;
 let reference: string;
 let externalId: string;
@@ -61,9 +62,10 @@ beforeAll(async () => {
         'crm.import_row',
         importRowRow(tenant, job, { row_number: number, ...change }),
       );
-    created = await row(2, { created_party_id: parts.person });
+    created = await row(2, { created_party_id: parts.person, outcome: 'added' });
     matched = await row(3, { duplicate_party_id: parts.person });
-    keptRow = await row(4, { created_party_id: live });
+    compared = await row(5, { matched_party_id: parts.person, compared: 'a'.repeat(64) });
+    keptRow = await row(4, { created_party_id: live, outcome: 'added' });
     const referenceValues = referenceRow(tenant, parts.person, parts.member);
     externalId = String(referenceValues['external_id']);
     reference = await insertRow(client, 'crm.external_reference', referenceValues);
@@ -82,9 +84,10 @@ async function state(): Promise<Row> {
         'SELECT id, summary FROM crm.interaction WHERE id = ANY ($1) ORDER BY id',
         [[note, keptNote].sort()],
       ),
-      cells: await one('SELECT id, cells FROM crm.import_row WHERE id = ANY ($1) ORDER BY id', [
-        [created, matched, keptRow].sort(),
-      ]),
+      cells: await one(
+        'SELECT id, cells, compared FROM crm.import_row WHERE id = ANY ($1) ORDER BY id',
+        [[created, matched, compared, keptRow].sort()],
+      ),
       references: await one(
         'SELECT id, party_id, external_id, url FROM crm.external_reference WHERE id = $1',
         [reference],
@@ -99,9 +102,10 @@ const cleared = () => ({
     { id: keptNote, summary: SUMMARY },
   ].sort(byId),
   cells: [
-    { id: created, cells: {} },
-    { id: matched, cells: {} },
-    { id: keptRow, cells: CELLS },
+    { id: created, cells: {}, compared: null },
+    { id: matched, cells: {}, compared: null },
+    { id: compared, cells: {}, compared: null },
+    { id: keptRow, cells: CELLS, compared: null },
   ].sort(byId),
   references: [
     { id: reference, party_id: parts.person, external_id: `erased:${reference}`, url: null },
@@ -116,7 +120,7 @@ async function restorePreErasure() {
     await client.query('UPDATE crm.interaction SET summary = $1 WHERE id = $2', [SUMMARY, note]);
     await client.query('UPDATE crm.import_row SET cells = $1 WHERE id = ANY ($2)', [
       JSON.stringify(CELLS),
-      [created, matched],
+      [created, matched, compared],
     ]);
     await client.query(
       'UPDATE crm.external_reference SET external_id = $1, url = $2 WHERE id = $3',
@@ -145,7 +149,7 @@ describe('crm.erase_subject', { timeout: 60_000 }, () => {
     expect(code).toBeUndefined();
     expect(row?.['counts']).toEqual({
       'crm.interaction': 1,
-      'crm.import_row': 2,
+      'crm.import_row': 3,
       'crm.external_reference': 1,
       'crm.logged_email': 0,
     });
@@ -185,7 +189,7 @@ describe('crm.erase_subject', { timeout: 60_000 }, () => {
     await restorePreErasure();
     expect((await clearCrm()).row?.['counts']).toEqual({
       'crm.interaction': 1,
-      'crm.import_row': 2,
+      'crm.import_row': 3,
       'crm.external_reference': 1,
       'crm.logged_email': 0,
     });

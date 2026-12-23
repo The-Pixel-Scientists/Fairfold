@@ -42,6 +42,7 @@ export interface CrmExternalReference {
   external_id: string;
   id: Generated<string>;
   party_id: string;
+  source_id: string | null;
   system: string;
   tenant_id: string;
   updated_at: Generated<Timestamp>;
@@ -49,18 +50,23 @@ export interface CrmExternalReference {
 }
 
 export interface CrmImportJob {
+  changed_count: Generated<number>;
+  choices: Generated<Json>;
   column_mapping: Json;
   completed_at: Timestamp | null;
   confirmed_at: Timestamp | null;
   confirmed_by: string | null;
   created_at: Generated<Timestamp>;
   created_count: Generated<number>;
+  dates: Generated<string>;
   error_code: string | null;
   file_id: string;
   header_row: boolean;
   id: Generated<string>;
+  linked_count: Generated<number>;
   requested_by: string;
   row_count: Generated<number>;
+  source_id: string | null;
   state: Generated<string>;
   target_kind: string;
   tenant_id: string;
@@ -70,12 +76,16 @@ export interface CrmImportJob {
 
 export interface CrmImportRow {
   cells: Json;
+  changed_fields: Generated<string[]>;
+  compared: string | null;
   created_at: Generated<Timestamp>;
   created_party_id: string | null;
   duplicate_party_id: string | null;
   errors: Generated<Json>;
   id: Generated<string>;
   job_id: string;
+  matched_party_id: string | null;
+  outcome: string | null;
   row_number: number;
   tenant_id: string;
   updated_at: Generated<Timestamp>;

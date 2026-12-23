@@ -19,9 +19,17 @@ required answers and who sees each answer work the same way.
   needs no puzzle and sets no cookie
   ([ADR 0036](../../docs/adr/0036-anonymous-public-submissions.md)).
 - Three feedback templates to start from.
-- Responses that staff list, filter and read, with counts and spam marking.
+- Places, for a form that takes only so many responses, one response from each
+  person who signs in, and the funder's own words for people who come too late.
+- Responses that staff list, filter and read, with counts, charts, spam
+  marking and one group's answers beside another's.
+- Following responses up: who has each, how far it has got, and notes. Home
+  counts the ones waiting.
+- Emails: a receipt to people who sign in, and, for each member who asks, one
+  soon after responses arrive or each morning. Neither holds an answer.
+- Copying, closing, archiving and bringing back a form.
 - How long each form's responses are kept, set per form.
-- A Share page with the form's link, and code that shows the form on the
+- A Share page with the form's link, a QR code to print, and code that shows the form on the
   funder's own website, on the websites an administrator lists and no others
   ([ADR 0035](../../docs/adr/0035-embeds-and-custom-domains.md)).
 

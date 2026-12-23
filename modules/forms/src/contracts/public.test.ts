@@ -153,13 +153,25 @@ describe('a public response', () => {
     for (const { type } of Object.values(publicFormProblems)) expect(known).toContain(type);
   });
 
-  it('has its own fixed problems for a changed form and a failed check', () => {
+  it('has its own fixed problems for a changed, closed or full form and a failed check', () => {
     expect(publicFormProblems).toEqual({
       formChanged: {
         type: '/problems/form-changed',
         status: 409,
         title: formsMessages.formChangedTitle,
         detail: formsMessages.formChanged,
+      },
+      formClosed: {
+        type: '/problems/form-closed',
+        status: 409,
+        title: formsMessages.formClosedTitle,
+        detail: formsMessages.formClosed,
+      },
+      formFull: {
+        type: '/problems/form-full',
+        status: 409,
+        title: formsMessages.formFullTitle,
+        detail: formsMessages.formFull,
       },
       proofInvalid: {
         type: '/problems/proof-invalid',

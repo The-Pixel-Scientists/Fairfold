@@ -5,7 +5,7 @@
 
 import { formatInstantDay, listMyApplications } from '@pixel-scientists/people/contracts';
 import type { MyApplicationSummary } from '@pixel-scientists/people/contracts';
-import { EmptyState, Link, buttonClassName, useTenantTimeZone } from '@pixel-scientists/ui';
+import { EmptyState, Link, buttonLook, useTenantTimeZone } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
 import { Block } from '../apply/parts.tsx';
@@ -45,7 +45,7 @@ function Application({ application }: { application: MyApplicationSummary }) {
       <div>
         <Link
           to={jobApplicationPath(application.id)}
-          className={buttonClassName(waiting ? 'primary' : 'secondary', 'w-full sm:w-auto')}
+          {...buttonLook(waiting ? 'primary' : 'secondary', 'w-full sm:w-auto')}
         >
           See your application <span className="sr-only">for {application.job}</span>
         </Link>
@@ -60,7 +60,7 @@ function Applications({ applications }: { applications: readonly MyApplicationSu
       <EmptyState
         title="You have not applied for a job yet"
         action={
-          <Link to={JOBS_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+          <Link to={JOBS_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
             See the jobs open now
           </Link>
         }

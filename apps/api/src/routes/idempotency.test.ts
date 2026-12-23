@@ -4,7 +4,7 @@
 // refuses, the key check before the transaction, the OpenAPI document, and a
 // walk over every route the API registers.
 
-import { defineRoute } from '@pixel-scientists/domain/api';
+import { clientChange, defineRoute } from '@pixel-scientists/domain/api';
 import { submitPublicResponse } from '@pixel-scientists/forms/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -192,10 +192,12 @@ describe('every registered route', () => {
     }
   });
 
-  it('has a replay reader exactly when it is idempotent', () => {
+  it('has a replay reader exactly when it is idempotent, or a change an API client may make', () => {
     for (const { contract, replay } of routes) {
       const flagged = (contract as { idempotent?: true }).idempotent === true;
-      expect(replay !== undefined, `${contract.method} ${contract.path}`).toBe(flagged);
+      expect(replay !== undefined, `${contract.method} ${contract.path}`).toBe(
+        flagged || clientChange(contract),
+      );
     }
   });
 });

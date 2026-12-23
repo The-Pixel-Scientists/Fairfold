@@ -8,7 +8,14 @@
 import { formDefinitionSchema, type FormDefinition } from '@pixel-scientists/domain/forms';
 
 import type { FormSettingsInput } from '../../contracts/index.ts';
-import type { DraftRow, FormRow, StaffContext, StaffDependencies, StaffStore } from './context.ts';
+import type {
+  DraftRow,
+  FormRow,
+  ResponseCounts,
+  StaffContext,
+  StaffDependencies,
+  StaffStore,
+} from './context.ts';
 import { staffHandlers } from './index.ts';
 
 export const ACTOR = '6f1c2d3e-4a5b-4c6d-8e7f-a0b1c2d3e4f5';
@@ -21,6 +28,11 @@ export const settings: FormSettingsInput = {
   opensAt: null,
   closesAt: null,
   confirmationMessage: '',
+  responseLimit: null,
+  oneEach: false,
+  closedMessage: '',
+  sendReceipt: false,
+  followUp: false,
 };
 
 /** A one-section definition whose questions are the given ids and types. */
@@ -59,7 +71,7 @@ function memoryStore() {
   const forms = new Map<string, FormRow>();
   const versions: Version[] = [];
   /** Responses per form, which a test sets. */
-  const responses = new Map<string, number>();
+  const responses = new Map<string, ResponseCounts>();
   let tick = 0;
   const time = () => new Date(Date.UTC(2027, 0, 1, 10, 0, ++tick));
   const draftOf = (formId: string) =>
@@ -94,7 +106,12 @@ function memoryStore() {
         [...forms.values()]
           .map(withLatest)
           .filter(
-            (row) => status === undefined || (row.latestVersion === null) === (status === 'draft'),
+            (row) => status === 'every' || (row.archivedAt !== null) === (status === 'archived'),
+          )
+          .filter(
+            (row) =>
+              (status !== 'draft' && status !== 'published') ||
+              (row.latestVersion === null) === (status === 'draft'),
           )
           .filter((row) => kind === undefined || row.kind === kind)
           .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
@@ -117,6 +134,12 @@ function memoryStore() {
         closesAt: when(input.closesAt),
         retentionMonths: 12,
         confirmationMessage: input.confirmationMessage,
+        responseLimit: input.responseLimit,
+        oneEach: input.oneEach,
+        closedMessage: input.closedMessage,
+        sendReceipt: input.sendReceipt,
+        followUp: input.followUp,
+        archivedAt: null,
         latestVersion: null,
         createdAt: now,
         updatedAt: now,
@@ -142,6 +165,16 @@ function memoryStore() {
         closesAt: when(input.closesAt),
         updatedAt: time(),
       });
+      return Promise.resolve();
+    },
+    close: (formId) => {
+      const row = forms.get(formId) as FormRow;
+      forms.set(formId, { ...row, closesAt: new Date(), updatedAt: time() });
+      return Promise.resolve();
+    },
+    setArchived: (formId, archived) => {
+      const row = forms.get(formId) as FormRow;
+      forms.set(formId, { ...row, archivedAt: archived ? time() : null, updatedAt: time() });
       return Promise.resolve();
     },
     updateRetention: (formId, months) => {

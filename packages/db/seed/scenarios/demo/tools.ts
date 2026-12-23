@@ -614,6 +614,7 @@ async function writeIntegrations(writer: PartWriter): Promise<void> {
     client,
     [
       ['connect.api_client', 'set_created_at'],
+      ['connect.api_client', 'set_changes_approved_at'],
       ['connect.api_client_secret', 'set_secret_times'],
       ['connect.webhook', 'set_created_at'],
       ['connect.webhook', 'set_updated_at'],
@@ -644,6 +645,30 @@ async function writeIntegrations(writer: PartWriter): Promise<void> {
         created_by: admin,
       });
       await writeWebhook(writer, clientId, admin);
+      // One that may change something: its events, and who came to them.
+      const chosen = daysFromNow(-22);
+      const events = await insert('connect.api_client', {
+        tenant_id: tenantId,
+        name: 'Event bookings',
+        permissions: ['engage.mailings.read', 'engage.events.manage'],
+        ceiling: 'personal',
+        changes_approved_by: admin,
+        changes_approved_at: chosen,
+        last_used_at: daysFromNow(-3),
+        created_at: chosen,
+        created_by: admin,
+        updated_at: chosen,
+        updated_by: admin,
+      });
+      await insert('connect.api_client_secret', {
+        tenant_id: tenantId,
+        client_id: events,
+        secret_hash: randomBytes(32),
+        expires_at: daysFromNow(343),
+        created_at: chosen,
+        created_by: admin,
+      });
+
       const retired = daysFromNow(-200);
       await insert('connect.api_client', {
         tenant_id: tenantId,

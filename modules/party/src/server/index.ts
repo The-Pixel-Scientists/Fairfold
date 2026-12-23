@@ -62,6 +62,7 @@ export { preferenceHandlers, type PreferenceDependencies } from './preferences/i
 export { consentPurposesIn, purposeAllows } from './purposes.ts';
 export { partyReadsForCrm } from './crm-reads.ts';
 export { createPartyMerges } from './merge.ts';
+export { partyImportRecords } from './import-records.ts';
 export { partyNewRecords, type NewRecordDependencies } from './new-records.ts';
 export {
   partyConsentCounts,

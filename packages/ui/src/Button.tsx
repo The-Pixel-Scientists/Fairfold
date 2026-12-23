@@ -33,6 +33,25 @@ export function buttonClassName(variant: ButtonVariant = 'secondary', className?
   return cx(base, variants[variant], className);
 }
 
+export interface ButtonLook {
+  className: string;
+  'data-part': 'button';
+  'data-variant': ButtonVariant;
+}
+
+/**
+ * Everything that makes a link look like a button: the class names, and the
+ * names a funder's own portal stylesheet finds buttons by (ADR 0046). Spread
+ * it on the link.
+ */
+export function buttonLook(variant: ButtonVariant = 'secondary', className?: string): ButtonLook {
+  return {
+    className: buttonClassName(variant, className),
+    'data-part': 'button',
+    'data-variant': variant,
+  };
+}
+
 export interface ButtonProps extends ComponentProps<'button'> {
   /**
    * Primary for the one main action on a page. For an action that cannot be
@@ -58,5 +77,5 @@ export function Button({
   className,
   ...rest
 }: ButtonProps) {
-  return <button {...rest} type={type} className={buttonClassName(variant, className)} />;
+  return <button {...rest} type={type} {...buttonLook(variant, className)} />;
 }

@@ -61,6 +61,7 @@ describe('crm routes', () => {
       'crmHandlers',
       'crmImportHandlers',
       'crmImportParser',
+      'crmImports',
       'crmMailLogHandlers',
       'crmNewRecordHandlers',
       'crmRepoint',
@@ -91,11 +92,12 @@ describe('crm import routes', () => {
     {} as server.ImportDependencies,
   );
 
-  it("answers every import route but the upload, which the platform's file store answers", () => {
+  it("answers every import route but the upload, which the platform's file store answers, and replays a confirmation", () => {
     expect(Object.keys(handlers).sort()).toEqual(
-      Object.keys(importRoutes)
-        .filter((name) => name !== 'uploadImportFile')
-        .sort(),
+      [
+        ...Object.keys(importRoutes).filter((name) => name !== 'uploadImportFile'),
+        'importResult',
+      ].sort(),
     );
   });
 

@@ -145,6 +145,8 @@ confirms the registers' terms.
 - `api.saml: true`, if organisations may add SAML sign-in providers. Read
   [SAML single sign-on](../../docs/self-hosting/install.md#saml-single-sign-on)
   first.
+- `api.portalCss: false`, if organisations may not use
+  [a stylesheet of their own on the portal](../../docs/self-hosting/portal-stylesheet.md#switch-it-off).
 - `secrets`: the Secrets you made for this cell.
 
 The images stay the same in every cell.

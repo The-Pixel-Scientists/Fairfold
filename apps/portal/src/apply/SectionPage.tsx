@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { checkEligibility } from '@pixel-scientists/domain/forms';
-import { Link, buttonClassName, useParams } from '@pixel-scientists/ui';
+import { Link, buttonLook, useParams } from '@pixel-scientists/ui';
 
 import { applicationPath, eligibilityPath } from '../paths.ts';
 import { ELIGIBILITY_SCREEN, screensOf } from './form.ts';
@@ -31,7 +31,7 @@ function sectionView(
         <div>
           <Link
             to={applicationPath(application.id)}
-            className={buttonClassName('secondary', 'w-full sm:w-auto')}
+            {...buttonLook('secondary', 'w-full sm:w-auto')}
           >
             Go to your application
           </Link>
@@ -48,10 +48,7 @@ function sectionView(
       },
       body: (
         <div>
-          <Link
-            to={eligibilityPath(application.id)}
-            className={buttonClassName('primary', 'w-full sm:w-auto')}
-          >
+          <Link to={eligibilityPath(application.id)} {...buttonLook('primary', 'w-full sm:w-auto')}>
             Check you can apply
           </Link>
         </div>

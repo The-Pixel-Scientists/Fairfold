@@ -106,12 +106,14 @@ describe('forms.form', { timeout: 30_000 }, () => {
     ).toBe('ok');
   });
 
-  it('archives once, at the database time, and is never deleted by app_api', async () => {
+  it('archives at the database time, comes back, and is never deleted by app_api', async () => {
     await asApi(async (client) => {
       const archive = 'UPDATE forms.form SET archived_at = $1 WHERE id = $2 RETURNING archived_at';
       const row = await one(client, archive, ['2001-01-01T00:00:00Z', signedInForm]);
       expect((row?.['archived_at'] as Date).getFullYear()).toBeGreaterThan(2001);
-      expect(await outcome(client, archive, [null, signedInForm])).toBe('23514');
+      const again = await one(client, archive, ['2002-01-01T00:00:00Z', signedInForm]);
+      expect(again).toEqual(row);
+      expect(await one(client, archive, [null, signedInForm])).toEqual({ archived_at: null });
       expect(await outcome(client, 'DELETE FROM forms.form WHERE id = $1', [signedInForm])).toBe(
         '42501',
       );

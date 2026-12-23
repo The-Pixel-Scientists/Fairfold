@@ -6,7 +6,7 @@
 import { Component } from 'react';
 import type { ReactNode } from 'react';
 
-import { Button, buttonClassName } from '../Button.tsx';
+import { Button, buttonLook } from '../Button.tsx';
 import { PageHeading } from '../PageHeading.tsx';
 import { Link } from './Link.tsx';
 
@@ -17,7 +17,7 @@ export function NotFoundPage() {
       <p className="max-w-prose text-body text-muted">
         There is no page at this address. Check it for typing mistakes, or go to the home page.
       </p>
-      <Link to="/" className={buttonClassName('primary')}>
+      <Link to="/" {...buttonLook('primary')}>
         Go to the home page
       </Link>
     </div>

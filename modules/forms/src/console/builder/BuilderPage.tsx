@@ -48,7 +48,7 @@ import {
 import type { Form } from '../../contracts/index.ts';
 import { FormsPage, LinkButton, orMissing, useParam } from '../Page.tsx';
 import { FORMS_PATH, responsesPath, settingsPath, sharePath } from '../paths.ts';
-import { respondentWords, statusWords } from '../words.ts';
+import { respondentWords, standingOf, standingTones, standingWords } from '../words.ts';
 import { PreviewPanel } from './PreviewPanel.tsx';
 import { publishRefusal } from './refusal.ts';
 
@@ -229,37 +229,46 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
   }
 
   const name = `version ${String(next)}`;
+  const archived = form.archivedAt !== null;
+  // Whether it is full shows on its responses page, which counts them.
+  const standing = standingOf(form, 0);
 
   return (
     <>
       <PageHeader
         breadcrumbs={[{ label: 'Forms', to: FORMS_PATH }, { label: form.title }]}
         title={form.title}
-        eyebrow={
-          <Tag tone={form.status === 'published' ? 'success' : 'neutral'}>
-            {statusWords[form.status]}
-          </Tag>
-        }
+        eyebrow={<Tag tone={standingTones[standing]}>{standingWords[standing]}</Tag>}
         description={
-          form.latestVersion === null
-            ? 'Not published yet. Nobody can answer until you publish it.'
-            : `Version ${String(form.latestVersion)} is published. Publishing again makes ${name}.`
+          archived
+            ? 'This form is archived, so nobody can answer it and it cannot be changed. Bring it back in its settings.'
+            : form.latestVersion === null
+              ? 'Not published yet. Nobody can answer until you publish it.'
+              : `Version ${String(form.latestVersion)} is published. Publishing again makes ${name}.`
         }
         actions={
           <>
             <LinkButton to={settingsPath(form.id)}>Form settings</LinkButton>
             <LinkButton to={responsesPath(form.id)}>Responses</LinkButton>
             <LinkButton to={sharePath(form.id)}>Share</LinkButton>
-            <Button id="save-draft" aria-disabled={busy || undefined} onClick={() => void save()}>
-              Save draft
-            </Button>
-            <Button
-              variant="primary"
-              aria-disabled={busy || undefined}
-              onClick={() => void startPublish()}
-            >
-              Publish form
-            </Button>
+            {!archived && (
+              <>
+                <Button
+                  id="save-draft"
+                  aria-disabled={busy || undefined}
+                  onClick={() => void save()}
+                >
+                  Save draft
+                </Button>
+                <Button
+                  variant="primary"
+                  aria-disabled={busy || undefined}
+                  onClick={() => void startPublish()}
+                >
+                  Publish form
+                </Button>
+              </>
+            )}
           </>
         }
       />
@@ -309,7 +318,7 @@ function Builder({ form: loaded, draft, earlier: first, next: firstNext }: Built
               />
             ),
           },
-        ]}
+        ].filter(({ id }) => id === 'preview' || !archived)}
       />
       <ConfirmDialog
         open={asking}

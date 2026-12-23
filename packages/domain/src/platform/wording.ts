@@ -53,8 +53,8 @@ export const wordingGroups = {
   },
   forms: {
     tool: 'forms',
-    title: 'Kinds of form',
-    hint: 'What your team calls each kind of standalone form. Application and progress report forms are made in Programmes.',
+    title: 'Forms',
+    hint: 'What your team calls each kind of standalone form, and how far it has got with a response. Application and progress report forms are made in Programmes.',
   },
   grantStatuses: {
     tool: 'grants',
@@ -399,6 +399,21 @@ export const wordingCatalogue = {
     group: 'forms',
     label: 'Anything else',
     default: 'Other form',
+  },
+  'form_follow_up.new': {
+    group: 'forms',
+    label: 'A response nobody has started on',
+    default: 'New',
+  },
+  'form_follow_up.in_hand': {
+    group: 'forms',
+    label: 'A response someone is dealing with',
+    default: 'In hand',
+  },
+  'form_follow_up.done': {
+    group: 'forms',
+    label: 'A response with nothing left to do',
+    default: 'Done',
   },
   'grant_status.under_offer': {
     group: 'grantStatuses',

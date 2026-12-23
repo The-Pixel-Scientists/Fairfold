@@ -24,6 +24,13 @@ export interface PublicFormRecord {
 /** `forms.public_form()`'s answer; every not-found case is one code. */
 export type PublicRead =
   | { readonly code: 'not_found' | 'form_changed' }
+  | {
+      /** The form was found, and takes no more responses: its title and the funder's words for that. */
+      readonly code: 'closed' | 'full';
+      readonly form: Pick<PublicFormRecord, 'formId' | 'title'> & {
+        readonly closedMessage: string;
+      };
+    }
   | { readonly code: 'ok'; readonly form: PublicFormRecord };
 
 /** What goes to `forms.submit_public_response()`: hashes and cleaned answers, never the raw key or token. */
@@ -43,7 +50,14 @@ export interface PublicSubmission {
 export type SubmitResult =
   | { readonly code: 'ok'; readonly responseId: string }
   | {
-      readonly code: 'not_found' | 'form_changed' | 'key_reused' | 'proof_used' | 'in_progress';
+      readonly code:
+        | 'not_found'
+        | 'form_changed'
+        | 'closed'
+        | 'full'
+        | 'key_reused'
+        | 'proof_used'
+        | 'in_progress';
     };
 
 /** The limits' buckets this module counts (ADR 0036), each a fixed window and ceiling. */
@@ -60,7 +74,8 @@ export const publicFormBuckets = {
 export type PublicFormBucket = keyof typeof publicFormBuckets;
 
 /** The problems the platform sends besides 404, a field problem and 429. */
-export type PublicProblem = 'form_changed' | 'proof_invalid' | 'key_reused' | 'key_in_progress';
+export type PublicProblem =
+  'form_changed' | 'form_closed' | 'form_full' | 'proof_invalid' | 'key_reused' | 'key_in_progress';
 
 export interface PublicDependencies {
   /** A failure that reads exactly as an unknown tenant or form does. */

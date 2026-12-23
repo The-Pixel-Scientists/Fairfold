@@ -6,8 +6,8 @@
 
 export { AppShell, MAIN_CONTENT_ID } from './AppShell.tsx';
 export type { AppShellProps } from './AppShell.tsx';
-export { Button, buttonClassName } from './Button.tsx';
-export type { ButtonProps, ButtonVariant } from './Button.tsx';
+export { Button, buttonClassName, buttonLook } from './Button.tsx';
+export type { ButtonLook, ButtonProps, ButtonVariant } from './Button.tsx';
 export { Checkbox } from './Checkbox.tsx';
 export type { CheckboxProps } from './Checkbox.tsx';
 export { CheckboxGroup } from './CheckboxGroup.tsx';
@@ -31,12 +31,11 @@ export type { LoadingStateProps } from './LoadingState.tsx';
 export { PageHeading } from './PageHeading.tsx';
 export type { PageHeadingProps } from './PageHeading.tsx';
 export { ProductMark } from './ProductMark.tsx';
-export { QrCode } from './QrCode.tsx';
-export type { QrCodeProps } from './QrCode.tsx';
 export { RadioGroup } from './RadioGroup.tsx';
 export type { RadioGroupProps, RadioOption } from './RadioGroup.tsx';
 export { SkipLink } from './SkipLink.tsx';
 export type { SkipLinkProps } from './SkipLink.tsx';
+export { QrCode, qrSquares, qrSvg, type QrCodeProps, type QrSquares } from './QrCode.tsx';
 export { CopyButton } from './CopyButton.tsx';
 export type { CopyButtonProps } from './CopyButton.tsx';
 export { cx } from './cx.ts';
@@ -70,6 +69,7 @@ export {
   moduleLabel,
   valueText,
 } from './record-history/words.ts';
+export * from './imports/index.ts';
 export * from './tasks/index.ts';
 export * from './working/index.ts';
 export * from './expenses/index.ts';

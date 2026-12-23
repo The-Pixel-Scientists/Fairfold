@@ -3,8 +3,8 @@
 // Grants history (#215): every import of applications, decisions and
 // payments from the funder's earlier system, with how far each has got, and
 // a way to start another. Starting reads the file here in the browser and
-// matches its columns to Fairfold's fields (from an earlier import's
-// mapping where the headings fit); the import's own page then checks every
+// matches its columns to Fairfold's fields (from a saved matching, or an
+// earlier import's mapping, where the headings fit); the import's own page then checks every
 // row and loads the rows that are ready.
 
 import { call } from '@pixel-scientists/domain/api';
@@ -13,24 +13,33 @@ import {
   Button,
   CheckboxGroup,
   DataTable,
+  DateOrderField,
   EmptyState,
+  fittingMatching,
   FormField,
+  ImportSetupProblem,
   Input,
   Link,
+  MatchingField,
   Meter,
   Notice,
   PageHeader,
   Panel,
   RadioGroup,
+  saveMatching,
+  SaveMatchingField,
   Select,
   Stats,
   useFormFieldControl,
+  useImportSetup,
+  useLocation,
   useLoad,
   useNavigate,
+  ValueMeanings,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { InputHTMLAttributes } from 'react';
 
 import {
@@ -39,6 +48,8 @@ import {
   historyKindLabels,
   historyOutcomeLabels,
   historyOutcomes,
+  mappingFrom,
+  matchingOf,
   readHistoryFile,
   startHistoryImport,
   withOutcomes,
@@ -260,35 +271,24 @@ function ApplicationColumns({
           }}
         />
       </div>
-      {outcomeValues.length > 0 && (
-        <fieldset className="flex flex-col gap-3">
-          <legend className="text-body font-semibold">What each outcome means</legend>
-          <div className="grid gap-3 md:grid-cols-2">
-            {outcomeValues.map((value, index) => (
-              <FormField key={value} id={`outcome-${String(index)}`} label={value}>
-                <Select
-                  value={outcomeOf(value)}
-                  onChange={(event) => {
-                    const outcome = event.currentTarget.value as HistoryOutcome | '';
-                    const rest = mapping.outcomes.filter((item) => item.value !== value);
-                    onChange({
-                      ...mapping,
-                      outcomes: outcome === '' ? rest : [...rest, { value, outcome }],
-                    });
-                  }}
-                >
-                  <option value="">Not matched: the row will have a problem</option>
-                  {historyOutcomes.map((outcome) => (
-                    <option key={outcome} value={outcome}>
-                      {historyOutcomeLabels[outcome]}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-            ))}
-          </div>
-        </fieldset>
-      )}
+      <ValueMeanings
+        id="outcome"
+        legend="What does the file mean by each outcome?"
+        values={outcomeValues}
+        options={historyOutcomes.map((outcome) => ({
+          value: outcome,
+          label: historyOutcomeLabels[outcome],
+        }))}
+        meaning={outcomeOf}
+        onChange={(value, means) => {
+          const outcome = historyOutcomes.find((each) => each === means);
+          const rest = mapping.outcomes.filter((item) => item.value !== value);
+          onChange({
+            ...mapping,
+            outcomes: outcome === undefined ? rest : [...rest, { value, outcome }],
+          });
+        }}
+      />
       <CheckboxGroup
         legend="Columns to keep as answers"
         hint="Each becomes a question on a read-only form for these applications."
@@ -390,6 +390,12 @@ function missing(mapping: HistoryMapping, programmeId: string): string | null {
   return null;
 }
 
+/** The kind of file another page asked to start with, as `?kind=payments`. */
+function useAskedKind(): HistoryKind | null {
+  const asked = new URLSearchParams(useLocation().search).get('kind');
+  return asked === 'applications' || asked === 'payments' ? asked : null;
+}
+
 function StartImport({
   earlier,
   programmes,
@@ -400,23 +406,42 @@ function StartImport({
   onCancel: () => void;
 }) {
   const navigate = useNavigate();
-  const [kind, setKind] = useState<HistoryKind>('applications');
+  const [kind, setKind] = useState<HistoryKind>(useAskedKind() ?? 'applications');
   const [title, setTitle] = useState('');
   const [programmeId, setProgrammeId] = useState('');
   const [file, setFile] = useState<ChosenFile | null>(null);
-  const [mapping, setMapping] = useState<HistoryMapping | null>(null);
+  /** The mapping once it is changed by hand. */
+  const [edited, setEdited] = useState<HistoryMapping | null>(null);
+  /** The matching to start from: null for none, undefined for the one that fits. */
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const [saveAs, setSaveAs] = useState<string | null>(null);
+  const { allowed, problem: setupProblem, retry, setup } = useImportSetup(kind);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const sameKind = earlier.filter((item) => item.kind === kind);
   const rounds = programmes.find((programme) => programme.id === programmeId)?.rounds ?? [];
 
-  function choose(next: ChosenFile | null, nextKind = kind) {
+  const last = sameKind[0]?.mapping;
+  const matching =
+    file === null || picked === null
+      ? null
+      : picked === undefined
+        ? fittingMatching(setup.matchings, file.headings)
+        : (setup.matchings.find(({ id }) => id === picked) ?? null);
+  const start = useMemo((): HistoryMapping | null => {
+    if (file === null) return null;
+    const saved = matching === null ? null : mappingFrom(matching, file);
+    // A matching of another kind is one still to be replaced as the kind changes.
+    return saved?.kind === kind
+      ? saved
+      : withOutcomes(guessMapping(kind, file.headings, last), file);
+  }, [file, kind, last, matching]);
+  const mapping = edited ?? start;
+
+  function choose(next: ChosenFile | null) {
     setFile(next);
-    setMapping(
-      next === null
-        ? null
-        : withOutcomes(guessMapping(nextKind, next.headings, sameKind[0]?.mapping), next),
-    );
+    setEdited(null);
+    setPicked(undefined);
   }
 
   return (
@@ -437,16 +462,31 @@ function StartImport({
           setProblem(gap);
           return;
         }
+        if (saveAs?.trim() === '') {
+          setProblem('Enter a name for the matching, or do not save it.');
+          return;
+        }
         setBusy(true);
         setProblem('');
-        call(startHistoryImport, {
-          body: {
-            title,
-            programmeId: mapping.kind === 'applications' ? programmeId : null,
-            mapping,
-            rowCount: file.rows.length,
-          },
-        })
+        const kept =
+          saveAs === null
+            ? Promise.resolve(null)
+            : saveMatching({
+                ...matchingOf(mapping),
+                name: saveAs,
+                sourceId: matching?.source?.id ?? null,
+              });
+        kept
+          .then(() =>
+            call(startHistoryImport, {
+              body: {
+                title,
+                programmeId: mapping.kind === 'applications' ? programmeId : null,
+                mapping,
+                rowCount: file.rows.length,
+              },
+            }),
+          )
           .then((started) => {
             keepFile(started.id, file);
             navigate(historyImportPath(started.id));
@@ -467,20 +507,10 @@ function StartImport({
         name="history-kind"
         value={kind}
         onValueChange={(value) => {
-          const next = value as HistoryKind;
-          setKind(next);
-          if (file !== null) {
-            setMapping(
-              withOutcomes(
-                guessMapping(
-                  next,
-                  file.headings,
-                  earlier.find((item) => item.kind === next)?.mapping,
-                ),
-                file,
-              ),
-            );
-          }
+          setKind(value as HistoryKind);
+          setEdited(null);
+          setPicked(undefined);
+          setSaveAs(null);
         }}
         options={[
           {
@@ -495,6 +525,7 @@ function StartImport({
           },
         ]}
       />
+      <ImportSetupProblem problem={setupProblem} retry={retry} />
       <div className="grid gap-4 md:grid-cols-2">
         <FormField id="history-title" label="Name of the import">
           <Input
@@ -511,7 +542,7 @@ function StartImport({
               value={programmeId}
               onChange={(event) => {
                 setProgrammeId(event.currentTarget.value);
-                if (mapping?.kind === 'applications') setMapping({ ...mapping, roundId: null });
+                if (edited?.kind === 'applications') setEdited({ ...edited, roundId: null });
               }}
             >
               <option value="">Choose a programme</option>
@@ -555,31 +586,37 @@ function StartImport({
           <div className="flex flex-col gap-5">
             <p className="text-body text-muted">
               {count(file.rows.length)} rows and {count(file.headings.length)} columns.
-              {sameKind[0] !== undefined &&
+              {matching === null &&
+                sameKind[0] !== undefined &&
                 ` Columns are matched as in ${sameKind[0].title} where the headings are the same.`}
             </p>
+            <MatchingField
+              matchings={setup.matchings}
+              value={matching?.id ?? null}
+              onChange={(next) => {
+                setPicked(next?.id ?? null);
+                setEdited(null);
+              }}
+            />
             {mapping.kind === 'applications' ? (
               <ApplicationColumns
                 file={file}
                 mapping={mapping}
                 rounds={rounds}
-                onChange={setMapping}
+                onChange={setEdited}
               />
             ) : (
-              <PaymentColumns file={file} mapping={mapping} onChange={setMapping} />
+              <PaymentColumns file={file} mapping={mapping} onChange={setEdited} />
             )}
-            <RadioGroup
-              legend="How the file writes dates like 03/04/2020"
-              name="history-dates"
+            <DateOrderField
               value={mapping.dates}
-              onValueChange={(value) => {
-                setMapping({ ...mapping, dates: value as HistoryMapping['dates'] });
+              onChange={(dates) => {
+                setEdited({ ...mapping, dates });
               }}
-              options={[
-                { value: 'day_first', label: 'Day first: 3 April 2020' },
-                { value: 'month_first', label: 'Month first: March 4, 2020' },
-              ]}
             />
+            {allowed && (
+              <SaveMatchingField value={saveAs} onChange={setSaveAs} suggested={matching?.name} />
+            )}
           </div>
         </Panel>
       )}
@@ -621,10 +658,14 @@ function ImportsTable({ imports }: { imports: readonly HistoryImport[] }) {
         <div className="min-w-40">
           <Meter
             label={`Rows loaded from ${item.title}`}
-            value={item.counts.loaded}
+            value={item.counts.loaded + item.counts.known}
             max={Math.max(item.rows, 1)}
-            valueText={`${count(item.counts.loaded)} of ${count(item.rows)}`}
-            tone={item.counts.loaded === item.rows ? 'success' : 'accent'}
+            valueText={
+              item.counts.known === 0
+                ? `${count(item.counts.loaded)} of ${count(item.rows)}`
+                : `${count(item.counts.loaded)} of ${count(item.rows)}, ${count(item.counts.known)} already here`
+            }
+            tone={item.counts.loaded + item.counts.known === item.rows ? 'success' : 'accent'}
           />
         </div>
       ),
@@ -651,7 +692,8 @@ const loadEverything = () => loadHistoryImports();
 
 function History() {
   const { state, retry } = useLoad(loadEverything, 'history');
-  const [starting, setStarting] = useState(false);
+  const asked = useAskedKind();
+  const [starting, setStarting] = useState(asked !== null);
   // The page keeps its title while it loads or when it cannot, so it is never untitled.
   if (state.status !== 'ready') {
     return (
@@ -699,6 +741,10 @@ function History() {
                   {
                     label: 'Payments loaded',
                     value: count(sum((item) => item.counts.loaded, 'payments')),
+                  },
+                  {
+                    label: 'Already in Fairfold',
+                    value: count(sum((item) => item.counts.known)),
                   },
                   {
                     label: 'Rows with a problem',

@@ -6,7 +6,8 @@
 // no-store, one office behind one address ran out of public requests after
 // about forty page loads a minute. These hold nothing private and are public
 // by design, so a browser may keep them for five minutes and then ask again
-// with the ETag, which costs a 304 and no body. So may the page of what the
+// with the ETag, which costs a 304 and no body. The funder's own CSS for its
+// portal is the same; a draft of it is not kept. So is the page of what the
 // funder funds, its stories and their pictures (ADR 0071): a story taken
 // down can stay readable for those five minutes to someone who had it open.
 // Everything else keeps no-store. A funder who saves a new look reads the
@@ -15,7 +16,12 @@
 
 import { createHash } from 'node:crypto';
 
-import { getLogo, getPublicTenant, getThemeCss } from '@pixel-scientists/domain/platform/settings';
+import {
+  getLogo,
+  getPublicPortalCss,
+  getPublicTenant,
+  getThemeCss,
+} from '@pixel-scientists/domain/platform/settings';
 import { publicPageRoutes } from '@pixel-scientists/engage/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
@@ -24,6 +30,7 @@ export const CACHED_PUBLIC_PATHS: ReadonlySet<string> = new Set([
   getPublicTenant.path,
   getThemeCss.path,
   getLogo.path,
+  getPublicPortalCss.path,
   ...Object.values(publicPageRoutes).map(({ path }) => path),
 ]);
 

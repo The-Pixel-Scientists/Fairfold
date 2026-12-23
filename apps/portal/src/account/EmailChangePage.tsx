@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { completeEmailChange, tokenSchema } from '@pixel-scientists/domain/auth';
-import { ErrorSummary, Link, buttonClassName, useSubmit } from '@pixel-scientists/ui';
+import { ErrorSummary, Link, buttonLook, useSubmit } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -34,7 +34,7 @@ function EmailChange() {
           <p>Anywhere else you were signed in has been signed out.</p>
         </PageIntro>
         <div>
-          <Link to={SIGN_IN_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+          <Link to={SIGN_IN_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
             Sign in
           </Link>
         </div>

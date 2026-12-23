@@ -11,6 +11,7 @@ import { auditActionPattern } from '../audit.ts';
 const words: Readonly<Record<string, string>> = {
   'break glass': 'emergency access',
   mfa: 'MFA',
+  'portal css': 'portal CSS',
   reencrypted: 're-encrypted',
   'sign in': 'sign-in',
   sso: 'SSO',
@@ -26,4 +27,14 @@ export function auditActionLabel(code: string): string {
   const name = code.startsWith('platform.auth.') ? event : `${entity}_${event}`;
   const text = name.replaceAll('_', ' ').replace(WORDS, (word) => words[word] ?? word);
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** An API client as the log names it: what the funder calls it, and who approved the change it made. */
+export function auditClientWords(client: {
+  readonly name: string | null;
+  readonly approvedBy: { readonly name: string | null } | null;
+}): string {
+  const named = client.name === null ? 'API client' : `API client ${client.name}`;
+  if (client.approvedBy === null) return named;
+  return `${named}, approved by ${client.approvedBy.name ?? 'a team member'}`;
 }

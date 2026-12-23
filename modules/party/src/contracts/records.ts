@@ -74,6 +74,8 @@ export const valueHistoryEntrySchema = z.strictObject({
   changedAt: z.iso.datetime(),
   /** The changing membership; null for a change the system made. */
   changedBy: idSchema.nullable(),
+  /** The API client that made the change (ADR 0066), whose approver `changedBy` is; null for anyone else's. */
+  clientId: idSchema.nullable(),
 });
 
 export type ValueHistoryEntry = z.infer<typeof valueHistoryEntrySchema>;

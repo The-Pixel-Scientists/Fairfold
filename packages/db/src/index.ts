@@ -3,7 +3,14 @@
 // The database package's public entry point. trustedTenantId() is left out
 // on purpose: only the trusted tenant sources may create a TenantId.
 
-export type { ExpressionBuilder, Generated, Kysely, StringReference, Transaction } from 'kysely';
+export type {
+  Expression,
+  ExpressionBuilder,
+  Generated,
+  Kysely,
+  StringReference,
+  Transaction,
+} from 'kysely';
 
 export {
   insertAuditEvent,
@@ -47,6 +54,7 @@ export { sessionContext, touchSession, type SessionContextRow } from './sessions
 export { isLoopbackHost, readSecret, readSetting, type Env } from './settings.ts';
 export {
   allowLongWaits,
+  nameApiClient,
   nameSessionToken,
   TenantLeakError,
   withTenant,
@@ -56,6 +64,7 @@ export {
 export {
   createTenant,
   publicTenant,
+  publicPortalCss,
   publicTenantLogo,
   sessionMemberships,
   type PublicTenantRow,

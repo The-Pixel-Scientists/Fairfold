@@ -12,6 +12,9 @@
       "path": "packages/config"
     },
     {
+      "path": "packages/sdk"
+    },
+    {
       "path": "packages/db"
     },
     {

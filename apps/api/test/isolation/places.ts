@@ -238,6 +238,8 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/historic-imports/:importId': of('grants.historic_import', { importId: 'id' }),
   '/console/history-imports/:importId': of('grants.history_import', { importId: 'id' }),
   '/console/labels/:labelId': of('grants.label', { labelId: 'id' }),
+  '/console/import-sources/:sourceId': of('app.import_source', { sourceId: 'id' }),
+  '/console/import-matchings/:matchingId': of('app.import_matching', { matchingId: 'id' }),
   '/console/saved-views/:viewId': {
     from: 'grants.saved_view',
     ids: { viewId: 'id' },
@@ -893,6 +895,7 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   assigneeMembershipId: 'membershipId',
   ownerId: 'membershipId',
   assigneeId: 'membershipId',
+  assignedTo: 'membershipId',
   mention: 'membershipId',
   officer: 'membershipId',
   add: 'labelId',
@@ -967,4 +970,6 @@ export const named: Readonly<Record<string, Place>> = {
   // A funder in open grants data, which every workspace on the install shares.
   funder: of('atlas.setting', { funder: 'own_funder_id' }, 'own_funder_id IS NOT NULL'),
   bankQuestion: of('app.question_bank', { bankQuestion: 'id' }),
+  importSourceId: of('app.import_source', { importSourceId: 'id' }),
+  draft: of('app.portal_css', { draft: 'draft_id' }),
 };

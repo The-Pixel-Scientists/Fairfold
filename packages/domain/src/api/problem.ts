@@ -40,6 +40,9 @@ export const problemTypes = [
   idempotencyProblems.reused.type,
   idempotencyProblems.inProgress.type,
   '/problems/form-changed',
+  '/problems/form-closed',
+  '/problems/form-full',
+  '/problems/form-answered',
   '/problems/proof-invalid',
 ] as const;
 

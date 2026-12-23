@@ -7,7 +7,16 @@ import { describe, expect, it } from 'vitest';
 
 import { consoleSession, problem, stubApi } from '../../testing/api.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../../testing/render.tsx';
-import { SESSION, administrator, heading, ok, publicTenant, theme } from './testing.ts';
+import {
+  PORTAL_CSS,
+  SESSION,
+  administrator,
+  heading,
+  ok,
+  portalCss,
+  publicTenant,
+  theme,
+} from './testing.ts';
 
 setUpConsoleTests();
 
@@ -23,6 +32,7 @@ async function openLook(handlers: Record<string, Parameters<typeof stubApi>[0][s
   const sent = stubApi({
     [SESSION]: ok(administrator()),
     [THEME]: ok(theme()),
+    [PORTAL_CSS]: ok(portalCss()),
     ...handlers,
   });
   openConsole('/northfield/settings/look');
@@ -60,6 +70,7 @@ describe('the look page', () => {
           ? problem(503, 'The service is busy. Try again in a minute.')
           : ok(theme());
       },
+      [PORTAL_CSS]: ok(portalCss()),
     });
     openConsole('/northfield/settings/look');
 

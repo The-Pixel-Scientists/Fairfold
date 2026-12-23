@@ -16,6 +16,7 @@
 import { z } from 'zod';
 
 import {
+  clientReadFor,
   decides,
   permissions,
   reachScopeRules,
@@ -47,6 +48,7 @@ interface AccessFields {
   readonly session?: unknown;
   readonly stepUp?: unknown;
   readonly outside?: unknown;
+  readonly responses?: Readonly<Record<number, unknown>>;
   readonly proposes?: unknown;
 }
 
@@ -132,13 +134,21 @@ function recordProblems(scope: unknown, record: unknown): string[] {
 
 const OUTSIDE_CEILINGS: readonly unknown[] = ['internal', 'personal'];
 
+/** What a client's change is sent with. A `DELETE` is never marked: a client removes nothing. */
+export const CHANGE_METHODS: readonly string[] = ['POST', 'PUT', 'PATCH'];
+
 /** A tool's own part of its name: lower case words joined by `_`. */
 export const TOOL_NAME = /^[a-z][a-z0-9]*(?:_[a-z0-9]+){0,7}$/;
 
 /**
- * The `outside` mark (ADR 0044, ADR 0048): only on a console read that needs
- * no step-up, reaches no restrictable record and sits under a permission
- * outside the rule-9 set, and always with the classification it carries.
+ * The `outside` mark (ADR 0044, ADR 0048, ADR 0066): only on a console route
+ * that needs no step-up, reaches no restrictable record and sits under a
+ * permission outside the rule-9 set, and always with the classification it
+ * carries. A route that creates or changes a record is marked for API
+ * clients alone, never for an agent tool, and only under a permission the
+ * catalogue marks for a client's changes. A `POST` that only looks something
+ * up, because what it looks for may not stand in a URL, says `reads: true`
+ * and is a read. Nothing outside removes a record.
  */
 function outsideProblems(route: AccessFields, permission: Permission): string[] {
   if (!Object.hasOwn(route, 'outside')) return [];
@@ -146,7 +156,9 @@ function outsideProblems(route: AccessFields, permission: Permission): string[] 
   if (typeof outside !== 'object' || outside === null) {
     return ['outside is an object naming what the response carries, or left out.'];
   }
-  const { carries, tool, ...rest } = outside as Record<string, unknown>;
+  const { carries, tool, reads, ...rest } = outside as Record<string, unknown>;
+  const lookup = route.method === 'POST' && reads === true;
+  const change = !lookup && CHANGE_METHODS.includes(route.method);
   const problems: string[] = [];
   if (!OUTSIDE_CEILINGS.includes(carries)) {
     problems.push('outside.carries is internal or personal: special category data never leaves.');
@@ -156,9 +168,18 @@ function outsideProblems(route: AccessFields, permission: Permission): string[] 
       'outside.tool is the tool\'s name, as lower case words joined by "_", or left out.',
     );
   }
-  if (Object.keys(rest).length > 0) problems.push('outside takes only carries and tool.');
-  if (route.audience !== 'console' || route.method !== 'GET') {
-    problems.push('Only a console GET route is marked for API clients or agent tools.');
+  if (reads !== undefined && (!lookup || Object.hasOwn(route.responses ?? {}, 201))) {
+    problems.push('outside.reads is true, on a POST that looks something up and creates nothing.');
+  }
+  if (Object.keys(rest).length > 0) problems.push('outside takes only carries, tool and reads.');
+  if (route.audience !== 'console' || (route.method !== 'GET' && !lookup && !change)) {
+    problems.push('Only a console GET, POST, PUT or PATCH route is marked outside.');
+  }
+  if (route.method !== 'GET' && tool !== undefined) {
+    problems.push('Only a GET route is wrapped by an agent tool.');
+  }
+  if (change && clientReadFor(permission) === null) {
+    problems.push(`${permission} is not marked for an API client's changes.`);
   }
   if (decides(permission)) {
     problems.push(

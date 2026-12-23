@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migrations 0183 and 0184 copy lists and caps from connect's
+// The checks in migrations 0183, 0184 and 0442 copy lists and caps from connect's
 // contracts and from the permission catalogue. This reads each one back
 // from the database and compares it with what it copies, so neither can
 // change alone. packages/db has no dependency on a module, so the contracts
 // are loaded by path at run time rather than imported.
 
-import { clientPermissions } from '@pixel-scientists/domain/platform';
+import { clientChangePermissions, clientPermissions } from '@pixel-scientists/domain/platform';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { withClient } from '../connect.ts';
@@ -67,6 +67,12 @@ describe('the connect checks in migrations 0183 and 0184', () => {
   it('list exactly the permissions an API client may hold', () => {
     expect(literals('api_client_permissions_check').toSorted()).toEqual(
       [...clientPermissions].toSorted(),
+    );
+  });
+
+  it('ask who approved a client for exactly the permissions that change records', () => {
+    expect(literals('api_client_changes_approved').toSorted()).toEqual(
+      [...clientChangePermissions].toSorted(),
     );
   });
 

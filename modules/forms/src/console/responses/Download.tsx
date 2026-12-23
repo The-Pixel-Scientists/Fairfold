@@ -13,13 +13,13 @@ import {
   formatMoney,
   type CsvCell,
 } from '@pixel-scientists/domain/platform';
-import { asProblem, Button, useTenantTimeZone } from '@pixel-scientists/ui';
+import { asProblem, Button, useTenantTimeZone, useWording } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { exportResponses, MAX_SUMMARY_RESPONSES } from '../../contracts/index.ts';
-import type { ResponseExport } from '../../contracts/index.ts';
+import type { FollowUpState, ResponseExport } from '../../contracts/index.ts';
 import { formatMoment } from '../format.ts';
-import { routeWords, spamWords } from '../words.ts';
+import { followUpKeys, nameOf, routeWords, spamWords } from '../words.ts';
 import type { Filters } from './filters.ts';
 import { queryOf } from './filters.ts';
 
@@ -58,9 +58,21 @@ export function answerCell(field: Field, value: unknown): CsvCell {
 }
 
 /** The CSV text of a download. */
-export function downloadText(download: ResponseExport, zone: string): string {
+export function downloadText(
+  download: ResponseExport,
+  zone: string,
+  /** The funder's words for how far each has got, or null for a form nobody follows up. */
+  followUpWords: Record<FollowUpState, string> | null = null,
+): string {
   return csvText(
-    ['Received', 'Version', 'How sent', 'State', ...download.fields.map((field) => field.label)],
+    [
+      'Received',
+      'Version',
+      'How sent',
+      'State',
+      ...(followUpWords === null ? [] : ['Follow-up', 'Who has it']),
+      ...download.fields.map((field) => field.label),
+    ],
     download.responses.map((response) => [
       formatMoment(response.submittedAt, zone),
       response.version,
@@ -70,6 +82,12 @@ export function downloadText(download: ResponseExport, zone: string): string {
           ? 'Sent without the browser check'
           : 'Received'
         : `Spam: ${spamWords[response.spamReason]}`,
+      ...(followUpWords === null
+        ? []
+        : [
+            followUpWords[response.followUp],
+            response.assignedTo === null ? '' : nameOf(response.assignedTo.name),
+          ]),
       ...download.fields.map((field) => answerCell(field, response.answers[field.fieldId])),
     ]),
   );
@@ -85,7 +103,16 @@ function saveText(name: string, text: string): void {
 }
 
 /** Downloads the responses that match the filters, with the answers staff may read. */
-export function DownloadResponses({ formId, filters }: { formId: string; filters: Filters }) {
+export function DownloadResponses({
+  formId,
+  filters,
+  followedUp,
+}: {
+  formId: string;
+  filters: Filters;
+  followedUp: boolean;
+}) {
+  const word = useWording();
   const zone = useTenantTimeZone();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -99,7 +126,20 @@ export function DownloadResponses({ formId, filters }: { formId: string; filters
         params: { formId },
         query: queryOf(filters, zone),
       });
-      saveText(`responses-${new Date().toISOString().slice(0, 10)}.csv`, downloadText(found, zone));
+      saveText(
+        `responses-${new Date().toISOString().slice(0, 10)}.csv`,
+        downloadText(
+          found,
+          zone,
+          followedUp
+            ? {
+                new: word(followUpKeys.new),
+                in_hand: word(followUpKeys.in_hand),
+                done: word(followUpKeys.done),
+              }
+            : null,
+        ),
+      );
       setNote(
         found.more
           ? `Downloaded the newest ${formatNumber(MAX_SUMMARY_RESPONSES)} responses. Narrow the dates to download the rest.`

@@ -7,7 +7,7 @@
 
 import { getApplication, listApplicantReports } from '@pixel-scientists/grants/contracts';
 import type { ApplicantReport, Application } from '@pixel-scientists/grants/contracts';
-import { Link, Tag, buttonClassName, useParams } from '@pixel-scientists/ui';
+import { Link, Tag, buttonLook, useParams } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -49,10 +49,7 @@ function ReportRow({ application, report }: { application: Application; report: 
       {go !== null && (
         <Link
           to={reportPath(application.id, report.id)}
-          className={buttonClassName(
-            report.writable ? 'primary' : 'secondary',
-            'w-full shrink-0 sm:w-auto',
-          )}
+          {...buttonLook(report.writable ? 'primary' : 'secondary', 'w-full shrink-0 sm:w-auto')}
         >
           {go}
           <span className="sr-only">: {report.title}</span>
@@ -79,10 +76,7 @@ function Reports({ application, reports }: Loaded) {
         </ul>
       )}
       <div>
-        <Link
-          to={grantPath(application.id)}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={grantPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Back to your grant
         </Link>
       </div>

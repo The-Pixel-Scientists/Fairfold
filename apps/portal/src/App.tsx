@@ -78,6 +78,7 @@ import {
   volunteersModule,
   yourDataModule,
 } from './shell/modules.ts';
+import { PortalCss } from './shell/PortalCss.tsx';
 import { PortalShell } from './shell/PortalShell.tsx';
 import { productName } from './product.ts';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
@@ -197,6 +198,16 @@ function TopLayout({ children }: { children: ReactNode }) {
   return <PortalShell>{children}</PortalShell>;
 }
 
+/** The frame of a form anyone can answer, in the funder's own stylesheet when it has one. */
+function PublicFormLayout({ children }: { children: ReactNode }) {
+  return (
+    <PortalShell>
+      <PortalCss />
+      {children}
+    </PortalShell>
+  );
+}
+
 /** What every router under a funder's address shares. */
 const sharedProps = (slug: string) => ({
   errorPage: pageLoadErrorPage,
@@ -227,7 +238,7 @@ function FunderRouter({ slug }: { slug: string }) {
   }
   // A form anyone can answer, and a vote, read no session and set no cookie.
   if (isPublicFormPath(slug, window.location.pathname)) {
-    return <PublicFormRouter slug={slug} embedded={false} layout={TopLayout} />;
+    return <PublicFormRouter slug={slug} embedded={false} layout={PublicFormLayout} />;
   }
   if (isVotePath(slug, window.location.pathname)) {
     return <VoteRouter slug={slug} layout={TopLayout} />;

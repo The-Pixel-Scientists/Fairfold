@@ -3,9 +3,10 @@
 // The demo funder's standalone forms (ADR 0051), one of each kind. The one
 // with answers is the yearly grantee feedback survey: anonymous, so grantees
 // say what they think of the funder, and open since the autumn. The others
-// show what else a funder runs through Forms: a briefing registration, an
-// enquiry form, an expression of interest and a partner consultation. Nobody
-// is named in any answer. Every time is counted from the day the seed runs;
+// show what else a funder runs through Forms: a briefing registration with
+// places that run out, an enquiry form two members work through, an
+// expression of interest and a partner consultation. The people who answered
+// those are invented, at example.org addresses. Every time is counted from the day the seed runs;
 // the response table stamps its own times on insert, so the seed turns that
 // trigger off for its own transaction, as desk.ts does.
 
@@ -14,7 +15,7 @@ import { createHash } from 'node:crypto';
 import { parseDefinition } from '@pixel-scientists/domain/forms';
 
 import type { PartWriter } from '../wave1/write.ts';
-import { backdated } from './desk.ts';
+import { backdated, OFFICER, staffMember } from './desk.ts';
 
 const DAY = 86_400_000;
 const daysFromNow = (days: number) => new Date(Date.now() + days * DAY);
@@ -296,6 +297,141 @@ const responses: readonly Answer[] = [
   ],
 ];
 
+interface Sent {
+  readonly days: number;
+  readonly answers: Readonly<Record<string, string>>;
+  /** How far staff have got; `new` with nobody when left out. */
+  readonly followUp?: 'in_hand' | 'done';
+  readonly who?: 'manager' | 'officer';
+  readonly note?: string;
+}
+
+const person = (name: string) => ({
+  f_name: name,
+  f_email: `${name.toLowerCase().replaceAll(/[^a-z]+/g, '.')}@example.org`,
+});
+
+/** Most book in the first few days, and a few more after the reminder. */
+const bookedOn = [
+  -19, -19, -19, -19, -19, -18, -18, -18, -18, -17, -17, -17, -16, -16, -15, -13, -12, -9, -9, -9,
+  -9, -8, -8, -6, -5, -5, -3, -1,
+];
+
+/** Who booked for the briefing, and which session: 28 of its 30 places. */
+const bookings: readonly Sent[] = (
+  [
+    ['Marian Oakes', 'Brantmoor Parents Forum', 'morning'],
+    ['Dilip Anand', 'Kettlewick Credit Union', 'evening'],
+    ['Shona Petrie', '', 'evening'],
+    ['Colin Wardle', 'Edderby Colliery Welfare Hall', 'morning'],
+    ['Aisling Byrne', 'Hollinsea Deaf Club', 'morning'],
+    ['Tomasz Zielinski', '', 'evening'],
+    ['Ruth Castleford', 'Pit Lane Women in Engineering', 'evening'],
+    ['Joel Fenn', 'Hollinsea Sea Cadets', 'evening'],
+    ['Nadia Hussain', 'Low Fellgate Youth Project', 'morning'],
+    ['Graham Teal', '', 'evening'],
+    ['Iona Marsh', 'Coldwell Staithes Coastal Rangers', 'evening'],
+    ['Pete Lowther', 'Coldwell Staithes Men in Sheds', 'evening'],
+    ['Yewande Cole', 'Hollinsea Makerspace', 'morning'],
+    ['Barbara Niven', 'Kettlewick Library Friends', 'morning'],
+    ['Owen Pritchard', '', 'evening'],
+    ['Sunita Rao', 'Brantmoor Enterprise Hub', 'evening'],
+    ['Liam Garrick', '', 'evening'],
+    ['Edith Thorne', 'Edderby Colliery Learning Partnership', 'morning'],
+    ['Karim Nasser', 'Hollinsea Makerspace', 'evening'],
+    ['Bronwen Hale', '', 'evening'],
+    ['Stuart Pike', 'Brantmoor Parents Forum', 'evening'],
+    ['Agnes Dunmore', 'Kettlewick Library Friends', 'morning'],
+    ['Femi Adeyemi', 'Low Fellgate Youth Project', 'evening'],
+    ['Hazel Corrie', '', 'evening'],
+    ['Martin Eade', 'Hollinsea Sea Cadets', 'morning'],
+    ['Zara Whitlock', '', 'evening'],
+    ['Donald Skene', 'Edderby Colliery Welfare Hall', 'evening'],
+    ['Priya Lall', 'Kettlewick Credit Union', 'evening'],
+  ] as const
+).map(([name, organisation, session], index) => ({
+  days: bookedOn[index] ?? -1,
+  answers: {
+    ...person(name),
+    ...(organisation !== '' && { f_org: organisation }),
+    f_session: session,
+    ...(name === 'Aisling Byrne' && { f_needs: 'A British Sign Language interpreter, please.' }),
+    ...(name === 'Barbara Niven' && { f_needs: 'Could you send the slides beforehand?' }),
+  },
+}));
+
+/** What people have asked, and how far each answer has got. */
+const enquiries: readonly Sent[] = [
+  {
+    days: -18,
+    answers: {
+      ...person('Lorna Kidd'),
+      f_fund: 'digital',
+      f_question: 'We are a parent group with no constitution yet. Can we still apply?',
+    },
+    followUp: 'done',
+    who: 'officer',
+    note: 'Rang Lorna. Sent the model constitution and the September dates.',
+  },
+  {
+    days: -16,
+    answers: {
+      ...person('Ibrahim Sesay'),
+      f_fund: 'skills',
+      f_question: 'Does the fund pay for travel to a college outside the area?',
+    },
+    followUp: 'done',
+    who: 'manager',
+    note: 'Yes, where there is no nearer course. Told Ibrahim, and it should go in the guidance.',
+  },
+  {
+    days: -11,
+    answers: {
+      ...person('Wendy Marlow'),
+      f_fund: 'makers',
+      f_question: 'Our match funding falls through if we are not told by the end of February.',
+    },
+    followUp: 'in_hand',
+    who: 'manager',
+    note: 'Asked the panel chair whether the date can move. Reply due on Friday.',
+  },
+  {
+    days: -7,
+    answers: {
+      ...person('Craig Tulloch'),
+      f_fund: 'unsure',
+      f_question:
+        'We run a boxing gym and want to open a homework room above it. Which fund is closest?',
+    },
+    followUp: 'in_hand',
+    who: 'officer',
+  },
+  {
+    days: -4,
+    answers: {
+      ...person('Mei Lin Foster'),
+      f_fund: 'digital',
+      f_question: 'Can one grant cover two villages if a different group runs each half?',
+    },
+  },
+  {
+    days: -2,
+    answers: {
+      ...person('Hamish Orr'),
+      f_fund: 'skills',
+      f_question: 'Is there a version of the application form in large print?',
+    },
+  },
+  {
+    days: -1,
+    answers: {
+      ...person('Tanya Birch'),
+      f_fund: 'unsure',
+      f_question: 'We applied two years ago and were turned down. Does that count against us?',
+    },
+  },
+];
+
 /** The other kinds, each with a definition and whether it is published. */
 const others = [
   {
@@ -305,6 +441,11 @@ const others = [
       'An online briefing before each round opens: what we fund, how to apply and questions answered.',
     respondents: 'both',
     published: true,
+    limit: 30,
+    closedMessage:
+      'Every place has gone. We record both sessions and put them on our website the week after.',
+    followUp: false,
+    sent: bookings,
     definition: {
       sections: [
         {
@@ -357,6 +498,10 @@ const others = [
     description: 'Questions before you apply. A grants officer answers within five working days.',
     respondents: 'both',
     published: true,
+    limit: null,
+    closedMessage: '',
+    followUp: true,
+    sent: enquiries,
     definition: {
       sections: [
         {
@@ -410,6 +555,10 @@ const others = [
     description: 'A short first step. If your idea fits, we invite you to a full application.',
     respondents: 'signed_in',
     published: false,
+    limit: null,
+    closedMessage: '',
+    followUp: true,
+    sent: [],
     definition: {
       sections: [
         {
@@ -449,6 +598,10 @@ const others = [
       'Before we set our next strategy we are asking the councils, schools and charities we work with what has changed.',
     respondents: 'signed_in',
     published: false,
+    limit: null,
+    closedMessage: '',
+    followUp: false,
+    sent: [],
     definition: {
       sections: [
         {
@@ -494,6 +647,9 @@ interface FormRow {
   readonly respondents: string;
   readonly opensAt: Date | null;
   readonly confirmation: string;
+  readonly limit?: number | null;
+  readonly closedMessage?: string;
+  readonly followUp?: boolean;
 }
 
 export async function writeSurvey(writer: PartWriter): Promise<void> {
@@ -511,6 +667,10 @@ export async function writeSurvey(writer: PartWriter): Promise<void> {
       opens_at: row.opensAt,
       retention_months: 12,
       confirmation_message: row.confirmation,
+      response_limit: row.limit ?? null,
+      closed_message: row.closedMessage ?? '',
+      send_receipt: row.respondents !== 'anonymous',
+      follow_up: row.followUp ?? false,
       ...by,
     });
 
@@ -536,6 +696,53 @@ export async function writeSurvey(writer: PartWriter): Promise<void> {
       ...by,
     });
   };
+
+  const people = { manager, officer: staffMember(writer, OFFICER) };
+
+  const stamped = [
+    ['forms.response', 'keep_response'],
+    ['forms.response_note', 'set_created_at'],
+  ] as const;
+
+  /** The responses to a form, on the days they came in, with what staff have done about each. */
+  const send = (formId: string, versionId: string, name: string, sent: readonly Sent[]) =>
+    backdated(client, stamped, async () => {
+      for (const [index, { days, answers, followUp, who, note }] of sent.entries()) {
+        const submitted = daysFromNow(days);
+        submitted.setUTCHours(8 + ((index * 7) % 12), (index * 23) % 60);
+        const retain = new Date(submitted);
+        retain.setUTCMonth(retain.getUTCMonth() + 12);
+        const member = who === undefined ? null : people[who];
+        const responseId = await insert('forms.response', {
+          tenant_id: tenantId,
+          form_id: formId,
+          form_version_id: versionId,
+          route: 'anonymous',
+          status: 'submitted',
+          answers: JSON.stringify(answers),
+          submitted_at: submitted,
+          retain_until: retain,
+          idempotency_key_hash: digest(`${name} key ${String(index)}`),
+          request_hash: digest(`${name} request ${String(index)}`),
+          proof_hash: digest(`${name} proof ${tenantId} ${String(index)}`),
+          ...(followUp !== undefined && {
+            follow_up: followUp,
+            assigned_to: member,
+            followed_up_by: member,
+            followed_up_at: new Date(submitted.getTime() + DAY),
+          }),
+        });
+        if (note !== undefined) {
+          await insert('forms.response_note', {
+            tenant_id: tenantId,
+            response_id: responseId,
+            body: note,
+            author_id: member,
+            created_at: new Date(submitted.getTime() + DAY),
+          });
+        }
+      }
+    });
 
   const formId = await form({
     kind: 'feedback',
@@ -589,9 +796,12 @@ export async function writeSurvey(writer: PartWriter): Promise<void> {
       respondents: other.respondents,
       opensAt: other.published ? daysFromNow(-20) : null,
       confirmation: 'Thank you. We have your answers.',
+      limit: other.limit,
+      closedMessage: other.closedMessage,
+      followUp: other.followUp,
     });
     if (other.published) {
-      await publish(otherId, other.definition);
+      await send(otherId, await publish(otherId, other.definition), other.kind, other.sent);
     } else {
       const parsed = parseDefinition(other.definition);
       if (!parsed.success) throw new Error('A demo form is not a valid form.');

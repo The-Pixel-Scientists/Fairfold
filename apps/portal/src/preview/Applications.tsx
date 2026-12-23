@@ -5,7 +5,7 @@
 // Draft, Submitted or a decision that has been released. Whatever stage a
 // sent application has reached inside the funder stays private.
 
-import { Button, Link, Tag, buttonClassName, cx } from '@pixel-scientists/ui';
+import { Button, Link, Tag, buttonLook, cx } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -53,10 +53,7 @@ const sent: readonly Entry[] = [
     ],
     note: `We will tell you our decision by ${date(round.decisionsBy)}.`,
     action: (
-      <Link
-        to="/application/submitted"
-        className={buttonClassName('secondary', 'w-full sm:w-auto')}
-      >
+      <Link to="/application/submitted" {...buttonLook('secondary', 'w-full sm:w-auto')}>
         See what happens next <span className="sr-only">for {application.project}</span>
       </Link>
     ),

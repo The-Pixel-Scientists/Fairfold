@@ -112,7 +112,7 @@ export const createClient = defineRoute({
   method: 'POST',
   idempotent: true,
   path: '/console/api-clients',
-  summary: 'Make an API client and choose what it may read',
+  summary: 'Make an API client and choose what it may read and change',
   body: clientInputSchema,
   responses: { 201: clientSchema },
 });
@@ -122,8 +122,17 @@ export const updateClient = defineRoute({
   ...client,
   method: 'PUT',
   path: '/console/api-clients/:clientId',
-  summary: "Change an API client's name, what it may read, or its ceiling",
+  summary: "Change an API client's name, what it may read and change, or its ceiling",
   body: clientInputSchema,
+  responses: { 200: clientSchema },
+});
+
+export const approveClientChanges = defineRoute({
+  ...manage,
+  ...client,
+  method: 'POST',
+  path: '/console/api-clients/:clientId/approval',
+  summary: 'Approve what an API client may change, as it stands, in your own name',
   responses: { 200: clientSchema },
 });
 
@@ -446,6 +455,7 @@ export const connectRoutes = {
   getClient,
   createClient,
   updateClient,
+  approveClientChanges,
   revokeClient,
   createClientSecret,
   revokeClientSecret,

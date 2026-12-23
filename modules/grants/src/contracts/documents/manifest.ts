@@ -6,6 +6,8 @@
 // rows: the browser sends them on in pages. Rows with a problem are listed
 // by their line, and the rest go ahead.
 
+import { csvRecords } from '@pixel-scientists/domain/platform';
+
 import type { ManifestRow } from './routes.ts';
 
 /** The headings a manifest may use for each column, in lower case. */
@@ -27,46 +29,6 @@ export interface ParsedManifest {
   readonly problems: readonly ManifestProblem[];
   /** Set when the file cannot be read at all, such as a missing column. */
   readonly refusal: string | null;
-}
-
-/** CSV records, quotes and doubled quotes understood, any line ending. */
-export function csvRecords(text: string): string[][] {
-  const records: string[][] = [];
-  let record: string[] = [];
-  let cell = '';
-  let quoted = false;
-  const body = text.startsWith('﻿') ? text.slice(1) : text;
-  for (let index = 0; index < body.length; index += 1) {
-    const char = body.charAt(index);
-    if (quoted) {
-      if (char === '"' && body[index + 1] === '"') {
-        cell += '"';
-        index += 1;
-      } else if (char === '"') {
-        quoted = false;
-      } else {
-        cell += char;
-      }
-    } else if (char === '"') {
-      quoted = true;
-    } else if (char === ',') {
-      record.push(cell);
-      cell = '';
-    } else if (char === '\n' || char === '\r') {
-      if (char === '\r' && body[index + 1] === '\n') index += 1;
-      record.push(cell);
-      records.push(record);
-      record = [];
-      cell = '';
-    } else {
-      cell += char;
-    }
-  }
-  if (cell !== '' || record.length > 0) {
-    record.push(cell);
-    records.push(record);
-  }
-  return records;
 }
 
 /** A date as YYYY-MM-DD from YYYY-MM-DD or DD/MM/YYYY, or null when it is not one. */

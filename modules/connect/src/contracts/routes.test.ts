@@ -131,6 +131,7 @@ describe('connect routes', () => {
       'connect.clients.manage': [
         'POST /console/api-clients',
         'PUT /console/api-clients/:clientId',
+        'POST /console/api-clients/:clientId/approval',
         'POST /console/api-clients/:clientId/revoke',
         'POST /console/api-clients/:clientId/secrets',
         'DELETE /console/api-clients/:clientId/secrets/:secretId',

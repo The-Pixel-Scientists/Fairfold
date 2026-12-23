@@ -7,7 +7,7 @@
 // events, job rows and refusals. The platform's own checks (permission,
 // step-up, module switch) run before a handler and are tested with the API.
 
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -26,6 +26,7 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../../../packages/db/test/tenants.ts';
+import type { DuplicateRowChoice, ImportColumnField } from '../../contracts/index.ts';
 import type { CrmContext, CrmDependencies, Tx } from '../context.ts';
 import { testImportFiles, testImportParties } from '../test-support/imports.ts';
 import type { ImportDependencies } from './context.ts';
@@ -69,6 +70,7 @@ const parties = testImportParties((tenant, sql, values) =>
 const imports: ImportDependencies = {
   files: testImportFiles(contents),
   parties,
+  digest: (text) => createHash('sha256').update(text).digest('hex'),
   queueParse: (_tx, importId, { membershipId }) => {
     queued.push({ importId, membershipId });
     return Promise.resolve();
@@ -78,7 +80,8 @@ const handlers = importHandlers(crmDeps, imports);
 const parse = importParser(imports);
 
 const PEOPLE_HEADER = 'Given name,Family name,Email,Phone\r\n';
-const PEOPLE = [
+type Mapping = { column: number; field: ImportColumnField }[];
+const PEOPLE: Mapping = [
   { column: 1, field: 'given_name' },
   { column: 2, field: 'family_name' },
   { column: 3, field: 'email' },
@@ -89,6 +92,9 @@ const startBody = (fileId: string, change = {}) => ({
   target: 'person' as const,
   headerRow: true,
   mapping: PEOPLE,
+  sourceId: null as string | null,
+  choices: [],
+  dates: 'day_first' as const,
   ...change,
 });
 
@@ -162,12 +168,16 @@ async function start(text: string, change = {}) {
 const parseAsWorker = (tenant: TestTenant, importId: string) =>
   inTenant(worker, tenant, (tx) => parse(tx, importId));
 
-const confirm = (importId: string, duplicates: 'skip' | 'create', member = memberA) =>
+const confirm = (
+  importId: string,
+  duplicates: DuplicateRowChoice,
+  rows: { row: number; choice: DuplicateRowChoice }[] = [],
+) =>
   asA(({ tx, context }) =>
     handlers.confirmImport({
       tx,
-      context: { ...context, membership: { id: member } },
-      input: { params: { importId }, body: { duplicates } },
+      context,
+      input: { params: { importId }, body: { duplicates, rows } },
     }),
   );
 
@@ -175,6 +185,17 @@ const fileOf = async (job: string) =>
   (
     await query<{ file_id: string }>(a, 'SELECT file_id FROM crm.import_job WHERE id = $1', [job])
   )[0]?.file_id ?? '';
+
+/** A result in which every row came to nothing. */
+const nothing = {
+  created: 0,
+  changed: 0,
+  linked: 0,
+  same: 0,
+  movedOn: 0,
+  skippedDuplicates: 0,
+  skippedErrors: 0,
+};
 
 const countOf = async (tenant: TestTenant, table: string) =>
   Number((await query<{ n: string }>(tenant, `SELECT count(*) AS n FROM ${table}`))[0]?.n);
@@ -213,7 +234,7 @@ beforeAll(async () => {
     applicationName: 'tps-db-tests',
   });
   [a, b, c] = await Promise.all([createTestTenant(), createTestTenant(), createTestTenant()]);
-  memberA = await asMigratorIn(a.id, (client) => addMember(client, a));
+  memberA = await asMigratorIn(a.id, (client) => addMember(client, a, ['programme_manager']));
   memberB = await asMigratorIn(b.id, (client) => addMember(client, b));
   for (const tenant of [a, b]) {
     await asMigratorIn(tenant.id, (client) =>
@@ -244,7 +265,9 @@ describe('start', () => {
       target: 'person',
       state: 'queued',
       failure: null,
-      rows: { total: 0, valid: 0, withErrors: 0, duplicates: 0 },
+      source: null,
+      own: [],
+      rows: { total: 0, adds: 0, changes: 0, same: 0, withErrors: 0, duplicates: 0 },
       result: null,
       completedAt: null,
     });
@@ -336,7 +359,7 @@ describe('parse job', () => {
     );
     expect(job).toMatchObject({
       state: 'ready',
-      rows: { total: 6, valid: 2, withErrors: 3, duplicates: 1 },
+      rows: { total: 6, adds: 2, changes: 0, same: 0, withErrors: 3, duplicates: 1 },
       completedAt: null,
     });
   });
@@ -450,9 +473,9 @@ describe('preview', () => {
     }));
     expect(page.nextCursor).toBeNull();
     expect(page.rows.map(({ row, status }) => [row, status])).toEqual([
-      [2, 'valid'],
+      [2, 'add'],
       [3, 'error'],
-      [4, 'valid'],
+      [4, 'add'],
       [5, 'error'],
       [6, 'duplicate'],
       [7, 'error'],
@@ -516,10 +539,10 @@ describe('confirm', () => {
       result: await handlers.confirmImport({
         tx,
         context,
-        input: { params: { importId: id }, body: { duplicates: 'skip' } },
+        input: { params: { importId: id }, body: { duplicates: 'skip', rows: [] } },
       }),
     }));
-    expect(result).toEqual({ created: 2, skippedErrors: 3, skippedDuplicates: 1 });
+    expect(result).toEqual({ ...nothing, created: 2, skippedErrors: 3, skippedDuplicates: 1 });
 
     const rows = await query<{ row_number: number; created_party_id: string | null }>(
       a,
@@ -554,6 +577,8 @@ describe('confirm', () => {
     expect(events.at(-1)?.changes).toEqual({
       'crm.import_job.row_count': { after: 6 },
       'crm.import_job.created_count': { after: 2 },
+      'crm.import_job.changed_count': { after: 0 },
+      'crm.import_job.linked_count': { after: 0 },
     });
     for (const event of events) {
       for (const field of Object.keys(event.changes ?? {})) {
@@ -582,11 +607,7 @@ describe('confirm', () => {
   it('adds rows like an existing record when staff choose, and never confirms twice', async () => {
     const id = await start(peopleFile());
     await parseAsWorker(a, id);
-    expect(await confirm(id, 'create')).toEqual({
-      created: 3,
-      skippedErrors: 3,
-      skippedDuplicates: 0,
-    });
+    expect(await confirm(id, 'create')).toEqual({ ...nothing, created: 3, skippedErrors: 3 });
     const again = await rejection(confirm(id, 'create'));
     expect(again.status).toBe(409);
     expect(
@@ -626,7 +647,7 @@ describe('confirm', () => {
         failing.confirmImport({
           tx,
           context,
-          input: { params: { importId: id }, body: { duplicates: 'skip' } },
+          input: { params: { importId: id }, body: { duplicates: 'skip', rows: [] } },
         }),
       ),
     );
@@ -650,11 +671,12 @@ describe('confirm', () => {
     const existing = await asMigratorIn(a.id, (client) => addPerson(client, a));
     await query(
       a,
-      'UPDATE crm.import_row SET created_party_id = $2 WHERE job_id = $1 AND row_number = 2',
+      "UPDATE crm.import_row SET created_party_id = $2, outcome = 'added' WHERE job_id = $1 AND row_number = 2",
       [id, existing],
     );
     const people = await countOf(a, 'party.person');
     expect(await confirm(id, 'skip')).toEqual({
+      ...nothing,
       created: 1,
       skippedErrors: 3,
       skippedDuplicates: 1,
@@ -671,7 +693,7 @@ describe('confirm', () => {
         handlers.confirmImport({
           tx,
           context,
-          input: { params: { importId: id }, body: { duplicates: 'create' } },
+          input: { params: { importId: id }, body: { duplicates: 'create', rows: [] } },
         }),
       ),
     );
@@ -686,5 +708,222 @@ describe('confirm', () => {
       [id],
     );
     expect(job?.state).toBe('ready');
+  });
+});
+
+describe('a file from a named system, brought in again', () => {
+  const HEADER = 'Ref,Given name,Family name,Email,Phone,Region\r\n';
+  const mapping: Mapping = [
+    { column: 1, field: 'reference' },
+    ...PEOPLE.map(({ column, field }) => ({ column: column + 1, field })),
+    { column: 6, field: 'own.region' },
+  ];
+  let sourceId: string;
+  const tag = randomUUID().slice(0, 8);
+  const line = (n: number, phone: string, region = 'N', given = 'Ivo') =>
+    `P-${tag}-${n},${given},Row${n},ivo${n}.${tag}@example.test,${phone},${region}\r\n`;
+
+  const bring = async (text: string, change = {}) => {
+    const id = await start(HEADER + text, {
+      mapping,
+      sourceId,
+      choices: [{ field: 'own.region', value: 'n', means: 'north' }],
+      ...change,
+    });
+    expect(await parseAsWorker(a, id)).toBe('parsed');
+    return id;
+  };
+  const rowsOf = async (importId: string, status?: 'change' | 'same' | 'duplicate') =>
+    asA(async ({ tx, context }) => {
+      const query = status === undefined ? {} : { status };
+      const input = { params: { importId }, query };
+      return (await handlers.listImportRows({ tx, context, input })).rows;
+    });
+  const personOf = async (n: number) =>
+    (
+      await query<{ id: string; phone: string | null; custom: unknown; email: string }>(
+        a,
+        `SELECT p.id, p.phone, p.custom, p.email FROM party.person p
+           JOIN crm.external_reference r ON r.party_id = p.id
+          WHERE r.source_id = $1 AND r.external_id = $2`,
+        [sourceId, `P-${tag}-${n}`],
+      )
+    )[0];
+
+  beforeAll(async () => {
+    sourceId = await asMigratorIn(a.id, async (client) => {
+      const fields = [
+        {
+          key: 'region',
+          label: 'Region',
+          type: 'choice',
+          records: ['person'],
+          classification: 'personal',
+          options: [
+            { key: 'north', label: 'North' },
+            { key: 'south', label: 'South' },
+          ],
+        },
+      ];
+      await client.query('UPDATE app.tenant SET custom_fields = $1', [JSON.stringify({ fields })]);
+      return insertRow(client, 'app.import_source', {
+        tenant_id: a.id,
+        name: `Old database ${tag}`,
+        created_by: memberA,
+        updated_by: memberA,
+      });
+    });
+  });
+
+  it('adds each record once, then changes only what differs', async () => {
+    const first = await bring(line(1, '020 7946 0001') + line(2, '020 7946 0002'));
+    expect(await confirm(first, 'skip')).toEqual({ ...nothing, created: 2 });
+    expect(await personOf(1)).toMatchObject({
+      phone: '020 7946 0001',
+      custom: { region: 'north' },
+    });
+
+    const second = await bring(
+      line(1, '020 7946 0099', 'South') + line(2, '') + line(3, '020 7946 0003'),
+    );
+    const job = await asA(({ tx, context }) =>
+      handlers.getImport({ tx, context, input: { params: { importId: second } } }),
+    );
+    expect(job).toMatchObject({
+      source: `Old database ${tag}`,
+      own: [{ field: 'own.region', label: 'Region' }],
+      rows: { total: 3, adds: 1, changes: 1, same: 1, duplicates: 0, withErrors: 0 },
+    });
+    const [change] = await rowsOf(second, 'change');
+    expect(change).toMatchObject({
+      row: 2,
+      status: 'change',
+      partyId: (await personOf(1))?.id,
+      changes: [
+        { field: 'phone', before: '020 7946 0001', after: '020 7946 0099' },
+        { field: 'own.region', before: 'North', after: 'South' },
+      ],
+      changedFields: ['phone', 'own.region'],
+      outcome: null,
+    });
+    // A blank cell leaves the value alone.
+    expect((await rowsOf(second, 'same')).map(({ row }) => row)).toEqual([3]);
+
+    const people = await countOf(a, 'party.person');
+    const { result, events } = await asA(async ({ tx, context, events }) => ({
+      events,
+      result: await handlers.confirmImport({
+        tx,
+        context,
+        input: { params: { importId: second }, body: { duplicates: 'skip', rows: [] } },
+      }),
+    }));
+    expect(result).toEqual({ ...nothing, created: 1, changed: 1, same: 1 });
+    expect(await countOf(a, 'party.person')).toBe(people + 1);
+    expect(await personOf(1)).toMatchObject({
+      phone: '020 7946 0099',
+      custom: { region: 'south' },
+    });
+    expect(await personOf(2)).toMatchObject({ phone: '020 7946 0002' });
+    expect(events.map(({ action }) => action)).toEqual([
+      'party.person.updated',
+      'party.person.created',
+      'crm.external_reference.added',
+      'crm.import.confirmed',
+    ]);
+    expect(events[0]?.changes).toEqual({ 'party.person.phone': {}, 'party.person.custom': {} });
+    expect(JSON.stringify(events)).not.toMatch(/7946|example\.test|P-/);
+    const [history] = await query<{ old_value: string; new_value: string }>(
+      a,
+      "SELECT old_value, new_value FROM party.value_history WHERE party_id = $1 AND field_id = 'person.phone'",
+      [(await personOf(1))?.id],
+    );
+    expect(history).toEqual({ old_value: '020 7946 0001', new_value: '020 7946 0099' });
+    expect((await rowsOf(second)).map(({ outcome, changes }) => [outcome, changes])).toEqual([
+      ['changed', []],
+      ['left', []],
+      ['added', []],
+    ]);
+  });
+
+  it('leaves alone a record someone changed after the check', async () => {
+    const before = await bring(line(1, '020 7946 0100', ''));
+    await query(a, "UPDATE party.person SET phone = '020 7946 0555' WHERE id = $1", [
+      (await personOf(1))?.id,
+    ]);
+    expect((await rowsOf(before))[0]?.notes).toEqual(['record_changed']);
+    expect(await confirm(before, 'skip')).toEqual({ ...nothing, movedOn: 1 });
+    expect((await personOf(1))?.phone).toBe('020 7946 0555');
+  });
+
+  it('never changes an email address, and says so', async () => {
+    const id = await bring(`P-${tag}-1,Ivo,Row1,someone.else@example.test,,\r\n`);
+    const [row] = await rowsOf(id);
+    expect(row).toMatchObject({ status: 'same', notes: ['email_kept'], changes: [] });
+    await confirm(id, 'skip');
+    expect((await personOf(1))?.email).toBe(`ivo1.${tag}@example.test`);
+  });
+
+  it('uses, adds or skips each likely duplicate as staff choose, row by row', async () => {
+    const likely = await Promise.all(
+      [11, 12, 13].map((n) =>
+        asMigratorIn(a.id, (client) =>
+          addPerson(client, a, {
+            email: `ivo${n}.${tag}@example.test`,
+            given_name: 'Ivo',
+            family_name: `Row${n}`,
+          }),
+        ),
+      ),
+    );
+    const id = await bring([11, 12, 13].map((n) => line(n, '020 7946 0011', '')).join(''));
+    expect((await rowsOf(id, 'duplicate')).map(({ changes }) => changes.length)).toEqual([1, 1, 1]);
+    const result = await confirm(id, 'skip', [
+      { row: 2, choice: 'use' },
+      { row: 3, choice: 'create' },
+    ]);
+    expect(result).toEqual({ ...nothing, created: 1, changed: 1, skippedDuplicates: 1 });
+    expect((await personOf(11))?.id).toBe(likely[0]);
+    expect((await personOf(12))?.id).not.toBe(likely[1]);
+    expect(await personOf(13)).toBeUndefined();
+    // Used once, the record is found by its reference from then on.
+    const again = await bring(line(11, '020 7946 0011', ''));
+    expect((await rowsOf(again)).map(({ status }) => status)).toEqual(['same']);
+  });
+
+  it('keeps two systems’ references apart, and refuses one from another tenant', async () => {
+    const other = await asMigratorIn(a.id, (client) =>
+      insertRow(client, 'app.import_source', {
+        tenant_id: a.id,
+        name: `Other database ${tag}`,
+        created_by: memberA,
+        updated_by: memberA,
+      }),
+    );
+    const id = await bring(line(1, '', '', 'Una').replaceAll(`ivo1.${tag}`, `una.${tag}`), {
+      sourceId: other,
+    });
+    expect((await rowsOf(id)).map(({ status }) => status)).toEqual(['add']);
+
+    const theirs = await asMigratorIn(b.id, (client) =>
+      insertRow(client, 'app.import_source', {
+        tenant_id: b.id,
+        name: 'Theirs',
+        created_by: memberB,
+        updated_by: memberB,
+      }),
+    );
+    const refusal = await rejection(start(HEADER, { mapping, sourceId: theirs }));
+    expect(refusal).toMatchObject({
+      status: 400,
+      message: 'Choose the system the file came from.',
+    });
+  });
+
+  it('refuses a column for a field the funder does not have', async () => {
+    const refusal = await rejection(
+      start(HEADER, { mapping: [...PEOPLE, { column: 6, field: 'own.nothing' }] }),
+    );
+    expect(refusal.status).toBe(400);
   });
 });

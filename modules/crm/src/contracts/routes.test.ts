@@ -55,6 +55,7 @@ describe('crm routes', () => {
           "POST /console/crm/new-records/similar crm.records.manage",
           "POST /console/crm/new-records crm.records.manage",
           "GET /console/crm/parties/:partyId/external-references crm.records.read",
+          "POST /console/crm/external-references/match crm.records.read",
           "POST /console/crm/parties/:partyId/external-references crm.records.manage",
           "DELETE /console/crm/parties/:partyId/external-references/:referenceId crm.records.manage",
           "GET /console/crm/relationship-kinds crm.records.read",
@@ -145,10 +146,11 @@ describe('crm routes', () => {
     ).toBe(false);
   });
 
-  it('carry no search term or filter in a path or query: a query holds a cursor at most', () => {
+  it('carry no search term or party in a path or query: a query holds a cursor, or a row status', () => {
     for (const route of routes) {
       if (route.query instanceof z.ZodType) {
-        expect(requestKeys(route.query), route.path).toEqual(['cursor']);
+        const fixed = route === contracts.listImportRows ? ['status'] : [];
+        expect(requestKeys(route.query), route.path).toEqual(['cursor', ...fixed]);
       }
       const params = route.params instanceof z.ZodType ? requestKeys(route.params) : [];
       for (const key of params) expect(key, route.path).toMatch(/Id$/);

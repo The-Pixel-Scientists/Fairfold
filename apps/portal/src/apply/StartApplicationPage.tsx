@@ -15,7 +15,7 @@ import {
   ErrorSummary,
   Link,
   RadioGroup,
-  buttonClassName,
+  buttonLook,
   useNavigate,
   useParams,
   useSubmit,
@@ -76,7 +76,7 @@ function IndividualStartForm({
       <EmptyState
         title="Add the organisation hosting your work"
         action={
-          <Link to={addOrganisationPath(round.id)} className={buttonClassName('primary')}>
+          <Link to={addOrganisationPath(round.id)} {...buttonLook('primary')}>
             Add an organisation
           </Link>
         }
@@ -156,7 +156,7 @@ function StartForm({
       <EmptyState
         title="Add your organisation first"
         action={
-          <Link to={addOrganisationPath(round.id)} className={buttonClassName('primary')}>
+          <Link to={addOrganisationPath(round.id)} {...buttonLook('primary')}>
             Add your organisation
           </Link>
         }

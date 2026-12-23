@@ -8,6 +8,12 @@
 import { connect } from 'node:net';
 
 import { issueClientToken } from '@pixel-scientists/connect/contracts';
+import {
+  archiveList,
+  createList,
+  findByExternalReference,
+  updateList,
+} from '@pixel-scientists/crm/contracts';
 import { createDatabase } from '@pixel-scientists/db';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { authRoutes } from '@pixel-scientists/domain/auth';
@@ -565,6 +571,74 @@ describe('the agent endpoint', () => {
     expect(reason(logs)).toBe('origin');
     const form = await app.inject(post({ 'content-type': 'application/x-www-form-urlencoded' }));
     expect(form.statusCode).toBe(415);
+  });
+});
+
+describe("an API client's change", () => {
+  // No token is read here, so a request that reaches its route is answered 401.
+  const unreached = () => Promise.reject(new Error('No session, so nothing runs.'));
+  const replay = { replay: unreached };
+  const routes = [
+    route(createList, unreached, replay),
+    route(updateList, unreached, replay),
+    route(findByExternalReference, unreached),
+    route(archiveList, unreached),
+  ];
+  const list = `/console/crm/lists/${'0'.repeat(8)}-0000-4000-8000-000000000001`;
+  const change = (
+    headers: Record<string, string> = {},
+    url = '/console/crm/lists',
+    method: 'POST' | 'PATCH' = 'POST',
+  ) =>
+    ({
+      method,
+      url: `/api${url}`,
+      headers: {
+        host: 'console.example.org',
+        'content-type': 'application/json',
+        authorization: 'Bearer fct_synthetic',
+        ...headers,
+      },
+      payload: '{}',
+    }) as const;
+
+  it('goes through to a route open to clients, to make, change or look something up', async () => {
+    const { app, logs } = await start({ routes });
+    for (const request of [
+      change(),
+      change({}, list, 'PATCH'),
+      change({}, '/console/crm/external-references/match'),
+    ]) {
+      expect((await app.inject(request)).statusCode, request.url).toBe(401);
+      expect(reason(logs), request.url).not.toBe('origin');
+    }
+  });
+
+  it('is refused from any page, with no token of ours, on the portal host, and on any other route', async () => {
+    const { app, logs } = await start({ routes });
+    for (const request of [
+      change({ origin: PORTAL }),
+      change({ origin: 'https://evil.example' }),
+      change({ origin: 'null' }),
+      change({ origin: '' }),
+      change({ authorization: 'Bearer something-else' }),
+      change({ authorization: 'Basic fct_synthetic' }),
+      change({ authorization: '', cookie: `__Host-tps_console_session=${newToken()}` }),
+      change({ host: 'apply.example.org' }),
+      change({}, `${list}/archive`),
+    ]) {
+      expect((await app.inject(request)).statusCode, JSON.stringify(request)).toBe(403);
+      expect(reason(logs), JSON.stringify(request)).toBe('origin');
+    }
+    const form = change({ 'content-type': 'application/x-www-form-urlencoded' });
+    expect((await app.inject(form)).statusCode).toBe(415);
+  });
+
+  it('carries no weight from a cookie beside its token: the token alone says who calls', async () => {
+    const { app } = await start({ routes });
+    // A cookie that was read would be looked up, and there is no database here to answer.
+    const both = change({ cookie: `__Host-tps_console_session=${newToken()}` });
+    expect((await app.inject(both)).statusCode).toBe(401);
   });
 });
 

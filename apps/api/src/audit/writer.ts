@@ -47,12 +47,15 @@ export interface UserActor {
 /**
  * An API client (ADR 0044): recorded as the system, with the client's id
  * from its verified token. The administrator who made the client is on the
- * client's own record, never the actor.
+ * client's own record, and the one who approved its changes is beside the
+ * event, neither ever the actor.
  */
 export interface ClientActor {
   readonly kind: 'client';
   readonly clientId: string;
   readonly requestId: string;
+  /** For a change, the member who approved the client's changes (ADR 0066), named beside it. */
+  readonly approvedBy: string | null;
 }
 
 /**
@@ -154,7 +157,7 @@ export function createAuditWriter(moduleRules: SubjectRules): AuditWriter {
               requestId: actor.requestId,
               actorKind: 'system' as const,
               actorId: null,
-              clientId: actor.clientId,
+              client: { clientId: actor.clientId, approvedBy: actor.approvedBy },
             }
           : actor.kind === 'user'
             ? {

@@ -6,6 +6,7 @@
 import {
   createDatabase,
   publicTenant,
+  publicPortalCss,
   publicTenantLogo,
   withTenant,
   type Kysely,
@@ -45,6 +46,8 @@ export type InTenant = <T>(
 export interface PublicTenants {
   tenant(slug: string): Promise<PublicTenantRow | undefined>;
   logo(slug: string): Promise<{ logo: Buffer; logoType: LogoType } | undefined>;
+  /** The CSS the funder wrote for its portal, as stored, or the draft that has the id. */
+  portalCss(slug: string, draftId: string | null): Promise<string | undefined>;
   rounds(slug: string): Promise<readonly OpenRoundRow[]>;
   embedOrigins(slug: string): Promise<readonly string[]>;
 }
@@ -53,6 +56,7 @@ export function publicTenantsOn(db: Kysely<unknown>): PublicTenants {
   return {
     tenant: (slug) => publicTenant(db, slug),
     logo: (slug) => publicTenantLogo(db, slug),
+    portalCss: (slug, draftId) => publicPortalCss(db, slug, draftId),
     rounds: (slug) => readOpenRounds(db, slug),
     embedOrigins: (slug) => readEmbedOrigins(db, slug),
   };

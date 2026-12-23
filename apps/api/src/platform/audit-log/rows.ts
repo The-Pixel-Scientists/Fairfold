@@ -9,7 +9,7 @@
 // is why the file is classed personal.
 
 import { JobError } from '@pixel-scientists/db/jobs';
-import { auditActionLabel } from '@pixel-scientists/domain/platform/audit-log';
+import { auditActionLabel, auditClientWords } from '@pixel-scientists/domain/platform/audit-log';
 import type {
   AuditSearch,
   AuditSearchEvent,
@@ -59,7 +59,8 @@ const ACTORS = { applicant: 'Applicant', system: 'System', operator: 'Operator' 
 function actorCells(actor: AuditSearchEvent['actor']): readonly [string, string | null] {
   if (actor.kind === 'staff') return [actor.name ?? 'Team member', actor.membershipId];
   if (actor.kind === 'applicant') return [ACTORS.applicant, actor.membershipId];
-  if (actor.kind === 'client') return ['API client', null];
+  // The words the screens use; the approver is in them because the next column is the actor's own.
+  if (actor.kind === 'client') return [auditClientWords(actor), null];
   return [ACTORS[actor.kind], null];
 }
 

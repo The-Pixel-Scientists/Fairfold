@@ -15,6 +15,7 @@ import type { ReactNode } from 'react';
 
 import { Screen } from '../../auth/Screen.tsx';
 import { sideLinkClassName } from '../../shell/navLink.ts';
+import { IMPORTS_PATH } from '../imports/paths.ts';
 import { RETENTION_PATH } from '../retention/paths.ts';
 import { SSO_PATH, SSO_SERVED } from '../sso/paths.ts';
 import { SUBJECT_ACCESS_PATH } from '../subject-access/paths.ts';
@@ -43,9 +44,11 @@ function SettingsSections() {
   const sso = useCan('platform.sso.manage') && SSO_SERVED;
   const retention = useCan('platform.retention.manage');
   const canExport = useCan('platform.subject_access.request');
+  const imports = useCan('platform.imports.use');
   const canErase = useCan('platform.erasure.request');
   const sections = [
     ...base,
+    ...(imports ? [{ to: IMPORTS_PATH, label: 'Bring data in' }] : []),
     ...(sso ? [{ to: SSO_PATH, label: 'Single sign-on' }] : []),
     ...(retention ? [{ to: RETENTION_PATH, label: 'Data retention' }] : []),
     ...(canExport || canErase

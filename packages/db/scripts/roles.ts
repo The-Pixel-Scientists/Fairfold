@@ -11,7 +11,7 @@ import { scramSha256Verifier } from './scram.ts';
 import { isLocalDevelopment, readSecret, readSetting, type Env } from './settings.ts';
 
 /** Bump together with the version in roles.sql and database-privileges.sql. */
-export const ROLES_SCRIPT_VERSION = '16';
+export const ROLES_SCRIPT_VERSION = '17';
 
 /** The login roles that roles.sql creates, in the order it creates them. */
 export const LOGIN_ROLES = [
@@ -71,6 +71,7 @@ export const OWNER_ROLES = [
   'owner_assure_load_reference_list',
   'owner_crm_receive_logged_email',
   'owner_volunteers_public_roles',
+  'owner_app_public_portal_css',
   'owner_grants_public_vote',
   'owner_grants_join_vote',
   'owner_grants_cast_vote',

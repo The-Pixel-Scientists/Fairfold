@@ -216,6 +216,19 @@ Options 2, 5 and 7.
   from the published OpenAPI document; whether that output can carry the
   MIT licence is one of the questions for the solicitor below.
 
+**As built (22 December 2026).** The package is
+[`packages/sdk`](../../packages/sdk/README.md):
+
+- It has no dependencies, so there is no list to hold it to yet.
+  `package.test.ts` fails if a built file imports anything outside the package.
+- Its types come from the OpenAPI document and nothing else. The document
+  therefore lists the events under `webhooks`, with the whole message of each.
+  A test fails when the committed types fall behind.
+- It checks signatures with Web Crypto, not with a Node.js module, so it runs
+  outside Node.js too.
+- It is private and AGPL-3.0-or-later for now. The MIT `LICENSE` and the
+  release to a registry wait for the solicitor's answer and for Aaron.
+
 ### The section 7 additional permission
 
 The text below is **a draft for the solicitor**, not a licence. It follows
@@ -320,6 +333,6 @@ No dependency is added. The SDK's own dependencies, if any, are checked
 under ADR 0002 when `connect` builds it, against the stricter permissive
 list above. The SDK itself is ours, under MIT.
 
-| Package | Licence | Status                              | Notes                                              |
-| ------- | ------- | ----------------------------------- | -------------------------------------------------- |
-| The SDK | MIT     | Ours; built in wave 2, not yet made | Its own `LICENSE`; depends only on permissive code |
+| Package | Licence | Status                     | Notes                                              |
+| ------- | ------- | -------------------------- | -------------------------------------------------- |
+| The SDK | MIT     | Ours; built, not published | Its own `LICENSE`; depends only on permissive code |

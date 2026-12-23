@@ -41,8 +41,6 @@ import {
 } from '@pixel-scientists/connect/server';
 import { defineQueue, JobError, sendJob, type JobContext } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
-import { definedEvents } from '@pixel-scientists/domain/events';
-import { clientGrantable } from '@pixel-scientists/domain/platform';
 import { privacyHold } from '@pixel-scientists/privacy/server';
 
 import { randomUUID } from 'node:crypto';
@@ -53,10 +51,11 @@ import { z } from 'zod';
 import { trustedTenantId } from '../../../../packages/db/src/tenant-context.ts';
 import { recordAudit } from '../audit/writer.ts';
 import { auditFor, type MemberContext } from '../context.ts';
-import { ApiError } from '../problems.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { asMember, withTenantScope } from '../policy/index.ts';
+import { ApiError } from '../problems.ts';
 import { route, withoutServices } from '../routes/register.ts';
+import { sendableEvents } from '../routes/webhook-events.ts';
 import { webhooksQueue } from '../worker/outbox/consumers.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { endpointFor, toolCatalogue, type CatalogueTool } from './connect-mcp.ts';
@@ -109,10 +108,7 @@ export const connectComposition: ModuleFactory = ({
 }) => {
   const signing = settings.connect === undefined ? undefined : signingKeys(settings.connect.secret);
   // Only the events an API client could ever be sent: those whose read permission a client may hold.
-  const events = (): ListedEvent[] =>
-    definedEvents()
-      .filter(({ read }) => clientGrantable(read))
-      .map(({ name, read }) => ({ name, read }));
+  const events = (): ListedEvent[] => sendableEvents().map(({ name, read }) => ({ name, read }));
   // The tools every module's routes offer. Read when a request runs: the other modules are composed after this one.
   let catalogue: readonly CatalogueTool[] | undefined;
   const tools = (): readonly CatalogueTool[] => (catalogue ??= toolCatalogue(everyRoute()));
@@ -126,6 +122,7 @@ export const connectComposition: ModuleFactory = ({
       signing === undefined
         ? undefined
         : (place: { tenantId: string; webhookId: string }) => makeSigningSecret(signing, place),
+    memberNames,
     events,
     queueSend: async (tx, context, deliveryId) => {
       await sendJob(
@@ -307,6 +304,7 @@ export const connectComposition: ModuleFactory = ({
       route(routes.getClient, handlers.getClient),
       route(routes.createClient, handlers.createClient, { replay: handlers.replayClient }),
       route(routes.updateClient, handlers.updateClient),
+      route(routes.approveClientChanges, handlers.approveClientChanges),
       route(routes.revokeClient, handlers.revokeClient),
       route(routes.createClientSecret, handlers.createClientSecret),
       route(routes.revokeClientSecret, handlers.revokeClientSecret),

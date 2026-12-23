@@ -19,6 +19,8 @@
 // 07:50. Candidates' records whose time is up are deleted at 04:40, before
 // anyone starts work. The accounts package is asked where each record sent to
 // it stands at 05:10, before anyone is at work in either.
+// Members who watch a form are told of its new responses every quarter of an
+// hour, off the quarters the other jobs keep.
 
 import { defineSchedule, type JobSchedule } from '@pixel-scientists/db/jobs';
 
@@ -32,6 +34,7 @@ import {
   reportFanOutQueue,
   passportFanOutQueue,
   privacyFanOutQueue,
+  formsFanOutQueue,
   volunteersFanOutQueue,
   peopleFanOutQueue,
 } from './jobs/index.ts';
@@ -62,6 +65,7 @@ export const schedules: readonly JobSchedule[] = [
     also: 'platform.access_alert_scan',
     andAlso: 'cases.erase_due',
   }),
+  defineSchedule(formsFanOutQueue, '7-59/15 * * * *', { target: 'forms.notice_scan' }),
   defineSchedule(volunteersFanOutQueue, '50 7 * * *', { target: 'volunteers.reminder_scan' }),
   // Documents running out are reminded about just after.
   defineSchedule(passportFanOutQueue, '55 7 * * *', { target: 'passport.document_reminder_scan' }),

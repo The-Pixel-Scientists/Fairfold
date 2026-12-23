@@ -3,7 +3,7 @@
 // One open volunteering role, for anyone, before signing in: `/volunteer/:roleId`.
 
 import { formatDay, getPublicVolunteerRole } from '@pixel-scientists/volunteers/contracts';
-import { Link, buttonClassName, useParams, useSession } from '@pixel-scientists/ui';
+import { Link, buttonLook, useParams, useSession } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -30,10 +30,7 @@ function Actions({ roleId }: { roleId: string }) {
   if (state.status === 'ready') {
     return (
       <div>
-        <Link
-          to={volunteerApplyPath(roleId)}
-          className={buttonClassName('primary', 'w-full sm:w-auto')}
-        >
+        <Link to={volunteerApplyPath(roleId)} {...buttonLook('primary', 'w-full sm:w-auto')}>
           Apply for this role
         </Link>
       </div>
@@ -43,13 +40,13 @@ function Actions({ roleId }: { roleId: string }) {
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       <Link
         to={withQuery(SIGN_IN_PATH, volunteerApplyPath(roleId))}
-        className={buttonClassName('primary', 'w-full sm:w-auto')}
+        {...buttonLook('primary', 'w-full sm:w-auto')}
       >
         Sign in to apply
       </Link>
       <Link
         to={withQuery(SIGN_UP_PATH, volunteerRolePath(roleId))}
-        className={buttonClassName('secondary', 'w-full sm:w-auto')}
+        {...buttonLook('secondary', 'w-full sm:w-auto')}
       >
         Create an account
       </Link>

@@ -5,7 +5,7 @@
 import { listPublicJobs } from '@pixel-scientists/people/contracts';
 import type { PublicJob } from '@pixel-scientists/people/contracts';
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { Link, buttonClassName, useParams, useSession } from '@pixel-scientists/ui';
+import { Link, buttonLook, useParams, useSession } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -27,10 +27,7 @@ function Actions({ vacancyId }: { vacancyId: string }) {
   if (state.status === 'ready') {
     return (
       <div>
-        <Link
-          to={jobApplyPath(vacancyId)}
-          className={buttonClassName('primary', 'w-full sm:w-auto')}
-        >
+        <Link to={jobApplyPath(vacancyId)} {...buttonLook('primary', 'w-full sm:w-auto')}>
           Apply for this job
         </Link>
       </div>
@@ -40,13 +37,13 @@ function Actions({ vacancyId }: { vacancyId: string }) {
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       <Link
         to={withQuery(SIGN_IN_PATH, jobApplyPath(vacancyId))}
-        className={buttonClassName('primary', 'w-full sm:w-auto')}
+        {...buttonLook('primary', 'w-full sm:w-auto')}
       >
         Sign in to apply
       </Link>
       <Link
         to={withQuery(SIGN_UP_PATH, jobPath(vacancyId))}
-        className={buttonClassName('secondary', 'w-full sm:w-auto')}
+        {...buttonLook('secondary', 'w-full sm:w-auto')}
       >
         Create an account
       </Link>

@@ -9,9 +9,9 @@ import type { ImportDependencies } from './context.ts';
 import { previewHandlers } from './preview.ts';
 import { startHandlers } from './start.ts';
 
-export type { ImportDependencies, NewParty } from './context.ts';
+export type { ImportDependencies } from './context.ts';
+export { crmImports } from './listed.ts';
 export { importParser, type ParseOutcome } from './parse.ts';
-export type { PersonImportInput } from './rows.ts';
 
 export function importHandlers(deps: CrmDependencies, imports: ImportDependencies) {
   return {

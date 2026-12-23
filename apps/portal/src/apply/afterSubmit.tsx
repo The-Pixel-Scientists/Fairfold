@@ -6,7 +6,7 @@
 
 import { getMonitoringForm, getMonitoringResponse } from '@pixel-scientists/grants/contracts';
 import type { Application } from '@pixel-scientists/grants/contracts';
-import { Link, buttonClassName } from '@pixel-scientists/ui';
+import { Link, buttonLook } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -31,10 +31,7 @@ export function AssistedPanel({ application }: { application: Application }) {
         exactly what was sent.
       </p>
       <div>
-        <Link
-          to={sentPath(application.id)}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={sentPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           See what was sent
         </Link>
       </div>
@@ -77,7 +74,7 @@ export function MonitoringOffer({ application }: { application: Application }) {
           : 'You can answer a few optional questions. They help the funder count who applies. They have no effect on your application.'}
       </p>
       <div>
-        <Link to={monitoringPath(id)} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+        <Link to={monitoringPath(id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           {offer.data.answered ? 'See my answers' : 'Answer monitoring questions'}
         </Link>
       </div>

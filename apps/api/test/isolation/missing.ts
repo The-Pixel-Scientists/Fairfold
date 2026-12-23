@@ -814,6 +814,12 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
       effective_on: '2026-04-01',
     }),
   );
+  await make('app.portal_css', {
+    draft: 'main p { margin-block: 1rem; }',
+    draft_id: randomUUID(),
+    drafted_at: '2030-01-01T09:00:00Z',
+    drafted_by: member,
+  });
   const provider = await make('auth.sso_provider', {
     kind: 'saml',
     name: 'Staff sign-in',

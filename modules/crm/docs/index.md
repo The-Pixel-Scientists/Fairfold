@@ -27,7 +27,7 @@ programme manager holds all of the rights below.
 | Merge duplicate organisations and people                                  | Compare and merge records (asks you to confirm it is you)                                                                                        |
 | Manage lists                                                              | Create, rename and archive lists, and change their members                                                                                       |
 | Manage segments                                                           | Save and change segments                                                                                                                         |
-| Import organisations and people                                           | Check and confirm a CSV import (asks you to confirm it is you)                                                                                   |
+| Import organisations and people                                           | Add and update records from a CSV file (asks you to confirm it is you)                                                                           |
 
 Editing a record, verifying an identifier and making a person a contact for an
 organisation belong to the shared record, not to CRM. They need the right "Edit
@@ -58,24 +58,25 @@ CRM on does not backfill earlier ones.
 | Give or remove portal access        | [Contacts](relationships.md#contacts-who-act-for-an-organisation) |
 | Compare and merge two records       | [Duplicates and merging](duplicates-and-merging.md)               |
 | Group records                       | [Lists and segments](lists-and-segments.md)                       |
-| Bring in records from a spreadsheet | [Import from a CSV file](csv-import.md)                           |
+| Add and update records from a file  | [Import from a CSV file](csv-import.md)                           |
 | Join CRM data to your own reports   | [Warehouse data contract](warehouse-data-contract.md)             |
 
 ## What has a screen and what does not
 
-| Job                                                                           | Screen                                          | API route          |
-| ----------------------------------------------------------------------------- | ----------------------------------------------- | ------------------ |
-| Search, open an organisation or a person, read the timeline and value history | Yes                                             | Yes                |
-| Possible duplicates, compare, mark as not duplicates, merge                   | Yes                                             | Yes                |
-| Lists and segments: create, rename, archive, members                          | Yes (a segment is saved, not edited, on screen) | Yes                |
-| Check an import's rows and confirm it                                         | Yes                                             | Yes                |
-| Start an import (upload a file and map its columns)                           | Yes                                             | Yes                |
-| Edit a record, add or remove an identifier, verify an identifier              | Yes                                             | Yes                |
-| Add a relationship, end one today, add a kind of your own                     | Yes                                             | Yes                |
-| Make a person a contact for an organisation, remove their access              | Yes                                             | Yes                |
-| Record a note, call, meeting or email                                         | No                                              | Yes                |
-| Undo any merge of a record                                                    | Yes                                             | Yes                |
-| Links to other systems (Twenty, Salesforce)                                   | No                                              | Defined, not built |
+| Job                                                                           | Screen                                          | API route |
+| ----------------------------------------------------------------------------- | ----------------------------------------------- | --------- |
+| Search, open an organisation or a person, read the timeline and value history | Yes                                             | Yes       |
+| Possible duplicates, compare, mark as not duplicates, merge                   | Yes                                             | Yes       |
+| Lists and segments: create, rename, archive, members                          | Yes (a segment is saved, not edited, on screen) | Yes       |
+| Check an import's rows and confirm it                                         | Yes                                             | Yes       |
+| Start an import (upload a file and map its columns)                           | Yes                                             | Yes       |
+| Edit a record, add or remove an identifier, verify an identifier              | Yes                                             | Yes       |
+| Add a relationship, end one today, add a kind of your own                     | Yes                                             | Yes       |
+| Make a person a contact for an organisation, remove their access              | Yes                                             | Yes       |
+| Record a note, call, meeting or email                                         | No                                              | Yes       |
+| Undo any merge of a record                                                    | Yes                                             | Yes       |
+| Record a record's id in another system, by the name you give that system      | Yes                                             | Yes       |
+| Send changes back to another system                                           | No                                              | Not built |
 
 ## Rules that always apply
 

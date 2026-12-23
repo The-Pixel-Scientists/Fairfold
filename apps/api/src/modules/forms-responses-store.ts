@@ -6,10 +6,10 @@
 // another tenant is simply not there. Inserts take `tenant_id` from
 // `app.current_tenant_id()`, never from a value. The database sets ids and
 // times, keeps a submitted response pinned, and refuses a staff write to
-// anything but the spam mark. Only submitted responses are read for staff;
+// anything but the spam mark and the follow-up. Only submitted responses are read for staff;
 // a person's reads are bound to their own person id.
 
-import type { ExpressionBuilder } from '@pixel-scientists/db';
+import type { Expression, ExpressionBuilder } from '@pixel-scientists/db';
 import type { DB, FormsResponse } from '@pixel-scientists/db/generated/forms';
 import type {
   After,
@@ -19,7 +19,7 @@ import type {
   ResponseStore,
   SummaryRow,
 } from '@pixel-scientists/forms/server';
-import type { ResponseRoute, SpamReason } from '@pixel-scientists/forms/contracts';
+import type { FollowUpState, ResponseRoute, SpamReason } from '@pixel-scientists/forms/contracts';
 import { personIdForUser } from '@pixel-scientists/party/server';
 
 import type { TenantTransaction } from '../database.ts';
@@ -31,9 +31,12 @@ type Json = {
   readonly __update__: string;
 };
 
-type Tables = Omit<DB, 'forms.response' | 'forms.form_version'> & {
+type Tables = Omit<DB, 'forms.response' | 'forms.form_version' | 'forms.response_note'> & {
   'forms.response': Omit<FormsResponse, 'answers'> & { answers: Json };
   'forms.form_version': Omit<DB['forms.form_version'], 'definition'> & { definition: unknown };
+  /** The database sets a note's end date from its response's. */
+  'forms.response_note': Omit<DB['forms.response_note'], 'retain_until'>;
+  'app.tenant': { timezone: string };
 };
 
 const db = (tx: TenantTransaction) => tx.$extendTables<Tables>();
@@ -43,6 +46,15 @@ type Db = ReturnType<typeof db>;
 /** `submitted_at` to the millisecond a cursor holds, so a page boundary never repeats or skips a response. */
 const submitted = (eb: ExpressionBuilder<Tables, 'forms.response'>) =>
   eb.fn<Date>('date_trunc', [eb.val('milliseconds'), eb.ref('forms.response.submitted_at')]);
+
+/** A time on the wall clock of the funder's time zone. */
+const localTime = (
+  eb: ExpressionBuilder<Tables, 'forms.response'>,
+  time: Expression<Date | null>,
+) => eb.fn<Date>('timezone', [eb.selectFrom('app.tenant').select('timezone'), time]);
+
+const localDay = (eb: ExpressionBuilder<Tables, 'forms.response'>, time: Expression<Date | null>) =>
+  eb.cast(localTime(eb, time), 'date');
 
 /** The submitted responses of a form that match the filters. */
 const matching = (d: Db, formId: string, filters: Filters) => {
@@ -73,6 +85,9 @@ const SUMMARY = [
   'forms.response.respondent_person_id as person_id',
   'forms.response.submitted_at as submitted_at',
   'forms.response.spam_reason as spam_reason',
+  'forms.response.follow_up as follow_up',
+  'forms.response.assigned_to as assigned_to',
+  'forms.response.followed_up_at as followed_up_at',
 ] as const;
 
 /** A response's summary, with its version's number and whether it was sent without the check. */
@@ -108,6 +123,9 @@ const toSummary = (row: Stored): SummaryRow => ({
   submittedAt: row.submitted_at as Date,
   sentWithoutCheck: Boolean(row.without_check),
   spamReason: row.spam_reason as SpamReason | null,
+  followUp: row.follow_up as FollowUpState,
+  assignedTo: row.assigned_to,
+  followedUpAt: row.followed_up_at,
 });
 
 const toDetail = (row: Stored & { definition: unknown; answers: unknown }): DetailRow => ({
@@ -117,6 +135,15 @@ const toDetail = (row: Stored & { definition: unknown; answers: unknown }): Deta
 });
 
 const SIGNED_IN = ['signed_in', 'both'];
+
+/** SQLSTATE for a change to what is kept about an erased person. */
+const ERASED = '55000';
+
+/** The rules that refuse a response while two people race for a place (migration 0447). */
+const NO_ROOM: ReadonlyMap<string, 'full' | 'answered'> = new Map([
+  ['response_places', 'full'],
+  ['response_one_each', 'answered'],
+]);
 
 export function formsResponseStore(tx: TenantTransaction): ResponseStore {
   const d = db(tx);
@@ -181,18 +208,53 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
         };
   }
 
+  /** Makes the person's draft, or a new row, a submitted response pinned to the version; the id. */
+  async function submitResponse(
+    formId: string,
+    personId: string,
+    versionId: string,
+    answers: unknown,
+    actor: string,
+  ): Promise<string> {
+    const text = JSON.stringify(answers);
+    const draft = await d
+      .updateTable('forms.response')
+      .set({ status: 'submitted', form_version_id: versionId, answers: text, updated_by: actor })
+      .where('form_id', '=', formId)
+      .where('respondent_person_id', '=', personId)
+      .where('status', '=', 'draft')
+      .returning('id')
+      .executeTakeFirst();
+    if (draft !== undefined) return draft.id;
+    const { id } = await d
+      .insertInto('forms.response')
+      .values((eb) => ({
+        tenant_id: tenant(eb),
+        form_id: formId,
+        form_version_id: versionId,
+        route: 'signed_in',
+        respondent_person_id: personId,
+        status: 'submitted',
+        answers: text,
+        created_by: actor,
+        updated_by: actor,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    return id;
+  }
+
   return {
-    async formExists(formId) {
-      return (
-        (await d
-          .selectFrom('forms.form')
-          .select('id')
-          .where('id', '=', formId)
-          .executeTakeFirst()) !== undefined
-      );
+    async form(formId) {
+      const row = await d
+        .selectFrom('forms.form')
+        .select(['response_limit', 'follow_up'])
+        .where('id', '=', formId)
+        .executeTakeFirst();
+      return row && { responseLimit: row.response_limit, followUp: row.follow_up };
     },
 
-    async list(formId, view, filters, cursor, limit) {
+    async list(formId, { view, followUp, assignedTo }, filters, cursor, limit) {
       let query = summaries(matching(d, formId, filters)).where(after(cursor));
       query =
         view === 'spam'
@@ -202,6 +264,14 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
         query = query
           .where('forms.response.route', '=', 'anonymous')
           .where('forms.response.proof_hash', 'is', null);
+      }
+      if (followUp !== undefined) query = query.where('forms.response.follow_up', '=', followUp);
+      if (assignedTo !== undefined) {
+        query = query.where((eb) =>
+          assignedTo === null
+            ? eb('forms.response.assigned_to', 'is', null)
+            : eb('forms.response.assigned_to', '=', assignedTo),
+        );
       }
       const rows = await query
         .orderBy((eb) => submitted(eb), 'desc')
@@ -238,6 +308,13 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
             .countAll<string>()
             .filterWhere('forms.response.spam_reason', 'is not', null)
             .as('spam'),
+          ...(['new', 'in_hand', 'done'] as const).map((state) =>
+            eb.fn
+              .countAll<string>()
+              .filterWhere('forms.response.spam_reason', 'is', null)
+              .filterWhere('forms.response.follow_up', '=', state)
+              .as(state),
+          ),
         ])
         .executeTakeFirstOrThrow();
       return {
@@ -246,7 +323,46 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
         anonymous: Number(row.anonymous),
         sentWithoutCheck: Number(row.without_check),
         spam: Number(row.spam),
+        followUp: { new: Number(row.new), inHand: Number(row.in_hand), done: Number(row.done) },
       };
+    },
+
+    async span(formId, filters) {
+      const row = await matching(d, formId, filters)
+        .select((eb) => [
+          eb
+            .cast<string | null>(localDay(eb, eb.fn.min('forms.response.submitted_at')), 'text')
+            .as('first'),
+          eb
+            .cast<string | null>(localDay(eb, eb.fn.max('forms.response.submitted_at')), 'text')
+            .as('last'),
+        ])
+        .where('forms.response.spam_reason', 'is', null)
+        .executeTakeFirstOrThrow();
+      return row.first === null || row.last === null ? null : { first: row.first, last: row.last };
+    },
+
+    async trend(formId, filters, unit) {
+      const rows = await matching(d, formId, filters)
+        .select((eb) => [
+          eb
+            .cast<string>(
+              eb.cast(
+                eb.fn('date_trunc', [
+                  eb.val(unit),
+                  localTime(eb, eb.ref('forms.response.submitted_at')),
+                ]),
+                'date',
+              ),
+              'text',
+            )
+            .as('from'),
+          eb.fn.countAll<string>().as('received'),
+        ])
+        .where('forms.response.spam_reason', 'is', null)
+        .groupBy('from')
+        .execute();
+      return new Map(rows.map((row) => [row.from, Number(row.received)]));
     },
 
     async received(formId, filters, limit) {
@@ -296,17 +412,136 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
         .executeTakeFirstOrThrow();
     },
 
+    async setFollowUp(responseId, { followUp, assignedTo }, actor) {
+      const row = await d
+        .updateTable('forms.response')
+        .set({
+          follow_up: followUp,
+          assigned_to: assignedTo,
+          followed_up_by: actor,
+          updated_by: actor,
+        })
+        .where('id', '=', responseId)
+        .where('status', '=', 'submitted')
+        .returning('followed_up_at')
+        .executeTakeFirstOrThrow();
+      return row.followed_up_at as Date;
+    },
+
+    async waiting(membershipId) {
+      const rows = await d
+        .selectFrom('forms.response as r')
+        .innerJoin('forms.form as f', 'f.id', 'r.form_id')
+        .select((eb) => [
+          'r.form_id',
+          eb.fn.countAll<string>().filterWhere('r.assigned_to', '=', membershipId).as('mine'),
+          eb.fn.countAll<string>().filterWhere('r.assigned_to', 'is', null).as('nobodys'),
+        ])
+        .where('f.follow_up', '=', true)
+        .where('f.archived_at', 'is', null)
+        .where('r.status', '=', 'submitted')
+        .where('r.spam_reason', 'is', null)
+        .where('r.follow_up', '<>', 'done')
+        .groupBy('r.form_id')
+        .execute();
+      return rows.map((row) => ({
+        formId: row.form_id,
+        mine: Number(row.mine),
+        nobodys: Number(row.nobodys),
+      }));
+    },
+
+    async notes(responseId) {
+      const rows = await d
+        .selectFrom('forms.response_note')
+        .select(['id', 'body', 'author_id', 'created_at'])
+        .where('response_id', '=', responseId)
+        .orderBy('created_at')
+        .orderBy('id')
+        .execute();
+      return rows.map((row) => ({
+        id: row.id,
+        body: row.body,
+        authorId: row.author_id,
+        createdAt: row.created_at,
+      }));
+    },
+
+    async addNote(responseId, body, actor) {
+      try {
+        const { id } = await d
+          .insertInto('forms.response_note')
+          .values((eb) => ({
+            tenant_id: tenant(eb),
+            response_id: responseId,
+            body,
+            author_id: actor,
+          }))
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        return id;
+      } catch (error) {
+        if ((error as { code?: unknown }).code === ERASED) return null;
+        throw error;
+      }
+    },
+
+    async watch(formId, membershipId) {
+      const row = await d
+        .selectFrom('forms.form_watcher')
+        .select('how_often')
+        .where('form_id', '=', formId)
+        .where('membership_id', '=', membershipId)
+        .executeTakeFirst();
+      return (row?.how_often as 'soon' | 'daily' | undefined) ?? null;
+    },
+
+    async setWatch(formId, membershipId, howOften) {
+      if (howOften === null) {
+        await d
+          .deleteFrom('forms.form_watcher')
+          .where('form_id', '=', formId)
+          .where('membership_id', '=', membershipId)
+          .execute();
+        return;
+      }
+      await d
+        .insertInto('forms.form_watcher')
+        .values((eb) => ({
+          tenant_id: tenant(eb),
+          form_id: formId,
+          membership_id: membershipId,
+          how_often: howOften,
+        }))
+        .onConflict((conflict) =>
+          conflict
+            .columns(['tenant_id', 'form_id', 'membership_id'])
+            .doUpdateSet({ how_often: howOften }),
+        )
+        .execute();
+    },
+
     personFor: (userId) => personIdForUser(tx, userId),
 
     async openForm(formId) {
       const form = await d
         .selectFrom('forms.form')
-        .select(['id', 'title', 'description', 'closes_at', 'confirmation_message'])
+        .select(['id', 'title', 'description', 'closes_at', 'closed_message'])
+        .select(['response_limit', 'one_each', 'send_receipt'])
+        .select((eb) => [
+          eb.and([eb('closes_at', 'is not', null), eb('closes_at', '<=', now(eb))]).as('closed'),
+          eb
+            .selectFrom('forms.response as r')
+            .select((count) => count.fn.countAll<string>().as('taken'))
+            .whereRef('r.form_id', '=', 'forms.form.id')
+            .where('r.status', '=', 'submitted')
+            .where('r.spam_reason', 'is', null)
+            .as('taken'),
+        ])
         .where('id', '=', formId)
         .where('respondents', 'in', SIGNED_IN)
         .where('archived_at', 'is', null)
         .where((eb) => eb.or([eb('opens_at', 'is', null), eb('opens_at', '<=', now(eb))]))
-        .where((eb) => eb.or([eb('closes_at', 'is', null), eb('closes_at', '>', now(eb))]))
         .executeTakeFirst();
       if (form === undefined) return undefined;
       const version = await d
@@ -318,12 +553,16 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
         .limit(1)
         .executeTakeFirst();
       if (version === undefined || !SIGNED_IN.includes(version.respondents ?? '')) return undefined;
+      const full = form.response_limit !== null && Number(form.taken) >= form.response_limit;
       return {
         id: form.id,
         title: form.title,
         description: form.description,
         closesAt: form.closes_at,
-        confirmationMessage: form.confirmation_message,
+        closedMessage: form.closed_message,
+        state: form.closed ? 'closed' : full ? 'full' : 'open',
+        oneEach: form.one_each,
+        sendReceipt: form.send_receipt,
         formVersionId: version.id,
         definition: version.definition,
       };
@@ -372,33 +611,29 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
       return saved;
     },
 
-    async submit(formId, personId, versionId, answers, actor) {
-      const text = JSON.stringify(answers);
-      const draft = await d
-        .updateTable('forms.response')
-        .set({ status: 'submitted', form_version_id: versionId, answers: text, updated_by: actor })
+    async answered(formId, personId) {
+      const row = await d
+        .selectFrom('forms.response')
+        .select('id')
         .where('form_id', '=', formId)
         .where('respondent_person_id', '=', personId)
-        .where('status', '=', 'draft')
-        .returning('id')
+        .where('status', '=', 'submitted')
+        .where('spam_reason', 'is', null)
+        .orderBy('submitted_at', 'desc')
+        .limit(1)
         .executeTakeFirst();
-      if (draft !== undefined) return draft.id;
-      const { id } = await d
-        .insertInto('forms.response')
-        .values((eb) => ({
-          tenant_id: tenant(eb),
-          form_id: formId,
-          form_version_id: versionId,
-          route: 'signed_in',
-          respondent_person_id: personId,
-          status: 'submitted',
-          answers: text,
-          created_by: actor,
-          updated_by: actor,
-        }))
-        .returning('id')
-        .executeTakeFirstOrThrow();
-      return id;
+      return row?.id ?? null;
+    },
+
+    async submit(...response) {
+      try {
+        return { code: 'ok', responseId: await submitResponse(...response) };
+      } catch (error) {
+        // The transaction is over either way; the handler answers with why.
+        const code = NO_ROOM.get(String((error as { constraint?: unknown }).constraint));
+        if (code !== undefined) return { code };
+        throw error;
+      }
     },
 
     async receipt(responseId, personId) {
@@ -407,6 +642,7 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
           'forms.response.id as id',
           'forms.response.submitted_at as submitted_at',
           'f.confirmation_message as confirmation_message',
+          'f.send_receipt as send_receipt',
         ])
         .where('forms.response.id', '=', responseId)
         .executeTakeFirst();
@@ -416,6 +652,7 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
             responseId: row.id,
             submittedAt: row.submitted_at as Date,
             confirmationMessage: row.confirmation_message,
+            emailed: row.send_receipt,
           };
     },
 

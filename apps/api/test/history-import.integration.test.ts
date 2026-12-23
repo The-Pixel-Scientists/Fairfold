@@ -104,7 +104,14 @@ describe('grants history: applications', () => {
   it('checks a page, keeping every problem by row and loading nothing', async () => {
     const h = await history();
     const started = await answer<HistoryImport>(start(h.programmeId, mappingFor(null)), 201);
-    expect(started.counts).toEqual({ unchecked: 10, ready: 0, problem: 0, loaded: 0 });
+    expect(started.counts).toEqual({
+      unchecked: 10,
+      ready: 0,
+      decisions: 0,
+      problem: 0,
+      loaded: 0,
+      known: 0,
+    });
 
     const ref = (n: number) => `OLD-${h.tag}-${String(n)}`;
     const title = h.round.title;
@@ -168,7 +175,14 @@ describe('grants history: applications', () => {
       ],
       [4, 'problem', [{ field: 'awarded', code: 'missing' }]],
     ]);
-    expect(checked.import.counts).toEqual({ unchecked: 6, ready: 1, problem: 3, loaded: 0 });
+    expect(checked.import.counts).toEqual({
+      unchecked: 6,
+      ready: 1,
+      decisions: 0,
+      problem: 3,
+      loaded: 0,
+      known: 0,
+    });
     const loaded = await t.rows<{ count: string }>(
       'SELECT count(*) FROM grants.application WHERE external_reference = $1',
       [ref(1)],
@@ -221,7 +235,14 @@ describe('grants history: applications', () => {
       'problem',
     ]);
     expect(first.rows[0]?.application?.name).toBe(h.names[0]);
-    expect(first.import.counts).toEqual({ unchecked: 0, ready: 0, problem: 1, loaded: 4 });
+    expect(first.import.counts).toEqual({
+      unchecked: 0,
+      ready: 0,
+      decisions: 0,
+      problem: 1,
+      loaded: 4,
+      known: 0,
+    });
 
     const apps = await t.rows<{
       external_reference: string;
@@ -337,6 +358,128 @@ describe('grants history: applications', () => {
       ['2019-10-01', 625025, 'GBP'],
     ]);
     expect(await events(t.tenantA, 'grants.history_import.loaded')).not.toHaveLength(0);
+  });
+
+  it('knows what an earlier file loaded, adds a later decision and refuses a difference', async () => {
+    const h = await history();
+    const ref = (n: number) => `AGAIN-${h.tag}-${String(n)}`;
+    const begin = () => answer<HistoryImport>(start(h.programmeId, mappingFor(h.round.id), 4), 201);
+    const send = (importId: string, step: 'check' | 'load', page: object) =>
+      answer<HistoryPageResult>(
+        t.send(t.adminA, 'POST', `/console/history-imports/${importId}/${step}`, page),
+      );
+    const awarded = {
+      reference: ref(1),
+      organisationName: h.names[0],
+      submittedOn: '2019-04-03',
+      outcome: 'Approved',
+      awarded: '500',
+      decidedOn: '2019-06-01',
+    };
+    const open = { reference: ref(2), organisationName: h.names[1], submittedOn: '2019-04-04' };
+    const gone = {
+      reference: ref(3),
+      organisationName: h.names[2],
+      submittedOn: '2019-04-05',
+      outcome: 'Withdrawn',
+      decidedOn: '2019-04-20',
+    };
+    const first = await begin();
+    await send(first.id, 'load', pageOf(row(1, awarded), row(2, open), row(3, gone)));
+
+    // The next export: the same three, one of them decided since, and a new one.
+    const decided = { ...open, outcome: 'Approved', awarded: '750', decidedOn: '2019-07-01' };
+    const added = { reference: ref(4), organisationName: h.names[3], submittedOn: '2019-08-01' };
+    const second = await begin();
+    const page = pageOf(row(1, awarded), row(2, decided), row(3, gone), row(4, added));
+    const checked = await send(second.id, 'check', page);
+    expect(checked.rows.map((item) => [item.state, item.application?.name ?? null])).toEqual([
+      ['known', h.names[0]],
+      ['ready', h.names[1]],
+      ['known', h.names[2]],
+      ['ready', null],
+    ]);
+    expect(checked.import.counts).toEqual({
+      unchecked: 0,
+      ready: 2,
+      decisions: 1,
+      problem: 0,
+      loaded: 0,
+      known: 2,
+    });
+    const loaded = await send(second.id, 'load', page);
+    expect(loaded.rows.map((item) => item.state)).toEqual(['known', 'loaded', 'known', 'loaded']);
+    const apps = await t.rows<{ external_reference: string; amount_minor: string | null }>(
+      `SELECT a.external_reference, d.amount_minor FROM grants.application a
+         LEFT JOIN grants.decision d ON d.application_id = a.id
+        WHERE a.external_reference LIKE $1 ORDER BY a.external_reference`,
+      [`AGAIN-${h.tag}-%`],
+    );
+    expect(apps).toEqual([
+      { external_reference: ref(1), amount_minor: '50000' },
+      { external_reference: ref(2), amount_minor: '75000' },
+      { external_reference: ref(3), amount_minor: null },
+      { external_reference: ref(4), amount_minor: null },
+    ]);
+    expect(JSON.stringify(await events(t.tenantA, 'grants.decision.recorded'))).toContain('75000');
+
+    // A third says something else about them. A file with no outcome says nothing.
+    const third = await begin();
+    const differing = await send(
+      third.id,
+      'load',
+      pageOf(
+        row(1, { ...awarded, awarded: '501', submittedOn: '2019-04-02' }),
+        row(2, open),
+        row(3, { ...gone, outcome: 'Rejected' }),
+      ),
+    );
+    expect(differing.rows.map((item) => [item.state, item.problems])).toEqual([
+      [
+        'problem',
+        [
+          { field: 'submittedOn', code: 'differs' },
+          { field: 'awarded', code: 'differs' },
+        ],
+      ],
+      ['known', []],
+      ['problem', [{ field: 'outcome', code: 'differs' }]],
+    ]);
+
+    const paymentsImport = () =>
+      answer<HistoryImport>(
+        t.send(t.adminA, 'POST', '/console/history-imports', {
+          title: 'Payments',
+          programmeId: null,
+          mapping: {
+            kind: 'payments',
+            columns: {
+              reference: 'Payment',
+              application: 'Grant',
+              paidOn: 'Paid',
+              amount: 'Amount',
+              currency: null,
+            },
+            dates: 'day_first',
+          },
+          rowCount: 2,
+        }),
+        201,
+      );
+    const paymentsPage = (amount: string) => ({
+      headings: ['Payment', 'Grant', 'Paid', 'Amount'],
+      rows: [
+        { row: 1, cells: [`AP-${h.tag}-1`, ref(1), '01/07/2019', '250'] },
+        { row: 2, cells: [`AP-${h.tag}-2`, ref(1), '01/10/2019', amount] },
+      ],
+    });
+    await send((await paymentsImport()).id, 'load', paymentsPage('250'));
+    const again = await send((await paymentsImport()).id, 'load', paymentsPage('251'));
+    expect(again.rows.map((item) => [item.state, item.problems])).toEqual([
+      ['known', []],
+      ['problem', [{ field: 'amount', code: 'differs' }]],
+    ]);
+    expect(again.rows[0]?.application?.name).toBe(h.names[0]);
   });
 
   it('refuses a mapping without a round, and a mapping of the wrong kind', async () => {

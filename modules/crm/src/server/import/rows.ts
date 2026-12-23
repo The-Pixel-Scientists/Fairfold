@@ -1,86 +1,48 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // One import row (ADR 0025): the cells a column mapping picked out, what is
-// wrong with them, and the party record they would make. Rows are checked
-// by the contract's importRowErrors(), which uses party's own schemas; the
-// record is built here, from the same schemas, so a row the contract passes
-// always parses. A cell that holds a formula or hidden characters is
-// refused and never stored.
+// wrong with them, and what would make it the same record as an earlier row.
+// Rows are read by the contract's readImportRow(), which uses party's own
+// schemas. A cell that holds a formula or hidden characters is refused and
+// never stored.
 
-import { emailSchema } from '@pixel-scientists/domain/auth';
-import {
-  legalForms,
-  organisationInputSchema,
-  profileInputSchema,
-  type PartyKind,
-} from '@pixel-scientists/party/contracts';
+import type { NewParty, PartyKind } from '@pixel-scientists/party/contracts';
 
 import {
   importFields,
-  importRowErrors,
+  isOwnImportField,
+  plainRules,
+  readImportRow,
+  REFERENCE_FIELD,
+  type ImportCells,
+  type ImportColumnField,
   type ImportField,
   type ImportRowError,
+  type ImportRules,
+  type ReadImportRow,
 } from '../../contracts/index.ts';
-import type { NewParty } from './context.ts';
 
-export type Cells = Partial<Record<ImportField, string>>;
+export type Cells = ImportCells;
 
-/** Longest cell kept: party's longest field is 200 characters, so a longer one is already too long. */
+/** Longest cell kept: longer than any field but the funder's own long text. */
 const CELL_MAX = 500;
+const OWN_CELL_MAX = 2001;
 
-export const personInputSchema = profileInputSchema.extend({ email: emailSchema });
+const cellMax = (field: string) => (isOwnImportField(field) ? OWN_CELL_MAX : CELL_MAX);
 
-export type PersonImportInput = (typeof personInputSchema)['_output'];
-
-const blank = (value: string | undefined) =>
-  value === undefined || value.trim() === '' ? undefined : value;
-
-/** A legal form as its code or its words, in any case. */
-function legalForm(value: string | undefined): string | undefined {
-  const wanted = value?.trim().toLowerCase();
-  const match = Object.entries(legalForms).find(
-    ([code, label]) => code === wanted || label.toLowerCase() === wanted,
-  );
-  return match?.[0] ?? value;
+/** A stored row read again. Null for one with an error, or whose cells were erased. */
+export function readStored(
+  target: PartyKind,
+  cells: Cells,
+  rules: ImportRules,
+  existing?: Partial<Record<ImportField, string>>,
+): (ReadImportRow & { readonly party: NewParty }) | null {
+  if (Object.keys(cells).length === 0) return null;
+  const read = readImportRow(target, cells, rules, existing);
+  return read.party === null ? null : { ...read, party: read.party };
 }
 
-/** The party record a row with no errors makes. */
-export function partyInput(target: PartyKind, cells: Cells): NewParty {
-  if (target === 'person') {
-    return {
-      kind: 'person',
-      input: personInputSchema.parse({
-        givenName: cells.given_name ?? '',
-        familyName: cells.family_name ?? '',
-        email: cells.email ?? '',
-        phone: blank(cells.phone),
-      }),
-    };
-  }
-  const scheme = blank(cells.identifier_scheme);
-  const identifier = blank(cells.identifier);
-  return {
-    kind: 'organisation',
-    input: organisationInputSchema.parse({
-      name: cells.name ?? '',
-      legalForm: legalForm(cells.legal_form),
-      identifiers:
-        scheme === undefined && identifier === undefined
-          ? []
-          : [{ scheme: scheme?.trim().toUpperCase(), identifier: identifier ?? '' }],
-      registeredAddress: {
-        line1: cells.address_line1 ?? '',
-        line2: blank(cells.address_line2),
-        town: cells.town ?? '',
-        postcode: cells.postcode ?? '',
-        countryCode: blank(cells.country_code),
-      },
-      website: blank(cells.website),
-    }),
-  };
-}
-
-/** What identifies a row within its file, to refuse the same record twice. */
+/** What identifies a new record within its file, to refuse the same one twice. */
 function sameRecord(target: PartyKind, cells: Cells): string {
   const text = (value: string | undefined) => (value ?? '').trim().toLowerCase();
   return target === 'person'
@@ -90,40 +52,85 @@ function sameRecord(target: PartyKind, cells: Cells): string {
 
 const NOT_STORED: readonly string[] = ['formula', 'hidden_characters'];
 
+/** The cells a mapping (column number to field) picks out of a record of the file. */
+export function cellsOf(
+  mapping: Readonly<Record<string, ImportColumnField>>,
+  record: readonly string[],
+): Cells {
+  const cells: Cells = {};
+  for (const [column, field] of Object.entries(mapping)) {
+    const value = record[Number(column) - 1];
+    if (value !== undefined) cells[field] = value;
+  }
+  return cells;
+}
+
+/** The record a row's reference found, as the check needs it. */
+export interface MatchedRecord {
+  readonly id: string;
+  /** The record's values as cells; null when it is the other kind of record. */
+  readonly values: Partial<Record<ImportField, string>> | null;
+}
+
+/** What earlier rows of the file held. */
+export interface Seen {
+  readonly references: Set<string>;
+  readonly matched: Set<string>;
+  readonly records: Set<string>;
+}
+
+export const nothingSeen = (): Seen => ({
+  references: new Set(),
+  matched: new Set(),
+  records: new Set(),
+});
+
 export interface CheckedRow {
   readonly cells: Cells;
   readonly errors: ImportRowError[];
 }
 
-/**
- * A record of the file against the mapping (column number to field).
- * `seen` holds the earlier rows' identities, to refuse a repeat.
- */
+/** A row's cells checked, against the record its reference found if any. */
 export function checkRow(
   target: PartyKind,
-  mapping: Readonly<Record<string, ImportField>>,
-  record: readonly string[],
-  seen: Set<string>,
+  raw: Cells,
+  seen: Seen,
+  rules: ImportRules = plainRules,
+  match?: MatchedRecord,
 ): CheckedRow {
-  const raw: Cells = {};
-  for (const [column, field] of Object.entries(mapping)) {
-    const value = record[Number(column) - 1];
-    if (value !== undefined) raw[field] = value;
-  }
-  const codes = new Map(importRowErrors(target, raw).map(({ field, code }) => [field, code]));
+  const read = readImportRow(target, raw, rules, match?.values ?? undefined);
+  const codes = new Map(read.errors.map(({ field, code }) => [field, code]));
   for (const [field, value] of Object.entries(raw)) {
-    if (value.includes('\0')) codes.set(field as ImportField, 'hidden_characters');
+    if (value?.includes('\0') === true) codes.set(field as ImportColumnField, 'hidden_characters');
   }
-  if (codes.size === 0) {
+  if (match !== undefined && match.values === null) codes.set(REFERENCE_FIELD, 'other_kind');
+  if (read.reference !== null && !codes.has(REFERENCE_FIELD)) {
+    // Two references can find one record, once two records here were merged.
+    if (
+      seen.references.has(read.reference) ||
+      (match !== undefined && seen.matched.has(match.id))
+    ) {
+      codes.set(REFERENCE_FIELD, 'repeated_in_file');
+    }
+    seen.references.add(read.reference);
+    if (match !== undefined) seen.matched.add(match.id);
+  }
+  if (codes.size === 0 && match === undefined) {
     const key = sameRecord(target, raw);
-    if (seen.has(key)) codes.set(target === 'person' ? 'email' : 'name', 'repeated_in_file');
-    seen.add(key);
+    if (seen.records.has(key))
+      codes.set(target === 'person' ? 'email' : 'name', 'repeated_in_file');
+    seen.records.add(key);
   }
   const cells: Cells = {};
-  for (const field of importFields[target]) {
+  const fields = Object.keys(raw) as ImportColumnField[];
+  const ordered = [
+    ...importFields[target].filter((field) => fields.includes(field)),
+    ...fields.filter((field) => field === REFERENCE_FIELD || isOwnImportField(field)),
+  ];
+  for (const field of ordered) {
     const value = raw[field];
     if (value !== undefined && !NOT_STORED.includes(codes.get(field) ?? '')) {
-      cells[field] = value.slice(0, CELL_MAX);
+      cells[field] = value.slice(0, cellMax(field));
     }
   }
   return { cells, errors: [...codes].map(([field, code]) => ({ field, code })) };

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Link, buttonClassName } from '@pixel-scientists/ui';
+import { Link, buttonLook } from '@pixel-scientists/ui';
 
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 
@@ -23,7 +23,7 @@ export function LinkNotValid({ askAgainTo, lasts }: LinkNotValidProps) {
         <p>Use the link in your latest email, or ask for a new one.</p>
       </PageIntro>
       <div>
-        <Link to={askAgainTo} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+        <Link to={askAgainTo} {...buttonLook('primary', 'w-full sm:w-auto')}>
           Ask for a new link
         </Link>
       </div>

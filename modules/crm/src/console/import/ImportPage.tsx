@@ -9,15 +9,18 @@ import {
   PageHeader,
   Panel,
   RadioGroup,
+  Select,
+  Stats,
   Tag,
   asProblem,
-  SummaryList,
+  FormField,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
-import { importRowMessages } from '../../contracts/index.ts';
-import type { ImportJob } from '../../contracts/index.ts';
+import { duplicateRowChoices, importRowMessages, rowStatuses } from '../../contracts/index.ts';
+import type { DuplicateRowChoice, ImportJob, ImportRowStatus } from '../../contracts/index.ts';
 import { useParam } from '../Gate.tsx';
 import { PartyLink } from '../labels.tsx';
 import { Needs } from '../Needs.tsx';
@@ -27,10 +30,20 @@ import { PagedTable } from '../PagedTable.tsx';
 import { CRM_PATH, START_IMPORT_PATH } from '../paths.ts';
 import { useStepUp } from '../useStepUp.tsx';
 import { confirm, loadJob, loadRows } from './api.ts';
-import { counted, failureWords, importFieldWords, rowsWords, stateWords } from './words.ts';
+import {
+  failureWords,
+  fieldWords,
+  noteWords,
+  outcomeWords,
+  rowsWords,
+  stateWords,
+  statusTones,
+  statusWords,
+  workWords,
+} from './words.ts';
 
 type Row = Awaited<ReturnType<typeof loadRows>>['items'][number];
-type Result = Awaited<ReturnType<typeof confirm>>;
+type Result = NonNullable<ImportJob['result']>;
 
 const POLL_MS = 3000;
 const UNEXPECTED = 'Something went wrong. Try again.';
@@ -78,67 +91,187 @@ function useJob(importId: string): { job: Job; reload: () => void } {
   };
 }
 
-function errorLines(row: Row): string[] {
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+function errorLines(row: Row, own: ImportJob['own']): string[] {
   return row.errors.map(
     ({ field, code }) =>
-      `Row ${String(row.row)}, ${importFieldWords[field]}: ${importRowMessages[code]}`,
+      `Row ${String(row.row)}, ${fieldWords(field, own)}: ${importRowMessages[code]}`,
   );
 }
 
-const statusWords = { valid: 'Ready', error: 'Has errors', duplicate: 'Likely duplicate' } as const;
+/** The name a row gives its record, and no other cell. */
+const rowName = ({ values }: Row): string =>
+  values.name ?? [values.given_name, values.family_name].filter(Boolean).join(' ');
 
-function rowColumns(target: ImportJob['target']): readonly Column<Row>[] {
-  return [
+/** Each change as the value it replaces and the new one. */
+function Changes({ row, own }: { row: Row; own: ImportJob['own'] }) {
+  if (row.changes.length === 0) return null;
+  return (
+    <dl className="flex flex-col gap-1">
+      {row.changes.map(({ field, before, after }) => (
+        <div key={field} className="flex flex-wrap gap-x-2">
+          <dt className="font-medium text-ink">{capitalised(fieldWords(field, own))}</dt>
+          <dd className="break-words">
+            {before === '' ? (
+              <>
+                {after} <span className="text-muted">(blank now)</span>
+              </>
+            ) : (
+              <>
+                {after} <span className="text-muted">(now {before})</span>
+              </>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** What confirming would do with each row, and why. */
+function RowDetails({ row, job }: { row: Row; job: ImportJob }) {
+  const { own, target } = job;
+  return (
+    <div className="flex min-w-56 flex-col gap-1 whitespace-normal">
+      {errorLines(row, own).map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+      {row.partyId !== null && (
+        <span>
+          <PartyLink kind={target} id={row.partyId} />
+        </span>
+      )}
+      {row.partyId === null && row.status !== 'error' && <span>{rowName(row)}</span>}
+      {row.duplicates.map((duplicate) => (
+        <span key={duplicate.partyId}>
+          Looks like <PartyLink kind={target} id={duplicate.partyId} />
+        </span>
+      ))}
+      {row.status === 'duplicate' && row.changes.length > 0 && (
+        <span className="text-muted">Updating it would change:</span>
+      )}
+      <Changes row={row} own={own} />
+      {row.outcome === 'changed' && row.changes.length === 0 && (
+        <span className="text-muted">
+          {row.changedFields.map((field) => capitalised(fieldWords(field, own))).join(', ')}
+        </span>
+      )}
+      {row.notes.map((note) => (
+        <span key={note} className="text-muted">
+          {noteWords[note]}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const choiceWords = {
+  skip: 'Skip it',
+  create: 'Add it as a new record',
+  use: 'Update the record it looks like',
+} as const satisfies Record<DuplicateRowChoice, string>;
+
+function rowColumns(job: ImportJob, choice?: (row: Row) => ReactNode): readonly Column<Row>[] {
+  const columns: Column<Row>[] = [
     { key: 'row', header: 'Row', rowHeader: true, align: 'end', cell: (row) => String(row.row) },
     {
       key: 'status',
-      header: 'Status',
+      header: job.state === 'completed' ? 'What happened' : 'What would happen',
       cell: (row) => (
-        <Tag
-          tone={row.status === 'valid' ? 'success' : row.status === 'error' ? 'danger' : 'warning'}
-        >
-          {statusWords[row.status]}
+        <Tag tone={statusTones[row.status]}>
+          {row.outcome === null ? statusWords[row.status] : outcomeWords[row.outcome]}
         </Tag>
       ),
     },
-    {
-      key: 'details',
-      header: 'What to do',
-      cell: (row) => (
-        <span className="flex flex-col gap-0.5">
-          {errorLines(row).map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-          {row.duplicates.map((duplicate) => (
-            <span key={duplicate.partyId}>
-              Row {row.row} looks like <PartyLink kind={target} id={duplicate.partyId} />. Skip it,
-              or add it as a new record.
-            </span>
-          ))}
-        </span>
-      ),
-    },
+    { key: 'details', header: 'Details', cell: (row) => <RowDetails row={row} job={job} /> },
   ];
+  if (choice !== undefined) columns.push({ key: 'choice', header: 'Your choice', cell: choice });
+  return columns;
 }
 
-function Preview({ job, onDone }: { job: ImportJob; onDone: (result: Result) => void }) {
-  const paged = usePaged(loadRows, job.id);
+/** The import's rows, all of them or those of one kind. */
+function Rows({ job, choice }: { job: ImportJob; choice?: (row: Row) => ReactNode }) {
+  const [status, setStatus] = useState<ImportRowStatus | null>(null);
+  const key = useMemo(() => ({ importId: job.id, status }), [job.id, status]);
+  const paged = usePaged(loadRows, key);
+  const { rows } = job;
+  const counts: Record<ImportRowStatus, number> = {
+    add: rows.adds,
+    change: rows.changes,
+    same: rows.same,
+    duplicate: rows.duplicates,
+    error: rows.withErrors,
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <FormField id="rows-shown" label="Rows to show" className="max-w-xs">
+        <Select
+          value={status ?? ''}
+          onChange={(event) => {
+            const { value } = event.currentTarget;
+            setStatus(value === '' ? null : (value as ImportRowStatus));
+          }}
+        >
+          <option value="">{`Every row (${String(rows.total)})`}</option>
+          {rowStatuses
+            .filter((each) => counts[each] > 0)
+            .map((each) => (
+              <option key={each} value={each}>
+                {`${statusWords[each]} (${String(counts[each])})`}
+              </option>
+            ))}
+        </Select>
+      </FormField>
+      <PagedTable
+        paged={paged}
+        label="Loading rows"
+        caption="Rows of the file"
+        columns={rowColumns(job, choice)}
+        rowKey={(row) => String(row.row)}
+        empty={
+          <EmptyState title="No rows to show">
+            <p>The file has no rows. Upload a file with records below the header row.</p>
+          </EmptyState>
+        }
+      />
+    </div>
+  );
+}
+
+function Preview({ job, onDone }: { job: ImportJob; onDone: () => void }) {
   const step = useStepUp();
-  const [duplicates, setDuplicates] = useState<'skip' | 'create'>('skip');
+  const [duplicates, setDuplicates] = useState<DuplicateRowChoice>('skip');
+  const [chosen, setChosen] = useState<ReadonlyMap<number, DuplicateRowChoice>>(new Map());
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const sending = useRef(false);
-  const key = useRef(crypto.randomUUID());
+  const key = useRef({ body: '', key: '' });
   const { rows } = job;
-  const creating = rows.valid + (duplicates === 'create' ? rows.duplicates : 0);
+
+  /** How many likely duplicates get a choice, one by one or with the rest. */
+  const taking = (choice: DuplicateRowChoice) =>
+    [...chosen.values()].filter((each) => each === choice).length +
+    (duplicates === choice ? rows.duplicates - chosen.size : 0);
+  const adding = rows.adds + taking('create');
+  const updating = rows.changes + taking('use');
+  const nothing = adding + updating === 0;
 
   async function send() {
-    if (sending.current || creating === 0) return;
+    if (sending.current || nothing) return;
     sending.current = true;
     setPending(true);
+    setProblem(null);
+    const body = {
+      duplicates,
+      rows: [...chosen].map(([row, choice]) => ({ row, choice })),
+    };
+    // A changed choice is a new request; the same one sent again is not.
+    const text = JSON.stringify(body);
+    if (key.current.body !== text) key.current = { body: text, key: crypto.randomUUID() };
     try {
-      const result = await step.run(() => confirm(job.id, duplicates, key.current));
-      if (result !== null) onDone(result);
+      const result = await step.run(() => confirm(job.id, body, key.current.key));
+      if (result !== null) onDone();
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? UNEXPECTED);
     } finally {
@@ -147,71 +280,88 @@ function Preview({ job, onDone }: { job: ImportJob; onDone: (result: Result) => 
     }
   }
 
+  const choice = (row: Row) =>
+    row.status !== 'duplicate' ? null : (
+      <Select
+        aria-label={`What to do with row ${String(row.row)}`}
+        value={chosen.get(row.row) ?? ''}
+        onChange={(event) => {
+          const { value } = event.currentTarget;
+          setChosen((now) => {
+            const next = new Map(now);
+            if (value === '') next.delete(row.row);
+            else next.set(row.row, value as DuplicateRowChoice);
+            return next;
+          });
+        }}
+      >
+        <option value="">As for the rest</option>
+        {duplicateRowChoices.map((each) => (
+          <option key={each} value={each}>
+            {choiceWords[each]}
+          </option>
+        ))}
+      </Select>
+    );
+
   return (
     <div className="flex flex-col gap-stack">
-      <Panel title="Check the rows">
-        <SummaryList
-          items={[
-            { term: 'Rows in the file', value: String(rows.total) },
-            { term: 'Rows ready', value: String(rows.valid) },
-            { term: 'Rows with errors', value: String(rows.withErrors) },
-            { term: 'Likely duplicates', value: String(rows.duplicates) },
-          ]}
-        />
-      </Panel>
-      <PagedTable
-        paged={paged}
-        label="Loading rows"
-        caption="Rows to check"
-        columns={rowColumns(job.target)}
-        rowKey={(row) => String(row.row)}
-        empty={
-          <EmptyState title="No rows to show">
-            <p>The file has no rows. Upload a file with records below the header row.</p>
-          </EmptyState>
-        }
-      />
-      <Panel title="Import these records">
+      <RowStats job={job} />
+      {rows.duplicates > 0 && (
+        <Panel title="Rows that look like a record already here">
+          <RadioGroup
+            legend={`What should we do with ${rowsWords(rows.duplicates)}?`}
+            hint="You can choose differently for a row in the table below."
+            name="duplicates"
+            value={duplicates}
+            onValueChange={(value) => {
+              setDuplicates(value as DuplicateRowChoice);
+            }}
+            options={[
+              { value: 'skip', label: 'Skip them' },
+              {
+                value: 'use',
+                label: 'Update the records they look like',
+                hint:
+                  job.source === null
+                    ? undefined
+                    : `Each one also keeps its reference in ${job.source}, so the next file finds it.`,
+              },
+              { value: 'create', label: 'Add them as new records' },
+            ]}
+          />
+        </Panel>
+      )}
+      <Rows job={job} {...(rows.duplicates > 0 ? { choice } : {})} />
+      <Panel title="Save the changes">
         <div className="flex flex-col gap-3">
           {rows.withErrors > 0 && (
-            <p>{`Skip ${rowsWords(rows.withErrors)} with errors. Correct them in the file and upload it again to import them.`}</p>
-          )}
-          {rows.duplicates > 0 && (
-            <RadioGroup
-              legend="Likely duplicates"
-              name="duplicates"
-              value={duplicates}
-              onValueChange={(value) => {
-                setDuplicates(value as 'skip' | 'create');
-              }}
-              options={[
-                {
-                  value: 'skip',
-                  label: `Skip ${rowsWords(rows.duplicates)} that look like existing records`,
-                },
-                { value: 'create', label: `Add ${rowsWords(rows.duplicates)} as new records` },
-              ]}
-            />
+            <p>{`${capitalised(rowsWords(rows.withErrors))} will be left out. Correct them in the file and import it again: a record already here is not added twice.`}</p>
           )}
           <p className="text-muted">
-            An import does not verify numbers, merge records or send anything.
+            An import does not verify numbers, change an email address, merge records or send
+            anything.
           </p>
           {problem !== null && (
             <div role="alert">
-              <Notice tone="danger" title="The records were not imported">
+              <Notice tone="danger" title="Nothing was saved">
                 {problem}
               </Notice>
             </div>
           )}
-          <div>
-            <Button
-              variant="primary"
-              onClick={() => void send()}
-              aria-disabled={pending || creating === 0 || undefined}
-            >
-              {`Import ${counted(job.target, creating)}`}
-            </Button>
-          </div>
+          {nothing ? (
+            <p>Nothing in the file would change a record, so there is nothing to save.</p>
+          ) : (
+            <div>
+              <Button
+                variant="primary"
+                onClick={() => void send()}
+                aria-disabled={pending || undefined}
+              >
+                {workWords(job.target, { add: 'add', update: 'update' }, { adding, updating })}
+              </Button>
+            </div>
+          )}
         </div>
       </Panel>
       {step.dialog}
@@ -219,29 +369,58 @@ function Preview({ job, onDone }: { job: ImportJob; onDone: (result: Result) => 
   );
 }
 
-function Finished({
-  target,
-  created,
-  skipped,
-}: {
-  target: ImportJob['target'];
-  created: number;
-  skipped: number;
-}) {
+/** What the trial run found, by number of rows. */
+function RowStats({ job: { rows } }: { job: ImportJob }) {
   return (
-    <Outcome title={`Imported ${counted(target, created)}`}>
-      <p>
-        {`Skipped ${rowsWords(skipped)} with errors or that looked like existing records.`}{' '}
-        <Link to={CRM_PATH}>Open records</Link> to see the new records.
-      </p>
-    </Outcome>
+    <Stats
+      label="What the file would do"
+      items={[
+        { label: 'New records', value: String(rows.adds) },
+        { label: 'Records to change', value: String(rows.changes) },
+        { label: 'Already the same', value: String(rows.same) },
+        { label: 'Likely duplicates', value: String(rows.duplicates) },
+        { label: 'Refused', value: String(rows.withErrors) },
+      ]}
+    />
+  );
+}
+
+function Finished({ job, result }: { job: ImportJob; result: Result }) {
+  const updating = result.changed + result.linked;
+  const title =
+    workWords(
+      job.target,
+      { add: 'added', update: 'updated' },
+      { adding: result.created, updating },
+    ) || 'Nothing was changed';
+  return (
+    <div className="flex flex-col gap-stack">
+      <Outcome title={title}>
+        <p>
+          <Link to={CRM_PATH}>Open records</Link> to see them.
+          {result.movedOn > 0 &&
+            ` ${capitalised(rowsWords(result.movedOn))} left alone, since someone changed the record after the check. Import the file again to bring them in.`}
+        </p>
+      </Outcome>
+      <Stats
+        label="What the import did"
+        items={[
+          { label: 'Added', value: String(result.created) },
+          { label: 'Changed', value: String(result.changed) },
+          { label: 'Given a reference only', value: String(result.linked) },
+          { label: 'Already the same', value: String(result.same) },
+          { label: 'Duplicates skipped', value: String(result.skippedDuplicates) },
+          { label: 'Refused', value: String(result.skippedErrors) },
+        ]}
+      />
+      <Rows job={job} />
+    </div>
   );
 }
 
 function ImportView() {
   const importId = useParam('importId');
   const { job: state, reload } = useJob(importId);
-  const [result, setResult] = useState<Result | null>(null);
 
   if (state.status === 'loading') return <LoadingState label="Loading the import" />;
   if (state.status === 'failed') {
@@ -255,11 +434,6 @@ function ImportView() {
     );
   }
   const { job } = state;
-  const done =
-    (result === null
-      ? null
-      : { created: result.created, skipped: result.skippedErrors + result.skippedDuplicates }) ??
-    (job.state === 'completed' && job.result !== null ? job.result : null);
 
   return (
     <div className="flex flex-col gap-stack">
@@ -269,7 +443,15 @@ function ImportView() {
           { label: `Import ${targetNoun(job.target)}` },
         ]}
         title={`Import ${targetNoun(job.target)}`}
-        description="Check the rows from your file, then import them. Nothing is created until you confirm."
+        description={
+          job.state === 'completed'
+            ? job.source === null
+              ? 'What each row of your file did.'
+              : `What each row from ${job.source} did.`
+            : job.source === null
+              ? 'See what each row of your file would do, then save the changes.'
+              : `See what each row from ${job.source} would do, then save the changes.`
+        }
       />
       <p role="status" className="text-body font-medium text-ink">
         {stateWords[job.state]}
@@ -279,8 +461,10 @@ function ImportView() {
           {job.failure === null ? 'Upload the file again.' : failureWords[job.failure]}
         </Notice>
       )}
-      {job.state === 'ready' && done === null && <Preview job={job} onDone={setResult} />}
-      {done !== null && <Finished target={job.target} {...done} />}
+      {job.state === 'ready' && <Preview job={job} onDone={reload} />}
+      {job.state === 'completed' && job.result !== null && (
+        <Finished job={job} result={job.result} />
+      )}
     </div>
   );
 }

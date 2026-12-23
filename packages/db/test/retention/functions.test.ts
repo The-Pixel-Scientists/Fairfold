@@ -49,6 +49,7 @@ const TARGETS: readonly Target[] = [
   wholeTable('crm_import_jobs', 'crm.import_job'),
   wholeTable('crm_import_rows', 'crm.import_row'),
   wholeTable('forms_responses', 'forms.respondent_token'),
+  wholeTable('forms_responses', 'forms.response_note'),
   wholeTable('forms_responses', 'forms.response'),
   ...[
     'request_message',
@@ -156,6 +157,7 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
   it('deletes forms rows a fixed day past the time each row holds, as the map says', () => {
     for (const [table, from] of [
       ['forms.respondent_token', 'expires_at'],
+      ['forms.response_note', 'retain_until'],
       ['forms.response', 'retain_until'],
     ] as const) {
       for (const [column, { retention }] of Object.entries(classification[table] ?? {})) {
