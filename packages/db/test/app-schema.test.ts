@@ -122,6 +122,9 @@ describe('the app schema', () => {
         'owner_passport_copy_shared_file USAGE',
         'owner_passport_deliver_share USAGE',
         'owner_passport_open_request USAGE',
+        // Reading a tenant's open jobs before sign-in, and clearing a candidate, migration 0427.
+        'owner_people_public_vacancies USAGE',
+        'owner_people_clear_candidate USAGE',
       ].sort(),
     });
   });
@@ -157,6 +160,8 @@ describe('app.current_tenant_id()', () => {
         'owner_grants_clear_answer_fields',
         'owner_app_destroy_subject_key',
         'owner_party_is_erased',
+        // Clearing a candidate, migration 0427.
+        'owner_people_clear_candidate',
         // The tenant policies on its tables call it, migration 0040.
         'app_operator',
         // The file sweep and file erasure functions, migration 0042.

@@ -1,0 +1,282 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The Recruitment screens, over answers captured from the demo funder
+// (test/fixtures/people), which apps/api checks against the contracts.
+
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import answers from '../../../../test/fixtures/people/console.json' with { type: 'json' };
+import { consoleSession, problem, stubApi } from '../testing/api.ts';
+import type { Reply } from '../testing/api.ts';
+import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
+
+setUpConsoleTests();
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const SHORTLISTING = uuid(1);
+const ASKED = uuid(5);
+const HIDDEN = uuid(6);
+const OFFERED = uuid(7);
+const INTERVIEWING = uuid(8);
+
+const ok = (body: unknown): Reply => ({ status: 200, body });
+const BASE = '/console/recruitment';
+const read = `GET ${BASE}`;
+const answer = (key: string) => answers[key as never] as object;
+
+type Roles = NonNullable<Parameters<typeof consoleSession>[0]>['roles'];
+
+/** Every read the demo funder answered, with whatever a test says instead. */
+function stub(
+  more: Record<string, Reply | ((body: unknown) => Reply)> = {},
+  roles: Roles = ['recruiter'],
+) {
+  return stubApi({
+    'GET /auth/session': ok(consoleSession({ modules: ['grants', 'people'], roles })),
+    ...Object.fromEntries(Object.entries(answers).map(([key, body]) => [key, ok(body)])),
+    ...more,
+  });
+}
+
+const heading = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name });
+
+beforeEach(() => {
+  // The day the answers were captured, so what is past and to come is as it was.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T11:30:00Z') });
+});
+
+describe('the overview', () => {
+  it('says what is waiting and leaves out what is not', async () => {
+    stub();
+    openConsole('/northfield/recruitment');
+    await heading('Recruitment');
+    const waiting = await screen.findByRole('link', { name: 'Offers waiting for an answer' });
+    expect(within(waiting.closest('li') ?? waiting).getByText('1')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Approved and not advertised' })).toBeNull();
+  });
+});
+
+describe('the list of candidates', () => {
+  it('sends a name searched for in the body, and never puts it in an address', async () => {
+    const user = userEvent.setup();
+    const sent = stub();
+    openConsole('/northfield/recruitment/candidates');
+
+    await user.type(await screen.findByLabelText('Name'), 'Garbutt');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(sent.at(-1)).toMatchObject({
+        key: `POST ${BASE}/candidates/search`,
+        body: { words: 'Garbutt' },
+      });
+    });
+    expect(window.location.href).not.toContain('Garbutt');
+    expect(sent.some(({ key }) => key.includes('Garbutt'))).toBe(false);
+  });
+});
+
+describe('a candidate whose name is hidden from the reader', () => {
+  it('is known by a number, with no person, no scores and no history to open', async () => {
+    const user = userEvent.setup();
+    stub();
+    openConsole(`/northfield/recruitment/candidates/${HIDDEN}`);
+    await heading('Candidate 3');
+    expect(screen.queryByRole('tab', { name: 'History' })).toBeNull();
+    await user.click(screen.getByRole('tab', { name: /^Scores/ }));
+    expect(screen.getByText(/2 people have sent scores/)).toBeTruthy();
+  });
+});
+
+describe('moving a candidate on', () => {
+  it('asks why someone is not taken further, and sends it with the stage', async () => {
+    const user = userEvent.setup();
+    const moves = `POST ${BASE}/candidates/moves`;
+    const sent = stub({ [moves]: ok({ moved: 1 }) });
+    openConsole(`/northfield/recruitment/candidates/${INTERVIEWING}`);
+
+    await user.click(await screen.findByRole('button', { name: /^Move/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Move Tegan Gill' });
+    expect(within(dialog).queryByLabelText(/^Why they are not/)).toBeNull();
+    await user.selectOptions(within(dialog).getByLabelText('Stage'), 'Not appointed');
+    const why = within(dialog).getByLabelText(/^Why they are not/);
+    const reason = within(why).getAllByRole('option')[1] as HTMLOptionElement;
+    await user.selectOptions(why, reason);
+    await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(sent.find(({ key }) => key === moves)?.body).toMatchObject({
+      candidateIds: [INTERVIEWING],
+      reasonId: reason.value,
+      goAhead: false,
+    });
+  });
+
+  it('says that the offer stage is not an offer', async () => {
+    const user = userEvent.setup();
+    stub();
+    openConsole(`/northfield/recruitment/candidates/${INTERVIEWING}`);
+    await user.click(await screen.findByRole('button', { name: /^Move/ }));
+    const dialog = await screen.findByRole('dialog');
+    await user.selectOptions(within(dialog).getByLabelText('Stage'), 'Offer');
+    expect(within(dialog).getByText('This does not make an offer')).toBeTruthy();
+  });
+
+  it('records that a check was seen, and never what it says', async () => {
+    const user = userEvent.setup();
+    const check = `PUT ${BASE}/candidates/${OFFERED}/checks/${uuid(24)}`;
+    const sent = stub({ [check]: ok(answer(`${read}/candidates/${OFFERED}`)) });
+    openConsole(`/northfield/recruitment/candidates/${OFFERED}`);
+
+    await user.click(await screen.findByRole('tab', { name: /offer/i }));
+    await user.click(await screen.findByRole('button', { name: /Record.*Two references/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Record “Two references”' });
+    expect(within(dialog).getByText(/not what it says/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === check)?.body).toEqual({
+        seenOn: '2026-12-22',
+        level: '',
+      });
+    });
+  });
+});
+
+describe('scoring', () => {
+  const PAGE = `${BASE}/scoring/${HIDDEN}?step=sift`;
+  const page = answer(`${read}/scoring/${HIDDEN}`);
+
+  it('tells the scorer nothing of who it is, and shows the others only once theirs are sent', async () => {
+    const user = userEvent.setup();
+    const sent = stub({
+      [`GET ${PAGE}`]: ok(page),
+      [`PUT ${PAGE}`]: (body) => {
+        const { scores } = body as { scores: object[] };
+        return ok({
+          ...page,
+          mine: { sentAt: '2026-12-22T11:30:00.000Z', scores, comment: '' },
+          others: [
+            {
+              id: uuid(901),
+              step: 'sift',
+              scorer: 'Dev Ramsay',
+              sentAt: '2026-12-20T11:30:00.000Z',
+              scores: [],
+              average: 3,
+              comment: 'Clear and kind.',
+            },
+          ],
+        });
+      },
+    });
+    openConsole(`/northfield/recruitment/scoring/${HIDDEN}`);
+
+    await heading('Candidate 3');
+    expect(screen.getByText('You are not told who this is')).toBeTruthy();
+    expect(screen.queryByText('What the others gave')).toBeNull();
+    for (const good of screen.getAllByRole('radio', { name: '3: Good evidence' })) {
+      await user.click(good);
+    }
+    await user.click(screen.getByRole('button', { name: 'Send scores' }));
+
+    expect(await screen.findByText('Clear and kind.')).toBeTruthy();
+    expect(sent.at(-1)?.body).toMatchObject({
+      send: true,
+      scores: [42, 43, 44, 45].map((n) => ({ criterionId: uuid(n), score: 3, note: '' })),
+    });
+  });
+
+  it('puts a missing score beside its own criterion', async () => {
+    const user = userEvent.setup();
+    const sent = stub({ [`GET ${PAGE}`]: ok(page) });
+    openConsole(`/northfield/recruitment/scoring/${HIDDEN}`);
+    await user.click(
+      (await screen.findAllByRole('radio', { name: '3: Good evidence' }))[0] as Element,
+    );
+    await user.type(
+      screen.getByLabelText(
+        'Why, for “Makes fair judgements from incomplete information” (optional)',
+      ),
+      'Hard to tell.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Send scores' }));
+    const summary = await screen.findByRole('alert', { name: 'There is a problem' });
+    expect(
+      within(summary)
+        .getByRole('link', { name: 'Choose a score to go with this note.' })
+        .getAttribute('href'),
+    ).toBe(`#score-${uuid(43)}`);
+    expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(false);
+  });
+});
+
+describe('a vacancy', () => {
+  it('warns before finishing shortlisting early, and finishes only when told to', async () => {
+    const user = userEvent.setup();
+    const finish = `POST ${BASE}/vacancies/${SHORTLISTING}/sift`;
+    const sent = stub({
+      [finish]: (body) =>
+        (body as { goAhead: boolean }).goAhead
+          ? ok({
+              ...answer(`${read}/vacancies/${SHORTLISTING}`),
+              siftFinishedAt: '2026-12-22T11:30:00.000Z',
+            })
+          : problem(400, 'Not everyone is scored.', [
+              { field: 'body.goAhead', message: 'Some candidates have not been scored.' },
+            ]),
+    });
+    openConsole(`/northfield/recruitment/vacancies/${SHORTLISTING}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Finish shortlisting' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Finish shortlisting?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Finish shortlisting' }));
+    await user.click(await within(dialog).findByRole('checkbox', { name: /Finish anyway/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Finish shortlisting' }));
+    expect(await screen.findByText('Shortlisting is finished.')).toBeTruthy();
+    expect(sent.filter(({ key }) => key === finish).map(({ body }) => body)).toEqual([
+      { goAhead: false },
+      { goAhead: true },
+    ]);
+  });
+
+  it('is never approved by whoever asked', async () => {
+    stub({}, ['recruiter', 'tenant_admin']);
+    openConsole(`/northfield/recruitment/vacancies/${ASKED}`);
+    await heading('Communications and events officer');
+    expect(screen.getByRole('button', { name: 'Take back' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+  });
+
+  it('is approved by someone else', async () => {
+    const user = userEvent.setup();
+    const vacancy = answer(`${read}/vacancies/${ASKED}`) as { approval: object };
+    const decision = `POST ${BASE}/vacancies/${ASKED}/decision`;
+    const sent = stub(
+      {
+        [`${read}/vacancies/${ASKED}`]: ok({
+          ...vacancy,
+          approval: { ...vacancy.approval, mine: false },
+        }),
+        [decision]: ok({ ...vacancy, status: 'approved', approval: null }),
+      },
+      ['tenant_admin'],
+    );
+    openConsole(`/northfield/recruitment/vacancies/${ASKED}`);
+    await user.click(await screen.findByRole('button', { name: 'Approve' }));
+    await user.click(await screen.findByRole('button', { name: 'Approve vacancy' }));
+    expect(await screen.findByText('Your approval is recorded.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === decision)?.body).toEqual({ outcome: 'approve' });
+  });
+});
+
+describe('someone who only sits on panels', () => {
+  it('starts at what they have to score, and is offered no lists of candidates', async () => {
+    stub({}, ['reviewer']);
+    openConsole('/northfield/recruitment');
+    await heading('Candidates to score');
+    expect(screen.queryByRole('link', { name: 'Candidates' })).toBeNull();
+  });
+});

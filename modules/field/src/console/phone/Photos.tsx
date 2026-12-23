@@ -7,7 +7,7 @@ import { MAX_CAPTION } from '../../contracts/index.ts';
 import type { HeldPhoto } from './held.ts';
 import { withPhotos } from './held.ts';
 import type { Phone } from './phone.ts';
-import { drawOn, redrawn } from './photos.ts';
+import { drawOn, redrawn } from './redraw.ts';
 import { counted } from '../words.ts';
 
 const SMALL = 480;

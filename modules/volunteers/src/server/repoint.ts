@@ -127,6 +127,12 @@ async function repoint(
     .where('volunteer_id', '=', loser.id)
     .returning('id')
     .execute();
+  const notices = await db
+    .updateTable('volunteers.notice')
+    .set(to)
+    .where('volunteer_id', '=', loser.id)
+    .returning('id')
+    .execute();
 
   // Someone still volunteering under either record is still volunteering.
   const returned = survivor.left_on !== null && loser.left_on === null;
@@ -168,6 +174,7 @@ async function repoint(
       ...repointed('volunteers.booking', bookings),
       ...repointed('volunteers.hours', hours),
       ...repointed('volunteers.expense_claim', claims),
+      ...repointed('volunteers.notice', notices),
     ],
   };
 }

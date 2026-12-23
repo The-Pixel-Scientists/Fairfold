@@ -235,6 +235,19 @@ export const reminderRow = (tenant: TestTenant, member: string, change: Row = {}
   ...change,
 });
 
+export const noticeRow = (
+  tenant: TestTenant,
+  parts: VolunteerParts,
+  shift: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  volunteer_id: parts.volunteer,
+  kind: 'shift_moved',
+  shift_id: shift,
+  ...change,
+});
+
 /** The SQLSTATE of inserting `row` into `table` as `role`, always undone, or ok. */
 export function insertOutcome(
   role: LoginRole,

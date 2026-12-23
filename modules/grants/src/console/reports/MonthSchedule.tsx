@@ -4,7 +4,7 @@
 // many fall due in each month and which step of the ladder each is on, with
 // each month's reports one click away.
 
-import { Link, Tag } from '@pixel-scientists/ui';
+import { Disclosure, Link, Tag } from '@pixel-scientists/ui';
 import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import { ladderSteps } from '../../contracts/index.ts';
@@ -66,21 +66,27 @@ export function MonthSchedule({ reports }: { reports: readonly LadderEntry[] }) 
     <ol aria-label="Reports due by month" className="flex flex-col divide-y divide-divider">
       {months.map(({ month, reports: due, counts }) => (
         <li key={month} className="py-3">
-          <details>
-            <summary className="flex min-h-control cursor-pointer flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="min-w-36 text-body font-semibold text-ink">{monthName(month)}</span>
-              <span className="text-body text-ink tabular-nums">
-                {due.length} {due.length === 1 ? 'report' : 'reports'}
-              </span>
-              <span className="flex flex-wrap gap-2">
-                {COUNTED.filter((step) => counts[step] > 0).map((step) => (
-                  <Tag key={step} tone={stepTones[step]}>
-                    {ladderSteps[step]}: {counts[step]}
-                  </Tag>
-                ))}
-              </span>
-            </summary>
-            <ul className="mt-3 flex flex-col gap-2 pl-4">
+          <Disclosure
+            layout="row"
+            label={
+              <>
+                <span className="min-w-36 text-body font-semibold text-ink">
+                  {monthName(month)}
+                </span>
+                <span className="text-body text-ink tabular-nums">
+                  {due.length} {due.length === 1 ? 'report' : 'reports'}
+                </span>
+                <span className="flex flex-wrap gap-2">
+                  {COUNTED.filter((step) => counts[step] > 0).map((step) => (
+                    <Tag key={step} tone={stepTones[step]}>
+                      {ladderSteps[step]}: {counts[step]}
+                    </Tag>
+                  ))}
+                </span>
+              </>
+            }
+          >
+            <ul className="flex flex-col gap-2 pl-4">
               {due.map((entry) => (
                 <li key={entry.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="min-w-28 text-body text-muted">{formatDate(entry.dueOn)}</span>
@@ -90,7 +96,7 @@ export function MonthSchedule({ reports }: { reports: readonly LadderEntry[] }) 
                 </li>
               ))}
             </ul>
-          </details>
+          </Disclosure>
         </li>
       ))}
     </ol>

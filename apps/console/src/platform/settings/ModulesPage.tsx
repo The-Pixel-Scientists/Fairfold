@@ -33,6 +33,7 @@ const about: Record<ReadyModuleId, string> = {
   field: 'Records taken out on a phone, filled in without a signal and sent back.',
   passport:
     "Your organisation's details, people and policies, given once and shared with each funder you choose.",
+  people: 'Vacancies, applications, shortlisting without names, interviews and offers.',
   atlas: 'Who funds what, and where, from open grants data, beside your own grants.',
 };
 

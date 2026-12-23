@@ -72,6 +72,7 @@ describe('module boundaries', () => {
     [consoleScreen, 'react'],
     [consoleScreen, '@pixel-scientists/ui'],
     [consoleScreen, '@pixel-scientists/ui/form-builder'],
+    [consoleScreen, '@pixel-scientists/ui/tool'],
     [consoleScreen, '@pixel-scientists/domain/forms'],
     [consoleScreen, '../contracts/index.ts'],
     [consoleScreen, './PersonTable.tsx'],

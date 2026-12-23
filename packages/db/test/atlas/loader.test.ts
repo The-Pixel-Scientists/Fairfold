@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The open grants loader (migration 0423, ADR 0086): a file shows whole or
+// The open grants loader (migration 0550, ADR 0086): a file shows whole or
 // not at all, takes the place of the last one, is refused when it has shrunk
 // by half, and counts a grant that several sources have only once. Each test
 // loads as app_worker in a transaction that is undone.

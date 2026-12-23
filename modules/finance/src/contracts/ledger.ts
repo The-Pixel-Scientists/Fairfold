@@ -28,7 +28,7 @@ export const REFERENCE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$/;
 export const referenceSchema = z
   .string()
   .trim()
-  .regex(REFERENCE_PATTERN, says(financeMessages.reference));
+  .refine((value) => REFERENCE_PATTERN.test(value), says(financeMessages.reference));
 
 /** What a reference is for: a payee, or a payment request. */
 export const referenceSubjects = ['payee', 'payment'] as const;

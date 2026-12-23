@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The daily load of open grants data (ADR 0086). Migration 0423 registers
+// The daily load of open grants data (ADR 0086). Migration 0550 registers
 // the platform queue; the schedule in ../schedules.ts sends it one job each
 // morning. The job itself is the atlas module's: this file gives it the
 // worker's connection, a client pinned to each source's host and the hash.

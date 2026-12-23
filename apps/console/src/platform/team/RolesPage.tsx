@@ -24,6 +24,7 @@ import {
   Button,
   CheckboxGroup,
   Dialog,
+  Disclosure,
   EmptyState,
   ErrorSummary,
   FormField,
@@ -32,10 +33,10 @@ import {
   PageHeader,
   PageHeading,
   Textarea,
-  WhenLoaded,
   useCan,
   useLoad,
   useSubmit,
+  WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { CheckboxOption } from '@pixel-scientists/ui';
 import { useId, useMemo, useState } from 'react';
@@ -120,16 +121,13 @@ function RolesView() {
         {roleDescription(role.key, own) !== '' && (
           <p className="text-body break-words text-muted">{roleDescription(role.key, own)}</p>
         )}
-        <details className="text-body">
-          <summary className="cursor-pointer text-link underline">
-            {plural(role.permissions.length, 'permission', 'permissions')}
-          </summary>
-          <ul className="mt-2 list-disc pl-6 text-muted">
+        <Disclosure label={plural(role.permissions.length, 'permission', 'permissions')}>
+          <ul className="text-body list-disc pl-6 text-muted">
             {role.permissions.map((permission) => (
               <li key={permission}>{permissionLabel(permission)}</li>
             ))}
           </ul>
-        </details>
+        </Disclosure>
         <p className="text-sm text-muted">
           {role.holders === 0
             ? 'Nobody holds it.'

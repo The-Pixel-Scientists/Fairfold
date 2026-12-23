@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -219,10 +219,9 @@ describe('a submission’s progress reports', () => {
     });
     const { user, panel } = await openTab();
     await user.type(await panel.findByRole('textbox', { name: /^Report title/ }), 'Final report');
-    const due = panel.getByRole('group', { name: 'Due on' });
-    await user.type(within(due).getByRole('textbox', { name: 'Day' }), '31');
-    await user.type(within(due).getByRole('textbox', { name: 'Month' }), '3');
-    await user.type(within(due).getByRole('textbox', { name: 'Year' }), '2028');
+    fireEvent.change(panel.getByLabelText('Due on'), {
+      target: { value: '2028-03-31' },
+    });
     await user.click(panel.getByRole('button', { name: 'Add the report' }));
 
     expect(await panel.findByText('Final report added.')).toBeTruthy();

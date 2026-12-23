@@ -24,6 +24,7 @@ export {
 export { searchRoutes, searchTerm } from './routes.ts';
 export {
   SEARCH_GROUP_LIMIT,
+  SEARCH_LIST_LIMIT,
   searchRequestSchema,
   searchResponseSchema,
   searchResponseSchemas,

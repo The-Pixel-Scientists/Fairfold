@@ -133,3 +133,4 @@ export {
   type LedgerRepayment,
 } from './finance/ledger.ts';
 export { awardFunding, type AwardFlow, type AwardFunding } from './finance/funding.ts';
+export { grantsOwed, type OwedGrant, type RepayableGrant } from './finance/owed.ts';

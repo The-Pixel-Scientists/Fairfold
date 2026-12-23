@@ -6,7 +6,10 @@
 // with its ids, dates and codes. A version a run used keeps its details as
 // the record of where the money went, for as long as the payment is kept
 // (ADR 0043: at least 7 years from the payment), and the database refuses
-// to delete them. Payment requests, run items and references hold ids,
+// to delete them. The reminders written to them about money owed lose their
+// words, and so does what the accounts package said was wrong with a record
+// of theirs, which may repeat a name (ADR 0073). What was owed and what came
+// in stay, as the payments do. Payment requests, run items and references hold ids,
 // amounts, dates and codes: they stay, and with the party erased they name
 // nobody.
 //
@@ -41,6 +44,8 @@ export const financeErasure: ErasureContribution<'finance', Tx> = {
   module: 'finance',
   async erase(tx, subjects) {
     let deleted = 0;
+    let reminders = 0;
+    let problems = 0;
     const db = financeDb(tx);
     for (const { partyId } of subjects) {
       if (!(await isErased(tx, partyId))) continue;
@@ -63,7 +68,34 @@ export const financeErasure: ErasureContribution<'finance', Tx> = {
         .returning('v.id')
         .execute();
       deleted += rows.length;
+      // A reminder still to go is not sent, and none keeps its words.
+      const about = db
+        .updateTable('finance.owed_chase')
+        .where((eb) => eb.or([eb('payer_party_id', '=', partyId), eb('person_id', '=', partyId)]));
+      const stopped = await about
+        .set({ status: 'skipped', outcome_code: 'erased', subject: null, body: null })
+        .where('status', '=', 'waiting')
+        .returning('id')
+        .execute();
+      const cleared = await about
+        .set({ subject: null, body: null })
+        .where((eb) => eb.or([eb('subject', 'is not', null), eb('body', 'is not', null)]))
+        .returning('id')
+        .execute();
+      reminders += stopped.length + cleared.length;
+      const told = await db
+        .updateTable('finance.accounts_record')
+        .set({ problem_detail: null })
+        .where('party_id', '=', partyId)
+        .where('problem_detail', 'is not', null)
+        .returning('id')
+        .execute();
+      problems += told.length;
     }
-    return { 'finance.bank_account_version': deleted };
+    return {
+      'finance.bank_account_version': deleted,
+      'finance.owed_chase': reminders,
+      'finance.accounts_record': problems,
+    };
   },
 };

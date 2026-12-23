@@ -420,6 +420,7 @@ Add a host for each of these an organisation uses:
 | [Single sign-on](../admin/single-sign-on.md) with OpenID Connect | The provider's host and any other its discovery document names: `login.microsoftonline.com` for Microsoft Entra ID; `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com` for Google |
 | Webhooks, in Integrations                                        | The host of each webhook's address                                                                                                                                                                     |
 | Companies House and Charity Commission checks, in Due Diligence  | `api.company-information.service.gov.uk`, `api.charitycommission.gov.uk`                                                                                                                               |
+| [An accounts package](../admin/accounts-package.md), in Payments | `identity.xero.com` and `api.xero.com` for Xero                                                                                                                                                        |
 | A nightly copy to a warehouse of their own                       | The PostgreSQL server with its port, such as `db.example.org:5432`; or `bigquery.googleapis.com` and `oauth2.googleapis.com`                                                                           |
 
 Checking that an organisation owns a sign-in domain needs no entry: `egress`

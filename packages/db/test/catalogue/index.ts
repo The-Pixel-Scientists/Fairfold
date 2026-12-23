@@ -17,6 +17,7 @@ import { grants } from './grants.ts';
 import { migrations } from './migrations.ts';
 import { party } from './party.ts';
 import { passport } from './passport.ts';
+import { people } from './people.ts';
 import { pgboss } from './pgboss.ts';
 import { privacy } from './privacy.ts';
 import { volunteers } from './volunteers.ts';
@@ -69,6 +70,7 @@ const SCHEMAS: Readonly<Record<string, SchemaCatalogue>> = {
   forms,
   privacy,
   finance,
+  people,
   volunteers,
   atlas,
   passport,

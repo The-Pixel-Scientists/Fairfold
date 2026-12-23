@@ -100,7 +100,7 @@ function Phones({ devices, reload }: { devices: readonly Device[]; reload: () =>
       header: 'Lost or replaced?',
       cell: (device) => (
         <Button
-          variant="quiet"
+          variant="dangerOutline"
           onClick={() => {
             setStopping(device);
           }}

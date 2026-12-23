@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What the workspace's atlas tables refuse (migration 0424), and what its
+// What the workspace's atlas tables refuse (migration 0551), and what its
 // four reading functions answer: a gap is about a place or a theme and what
 // it is about is fixed, a note never changes, and a theme's words find a
 // grant in any of their endings but a phrase only word for word.

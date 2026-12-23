@@ -4,6 +4,17 @@
 
 ### Added
 
+- **Money owed to you**: record what someone has to pay back, with one date or
+  instalments. The page shows what is late, what to chase and what came in.
+  Reminders are written from your own wording and sent by a person. A write-off
+  needs a second person's approval. Money that comes in on a grant is recorded
+  on the grant too.
+- **Your accounts package**: link Xero, or practice accounts to try it on. See
+  what is not in your accounts yet, send up to 200 records at a time, and see
+  where each stands there. Programmes, funds and kinds of money owed can go to
+  accounts and tracking categories of their own.
+- Home and the Payments page say when money is ready to be chased, when a
+  write-off is waiting and when the accounts refused something.
 - Due Diligence can ask which payees share an account. The answer names two
   payees and a time, compared by fingerprint with nothing unsealed (#396).
 - Subject access exports include a payee's bank details versions, their
@@ -11,3 +22,8 @@
   paid them. Sealed values show only that they are held.
 - Erasing a payee deletes every set of their bank details that no payment
   used. Details a payment went to are kept with the payment.
+
+### Changed
+
+- **Export for your ledger** is now on the Payments ledger page.
+- A reference with a character that is not allowed now says which are.

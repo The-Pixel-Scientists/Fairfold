@@ -17,25 +17,25 @@ import {
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import {
+  FilterSelect,
+  anId,
+  count,
+  counted,
+  longMonth,
+  monthsAfter,
+  percent,
+  shortMonth,
+  useFilters,
+} from '@pixel-scientists/ui/tool';
 
 import { formatDay, wholeHours } from '../contracts/index.ts';
 import type { Figures, RoleSummary } from '../contracts/index.ts';
-import { anId, FilterSelect, useFilters } from './filters.tsx';
 import { loadFigures, loadRoles } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { SectionNav } from './SectionNav.tsx';
-import { count, counted, longMonth, shortMonth } from './words.ts';
 
 const known = { to: (value: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value), role: anId };
-
-/** The month some months after another, both `YYYY-MM`. */
-export function monthsAfter(month: string, by: number): string {
-  const [year = 0, number = 1] = month.split('-').map(Number);
-  return new Date(Date.UTC(year, number - 1 + by, 1)).toISOString().slice(0, 7);
-}
-
-const percent = (part: number, whole: number) =>
-  whole === 0 ? 'No one yet' : `${String(Math.round((part / whole) * 100))}%`;
 
 const sum = (figures: Figures, of: (month: Figures['months'][number]) => number) =>
   figures.months.reduce((total, month) => total + of(month), 0);

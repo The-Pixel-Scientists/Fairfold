@@ -97,10 +97,9 @@ export function DecisionsTable({
       header: <span className="sr-only">Actions</span>,
       align: 'end',
       cell: (row) => (
-        <span className="flex justify-end gap-1">
+        <span className="flex justify-end gap-2">
           {!isReleased(row) && (
             <Button
-              variant="quiet"
               onClick={() => {
                 onRecord(row);
               }}
@@ -111,7 +110,6 @@ export function DecisionsTable({
           )}
           {row.decision && (
             <Button
-              variant="quiet"
               onClick={() => {
                 onPreview(row);
               }}

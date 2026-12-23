@@ -145,4 +145,35 @@ describe('Combobox', () => {
     expect(screen.getByRole('status').textContent).toBe('3 results in 2 tools');
     expect(document.querySelector('[role="listbox"]')?.getAttribute('aria-busy')).toBe('true');
   });
+
+  it('hears Enter with nothing highlighted, and closes', async () => {
+    const onSubmit = vi.fn();
+    const onSelect = vi.fn();
+    render(<Example onSubmit={onSubmit} onSelect={onSelect} />);
+    await userEvent.type(box(), 'a{Enter}');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('listbox')).toBeNull();
+
+    await userEvent.type(box(), 'b{ArrowDown}{Enter}');
+    expect(onSelect).toHaveBeenCalledWith('a1');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads out a heading that is not shown', async () => {
+    render(
+      <Example
+        groups={[
+          {
+            id: 'all',
+            label: 'All results',
+            hideLabel: true,
+            options: [{ id: 'x', label: 'All' }],
+          },
+        ]}
+      />,
+    );
+    await userEvent.type(box(), 'a');
+    expect(screen.getByRole('group', { name: 'All results' })).toBeTruthy();
+    expect(screen.getByText('All results').className).toBe('sr-only');
+  });
 });

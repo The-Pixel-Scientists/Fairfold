@@ -110,6 +110,9 @@ comes out in v1.1:
 - **Fund Accounting** has its first version: restricted and unrestricted
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.
+- **Payments** keeps money owed back, such as unspent grants and recoverable
+  grants, and links to the organisation's accounts package, starting with
+  Xero. The Xero link still needs checking against a live organisation.
 
 ## After v1.0
 

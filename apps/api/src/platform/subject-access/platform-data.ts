@@ -88,6 +88,8 @@ export const withheldAuditActions: Readonly<Record<string, string>> = {
 export const withheldAuditEntityTypes: Readonly<Record<string, string>> = {
   'grants.monitoring':
     'Equality monitoring events show who answered or withdrew. They are provided separately by the data protection lead.',
+  'people.monitoring':
+    'Equality monitoring events show who answered or withdrew. They are provided separately by the data protection lead.',
 };
 
 /** Fields dropped from the changes of the audit events that are kept, each with why. */

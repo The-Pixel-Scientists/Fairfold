@@ -142,7 +142,7 @@ const visits: readonly Visit[] = [
 ];
 
 /**
- * Organisations the CRM holds twice under names that differ only in case,
+ * Organisations the CRM holds twice, the second with "The" in front of its name,
  * flagged as possible duplicates for the due diligence officer: two still
  * open, one already looked at and dismissed.
  */
@@ -264,8 +264,9 @@ export async function writeDuplicateFlags(writer: PartWriter): Promise<void> {
 
   for (const [nth, [name, dismissed]] of flags.entries()) {
     const { rows } = await client.query<{ id: string }>(
-      `SELECT id FROM party.organisation WHERE lower(name) = lower($1) ORDER BY name, id LIMIT 2`,
-      [name],
+      // The archive holds the second under the same name with "The" in front.
+      `SELECT id FROM party.organisation WHERE name IN ($1, $2) ORDER BY name, id LIMIT 2`,
+      [name, `The ${name}`],
     );
     const [first, second] = rows;
     if (first === undefined || second === undefined) {

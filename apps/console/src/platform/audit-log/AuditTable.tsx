@@ -36,7 +36,7 @@ export function AuditTable({ events, zone, onOpen, onHelp }: AuditTableProps) {
     },
     {
       key: 'entity',
-      header: 'Entity',
+      header: 'Record',
       cell: (event) => (
         <span className={`${wrap} flex flex-col`}>
           {entityLabel(event.entityType)}
@@ -52,7 +52,6 @@ export function AuditTable({ events, zone, onOpen, onHelp }: AuditTableProps) {
       align: 'end',
       cell: (event) => (
         <Button
-          variant="quiet"
           onClick={() => {
             onOpen(event);
           }}

@@ -5,10 +5,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
-  asProblem,
-  Button,
   DataTable,
-  EmptyState,
   Link,
   PageHeader,
   Panel,
@@ -18,12 +15,12 @@ import {
   useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import { useState } from 'react';
-
+import { LinkButton, SetUp, WaitingList, count } from '@pixel-scientists/ui/tool';
+import type { WaitingItem } from '@pixel-scientists/ui/tool';
 import { setUpVolunteering, wholeHours } from '../contracts/index.ts';
 import type { Overview } from '../contracts/index.ts';
 import { loadOverview } from './loaders.ts';
-import { Gate, LinkButton } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import {
   APPLICATIONS_PATH,
   CHECKS_PATH,
@@ -39,72 +36,31 @@ import {
 } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
 import { applicationColumns, evidenceColumns, shiftColumns } from './tables.tsx';
-import { count } from './words.ts';
 
 /** Asks for the suggested stages, checks and lists, before anything else can be done. */
-function SetUp({ onDone }: { onDone: () => void }) {
-  const configure = useCan('volunteers.settings.manage');
-  const [problem, setProblem] = useState('');
-  const [pending, setPending] = useState(false);
-  if (!configure) {
-    return (
-      <EmptyState title="Volunteering is not set up yet">
-        <p>
-          Someone who may change Volunteers’ settings needs to set it up first. Then roles, people
-          and shifts appear here.
-        </p>
-      </EmptyState>
-    );
-  }
-  const start = async () => {
-    setPending(true);
-    setProblem('');
-    try {
-      await call(setUpVolunteering, {});
-      onDone();
-    } catch (error) {
-      setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
-      setPending(false);
-    }
-  };
+function Start({ onDone }: { onDone: () => void }) {
   return (
-    <EmptyState
+    <SetUp
       title="Set volunteering up"
-      action={
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="primary"
-            aria-disabled={pending || undefined}
-            onClick={() => {
-              if (!pending) void start();
-            }}
-          >
-            Use the suggested set-up
-          </Button>
-          {problem !== '' && (
-            <p role="alert" className="font-medium text-danger">
-              {problem}
-            </p>
-          )}
-        </div>
-      }
+      may={useCan('volunteers.settings.manage')}
+      waiting={{
+        title: 'Volunteering is not set up yet',
+        words:
+          'Someone who may change Volunteers’ settings needs to set it up first. Then roles, people and shifts appear here.',
+      }}
+      start={() => call(setUpVolunteering, {})}
+      onDone={onDone}
     >
       <p>
         Fairfold suggests stages from applying to leaving, references and checks to ask for, and
         lists for expenses, thank-yous and reasons for leaving. All of it is yours to rename, add to
         or take away in Settings, before or after you start.
       </p>
-    </EmptyState>
+    </SetUp>
   );
 }
 
-interface Waiting {
-  to: string;
-  label: string;
-  n: number;
-}
-
-function waitingOf({ waiting }: Overview): readonly Waiting[] {
+function waitingOf({ waiting }: Overview): readonly WaitingItem[] {
   return [
     { to: APPLICATIONS_PATH, label: 'People applying', n: waiting.applications },
     { to: `${CHECKS_PATH}?state=lapsed`, label: 'Checks and training lapsed', n: waiting.lapsed },
@@ -125,27 +81,6 @@ function waitingOf({ waiting }: Overview): readonly Waiting[] {
     { to: `${CLAIMS_PATH}?status=asked`, label: 'Expenses to approve', n: waiting.claimsToApprove },
     { to: `${CLAIMS_PATH}?status=approved`, label: 'Expenses to pay', n: waiting.claimsToPay },
   ];
-}
-
-function WaitingList({ overview }: { overview: Overview }) {
-  const all = waitingOf(overview);
-  const due = all.filter(({ n }) => n > 0);
-  if (due.length === 0) {
-    return <p className="text-body text-muted">Nothing is waiting for anyone.</p>;
-  }
-  return (
-    <ul className="grid gap-x-8 sm:grid-cols-2">
-      {due.map(({ to, label, n }) => (
-        <li
-          key={to}
-          className="flex items-baseline justify-between gap-4 border-b border-divider py-2.5 text-body"
-        >
-          <Link to={to}>{label}</Link>
-          <span className="font-semibold text-ink tabular-nums">{count(n)}</span>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 function Ready({ overview }: { overview: Overview }) {
@@ -175,7 +110,7 @@ function Ready({ overview }: { overview: Overview }) {
       />
       {fresh && <FirstSteps />}
       <Panel title="Waiting for someone">
-        <WaitingList overview={overview} />
+        <WaitingList items={waitingOf(overview)} />
       </Panel>
       {applications.length > 0 && (
         <Panel
@@ -257,7 +192,7 @@ function Body() {
   const { state, retry } = useLoad(loadOverview);
   return (
     <WhenLoaded state={state} label="Loading volunteering" retry={retry}>
-      {(overview) => (overview.setUp ? <Ready overview={overview} /> : <SetUp onDone={retry} />)}
+      {(overview) => (overview.setUp ? <Ready overview={overview} /> : <Start onDone={retry} />)}
     </WhenLoaded>
   );
 }

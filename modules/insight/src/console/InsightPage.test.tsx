@@ -328,7 +328,7 @@ describe('making an equality monitoring report', () => {
     await user.click(screen.getByLabelText('Equality monitoring report'));
     await user.selectOptions(await screen.findByLabelText('Question'), 'What is your age?');
     await user.selectOptions(
-      await screen.findByLabelText('Round'),
+      await screen.findByLabelText('Round, or year of recruitment'),
       'Community Spaces Fund: Spring 2027',
     );
     await user.click(screen.getByRole('button', { name: 'Create report' }));
@@ -353,12 +353,12 @@ describe('making an equality monitoring report', () => {
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText('Name'), 'Age of applicants');
     await user.click(screen.getByLabelText('Equality monitoring report'));
-    await screen.findByLabelText('Round');
+    await screen.findByLabelText('Round, or year of recruitment');
     await user.click(screen.getByRole('button', { name: 'Create report' }));
 
     const summary = await screen.findByRole('alert');
     expect(summary.textContent).toContain('Choose a question.');
-    expect(summary.textContent).toContain('Choose a round.');
+    expect(summary.textContent).toContain('Choose a round, or a year of recruitment.');
     expect(sent.filter(({ key }) => key.startsWith('POST'))).toEqual([]);
   });
 });

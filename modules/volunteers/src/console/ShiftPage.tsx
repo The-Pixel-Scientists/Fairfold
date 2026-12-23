@@ -29,6 +29,21 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import {
+  AreaField,
+  ChoiceField,
+  ConfirmDialog,
+  FormDialog,
+  None,
+  TextField,
+  chosen,
+  count,
+  counted,
+  naming,
+  refuseFields,
+  topField,
+  useParam,
+} from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import {
@@ -41,13 +56,11 @@ import {
   updateVolunteerShift,
 } from '../contracts/index.ts';
 import type { Booking, BookingStatus, Shift } from '../contracts/index.ts';
-import { AreaField, ChoiceField, TextField } from './fields.tsx';
 import { loadShift } from './loaders.ts';
-import { ConfirmDialog, FormDialog, Gate, None, useParam } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { rolePath, SHIFTS_PATH, VOLUNTEERS_PATH } from './paths.ts';
 import { nameOf, VolunteerLink } from './PersonName.tsx';
-import { chosen, naming, refuseFields, topField } from './problems.ts';
-import { bookingWords, count, counted } from './words.ts';
+import { bookingWords } from './words.ts';
 
 interface DialogProps {
   shift: Shift;
@@ -510,6 +523,7 @@ function ShiftView({ initial }: { initial: Shift }) {
                     Change shift
                   </Button>
                   <Button
+                    variant="dangerOutline"
                     onClick={() => {
                       setAsking('cancel');
                     }}

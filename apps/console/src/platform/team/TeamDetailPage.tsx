@@ -107,7 +107,7 @@ function DetailView({ teamId }: { teamId: string }) {
       cell: (member) =>
         !archived && (
           <Button
-            variant="quiet"
+            variant="dangerOutline"
             onClick={() => {
               setOpen({ kind: 'remove', member });
             }}

@@ -28,9 +28,7 @@ describe('choosing submissions', () => {
     openConsole(PATH);
     await screen.findByRole('table', { name: 'Submissions' });
     expect(bar().getByText('Select submissions to act on several at once.')).toBeTruthy();
-    expect(bar().getByRole<HTMLButtonElement>('button', { name: 'Move to stage' }).disabled).toBe(
-      true,
-    );
+    expect(bar().queryByRole('button')).toBeNull();
 
     await user.click(box('Select Harbourside Youth Project'));
     expect(bar().getByText('1 submission selected')).toBeTruthy();

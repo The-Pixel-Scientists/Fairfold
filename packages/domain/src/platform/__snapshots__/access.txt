@@ -91,6 +91,10 @@ finance.payments.read (console; tenant)
 finance.payment_runs.prepare (console; tenant)
 finance.payment_runs.approve (console; tenant)
 finance.payment_runs.release (console; tenant, step-up for changes)
+finance.owed.manage (console; tenant)
+finance.write_offs.approve (console; tenant)
+finance.accounts.manage (console; tenant, step-up for changes)
+finance.accounts.send (console; tenant)
 governance.records.read (console; tenant)
 governance.boards.manage (console; tenant)
 governance.meetings.manage (console; tenant)
@@ -140,6 +144,14 @@ volunteers.own.manage (portal; own_person)
 field.work.use (console; tenant)
 field.sends.oversee (console; tenant)
 field.settings.manage (console; tenant)
+people.vacancies.read (console; tenant)
+people.vacancies.manage (console; tenant)
+people.vacancies.approve (console; tenant, step-up for changes)
+people.candidates.read (console; tenant)
+people.candidates.manage (console; tenant)
+people.panel.score (console; tenant)
+people.settings.manage (console; tenant)
+people.applications.own (portal; own_person)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -153,6 +165,8 @@ tenant_admin (console, "Administrator"):
   platform.tasks.use
   platform.lists.download
   platform.questions.manage
+  platform.approvals.read
+  platform.approvals.decide
   grants.documents.manage
   grants.history.load
   platform.rates.manage
@@ -209,6 +223,13 @@ tenant_admin (console, "Administrator"):
   passport.settings.manage
   passport.requests.manage
   passport.received.read
+  people.vacancies.read
+  people.vacancies.manage
+  people.vacancies.approve
+  people.candidates.read
+  people.candidates.manage
+  people.panel.score
+  people.settings.manage
   atlas.map.read
   atlas.gaps.manage
   atlas.settings.manage
@@ -274,6 +295,7 @@ programme_manager (console, "Programme manager"):
   passport.profile.read
   passport.requests.manage
   passport.received.read
+  people.panel.score
   atlas.map.read
   atlas.gaps.manage
 
@@ -283,6 +305,7 @@ reviewer (console, "Reviewer"):
   platform.search.use
   governance.policies.read
   governance.interests.declare
+  people.panel.score
 
 due_diligence_officer (console, "Due diligence officer"):
   platform.files.download
@@ -343,6 +366,8 @@ payments_preparer (console, "Prepare payments"):
   finance.bank_details.propose
   finance.payments.read
   finance.payment_runs.prepare
+  finance.owed.manage
+  finance.accounts.send
   platform.rates.manage
   governance.policies.read
   governance.interests.declare
@@ -359,6 +384,8 @@ payments_approver (console, "Approve payments"):
   finance.bank_details.reveal
   finance.payments.read
   finance.payment_runs.approve
+  finance.write_offs.approve
+  finance.accounts.manage
   platform.rates.manage
   governance.policies.read
   governance.interests.declare
@@ -413,6 +440,22 @@ volunteer_coordinator (console, "Volunteer coordinator"):
   volunteers.expenses.approve
   volunteers.settings.manage
 
+recruiter (console, "Recruiter"):
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  platform.files.download
+  party.records.read
+  party.records.manage
+  crm.records.read
+  platform.approvals.read
+  people.vacancies.read
+  people.vacancies.manage
+  people.candidates.read
+  people.candidates.manage
+  people.panel.score
+  people.settings.manage
+
 applicant (portal, "Applicant"):
   party.profile.manage
   grants.applications.apply
@@ -421,6 +464,7 @@ applicant (portal, "Applicant"):
   volunteers.own.manage
   governance.boards.join
   passport.requests.open
+  people.applications.own
 
 trustee (portal, "Trustee"):
   party.profile.manage

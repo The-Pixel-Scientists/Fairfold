@@ -26,6 +26,7 @@ import { passportWarehouse } from '@pixel-scientists/passport/server';
 import { atlasWarehouse } from '@pixel-scientists/atlas/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyPersonalData, partyWarehouse } from '@pixel-scientists/party/server';
+import { peopleWarehouse } from '@pixel-scientists/people/server';
 import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 import { moduleOfSchema } from '@pixel-scientists/domain/platform';
 import { warehouseModelVersion } from '@pixel-scientists/domain/warehouse';
@@ -169,6 +170,7 @@ const deps = {
     volunteersWarehouse,
     fieldWarehouse,
     passportWarehouse,
+    peopleWarehouse,
     atlasWarehouse,
   ],
   personal: partyPersonalData,

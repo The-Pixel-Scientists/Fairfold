@@ -213,7 +213,7 @@ export function RowButton({
   onClick: () => void;
 }) {
   return (
-    <Button variant="quiet" onClick={onClick}>
+    <Button onClick={onClick}>
       {label} <span className="sr-only">{target}</span>
     </Button>
   );

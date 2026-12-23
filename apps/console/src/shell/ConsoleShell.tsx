@@ -9,6 +9,7 @@ import { productName } from '../product.ts';
 import { AccountControls, FunderMark } from './AccountControls.tsx';
 import { GlobalSearch } from './search/GlobalSearch.tsx';
 import { navLinkClassName } from './navLink.ts';
+import { Version } from './Version.tsx';
 import { groupedItems } from './navigation.ts';
 import type { NavigationGroup } from './navigation.ts';
 
@@ -114,6 +115,7 @@ export function ConsoleShell({ session, children }: { session: SessionData; chil
         </>
       }
       account={<AccountControls session={session} />}
+      about={<Version />}
     >
       {children}
     </AppShell>

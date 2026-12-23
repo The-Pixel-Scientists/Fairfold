@@ -180,7 +180,6 @@ function Grid({
             header: 'Change',
             cell: (row: PeriodBudget) => (
               <Button
-                variant="quiet"
                 onClick={() => {
                   setEditing(row);
                 }}

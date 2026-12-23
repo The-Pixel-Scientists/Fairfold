@@ -17,19 +17,26 @@ import {
   useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import {
+  FilterSelect,
+  LinkButton,
+  PagedTable,
+  aDay,
+  anId,
+  counted,
+  oneOf,
+  useFilters,
+  usePaged,
+} from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import { formatDay, shiftTimes } from '../contracts/index.ts';
 import type { RoleSummary, ShiftSummary } from '../contracts/index.ts';
-import { aDay, anId, FilterSelect, oneOf, useFilters } from './filters.tsx';
 import { loadRoles, pageOfShifts } from './loaders.ts';
-import { usePaged } from './paged.ts';
-import { PagedTable } from './PagedTable.tsx';
-import { Gate, LinkButton } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { NEW_SHIFT_PATH, shiftPath } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
 import { PlacesTaken, shiftColumns } from './tables.tsx';
-import { counted } from './words.ts';
 
 const views = {
   '': 'The rota, a week at a time',

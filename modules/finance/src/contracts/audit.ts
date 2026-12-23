@@ -34,6 +34,41 @@ export const financeAuditActions = defineAuditActions('finance', [
   'finance.ledger_layout.changed',
   // The ledger export made: a read of payees' names, with its counts.
   'finance.ledger.exported',
+  // Money owed back (issue 390).
+  'finance.owed.created',
+  'finance.owed.changed',
+  // New dates agreed, with the old ones kept.
+  'finance.owed.planned',
+  'finance.owed.received',
+  'finance.owed.receipt_voided',
+  'finance.owed.chased',
+  // The worker sent a reminder, or could not.
+  'finance.owed.reminder_sent',
+  'finance.owed.reminder_not_sent',
+  'finance.owed.write_off_requested',
+  'finance.owed.write_off_rejected',
+  'finance.owed.write_off_withdrawn',
+  'finance.owed.written_off',
+  'finance.owed.cancelled',
+  'finance.owed.reopened',
+  'finance.owed_settings.changed',
+  // The link to the accounts package (issue 389).
+  'finance.accounts_link.created',
+  'finance.accounts_link.credentials_changed',
+  'finance.accounts_link.changed',
+  'finance.accounts_link.ended',
+  // The package refused the link, or could not be reached, and sending stopped.
+  'finance.accounts_link.stopped',
+  'finance.accounts_mapping.changed',
+  'finance.accounts_record.queued',
+  'finance.accounts_record.left_out',
+  'finance.accounts_record.put_back',
+  'finance.accounts_record.sent',
+  'finance.accounts_record.refused',
+  // Any of the above for a payment to someone erased since, whom the record cannot name.
+  'finance.accounts_record.unnamed_changed',
+  // The package now says something else about a record it was sent.
+  'finance.accounts_record.status_read',
 ]);
 
 export type FinanceAuditAction = (typeof financeAuditActions)[number];

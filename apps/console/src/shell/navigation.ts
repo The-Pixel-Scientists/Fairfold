@@ -84,6 +84,7 @@ const modulePages: Readonly<Record<ReadyModuleId, NavigationPage>> = {
   volunteers: 'volunteers',
   field: 'field',
   passport: 'passport',
+  people: 'people',
   atlas: 'atlas',
 };
 

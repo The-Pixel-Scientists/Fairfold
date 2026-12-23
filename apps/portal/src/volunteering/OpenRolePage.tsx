@@ -20,7 +20,7 @@ import {
   volunteerRolePath,
 } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
-import { startCrumb } from './parts.tsx';
+import { startCrumb } from '../own/parts.tsx';
 
 const crumbs = [startCrumb, { label: 'Volunteer', to: VOLUNTEER_ROLES_PATH }];
 

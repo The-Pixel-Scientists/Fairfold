@@ -5,6 +5,18 @@
 import { call } from '@pixel-scientists/domain/api';
 import { todayIn } from '@pixel-scientists/domain/platform';
 import { Checkbox, Notice, useSubmit, useTenantTimeZone } from '@pixel-scientists/ui';
+import {
+  AreaField,
+  ChoiceField,
+  FormDialog,
+  TextField,
+  chosen,
+  counted,
+  named,
+  naming,
+  titled,
+  topField,
+} from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -19,12 +31,9 @@ import {
   updateVolunteer,
 } from '../contracts/index.ts';
 import type { Evidence, EvidenceStatus, Involvement, Volunteer } from '../contracts/index.ts';
-import { AreaField, ChoiceField, named, TextField, titled } from './fields.tsx';
 import type { Choices } from './loaders.ts';
-import { FormDialog } from './Page.tsx';
 import { nameOf } from './PersonName.tsx';
-import { chosen, naming, topField } from './problems.ts';
-import { counted, evidenceStatusWords } from './words.ts';
+import { evidenceStatusWords } from './words.ts';
 
 interface DialogProps {
   volunteer: Volunteer;

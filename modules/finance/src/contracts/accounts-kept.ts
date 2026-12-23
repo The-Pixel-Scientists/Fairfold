@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What the link to the accounts package keeps as JSON, checked as it is
+// read back: the lines of a record, and the accounts chosen for the link.
+
+import { z } from 'zod';
+
+import { accountsPackageKeys } from './accounts-link.ts';
+
+export const packageKeySchema = z.enum(accountsPackageKeys);
+
+const optionSchema = z.object({
+  categoryId: z.string(),
+  category: z.string(),
+  id: z.string(),
+  name: z.string(),
+});
+
+/** One of the package's options, with the category it belongs to. */
+export type CodedOption = z.infer<typeof optionSchema>;
+
+/** A line as it is kept and sent. On a journal, below nothing is a credit. */
+const codedLineSchema = z.object({
+  account: z.string(),
+  bank: z.boolean(),
+  amountMinor: z.int(),
+  about: z.string(),
+  options: z.array(optionSchema),
+});
+
+export type CodedLine = z.infer<typeof codedLineSchema>;
+
+export const codedLinesSchema = z.array(codedLineSchema);
+
+/** The accounts chosen for a link. One not chosen yet is null. */
+export const linkAccountsSchema = z
+  .object({
+    grants: z.string().nullable().default(null),
+    payable: z.string().nullable().default(null),
+    bank: z.string().nullable().default(null),
+    returned: z.string().nullable().default(null),
+  })
+  .strip();

@@ -68,7 +68,7 @@ export const modules = {
   connect: { label: toolNames.connect, schemas: ['connect'], switchable: true, ready: true },
   dca: { label: toolNames.dca, schemas: ['dca'], switchable: true, ready: false },
   funds: { label: toolNames.funds, schemas: ['funds'], switchable: true, ready: true },
-  people: { label: toolNames.people, schemas: ['people'], switchable: true, ready: false },
+  people: { label: toolNames.people, schemas: ['people'], switchable: true, ready: true },
   volunteers: {
     label: toolNames.volunteers,
     schemas: ['volunteers'],

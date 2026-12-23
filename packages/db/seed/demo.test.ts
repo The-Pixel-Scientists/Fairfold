@@ -16,6 +16,7 @@ import { openGrants, stages, themes } from './scenarios/demo/openGrants.ts';
 import { digitalDen, kinds, sharedContent } from './scenarios/demo/workspace.ts';
 import { TRUSTEE } from './scenarios/demo/registers.ts';
 import { dueOneMonthAfter } from './scenarios/demo/privacy.ts';
+import { officerAnswers, officerForm } from './scenarios/demo/recruitment.ts';
 import { buddyForm, namedVolunteers } from './scenarios/demo/volunteers.ts';
 import { personEmail } from './scenarios/wave1/write.ts';
 import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
@@ -152,6 +153,19 @@ describe('the demo digital buddy form', () => {
     const form = parseDefinition(buddyForm);
     expect(form.success).toBe(true);
     if (form.success) expect(validateAnswers(form.data, answers, 'submit')).toEqual([]);
+  });
+});
+
+describe('the demo form for a community grants officer', () => {
+  it('takes the answers of every candidate the seed writes', () => {
+    const form = parseDefinition(officerForm);
+    expect(form.success).toBe(true);
+    if (!form.success) return;
+    for (let index = 0; index < 16; index += 1) {
+      expect(validateAnswers(form.data, officerAnswers(index), 'submit'), String(index)).toEqual(
+        [],
+      );
+    }
   });
 });
 

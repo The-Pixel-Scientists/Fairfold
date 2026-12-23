@@ -194,7 +194,14 @@ const contributions: Contribution[] = [
   },
   {
     module: 'finance',
-    tables: fed({ finance_payment: [], finance_payment_run: [], finance_payment_run_item: [] }),
+    tables: fed({
+      finance_payment: [],
+      finance_payment_run: [],
+      finance_payment_run_item: [],
+      finance_owed: [],
+      finance_owed_due: [],
+      finance_owed_receipt: [],
+    }),
   },
   {
     module: 'governance',
@@ -287,6 +294,16 @@ const contributions: Contribution[] = [
       volunteer_involvement: [],
       volunteer_role: [],
       volunteer_shift: [],
+    }),
+  },
+  {
+    module: 'people',
+    tables: fed({
+      vacancy: [],
+      job_application: [],
+      job_application_move: [],
+      job_interview: [],
+      job_offer: [],
     }),
   },
   {

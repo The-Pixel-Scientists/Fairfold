@@ -18,6 +18,7 @@ const named: Readonly<Record<string, readonly [table: WarehouseTableName, name: 
   round_id: ['grants_round', 'title'],
   organisation_id: ['organisation', 'name'],
   host_organisation_id: ['organisation', 'name'],
+  payer_party_id: ['organisation', 'name'],
   board_id: ['governance_board', 'name'],
   holder_board_id: ['governance_board', 'name'],
   meeting_id: ['governance_meeting', 'title'],
@@ -33,6 +34,7 @@ const named: Readonly<Record<string, readonly [table: WarehouseTableName, name: 
   from_period_id: ['funds_period', 'name'],
   to_period_id: ['funds_period', 'name'],
   role_id: ['volunteer_role', 'title'],
+  vacancy_id: ['vacancy', 'title'],
 };
 
 /** Whether a group column holds ids that this file can name. */

@@ -7,11 +7,12 @@
 // - three stories, two published with the grantee's consent and one in
 //   draft (engage stories);
 // - a grantee's waiting request to change its organisation's details (0284);
-// - a business case for the Young Makers Fund (0286), which approvals.ts
-//   puts forward for approval;
+// - a business case for the Digital Inclusion Fund and one for the Young
+//   Makers Fund (0286), which approvals.ts puts forward for approval;
 // - due diligence risk settings, and a rating on four organisations (0306);
 // - a register number for each incorporated group that applied in a current
-//   programme, so its Identifiers panel is not empty.
+//   programme, so its Identifiers panel is not empty, and the register
+//   lookup behind each one marked as checked.
 //
 // Like depth.ts, it hangs off records the seed already made, found by name,
 // and skips what is missing rather than failing the seed.
@@ -19,6 +20,7 @@
 import { inventedIdentifier } from '../../synthetic.ts';
 import type { InventedScheme } from '../../synthetic.ts';
 import type { PartWriter } from '../wave1/write.ts';
+import { backdated } from './desk.ts';
 
 /** `days` from today as an ISO date: negative is in the past. */
 function day(days: number): string {
@@ -171,15 +173,23 @@ async function writeChangeRequest(writer: PartWriter): Promise<void> {
   });
 }
 
-async function writeProgrammeCase(writer: PartWriter, programmes: ReadonlyMap<string, string>) {
-  const programme = programmes.get('Young Makers Fund');
-  if (programme === undefined) return;
-  const manager = writer.member('programme_manager');
-  const admin = writer.member('tenant_admin');
-  await writer.insert('grants.programme_case', {
-    tenant_id: writer.tenantId,
-    programme_id: programme,
-    activity: 'grant_making',
+/** Why the funder runs a programme, and what it will put into it. */
+const CASES = [
+  {
+    programme: 'Digital Inclusion Fund',
+    need: 'One household in six on the coast has no way online but a phone, and three libraries have closed since 2021. Benefits, GP appointments and school homework now all start on a website.',
+    strategic_fit:
+      'Our strategy puts getting people online first among its aims for the coastal villages, and small local groups reach the people our own services miss.',
+    outcomes:
+      'People who were offline use the internet for something that matters to them; groups lend and repair devices without us; carers and older people have somewhere to ask for help.',
+    indicators:
+      'People helped to get online, by age; devices lent, given or repaired; people who came back for a second session.',
+    risks:
+      'Devices are lost, sold or out of date within the year. We will pay for repairs and support, and not for devices alone.',
+    budget_minor: 18_000_000,
+  },
+  {
+    programme: 'Young Makers Fund',
     need: 'Fewer than one in five secondary schools on the coast run a design and technology club, and the nearest makerspace is forty minutes away by bus.',
     strategic_fit:
       'Our strategy commits us to young people’s skills and to the coastal villages. This fund does both, and builds on what the Skills for Tomorrow Fund has learnt.',
@@ -188,12 +198,28 @@ async function writeProgrammeCase(writer: PartWriter, programmes: ReadonlyMap<st
     indicators:
       'Clubs still running a year on; young people taking part, by gender; projects shown at the summer showcase.',
     risks: 'Clubs depend on one keen teacher. We will ask each to name a second adult.',
-    sponsor_id: admin,
-    budget_holder_id: manager,
     budget_minor: 6_000_000,
-    created_by: manager,
-    updated_by: manager,
-  });
+  },
+] as const;
+
+/** The cases for two programmes. approvals.ts has the first approved long ago and the second waiting. */
+async function writeProgrammeCases(writer: PartWriter, programmes: ReadonlyMap<string, string>) {
+  const manager = writer.member('programme_manager');
+  const admin = writer.member('tenant_admin');
+  for (const { programme, ...words } of CASES) {
+    const id = programmes.get(programme);
+    if (id === undefined) continue;
+    await writer.insert('grants.programme_case', {
+      tenant_id: writer.tenantId,
+      programme_id: id,
+      activity: 'grant_making',
+      ...words,
+      sponsor_id: admin,
+      budget_holder_id: manager,
+      created_by: manager,
+      updated_by: manager,
+    });
+  }
 }
 
 const RATINGS = [
@@ -249,10 +275,18 @@ const TOP: Readonly<Record<InventedScheme, number>> = {
   'GB-MPR': 9_999,
 };
 
+/** The register each number is looked up on. The mutuals register has no lookup, so its numbers wait. */
+const LOOKED_UP_ON: Partial<
+  Record<InventedScheme, { registry: string; status: string; overdue: boolean | null }>
+> = {
+  'GB-CHC': { registry: 'charity_commission', status: 'registered', overdue: null },
+  'GB-COH': { registry: 'companies_house', status: 'active', overdue: false },
+};
+
 async function writeIdentifiers(writer: PartWriter): Promise<void> {
   const { client, insert, tenantId } = writer;
   // The archive's groups have their own numbers, counted up from the bottom of each range.
-  const groups = await client.query<{ id: string; legal_form: string }>(
+  const groups = await client.query<{ id: string; legal_form: string; name: string }>(
     `SELECT DISTINCT o.id, o.legal_form, o.name
        FROM party.organisation o
        JOIN grants.application a ON a.organisation_id = o.id
@@ -266,23 +300,42 @@ async function writeIdentifiers(writer: PartWriter): Promise<void> {
   const officer = writer.member('due_diligence_officer');
   const taken = new Map<InventedScheme, number>();
   let nth = 0;
-  for (const group of groups.rows) {
-    const scheme = registerOf[group.legal_form];
-    if (scheme === undefined) continue;
-    const k = taken.get(scheme) ?? 0;
-    taken.set(scheme, k + 1);
-    nth += 1;
-    // The due diligence officer has checked most against the register; a few wait.
-    const checked = nth % 4 !== 0;
-    await insert('party.organisation_identifier', {
-      tenant_id: tenantId,
-      organisation_id: group.id,
-      scheme,
-      identifier: inventedIdentifier(scheme, TOP[scheme] - k),
-      verified_at: checked ? new Date(Date.now() - (20 + nth) * 86_400_000) : null,
-      verified_by: checked ? officer : null,
-    });
-  }
+  await backdated(client, [['assure.lookup_snapshot', 'stamp_now']], async () => {
+    for (const group of groups.rows) {
+      const scheme = registerOf[group.legal_form];
+      if (scheme === undefined) continue;
+      const k = taken.get(scheme) ?? 0;
+      taken.set(scheme, k + 1);
+      nth += 1;
+      const identifier = inventedIdentifier(scheme, TOP[scheme] - k);
+      // The due diligence officer has checked most against the register; a few wait.
+      const lookup = nth % 4 === 0 ? undefined : LOOKED_UP_ON[scheme];
+      const checked = lookup === undefined ? null : new Date(Date.now() - (20 + nth) * 86_400_000);
+      await insert('party.organisation_identifier', {
+        tenant_id: tenantId,
+        organisation_id: group.id,
+        scheme,
+        identifier,
+        verified_at: checked,
+        verified_by: checked === null ? null : officer,
+      });
+      if (lookup === undefined || checked === null) continue;
+      // What the register said, which is why the number is marked as checked.
+      await insert('assure.lookup_snapshot', {
+        tenant_id: tenantId,
+        organisation_id: group.id,
+        registry: lookup.registry,
+        scheme,
+        identifier,
+        outcome: 'found',
+        registry_status: lookup.status,
+        registered_name: group.name,
+        registered_on: `${String(2006 + (nth % 15))}-0${String(1 + (nth % 9))}-14`,
+        accounts_overdue: lookup.overdue,
+        fetched_at: checked,
+      });
+    }
+  });
 }
 
 export async function writeWorking(
@@ -296,7 +349,7 @@ export async function writeWorking(
   await writeAttendance(writer);
   await writeStories(writer, ids.person);
   await writeChangeRequest(writer);
-  await writeProgrammeCase(writer, ids.programme);
+  await writeProgrammeCases(writer, ids.programme);
   await writeRiskRatings(writer, ids.organisation);
   await writeIdentifiers(writer);
 }

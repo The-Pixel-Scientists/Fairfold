@@ -25,7 +25,21 @@ import {
   useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import type { Column } from '@pixel-scientists/ui';
+import type { ButtonVariant, Column } from '@pixel-scientists/ui';
+import {
+  AreaField,
+  ConfirmDialog,
+  FormDialog,
+  None,
+  TextField,
+  count,
+  counted,
+  money,
+  naming,
+  topField,
+  useParam,
+  useStepUp,
+} from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import {
@@ -40,14 +54,11 @@ import {
 } from '../contracts/index.ts';
 import type { Claim, ClaimItem, Settings } from '../contracts/index.ts';
 import { ClaimForm } from './ClaimForm.tsx';
-import { AreaField, TextField } from './fields.tsx';
 import { loadClaimPage } from './loaders.ts';
-import { ConfirmDialog, FormDialog, Gate, None, useParam } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { CLAIMS_PATH, volunteerPath, VOLUNTEERS_PATH } from './paths.ts';
 import { nameOf } from './PersonName.tsx';
-import { naming, topField } from './problems.ts';
-import { useStepUp } from './useStepUp.tsx';
-import { claimWords, count, counted, money } from './words.ts';
+import { claimWords } from './words.ts';
 
 interface DialogProps {
   claim: Claim;
@@ -252,9 +263,9 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
     setAsking(null);
     setChanging(false);
   };
-  const button = (label: string, to: Asking, primary = false) => (
+  const button = (label: string, to: Asking, variant: ButtonVariant = 'secondary') => (
     <Button
-      {...(primary ? { variant: 'primary' as const } : {})}
+      variant={variant}
       onClick={() => {
         setAsking(to);
       }}
@@ -287,7 +298,7 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
         ]}
         actions={
           <>
-            {check && claim.status === 'claimed' && button('Check claim', 'check', true)}
+            {check && claim.status === 'claimed' && button('Check claim', 'check', 'primary')}
             {check && early && !changing && (
               <Button
                 onClick={() => {
@@ -300,15 +311,15 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
             {check && claim.status === 'claimed' && button('Send back', 'return')}
             {claim.status === 'asked' && approval?.canDecide === true && (
               <>
-                {button('Approve claim', 'approve', true)}
-                {button('Refuse claim', 'refuse')}
+                {button('Approve claim', 'approve', 'primary')}
+                {button('Refuse claim', 'refuse', 'dangerOutline')}
               </>
             )}
             {check &&
               claim.status === 'asked' &&
               approval?.own === true &&
               button('Take back', 'take-back')}
-            {check && claim.status === 'approved' && button('Record as paid', 'pay', true)}
+            {check && claim.status === 'approved' && button('Record as paid', 'pay', 'primary')}
           </>
         }
       />

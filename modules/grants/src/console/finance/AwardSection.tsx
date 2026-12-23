@@ -369,13 +369,12 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
                   <Button onClick={() => void decide(condition, 'met')}>
                     Mark met<span className="sr-only">: {condition.title}</span>
                   </Button>
-                  <Button variant="quiet" onClick={() => void decide(condition, 'waived')}>
+                  <Button onClick={() => void decide(condition, 'waived')}>
                     Waive<span className="sr-only">: {condition.title}</span>
                   </Button>
                 </>
               ) : (
                 <Button
-                  variant="quiet"
                   onClick={() =>
                     void outcome
                       .run(

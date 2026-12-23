@@ -7,7 +7,7 @@ import { CheckboxGroup } from '../CheckboxGroup.tsx';
 import { FormField, Input, Select, Textarea } from '../FormField.tsx';
 import { RadioGroup } from '../RadioGroup.tsx';
 import { AddressInput } from './AddressInput.tsx';
-import { DateInput } from './DateInput.tsx';
+import { DateBoxes } from './DateInput.tsx';
 import { FileQuestion } from './FileQuestion.tsx';
 import { CurrencyInput, NumberInput } from './NumberInput.tsx';
 import { TableQuestion } from './TableQuestion.tsx';
@@ -136,7 +136,7 @@ export function Question({
       );
     case 'date':
       return (
-        <DateInput
+        <DateBoxes
           id={field.id}
           legend={common.label}
           hint={field.hint}

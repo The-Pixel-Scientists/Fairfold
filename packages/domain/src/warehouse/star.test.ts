@@ -66,6 +66,9 @@ describe('the star schema', () => {
       'fct_payment',
       'fct_payment_run',
       'brg_payment_run_item',
+      'dim_owed',
+      'fct_owed_due',
+      'fct_owed_receipt',
       'dim_board',
       'brg_seat',
       'fct_meeting',
@@ -118,6 +121,11 @@ describe('the star schema', () => {
       'fct_profile_year',
       'fct_share',
       'fct_profile_request',
+      'dim_vacancy',
+      'fct_job_application',
+      'fct_job_application_move',
+      'fct_job_interview',
+      'fct_job_offer',
       'fct_funding_gap',
     ]);
   });

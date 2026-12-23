@@ -17,13 +17,14 @@ import { grantsTables } from './grants.ts';
 import { impactTables } from './impact.ts';
 import type { WarehouseColumn } from './model.ts';
 import { passportTables } from './passport.ts';
+import { peopleTables } from './people.ts';
 import { privacyTables } from './privacy.ts';
 import type { DataContractVersion } from './registry.ts';
 import { sharedTables } from './shared.ts';
 import { volunteersTables } from './volunteers.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 18;
+export const warehouseModelVersion = 20;
 
 export const warehouseTables = {
   ...sharedTables,
@@ -40,6 +41,7 @@ export const warehouseTables = {
   ...volunteersTables,
   ...fieldTables,
   ...passportTables,
+  ...peopleTables,
   ...atlasTables,
 } as const;
 

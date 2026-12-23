@@ -5,7 +5,10 @@
 // it: the rest are made from the schema. An `undefined` leaves a field out.
 
 import { defaultTokens } from '@pixel-scientists/domain/platform';
+import { shippedOwedSettings } from '@pixel-scientists/finance/contracts';
+import { shippedFundTypes } from '@pixel-scientists/funds/contracts';
 import { registerDefaults } from '@pixel-scientists/governance/contracts';
+import { suggestedSettings as suggestedRecruitment } from '@pixel-scientists/people/contracts';
 import { suggestedSettings } from '@pixel-scientists/volunteers/contracts';
 
 import type { ByHand } from './requests.ts';
@@ -49,6 +52,14 @@ const delegation = body({ holderKind: 'role', holder: 'programme_manager' });
 const period = body({ startsOn: '2040-04-01', endsOn: '2041-03-31' });
 const evidence = body({ status: 'seen', seenOn: '2026-04-01', expiresOn: '2029-04-01' });
 const shift = body({ startsAt: '2030-04-01T09:00:00Z', endsAt: '2030-04-01T12:00:00Z' });
+const vacancy: ByHand = (idFor) => ({
+  body: {
+    title: 'Probe',
+    closesAt: '2030-02-15T09:00:00Z',
+    contractId: idFor('jobContractId'),
+    documents: [{ itemId: idFor('jobDocumentId'), required: false }],
+  },
+});
 const feed = body({
   target: { project: 'probe-project', dataset: 'probe' },
   credential: { kind: 'hosting' },
@@ -98,6 +109,15 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/organisation-profile/people': body({ newPerson: null }),
   // A code of the right shape that no funder gave.
   'POST /console/profile-shares/open': body({ code: '0'.repeat(20) }),
+  'POST /console/payments/owed': body({ kindKey: 'unspent' }),
+  'PUT /console/payments/owed/:owedId': body({ kindKey: 'unspent' }),
+  'PUT /console/payments/owed-settings': () => ({ body: shippedOwedSettings }),
+  'PUT /console/payments/accounts-link/settings': body({
+    programmeCategoryId: null,
+    fundCategoryId: null,
+  }),
+  'PUT /console/payments/accounts-link/mappings': body({ subject: 'owed_kind', key: 'unspent' }),
+  'PUT /console/fund-settings': body({ types: shippedFundTypes }),
   'POST /console/fund-periods': period,
   'PUT /console/fund-periods/:periodId': period,
   'POST /console/volunteering/shifts': shift,
@@ -105,6 +125,47 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/volunteering/volunteers/:volunteerId/evidence': evidence,
   'PUT /console/volunteering/volunteers/:volunteerId/evidence/:evidenceId': evidence,
   'PUT /console/volunteering/settings': () => ({ body: suggestedSettings }),
+  'PUT /console/recruitment/settings': () => ({ body: suggestedRecruitment }),
+  'POST /console/recruitment/vacancies': vacancy,
+  'PUT /console/recruitment/vacancies/:vacancyId': vacancy,
+  'PUT /console/recruitment/vacancies/:vacancyId/selection': (idFor) => ({
+    body: {
+      criteria: [
+        {
+          id: idFor('criterionId'),
+          name: 'Probe',
+          guidance: '',
+          essential: true,
+          atSift: true,
+          atInterview: true,
+          weight: 1,
+        },
+      ],
+      panel: [{ membershipId: idFor('membershipId'), sifts: true, interviews: true }],
+    },
+  }),
+  'PUT /console/recruitment/vacancies/:vacancyId/questions': (idFor) => ({
+    body: {
+      questions: [
+        {
+          id: idFor('questionId'),
+          words: 'Probe',
+          listenFor: '',
+          criterionId: idFor('criterionId'),
+        },
+      ],
+    },
+  }),
+  'PUT /portal/recruitment/applications/:candidateId/equality': body({
+    consent: true,
+    privacyNoticeVersion: '1.0',
+  }),
+  'POST /console/recruitment/candidates/moves': (idFor) => ({
+    body: { stageId: idFor('jobStageId'), reasonId: idFor('jobReasonId') },
+  }),
+  'POST /console/recruitment/vacancies/:vacancyId/interviews': (idFor) => ({
+    body: { stageId: idFor('jobStageId'), startsAt: '2030-04-01T09:00:00Z', minutes: 45 },
+  }),
   'POST /console/crm/segments': segment,
   'PUT /console/crm/segments/:segmentId': segment,
   'POST /console/crm/imports': body({
