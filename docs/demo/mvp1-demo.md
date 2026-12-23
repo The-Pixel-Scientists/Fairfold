@@ -469,18 +469,17 @@ value.
    same addresses on the API answer "not found".
 4. Choose **Team**: only Eastmoor's four people are listed. The audit log holds
    only Eastmoor's events.
-5. The checks that prove it are automated. The isolation walk calls every
-   route of the console and the portal with the first funder's ids from a second
-   funder, a second applicant and a second reviewer, and expects a refusal
-   every time:
+5. The checks that prove it are automated. The tenant walk calls every route
+   of the console and the portal as another funder's staff and applicants,
+   naming the first funder's own records, and expects "not found" and an
+   unchanged first funder every time. CI runs it on every change:
 
    ```sh
-   TPS_E2E_DEMO=1 pnpm test:stack --project journey --workers 1 e2e/journey/16b-isolation-api.spec.ts
+   pnpm exec vitest run --project db apps/api/test/isolation
    ```
 
-   (It needs the state the earlier steps leave, so run it after the whole
-   journey.) A second suite fails the build if any funder table has no
-   cross-tenant denial test, and the database tests prove each one:
+   A second suite fails the build if any funder table has no cross-tenant
+   denial test, and the database tests prove each one:
 
    ```sh
    pnpm test:db
