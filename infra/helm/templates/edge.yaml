@@ -5,7 +5,8 @@ The reverse proxy (ADR 0030), from infra/proxy/ unchanged: TLS with the
 operator's certificate, HSTS, compression, logs without query strings or
 client addresses, rate limits per client address, and the one POST-only
 upload route. It is the API's only trusted hop. Its configuration names
-the upstreams api, console and portal, the Services of this release.
+the upstreams api, console and portal, the Services of this release, and
+embed while hosts.embed is set.
 */ -}}
 apiVersion: apps/v1
 kind: Deployment
@@ -35,7 +36,7 @@ spec:
               containerPort: 8443
           env:
             - name: NGINX_ENVSUBST_TEMPLATE_DIR
-              value: /etc/nginx/proxy/templates
+              value: /etc/nginx/proxy/templates{{ if include "tps.embeds" . }}-embed{{ end }}
             - name: NGINX_ENVSUBST_FILTER
               value: ^TPS_PROXY_
             - name: TPS_PROXY_CONSOLE_HOST
@@ -46,6 +47,12 @@ spec:
               value: {{ .Values.edge.httpsPort | quote }}
             - name: TPS_PROXY_PORTAL_PORT
               value: {{ .Values.edge.httpsPort | quote }}
+            {{- if include "tps.embeds" . }}
+            - name: TPS_PROXY_EMBED_HOST
+              value: {{ .Values.hosts.embed | quote }}
+            - name: TPS_PROXY_EMBED_PORT
+              value: {{ .Values.edge.httpsPort | quote }}
+            {{- end }}
             - name: TPS_PROXY_HSTS
               value: {{ .Values.edge.hsts | quote }}
           # The proxy answers its health check on loopback only.
@@ -87,6 +94,15 @@ spec:
                       path: proxy_certificate
                     - key: tls.key
                       path: proxy_key
+              {{- if include "tps.embeds" . }}
+              - secret:
+                  name: {{ default .Values.secrets.edgeTls .Values.secrets.embedTls }}
+                  items:
+                    - key: tls.crt
+                      path: embed_certificate
+                    - key: tls.key
+                      path: embed_key
+              {{- end }}
 ---
 apiVersion: v1
 kind: Service

@@ -40,7 +40,9 @@ and most of them are for whoever runs the install:
   UK sanctions list only where the operator has set
   `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key
   is set. Do not rely on screening alone to clear anyone.
-- **Forms.** A form cannot be embedded on a funder's own website.
+- **Forms.** A form on a funder's own website takes no files, and only a form
+  that needs no sign-in can go there. The Compose kit and the Helm chart serve
+  it; the Google Cloud module and the demo do not yet.
 - **Data Protection.** Requests arrive by hand, not from the applicant
   portal.
   Statutory retention periods for privacy records are not set. The request

@@ -29,6 +29,26 @@ https://{{ .host }}{{ if ne (int .root.Values.edge.httpsPort) 443 }}:{{ .root.Va
 {{- end }}
 
 {{/*
+Forms on other websites (ADR 0035): "true" while hosts.embed is set, else
+nothing. A browser keeps the apps' cookies apart from an embed only when its
+host is on a domain of its own. The API makes the whole check
+(apps/api/src/auth/hosts.ts); this refuses the common mistake, a host under
+an app's own or under the same parent, before anything is installed.
+*/}}
+{{- define "tps.embeds" -}}
+{{- $embed := lower (default "" .Values.hosts.embed) -}}
+{{- if $embed -}}
+{{- range $app := list .Values.hosts.console .Values.hosts.portal -}}
+{{- $parent := regexReplaceAll "^[^.]+\\." (lower $app) "" -}}
+{{- if or (eq $embed (lower $app)) (hasSuffix (printf ".%s" (lower $app)) $embed) (eq $embed $parent) (and (contains "." $parent) (hasSuffix (printf ".%s" $parent) $embed)) -}}
+{{- fail (printf "hosts.embed must be on a different domain from %s, such as forms.example.net beside grants.example.org." $app) -}}
+{{- end -}}
+{{- end -}}
+true
+{{- end -}}
+{{- end }}
+
+{{/*
 The pod's own settings: a service account with no token and no RBAC
 bindings, no service links, and the restricted Pod Security profile as uid
 and gid 1000, the release images' node user. Secret files are group 1000.

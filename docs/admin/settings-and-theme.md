@@ -3,7 +3,7 @@
 Use **Settings** to set your funder's name, time zone, logo and colours. You
 need the **Administrator** role. Choose **Settings** in the main navigation.
 The page has these sections: **General**, **Look**, **Wording**, **Menu**,
-**Modules** and **Approvals**. Modules have their [own page](modules.md).
+**Websites**, **Modules** and **Approvals**. Modules have their [own page](modules.md).
 [Single sign-on](single-sign-on.md) joins them once this version serves it.
 
 ## Change your funder's details
@@ -198,6 +198,14 @@ The browser you save from shows a change at once. Anyone who already has a
 page open, or opened one in the last five minutes, may keep the old look for
 up to five minutes, because browsers keep a funder's look that long rather
 than ask for it on every page. Reloading after that shows the new one.
+
+## List the websites that can show your forms
+
+A form that anyone can answer can appear inside a page of your own website.
+Under **Websites**, add each website that may show your forms, such as
+`https://www.example.org`. Browsers refuse them everywhere else. The code to
+paste is under **Share** on each form. The steps are in
+[Show a form on your own website](../../modules/forms/docs/embedding.md).
 
 ## Changes are recorded
 

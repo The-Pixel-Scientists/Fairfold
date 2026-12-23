@@ -65,7 +65,11 @@ kubectl --namespace fairfold create secret generic tps-auth-secret \
 
 Copy `infra/helm/values.yaml`, fill in every empty value, and name your
 Secrets under `secrets`. The client's domain is `hosts.console` and
-`hosts.portal`; the mail relay is `smtp`. Keep a copy of
+`hosts.portal`; the mail relay is `smtp`. To let organisations show forms on
+their own websites, set `hosts.embed` too, to a host on a **different domain**
+from the other two, such as `forms.example.net`, and make sure the edge's
+certificate names it
+([why](install.md#forms-on-other-websites)). Keep a copy of
 `authSecret`, `subjectKek`, `suppressionSecret`, `unsubscribeSecret`,
 `bankDetailsSecret` and `connectSecret` in escrow: backups cannot be read
 without them.

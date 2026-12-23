@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Forms shown on an organisation's own website (ADR 0035): ./fairfold adds
+# this file when fairfold.env sets TPS_EMBED_HOST
+# (docs/self-hosting/install.md, "Forms on other websites").
+#
+# It adds one service, `embed`: the portal's own release image, run as the
+# web server in embed mode, so there is no other image to verify. The proxy
+# gains the embed host, and sends its public tenant routes to the API and
+# everything else to `embed`. The API is told the host, so it answers there
+# for those routes alone, and takes no cookie on them.
+#
+# Networks, neither with a way out:
+# - `embed`: the proxy and the embed server, which no one else can reach.
+# - `web`: the embed server joins the proxy and the API, to ask which
+#   websites an organisation allows. The API trusts forwarding headers from
+#   `web`'s addresses, so each lookup counts against the visitor the proxy
+#   named, not against the embed server.
+
+services:
+  embed:
+    image: ${TPS_IMAGE_PORTAL:?Run ./fairfold pull first}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    command:
+      - node
+      - web-server.ts
+      - --root
+      - dist
+      - --host
+      - 0.0.0.0
+      - --port
+      - '8080'
+      - --api
+      - http://api:3000
+      - --embed
+      - https://${TPS_EMBED_HOST:?Set TPS_EMBED_HOST in fairfold.env}
+    networks: [embed, web]
+    # The front page is an organisation's, so the check asks for the icon.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --eval
+        - "fetch('http://127.0.0.1:8080/favicon.svg').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    environment:
+      TPS_EMBED_ORIGIN: https://${TPS_EMBED_HOST:?Set TPS_EMBED_HOST in fairfold.env}
+
+  proxy:
+    environment:
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/proxy/templates-embed
+      TPS_PROXY_EMBED_HOST: ${TPS_EMBED_HOST:?Set TPS_EMBED_HOST in fairfold.env}
+      TPS_PROXY_EMBED_PORT: ${TPS_HTTPS_PORT:-443}
+    secrets:
+      - { source: embed_certificate, uid: '101', gid: '101', mode: 0400 }
+      - { source: embed_key, uid: '101', gid: '101', mode: 0400 }
+    networks: [embed]
+    depends_on:
+      embed:
+        condition: service_healthy
+
+# The same certificate as the other two host names, unless fairfold.env
+# names another for this one.
+secrets:
+  embed_certificate: { environment: TPS_SECRET_EMBED_CERTIFICATE }
+  embed_key: { environment: TPS_SECRET_EMBED_KEY }
+
+networks:
+  embed:
+    internal: true

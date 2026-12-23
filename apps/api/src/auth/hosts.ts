@@ -38,6 +38,39 @@ export function normaliseHost(host: string | undefined): string | null {
   return name === '' ? null : name;
 }
 
+/**
+ * Two-part endings under which anyone can register a name, so two names
+ * directly under one are two sites. A short list of the ones UK funders use,
+ * not the whole public suffix list: an ending left out makes the check below
+ * refuse a pair it could have allowed, never the other way round.
+ */
+const SHARED_ENDINGS = new Set(
+  ['ac', 'co', 'gov', 'ltd', 'me', 'net', 'nhs', 'org', 'plc', 'sch'].map((name) => `${name}.uk`),
+);
+
+/** The part of a host someone registers: its last two labels, or three under a shared ending. */
+function registered(host: string): string {
+  const labels = host.split('.');
+  const ending = SHARED_ENDINGS.has(labels.slice(-2).join('.')) ? 3 : 2;
+  return labels.slice(-ending).join('.');
+}
+
+/**
+ * Whether two origins could be one site to a browser (ADR 0035), which keeps
+ * cookies and same-site requests apart only between sites.
+ */
+export function sharesSite(one: string, other: string): boolean {
+  const [a, b] = [one, other].map((origin) => registered(new URL(origin).hostname));
+  return a === b;
+}
+
+/** Whether `host` is the configured embed host, which reaches a tenant's public routes and nothing else. */
+export function embedHostCheck(settings: AuthSettings): (host: string) => boolean {
+  if (settings.embedOrigin === undefined) return () => false;
+  const embed = normaliseHost(new URL(settings.embedOrigin).host);
+  return (host) => normaliseHost(host) === embed;
+}
+
 /** Whether `url` is the prefix itself or a path under it. */
 function underPrefix(url: string, prefix: string): boolean {
   return url === prefix || (url.startsWith(prefix) && /^[/?#]/.test(url.slice(prefix.length)));

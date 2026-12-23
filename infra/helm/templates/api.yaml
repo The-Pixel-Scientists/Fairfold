@@ -36,11 +36,15 @@ spec:
               value: 0.0.0.0
             - name: TPS_API_PORT
               value: '3000'
-            # Only the edge may reach the API (networkpolicies.yaml).
+            # Only the servers that networkpolicies.yaml names may reach the API.
             - name: TPS_API_TRUST_PROXY
               value: {{ join "," .Values.api.trustProxy | quote }}
             - name: TPS_CONSOLE_ORIGIN
               value: {{ include "tps.origin" (dict "root" . "host" .Values.hosts.console) | quote }}
+            {{- if include "tps.embeds" . }}
+            - name: TPS_EMBED_ORIGIN
+              value: {{ include "tps.origin" (dict "root" . "host" .Values.hosts.embed) | quote }}
+            {{- end }}
             - name: TPS_DB_APP_API_PASSWORD_FILE
               value: /run/secrets/app_api_password
             - name: TPS_DB_APP_AUTH_PASSWORD_FILE

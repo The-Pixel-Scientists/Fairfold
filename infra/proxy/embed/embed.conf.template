@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # The embed host (ADR 0035), served only when one is configured
-# (infra/compose/compose.embed.yaml). Its pages come from the web server in
+# (infra/compose/compose.embed.yaml, the self-hosting kit's overlay and the
+# Helm chart's hosts.embed). Its pages come from the web server in
 # embed mode, which alone sets frame-ancestors; the public tenant routes
 # those pages call go straight to the API, and every other /api/ path is
 # refused here, so no console, portal, auth or probe route is reachable on
@@ -20,7 +21,11 @@ upstream embed {
 server {
   listen 8080;
   server_name ${TPS_PROXY_EMBED_HOST};
-  return 308 https://${TPS_PROXY_EMBED_HOST}:${TPS_PROXY_EMBED_PORT}$request_uri;
+  include /etc/nginx/proxy/acme.conf;
+
+  location / {
+    return 308 https://${TPS_PROXY_EMBED_HOST}:${TPS_PROXY_EMBED_PORT}$request_uri;
+  }
 }
 
 server {

@@ -106,6 +106,7 @@ describe('forms routes', () => {
         "GET /console/forms/:formId/versions/:formVersionId forms.forms.manage tenant",
         "POST /console/forms/:formId/versions forms.forms.publish tenant",
         "GET /console/form-field-library forms.forms.manage tenant",
+        "GET /console/forms/:formId/sharing forms.forms.manage tenant",
         "GET /console/feedback-templates forms.forms.manage tenant",
         "GET /console/feedback-templates/:templateId forms.forms.manage tenant",
         "POST /console/feedback-templates/:templateId/forms forms.forms.manage tenant",

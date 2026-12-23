@@ -9,12 +9,15 @@
 // The anonymous routes are registered only with the forms hash key, and call two
 // database functions (forms.public_form and forms.submit_public_response) that
 // no migration creates yet. Until both exist the anonymous tests skip, saying so,
-// and run on their own after. The embed origin is not covered here: it needs the
-// host's origin list, which the stack does not set.
+// and run on their own after. The same visitor then answers it inside a page of
+// a website the administrator listed, from the embed host (ADR 0035), with the
+// code the Share page gives staff to paste; a website nobody listed is refused.
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import { Api } from '../support/api.ts';
+import { expectNoHorizontalScroll, expectNoViolations } from '../../apps/portal/e2e/axe.ts';
+import { retryFirstNavigation } from '../../scripts/e2e/fixtures.ts';
 import { axePages } from '../support/axe.ts';
 import { consoleOrigin } from '../support/env.ts';
 import {
@@ -37,6 +40,17 @@ onWave1();
 const slug = 'linnetford';
 const QUESTION = 'f_visit';
 const TITLE = 'Tell us about your visit';
+
+/** Two synthetic funder websites, answered for in the browser. */
+const LISTED = 'https://www.linnetford.example';
+const UNLISTED = 'https://elsewhere.example';
+
+/** A page of either website, holding the code staff pasted. */
+const websitePage = (
+  code: string,
+) => `<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width"><title>Visit us</title></head>
+<body style="margin: 0"><main><h1>Visit us</h1>${code}</main></body></html>`;
 
 const definition = {
   sections: [
@@ -278,6 +292,83 @@ test.describe('forms: publish, answer signed in, answer without signing in', () 
       reference: token,
     });
     expect((await jsonOf<{ id: string }>(found)).id).toBe(receipt.responseId);
+  });
+
+  test('@a11y staff share the form, and it is answered on a listed website at phone width', async ({
+    pages,
+    browser,
+    browserName,
+  }) => {
+    skipUnlessPublic();
+    await jsonOf(keyed(reader, 'POST', '/console/settings/embed-origins', { origin: LISTED }), 201);
+
+    const staff = await pages.staff(staffName(slug, 'programme_manager'), asSlug(slug));
+    await axePages(staff, [`/${slug}/forms/${formId}/share`]);
+    await expect(staff.getByRole('listitem').filter({ hasText: LISTED })).toBeVisible();
+    const code = await staff.getByRole('group', { name: 'Code to paste' }).innerText();
+
+    // Not one of `pages`: the refusal below is a policy violation by design.
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      ignoreHTTPSErrors: browserName !== 'chromium',
+    });
+    try {
+      // The stack is on this machine, which Chromium lets a website reach only
+      // with this permission. A real embed host is on the internet, as the website is.
+      if (browserName === 'chromium') await context.grantPermissions(['local-network-access']);
+      for (const website of [LISTED, UNLISTED]) {
+        await context.route(`${website}/**`, (route) =>
+          route.fulfill({ contentType: 'text/html', body: websitePage(code) }),
+        );
+      }
+      const page = await context.newPage();
+      if (browserName === 'firefox') retryFirstNavigation(page);
+      await page.goto(`${LISTED}/visit`);
+      const frame = page.locator('iframe');
+      const form = page.frameLocator('iframe');
+      await expect(form.getByRole('heading', { level: 1, name: TITLE })).toBeVisible();
+      // The script fits the box to the form, so it no longer has the height in the code.
+      await expect(frame).toHaveAttribute('style', /height: \d+px/);
+      // Somebody reading the page above the form keeps their place in it.
+      expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+      await expectNoViolations(page);
+      await expectNoHorizontalScroll(page);
+
+      await form.getByRole('button', { name: 'Start' }).click();
+      await expect(form.getByRole('heading', { level: 1, name: 'Your visit' })).toBeFocused();
+      await form.getByLabel('What did you come for?').fill('A picnic by the river');
+      await expectNoViolations(page);
+      const inside = await form.locator('html').evaluate((root) => ({
+        across: root.scrollWidth - root.clientWidth,
+        down: root.scrollHeight - root.clientHeight,
+      }));
+      expect(inside, 'The form scrolls inside its box').toEqual({ across: 0, down: 0 });
+      await form.getByRole('button', { name: 'Save and check your answers' }).click();
+      await form.getByRole('button', { name: 'Send my answers' }).click();
+      await expect(form.getByText('Thank you, we have your answer.')).toBeVisible();
+      expect(await context.cookies()).toEqual([]);
+
+      // The browser refuses to show the form here. Looking for text in the frame would show
+      // that, but Playwright never gets an answer from a frame Firefox has refused. A form
+      // that is shown has asked for its scripts by the website's own load event.
+      const scripts: string[] = [];
+      page.on('request', (request) => {
+        if (new URL(request.url()).pathname.startsWith('/assets/')) scripts.push(request.url());
+      });
+      const answered = page.waitForResponse((response) => response.url().endsWith(formId));
+      await page.goto(`${UNLISTED}/visit`);
+      expect((await answered).headers()['content-security-policy']).toContain(
+        `frame-ancestors ${LISTED}`,
+      );
+      expect(scripts).toEqual([]);
+    } finally {
+      await context.close();
+    }
+
+    const totals = await jsonOf<{ anonymous: number }>(
+      call(manager, 'GET', `/console/forms/${formId}/response-totals`),
+    );
+    expect(totals.anonymous).toBe(2);
   });
 
   test('a fast run of requests is limited with Retry-After, and the limit is never counted as a pass', async () => {

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { formsMessages } from '../../contracts/index.ts';
 import { auditChanges, decodeCursor, encodeCursor, settingsDiff } from './forms.ts';
-import { definitionOf, handlersOnMemory, settings } from './testing.ts';
+import { ADDRESSES, definitionOf, handlersOnMemory, settings } from './testing.ts';
 
 const ID = '5c1d2e3f-4a5b-4c6d-8e7f-a0b1c2d3e4f5';
 
@@ -271,5 +271,67 @@ describe('publishing', () => {
     });
     await handlers.updateFormSettings(args({ params, body: settings }));
     expect(await handlers.publishForm(args({ params }))).toMatchObject({ version: 1 });
+  });
+});
+
+describe('sharing', () => {
+  type Respondents = 'signed_in' | 'anonymous' | 'both';
+
+  async function shared(respondents: Respondents, addresses = ADDRESSES) {
+    const { handlers, args } = handlersOnMemory(addresses);
+    const form = await handlers.createForm(args({ body: { ...settings, respondents } }));
+    const params = { formId: form.id };
+    return {
+      id: form.id,
+      read: () => handlers.getFormSharing(args({ params })),
+      publish: async () => {
+        const definition = definitionOf(['f_name', 'short_text']);
+        await handlers.saveFormDraft(args({ params, body: { definition } }));
+        await handlers.publishForm(args({ params }));
+      },
+      openTo: (next: Respondents) =>
+        handlers.updateFormSettings(args({ params, body: { ...settings, respondents: next } })),
+    };
+  }
+
+  it("gives a public form's link, frame and script, and the funder's websites", async () => {
+    const { id, read, publish } = await shared('anonymous');
+    expect(await read()).toMatchObject({ published: false, anyone: false });
+
+    await publish();
+
+    expect(await read()).toEqual({
+      published: true,
+      anyone: true,
+      link: `https://apply.example.org/northfield/forms/${id}`,
+      embed: {
+        address: `https://funder-forms.example.net/northfield/forms/${id}`,
+        script: 'https://funder-forms.example.net/embed.js',
+        websites: ['https://www.example.org'],
+      },
+    });
+  });
+
+  it('links to the signed-in page unless both the form and its published version are open to anyone', async () => {
+    const { read, publish, openTo } = await shared('signed_in');
+    await publish();
+    expect((await read()).link).toContain('/northfield/your-forms/');
+
+    await openTo('both');
+    expect(await read()).toMatchObject({ anyone: false });
+    await publish();
+    expect(await read()).toMatchObject({ anyone: true });
+    await openTo('signed_in');
+    expect(await read()).toMatchObject({ anyone: false });
+  });
+
+  it('has no frame where the install serves none, and no form it cannot find', async () => {
+    const { read, publish } = await shared('anonymous', { ...ADDRESSES, embedOrigin: null });
+    await publish();
+    expect((await read()).embed).toBeNull();
+
+    const { handlers, args } = handlersOnMemory();
+    const params = { formId: '0b8f3a52-6c1d-4e7a-9f20-3d5c8e1b7a64' };
+    await expect(handlers.getFormSharing(args({ params }))).rejects.toThrow('not found');
   });
 });
