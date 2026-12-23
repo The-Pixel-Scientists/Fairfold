@@ -10,9 +10,15 @@ import { Link, Notice, Stats, useCan, useSession } from '@pixel-scientists/ui';
 import type { NoticeTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
 
-import type { PaymentRequest, PaymentRunList, PaymentRunSummary } from '../contracts/index.ts';
-import { PAYEES_PATH, runPath } from './paths.ts';
-import { paymentsCount, pounds, today as todayOnCalendar } from './words.ts';
+import type {
+  AccountsOverview,
+  OwedOverview,
+  PaymentRequest,
+  PaymentRunList,
+  PaymentRunSummary,
+} from '../contracts/index.ts';
+import { ACCOUNTS_PATH, OWED_PATH, PAYEES_PATH, runPath } from './paths.ts';
+import { count, paymentsCount, pounds, today as todayOnCalendar } from './words.ts';
 
 const DAY = 86_400_000;
 
@@ -40,11 +46,69 @@ interface Step {
   action: { to: string; label: string };
 }
 
+/** What money owed and the accounts package need, each a line that opens the place to do it. */
+function besideSteps(
+  owed: OwedOverview | null,
+  accounts: AccountsOverview | null,
+  can: { chase: boolean; writeOff: boolean; send: boolean },
+): Step[] {
+  const steps: Step[] = [];
+  if (owed !== null && can.writeOff && owed.counts.writeOffsWaiting > 0) {
+    steps.push({
+      key: 'write-offs',
+      tone: 'warning',
+      title: `${count(owed.counts.writeOffsWaiting, 'write-off')} waiting for approval`,
+      detail: 'Someone asked to give up on money owed to you.',
+      action: { to: `${OWED_PATH}?show=write_off`, label: 'See which' },
+    });
+  }
+  if (owed !== null && can.chase && owed.counts.readyToChase > 0) {
+    const late = amountsIn(
+      owed.totals
+        .filter(({ lateMinor }) => lateMinor > 0)
+        .map(({ lateMinor, currency }) => ({ amountMinor: lateMinor, currency })),
+    );
+    steps.push({
+      key: 'chase',
+      tone: 'warning',
+      title: `${count(owed.counts.readyToChase, 'late payment')} to chase`,
+      detail: `${late} owed to you is late.`,
+      action: { to: `${OWED_PATH}?show=chase`, label: 'See which' },
+    });
+  }
+  if (accounts?.link && can.send) {
+    const { failed, ready } = accounts.counts;
+    if (accounts.link.status === 'stopped') {
+      steps.push({
+        key: 'accounts-stopped',
+        tone: 'danger',
+        title: 'The link to your accounts package has stopped',
+        detail: 'Nothing is sent or read until someone puts it right.',
+        action: { to: ACCOUNTS_PATH, label: 'See why' },
+      });
+    } else if (failed > 0 || ready > 0) {
+      steps.push({
+        key: 'accounts',
+        tone: failed > 0 ? 'warning' : 'info',
+        title:
+          failed > 0
+            ? `${count(failed, 'record')} refused by your accounts package`
+            : `${count(ready, 'record')} ready for your accounts package`,
+        detail: failed > 0 ? 'Each says why.' : 'Nothing goes until someone sends it.',
+        action: { to: ACCOUNTS_PATH, label: failed > 0 ? 'Put them right' : 'Look and send' },
+      });
+    }
+  }
+  return steps;
+}
+
 /** The figures and next steps for the payments and runs given. */
 export function PaymentsOverview({
   requests,
   runs,
   paid,
+  owed = null,
+  accounts = null,
   now = new Date(),
 }: {
   requests: readonly PaymentRequest[];
@@ -52,11 +116,18 @@ export function PaymentsOverview({
   runs: readonly PaymentRunSummary[];
   /** How many runs the bank paid in the last year, and their totals. */
   paid: PaymentRunList['totals'];
+  /** Money owed to the organisation, where it could be read. */
+  owed?: OwedOverview | null;
+  /** The link to the accounts package, where it could be read. */
+  accounts?: AccountsOverview | null;
   now?: Date;
 }) {
   const canApprove = useCan('finance.payment_runs.approve');
   const canRelease = useCan('finance.payment_runs.release');
   const canSeePayees = useCan('finance.payees.read');
+  const canChase = useCan('finance.owed.manage');
+  const canWriteOff = useCan('finance.write_offs.approve');
+  const canSend = useCan('finance.accounts.send');
   const { state } = useSession();
   const me = state.status === 'ready' ? state.session.activeMembership?.id : undefined;
   const today = todayOnCalendar(now);
@@ -114,6 +185,10 @@ export function PaymentsOverview({
       action: { to: PAYEES_PATH, label: 'Payees and bank details' },
     });
   }
+
+  steps.push(
+    ...besideSteps(owed, accounts, { chase: canChase, writeOff: canWriteOff, send: canSend }),
+  );
 
   return (
     <div className="flex flex-col gap-4">

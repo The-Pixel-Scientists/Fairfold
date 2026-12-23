@@ -5,6 +5,8 @@
 // it: the rest are made from the schema. An `undefined` leaves a field out.
 
 import { defaultTokens } from '@pixel-scientists/domain/platform';
+import { shippedOwedSettings } from '@pixel-scientists/finance/contracts';
+import { shippedFundTypes } from '@pixel-scientists/funds/contracts';
 import { registerDefaults } from '@pixel-scientists/governance/contracts';
 import { suggestedSettings as suggestedRecruitment } from '@pixel-scientists/people/contracts';
 import { suggestedSettings } from '@pixel-scientists/volunteers/contracts';
@@ -107,6 +109,15 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/organisation-profile/people': body({ newPerson: null }),
   // A code of the right shape that no funder gave.
   'POST /console/profile-shares/open': body({ code: '0'.repeat(20) }),
+  'POST /console/payments/owed': body({ kindKey: 'unspent' }),
+  'PUT /console/payments/owed/:owedId': body({ kindKey: 'unspent' }),
+  'PUT /console/payments/owed-settings': () => ({ body: shippedOwedSettings }),
+  'PUT /console/payments/accounts-link/settings': body({
+    programmeCategoryId: null,
+    fundCategoryId: null,
+  }),
+  'PUT /console/payments/accounts-link/mappings': body({ subject: 'owed_kind', key: 'unspent' }),
+  'PUT /console/fund-settings': body({ types: shippedFundTypes }),
   'POST /console/fund-periods': period,
   'PUT /console/fund-periods/:periodId': period,
   'POST /console/volunteering/shifts': shift,

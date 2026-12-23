@@ -72,7 +72,11 @@ looks after your servers.
     the registers your board answers for, and the trustees' own pages.
 23. [Organisation Profile](organisation-profile.md): keep your details once and
     share them by choice, or ask organisations for theirs.
-24. [Recruitment](recruitment.md): vacancies, shortlisting without names,
+24. [Money owed to you](money-owed.md): who has to pay you back, what is late,
+    reminders and write-offs.
+25. [Your accounts package](accounts-package.md): send awards, payments and
+    money owed to Xero, and see where each stands there.
+26. [Recruitment](recruitment.md): vacancies, shortlisting without names,
     interviews, offers and how long records are kept.
 
 ## What is not available yet

@@ -28,6 +28,7 @@ const PLATFORM = [
   'platform.privacy_fan_out',
   'platform.volunteers_fan_out',
   'platform.passport_fan_out',
+  'platform.finance_fan_out',
   'platform.people_fan_out',
 ];
 const TENANT = [
@@ -61,6 +62,9 @@ const TENANT = [
   'passport.document_reminder_scan',
   'passport.document_reminder_send',
   'passport.document_copy',
+  'finance.owed_email',
+  'finance.accounts_scan',
+  'finance.accounts_work',
   'platform.outbox_tenant',
   'outbox.probe',
   'outbox.webhooks',

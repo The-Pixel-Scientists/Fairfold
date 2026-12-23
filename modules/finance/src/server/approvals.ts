@@ -9,14 +9,17 @@ import type { ApprovalSummary } from '../contracts/index.ts';
 import {
   BANK_DETAILS_STEP,
   PAYMENT_RUN_STEP,
+  WRITE_OFF_STEP,
   bankDetailsWorkflow,
   paymentRunWorkflow,
+  writeOffWorkflow,
 } from '../contracts/index.ts';
 import { financeDb, type FinanceContext, type Tx } from './context.ts';
 
 const STEP_PERMISSION = {
   [BANK_DETAILS_STEP]: 'finance.bank_details.approve',
   [PAYMENT_RUN_STEP]: 'finance.payment_runs.approve',
+  [WRITE_OFF_STEP]: 'finance.write_offs.approve',
 } as const;
 
 /** Where each of `requestIds` stands, and whether `member` may decide it now. */
@@ -71,7 +74,7 @@ interface Reader {
 }
 
 /**
- * The two workflows Payments ships, for the platform's list of approval
+ * The workflows Payments ships, for the platform's list of approval
  * kinds. Each reaches a request's subject through its link table alone.
  */
 export const financeApprovalKinds = [
@@ -110,6 +113,29 @@ export const financeApprovalKinds = [
           .where('approval_request_id', 'in', [...requestIds])
           .execute();
         return new Map(rows.map((row) => [row.approval_request_id, row.payment_run_id]));
+      },
+    },
+  },
+  {
+    definition: writeOffWorkflow,
+    decidedInTool: true,
+    subjects: {
+      async reach(tx: Tx, _reader: Reader, requestIds: readonly string[]) {
+        if (requestIds.length === 0) return new Map<string, string>();
+        const rows = await financeDb(tx)
+          .selectFrom('finance.owed_write_off')
+          .select(['approval_request_id', 'owed_id'])
+          .where('approval_request_id', 'in', [...requestIds])
+          .execute();
+        return new Map(rows.map((row) => [row.approval_request_id, row.owed_id]));
+      },
+      async partyId(tx: Tx, subjectId: string) {
+        const row = await financeDb(tx)
+          .selectFrom('finance.owed')
+          .select('payer_party_id')
+          .where('id', '=', subjectId)
+          .executeTakeFirst();
+        return row?.payer_party_id ?? null;
       },
     },
   },

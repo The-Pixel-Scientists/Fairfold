@@ -30,7 +30,9 @@ describe('finance subject data', () => {
     '%s reaches the subject as the map says',
     (table, listed) => {
       const path = subjectPaths[table];
-      expect(path).toMatchObject({ column: listed.column });
+      expect(path).toMatchObject(
+        typeof listed.column === 'string' ? { column: listed.column } : { columns: listed.column },
+      );
       if (path?.kind === 'join') expect(path.table).toBe(listed.parent);
     },
   );

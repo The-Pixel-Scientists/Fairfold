@@ -41,6 +41,10 @@ const HANDLERS = [
   'modules/finance/src/server/context.ts',
   // Subject access lists the column that names a version's request, and reads it alone.
   'modules/finance/src/server/subject-data.ts',
+  // Money owed (ADR 0073): a member asks to write off what is left, approves,
+  // turns down or withdraws it; the other file reads where the request stands.
+  'modules/finance/src/server/owed-write-offs.ts',
+  'modules/finance/src/server/owed-read.ts',
   // Grants (ADR 0038): a member asks for, approves, rejects or withdraws a
   // variation of an agreed award; the kind reads where a request stands.
   'modules/grants/src/server/award/handlers.ts',
