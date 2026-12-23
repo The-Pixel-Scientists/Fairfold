@@ -50,6 +50,7 @@ export {
   nameSessionToken,
   TenantLeakError,
   withTenant,
+  type MemberSource,
   type TenantId,
 } from './tenant-context.ts';
 export {

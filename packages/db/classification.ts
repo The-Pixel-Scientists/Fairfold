@@ -13,6 +13,7 @@
 import * as appFile from './classification/app.ts';
 import * as assureFile from './classification/assure.ts';
 import * as authFile from './classification/auth.ts';
+import * as casesFile from './classification/cases.ts';
 import * as connectFile from './classification/connect.ts';
 import * as crmFile from './classification/crm.ts';
 import * as engageFile from './classification/engage.ts';
@@ -150,6 +151,7 @@ export const PROCESSING_PURPOSES = [
   'fund_accounting',
   'volunteering',
   'recruitment',
+  'casework',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -191,6 +193,8 @@ export type ProcessorRole = (typeof PROCESSOR_ROLES)[number];
  * known or not. `organisation_officer` is a trustee, director or other
  * officer a public register names; `listed_person` is someone a published
  * sanctions list names. `donor` is anyone who gives the tenant money.
+ * `client` is someone the organisation supports, and `client_contact` whoever
+ * referred them or is called in an emergency.
  */
 export const DATA_SUBJECTS = [
   'applicant',
@@ -203,6 +207,8 @@ export const DATA_SUBJECTS = [
   'donor',
   'volunteer',
   'candidate',
+  'client',
+  'client_contact',
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
 
@@ -287,6 +293,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   funds: fundsFile.funds,
   people: peopleFile.people,
   volunteers: volunteersFile.volunteers,
+  cases: casesFile.cases,
   field: fieldFile.field,
   passport: passportFile.passport,
 });
@@ -309,6 +316,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   volunteers: volunteersFile.volunteersSubjects,
   passport: passportFile.passportSubjects,
   forms: formsFile.formsSubjects,
+  cases: casesFile.casesSubjects,
   field: fieldFile.fieldSubjects,
 });
 
@@ -339,6 +347,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   funds: fundsFile,
   people: peopleFile,
   volunteers: volunteersFile,
+  cases: casesFile,
   field: fieldFile,
   passport: passportFile,
 };

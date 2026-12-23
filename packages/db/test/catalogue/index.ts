@@ -9,6 +9,7 @@ import type { AppRole, SetRole } from '../connect.ts';
 import { app } from './app.ts';
 import { assure } from './assure.ts';
 import { auth } from './auth.ts';
+import { cases } from './cases.ts';
 import { crm } from './crm.ts';
 import { finance } from './finance.ts';
 import { forms } from './forms.ts';
@@ -72,6 +73,7 @@ const SCHEMAS: Readonly<Record<string, SchemaCatalogue>> = {
   people,
   volunteers,
   passport,
+  cases,
 };
 
 /** Every schema's entries for `key`, checking that each names only its own schema. */

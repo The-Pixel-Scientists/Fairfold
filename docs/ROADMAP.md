@@ -118,9 +118,10 @@ comes out in v1.1:
 ## After v1.0
 
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)
-cover what is planned but not in v1.0. The first of it is built for v1.1:
+cover what is planned but not in v1.0. Some of it is built for v1.1:
 [Field App](../modules/field), which takes monitoring visits out on a phone and
-works with no signal. Still to come are the wave 3 and wave 4 tools for
+works with no signal, and [Case Management](../modules/cases), for
+organisations that support people directly. Still to come are the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
 folder in [`modules/`](../modules) says what it will do).
 

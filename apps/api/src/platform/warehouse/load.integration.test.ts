@@ -221,6 +221,7 @@ const contributions: Contribution[] = [
     }),
   },
   { module: 'field', tables: fed({ field_submission: [] }) },
+  { module: 'cases', tables: fed({ case_service: [], case_month: [] }) },
   {
     module: 'crm',
     tables: fed({

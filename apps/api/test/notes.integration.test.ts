@@ -284,8 +284,10 @@ describe('where notes are never returned', () => {
         embedOrigins: () => Promise.resolve([]),
       },
     });
-    const noteRoutes = routes.filter(({ contract }) =>
-      /\/(notes|mentionable-members)/.test(contract.path),
+    // Case Management's notes are on its own cases, not on an application.
+    const noteRoutes = routes.filter(
+      ({ contract }) =>
+        /\/(notes|mentionable-members)/.test(contract.path) && contract.module !== 'cases',
     );
 
     expect(noteRoutes).toHaveLength(3);

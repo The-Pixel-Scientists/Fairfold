@@ -11,29 +11,28 @@ The design is in [ADR 0037](../adr/0037-record-level-permissions.md)
 
 ## Today
 
-Built:
+Case Management is the first tool to use this, and the one to copy
+([ADR 0081](../adr/0081-case-management.md)). Built:
 
-- The scope rules `reachable` and `caseload`, in
+- The scope rules `reachable` and `caseload`, and `restrictableRecords`, in
   `packages/domain/src/platform/access.ts`.
 - The resolvers and the shared list filter, in `apps/api/src/policy/reach.ts`.
-- The tables `app.team`, `app.team_member` and `app.break_glass`, in migration
-  `0099_app_teams`.
-- Team and break-glass route contracts, in
-  `packages/domain/src/platform/team/`.
+- Teams, their routes and the console's Teams screen.
+- `app.enable_reach_rls()`, in migration `0431_app_emergency_access`. It puts
+  the same rule in row-level security, as a second check on your routes. The
+  API names the member to the database at the start of each request, and the
+  policies read that.
+- Emergency access: opening a grant, the alerts, the queue for whoever checks
+  it, and handing on a record that nobody can open, in
+  `apps/api/src/platform/break-glass/`.
+- In the shared UI, the dialog that opens a grant. In the console, the
+  **Emergency access** pages.
 
 Not built yet:
 
-- No record type is restrictable. `restrictableRecords` in `access.ts` is
-  empty, and the first entry comes with the module that needs it.
-- The teams routes are written in `apps/api/src/platform/teams/` but are not
-  registered in `apps/api/src/modules.ts`. The console's Teams screen is
-  there, but it has nothing to call.
-- No route or database function opens a break-glass grant. Migration 0099
-  creates the table and says a later approved function will insert rows.
-- No module has an access table.
-
-Plan around this. Your module will be the first to register a restrictable
-record, and that needs a change from the lead.
+- Nothing deletes a grant once its keeping time is up.
+- A second restrictable record. `restrictableRecords` holds `cases.case` alone,
+  and a new entry needs a change from the lead.
 
 ## How a module uses it
 

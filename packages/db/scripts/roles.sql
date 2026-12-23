@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Fairfold Grants database roles, version 11 (ADR 0003), part 1 of 2: the roles.
+-- Fairfold Grants database roles, version 14 (ADR 0003), part 1 of 2: the roles.
 --
 -- Creates the login roles and the function-owner roles, and resets their
 -- attributes, memberships, settings and passwords. Roles belong to the
@@ -74,7 +74,7 @@ SET LOCAL lock_timeout = '30s';
 
 DO $roles$
 DECLARE
-  roles_version CONSTANT text := '13';
+  roles_version CONSTANT text := '14';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
@@ -122,7 +122,21 @@ DECLARE
     'owner_passport_copy_shared_file',         -- passport.copy_shared_file() (ADR 0084)
     'owner_passport_ask_again',                -- passport.ask_again() (ADR 0084)
     'owner_people_public_vacancies',           -- people.public_vacancies() (ADR 0077)
-    'owner_people_clear_candidate'             -- people.clear_candidate() (ADR 0077)
+    'owner_people_clear_candidate',            -- people.clear_candidate() (ADR 0077)
+    'owner_app_open_break_glass',              -- app.open_break_glass() (ADR 0081)
+    'owner_app_break_glass_reads',             -- app.break_glass_reads() (ADR 0081)
+    'owner_cases_named_cases',                 -- cases.named_cases() (ADR 0081)
+    'owner_cases_reaches_case',                -- cases.reaches_case() (ADR 0081)
+    'owner_cases_reached_clients',             -- cases.reached_clients() (ADR 0081)
+    'owner_cases_open_break_glass',            -- cases.open_break_glass() (ADR 0081)
+    'owner_cases_look_up',                     -- cases.look_up() (ADR 0081)
+    'owner_cases_unreached_cases',             -- cases.unreached_cases() (ADR 0081)
+    'owner_cases_hand_on_case',                -- cases.hand_on_case() (ADR 0081)
+    'owner_cases_hold_back_copies',            -- cases.hold_back_copies() (ADR 0081)
+    'owner_cases_repoint_party',               -- cases.repoint_party() (ADR 0081)
+    'owner_cases_erase',                       -- cases.erase() (ADR 0081)
+    'owner_cases_counts',                      -- cases.counts() (ADR 0081)
+    'owner_cases_breakdown'                    -- cases.breakdown() (ADR 0081)
   ];
   all_roles CONSTANT text[] := login_roles || worker_set_roles || owner_roles;
   admin record;

@@ -101,6 +101,11 @@ export const wordingGroups = {
     title: 'Kinds of relationship',
     hint: 'What your team calls each kind of link between a person or an organisation and an organisation. Add kinds of your own on any organisation or person record.',
   },
+  cases: {
+    tool: 'cases',
+    title: 'Case Management',
+    hint: 'What your team calls the people it helps. Change the kinds of contact, concern and document in the Case Management settings.',
+  },
 } as const satisfies Record<string, { tool: ModuleId; title: string; hint: string }>;
 
 export type WordingGroup = keyof typeof wordingGroups;
@@ -495,6 +500,11 @@ export const wordingCatalogue = {
     group: 'partners',
     label: 'Works alongside in another way',
     default: 'Collaborator',
+  },
+  'case.client': {
+    group: 'cases',
+    label: 'One person your team helps',
+    default: 'Client',
   },
   'event_kind.convening': {
     group: 'events',

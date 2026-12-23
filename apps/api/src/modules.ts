@@ -146,6 +146,7 @@ import { teamsRoutes } from './platform/teams/index.ts';
 import { insertConfigVersion, readConfigHistory } from './platform/config-versions.ts';
 import { documentsErasure } from './platform/documents/erasure.ts';
 import { documentsSubjectData } from './platform/documents/subject-data.ts';
+import { breakGlassRouteList, reasonSeal } from './platform/break-glass/index.ts';
 import { erasureRoutes } from './platform/erasure/index.ts';
 import {
   downloadJobFileHandler,
@@ -184,6 +185,7 @@ import {
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
+import { casesComposition } from './modules/cases.ts';
 import { connectComposition } from './modules/connect.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
@@ -210,6 +212,7 @@ import type {
 import { queueCsvExport } from './csv-exports.ts';
 import { pinnedFetch } from './outbound/pinned.ts';
 import type { ScopeResolvers } from './policy/index.ts';
+import { reachResolvers } from './policy/reach.ts';
 import { ApiError } from './problems.ts';
 import { publicRoutes } from './public/index.ts';
 import type { PublicLog } from './public/tenants.ts';
@@ -477,6 +480,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   fieldComposition,
   passportComposition,
   peopleComposition,
+  casesComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */
@@ -518,7 +522,15 @@ export function mergeCompositions(
   first: ModuleComposition = builtIn,
 ): Composed {
   const all = [first, ...compositions];
-  const resolvers = all.flatMap(({ resolvers: found = {} }) => Object.entries(found));
+  const restricted = uniqueBy(
+    all.flatMap(({ restricted: found = [] }) => found),
+    ({ descriptor }) => descriptor.record,
+    'restricted record',
+  );
+  const resolvers = [
+    ...all.flatMap(({ resolvers: found = {} }) => Object.entries(found)),
+    ...Object.entries(reachResolvers(restricted.map(({ descriptor }) => descriptor))),
+  ];
   const rules = all.flatMap(({ subjectRules: found = {} }) => Object.entries(found));
   const byModule = <T extends { readonly module: string }>(items: readonly T[], what: string) =>
     uniqueBy(items, ({ module }) => module, what);
@@ -564,6 +576,7 @@ export function mergeCompositions(
       all.flatMap(({ openToAll = [] }) => openToAll),
       'public page of',
     ),
+    restricted,
   };
 }
 
@@ -669,6 +682,14 @@ export function composeModules(
       ...teamRoutes(inputs.auth ?? noAuth),
       ...ssoAdminRoutes(inputs.auth?.sso === undefined ? noSso : { sso: inputs.auth.sso }),
       ...teamsRoutes(),
+      ...breakGlassRouteList({
+        jobs: deps.jobs,
+        records: () => composed.restricted,
+        seal:
+          deps.settings.connect === undefined
+            ? undefined
+            : reasonSeal(deps.settings.connect.secret),
+      }),
       ...taskRoutes(composed.taskOwners),
       ...settingsRoutes({ servesEmbeds: deps.embedOrigin !== null }),
       ...retentionRoutes,

@@ -262,6 +262,12 @@ describe('migrations', { timeout: 300_000 }, () => {
       // wave 1 role, which the impact, search and assure tests leave behind.
       // Empty both and every table that refers to them.
       await sql`TRUNCATE app.membership, app.invitation CASCADE`.execute(trx);
+      // And 0431's and 0432's downs refuse while an audit event names a
+      // restrictable record, a case table holds a row, or one of their jobs
+      // waits, all of which the case tests leave behind.
+      await sql`TRUNCATE app.audit_event, cases.taken_response CASCADE`.execute(trx);
+      await sql`DELETE FROM pgboss.job
+                 WHERE name LIKE 'platform.access_alert%' OR name LIKE 'cases.%'`.execute(trx);
       // After the loop, before[i] is the schema with the first i migrations applied.
       const before = [await stableSnapshot(trx)];
       for (const { name, down } of [...migrations].reverse()) {

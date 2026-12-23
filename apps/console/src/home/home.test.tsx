@@ -272,6 +272,39 @@ describe('the console home', () => {
     );
   });
 
+  it('shows a caseworker how their cases stand', async () => {
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['case_worker'], modules: ['cases'] })),
+      'GET /console/tasks/mine': problem(503, 'The service is busy.'),
+      'GET /console/case-overview': ok({
+        toDecide: [],
+        toDecideCount: 0,
+        waitingCount: 3,
+        openCount: 12,
+        mineCount: 5,
+        lateCount: 2,
+        seriousCount: 0,
+        formCount: 0,
+        copiesWaiting: [],
+        actions: [],
+        actionCount: 4,
+        appointments: [],
+        late: [],
+      }),
+    });
+    openConsole('/northfield/');
+
+    const { section, tiles } = await figuresOf('Your cases');
+    expect(tiles).toEqual([
+      'Your open work5' + '2 late for contact, a review or a start',
+      'Your actions to do4',
+      'Waiting to start3' + 'Accepted, not started yet',
+    ]);
+    expect(section.getByRole('link', { name: 'Open Case Management' }).getAttribute('href')).toBe(
+      '/northfield/cases',
+    );
+  });
+
   it('shows whoever manages the team its members, invitations and tools', async () => {
     const member = (n: number, status = 'active') => ({
       id: `8a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,

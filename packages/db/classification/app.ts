@@ -324,6 +324,8 @@ export const app = {
     origin_membership_id: audit,
     client_id: audit,
     connection_id: audit,
+    reach_record_type: audit,
+    reach_record_id: audit,
   },
   // The queue register (ADR 0009): platform configuration.
   'app.job_queue': {
@@ -658,6 +660,29 @@ export const app = {
     expires_at: audit,
     retain_until: audit,
   },
+  'app.break_glass_review': {
+    tenant_id: audit,
+    id: audit,
+    break_glass_id: audit,
+    requester_membership_id: audit,
+    reviewer_membership_id: audit,
+    outcome: audit,
+    reviewed_at: audit,
+    retain_until: audit,
+  },
+  // Who was told that a restricted record was reached (ADR 0081).
+  'app.access_alert': {
+    tenant_id: internal,
+    id: internal,
+    kind: internal,
+    break_glass_id: internal,
+    record_type: internal,
+    record_id: internal,
+    recipient_membership_id: internal,
+    status: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
   // Document template versions (ADR 0040) are configuration, kept for the
   // life of the tenant since documents pin them. A body holds the tenant's
   // own wording and merge field ids, never an answer's value.
@@ -763,6 +788,17 @@ export const appSubjects: SubjectPathRegistry = {
   'app.approval_request': { kind: 'join', column: 'requested_by', table: 'app.membership' },
   'app.approval_decision': { kind: 'join', column: 'decided_by', table: 'app.membership' },
   'app.break_glass': { kind: 'join', column: 'membership_id', table: 'app.membership' },
+  // A review is about the member whose emergency access it judges.
+  'app.break_glass_review': {
+    kind: 'join',
+    column: 'requester_membership_id',
+    table: 'app.membership',
+  },
+  'app.access_alert': {
+    kind: 'join',
+    column: 'recipient_membership_id',
+    table: 'app.membership',
+  },
   // A list download is about the member who took it.
   'app.list_download': { kind: 'join', column: 'created_by', table: 'app.membership' },
   // A task is about the member who does it; the record it is for is reached
@@ -822,6 +858,15 @@ const approval: ProcessingEntry = {
   processors: stored,
   dataSubjects: ['staff_member'],
   dataCategories: ['identity'],
+};
+
+/** Who opened a restricted record in an emergency, and who checked (ADR 0037). */
+const accessRecord: ProcessingEntry = {
+  purpose: 'audit',
+  legalBasis: 'legitimate_interests',
+  processors: stored,
+  dataSubjects: ['staff_member'],
+  dataCategories: ['other'],
 };
 
 export const appProcessing: ProcessingRegistry<typeof app> = {
@@ -938,13 +983,9 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
   'app.warehouse_personal_choice': setUp,
   'app.team': setUp,
   'app.team_member': setUp,
-  'app.break_glass': {
-    purpose: 'audit',
-    legalBasis: 'legitimate_interests',
-    processors: stored,
-    dataSubjects: ['staff_member'],
-    dataCategories: ['other'],
-  },
+  'app.break_glass': accessRecord,
+  'app.break_glass_review': accessRecord,
+  'app.access_alert': accessRecord,
   'app.document_template_version': setUp,
   'app.signature_connection': setUp,
   'app.signature_request': signatureRecord,

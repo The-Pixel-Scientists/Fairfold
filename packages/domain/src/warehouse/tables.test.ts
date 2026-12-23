@@ -130,6 +130,8 @@ describe('the warehouse model', () => {
       'job_application_move',
       'job_interview',
       'job_offer',
+      'case_service',
+      'case_month',
     ]);
   });
 
@@ -150,7 +152,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers|field|passport|people)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers|field|passport|people|cases)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }
@@ -304,6 +306,7 @@ describe('the warehouse model', () => {
       | 'finance_owed_receipt'
     >();
     expectTypeOf<WarehouseTableOf<'field'>>().toEqualTypeOf<'field_submission'>();
+    expectTypeOf<WarehouseTableOf<'cases'>>().toEqualTypeOf<'case_service' | 'case_month'>();
     expectTypeOf<WarehouseTableOf<'governance'>>().toEqualTypeOf<
       | 'governance_board'
       | 'governance_seat'

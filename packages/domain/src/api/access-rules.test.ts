@@ -85,9 +85,11 @@ describe('accessProblems for restrictable records (ADR 0037)', () => {
 
   it('reaches a restrictable record only through a reach rule, and only one a module declares', () => {
     expect(problemsWith({ record: 'cases.case' })).toEqual([
-      'The record type is not restrictable.',
       'A restrictable record is reached only through reachable or caseload.',
     ]);
+    expect(problemsWith({ record: 'cases.client' })).toContain(
+      'The record type is not restrictable.',
+    );
     expect(problemsWith({ record: 'toString' })).toContain('The record type is not restrictable.');
   });
 

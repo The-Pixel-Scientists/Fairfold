@@ -59,10 +59,12 @@ export const reachScopeRules = ['reachable', 'caseload'] as const satisfies read
 
 /**
  * Record types a module lets be restricted, as `<module>.<record>` (ADR 0037).
- * A route on one names it as `record` and uses a reach rule. None yet: the
- * first comes with the tool that needs it.
+ * A route on one names it as `record` and uses a reach rule. An audit event
+ * whose entity is one is left out of the log for whoever cannot open it.
  */
-export const restrictableRecords = [] as const satisfies readonly `${ModuleId}.${string}`[];
+export const restrictableRecords = [
+  'cases.case',
+] as const satisfies readonly `${ModuleId}.${string}`[];
 
 export type RestrictableRecord = (typeof restrictableRecords)[number];
 
@@ -823,6 +825,40 @@ export const permissions = {
     label: 'Apply for jobs and follow your own applications',
     scopes: ['own_person'],
   },
+  // Which cases is each case's own list of people (ADR 0081), never the role's.
+  'cases.cases.read': {
+    app: 'console',
+    label: 'Open the cases you are on',
+    // `tenant` is for what the forms offer, which reaches no case.
+    scopes: ['reachable', 'tenant'],
+  },
+  'cases.cases.write': {
+    app: 'console',
+    label: 'Take in referrals and work on the cases you are on',
+    scopes: ['reachable', 'tenant'],
+  },
+  'cases.cases.allocate': {
+    app: 'console',
+    label: 'Decide referrals, say who is on a case, reopen, copy and erase cases you are on',
+    scopes: ['reachable'],
+  },
+  'cases.records.restrict': {
+    app: 'console',
+    label: 'Restrict a case you are on, or ask whether someone has a restricted one',
+    // `tenant` is for the question alone, which answers with no more than a reference.
+    scopes: ['reachable', 'tenant'],
+    stepUp: true,
+  },
+  'cases.figures.read': {
+    app: 'console',
+    label: 'See totals for every service, without opening a case',
+    scopes: ['tenant'],
+  },
+  'cases.settings.manage': {
+    app: 'console',
+    label: 'Set up services, assessments and lists for cases',
+    scopes: ['tenant'],
+  },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
   { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true; client?: true }
@@ -869,6 +905,9 @@ export const decidingPermissions = [
   // Taking a candidate further, turning them down and offering them the job are all under one permission.
   'people.vacancies.approve',
   'people.candidates.manage',
+  // Who may open a person's case, and whether their referral is taken.
+  'cases.cases.allocate',
+  'cases.records.restrict',
 ] as const satisfies readonly Permission[];
 
 /** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */

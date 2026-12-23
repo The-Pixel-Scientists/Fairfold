@@ -1,6 +1,6 @@
 # A walk through the demo, persona by persona
 
-This is the script for showing Fairfold to a funder. It follows the nine people
+This is the script for showing Fairfold to a funder. It follows the twelve people
 on the demo's sign-in page through a normal week at Hollinsea Community
 Foundation, an invented funder, and at a charity it funds. Everything in it, people, groups and money,
 is invented.
@@ -28,6 +28,8 @@ To run it on your own machine rather than the hosted demo, see
 8. **Aileen** chairs the trustees, and reads the board's papers in the portal.
 9. **Priya** keeps the records of Jordan's charity, and decides what the
    funder sees of them.
+10. **Owen**, **Nadia** and **Ruth** use Case Management, the foundation's own
+    one-to-one support for local people.
 
 Sign in by choosing **Sign in as** under a persona. No password is needed. To
 switch persona, sign out and choose **Choose another persona**.
@@ -283,6 +285,39 @@ signs in to the charity's own workspace, not the funder's.
 
 - Callum's copy from the Autumn 2026 application has last year's safeguarding
   policy, because it went before Priya renewed it. A copy never changes.
+
+## Owen, Nadia and Ruth, who support people directly
+
+Hollinsea also runs two services of its own: one-to-one support, whose cases
+only the people on them can open, and digital coaching, which is open to
+everyone who works on cases. Case Management comes with v1.1, so there are no
+pictures of it here yet.
+
+**Owen Charlton, case worker**
+
+- The first page has his appointments, his actions and the cases of his that
+  are late.
+- A case shows its serious concerns and how to contact the person safely above
+  everything else, then notes, plan, appointments, assessments and documents.
+- **All cases** lists only what he can open. The rest are not greyed out or
+  counted: he is not told that they exist.
+
+**Nadia Forster, case manager**
+
+- Two referrals wait in **Referrals from forms**. **Check and add** puts the
+  answers in the boxes for her to look over. Nothing becomes a case by itself.
+- **Figures** counts referrals, waits and caseloads over 12 to 36 months,
+  including cases she cannot open, and names no client.
+- **Who can open it**, on a case, lists the people and teams on it.
+
+**Ruth Dixon, safeguarding lead**
+
+- **Restricted cases** answers with a reference and a service, and
+  records that she asked. Look for Kayleigh Marsh.
+- **Open** asks for a reason, then opens the case to her for an hour, to read
+  and not to change.
+- Sign in as **Maeve** afterwards. Her Home asks her to check it, and the page
+  shows who, why and what was read, but never which case.
 
 ## Questions funders ask
 
