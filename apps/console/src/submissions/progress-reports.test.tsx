@@ -245,19 +245,15 @@ describe('a submission’s progress reports', () => {
     });
     const { user, panel } = await openTab();
     await user.type(await panel.findByRole('textbox', { name: /^Report title/ }), 'Final report');
-    const date = async (name: string, day: string, month: string, year: string) => {
-      const group = panel.getByRole('group', { name });
-      await user.type(within(group).getByRole('textbox', { name: 'Day' }), day);
-      await user.type(within(group).getByRole('textbox', { name: 'Month' }), month);
-      await user.type(within(group).getByRole('textbox', { name: 'Year' }), year);
-    };
-    await date('Due on', '31', '3', '2028');
-    await date('First day', '1', '4', '2027');
+    const date = (name: string, value: string) =>
+      fireEvent.change(panel.getByLabelText(name), { target: { value } });
+    date('Due on', '2028-03-31');
+    date('First day', '2027-04-01');
     await user.click(panel.getByRole('button', { name: 'Add the report' }));
     expect(await panel.findAllByText(reportMessages.coversBoth)).not.toHaveLength(0);
     expect(calls.some(({ key }) => key === `POST ${REPORTS}`)).toBe(false);
 
-    await date('Last day', '31', '3', '2028');
+    date('Last day', '2028-03-31');
     await user.click(panel.getByRole('button', { name: 'Add the report' }));
     expect(await panel.findByText('Final report added.')).toBeTruthy();
     expect(calls.find(({ key }) => key === `POST ${REPORTS}`)?.body).toMatchObject({ covers });
