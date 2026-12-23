@@ -14,7 +14,7 @@ import { FormField, Input } from '../FormField.tsx';
 import { Panel } from '../layout/index.ts';
 import { PageHeading } from '../PageHeading.tsx';
 import { KEEP_AFTER_MS } from './focusKeeper.ts';
-import { Link, Router } from './index.ts';
+import { Link, Router, useLocation } from './index.ts';
 
 setUpRouterTests();
 
@@ -72,6 +72,12 @@ function Risks({ children }: { children?: ReactNode }) {
       )}
     </Panel>
   );
+}
+
+/** A frame that is drawn afresh between the sign-in pages and the app, as each app's is. */
+function Frames({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return pathname === '/sign-in' ? children : <main>{children}</main>;
 }
 
 describe('focus: when the control that had it goes', () => {
@@ -450,5 +456,33 @@ describe('focus: when a form with no summary is refused', () => {
     await press('Add a line');
     await settle();
     expect(focused()).toBe(screen.getByRole('button', { name: 'Add a line' }));
+  });
+});
+
+describe('a change of frame', () => {
+  it('takes focus to the new heading, and still keeps it afterwards', async () => {
+    window.history.replaceState(null, '', '/sign-in');
+    render(
+      <Router
+        layout={Frames}
+        routes={[
+          { path: '/sign-in', title: 'Sign in', component: () => <Link to="/">Go in</Link> },
+          {
+            path: '/',
+            title: 'Grant',
+            component: () => (
+              <>
+                <PageHeading>Grant</PageHeading>
+                <Risks />
+              </>
+            ),
+          },
+        ]}
+      />,
+    );
+    await userEvent.click(screen.getByRole('link', { name: 'Go in' }));
+    await focusLandsOn('heading', 'Grant');
+    await press('Record a risk');
+    await focusLandsOn('textbox', 'What could go wrong');
   });
 });

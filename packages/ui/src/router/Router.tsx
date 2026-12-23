@@ -422,8 +422,7 @@ export function Router({
   }, [documentTitle]);
 
   useEffect(() => {
-    if (!outlet.current) return undefined;
-    const keeper = keepFocus(outlet.current);
+    const keeper = keepFocus(() => outlet.current);
     focusKeeper.current = keeper;
     return () => {
       focusKeeper.current = null;
