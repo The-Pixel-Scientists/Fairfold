@@ -5,13 +5,13 @@
 // email logged against them (ADR 0062), anonymised in place through
 // crm.erase_subject(), the approved function, which refuses until the party
 // is erased in this transaction's tenant. Those emails' attachments are then
-// erased through app.erase_file(), under the running erasure request. A
-// party this tenant does not have is skipped, so nothing of another tenant
-// is touched. It keeps ids, codes and times, deletes nothing, and runs
+// erased through app.erase_file(), under the running erasure request, or
+// after a restore under the party's row in the erasure ledger. A party this
+// tenant does not have is skipped, so nothing of another tenant is touched. It keeps ids, codes and times, deletes nothing, and runs
 // whether or not crm is switched on.
 
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
-import { partyErasureTarget, runningErasureRequest } from '@pixel-scientists/party/server';
+import { fileErasureRequest, partyErasureTarget } from '@pixel-scientists/party/server';
 
 import type { Tx } from './context.ts';
 
@@ -41,7 +41,7 @@ async function eraseAttachments(tx: Tx, partyIds: readonly string[]): Promise<nu
     .orderBy('f.position')
     .execute();
   if (files.length === 0) return 0;
-  const requestId = await runningErasureRequest(tx, partyIds);
+  const requestId = await fileErasureRequest(tx, partyIds);
   let erased = 0;
   for (const { file_id } of files) {
     const { done } = await tx

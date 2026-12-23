@@ -6,13 +6,14 @@
 // 0019's tenant source for the operator command, and Semgrep keeps every
 // other caller out. withTenantAt() finds an existing tenant for the
 // operator's second invitation (#152) from the worker's fan-out, and
-// Semgrep keeps it to the operator too.
+// currentRestore() lists every tenant of a restored database (ADR 0011).
+// Semgrep keeps both to the operator too.
 
 import type { LogoType, Preset } from '@pixel-scientists/domain/platform';
 import { tenantNameSchema, type ThemeTokens } from '@pixel-scientists/domain/platform/settings';
 import { sql, type Kysely, type Transaction } from 'kysely';
 
-import { trustedTenantId, withTenant } from './tenant-context.ts';
+import { trustedTenantId, withTenant, type TenantId } from './tenant-context.ts';
 
 /** An active tenant's public face. Its id is not a TenantId and sets no tenant. */
 export interface PublicTenantRow {
@@ -141,4 +142,24 @@ export async function withTenantAt<DB, T>(
     if (found !== undefined) return found;
   }
   return undefined;
+}
+
+/** A restore under way: its request id, and every tenant of the restored database. */
+export interface Restore {
+  readonly requestId: string;
+  readonly tenants: readonly TenantId[];
+}
+
+/**
+ * The restore under way, for the operator's command that erases people again
+ * after one, as app_worker, or undefined outside restore mode (ADR 0011).
+ * In restore mode app.tenant_ids() lists every tenant, whatever its status.
+ */
+export async function currentRestore<DB>(db: Kysely<DB>): Promise<Restore | undefined> {
+  const { rows } = await sql<{ request_id: string; tenants: string[] }>`
+    SELECT m.request_id, ARRAY(SELECT app.tenant_ids()) AS tenants
+      FROM app.restore_mode m WHERE m.active
+  `.execute(db);
+  const [mode] = rows;
+  return mode && { requestId: mode.request_id, tenants: mode.tenants.map(trustedTenantId) };
 }

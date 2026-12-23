@@ -26,4 +26,5 @@ export const erasureRoutes = (
 ];
 
 export { erasureJob, erasureQueue, type ErasureDependencies } from './job.ts';
+export { reapplyErasures, ToolFailed, type Reapplied } from './reapply.ts';
 export { heldBy, runErasure, type Contribution } from './registry.ts';

@@ -398,4 +398,18 @@ grep -q '^FAIL  Certificate: expires' "$work/check-cert.out" || fail "./fairfold
   fail "The backups did not go through the proxy."
 echo "Backed up and restored $live_rows rows for $live_tenants organisations; the second backup did nothing and --now took a fresh one."
 
+# After a real restore, everyone who had been erased is erased again (#457):
+# the command refuses until restore mode is set, then works through every
+# organisation. Its integration test covers what it erases.
+if (cd "$kit" && ./fairfold erase-again) >"$work/erase-refused" 2>&1; then
+  fail "erase-again ran outside restore mode."
+fi
+grep -q 'not in restore mode' "$work/erase-refused" || fail "erase-again failed for another reason: $(cat "$work/erase-refused")"
+live_psql -c 'UPDATE app.restore_mode SET active = true, request_id = gen_random_uuid()' >/dev/null ||
+  fail "Could not set restore mode."
+(cd "$kit" && ./fairfold erase-again) >"$work/erase-again" 2>&1 || fail "./fairfold erase-again: $(cat "$work/erase-again")"
+live_psql -c 'UPDATE app.restore_mode SET active = false, request_id = NULL' >/dev/null ||
+  fail "Could not clear restore mode."
+grep -q "^Done for $live_tenants tenants\." "$work/erase-again" || fail "erase-again did not cover all $live_tenants organisations: $(cat "$work/erase-again")"
+
 step "Passed: install, first run, upgrade from ${previous:-this commit}, challenges, embedded forms, outgoing proxy, backup and restore drill"
