@@ -57,7 +57,7 @@ describe('adding a round', () => {
     stubApi({ ...manager(), ...reads });
     await open();
 
-    await expectTitle(`New round – ${titleSuffix}`);
+    await expectTitle(`Community Spaces Fund – New round – ${titleSuffix}`);
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(within(crumbs).getByRole('link', { name: 'Community Spaces Fund' })).toBeTruthy();
     expect(screen.getByRole('group', { name: /Opening date/ })).toBeTruthy();
