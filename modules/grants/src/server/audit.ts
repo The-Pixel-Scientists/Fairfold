@@ -100,6 +100,9 @@ const documents: SubjectRule = {
 const history: SubjectRule = {
   none: 'A page of a whole history import, by row numbers and counts; each application it loads is its own record.',
 };
+const vote: SubjectRule = {
+  none: 'A vote on a shortlist. A voter is no party, and a ballot names nobody (ADR 0068).',
+};
 const testSend: SubjectRule = { none: 'A template test sent to the member who asked for it.' };
 
 export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>> = {
@@ -256,4 +259,23 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.application.fellowship_review_recorded': application,
   'grants.application.fellowship_review_removed': application,
   'grants.application.fellowship_changed': application,
+  'grants.vote.created': vote,
+  'grants.vote.changed': vote,
+  'grants.vote.moved': vote,
+  'grants.vote.option_added': vote,
+  'grants.vote.option_changed': vote,
+  'grants.vote.option_removed': vote,
+  'grants.vote.options_ordered': vote,
+  'grants.vote.voters_added': vote,
+  'grants.vote.codes_made': vote,
+  'grants.vote.voter_removed': vote,
+  'grants.vote.voter_details_removed': vote,
+  'grants.vote.voter_signed_up': vote,
+  'grants.vote.links_sent': vote,
+  'grants.vote.reminded': vote,
+  'grants.vote.ballot_cast': vote,
+  'grants.vote.counted': vote,
+  'grants.vote.confirmed': vote,
+  'grants.vote.published': vote,
+  'grants.vote.voters_deleted': vote,
 };

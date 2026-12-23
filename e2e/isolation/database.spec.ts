@@ -99,6 +99,7 @@ test.describe('isolation in the database', () => {
       'app.restore_mode',
       'assure.reference_list',
       'assure.sanctions_entry',
+      'assure.register_entry',
     ]);
     const others: string[] = [];
     for (const [table, reason] of NON_TENANT_TABLES) {

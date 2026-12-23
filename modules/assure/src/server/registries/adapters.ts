@@ -2,8 +2,8 @@
 //
 // The registry adapters (ADR 0031), built once from the deployment's keys.
 // A register with no key has no adapter: its lookups end as "not set up".
-// OSCR and CCNI are read from the register downloads that S12-26 loads, so
-// they have none here yet. Every call goes out through the global fetch,
+// OSCR and CCNI have none here: neither has a service to ask, so their
+// lookups read the latest daily download (register-store.ts). Every call goes out through the global fetch,
 // which the dispatcher governs (ADR 0010); this file holds no database
 // handle, tenant or audit writer.
 

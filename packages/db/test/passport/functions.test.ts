@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The four functions that cross from one workspace to another (migration
-// 0554, ADR 0084), each called as the role the app calls it with. They act
+// 0421, ADR 0084), each called as the role the app calls it with. They act
 // only for the tenant that is set and only while both workspaces have the
 // tool on, and what each may reach is no more than the share in hand. The
 // whole journey through the API is in

@@ -202,6 +202,7 @@ describe("an organisation's record in CRM", () => {
             registry: 'charity_commission',
             identifier: '1234567',
             fetchedAt: daysAgo(45),
+            downloadedOn: null,
             outcome: 'found',
             details: {
               status: 'registered',
@@ -215,6 +216,7 @@ describe("an organisation's record in CRM", () => {
             },
           },
         ],
+        neverLookedUp: [],
         notSetUp: [],
       }),
       [`GET /console/parties/${ORGANISATION}/screening-runs`]: ok({ runs: [] }),
@@ -264,7 +266,11 @@ describe("an organisation's record in CRM", () => {
       ),
       [recordKey]: ok(record),
       [timelineKey]: ok({ interactions: [], nextCursor: null }),
-      [`GET /console/organisations/${ORGANISATION}/lookups`]: ok({ snapshots: [], notSetUp: [] }),
+      [`GET /console/organisations/${ORGANISATION}/lookups`]: ok({
+        snapshots: [],
+        neverLookedUp: [],
+        notSetUp: [],
+      }),
       [`GET /console/parties/${ORGANISATION}/screening-runs`]: () => ok({ runs }),
       [`POST /console/parties/${ORGANISATION}/screening-runs`]: () => {
         runs = [run];

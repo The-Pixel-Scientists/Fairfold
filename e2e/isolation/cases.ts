@@ -55,6 +55,15 @@ const record = (call: (f: Fixture) => Named): Case => ({ kind: 'record', call })
 const list = (call: (f: Fixture) => Named): Case => ({ kind: 'list', call });
 const own = (why: string): Case => ({ kind: 'own', why });
 
+/** A vote's own route, named by an id the first funder has. */
+const oneVote = (f: Fixture): Named => ({ params: { voteId: f.applicationId } });
+const VOTE = {
+  title: 'Reach',
+  kind: 'one',
+  opensAt: '2027-01-01T09:00',
+  closesAt: '2027-02-01T17:00',
+};
+
 const OWN_FUNDER = 'Acts only on the caller’s own funder.';
 const OWN_PERSON = 'Acts only on the caller’s own person.';
 
@@ -375,6 +384,47 @@ export const cases: Record<string, Case> = {
     params: { submissionId: f.applicationId },
     json: { totalMinor: 100, firstOn: '2027-01-01', everyMonths: 3 },
   })),
+  'GET /console/votes': list((f) => ({ query: { programme: f.programmeId } })),
+  'POST /console/rounds/:roundId/votes': record((f) => ({
+    params: { roundId: f.roundId },
+    json: VOTE,
+  })),
+  'GET /console/votes/:voteId': record(oneVote),
+  'PUT /console/votes/:voteId': record((f) => ({ ...oneVote(f), json: VOTE })),
+  'POST /console/votes/:voteId/move': record((f) => ({ ...oneVote(f), json: { to: 'set' } })),
+  'GET /console/votes/:voteId/history': list(oneVote),
+  'GET /console/votes/:voteId/candidates': record(oneVote),
+  'POST /console/votes/:voteId/options': record((f) => ({
+    ...oneVote(f),
+    json: { submissionId: f.applicationId, title: 'Reach' },
+  })),
+  'PUT /console/votes/:voteId/options': record((f) => ({
+    ...oneVote(f),
+    json: { optionIds: [f.applicationId] },
+  })),
+  'PUT /console/votes/:voteId/options/:voteOptionId': record((f) => ({
+    params: { voteId: f.applicationId, voteOptionId: f.applicationId },
+    json: { title: 'Reach' },
+  })),
+  'DELETE /console/votes/:voteId/options/:voteOptionId': record((f) => ({
+    params: { voteId: f.applicationId, voteOptionId: f.applicationId },
+  })),
+  'GET /console/votes/:voteId/voters': record(oneVote),
+  'POST /console/votes/:voteId/voters': record((f) => ({
+    ...oneVote(f),
+    json: { voters: [{ email: 'reach@example.org' }] },
+  })),
+  'POST /console/votes/:voteId/codes': record((f) => ({ ...oneVote(f), json: { codes: 1 } })),
+  'DELETE /console/votes/:voteId/voters/:voterId': record((f) => ({
+    params: { voteId: f.applicationId, voterId: f.applicationId },
+  })),
+  'POST /console/votes/:voteId/links': record((f) => ({ ...oneVote(f), json: { to: 'waiting' } })),
+  'POST /console/votes/:voteId/count': record(oneVote),
+  'PUT /console/votes/:voteId/outcome': record((f) => ({
+    ...oneVote(f),
+    json: { options: [{ optionId: f.applicationId, goesForward: true }] },
+  })),
+  'POST /console/votes/:voteId/publish': record(oneVote),
   'GET /console/documents': record((f) => ({ query: { submission: f.applicationId } })),
   'POST /console/documents/links': record((f) => ({
     json: {

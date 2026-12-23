@@ -113,7 +113,11 @@ describe('the app schema', () => {
         'owner_crm_receive_logged_email USAGE',
         // Reading a tenant's open volunteering roles before sign-in, migration 0412.
         'owner_volunteers_public_roles USAGE',
-        // The four functions that share a profile, migration 0554.
+        // The public voting page, asking for a link and casting a ballot, migration 0416.
+        'owner_grants_public_vote USAGE',
+        'owner_grants_join_vote USAGE',
+        'owner_grants_cast_vote USAGE',
+        // The four functions that share a profile, migration 0421.
         'owner_passport_ask_again USAGE',
         'owner_passport_copy_shared_file USAGE',
         'owner_passport_deliver_share USAGE',
@@ -185,7 +189,11 @@ describe('app.current_tenant_id()', () => {
         // those the relay's function reads, migration 0295.
         'app_mail_log',
         'owner_crm_receive_logged_email',
-        // The functions that share a profile, migration 0554.
+        // The tenant policies on the tables a vote's public functions use, migration 0416.
+        'owner_grants_public_vote',
+        'owner_grants_join_vote',
+        'owner_grants_cast_vote',
+        // The functions that share a profile, migration 0421.
         'owner_passport_ask_again',
         'owner_passport_copy_shared_file',
         'owner_passport_deliver_share',

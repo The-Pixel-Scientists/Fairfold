@@ -58,6 +58,7 @@ describe('the warehouse model', () => {
       'grants_variation',
       'grants_closeout',
       'grants_fellowship',
+      'grants_vote',
       'forms_form',
       'forms_response',
       'forms_answer',
@@ -77,6 +78,10 @@ describe('the warehouse model', () => {
       'governance_vote',
       'governance_decision_organisation',
       'governance_delegation_rule',
+      'governance_risk',
+      'governance_risk_rating',
+      'governance_policy',
+      'governance_incident',
       'crm_list',
       'crm_list_member',
       'crm_interaction',
@@ -281,6 +286,7 @@ describe('the warehouse model', () => {
       | 'grants_variation'
       | 'grants_closeout'
       | 'grants_fellowship'
+      | 'grants_vote'
     >();
     expectTypeOf<WarehouseTableOf<'finance'>>().toEqualTypeOf<
       'finance_payment' | 'finance_payment_run' | 'finance_payment_run_item'
@@ -295,6 +301,10 @@ describe('the warehouse model', () => {
       | 'governance_vote'
       | 'governance_decision_organisation'
       | 'governance_delegation_rule'
+      | 'governance_risk'
+      | 'governance_risk_rating'
+      | 'governance_policy'
+      | 'governance_incident'
     >();
     expectTypeOf<WarehouseTableOf<'crm'>>().toEqualTypeOf<
       'crm_list' | 'crm_list_member' | 'crm_interaction' | 'crm_relationship' | 'crm_merge'

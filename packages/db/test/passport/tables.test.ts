@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What the passport tables themselves refuse (migrations 0553 and 0554): an
+// What the passport tables themselves refuse (migrations 0420 and 0421): an
 // answered share and a funder's copy never change, a name goes only for
 // somebody erased, only the organisation's own answer closes a request, and
 // the worker writes nothing but a reminder's outcome and what an erasure

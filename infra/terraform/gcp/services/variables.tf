@@ -167,6 +167,21 @@ variable "sanctions_list_url" {
   }
 }
 
+variable "charity_register_urls" {
+  description = "The charity register downloads the worker reads each morning (ADR 0031): Scotland's register, its former charities, and Northern Ireland's. Empty: no lookups on that register."
+  type = object({
+    oscr        = optional(string, "")
+    oscr_former = optional(string, "")
+    ccni        = optional(string, "")
+  })
+  default = {}
+
+  validation {
+    condition     = alltrue([for url in values(var.charity_register_urls) : url == "" || startswith(url, "https://")])
+    error_message = "Each of charity_register_urls must be an https address, or empty."
+  }
+}
+
 variable "open_grants_sources" {
   description = "Where the Funding Map's open grants data comes from, which the worker downloads each morning (ADR 0086). Empty: nothing is fetched."
   type = list(object({

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The downs of migrations 0553 and 0554 refuse, changing nothing, while a
+// The downs of migrations 0420 and 0421 refuse, changing nothing, while a
 // profile, a request or a share is kept, even one that row-level security
 // hides from migrator. Each runs in a transaction that is rolled back.
 
@@ -22,16 +22,16 @@ describe('the passport downs', { timeout: 30_000 }, () => {
       await addShareParts(client, tenant);
       await addFunderParts(client, tenant);
     });
-    const sharing = await downOf('0554_passport_sharing');
+    const sharing = await downOf('0421_passport_sharing');
     await asRoleIn('migrator', other.id, async (client) => {
       await expect(client.query(sharing)).rejects.toThrow(
-        'Migration 0554 cannot be rolled back while profile requests or shares are kept',
+        'Migration 0421 cannot be rolled back while profile requests or shares are kept',
       );
     });
-    const core = await downOf('0553_passport_core');
+    const core = await downOf('0420_passport_core');
     await asRoleIn('migrator', other.id, async (client) => {
       await expect(client.query(core)).rejects.toThrow(
-        'Migration 0553 cannot be rolled back while an organisation profile is kept',
+        'Migration 0420 cannot be rolled back while an organisation profile is kept',
       );
     });
   });

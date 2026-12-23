@@ -8,6 +8,9 @@ import type { ReactNode } from 'react';
 import { PREFERENCES_PATH, PreferencesPage } from '@pixel-scientists/party/portal';
 import { endSession, loadSession } from './api.ts';
 import { applyRoutes } from './apply/routes.ts';
+import JoinBoardPage from './board/JoinBoardPage.tsx';
+import { BOARD_JOIN_PATH } from './board/paths.ts';
+import { boardRoutes } from './board/routes.ts';
 import { PublicFormRouter, isPublicFormPath } from './embed/PublicFormRouter.tsx';
 import { formsRoutes } from './forms/routes.tsx';
 import AccountPage from './account/AccountPage.tsx';
@@ -60,7 +63,7 @@ import {
   VOLUNTEER_ROLE_PATH,
 } from './paths.ts';
 import { routesFor, toolRoutes } from './shell/gate.tsx';
-import { formsModule, grantsModule, volunteersModule } from './shell/modules.ts';
+import { boardModule, formsModule, grantsModule, volunteersModule } from './shell/modules.ts';
 import { PortalShell } from './shell/PortalShell.tsx';
 import { productName } from './product.ts';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
@@ -68,6 +71,7 @@ import { UnsubscribeApp, isUnsubscribePath } from './unsubscribe/index.tsx';
 import OpenRolePage from './volunteering/OpenRolePage.tsx';
 import OpenRolesPage from './volunteering/OpenRolesPage.tsx';
 import { volunteeringRoutes } from './volunteering/routes.ts';
+import { VoteRouter, isVotePath } from './votes/VoteRouter.tsx';
 
 /**
  * Pages outside any funder's address. The first segment of each path must be
@@ -133,6 +137,7 @@ const ownRoutes: readonly RouteDefinition[] = [
   },
   { path: FUTURE_FUNDING_PATH, title: 'Future funding', component: FutureFundingPage },
   { path: PREFERENCES_PATH, title: 'How we contact you', component: PreferencesRoute },
+  { path: BOARD_JOIN_PATH, title: 'Join your board pages', component: JoinBoardPage },
 ];
 
 function PreferencesRoute() {
@@ -147,6 +152,7 @@ function PreferencesRoute() {
 const tools = [
   toolRoutes(grantsModule, applyRoutes),
   toolRoutes(formsModule, formsRoutes),
+  toolRoutes(boardModule, boardRoutes),
   toolRoutes(volunteersModule, volunteeringRoutes),
 ];
 
@@ -200,9 +206,12 @@ function FunderRouter({ slug }: { slug: string }) {
       />
     );
   }
-  // A form anyone can answer reads no session and sets no cookie.
+  // A form anyone can answer, and a vote, read no session and set no cookie.
   if (isPublicFormPath(slug, window.location.pathname)) {
     return <PublicFormRouter slug={slug} embedded={false} layout={TopLayout} />;
+  }
+  if (isVotePath(slug, window.location.pathname)) {
+    return <VoteRouter slug={slug} layout={TopLayout} />;
   }
   return (
     <SessionProvider load={loadSession} signOut={endSession}>

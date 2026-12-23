@@ -19,6 +19,7 @@ import {
 
 import { awardDb } from './award/tables.ts';
 import { fellowshipDb } from './fellowships/tables.ts';
+import { voteDb } from './votes/tables.ts';
 import type { Tx } from './programme/tables.ts';
 import { iso, isoOrNull, required } from './warehouse-values.ts';
 
@@ -121,6 +122,7 @@ export const grantsModuleTables: Pick<
   | 'grants_variation'
   | 'grants_closeout'
   | 'grants_fellowship'
+  | 'grants_vote'
 > = {
   async grants_round(tx) {
     const rows = await tx
@@ -458,5 +460,30 @@ export const grantsModuleTables: Pick<
       .orderBy('f.starts_on')
       .orderBy('f.id')
       .execute();
+  },
+  async grants_vote(tx) {
+    const rows = await voteDb(tx)
+      .selectFrom('grants.vote as v')
+      .innerJoin('grants.vote_count as c', 'c.vote_id', 'v.id')
+      .distinctOn(['v.closes_at', 'v.id'])
+      .select([
+        'v.id',
+        'v.round_id',
+        'v.kind',
+        'v.opens_at',
+        'v.closes_at',
+        'c.voters',
+        'c.ballots',
+      ])
+      .where('v.status', '=', 'published')
+      .orderBy('v.closes_at')
+      .orderBy('v.id')
+      .orderBy('c.number', 'desc')
+      .execute();
+    return rows.map((row) => ({
+      ...row,
+      opens_at: iso(row.opens_at),
+      closes_at: iso(row.closes_at),
+    }));
   },
 };

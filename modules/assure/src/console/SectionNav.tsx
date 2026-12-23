@@ -8,12 +8,13 @@ import {
   MATCHES_PATH,
   CHECKS_PATH,
   RISK_PATH,
+  SHARED_DETAILS_PATH,
   VISIT_CALENDAR_PATH,
   VISITS_PATH,
 } from './paths.ts';
 
 export type Section =
-  'overview' | 'matches' | 'checks' | 'checklists' | 'visits' | 'calendar' | 'risk';
+  'overview' | 'matches' | 'checks' | 'shared' | 'checklists' | 'visits' | 'calendar' | 'risk';
 
 /**
  * The due diligence section's lists, each only for members who may use it.
@@ -42,6 +43,12 @@ export function SectionNav({ current }: { current?: Section }) {
       label: 'Checks',
       to: CHECKS_PATH,
       shown: checks,
+    },
+    {
+      section: 'shared',
+      label: 'Shared bank details',
+      to: SHARED_DETAILS_PATH,
+      shown: useCan('assure.duplicates.review'),
     },
     {
       section: 'checklists',

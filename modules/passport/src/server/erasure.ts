@@ -15,7 +15,7 @@
 //
 // It runs as the erasure job, after the party module's contribution. The
 // database lets each go only for a person or an organisation that
-// party.is_erased() calls erased in this tenant (migration 0554). A repeat clears nothing further.
+// party.is_erased() calls erased in this tenant (migration 0421). A repeat clears nothing further.
 
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
 
