@@ -24,7 +24,20 @@ import { assignmentTones, assignmentWords, countOf, nameOf } from './words.ts';
 
 type Placed = Pick<Submission, 'id' | 'status' | 'round' | 'stage'>;
 
-function Body({ submission, initial }: { submission: Placed; initial: readonly Assignment[] }) {
+/** What the page tells the panel about where the submission stands, and what the panel tells it back. */
+interface Lead {
+  /** The submission's stage holds reviews, so reviewers are what it needs first. */
+  reviewStage?: boolean;
+  /** Told whether assigning reviewers is the thing to do next: a review stage with nobody on it yet. */
+  onWanted?: (wanted: boolean) => void;
+}
+
+function Body({
+  submission,
+  initial,
+  reviewStage = false,
+  onWanted,
+}: { submission: Placed; initial: readonly Assignment[] } & Lead) {
   const [assignments, setAssignments] = useState(initial);
   const [notice, setNotice] = useState('');
   const [assigning, setAssigning] = useState(false);
@@ -32,6 +45,11 @@ function Body({ submission, initial }: { submission: Placed; initial: readonly A
   const [failure, setFailure] = useState<readonly string[]>([]);
   const target = targetOf([submission]);
   const open = submission.status === 'submitted';
+  const wanted =
+    reviewStage && open && !assignments.some(({ stage }) => stage.id === submission.stage.id);
+  useEffect(() => {
+    onWanted?.(wanted);
+  }, [wanted, onWanted]);
   // A conflicted reviewer cannot be assigned again, and an assigned one already is.
   const taken = new Set(assignments.map(({ reviewer }) => reviewer.membershipId));
 
@@ -111,7 +129,8 @@ function Body({ submission, initial }: { submission: Placed; initial: readonly A
       <div className="flex flex-wrap items-center gap-2">
         {open && (
           <Button
-            variant="primary"
+            // The page's main button only while this is the thing to do next.
+            variant={wanted ? 'primary' : 'secondary'}
             onClick={() => {
               setAssigning(true);
             }}
@@ -154,7 +173,7 @@ function Body({ submission, initial }: { submission: Placed; initial: readonly A
   );
 }
 
-function Assignments({ submission }: { submission: Placed }) {
+function Assignments({ submission, ...lead }: { submission: Placed } & Lead) {
   const { state, retry } = useLoad(loadAssignments, submission.id);
   return (
     <Panel title="Reviewers">
@@ -166,15 +185,15 @@ function Assignments({ submission }: { submission: Placed }) {
         </div>
       )}
       {state.status === 'ready' && (
-        <Body submission={submission} initial={state.value.assignments} />
+        <Body submission={submission} initial={state.value.assignments} {...lead} />
       )}
     </Panel>
   );
 }
 
 /** Who is assigned to review a submission, with a way to assign more. Only for someone who can assign reviewers. */
-export function AssignmentsPanel({ submission }: { submission: Placed }) {
+export function AssignmentsPanel({ submission, ...lead }: { submission: Placed } & Lead) {
   return useCan('grants.reviews.assign') ? (
-    <Assignments key={submission.id} submission={submission} />
+    <Assignments key={submission.id} submission={submission} {...lead} />
   ) : null;
 }

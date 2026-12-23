@@ -55,7 +55,7 @@ test.describe('an applicant applying, against the real API', () => {
 
     // First sitting: the first section, then sign out.
     await page.getByRole('link', { name: /^Continue with / }).click();
-    await expect(page.getByText(/^Section 1 of /)).toBeVisible();
+    await expect(page.getByText(/^Section 2 of /)).toBeVisible();
     await answerQuestions(page);
     await expect(page.getByText(/^Saved at \d/)).toBeVisible();
     await page.getByRole('button', { name: 'Save and come back later' }).click();

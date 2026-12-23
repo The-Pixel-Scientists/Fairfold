@@ -83,7 +83,6 @@ function StopDialog({
       title="Stop this promise"
       description="For someone who told you they are stopping, or whose payments stopped coming. Nothing more is waited for. It does not cancel anything at the bank."
       submit="Stop promise"
-      tone="danger"
       form={form}
       onClose={onClose}
     >

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AccessAdvice,
   EmptyState,
   Link,
   None,
@@ -63,7 +64,9 @@ export function FundraisingScreen({ title, children }: { title: string; children
         <>
           <PageHeading>{title}</PageHeading>
           <EmptyState title="You cannot see fundraising">
-            <p>Ask an administrator at your organisation to give you access to Fundraising.</p>
+            <AccessAdvice>
+              Ask an administrator at your organisation to give you access to Fundraising.
+            </AccessAdvice>
           </EmptyState>
         </>
       )}
@@ -74,9 +77,10 @@ export function FundraisingScreen({ title, children }: { title: string; children
 /** For someone who can read a record and not change it, in place of a form. */
 export function ReadOnly({ what }: { what: string }) {
   return (
-    <p className="text-body text-muted">
-      You can view {what} and not change them. Ask an administrator if you need to.
-    </p>
+    <div className="flex flex-col gap-2 text-body text-muted">
+      <p>You can view {what} and not change them.</p>
+      <AccessAdvice>Ask an administrator if you need to.</AccessAdvice>
+    </div>
   );
 }
 

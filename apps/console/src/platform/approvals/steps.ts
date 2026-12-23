@@ -60,6 +60,11 @@ export interface SubjectPage {
   readonly to: string;
   readonly label: string;
   /**
+   * The permission that opens the page, where one alone does. An approver
+   * without it is told the page is not theirs to open, not sent to a refusal.
+   */
+  readonly needs?: string;
+  /**
    * Why the request is decided there and not here, where deciding also does
    * the tool's part. Deciding here would record the decision alone.
    */
@@ -74,6 +79,7 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
   [awardWorkflow.key]: (id) => ({
     to: `/submissions/${id}`,
     label: 'Open the application',
+    needs: 'grants.applications.read',
   }),
   // A bank details request names the version, not the payee, so it opens
   // the payees with a change under way.
@@ -97,6 +103,7 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
   [programmeCaseWorkflow.key]: (id) => ({
     to: `/programmes/${id}/case`,
     label: 'Open the business case',
+    needs: 'grants.programmes.manage',
     decidedThere: 'Approve or reject this on the business case’s own page.',
   }),
   [purchaseWorkflow.key]: (id) => ({
@@ -108,6 +115,7 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
   [stageMoveWorkflow.key]: (id) => ({
     to: `/submissions/${id}`,
     label: 'Open the application',
+    needs: 'grants.applications.read',
     decidedThere:
       'Approve or reject the move on the application’s page, which makes the move once it is approved.',
   }),
@@ -115,6 +123,7 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
   [variationWorkflow.key]: (id) => ({
     to: `/submissions/${id}`,
     label: 'Open the application',
+    needs: 'grants.applications.read',
     decidedThere:
       'Approve or reject the variation on the application’s page, where its changes are applied.',
   }),

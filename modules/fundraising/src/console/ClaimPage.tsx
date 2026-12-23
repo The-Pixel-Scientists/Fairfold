@@ -335,7 +335,6 @@ function ClaimRecord({ claim, onChanged }: { claim: Claim; onChanged: () => void
                   title="Delete this claim?"
                   detail="Its gifts go back to being ready to claim. Nothing was sent to HMRC."
                   submit="Delete claim"
-                  variant="secondary"
                   action={async () => {
                     await deleteClaim(claim.id);
                     return true;

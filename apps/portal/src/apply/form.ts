@@ -10,7 +10,7 @@
 // them to the answers from the list the screens hold, for the checks.
 
 import { projectAnswers, validateAnswers, visibleFields } from '@pixel-scientists/domain/forms';
-import type { SaveAnswersInput } from '@pixel-scientists/grants/contracts';
+import type { Application, SaveAnswersInput } from '@pixel-scientists/grants/contracts';
 import type {
   Answers,
   FormDefinition,
@@ -88,6 +88,20 @@ export function shownIds(definition: FormDefinition, answers: Answers): Set<stri
 export function shownScreens(definition: FormDefinition, answers: Answers): Screen[] {
   const shown = shownIds(definition, answers);
   return screensOf(definition).filter((screen) => screen.fields.some(({ id }) => shown.has(id)));
+}
+
+/**
+ * How many parts follow the form's sections on the application's task list:
+ * the budget and the countries, where the round asks for them. The screens
+ * count them, so a section's number is the same in the form and on the list.
+ */
+export function partsAfterSections({
+  budget,
+  countries,
+}: Pick<Application, 'budget' | 'countries'>): number {
+  const asked = (part: { request?: string } | null | undefined) =>
+    (part?.request ?? 'none') !== 'none';
+  return (asked(budget) ? 1 : 0) + (asked(countries) ? 1 : 0);
 }
 
 function fileIds(definition: FormDefinition): string[] {

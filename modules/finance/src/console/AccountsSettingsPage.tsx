@@ -687,6 +687,7 @@ function Connection({
         )}
         {canManage && (
           <Button
+            variant="dangerOutline"
             onClick={() => {
               setOpen('end');
             }}

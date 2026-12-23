@@ -7,6 +7,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import {
   csvText,
+  formatNumber,
   MAX_LIST_DOWNLOAD_ROWS,
   recordListDownload,
   type CsvCell,
@@ -50,7 +51,7 @@ export function DownloadList({
   if (total > max) {
     return (
       <p className="pb-2 text-body text-muted">
-        Narrow this to {max.toLocaleString('en-GB')} {noun} or fewer to download it.
+        Narrow this to {formatNumber(max)} {noun} or fewer to download it.
       </p>
     );
   }
@@ -86,7 +87,7 @@ export function DownloadList({
       >
         Download CSV{' '}
         <span className="sr-only">
-          of {total.toLocaleString('en-GB')} {noun}
+          of {formatNumber(total)} {noun}
         </span>
       </Button>
       {state === 'failed' && (

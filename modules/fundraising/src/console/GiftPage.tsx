@@ -199,6 +199,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
           editable && (
             <>
               <Button
+                variant="dangerOutline"
                 onClick={() => {
                   setTaking(true);
                 }}

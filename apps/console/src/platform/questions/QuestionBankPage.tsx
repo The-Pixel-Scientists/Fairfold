@@ -7,6 +7,7 @@
 
 import type { BankQuestion, QuestionBank } from '@pixel-scientists/domain/platform/questions';
 import {
+  AccessAdvice,
   DataTable,
   EmptyState,
   Link,
@@ -200,7 +201,7 @@ export default function QuestionBankPage() {
         <>
           <PageHeading>Question bank</PageHeading>
           <EmptyState title="You cannot open the question bank">
-            <p>Ask an administrator at your funder to give you access.</p>
+            <AccessAdvice />
           </EmptyState>
         </>
       )}

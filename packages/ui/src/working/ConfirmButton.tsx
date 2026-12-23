@@ -15,7 +15,7 @@ export function ConfirmButton<T>({
   detail,
   submit,
   tone = 'danger',
-  variant = 'quiet',
+  variant = tone === 'danger' ? 'dangerOutline' : 'quiet',
   action,
   stepUp,
   onDone,
@@ -28,7 +28,8 @@ export function ConfirmButton<T>({
   detail: string;
   submit: string;
   tone?: 'primary' | 'danger';
-  variant?: 'quiet' | 'secondary';
+  /** Outlined in red when it takes something away. The solid red is for the question's own button. */
+  variant?: 'quiet' | 'secondary' | 'dangerOutline';
   action: () => Promise<T>;
   /** Give this where the API asks the person to confirm it is them. Nothing is done if they cancel. */
   stepUp?: StepUp;

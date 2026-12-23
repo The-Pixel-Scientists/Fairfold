@@ -198,7 +198,7 @@ export function Declarations({
                   </Button>
                   {declaration.endedOn === null && (
                     <Button
-                      variant="quiet"
+                      variant="dangerOutline"
                       onClick={() => {
                         setOpen({ what: 'end', declaration });
                       }}

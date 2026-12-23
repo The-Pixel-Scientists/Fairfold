@@ -9,6 +9,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  AccessAdvice,
   Button,
   CheckboxGroup,
   DataTable,
@@ -603,7 +604,9 @@ export default function IntegrationsPage() {
       <div className="flex flex-col gap-stack">
         <PageHeading>Integrations</PageHeading>
         <EmptyState title="You cannot see integrations">
-          <p>Ask an administrator at your organisation to give you access to Integrations.</p>
+          <AccessAdvice>
+            Ask an administrator at your organisation to give you access to Integrations.
+          </AccessAdvice>
         </EmptyState>
       </div>
     );
