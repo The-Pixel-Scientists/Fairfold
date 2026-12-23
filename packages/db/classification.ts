@@ -27,6 +27,7 @@ import * as partyFile from './classification/party.ts';
 import * as passportFile from './classification/passport.ts';
 import * as pgbossFile from './classification/pgboss.ts';
 import * as privacyFile from './classification/privacy.ts';
+import * as volunteersFile from './classification/volunteers.ts';
 
 /** How sensitive a field's values are, from least to most. */
 export const SENSITIVITIES = ['public', 'internal', 'personal', 'special_category'] as const;
@@ -145,6 +146,7 @@ export const PROCESSING_PURPOSES = [
   'payments',
   'communications',
   'fund_accounting',
+  'volunteering',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -196,6 +198,7 @@ export const DATA_SUBJECTS = [
   'organisation_officer',
   'listed_person',
   'donor',
+  'volunteer',
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
 
@@ -278,6 +281,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   engage: engageFile.engage,
   connect: connectFile.connect,
   funds: fundsFile.funds,
+  volunteers: volunteersFile.volunteers,
   passport: passportFile.passport,
 });
 
@@ -295,6 +299,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   engage: engageFile.engageSubjects,
   connect: connectFile.connectSubjects,
   funds: fundsFile.fundsSubjects,
+  volunteers: volunteersFile.volunteersSubjects,
   passport: passportFile.passportSubjects,
   forms: formsFile.formsSubjects,
 });
@@ -324,6 +329,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   engage: engageFile,
   connect: connectFile,
   funds: fundsFile,
+  volunteers: volunteersFile,
   passport: passportFile,
 };
 

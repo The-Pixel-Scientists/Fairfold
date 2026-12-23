@@ -107,6 +107,7 @@ describe('permissionsFor', () => {
       'grants.applications.apply',
       'forms.responses.submit',
       'impact.figures.report',
+      'volunteers.own.manage',
       'passport.requests.open',
     ]);
     expect(permissionsFor(['applicant'], 'console')).toEqual([]);

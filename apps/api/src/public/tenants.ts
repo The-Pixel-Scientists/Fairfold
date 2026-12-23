@@ -19,6 +19,7 @@ import {
 import type { PublicTenantRow } from '@pixel-scientists/db';
 
 import type { PublicTenants } from '../database.ts';
+import type { OpenToAll } from '../modules/types.ts';
 import { ApiError } from '../problems.ts';
 import type { Handler } from '../routes/register.ts';
 
@@ -50,11 +51,28 @@ function stylesheet(found: PublicTenantRow, log: PublicLog | undefined): string 
   }
 }
 
-export function publicHandlers(tenants: PublicTenants, log?: PublicLog) {
+export function publicHandlers(
+  tenants: PublicTenants,
+  log?: PublicLog,
+  openToAll: readonly OpenToAll[] = [],
+) {
   const getPublicTenantHandler: Handler<typeof getPublicTenant> = async ({ input }) => {
     const found = await tenants.tenant(input.params.slug);
     if (found === undefined) throw notFound();
-    return { name: found.name, theme: found.theme, formats: formatCountryOf(found.formats) };
+    const { slug } = input.params;
+    const grants: OpenToAll = {
+      module: 'grants',
+      open: async () => (await tenants.rounds(slug)).length > 0,
+    };
+    const open = await Promise.all(
+      [grants, ...openToAll].map(async (tool) => ((await tool.open(slug)) ? [tool.module] : [])),
+    );
+    return {
+      name: found.name,
+      theme: found.theme,
+      formats: formatCountryOf(found.formats),
+      open: open.flat(),
+    };
   };
 
   const getThemeCssHandler: Handler<typeof getThemeCss> = async ({ input }) => {

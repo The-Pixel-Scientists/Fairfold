@@ -117,6 +117,13 @@ engage.events.manage (console; tenant)
 connect.clients.read (console; tenant)
 connect.clients.manage (console; tenant, step-up for changes)
 connect.agents.authorise (console; tenant)
+volunteers.records.read (console; tenant)
+volunteers.records.manage (console; tenant)
+volunteers.roles.manage (console; tenant)
+volunteers.expenses.check (console; tenant)
+volunteers.expenses.approve (console; tenant)
+volunteers.settings.manage (console; tenant)
+volunteers.own.manage (portal; own_person)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -165,6 +172,12 @@ tenant_admin (console, "Administrator"):
   connect.clients.read
   connect.clients.manage
   connect.agents.authorise
+  volunteers.records.read
+  volunteers.records.manage
+  volunteers.roles.manage
+  volunteers.expenses.check
+  volunteers.expenses.approve
+  volunteers.settings.manage
   passport.profile.read
   passport.profile.manage
   passport.shares.approve
@@ -328,9 +341,28 @@ funds_approver (console, "Approve moves between budgets"):
   funds.records.read
   funds.moves.approve
 
+volunteer_coordinator (console, "Volunteer coordinator"):
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  platform.files.download
+  party.records.read
+  party.records.manage
+  crm.records.read
+  forms.responses.read
+  platform.approvals.read
+  platform.approvals.decide
+  volunteers.records.read
+  volunteers.records.manage
+  volunteers.roles.manage
+  volunteers.expenses.check
+  volunteers.expenses.approve
+  volunteers.settings.manage
+
 applicant (portal, "Applicant"):
   party.profile.manage
   grants.applications.apply
   forms.responses.submit
   impact.figures.report
+  volunteers.own.manage
   passport.requests.open

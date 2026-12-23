@@ -63,7 +63,8 @@ looks after your servers.
     hosts, supervisors, reviews, pauses and a stipend.
 18. [Funds and budgets](funds.md): what each fund has to spend, and which
     funds each award draws on.
-19. [Organisation Profile](organisation-profile.md): keep your details once and
+19. [Volunteers](volunteers.md): roles, checks, shifts, hours and expenses.
+20. [Organisation Profile](organisation-profile.md): keep your details once and
     share them by choice, or ask organisations for theirs.
 
 ## What is not available yet

@@ -36,12 +36,12 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Eleven tools fill their contract today: the people and organisations tool
+Twelve tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
-Diligence (`assure`), Data Protection (`privacy`), Communications
-(`engage`), Fund Accounting (`funds`) and Organisation Profile (`passport`).
-Other tools join as their contributions are built.
+Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
+Fund Accounting (`funds`), Volunteers (`volunteers`) and Organisation Profile
+(`passport`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -305,6 +305,26 @@ it were withheld. The tables are empty if you do not use Impact.
 The platform also adds a `date` table, one row for each day from the first
 award to the last, with year, quarter, month, and your financial year and
 quarter. It belongs to no tool's contract.
+
+### `volunteers`, version 1
+
+| Table                   | One row for                                                                        | Columns                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `volunteer_role`        | Every volunteering role, drafts and closed ones included, without its description  | `id`, `title`, `status`, `places`, `closes_on`, `created_at`                                             |
+| `volunteer`             | Everyone who volunteers, has applied to or has left, once each                     | `id`, `person_id`, `since_on`, `left_on`                                                                 |
+| `volunteer_involvement` | Each person's part in each role, from applying to the end, with the stage it is at | `id`, `volunteer_id`, `role_id`, `stage`, `stage_kind`, `source`, `started_on`, `ended_on`, `created_at` |
+| `volunteer_shift`       | Every shift, cancelled ones included, without its place or note                    | `id`, `role_id`, `starts_at`, `ends_at`, `places`, `status`                                              |
+| `volunteer_booking`     | Each volunteer's place on a shift, given up ones included                          | `id`, `shift_id`, `volunteer_id`, `status`                                                               |
+| `volunteer_hours`       | Each entry of time given, confirmed or not, without its note                       | `id`, `volunteer_id`, `role_id`, `worked_on`, `minutes`, `status`                                        |
+| `volunteer_expense`     | Each expense claim with what it came to, without its lines or notes                | `id`, `volunteer_id`, `status`, `currency`, `total_minor`, `paid_on`, `created_at`                       |
+
+What anyone wrote about a volunteer never reaches the warehouse, and
+neither does anything about checks, references or training: whether a named
+person's check has lapsed belongs on the Volunteers pages and nowhere wider.
+A person is their `person_id`, which joins to `person`. `minutes` is whole
+minutes, so divide by 60 for hours, and count only the rows whose `status` is
+`confirmed` unless you want what is still waiting. Every column is internal.
+A funder with Volunteers switched off gets every table empty.
 
 ## What never reaches the warehouse
 

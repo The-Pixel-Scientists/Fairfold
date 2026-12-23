@@ -28,6 +28,8 @@ const about: Record<ReadyModuleId, string> = {
   engage: 'Mailings and stories, sent and published only with consent.',
   connect: 'API clients and signed webhooks for your own systems.',
   funds: 'Your funds and budgets, and which fund each award is paid from.',
+  volunteers:
+    'Roles, applications, checks, shifts, hours and expenses for people who give their time.',
   passport:
     "Your organisation's details, people and policies, given once and shared with each funder you choose.",
 };

@@ -54,6 +54,7 @@ import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
 import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
+import { writeVolunteers } from './scenarios/demo/volunteers.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
 import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
 
@@ -112,6 +113,7 @@ export async function writeDemo(
     await writeDocumentImport(writer);
     await writeColleagues(writer);
     await writeFunds(writer);
+    await writeVolunteers(writer);
     const den = await writeTenant(client, digitalDen, password);
     await writeProfiles(writer, partWriter(client, digitalDen, den, {}));
     await client.query('COMMIT');

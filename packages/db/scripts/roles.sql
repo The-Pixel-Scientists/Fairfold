@@ -113,6 +113,7 @@ DECLARE
     'owner_app_expire_job_request',            -- app.expire_job_request()
     'owner_assure_load_reference_list',        -- assure.load_reference_list() (ADR 0031)
     'owner_crm_receive_logged_email',          -- crm.receive_logged_email() (ADR 0062)
+    'owner_volunteers_public_roles',           -- volunteers.public_roles() (ADR 0076)
     'owner_passport_open_request',             -- passport.open_request() (ADR 0084)
     'owner_passport_deliver_share',            -- passport.deliver_share() (ADR 0084)
     'owner_passport_copy_shared_file',         -- passport.copy_shared_file() (ADR 0084)
