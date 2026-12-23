@@ -9,6 +9,7 @@ import { publicationKindLabels } from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { LinkButton, useWho } from '../parts.tsx';
 import { period, stateWords } from './runWords.ts';
+import { InsightSections } from '../InsightSections.tsx';
 
 export default function RunListPage() {
   const { state, retry } = useLoad(loadPublicationRuns);
@@ -42,7 +43,9 @@ export default function RunListPage() {
             Prepare a run
           </LinkButton>
         }
-      />
+      >
+        <InsightSections current="publication" />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading publication runs" retry={retry}>
         {({ runs }) => (
           <DataTable

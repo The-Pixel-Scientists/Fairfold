@@ -22,6 +22,7 @@ import { useState } from 'react';
 
 import { Needs } from '../Needs.tsx';
 import { changePath, loadChanges, stateTones } from './api.ts';
+import { SectionNav } from '../SectionNav.tsx';
 
 type Shown = 'pending' | 'decided' | 'all';
 
@@ -73,7 +74,9 @@ function Changes() {
       <PageHeader
         title="Organisation changes"
         description="Changes applicants asked for to their organisation's name, type, address or website after applying. Approving one updates the record and its history."
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <FormField id="change-state" label="Show">
         <Select
           className="max-w-64"

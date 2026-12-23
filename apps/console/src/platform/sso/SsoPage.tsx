@@ -26,7 +26,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../../api.ts';
-import { SettingsSections } from '../settings/SettingsFrame.tsx';
+import { SettingsLayout } from '../settings/SettingsFrame.tsx';
 import { STEP_UP_NEEDED } from '../team/change.ts';
 import { useStepUp } from '../team/useStepUp.tsx';
 import type { DnsRecord, Domain, Provider } from './change.ts';
@@ -318,15 +318,14 @@ function Providers({ initial }: { initial: Provider[] }) {
 export default function SsoPage() {
   const { state, retry } = useLoad(loadProviders);
   return (
-    <div className="flex max-w-3xl flex-col gap-stack">
+    <SettingsLayout>
       <PageHeader
         title="Single sign-on"
         description="Let staff sign in with your organisation's identity provider. Changes ask you to confirm it is you first."
       />
-      <SettingsSections />
       <WhenLoaded state={state} label="Loading providers" retry={retry}>
         {(initial) => <Providers initial={initial} />}
       </WhenLoaded>
-    </div>
+    </SettingsLayout>
   );
 }

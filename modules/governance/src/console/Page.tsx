@@ -9,6 +9,7 @@ import {
   ErrorSummary,
   Link,
   PageHeading,
+  SectionTabs,
   useCan,
   useSubmit,
   useParams,
@@ -16,6 +17,8 @@ import {
 import type { ButtonVariant, UseSubmit } from '@pixel-scientists/ui';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+
+import { DELEGATIONS_PATH, GOVERNANCE_PATH, INTERESTS_PATH, REGISTER_PATH } from './paths.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
 export function useParam(name: string): string {
@@ -52,6 +55,22 @@ export function Gate({
         <AccessAdvice>{denied[permission].advice}</AccessAdvice>
       </EmptyState>
     </div>
+  );
+}
+
+/** The way between Governance's own pages, under the title of each. */
+export function GovernanceSections() {
+  const interests = useCan('governance.interests.read');
+  return (
+    <SectionTabs
+      label="Governance sections"
+      sections={[
+        { to: GOVERNANCE_PATH, label: 'Boards and groups' },
+        { to: REGISTER_PATH, label: 'Decision register' },
+        ...(interests ? [{ to: INTERESTS_PATH, label: 'Register of interests' }] : []),
+        { to: DELEGATIONS_PATH, label: 'Delegated authority' },
+      ]}
+    />
   );
 }
 

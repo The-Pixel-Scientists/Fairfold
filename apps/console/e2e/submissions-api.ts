@@ -160,8 +160,9 @@ const idOfCursor = (cursor: string) => Buffer.from(cursor, 'base64url').toString
 function list(held: readonly SubmissionSummary[], search: URLSearchParams): Reply {
   const parsed = submissionQuerySchema.safeParse(Object.fromEntries(search));
   if (!parsed.success) return problem(400, 'This filter is not valid.');
-  const { programmeId, roundId, stageId, status, eligibility, late, cursor } = parsed.data;
-  const matching = held.filter(
+  const { programmeId, roundId, stageId, status, eligibility, late, sort, dir, cursor } =
+    parsed.data;
+  const filtered = held.filter(
     (item) =>
       (programmeId === undefined || item.programme.id === programmeId) &&
       (roundId === undefined || item.round.id === roundId) &&
@@ -170,6 +171,19 @@ function list(held: readonly SubmissionSummary[], search: URLSearchParams): Repl
       (eligibility === undefined || item.eligibility === eligibility) &&
       (late === undefined || item.late === late),
   );
+  const by = (item: SubmissionSummary) =>
+    sort === undefined || sort === 'submitted'
+      ? item.submittedAt
+      : sort === 'organisation'
+        ? item.organisation.name
+        : sort === 'round'
+          ? item.round.title
+          : item.stage.name;
+  // Held the latest first, which is the order without a sort.
+  const matching =
+    sort === undefined
+      ? filtered
+      : [...filtered].sort((a, b) => (dir === 'desc' ? -1 : 1) * by(a).localeCompare(by(b)));
   const after =
     cursor === undefined ? -1 : matching.findIndex((item) => item.id === idOfCursor(cursor));
   if (cursor !== undefined && after === -1)

@@ -71,7 +71,6 @@ function Screen() {
   const { state, retry } = useLoad(loadChecklists);
   return (
     <>
-      <SectionNav current="checklists" />
       <PageHeader
         title="Checklists"
         description="Due diligence checks, versioned. Publishing a change makes a new version and keeps every earlier answer."
@@ -80,7 +79,9 @@ function Screen() {
             Create checklist
           </Link>
         }
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading checklists" retry={retry}>
         {({ checklists }) => <List rows={checklists} />}
       </WhenLoaded>

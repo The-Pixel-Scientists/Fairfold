@@ -88,8 +88,8 @@ export interface ListView<Row> {
 
 const DEFAULT_PAGE_SIZE = 50;
 
-/** Words that every search word must be found in, ignoring case and accents. */
-const fold = (text: string) =>
+/** Text as a search compares it, ignoring case and accents. */
+export const foldText = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('en-GB');
 
 function compare(left: SortValue, right: SortValue): number {
@@ -112,7 +112,7 @@ export function saveText(name: string, text: string, type: string): void {
 const today = () => new Date().toISOString().slice(0, 10);
 
 const slug = (text: string) =>
-  fold(text)
+  foldText(text)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
@@ -147,10 +147,10 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
       ? { key: sortKey, direction: params.get(key('dir')) === 'desc' ? 'descending' : 'ascending' }
       : defaultSort;
 
-  const words = fold(q).split(/\s+/).filter(Boolean);
+  const words = foldText(q).split(/\s+/).filter(Boolean);
   const matched = rows.filter((row) => {
     if (words.length > 0 && search !== undefined) {
-      const text = fold(search.text(row));
+      const text = foldText(search.text(row));
       if (!words.every((word) => text.includes(word))) return false;
     }
     return filters.every((filter) => {

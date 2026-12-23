@@ -24,6 +24,7 @@ export const refusals = {
   notSubmitted: 'Only a submitted application can be withdrawn.',
   fileAnswer: 'Add files to this question by uploading them, not with the answers.',
   decided: 'This application has an outcome, so it can no longer be withdrawn.',
+  sentBack: 'This application was sent back for changes. Send your changes instead of a new one.',
   notEligible: 'Check you can apply before you submit.',
 } as const;
 

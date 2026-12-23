@@ -4,15 +4,18 @@
 // it speaks of the organisations that apply, and the stages its new rounds
 // start with. Every box shows the shipped word as its placeholder; an empty
 // box uses it. The page sends everything whole, so emptying a box puts that
-// word back to its default.
+// word back to its default. The filter only hides boxes: what they hold is
+// still sent.
 
 import {
   MAX_DEFAULT_STAGES,
   MAX_WORD_LENGTH,
+  modules,
   wordingCatalogue,
   wordingGroups,
   wordingKeys,
   wordingLabel,
+  type ModuleId,
   type WordingGroup,
   type WordingKey,
 } from '@pixel-scientists/domain/platform';
@@ -24,6 +27,9 @@ import {
   Input,
   Textarea,
   asProblem,
+  focusElement,
+  foldText,
+  scrollBehavior,
   useLeaveGuard,
   useSession,
   useSubmit,
@@ -49,7 +55,81 @@ const boxOf = (key: WordingKey): string => key.replaceAll('.', '-');
 
 const FIELDS = [...wordingKeys.map(boxOf), 'defaultStages'] as const;
 
-const groups = Object.keys(wordingGroups) as WordingGroup[];
+const STAGES_TITLE = 'Stages for new rounds';
+
+/** A card on the page: a group of words, or the stages new rounds start with. */
+type Card = WordingGroup | 'stages';
+
+interface Tool {
+  readonly id: ModuleId;
+  readonly title: string;
+  readonly cards: readonly Card[];
+}
+
+/** Every card under the tool its words are for, in the catalogue's order. New rounds are made in Grants. */
+const tools: readonly Tool[] = (() => {
+  const cards = new Map<ModuleId, Card[]>();
+  for (const group of Object.keys(wordingGroups) as WordingGroup[]) {
+    const { tool } = wordingGroups[group];
+    cards.set(tool, [...(cards.get(tool) ?? []), group]);
+  }
+  cards.set('grants', [...(cards.get('grants') ?? []), 'stages']);
+  return [...cards].map(([id, listed]) => ({
+    id,
+    title: id === 'platform' ? 'Every tool' : modules[id].label,
+    cards: listed,
+  }));
+})();
+
+const titleOf = (card: Card) => (card === 'stages' ? STAGES_TITLE : wordingGroups[card].title);
+
+const cardId = (card: Card) => `words-${card}`;
+
+interface Shown extends Tool {
+  /** The words to show in each card; none in the stages card. */
+  readonly words: ReadonlyMap<Card, readonly WordingKey[]>;
+}
+
+/**
+ * What the filter leaves. A box stays when every word typed is found in its
+ * shipped word, its hint or the funder's own word; all of a card's boxes stay
+ * when they are found in the names of the card and its tool.
+ */
+function shownFor(filter: string, words: Words): readonly Shown[] {
+  const wanted = foldText(filter).split(/\s+/).filter(Boolean);
+  const found = (...texts: readonly (string | undefined)[]) => {
+    const text = foldText(texts.join(' '));
+    return wanted.every((word) => text.includes(word));
+  };
+  return tools
+    .map((tool) => {
+      const kept = new Map<Card, readonly WordingKey[]>();
+      for (const card of tool.cards) {
+        const whole = found(tool.title, titleOf(card));
+        if (card === 'stages') {
+          if (whole) kept.set(card, []);
+          continue;
+        }
+        const keys = wordingKeys.filter(
+          (key) =>
+            wordingCatalogue[key].group === card &&
+            (whole || found(wordingCatalogue[key].default, wordingLabel(key), words[key])),
+        );
+        if (keys.length > 0) kept.set(card, keys);
+      }
+      return { ...tool, cards: [...kept.keys()], words: kept };
+    })
+    .filter((tool) => tool.cards.length > 0);
+}
+
+/** How many boxes the filter leaves, for the line under it. */
+function countOf(shown: readonly Shown[]): string {
+  let count = 0;
+  for (const { words } of shown)
+    for (const [card, keys] of words) count += card === 'stages' ? 1 : keys.length;
+  if (count === 0) return 'Nothing matches. Try fewer letters, or empty the box to see everything.';
+  return `${String(count)} ${count === 1 ? 'box matches' : 'boxes match'}.`;
+}
 
 /** A box for every key, empty where the funder uses the shipped word. */
 function boxesFor(saved: Saved): Words {
@@ -84,6 +164,7 @@ function WordingForm({ initial }: { initial: Saved }) {
   const [words, setWords] = useState(() => boxesFor(initial));
   const [stages, setStages] = useState(() => stagesText(initial));
   const [done, setDone] = useState(false);
+  const [filter, setFilter] = useState('');
 
   const savedWords = boxesFor(saved);
   const dirty =
@@ -102,6 +183,8 @@ function WordingForm({ initial }: { initial: Saved }) {
         },
       });
     } catch (error) {
+      // The box with the problem may be one the filter hides.
+      setFilter('');
       throw remap(error, fieldFor(sent));
     }
     setSaved(result);
@@ -112,69 +195,152 @@ function WordingForm({ initial }: { initial: Saved }) {
     await refresh().catch(() => undefined);
   });
 
+  // The words as saved, so a box does not go as you type a new word in it.
+  const shown = shownFor(filter, savedWords);
+
   return (
-    <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
-      <ErrorSummary key={form.attempt} errors={form.errors} />
+    <div className="flex flex-col gap-stack">
       <p className="text-body text-muted">
         Fairfold ships with everyday words. Change any of them to the ones your organisation uses.
         Leave a box empty to keep the word shown in it.
       </p>
-      {groups.map((group) => (
-        <SettingsCard key={group} title={wordingGroups[group].title}>
-          <p className="text-body text-muted">{wordingGroups[group].hint}</p>
-          {wordingKeys
-            .filter((key) => wordingCatalogue[key].group === group)
-            .map((key) => (
-              <FormField
-                key={key}
-                id={boxOf(key)}
-                label={wordingCatalogue[key].default}
-                hint={wordingLabel(key)}
-                error={form.errorFor(boxOf(key))}
-              >
-                <Input
-                  name={boxOf(key)}
-                  value={words[key]}
-                  maxLength={MAX_WORD_LENGTH}
-                  placeholder={wordingCatalogue[key].default}
-                  autoComplete="off"
-                  onChange={(event) => {
-                    setDone(false);
-                    setWords((current) => ({ ...current, [key]: event.target.value }));
-                  }}
-                />
-              </FormField>
-            ))}
-        </SettingsCard>
-      ))}
-      <SettingsCard title="Stages for new rounds">
+      <div role="search" aria-label="Words" className="flex flex-col gap-2">
         <FormField
-          id="defaultStages"
-          label="Stages every new round starts with"
-          hint={`One stage on each line, in order, up to ${String(MAX_DEFAULT_STAGES)}. You can still change the stages of any round. Rounds you have already made keep theirs.`}
-          error={form.errorFor('defaultStages')}
+          id="filter"
+          label="Find a word"
+          hint="Type a word, or the name of a tool or a group."
+          className="max-w-md"
         >
-          <Textarea
-            name="defaultStages"
-            rows={5}
-            value={stages}
-            placeholder={SHIPPED_STAGES}
+          <Input
+            type="search"
+            value={filter}
+            autoComplete="off"
+            spellCheck={false}
             onChange={(event) => {
-              setDone(false);
-              setStages(event.target.value);
+              setFilter(event.target.value);
             }}
           />
         </FormField>
-      </SettingsCard>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
-          Save wording
-        </Button>
-        <p role="status" className="text-body font-medium text-success">
-          {done && 'Wording saved.'}
+        <p role="status" className="text-body text-muted">
+          {filter.trim() !== '' && countOf(shown)}
         </p>
       </div>
-    </form>
+      {shown.length > 0 && <JumpLinks shown={shown} />}
+      <form
+        noValidate
+        aria-label="Wording"
+        onSubmit={form.onSubmit}
+        className="flex flex-col gap-stack"
+      >
+        <ErrorSummary key={form.attempt} errors={form.errors} />
+        {shown.map((tool) => (
+          <section
+            key={tool.id}
+            aria-labelledby={`words-in-${tool.id}`}
+            className="flex flex-col gap-4"
+          >
+            <h2
+              id={`words-in-${tool.id}`}
+              className="text-xl font-semibold tracking-tight text-ink"
+            >
+              {tool.title}
+            </h2>
+            {tool.cards.map((card) => (
+              <SettingsCard key={card} level="h3" id={cardId(card)} title={titleOf(card)}>
+                {card === 'stages' ? (
+                  <FormField
+                    id="defaultStages"
+                    label="Stages every new round starts with"
+                    hint={`One stage on each line, in order, up to ${String(MAX_DEFAULT_STAGES)}. You can still change the stages of any round. Rounds you have already made keep theirs.`}
+                    error={form.errorFor('defaultStages')}
+                  >
+                    <Textarea
+                      name="defaultStages"
+                      rows={5}
+                      value={stages}
+                      placeholder={SHIPPED_STAGES}
+                      onChange={(event) => {
+                        setDone(false);
+                        setStages(event.target.value);
+                      }}
+                    />
+                  </FormField>
+                ) : (
+                  <>
+                    <p className="text-body text-muted">{wordingGroups[card].hint}</p>
+                    <div className="grid items-end gap-x-6 gap-y-4 sm:grid-cols-2">
+                      {(tool.words.get(card) ?? []).map((key) => (
+                        <FormField
+                          key={key}
+                          id={boxOf(key)}
+                          label={wordingCatalogue[key].default}
+                          hint={wordingLabel(key)}
+                          error={form.errorFor(boxOf(key))}
+                        >
+                          <Input
+                            name={boxOf(key)}
+                            value={words[key]}
+                            maxLength={MAX_WORD_LENGTH}
+                            placeholder={wordingCatalogue[key].default}
+                            autoComplete="off"
+                            onChange={(event) => {
+                              setDone(false);
+                              setWords((current) => ({ ...current, [key]: event.target.value }));
+                            }}
+                          />
+                        </FormField>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </SettingsCard>
+            ))}
+          </section>
+        ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+            Save wording
+          </Button>
+          <p role="status" className="text-body font-medium text-success">
+            {done && 'Wording saved.'}
+          </p>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/** The cards on the page under their tools, each a link that moves focus to its heading. */
+function JumpLinks({ shown }: { shown: readonly Shown[] }) {
+  return (
+    <nav aria-label="Groups of words" className="rounded-lg border border-divider p-gutter sm:p-6">
+      <ul role="list" className="-mb-4 gap-x-6 sm:columns-[12rem]">
+        {shown.map((tool) => (
+          <li key={tool.id} className="break-inside-avoid pb-4">
+            <p className="text-body font-semibold text-ink">{tool.title}</p>
+            <ul role="list">
+              {tool.cards.map((card) => (
+                <li key={card}>
+                  <a
+                    href={`#${cardId(card)}`}
+                    className="inline-flex min-h-target items-center text-body"
+                    onClick={(event) => {
+                      const heading = document.getElementById(cardId(card));
+                      if (heading === null) return;
+                      event.preventDefault();
+                      focusElement(heading, { preventScroll: true });
+                      heading.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+                    }}
+                  >
+                    {titleOf(card)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 

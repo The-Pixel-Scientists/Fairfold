@@ -36,6 +36,7 @@ export type { RadioGroupProps, RadioOption } from './RadioGroup.tsx';
 export { SkipLink } from './SkipLink.tsx';
 export type { SkipLinkProps } from './SkipLink.tsx';
 export { cx } from './cx.ts';
+export { focusElement, scrollBehavior } from './focus.ts';
 export { DateInput } from './forms/DateInput.tsx';
 export type { DateInputProps } from './forms/DateInput.tsx';
 export { CurrencyInput } from './forms/NumberInput.tsx';
