@@ -312,6 +312,7 @@ export const starTables = {
     refs: { volunteer_id: 'volunteer' },
     at: 'created_at',
   },
+  field_submission: { kind: 'fct', entity: 'field_submission', at: 'created_at' },
   passport_document: { kind: 'dim', entity: 'profile_document' },
   passport_year: { kind: 'fct', entity: 'profile_year', at: 'ended_on' },
   passport_share: { kind: 'fct', entity: 'share', at: 'opened_at' },

@@ -112,6 +112,7 @@ describe('the warehouse model', () => {
       'volunteer_booking',
       'volunteer_hours',
       'volunteer_expense',
+      'field_submission',
       'passport_document',
       'passport_year',
       'passport_share',
@@ -137,7 +138,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers|passport|atlas)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers|field|passport|atlas)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }
@@ -284,6 +285,7 @@ describe('the warehouse model', () => {
     expectTypeOf<WarehouseTableOf<'finance'>>().toEqualTypeOf<
       'finance_payment' | 'finance_payment_run' | 'finance_payment_run_item'
     >();
+    expectTypeOf<WarehouseTableOf<'field'>>().toEqualTypeOf<'field_submission'>();
     expectTypeOf<WarehouseTableOf<'governance'>>().toEqualTypeOf<
       | 'governance_board'
       | 'governance_seat'

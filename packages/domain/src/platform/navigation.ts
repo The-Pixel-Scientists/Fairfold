@@ -57,6 +57,7 @@ export const navigationPages = {
   funds: 'running',
   my_tasks: 'running',
   approvals: 'running',
+  field: 'running',
   privacy: 'running',
   team: 'admin',
   settings: 'admin',

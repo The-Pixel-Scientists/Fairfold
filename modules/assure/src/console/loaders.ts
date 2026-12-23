@@ -22,6 +22,7 @@ import {
   getChecklistResponse,
   getScreeningMatch,
   getVisit,
+  getVisitChoices,
   listApplicationChecklists,
   listApplicationDuplicateFlags,
   listChecklists,
@@ -143,6 +144,9 @@ export async function loadVisit(visitId: string) {
     throw error;
   }
 }
+
+/** The staff who may go on a visit, and the checklists one may use. */
+export const loadVisitChoices = () => call(getVisitChoices, {});
 
 export const recordVisit = (body: VisitInput, idempotencyKey?: string) =>
   call(createVisit, { body }, idempotencyKey === undefined ? {} : { idempotencyKey });

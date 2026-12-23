@@ -54,6 +54,7 @@ export const consoleModules: readonly ConsoleModule[] = [
     path: '/volunteers',
     load: () => import('@pixel-scientists/volunteers/console'),
   },
+  { id: 'field', path: '/field', load: () => import('@pixel-scientists/field/console') },
   {
     id: 'atlas',
     path: '/funding-map',

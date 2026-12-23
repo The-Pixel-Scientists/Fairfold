@@ -117,6 +117,8 @@
     "shiftId": "@absent",
     "thanksId": "@absent",
     "volunteerId": "@absent",
+    "deviceId": "@absent",
+    "packetId": "@absent",
     "profileId": "@absent",
     "detailId": "@absent",
     "entryId": "@absent",
@@ -144,6 +146,7 @@
       "connect": "/integrations",
       "funds": "/funds",
       "volunteers": "/volunteers",
+      "field": "/field",
       "passport": "/organisation-profile",
       "atlas": "/funding-map"
     },

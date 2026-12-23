@@ -513,6 +513,16 @@ describe('the warehouse columns the classification map lets through', () => {
       ],
       volunteer_role: ['id', 'title', 'status', 'places', 'closes_on', 'created_at'],
       volunteer_shift: ['id', 'role_id', 'starts_at', 'ends_at', 'places', 'status'],
+      field_submission: [
+        'id',
+        'record_kind',
+        'status',
+        'clash_count',
+        'photo_count',
+        'captured_at',
+        'created_at',
+        'settled_at',
+      ],
       passport_document: [
         'id',
         'kind',

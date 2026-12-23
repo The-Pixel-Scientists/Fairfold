@@ -67,6 +67,7 @@ const others = [
   'connect',
   'funds',
   'volunteers',
+  'field',
   'atlas',
   'passport',
 ];

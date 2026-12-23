@@ -127,6 +127,9 @@ volunteers.expenses.check (console; tenant)
 volunteers.expenses.approve (console; tenant)
 volunteers.settings.manage (console; tenant)
 volunteers.own.manage (portal; own_person)
+field.work.use (console; tenant)
+field.sends.oversee (console; tenant)
+field.settings.manage (console; tenant)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -181,6 +184,7 @@ tenant_admin (console, "Administrator"):
   volunteers.expenses.check
   volunteers.expenses.approve
   volunteers.settings.manage
+  field.settings.manage
   passport.profile.read
   passport.profile.manage
   passport.shares.approve
@@ -243,6 +247,8 @@ programme_manager (console, "Programme manager"):
   engage.stories.manage
   engage.events.manage
   connect.agents.authorise
+  field.work.use
+  field.sends.oversee
   passport.profile.read
   passport.requests.manage
   passport.received.read
@@ -271,6 +277,8 @@ due_diligence_officer (console, "Due diligence officer"):
   assure.checklists.complete
   assure.visits.manage
   connect.agents.authorise
+  field.work.use
+  field.sends.oversee
   passport.requests.manage
   passport.received.read
 

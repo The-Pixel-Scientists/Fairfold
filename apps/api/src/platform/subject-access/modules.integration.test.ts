@@ -101,6 +101,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'engage',
       'funds',
       'volunteers',
+      'field',
       'passport',
     ]);
   });
@@ -112,6 +113,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'assure',
       'crm',
       'engage',
+      'field',
       'finance',
       'forms',
       'funds',
@@ -147,6 +149,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'assure',
       'crm',
       'engage',
+      'field',
       'finance',
       'forms',
       'funds',

@@ -8,6 +8,7 @@ import { assureTables } from './assure.ts';
 import { atlasTables } from './atlas.ts';
 import { crmTables } from './crm.ts';
 import { engageTables } from './engage.ts';
+import { fieldTables } from './field.ts';
 import { financeTables } from './finance.ts';
 import { formsTables } from './forms.ts';
 import { fundsTables } from './funds.ts';
@@ -22,7 +23,7 @@ import { sharedTables } from './shared.ts';
 import { volunteersTables } from './volunteers.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 16;
+export const warehouseModelVersion = 17;
 
 export const warehouseTables = {
   ...sharedTables,
@@ -37,6 +38,7 @@ export const warehouseTables = {
   ...engageTables,
   ...fundsTables,
   ...volunteersTables,
+  ...fieldTables,
   ...passportTables,
   ...atlasTables,
 } as const;

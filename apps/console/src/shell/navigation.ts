@@ -70,6 +70,7 @@ const modulePages: Readonly<Record<ReadyModuleId, NavigationPage>> = {
   connect: 'connect',
   funds: 'funds',
   volunteers: 'volunteers',
+  field: 'field',
   passport: 'passport',
   atlas: 'atlas',
 };
