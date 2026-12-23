@@ -69,6 +69,7 @@ describe('permissions', () => {
       'finance.bank_details.propose',
       'finance.bank_details.reveal',
       'finance.payment_runs.release',
+      'finance.accounts.manage',
       'governance.trustees.manage',
       'connect.clients.manage',
     ]);

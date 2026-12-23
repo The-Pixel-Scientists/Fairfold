@@ -7,6 +7,15 @@ export const PAYEES_PATH = '/payments/payees';
 export const LEDGER_PATH = '/payments/ledger';
 export const LEDGER_EXPORT_PATH = '/payments/ledger-export';
 
+export const OWED_PATH = '/payments/owed';
+export const NEW_OWED_PATH = '/payments/owed/new';
+export const OWED_SETTINGS_PATH = '/payments/owed/settings';
+export const ACCOUNTS_PATH = '/payments/accounts';
+export const ACCOUNTS_RECORDS_PATH = '/payments/accounts/records';
+export const ACCOUNTS_SETTINGS_PATH = '/payments/accounts/settings';
+
+export const owedPath = (owedId: string) => `/payments/owed/${owedId}`;
+export const accountsRecordPath = (recordId: string) => `/payments/accounts/records/${recordId}`;
 export const payeePath = (partyId: string) => `/payments/payees/${partyId}`;
 export const runPath = (runId: string) => `/payments/runs/${runId}`;
 export const remittancePath = (runId: string) => `/payments/runs/${runId}/remittance`;

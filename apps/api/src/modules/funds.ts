@@ -38,7 +38,7 @@ const AWARD = { module: 'grants', kind: 'award', paymentKind: 'award_payment' } 
 
 const awards: FundsDependencies['uses'] = async (tx, id) => {
   if (!(await switchedOn(tx, 'grants'))) return [];
-  const found = await awardFunding(tx, grantsPayments, id);
+  const found = await awardFunding(tx, grantsPayments, { id });
   return found.map((award): SourceUse => ({
     ...award,
     source: AWARD,

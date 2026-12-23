@@ -524,6 +524,27 @@ export const permissions = {
     scopes: ['tenant'],
     stepUp: true,
   },
+  'finance.owed.manage': {
+    app: 'console',
+    label: 'Record money owed back, what comes in, and reminders',
+    scopes: ['tenant'],
+  },
+  'finance.write_offs.approve': {
+    app: 'console',
+    label: 'Approve writing off money owed',
+    scopes: ['tenant'],
+  },
+  'finance.accounts.manage': {
+    app: 'console',
+    label: 'Set up the link to your accounts package',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'finance.accounts.send': {
+    app: 'console',
+    label: 'Send records to your accounts package',
+    scopes: ['tenant'],
+  },
   'governance.records.read': {
     app: 'console',
     label: 'View boards, meetings, decisions and delegated authority',
@@ -797,6 +818,9 @@ export const decidingPermissions = [
   'finance.bank_details.approve',
   'finance.payment_runs.approve',
   'finance.payment_runs.release',
+  'finance.write_offs.approve',
+  // Where the organisation's accounting records go, and with whose credentials.
+  'finance.accounts.manage',
   'funds.moves.approve',
   // Taking someone on, turning them away and ending their volunteering are all moves between stages.
   'volunteers.records.manage',

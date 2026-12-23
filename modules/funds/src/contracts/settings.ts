@@ -38,7 +38,9 @@ export const MAX_FUND_TYPES = 30;
 export const DEFAULT_WARN_DAYS = 90;
 
 export const fundTypeSchema = z.object({
-  key: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/, says(fundsMessages.typeKey)),
+  key: z
+    .string()
+    .refine((value) => /^[a-z][a-z0-9_]{1,39}$/.test(value), says(fundsMessages.typeKey)),
   label: line(60, fundsMessages.typeLabel),
   treatment: choice(treatments, fundsMessages.treatment),
   description: paragraphs(500),

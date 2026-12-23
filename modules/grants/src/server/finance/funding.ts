@@ -7,6 +7,7 @@
 // (architecture rule 8). Paid follows the payment schedule's own rule: an
 // instalment sent to Payments is paid once Payments says so.
 
+import type { PaymentBasis } from '../../contracts/index.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { applicantNames } from '../applicants.ts';
@@ -39,6 +40,7 @@ type FundingTables = {
     application_id: string;
     due_on: string;
     amount_minor: string;
+    basis: PaymentBasis;
     paid_on: string | null;
     requested_at: Date | null;
   };
@@ -72,6 +74,9 @@ export interface AwardFunding {
   readonly id: string;
   /** The grantee: an organisation, or a person for an individual's grant. */
   readonly name: string;
+  readonly payeeId: string;
+  /** The day the applicant was told, in UTC. */
+  readonly awardedOn: string;
   readonly programme: { readonly id: string; readonly title: string };
   readonly currency: string;
   /** What the award is now worth; for a closed grant, what was paid on it. */
@@ -79,17 +84,19 @@ export interface AwardFunding {
   readonly closed: boolean;
   /** Awarded and not in the payment schedule yet. */
   readonly undatedMinor: number;
+  /** Not paid yet, and only owed once a condition is met. */
+  readonly contingentMinor: number;
   readonly flows: readonly AwardFlow[];
 }
 
 const sum = (flows: readonly AwardFlow[]) =>
   flows.reduce((total, flow) => total + flow.amountMinor, 0);
 
-/** Every released award with an amount, or the one with this id. */
+/** Every released award with an amount, or only one of them, or one payee's. */
 export async function awardFunding(
   tx: Tx,
   payments: GrantsDependencies['payments'],
-  id?: string,
+  only: { readonly id?: string | undefined; readonly payeeId?: string } = {},
 ): Promise<readonly AwardFunding[]> {
   const db = tx.$extendTables<FundingTables>();
   let query = db
@@ -102,13 +109,21 @@ export async function awardFunding(
       eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('payee_id'),
       'd.amount_minor',
       'd.currency',
+      'd.released_at',
       'p.id as programme_id',
       'p.title as programme_title',
     ])
     .where('d.outcome', '=', 'accepted')
     .where('d.amount_minor', 'is not', null)
     .where('d.released_at', 'is not', null);
-  if (id !== undefined) query = query.where('a.id', '=', id);
+  if (only.id !== undefined) query = query.where('a.id', '=', only.id);
+  if (only.payeeId !== undefined) {
+    query = query.where(
+      (eb) => eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id'),
+      '=',
+      only.payeeId,
+    );
+  }
   const awards = await query.orderBy('d.released_at').orderBy('a.id').execute();
   if (awards.length === 0) return [];
   const ids = awards.map((row) => row.id);
@@ -127,6 +142,7 @@ export async function awardFunding(
       'id',
       'application_id',
       'amount_minor',
+      'basis',
       'requested_at',
       eb.cast<string>('due_on', 'text').as('due_on'),
       eb.cast<string | null>('paid_on', 'text').as('paid_on'),
@@ -182,11 +198,14 @@ export async function awardFunding(
     const isClosed = closed.has(award.id);
     const paid: AwardFlow[] = [];
     const due: AwardFlow[] = [];
+    let contingentMinor = 0;
     for (const row of instalmentsOf.get(award.id) ?? []) {
       const on = row.requested_at === null ? row.paid_on : (states?.get(row.id)?.paidOn ?? null);
       const flow = { id: row.id, amountMinor: Number(row.amount_minor) };
-      if (on === null) due.push({ ...flow, on: row.due_on, state: 'promised' });
-      else paid.push({ ...flow, on, state: 'spent' });
+      if (on === null) {
+        due.push({ ...flow, on: row.due_on, state: 'promised' });
+        if (row.basis === 'contingent') contingentMinor += flow.amountMinor;
+      } else paid.push({ ...flow, on, state: 'spent' });
     }
     for (const row of earlierOf.get(award.id) ?? []) {
       // A payment an earlier system made in another currency draws on no fund here (#215).
@@ -208,11 +227,14 @@ export async function awardFunding(
     return {
       id: award.id,
       name: names.get(award.payee_id) ?? '',
+      payeeId: award.payee_id,
+      awardedOn: award.released_at?.toISOString().slice(0, 10) ?? '',
       programme: { id: award.programme_id, title: award.programme_title },
       currency,
       amountMinor: isClosed ? sum(paid) : awardMinor,
       closed: isClosed,
       undatedMinor: isClosed ? 0 : Math.max(0, awardMinor - sum(paid) - sum(due)),
+      contingentMinor: isClosed ? 0 : contingentMinor,
       // Closing a grant released what was still to pay on it.
       flows: [...paid, ...(isClosed ? [] : due), ...returned],
     };

@@ -294,6 +294,18 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/payments/payees/:partyId': of('finance.payment_request', { partyId: 'payee_party_id' }),
   '/console/payments/requests/:requestId': of('finance.payment_request', { requestId: 'id' }),
   '/console/payments/runs/:runId': of('finance.payment_run', { runId: 'id' }),
+  '/console/payments/owed/:owedId': of('finance.owed', { owedId: 'id' }),
+  '/console/payments/owed/:owedId/receipts/:receiptId': of('finance.owed_receipt', {
+    owedId: 'owed_id',
+    receiptId: 'id',
+  }),
+  '/console/payments/owed/:owedId/write-offs/:writeOffId': of('finance.owed_write_off', {
+    owedId: 'owed_id',
+    writeOffId: 'id',
+  }),
+  '/console/payments/accounts-link/records/:recordId': of('finance.accounts_record', {
+    recordId: 'id',
+  }),
 
   // Fund Accounting.
   '/console/fund-periods/:periodId': of('funds.period', { periodId: 'id' }),
@@ -692,6 +704,11 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   contactPersonId: 'personId',
   attendeePersonId: 'personId',
   payee: 'partyId',
+  payer: 'partyId',
+  payerPartyId: 'partyId',
+  grant: 'submissionId',
+  grantId: 'submissionId',
+  sourceId: 'submissionId',
   subjectPartyId: 'partyId',
   loserId: 'partyId',
   by: 'membershipId',

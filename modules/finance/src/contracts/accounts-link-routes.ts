@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The routes of the link to the accounts package (issue 389). Members who
+// read payments see where it stands and what was sent. Members who set it
+// up choose the package, its credentials and where things go, after signing
+// in again. Members who send choose what goes. The credentials are taken
+// and never given back.
+
+import { idSchema } from '@pixel-scientists/domain';
+import { defineRoute } from '@pixel-scientists/domain/api';
+import {
+  auditEventPageSchema,
+  recordHistoryQuerySchema,
+} from '@pixel-scientists/domain/platform/audit-log';
+import { z } from 'zod';
+
+import {
+  accountsChoicesSchema,
+  accountsCredentialsSchema,
+  accountsLinkInputSchema,
+  accountsLinkSettingsSchema,
+  accountsMappingInputSchema,
+  accountsOverviewSchema,
+  accountsRecordDetailSchema,
+  accountsRecordListSchema,
+  accountsRecordQuerySchema,
+  leaveOutInputSchema,
+  readyListSchema,
+  readyQuerySchema,
+  sendAnswerSchema,
+  sendInputSchema,
+} from './accounts-link.ts';
+
+const base = { audience: 'console', module: 'finance', scope: 'tenant' } as const;
+const read = { ...base, permission: 'finance.payments.read' } as const;
+const manage = { ...base, permission: 'finance.accounts.manage', stepUp: true } as const;
+const send = { ...base, permission: 'finance.accounts.send' } as const;
+
+const record = { params: z.strictObject({ recordId: idSchema }) } as const;
+
+const getAccountsOverview = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/payments/accounts-link',
+  summary: 'Read where the link to the accounts package stands',
+  responses: { 200: accountsOverviewSchema },
+});
+
+const createAccountsLink = defineRoute({
+  ...manage,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/payments/accounts-link',
+  summary: 'Link to an accounts package',
+  body: accountsLinkInputSchema,
+  responses: { 201: accountsOverviewSchema },
+});
+
+const setAccountsCredentials = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/payments/accounts-link/credentials',
+  summary: 'Enter new credentials for the accounts package',
+  body: accountsCredentialsSchema,
+  responses: { 200: accountsOverviewSchema },
+});
+
+const setAccountsSettings = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/payments/accounts-link/settings',
+  summary: 'Choose what is sent to the accounts package and where it goes',
+  body: accountsLinkSettingsSchema,
+  responses: { 200: accountsOverviewSchema },
+});
+
+const endAccountsLink = defineRoute({
+  ...manage,
+  method: 'POST',
+  path: '/console/payments/accounts-link/end',
+  summary: 'End the link and delete its credentials, keeping what was sent',
+  responses: { 200: accountsOverviewSchema },
+});
+
+const refreshAccountsLink = defineRoute({
+  ...send,
+  method: 'POST',
+  path: '/console/payments/accounts-link/refresh',
+  summary: 'Read the accounts, categories and what was sent again from the accounts package',
+  responses: { 200: accountsOverviewSchema },
+});
+
+const getAccountsChoices = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/payments/accounts-link/choices',
+  summary:
+    "Read the package's accounts and categories, and what each programme and fund is sent to",
+  responses: { 200: accountsChoicesSchema },
+});
+
+const setAccountsMapping = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/payments/accounts-link/mappings',
+  summary: 'Choose the account and category for a programme, a fund or a kind of money owed',
+  body: accountsMappingInputSchema,
+  responses: { 200: accountsChoicesSchema },
+});
+
+const listAccountsReady = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/payments/accounts-link/ready',
+  summary: 'List what is ready to send, oldest first',
+  query: readyQuerySchema,
+  responses: { 200: readyListSchema },
+});
+
+const sendAccountsRecords = defineRoute({
+  ...send,
+  method: 'POST',
+  path: '/console/payments/accounts-link/send',
+  summary: 'Send records to the accounts package',
+  body: sendInputSchema,
+  responses: { 200: sendAnswerSchema },
+});
+
+const leaveOutAccountsRecords = defineRoute({
+  ...send,
+  method: 'POST',
+  path: '/console/payments/accounts-link/leave-out',
+  summary: 'Leave records out, with a reason',
+  body: leaveOutInputSchema,
+  responses: { 200: sendAnswerSchema },
+});
+
+const listAccountsRecords = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/payments/accounts-link/records',
+  summary: 'List what was sent or left out, newest first',
+  query: accountsRecordQuerySchema,
+  responses: { 200: accountsRecordListSchema },
+});
+
+const getAccountsRecord = defineRoute({
+  ...read,
+  ...record,
+  method: 'GET',
+  path: '/console/payments/accounts-link/records/:recordId',
+  summary: 'Read one record, with what was sent and what the accounts package says',
+  responses: { 200: accountsRecordDetailSchema },
+});
+
+const getAccountsRecordHistory = defineRoute({
+  ...read,
+  ...record,
+  method: 'GET',
+  path: '/console/payments/accounts-link/records/:recordId/history',
+  summary: 'Read what happened to a record, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
+const retryAccountsRecord = defineRoute({
+  ...send,
+  ...record,
+  method: 'POST',
+  path: '/console/payments/accounts-link/records/:recordId/retry',
+  summary: 'Try a refused record again, coded as the link is set up now',
+  responses: { 200: accountsRecordDetailSchema },
+});
+
+const putBackAccountsRecord = defineRoute({
+  ...send,
+  ...record,
+  method: 'POST',
+  path: '/console/payments/accounts-link/records/:recordId/put-back',
+  summary: 'Put a record that was left out, or refused, back on the list to send',
+  responses: { 200: accountsOverviewSchema },
+});
+
+export const accountsLinkRoutes = {
+  getAccountsOverview,
+  createAccountsLink,
+  setAccountsCredentials,
+  setAccountsSettings,
+  endAccountsLink,
+  refreshAccountsLink,
+  getAccountsChoices,
+  setAccountsMapping,
+  listAccountsReady,
+  sendAccountsRecords,
+  leaveOutAccountsRecords,
+  listAccountsRecords,
+  getAccountsRecord,
+  getAccountsRecordHistory,
+  retryAccountsRecord,
+  putBackAccountsRecord,
+} as const;

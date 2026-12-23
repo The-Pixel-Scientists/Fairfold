@@ -5,7 +5,7 @@
 // instalment and Payments the request; neither reads the other's tables,
 // and both change in the request's one transaction.
 
-import { financePayments, type LedgerSources } from '@pixel-scientists/finance/server';
+import { financeOwed, financePayments, type LedgerSources } from '@pixel-scientists/finance/server';
 import { grantsLedger, type GrantsPayments } from '@pixel-scientists/grants/server';
 
 import { switchedOn } from './switched-on.ts';
@@ -46,6 +46,9 @@ export const grantsPayments: GrantsPayments = {
       ]),
     );
   },
+
+  holdsRepayment: async (tx, repaymentId) =>
+    (await switchedOn(tx, 'finance')) && (await financeOwed.holds(tx, repaymentId)),
 };
 
 /**
