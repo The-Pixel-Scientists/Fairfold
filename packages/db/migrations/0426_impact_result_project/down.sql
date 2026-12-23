@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0413, down: drop the project a result names. Which project each
+-- Migration 0426, down: drop the project a result names. Which project each
 -- figure came from would be lost, so this refuses, before it changes
 -- anything, while any result names one. Row-level security hides every
 -- tenant's rows from migrator, but validating a check reads every row
@@ -11,7 +11,7 @@ DO $refuse$
 BEGIN
   ALTER TABLE impact.result ADD CONSTRAINT rollback_no_project CHECK (project_id IS NULL);
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0413 cannot be rolled back while a result names the project it is from: the link would be lost.'
+  RAISE EXCEPTION 'Migration 0426 cannot be rolled back while a result names the project it is from: the link would be lost.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;
