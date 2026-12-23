@@ -149,6 +149,7 @@ import {
   downloadJobFileHandler,
   type FileService,
   type JobFiles,
+  type JobCopies,
   type JobOutputs,
   type PublicFiles,
 } from './platform/files/index.ts';
@@ -191,6 +192,7 @@ import { fieldComposition } from './modules/field.ts';
 import { formsComposition } from './modules/forms.ts';
 import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
+import { passportComposition } from './modules/passport.ts';
 import { privacyComposition } from './modules/privacy.ts';
 import { volunteersComposition } from './modules/volunteers.ts';
 import type {
@@ -378,6 +380,10 @@ const noJobOutputs: JobOutputs = {
   store: () => Promise.reject(new Error('This process was built without the job output store.')),
 };
 
+const noJobCopies: JobCopies = {
+  keep: () => Promise.reject(new Error('This process was built without the job copy store.')),
+};
+
 /** For callers with no module settings: every feature that needs one stays off. */
 const noSettings: ModuleSettings = {
   crm: undefined,
@@ -425,6 +431,7 @@ export interface ModuleInputs {
   /** A clean file's bytes for a job: the worker's only. */
   jobFiles?: JobFiles;
   jobOutputs?: JobOutputs;
+  jobCopies?: JobCopies;
   mail?: Mail;
   /** The embed host's origin, where one is configured (ADR 0035). */
   embedOrigin?: string | undefined;
@@ -445,6 +452,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     publicFiles: inputs.publicFiles ?? noPublicFiles,
     jobFiles: inputs.jobFiles ?? noJobFiles,
     jobOutputs: inputs.jobOutputs ?? noJobOutputs,
+    jobCopies: inputs.jobCopies ?? noJobCopies,
     mail: inputs.mail ?? noMail,
     embedOrigin: inputs.embedOrigin ?? null,
     outbound,
@@ -473,6 +481,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   fundsComposition,
   volunteersComposition,
   fieldComposition,
+  passportComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */

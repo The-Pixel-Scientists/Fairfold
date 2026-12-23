@@ -5,6 +5,7 @@
 // imports the signer's code or reads the storage keys.
 
 import { cachedVersion, scan, signatureVersion } from './clamd.ts';
+import { jobCopies, type JobCopies } from './job-copy.ts';
 import { jobOutputs, type JobOutputs } from './job-output.ts';
 import { jobFiles, type JobFiles } from './job-read.ts';
 import { publicFiles, type PublicFiles } from './public-read.ts';
@@ -59,6 +60,7 @@ export {
   type JobOutputDependencies,
   type JobOutputs,
 } from './job-output.ts';
+export { jobCopies, type JobCopies } from './job-copy.ts';
 export { downloadJobFileHandler } from './download.ts';
 export { jobFiles, type JobFileDependencies, type JobFiles } from './job-read.ts';
 export { recheckTenant, type RecheckCounts, type RecheckDependencies } from './recheck.ts';
@@ -94,6 +96,12 @@ export function createJobOutputs(
     version: cachedVersion(() => signatureVersion(settings.clamd)),
   });
 }
+
+/** What a job stores a copied file's bytes with: the write key, for passport's document copy job. */
+export const createJobCopies = (
+  settings: FileSettings,
+  fetchImpl: typeof fetch = fetch,
+): JobCopies => jobCopies(createStorage(settings.storage, fetchImpl));
 
 /** What the worker's tenant files job uses: the removal, scanner and write keys, and clamd. */
 export type FilesJobDependencies = SweepStorage & RecheckDependencies;

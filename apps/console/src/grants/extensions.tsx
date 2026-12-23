@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What the other tools add to a grant's page in Grants (#275). Grants cannot
+// What the other tools add to a grant's page in Grants (#275), and to an
+// application's (#364). Grants cannot
 // import them, so the console, which may, hands their panels to its pages.
 // Each panel shows only while its tool is on for the funder and the member
 // may read what it shows; otherwise nothing is asked of the API.
@@ -8,13 +9,19 @@
 import { moduleOn } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { AwardFundsPanel } from '@pixel-scientists/funds/console';
-import { GrantExtensions, ReportIndicators } from '@pixel-scientists/grants/console';
+import {
+  GrantExtensions,
+  ReportIndicators,
+  SubmissionExtensions,
+} from '@pixel-scientists/grants/console';
 import type {
   GrantExtension,
-  GrantPartProps,
   LoadIndicators,
+  SubmissionExtension,
+  SubmissionPartProps,
 } from '@pixel-scientists/grants/console';
 import { GrantFiguresPanel, loadAskableIndicators } from '@pixel-scientists/impact/console';
+import { ProfileRequestsPanel } from '@pixel-scientists/passport/console';
 import { hasPermission, useSession } from '@pixel-scientists/ui';
 import type { RouteDefinition } from '@pixel-scientists/ui';
 import { lazy } from 'react';
@@ -24,12 +31,12 @@ import type { NavigationSession } from '../shell/navigation.ts';
 
 const noIndicators: LoadIndicators = () => Promise.resolve([]);
 
-function onlyWhen(
+function onlyWhen<Props extends object>(
   module: SwitchableModuleId,
   permission: string,
-  Part: ComponentType<GrantPartProps>,
-): ComponentType<GrantPartProps> {
-  function Allowed(props: GrantPartProps) {
+  Part: ComponentType<Props>,
+): ComponentType<Props> {
+  function Allowed(props: Props) {
     const { state } = useSession();
     if (state.status !== 'ready') return null;
     const modules = (state.session as NavigationSession).modules;
@@ -63,7 +70,30 @@ function useIndicatorsWhenOn(): LoadIndicators {
   return may ? loadAskableIndicators : noIndicators;
 }
 
-/** Grants' pages, each given what the other tools add to a grant. */
+/** The profiles asked for with one application. */
+function ApplicationProfiles({
+  submissionId,
+  organisationId,
+  organisationName,
+}: SubmissionPartProps) {
+  return (
+    <ProfileRequestsPanel
+      organisationId={organisationId}
+      organisationName={organisationName}
+      applicationId={submissionId}
+    />
+  );
+}
+
+/** What the console adds to an application's page, in the order it shows. */
+export const submissionExtensions: readonly SubmissionExtension[] = [
+  {
+    key: 'passport',
+    Panels: onlyWhen('passport', 'passport.received.read', ApplicationProfiles),
+  },
+];
+
+/** Grants' pages, each given what the other tools add to a grant or an application. */
 export function withGrantExtensions(routes: readonly RouteDefinition[]): RouteDefinition[] {
   return routes.map(({ component, load, ...route }) => {
     // Made once for each page, as toolRoutes makes its pages.
@@ -72,9 +102,11 @@ export function withGrantExtensions(routes: readonly RouteDefinition[]): RouteDe
       const indicators = useIndicatorsWhenOn();
       return (
         <GrantExtensions value={grantExtensions}>
-          <ReportIndicators value={indicators}>
-            <Page />
-          </ReportIndicators>
+          <SubmissionExtensions value={submissionExtensions}>
+            <ReportIndicators value={indicators}>
+              <Page />
+            </ReportIndicators>
+          </SubmissionExtensions>
         </GrantExtensions>
       );
     }

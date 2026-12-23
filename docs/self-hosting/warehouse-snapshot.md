@@ -143,6 +143,10 @@ the model later is empty in versions kept before it existed.
 | `fct_fund_budget`             | Each budget set for a fund in a period, before approved moves                                                                     | `fund_id`, `period_id`, `amount_minor`, `currency`                                                                                                                                                                                  |
 | `fct_fund_allocation`         | Each fund's part of an award, or of a payment with funds of its own                                                               | `fund_id`, `used_by`, `source_kind` (`award` or `award_payment`), `source_id`, `amount_minor`, `currency`                                                                                                                           |
 | `fct_fund_budget_move`        | Each move between budgets asked for                                                                                               | `from_fund_id`, `from_period_id`, `to_fund_id`, `to_period_id`, `amount_minor`, `status`, `settled_at`                                                                                                                              |
+| `dim_profile_document`        | Every document on an organisation's own profile at its newest version, archived ones included, without its title or file          | `profile_document_id`, `kind`, `needed`, `versions`, `approved_on`, `expires_on`, `created_at`, `archived_at`                                                                                                                       |
+| `fct_profile_year`            | Every financial year on an organisation's own profile, with its figures                                                           | `profile_year_id`, `ended_on`, `currency`, `income_minor`, `spending_minor`, `reserves_minor`, `employees`, `volunteers`, `accounts_checked`                                                                                        |
+| `fct_share`                   | Every share a funder asked for and how it ended, without what was shared                                                          | `share_id`, `funder`, `purpose`, `status`, `opened_at`, `closes_on`, `decided_at`, `documents`                                                                                                                                      |
+| `fct_profile_request`         | Every profile asked of an organisation, without what came back                                                                    | `profile_request_id`, `organisation_id`, `application_id`, `purpose`, `status`, `created_at`, `closes_on`, `opened_at`, `answered_at`                                                                                               |
 
 The impact tables (`dim_framework`, `dim_outcome`, `dim_indicator`,
 `fct_target`, `fct_result`) are empty unless the funder uses Impact,
@@ -152,11 +156,12 @@ the payment tables (`fct_payment`, `fct_payment_run`,
 minutes, agenda notes, decision wording, account of an incident or anything
 from the register of interests. In the same way `dim_list` to `fct_merge` need CRM,
 `fct_register_check` to `fct_stated_income` Due Diligence,
-`fct_rights_request` to `dim_processor` Data Protection, and `dim_mailing` to
-`fct_event_attendee` Communications. Those four count people without saying
-who: a row about a person carries no name and no id. `dim_fund_period` to
-`fct_fund_budget_move` need Fund Accounting, and say nothing about who gave a
-fund or what they asked for.
+`fct_rights_request` to `dim_processor` Data Protection, `dim_mailing` to
+`fct_event_attendee` Communications, and `dim_profile_document` to
+`fct_profile_request` Organisation Profile. Those five count people without
+saying who: a row about a person carries no name and no id. `dim_fund_period`
+to `fct_fund_budget_move` need Fund Accounting, and say nothing about who gave
+a fund or what they asked for.
 
 ### Joining your own data
 

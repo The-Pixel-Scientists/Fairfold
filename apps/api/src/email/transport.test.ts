@@ -2,6 +2,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { closedPort, startStub, type Stub, type StubOptions } from '../../test/smtp-stub.ts';
 import { captureLogs } from '../../test/support.ts';
 import { Secret, type SmtpSettings } from '../config.ts';
+import { createEgressServer } from '../egress/server.ts';
 import { createLogger } from '../logger.ts';
 import { createSender, type EmailFailureCode } from './sender.ts';
 import { createSmtpTransport, smtpOptions, SMTP_TIMEOUTS, type SmtpTimeouts } from './transport.ts';
@@ -224,6 +226,53 @@ describe('delivery to a stub server', () => {
     ]) {
       expect(logs.text()).not.toContain(secret);
     }
+  });
+});
+
+describe('through the outgoing proxy', () => {
+  async function throughProxy(allowed: number, relay: number, tls: SmtpSettings['tls'] = 'none') {
+    const targets: string[] = [];
+    const proxy = createEgressServer({
+      allowed: [{ host: 'relay.internal', under: false, port: allowed }],
+      privateAddresses: true,
+      resolve: () => Promise.resolve(['127.0.0.1']),
+      record: ({ outcome, target }) => targets.push(`${outcome} ${target}`),
+    });
+    await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+    const smtp = settings(relay, { host: 'relay.internal', tls });
+    const logger = createLogger({ level: 'info', destination: captureLogs().stream });
+    const at = { host: '127.0.0.1', port: (proxy.address() as AddressInfo).port };
+    const sent = await createSender(smtp, logger, createSmtpTransport(smtp, fast, at)).send(email);
+    proxy.close();
+    return { sent, targets };
+  }
+
+  it('reaches the relay by its name, which only the proxy resolves', async () => {
+    const server = await stub();
+
+    expect(await throughProxy(server.port, server.port)).toEqual({
+      sent: { sent: true },
+      targets: ['opened relay.internal'],
+    });
+    expect(server.messages).toHaveLength(1);
+  });
+
+  it('still refuses to send in clear when starttls is required', async () => {
+    const server = await stub();
+
+    expect((await throughProxy(server.port, server.port, 'starttls')).sent).toEqual({
+      sent: false,
+      code: 'tls_failed',
+    });
+  });
+
+  it('answers connection_failed when the proxy refuses the relay', async () => {
+    const server = await stub();
+
+    expect(await throughProxy(1, server.port)).toEqual({
+      sent: { sent: false, code: 'connection_failed' },
+      targets: ['refused relay.internal'],
+    });
   });
 });
 

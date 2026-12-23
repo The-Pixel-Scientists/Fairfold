@@ -1,8 +1,8 @@
 # A walk through the demo, persona by persona
 
-This is the script for showing Fairfold to a funder. It follows the eight people
+This is the script for showing Fairfold to a funder. It follows the nine people
 on the demo's sign-in page through a normal week at Hollinsea Community
-Foundation, an invented funder. Everything in it, people, groups and money,
+Foundation, an invented funder, and at a charity it funds. Everything in it, people, groups and money,
 is invented.
 
 Each section says who the persona is, which pages to open and what to point
@@ -26,6 +26,8 @@ To run it on your own machine rather than the hosted demo, see
 6. **Jordan** is an applicant with a grant and a new application on the go.
 7. **Mark** was turned down, and finds out why and what to do next.
 8. **Aileen** chairs the trustees, and reads the board's papers in the portal.
+9. **Priya** keeps the records of Jordan's charity, and decides what the
+   funder sees of them.
 
 Sign in by choosing **Sign in as** under a persona. No password is needed. To
 switch persona, sign out and choose **Choose another persona**.
@@ -273,6 +275,28 @@ this on a tablet, or at tablet width.
   **Trustee access** shows who else has been invited.
 - As **Callum**, try to assign Grace to the application from the organisation
   she has declared an interest in. Fairfold says so before it happens.
+
+## Priya Ramsden, charity manager
+
+Priya looks after Brantmoor Digital Den, the charity Jordan applies for. She
+signs in to the charity's own workspace, not the funder's.
+
+![What needs doing on the charity's profile, with a request to answer](walkthrough/priya-overview.webp)
+
+- **Overview** lists what needs her: Hollinsea has asked for the yearly check,
+  the insurance certificate has run out and the equality policy is about to.
+- **Shares** holds the request that is waiting and the one that went with
+  Jordan's application. Open the waiting one and point out **What
+  Hollinsea Community Foundation will get**: she reads exactly what the funder will, then approves or refuses.
+- To show both sides, sign in as Jordan first, open the half-written
+  application and choose **Get a code**. Sign in as Priya and enter it in
+  **Shares**. Then sign in as Callum and open **Organisation Profile**,
+  **Profiles we asked for**.
+
+![The funder's copy, as the charity approved it](walkthrough/callum-profile-copy.webp)
+
+- Callum's copy from the Autumn 2026 application has last year's safeguarding
+  policy, because it went before Priya renewed it. A copy never changes.
 
 ## Questions funders ask
 

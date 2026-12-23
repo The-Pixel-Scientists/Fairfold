@@ -95,6 +95,7 @@ export {
 // For a module that keeps an application's id, such as impact: the programme of a submission the tenant has.
 export { reportTitles, sentReports, type SentReport } from './reports/published.ts';
 export { submissionProgramme } from './submissions/programme.ts';
+export { applicationForProfile } from './applications/for-profile.ts';
 export { grantLabels, ownGrant, type OwnGrant } from './award/grantee.ts';
 export {
   monitoringCounts,

@@ -18,6 +18,8 @@ import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
 import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/grants/contracts';
 import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts';
 import { listDashboards } from '@pixel-scientists/insight/contracts';
+import { getProfile } from '@pixel-scientists/passport/contracts';
+import type { TodoKind } from '@pixel-scientists/passport/contracts';
 import {
   getBreachOverview,
   getDpiaOverview,
@@ -98,6 +100,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     dpias,
     governance,
     funds,
+    profile,
     dashboards,
     field,
   ] = await Promise.all([
@@ -133,6 +136,8 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     (can('funds.funds.manage') || can('funds.uses.manage'))
       ? settle(callApi(fundsRoutes.getFundsOverview, {}))
       : null,
+    // Only a member who looks after the organisation's own profile is asked to mend it.
+    on('passport') && can('passport.profile.manage') ? settle(callApi(getProfile, {})) : null,
     on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
     on('field') && can('field.work.use') ? settle(callApi(getFieldOverview, {})) : null,
   ]);
@@ -379,6 +384,46 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       detail: 'A colleague changed the same answers while the phone was out.',
       to: `/field/sent?status=waiting${field.whose === 'everyone' ? '&whose=everyone' : ''}`,
       action: 'Choose between them',
+    });
+  }
+  if (profile !== null) {
+    const todo = (kind: TodoKind) => profile.todo.filter((each) => each.kind === kind);
+    const waiting = todo('share_waiting');
+    const [first] = waiting;
+    if (first !== undefined && first.id !== null) {
+      add({
+        key: 'profile_shares',
+        tone: 'warning',
+        count: waiting.length,
+        one: 'request for your profile is waiting',
+        other: 'requests for your profile are waiting',
+        detail: 'Choose what goes, then approve it or say no. Nothing is sent before that.',
+        to:
+          waiting.length === 1
+            ? `/organisation-profile/shares/${first.id}`
+            : '/organisation-profile/shares',
+        action: 'Answer them',
+      });
+    }
+    add({
+      key: 'profile_run_out',
+      tone: 'danger',
+      count: todo('document_run_out').length,
+      one: 'document in your profile has run out',
+      other: 'documents in your profile have run out',
+      detail: 'Funders you share with are told the date. Add the new version.',
+      to: '/organisation-profile/documents?status=run_out',
+      action: 'Replace them',
+    });
+    add({
+      key: 'profile_running_out',
+      tone: 'info',
+      count: todo('document_running_out').length,
+      one: 'document in your profile runs out soon',
+      other: 'documents in your profile run out soon',
+      detail: 'Add the new version before the date passes.',
+      to: '/organisation-profile/documents?status=running_out',
+      action: 'Renew them',
     });
   }
   if (ladder !== null) {

@@ -58,6 +58,7 @@ import { productName, titleSuffix } from './product.ts';
 import { memberRoutes } from './shell/memberRoutes.tsx';
 import { withCrmExtensions } from './crm/extensions.tsx';
 import { withGrantExtensions } from './grants/extensions.tsx';
+import { passportConsoleRoutes } from '@pixel-scientists/passport/console';
 import { moduleRoutes, toolRoutes } from './shell/moduleRoutes.tsx';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
 
@@ -95,6 +96,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('funds', fundsConsoleRoutes),
     ...toolRoutes('volunteers', volunteersConsoleRoutes),
     ...toolRoutes('field', fieldConsoleRoutes),
+    ...toolRoutes('passport', passportConsoleRoutes),
     {
       path: ACCOUNT_SECURITY_PATH,
       title: 'Account security',

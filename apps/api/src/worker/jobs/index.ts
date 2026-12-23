@@ -58,6 +58,11 @@ export const volunteersFanOutQueue = defineFanOut('platform.volunteers_fan_out',
   'volunteers.reminder_scan',
 ]);
 
+/** Migration 0420's daily fan-out, which sends each tenant passport's scan for documents running out. */
+export const passportFanOutQueue = defineFanOut('platform.passport_fan_out', [
+  'passport.document_reminder_scan',
+]);
+
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
   logger: RunLogger,
@@ -74,6 +79,7 @@ export function platformHandlers(
     fanOutHandler(reportFanOutQueue, logger),
     fanOutHandler(privacyFanOutQueue, logger),
     fanOutHandler(volunteersFanOutQueue, logger),
+    fanOutHandler(passportFanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),

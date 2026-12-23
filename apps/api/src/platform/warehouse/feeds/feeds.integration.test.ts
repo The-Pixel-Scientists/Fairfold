@@ -10,6 +10,7 @@
 // password fails in words; archiving wipes the credential.
 
 import { randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
 
 import { asWarehouseReader, createDatabase, withTenant } from '@pixel-scientists/db';
 import { connectOutside, type OutsideClient } from '@pixel-scientists/db/outside';
@@ -21,6 +22,7 @@ import { crmWarehouse } from '@pixel-scientists/crm/server';
 import { assureWarehouse } from '@pixel-scientists/assure/server';
 import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
+import { passportWarehouse } from '@pixel-scientists/passport/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyPersonalData, partyWarehouse } from '@pixel-scientists/party/server';
 import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
@@ -50,8 +52,10 @@ import {
 import type { ProgrammeApi } from '../../../../test/programme-api.ts';
 import { events } from '../../../../test/settings-api.ts';
 import { loadModuleSettings } from '../../../config.ts';
+import { createEgressServer } from '../../../egress/server.ts';
 import { formsWarehouse } from '../../../modules/forms-warehouse.ts';
 import { grantsWarehouseWithPayments } from '../../../modules/grants-warehouse.ts';
+import { openTunnel } from '../../../outbound/tunnel.ts';
 import { SETTLE_MILLIS } from './changes.ts';
 import { runFeed, scheduleRuns, type FeedRunDependencies } from './run.ts';
 import { feedKeys } from './seal.ts';
@@ -120,6 +124,34 @@ afterAll(async () => {
   await t.close();
 });
 
+it('connects to a database through the outgoing proxy', async () => {
+  const proxy = createEgressServer({
+    allowed: [{ host: 'warehouse.internal', under: false, port: migrator.port }],
+    privateAddresses: true,
+    resolve: () => Promise.resolve([migrator.host === 'localhost' ? '127.0.0.1' : migrator.host]),
+    record: () => undefined,
+  });
+  await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+  const at = { host: '127.0.0.1', port: (proxy.address() as AddressInfo).port };
+  const warehouse = { host: 'warehouse.internal', port: migrator.port };
+  const client = await connectOutside({
+    address: warehouse.host,
+    socket: await openTunnel(at, warehouse, 5_000),
+    serverName: undefined,
+    port: migrator.port,
+    database: migrator.database,
+    user: migrator.user,
+    password: migrator.password,
+    tls: false,
+    timeoutMillis: 30_000,
+  });
+  expect((await client.query('SELECT $1::text AS said', ['through'])).rows).toEqual([
+    { said: 'through' },
+  ]);
+  await client.end();
+  proxy.close();
+});
+
 const deps = {
   contributions: [
     partyWarehouse,
@@ -135,6 +167,7 @@ const deps = {
     fundsWarehouse,
     volunteersWarehouse,
     fieldWarehouse,
+    passportWarehouse,
   ],
   personal: partyPersonalData,
   keys: settings.warehouse?.secret === undefined ? undefined : feedKeys(settings.warehouse.secret),

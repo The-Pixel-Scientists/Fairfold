@@ -76,6 +76,11 @@ and most of them are for whoever runs the install:
   save drafts for a person to use; no tool proposes a change to a record.
   There is no software development kit, and nothing brings data in from the
   system a funder uses today.
+- **Organisation Profile** (after v1.0). An operator makes a charity's
+  workspace; there is no sign-up page. The charity and the funder must be on
+  the same install, and a profile does not fill in an application's answers.
+  In the demo no file is stored, so a profile's documents show their dates
+  and versions and cannot be downloaded.
 
 ## Tools that follow v1.0
 
@@ -103,14 +108,14 @@ These are not part of v1.0. They go into the releases after it.
   a date in the German format reads "1 April 2027" in words.
 - **Uploads** go through the API and are capped at 10 MB. Larger files
   straight to storage are not built.
-- **The database connection** inside an install is not encrypted. It runs on
-  the install's own internal network, which only its containers can reach.
-  Do not point the migration job or the database scripts at a database
-  anywhere else.
-- **Egress.** The Compose kit puts the database, files and scanner on
-  internal networks, but cannot limit where the API and worker connect out
-  to. Use a host firewall rule or an egress proxy if you need that. The Helm
-  chart ships network policies.
+- **The file store connection** inside a Compose install is not encrypted. It
+  runs on the install's own internal network, which only its containers can
+  reach, and every request on it is signed. The database's connections are
+  encrypted.
+- **Where Fairfold connects out to.** The Compose kit's outgoing proxy limits
+  that to hosts you list, but it is off by default, and one list serves every
+  organisation on the server. The Helm chart has network policies instead,
+  which work on addresses and not names.
 
 ## What the demo shows
 

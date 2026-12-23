@@ -113,6 +113,7 @@ describe('permissionsFor', () => {
       'volunteers.own.manage',
       'governance.boards.join',
       'privacy.requests.send',
+      'passport.requests.open',
     ]);
     expect(permissionsFor(['applicant'], 'console')).toEqual([]);
   });

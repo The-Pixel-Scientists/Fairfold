@@ -167,6 +167,7 @@ export const feedProblems = [
   'no_secret',
   'no_hosting_identity',
   'address_refused',
+  'host_not_allowed',
   'unreachable',
   'tls_failed',
   'signed_out',
@@ -186,6 +187,8 @@ export const feedProblemMessages: Readonly<Record<FeedProblem, string>> = {
     'This server does not let feeds use its own Google Cloud identity. Give the feed a service account key instead.',
   address_refused:
     'The host is on a private network, which this server does not send to. Use a public address.',
+  host_not_allowed:
+    'This server only connects to hosts its operator has listed, and this one is not on the list. Ask them to add it.',
   unreachable: 'The warehouse could not be reached. Check the host and port, then try again.',
   tls_failed:
     'The warehouse’s certificate could not be checked. It must be valid for the host name given.',

@@ -27,6 +27,7 @@ const PLATFORM = [
   'platform.report_fan_out',
   'platform.privacy_fan_out',
   'platform.volunteers_fan_out',
+  'platform.passport_fan_out',
 ];
 const TENANT = [
   'platform.file_scan',
@@ -56,6 +57,9 @@ const TENANT = [
   'insight.report_schedule_scan',
   'insight.report_email_send',
   'engage.mailing_send',
+  'passport.document_reminder_scan',
+  'passport.document_reminder_send',
+  'passport.document_copy',
   'platform.outbox_tenant',
   'outbox.probe',
   'outbox.webhooks',
