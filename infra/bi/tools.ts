@@ -262,6 +262,19 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       }),
     },
     {
+      module: 'volunteers',
+      tables: fed({
+        volunteer_role: [],
+        volunteer: [],
+        volunteer_involvement: [],
+        volunteer_shift: [],
+        volunteer_booking: [],
+        volunteer_hours: [],
+        volunteer_expense: [],
+      }),
+    },
+    { module: 'field', tables: fed({ field_submission: [] }) },
+    {
       module: 'forms',
       tables: fed({ forms_form: [], forms_response: [], forms_answer: [] }),
     },

@@ -35,9 +35,9 @@ and most of them are for whoever runs the install:
   hand. Participatory voting is not built.
 - **CRM.** It links to no other system, such as Twenty or Salesforce.
 - **Due Diligence.** No lookups from OSCR or CCNI, no check for bank details
-  reused between applications, no politically exposed person or
-  adverse-media checks, and no offline app for visits. Screening reads the
-  UK sanctions list only where the operator has set
+  reused between applications, and no politically exposed person or
+  adverse-media checks. Filling in a visit with no signal comes with the Field
+  App. Screening reads the UK sanctions list only where the operator has set
   `TPS_SANCTIONS_LIST_URL`, and a register lookup works only where its key
   is set. Do not rely on screening alone to clear anyone.
 - **Forms.** A form on a funder's own website takes no files, and only a form
@@ -88,6 +88,9 @@ These are not part of v1.0. They go into the releases after it.
   someone's shifts. Records are kept until the person is erased, with no
   retention period of their own. Fairfold records that a criminal record
   check was seen, and never carries one out.
+- **Field App.** Monitoring visits are the only records it takes out so far. A
+  visit is planned in the office first, and work is sent back only while the
+  page is open. It runs in the phone's browser: there is no app store version.
 
 ## Across the platform
 

@@ -16,6 +16,9 @@
     },
     {
       "path": "../party/tsconfig.server.json"
+    },
+    {
+      "path": "../field/tsconfig.server.json"
     }
   ]
 }

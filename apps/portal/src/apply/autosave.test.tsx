@@ -97,8 +97,9 @@ describe('autosave', () => {
     );
 
     await h1('Your application');
-    expect(server.saved).toHaveLength(1);
+    // The next page can draw its heading while the save is still on its way.
     expect(await screen.findByText('2 questions to finish.')).toBeTruthy();
+    expect(server.saved).toHaveLength(1);
     expect(server.current.answers).toMatchObject({ f_name: 'Eastmere' });
   });
 

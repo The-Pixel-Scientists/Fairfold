@@ -63,6 +63,9 @@
       "path": "modules/connect"
     },
     {
+      "path": "modules/field"
+    },
+    {
       "path": "apps/api"
     },
     {

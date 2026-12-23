@@ -11,6 +11,7 @@ import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
 import { listChecks, listScreeningMatches } from '@pixel-scientists/assure/contracts';
+import { getFieldOverview } from '@pixel-scientists/field/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
@@ -101,6 +102,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     funds,
     profile,
     dashboards,
+    field,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
     can('platform.approvals.decide')
@@ -137,6 +139,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     // Only a member who looks after the organisation's own profile is asked to mend it.
     on('passport') && can('passport.profile.manage') ? settle(callApi(getProfile, {})) : null,
     on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
+    on('field') && can('field.work.use') ? settle(callApi(getFieldOverview, {})) : null,
   ]);
 
   const tasks: Task[] = [];
@@ -345,6 +348,18 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         action: 'Choose funds',
       });
     }
+  }
+  if (field !== null) {
+    add({
+      key: 'phone_clashes',
+      tone: 'warning',
+      count: field.waitingCount,
+      one: 'record from a phone needs a choice',
+      other: 'records from phones need a choice',
+      detail: 'A colleague changed the same answers while the phone was out.',
+      to: `/field/sent?status=waiting${field.whose === 'everyone' ? '&whose=everyone' : ''}`,
+      action: 'Choose between them',
+    });
   }
   if (profile !== null) {
     const todo = (kind: TodoKind) => profile.todo.filter((each) => each.kind === kind);

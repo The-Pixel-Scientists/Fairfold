@@ -691,6 +691,22 @@ export const permissions = {
     label: 'Volunteer: apply, take shifts, log hours and claim expenses',
     scopes: ['own_person'],
   },
+  // Each record also needs the owning tool's own permission (ADR 0080).
+  'field.work.use': {
+    app: 'console',
+    label: 'Take work out on a phone and send it back',
+    scopes: ['tenant'],
+  },
+  'field.sends.oversee': {
+    app: 'console',
+    label: "See everyone's work sent from phones, and settle clashes",
+    scopes: ['tenant'],
+  },
+  'field.settings.manage': {
+    app: 'console',
+    label: 'Set what phones may hold, and stop a phone',
+    scopes: ['tenant'],
+  },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
   { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true; client?: true }

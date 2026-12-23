@@ -36,12 +36,13 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Thirteen tools fill their contract today: the people and organisations tool
+Fourteen tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
-Fund Accounting (`funds`), Volunteers (`volunteers`) and Organisation Profile
-(`passport`). Other tools join as their contributions are built.
+Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`)
+and Organisation Profile (`passport`). Other tools join as their contributions
+are built.
 
 ### `party`, version 1
 
@@ -251,6 +252,18 @@ words, anyone's consent to a story, and an event's place and description stay
 behind. `reason` says why an email was skipped or failed, such as
 `no_consent`. Every
 column is internal. The tables are empty if you do not use Communications.
+
+### `field`, version 1
+
+| Table              | One row for                               | Columns                                                                                                |
+| ------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `field_submission` | Each time a phone sent work to the record | `id`, `record_kind`, `status`, `clash_count`, `photo_count`, `captured_at`, `created_at`, `settled_at` |
+
+`record_kind` is the tool and its word for the record, such as
+`assure.visit`. `captured_at` is when the member finished, by the phone's
+clock, and `created_at` when it reached the server. Who sent it, on which
+phone, about which record and what it said never reach the warehouse. Every
+column is internal.
 
 ### `passport`, version 1
 

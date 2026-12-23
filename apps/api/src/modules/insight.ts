@@ -52,6 +52,7 @@ import {
   publicationFigures,
   publicationThreeSixtyGiving,
 } from '@pixel-scientists/grants/server';
+import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
@@ -94,6 +95,7 @@ export const reportContributions: readonly Contribution[] = [
   engageWarehouse,
   fundsWarehouse,
   volunteersWarehouse,
+  fieldWarehouse,
   passportWarehouse,
 ];
 
