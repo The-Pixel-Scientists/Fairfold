@@ -27,7 +27,7 @@ import { readRolePassword } from '../scripts/roles.ts';
 import { readDatabaseName, readServerConnection, type Env } from '../scripts/settings.ts';
 import { DEMO_MARK } from '../src/demo.ts';
 import { checkConnection } from './guard.ts';
-import { writeTenant } from './scenario.ts';
+import { writeTenant, type SeededTenant } from './scenario.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { writeArchive } from './scenarios/demo/archive.ts';
 import { writeAudits } from './scenarios/demo/audits.ts';
@@ -62,6 +62,9 @@ import { writeRecruitment } from './scenarios/demo/recruitment.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
 import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
 
+/** The demo's funder, and the charity it funds. */
+const demoTenants = { funder: hollinsea, charity: digitalDen };
+
 /** How long the reset waits for the API's and worker's locks on a table, each time. */
 const LOCK_TIMEOUT = '60s';
 
@@ -77,18 +80,19 @@ export async function writeDemo(
   client: pg.ClientBase,
   password: string,
   bankDetailsSecret?: string,
-): Promise<void> {
+  { funder: tenant, charity }: typeof demoTenants = demoTenants,
+): Promise<SeededTenant> {
   const parts = await loadParts();
   await client.query('BEGIN');
   try {
-    const shell = await writeTenant(client, hollinsea, password);
+    const shell = await writeTenant(client, tenant, password);
     const rows = Object.fromEntries(
       Object.entries(shell.rows).map(([table, ids]) => [table, [...ids]]),
     );
     await requireTenant(client, shell.id);
-    const writer = partWriter(client, hollinsea, shell, rows);
+    const writer = partWriter(client, tenant, shell, rows);
     for (const part of parts) {
-      if (hollinsea.tools.includes(part.tool)) await part.write(writer);
+      if (tenant.tools.includes(part.tool)) await part.write(writer);
     }
     await writeHistory(writer);
     await writeDesk(writer);
@@ -121,10 +125,11 @@ export async function writeDemo(
     await writeFunds(writer);
     await writeVolunteers(writer);
     await writeField(writer);
-    const den = await writeTenant(client, digitalDen, password);
-    await writeProfiles(writer, partWriter(client, digitalDen, den, {}));
+    const den = await writeTenant(client, charity, password);
+    await writeProfiles(writer, partWriter(client, charity, den, {}));
     await writeRecruitment(writer);
     await client.query('COMMIT');
+    return { ...shell, rows };
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
