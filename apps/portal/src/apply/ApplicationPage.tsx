@@ -40,7 +40,7 @@ import type { View } from './parts.tsx';
 import { ProfileShare } from './ProfileShare.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
-import { canChange, crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
+import { canChange, loadingApplication, noApplication, notDraft, placeOf } from './views.tsx';
 
 const questionsWord = (count: number) =>
   `${String(count)} ${count === 1 ? 'question' : 'questions'}`;
@@ -160,7 +160,7 @@ function overviewView(loaded: ApplicationWithFiles): View {
   return {
     heading: {
       title: 'Your application',
-      breadcrumbs: crumbs(application),
+      ...placeOf(application),
       intro: (
         <>
           <p className="[overflow-wrap:anywhere]">

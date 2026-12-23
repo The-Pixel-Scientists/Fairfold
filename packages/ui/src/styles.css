@@ -83,6 +83,17 @@
     outline-offset: var(--focus-ring-offset);
   }
 
+  /*
+   * Words only a screen reader hears, inside a visible label: "Withdraw <span>for
+   * Riverside</span>". The span is out of the flow, so a browser drops the space
+   * beside it when it works out the name, and some screen readers say
+   * "Withdrawfor Riverside". A space inside the span is always kept.
+   */
+  span.sr-only:not([class*='not-sr-only'])::before,
+  span.sr-only:not([class*='not-sr-only'])::after {
+    content: '\00a0';
+  }
+
   /* The main landmark takes focus from "Skip to main content"; a ring around the whole page adds nothing. */
   main:focus {
     outline: none;

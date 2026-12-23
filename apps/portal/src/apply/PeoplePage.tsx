@@ -48,7 +48,7 @@ import { APPLICATIONS_PATH, applicationPath } from '../paths.ts';
 import { dateOf } from './format.ts';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
-import { crumbs, loadingApplication, noApplication } from './views.tsx';
+import { loadingApplication, noApplication, placeOf } from './views.tsx';
 
 const TITLE = 'Who is working on this';
 
@@ -495,7 +495,7 @@ function view(loaded: Loaded): View {
   return {
     heading: {
       title: TITLE,
-      breadcrumbs: crumbs(loaded.application, TITLE),
+      ...placeOf(loaded.application, TITLE),
       intro:
         loaded.application.appliesAs === 'individual' ? (
           <p>This application is in your own name, so only you can work on it.</p>

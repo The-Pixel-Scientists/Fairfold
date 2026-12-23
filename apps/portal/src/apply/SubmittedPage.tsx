@@ -21,10 +21,10 @@ import type { View } from './parts.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
 import {
-  crumbs,
   loadingApplication,
   nameOf,
   noApplication,
+  placeOf,
   statusView,
   toApplications,
 } from './views.tsx';
@@ -129,7 +129,7 @@ function submittedView(loaded: ApplicationWithFiles): View {
     return {
       heading: {
         title: 'Your application',
-        breadcrumbs: crumbs(application),
+        ...placeOf(application),
         intro: <p>You have not sent this application yet.</p>,
       },
       body: (
@@ -148,6 +148,7 @@ function submittedView(loaded: ApplicationWithFiles): View {
     return {
       heading: {
         title: 'Application submitted',
+        about: nameOf(application),
         breadcrumbs: [
           { label: 'Your applications', to: APPLICATIONS_PATH },
           { label: 'Application submitted' },

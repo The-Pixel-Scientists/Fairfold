@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { Button } from '../Button.tsx';
@@ -23,6 +23,10 @@ export interface BulkActionBarProps {
  */
 export function BulkActionBar({ count, noun, onClear, children }: BulkActionBarProps) {
   const status = useRef<HTMLParagraphElement>(null);
+  // Until something is selected the line is only a hint, and a list that is
+  // filtered draws it again each time: it must not be read over the results.
+  const [used, setUsed] = useState(count > 0);
+  if (count > 0 && !used) setUsed(true);
   return (
     <div
       role="group"
@@ -32,7 +36,7 @@ export function BulkActionBar({ count, noun, onClear, children }: BulkActionBarP
       <p
         ref={status}
         tabIndex={-1}
-        aria-live="polite"
+        aria-live={used ? 'polite' : 'off'}
         className="flex min-h-control items-center text-body text-muted"
       >
         {count === 0 ? (

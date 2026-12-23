@@ -35,7 +35,7 @@ import { useRead } from '../party/useRead.ts';
 import { applicationPath } from '../paths.ts';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
-import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
+import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 type Role = 'work' | 'benefit';
 
@@ -274,7 +274,7 @@ function view(loaded: Loaded): View {
   const none = countries.work.length === 0 && countries.benefit.length === 0;
   if (countries.request === 'none' && none) {
     return {
-      heading: { title: 'Countries', breadcrumbs: crumbs(application, 'Countries') },
+      heading: { title: 'Countries', ...placeOf(application, 'Countries') },
       body: (
         <Block title="No countries to give">
           <p className="max-w-prose text-body text-ink">
@@ -290,7 +290,7 @@ function view(loaded: Loaded): View {
   return {
     heading: {
       title: 'Countries',
-      breadcrumbs: crumbs(application, 'Countries'),
+      ...placeOf(application, 'Countries'),
       intro: countries.canChange ? (
         <>
           <p>
