@@ -8,6 +8,7 @@ import {
   changeSsoProvider,
   getSsoProvider,
   listSsoProviders,
+  readSamlMetadata,
   removeSsoDomain,
   removeSsoProvider,
   verifySsoDomain,
@@ -32,15 +33,23 @@ import { useStepUp } from '../team/useStepUp.tsx';
 import type { DnsRecord, Domain, Provider } from './change.ts';
 import { ProviderCard } from './ProviderCard.tsx';
 import type { ProviderActions } from './ProviderCard.tsx';
-import { SAML_SERVED } from './paths.ts';
 import { ProviderForm } from './ProviderForm.tsx';
 import type { ProviderBody } from './ProviderForm.tsx';
 
-const loadProviders = async (): Promise<Provider[]> => {
-  const { providers } = await callApi(listSsoProviders, {});
-  return Promise.all(
-    providers.map(({ id }) => callApi(getSsoProvider, { params: { providerId: id } })),
-  );
+interface Loaded {
+  /** Whether whoever runs the service has switched SAML on. */
+  readonly saml: boolean;
+  readonly providers: Provider[];
+}
+
+const loadProviders = async (): Promise<Loaded> => {
+  const { saml, providers } = await callApi(listSsoProviders, {});
+  return {
+    saml,
+    providers: await Promise.all(
+      providers.map(({ id }) => callApi(getSsoProvider, { params: { providerId: id } })),
+    ),
+  };
 };
 
 type AddBody = CallInput<typeof addSsoProvider>['body'];
@@ -50,10 +59,11 @@ type Asking = { provider: Provider; domain: Domain | null };
 const notFoundYet =
   'We could not find the DNS record yet. Check that its name and value match exactly, wait a few minutes for DNS to update, then verify again.';
 
-function Providers({ initial }: { initial: Provider[] }) {
+function Providers({ initial }: { initial: Loaded }) {
+  const { saml } = initial;
   const { state: session } = useSession();
   const stepUp = useStepUp();
-  const [providers, setProviders] = useState(initial);
+  const [providers, setProviders] = useState(initial.providers);
   const [records, setRecords] = useState<Record<string, DnsRecord>>({});
   const [open, setOpen] = useState<Open | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -236,7 +246,7 @@ function Providers({ initial }: { initial: Provider[] }) {
             >
               Add OIDC provider
             </Button>
-            {SAML_SERVED && (
+            {saml && (
               <Button
                 onClick={() => {
                   choose('saml');
@@ -253,15 +263,18 @@ function Providers({ initial }: { initial: Provider[] }) {
             kind={open.kind}
             provider={open.provider}
             save={(body) => save(open, body)}
+            readMetadata={(metadata) =>
+              stepUp.run(() => callApi(readSamlMetadata, { body: { metadata } }))
+            }
             onCancel={closeForm}
           />
         )}
         {providers.length === 0 && open === null ? (
           <EmptyState title="No single sign-on providers" headingLevel="h3">
             <p>
-              Add an OIDC provider, such as Microsoft Entra ID or Google, then add and verify your
-              email domains. Staff with a verified domain can then sign in through their
-              organisation.
+              Add {saml ? 'an OIDC or SAML' : 'an OIDC'} provider, such as Microsoft Entra ID or
+              Google, then add and verify your email domains. Staff with a verified domain can then
+              sign in through their organisation.
             </p>
           </EmptyState>
         ) : (
@@ -270,6 +283,7 @@ function Providers({ initial }: { initial: Provider[] }) {
               key={provider.id}
               provider={provider}
               records={records}
+              off={provider.kind === 'saml' && !saml}
               actions={actions}
             />
           ))

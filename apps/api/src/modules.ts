@@ -331,6 +331,9 @@ const noSso: SsoAuth = {
   sso: {
     list: missingAuth,
     read: missingAuth,
+    readMetadata: () => {
+      throw new Error('The API was built without the auth module.');
+    },
     add: missingAuth,
     change: missingAuth,
     remove: missingAuth,

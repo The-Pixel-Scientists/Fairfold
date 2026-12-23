@@ -255,6 +255,17 @@ describe('loadAuthSettings', () => {
     }
   });
 
+  it('leaves SAML off unless it is turned on, and refuses any other value', () => {
+    expect(loadAuthSettings(valid).saml).toBe(false);
+    expect(loadAuthSettings({ ...valid, TPS_AUTH_SAML: '' }).saml).toBe(false);
+    expect(loadAuthSettings({ ...valid, TPS_AUTH_SAML: 'on' }).saml).toBe(true);
+    for (const value of ['ON', 'true', '1', 'yes']) {
+      expect(problems({ ...valid, TPS_AUTH_SAML: value })).toEqual([
+        'TPS_AUTH_SAML must be on or off.',
+      ]);
+    }
+  });
+
   it('turns persona sign-in on only with TPS_DEMO=1, and refuses any other value', () => {
     expect(loadAuthSettings(valid).demo).toBeUndefined();
     expect(loadAuthSettings({ ...valid, TPS_DEMO: '1' }).demo).toBe(true);
