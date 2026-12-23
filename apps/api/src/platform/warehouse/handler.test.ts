@@ -245,6 +245,7 @@ describe('warehouseSnapshotHandler', () => {
         case_month: () => Promise.resolve([]),
       },
     },
+    { module: 'connect', tables: { agent_proposal: () => Promise.resolve([]) } },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

@@ -86,6 +86,8 @@ looks after your servers.
     referrals, emergencies, copies and erasure.
 30. [Funding Map](funding-map.md): who funds what and where, and the places and
     causes few others reach.
+31. [AI agents](ai-agents.md): letting an agent read, and deciding on the
+    changes it proposes.
 
 ## What is not available yet
 

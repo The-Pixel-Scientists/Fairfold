@@ -6,3 +6,4 @@
 
 export { VISIT_KIND, visitFieldSource } from './fieldwork.ts';
 export { visitHandlers, type VisitDependencies } from './handlers.ts';
+export { visitProposal } from './proposal.ts';

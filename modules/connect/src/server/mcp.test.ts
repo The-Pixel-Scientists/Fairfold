@@ -9,12 +9,13 @@ const meta = {
   'io.modelcontextprotocol/clientCapabilities': {},
 };
 
-const tool = {
+const offered = {
   name: 'grants_list_submissions',
   title: 'List submissions',
   description: 'List submissions. Read only.',
   inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
 };
+const tool = { ...offered, readOnly: true };
 
 function deps(call: McpDependencies['call'] = () => Promise.resolve({ status: 200, body: {} })) {
   return { server: { name: 'Fairfold', version: '0.0.0' }, tools: [tool], call };
@@ -50,7 +51,18 @@ describe('answerMcp', () => {
     const result = resultOf((await answerMcp(request('tools/list'), deps())).body);
     expect(result).toMatchObject({ resultType: 'complete', cacheScope: 'private' });
     expect(result['tools']).toEqual([
-      { ...tool, annotations: { readOnlyHint: true, openWorldHint: false } },
+      { ...offered, annotations: { readOnlyHint: true, openWorldHint: false } },
+    ]);
+  });
+
+  it('says which tool only proposes, so that a program does not take it for a read', async () => {
+    const proposing = { ...tool, readOnly: false };
+    const answer = await answerMcp(request('tools/list'), { ...deps(), tools: [proposing] });
+    expect(resultOf(answer.body)['tools']).toEqual([
+      {
+        ...offered,
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      },
     ]);
   });
 

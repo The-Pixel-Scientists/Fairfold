@@ -126,7 +126,9 @@ comes out in v1.1:
 cover what is planned but not in v1.0. Some of it is built for v1.1:
 [Field App](../modules/field), which takes monitoring visits out on a phone and
 works with no signal, and [Case Management](../modules/cases), for
-organisations that support people directly. Still to come are the wave 3 and wave 4 tools for
+organisations that support people directly. [Integrations](../modules/connect)
+also lets an AI agent propose a change to a record for a person to decide on.
+Still to come are the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
 folder in [`modules/`](../modules) says what it will do).
 

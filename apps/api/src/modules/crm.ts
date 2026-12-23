@@ -36,11 +36,12 @@ import {
   crmSubjectData,
   crmWarehouse,
   crmTimelineEvents,
+  interactionProposal,
   organisationTasks,
   type CrmDependencies,
   type ImportDependencies,
 } from '@pixel-scientists/crm/server';
-import { attempt, type Transaction } from '@pixel-scientists/db';
+import { attempt, funderFormats, type Transaction } from '@pixel-scientists/db';
 import {
   defineEventHandler,
   defineQueue,
@@ -64,6 +65,7 @@ import {
 } from '@pixel-scientists/party/server';
 import { z } from 'zod';
 
+import type { MemberContext } from '../context.ts';
 import { inboundMailRoutes } from '../email/inbound/receive.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route, type Route } from '../routes/register.ts';
@@ -261,6 +263,11 @@ export const crmComposition: ModuleFactory = ({
     route(crmRoutes.getTimeline, handlers.getTimeline),
     route(crmRoutes.recordInteraction, handlers.recordInteraction, {
       replay: ({ tx, id }) => handlers.replayInteraction({ tx, id: platform.created(id) }),
+      proposal: interactionProposal<MemberContext>({
+        ...handlerDeps,
+        timeZone: (tx, context) => platform.tenantTimeZone(tx, context.session.tenant),
+        formats: funderFormats,
+      }),
     }),
     route(crmRoutes.findSimilarRecords, adding.findSimilarRecords),
     route(crmRoutes.addRecord, adding.addRecord, {

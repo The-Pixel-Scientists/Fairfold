@@ -75,7 +75,8 @@ and most of them are for whoever runs the install:
   fixed layout, with the funder's own words, look and choice of what it shows.
   Stories take pictures and not video.
 - **Integrations.** API clients read and do not change. Agents read, and
-  save drafts for a person to use; no tool proposes a change to a record.
+  save drafts for a person to use, and propose six kinds of change for a
+  person to decide on.
   There is no software development kit, and nothing brings data in from the
   system a funder uses today.
 - **Organisation Profile** (after v1.0). An operator makes a charity's
@@ -150,8 +151,8 @@ thinner than they look:
   it cannot be used: make a new client to try the API. The seeded webhook
   is paused and points under example.org, so the demo calls no outside
   address. The **Office assistant** agent
-  and Callum's connection to it are seeded, but its return address is under
+  and Callum's connections to it are seeded, but its return address is under
   example.org, so it can never sign in: register a new agent to try agent
-  access.
+  access. What it proposed can be decided on: the next reset puts it back.
 - **Due Diligence.** Screening records "no list" until the demo's sanctions
   list address is set.

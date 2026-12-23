@@ -230,7 +230,8 @@ since that only takes access away. An administrator can end any.
   member's own request limits today.
 - **Scopes per programme.** A connection reaches what its member reaches.
 - **Writes and drafts.** Every tool reads. Draft tools, and writes with a
-  confirmation, need their own review.
+  confirmation, need their own review. _Built since: drafts, and changes a
+  person decides on ([ADR 0082](0082-changes-an-agent-proposes.md))._
 - **OAuth's error bodies.** The token route answers the platform's
   problem document, not RFC 6749's `error` field. A client sees the 401
   either way.

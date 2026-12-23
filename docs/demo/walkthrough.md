@@ -119,9 +119,15 @@ being planned.
 
 ### An AI agent working for him
 
-- Open **Integrations**. Callum has connected the **Office assistant**: it
-  may use the five tools he chose, none of which carries personal data, and
-  it stops working on its own after 90 days.
+- Open **Integrations**. Callum has connected the **Office assistant** twice.
+  One connection reads, with five tools that carry no personal data. The other
+  may only ask for changes. Each stops working on its own after 90 days.
+- Choose **Decide on them**. Six changes wait for him. Open **Visit to…**: the
+  findings as they stand are beside what they would become, with the agent's
+  reason. **Make this change** saves it in Callum's name, on the visit itself.
+- Open the oldest one. Somebody corrected the record after the agent read it,
+  so the page shows how it stands now and the change can only be declined.
+- The chart below the list shows what became of the last five months of them.
 - **Drafts from your agents** holds what it wrote for him: a board summary of
   the Impact framework and a reminder email about a late report. Nothing is
   sent or saved anywhere until Callum uses it himself.

@@ -45,6 +45,7 @@ export {
   type ParseOutcome,
 } from './import/index.ts';
 export type { PartyReads } from './parties.ts';
+export { interactionProposal } from './timeline/proposals.ts';
 export { crmSubjectData } from './subject-data.ts';
 export { crmWarehouse } from './warehouse.ts';
 export {

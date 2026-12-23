@@ -98,12 +98,18 @@ export function redirectUriMatches(registered: readonly string[], asked: string)
 
 const redirectUriSchema = z.string().refine(isRedirectUri, says(connectMessages.redirectUri));
 
+/** What a tool does: reads, saves a draft for its member, or proposes a change for a person to decide on (ADR 0082). */
+export const toolWork = ['reads', 'drafts', 'proposes'] as const;
+
+export type ToolWork = (typeof toolWork)[number];
+
 /** A tool as an administrator sees it: what it is, and whether it is on here. */
 export const agentToolSchema = z.object({
   name: toolNameSchema,
   title: z.string(),
   module: z.string(),
   carries: z.enum(outsideCeilings),
+  does: z.enum(toolWork),
   enabled: z.boolean(),
   /** Whether the administrator lets it carry personal data. Always false for a tool that carries none. */
   personal: z.boolean(),
@@ -192,7 +198,7 @@ export type AgentToolInput = z.infer<typeof agentToolInputSchema>;
 /** A member's own connections, with the title of each tool the server offers, to name what a connection may use. */
 export const myConnectionsSchema = z.object({
   connections: z.array(agentConnectionSchema),
-  tools: z.array(z.object({ name: toolNameSchema, title: z.string() })),
+  tools: z.array(z.object({ name: toolNameSchema, title: z.string(), does: z.enum(toolWork) })),
 });
 
 export type MyConnections = z.infer<typeof myConnectionsSchema>;
@@ -216,6 +222,7 @@ export const consentSchema = z.object({
       title: z.string(),
       module: z.string(),
       carries: z.enum(outsideCeilings),
+      does: z.enum(toolWork),
       /** Whether the member may let this tool carry personal data. */
       personal: z.boolean(),
     }),

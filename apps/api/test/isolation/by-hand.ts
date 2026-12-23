@@ -117,6 +117,7 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/case-services': service,
   'PUT /console/case-services/:serviceId': service,
   'PUT /console/case-settings': body({ lists: defaultCaseLists }),
+  'POST /console/agent-proposals/:proposalId/decision': body({ decision: 'decline' }),
   // The same role back, so the next route still finds this member.
   'PUT /console/team/members/:membershipId/roles': body({ roles: ['analyst'] }),
   'PUT /console/warehouse/feeds/:feedId': feed,
