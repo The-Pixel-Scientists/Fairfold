@@ -73,6 +73,8 @@ export const connectRefusals = {
   personalNotAllowed:
     'None of these tools may carry personal data here. Leave personal data out, or ask an administrator.',
   connectionRevoked: 'This connection has already been ended.',
+  proposalNotYours:
+    'The person you act for does not decide on changes agents propose, so nothing can be proposed for them. An administrator can change that.',
   proposalSettled: 'This change has already been settled, so it cannot be decided again.',
   proposalExpired: 'This change ran out of time before anyone decided, so it can only be declined.',
   proposalSecondPerson:

@@ -44,6 +44,7 @@ export interface ConnectContext {
       readonly entityId: string;
       readonly changes?: AuditChanges;
     }): Promise<void>;
+    read(event: { readonly action: ConnectAuditAction; readonly entityId: string }): Promise<void>;
   };
   readonly requestId: string;
   readonly membership: { readonly id: string; readonly permissions: ReadonlySet<Permission> };

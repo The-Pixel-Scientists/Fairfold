@@ -91,6 +91,10 @@ export function touched(
   );
 }
 
+/** A refusal by the change's own route, rather than a fault: no permission, not there, or closed. */
+const isRefusal = (error: unknown): boolean =>
+  [403, 404, 409].includes((error as { status?: unknown }).status as number);
+
 const only = (values: ProposedValues, fields: readonly string[]): Record<string, unknown> =>
   Object.fromEntries(fields.map((field) => [field, settled(values[field] ?? null)]));
 
@@ -246,7 +250,7 @@ export function proposalHandlers<Context extends ConnectContext>(
     if (cursor !== undefined) {
       const after = await connectDb(tx)
         .selectFrom(PROPOSAL)
-        .select(['created_at', 'id'])
+        .select('id')
         .where((eb) => eb(eb.cast<string>('id', 'text'), '=', cursor))
         .executeTakeFirst();
       if (after === undefined)
@@ -255,7 +259,12 @@ export function proposalHandlers<Context extends ConnectContext>(
         eb(
           eb.refTuple('p.created_at', 'p.id'),
           oldestFirst ? '>' : '<',
-          eb.tuple(after.created_at, after.id),
+          // Compared in the database, which keeps finer times than a Date holds.
+          eb
+            .selectFrom(`${PROPOSAL} as a`)
+            .select(['a.created_at', 'a.id'])
+            .where('a.id', '=', after.id)
+            .$asTuple('created_at', 'id'),
         ),
       );
     }
@@ -318,8 +327,7 @@ export function proposalHandlers<Context extends ConnectContext>(
       return { now };
     } catch (error) {
       // A record that has been removed, merged or closed since. Anything else is a fault.
-      const { status } = error as { status?: unknown };
-      if (status === 404 || status === 409 || status === 403) return { block: 'unavailable' };
+      if (isRefusal(error)) return { block: 'unavailable' };
       throw error;
     }
   }
@@ -342,29 +350,36 @@ export function proposalHandlers<Context extends ConnectContext>(
         : [];
 
     let rows: ProposalRow[] | null = null;
+    let path = holds ? row.path : null;
     if (holds && Object.keys(becomes).length > 0) {
       const say = (given: ProposedValues) =>
         deps.changes.words({ tx, context, tool: row.tool, params: row.params, values: given });
-      const [before, after, today] = [
-        await say(was),
-        await say(becomes),
-        moved.length > 0 && found !== null && 'now' in found
-          ? await say(only(found.now, moved))
-          : {},
-      ];
-      rows = Object.entries(tool.fields).flatMap(([field, label]) =>
-        Object.hasOwn(becomes, field)
-          ? [
-              {
-                field,
-                label,
-                was: before[field] ?? null,
-                becomes: after[field] ?? null,
-                now: moved.includes(field) ? { value: today[field] ?? null } : null,
-              },
-            ]
-          : [],
-      );
+      try {
+        const [before, after, today] = [
+          await say(was),
+          await say(becomes),
+          moved.length > 0 && found !== null && 'now' in found
+            ? await say(only(found.now, moved))
+            : {},
+        ];
+        rows = Object.entries(tool.fields).flatMap(([field, label]) =>
+          Object.hasOwn(becomes, field)
+            ? [
+                {
+                  field,
+                  label,
+                  was: before[field] ?? null,
+                  becomes: after[field] ?? null,
+                  now: moved.includes(field) ? { value: today[field] ?? null } : null,
+                },
+              ]
+            : [],
+        );
+      } catch (error) {
+        // The change's own tool is switched off, so its values stay hidden. The proposal can still be read and settled.
+        if (!isRefusal(error)) throw error;
+        path = null;
+      }
     }
 
     const { secondPerson } = await readSettings(tx);
@@ -377,7 +392,7 @@ export function proposalHandlers<Context extends ConnectContext>(
     const undecided = row.state === 'waiting';
     return {
       ...summary,
-      path: holds ? row.path : null,
+      path,
       rows,
       blocked,
       canDecline: undecided && holds,
@@ -386,8 +401,15 @@ export function proposalHandlers<Context extends ConnectContext>(
     };
   }
 
-  const getProposal = async ({ tx, context, input }: In<Id>): Promise<ProposalDetail> =>
-    toDetail(tx, context, await one(tx, context, input.params.proposalId, false));
+  async function getProposal({ tx, context, input }: In<Id>): Promise<ProposalDetail> {
+    const row = await one(tx, context, input.params.proposalId, false);
+    const detail = await toDetail(tx, context, row);
+    // The values are the record's own, so reading them is a read of whom it is about.
+    if (detail.rows !== null) {
+      await context.audit.read({ action: 'connect.agent_proposal.viewed', entityId: row.id });
+    }
+    return detail;
+  }
 
   async function settle(
     tx: Tx,
@@ -627,6 +649,10 @@ export function proposalHandlers<Context extends ConnectContext>(
     const db = connectDb(tx);
     const tool = byName().get(asked.tool);
     if (tool === undefined) throw deps.notFound();
+    // An agent leaves nothing its own member could neither see nor take back.
+    if (!context.membership.permissions.has('connect.proposals.decide')) {
+      throw deps.refuse(409, connectRefusals.proposalNotYours);
+    }
     const { record, now } = await deps.changes.open({
       tx,
       context,

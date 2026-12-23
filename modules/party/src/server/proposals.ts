@@ -30,9 +30,20 @@ const address = (value: unknown): string => {
 };
 
 export function partyProposals({ notFound }: Dependencies) {
-  /** Holds the party against a merge until the request ends. A merged or erased one is gone. */
+  /**
+   * Holds the party against a merge, and its details against another edit,
+   * until the request ends: the edit forms take turns for the row they
+   * write. A merged or erased party is gone.
+   */
   async function open(tx: Tx, id: string, kind: 'organisation' | 'person'): Promise<void> {
-    if ((await partyState(partyDb(tx), id, kind)) !== 'open') throw notFound();
+    const db = partyDb(tx);
+    if ((await partyState(db, id, kind)) !== 'open') throw notFound();
+    await db
+      .selectFrom(kind === 'organisation' ? 'party.organisation' : 'party.person')
+      .select('id')
+      .where('id', '=', id)
+      .forNoKeyUpdate()
+      .execute();
   }
 
   const organisation: Proposable<

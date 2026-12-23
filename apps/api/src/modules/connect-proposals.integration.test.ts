@@ -158,6 +158,32 @@ const eventsOf = (entity: string) =>
     [entity],
   );
 
+/**
+ * Decides while a colleague's own edit is still being saved, and gives the
+ * answer once theirs is in. The decision has to wait for the edit.
+ */
+async function decideDuring(edit: string, record: string, by: Member, proposal: string) {
+  const answered = await asMigratorIn(a.id, async (client) => {
+    await client.query(edit, [record]);
+    const decided = decide(by, proposal, 'make');
+    await vi.waitFor(
+      async () => {
+        const { rows } = await client.query(
+          `SELECT 1 FROM pg_catalog.pg_locks l
+            WHERE NOT l.granted AND pg_backend_pid() = ANY (pg_blocking_pids(l.pid))`,
+        );
+        expect(rows).not.toEqual([]);
+      },
+      { timeout: 10_000, interval: 50 },
+    );
+    return { decided };
+  });
+  return answered.decided;
+}
+
+/** What a timeline entry needs beside its words. */
+const entry = { kind: 'note', occurredAt: '2026-07-01T09:30:00.000Z' };
+
 const settings = (change: object) =>
   answer(
     asMember(admin, 'PUT', '/console/agent-proposal-settings', {
@@ -248,6 +274,24 @@ describe('the changes an agent may propose', () => {
     ]);
     expect(kept).toEqual([]);
   });
+
+  it('need a member who could see and take back what was asked', async () => {
+    const id = await newOrganisation();
+    const role = await answer<{ key: string }>(
+      asMember(admin, 'POST', '/console/team/roles', {
+        name: 'Records keeper',
+        description: 'Keeps records, and decides on nothing an agent proposes.',
+        permissions: ['connect.agents.authorise', 'party.records.manage'],
+      }),
+      201,
+    );
+    const asked = { organisationId: id, name: 'Spit Group', reason: 'Synthetic.' };
+    const keeper = await addMember(a, 'console', role.key);
+    const refused = await callTool(ORGANISATION, asked, await connect(keeper));
+    expect(refused.isError).toBe(true);
+    expect(said(refused)).toContain('does not decide on changes agents propose');
+    await propose(ORGANISATION, { organisationId: id, name: 'Spit Group' });
+  });
 });
 
 describe('proposing a change', () => {
@@ -293,6 +337,7 @@ describe('proposing a change', () => {
     ]);
     expect(await eventsOf(proposal)).toMatchObject([
       { action: 'connect.agent_proposal.created', actor_id: manager.membershipId },
+      { action: 'connect.agent_proposal.viewed', actor_id: colleague.membershipId },
     ]);
     // The log says a change was proposed, and none of what it says.
     expect(JSON.stringify(await eventsOf(proposal))).not.toContain('Harbour');
@@ -400,6 +445,28 @@ describe('deciding on a proposed change', () => {
     });
   });
 
+  it("waits for a colleague's edit that is being saved, and never writes over it", async () => {
+    const id = await newOrganisation();
+    const group = await propose(ORGANISATION, { organisationId: id, name: 'Lock Group' });
+    const edit = `UPDATE party.organisation SET name = 'Weir Group' WHERE id = $1`;
+    const first = await decideDuring(edit, id, colleague, group);
+    expect(first.statusCode, first.body).toBe(409);
+    expect((await organisation(id))?.name).toBe('Weir Group');
+
+    const { visit } = await asMigratorIn(a.id, (client) => addVisit(client, a));
+    const call = { visitId: visit, type: 'phone_call' };
+    const seen = await propose(VISIT, call, await connect(officer));
+    const findings = `UPDATE assure.monitoring_visit SET findings = 'Newer findings.' WHERE id = $1`;
+    const second = await decideDuring(findings, visit, officer, seen);
+    // The findings are no part of this change, so it is made, around what the colleague wrote.
+    expect(second.statusCode, second.body).toBe(200);
+    expect(
+      await rowsOf(a, 'SELECT visit_type, findings FROM assure.monitoring_visit WHERE id = $1', [
+        visit,
+      ]),
+    ).toEqual([{ visit_type: 'phone_call', findings: 'Newer findings.' }]);
+  });
+
   it('declines with a note, and the record stays as it was', async () => {
     const id = await newOrganisation();
     const before = await organisation(id);
@@ -450,6 +517,55 @@ describe('deciding on a proposed change', () => {
     } finally {
       await settings({});
     }
+  });
+
+  it('can still be read and settled while the tool its record is in is off', async () => {
+    const id = await newOrganisation();
+    const ask = (name: string) => propose(TIMELINE, { partyId: id, ...entry, summary: name });
+    const [declined, withdrawn, made] = [await ask('One'), await ask('Two'), await ask('Three')];
+    await answer(decide(colleague, made, 'make'));
+    await switchModule(a, 'crm', false);
+    try {
+      const hidden = { rows: null, path: null };
+      expect(await read(colleague, made)).toMatchObject({ state: 'made', ...hidden });
+      expect(await read(colleague, declined)).toMatchObject({ blocked: 'tool_off', ...hidden });
+      expect((await decide(colleague, declined, 'make')).statusCode).toBe(409);
+      expect(await answer(decide(colleague, declined, 'decline'))).toMatchObject({
+        state: 'declined',
+        ...hidden,
+      });
+      expect(
+        await answer(asMember(manager, 'POST', `/console/agent-proposals/${withdrawn}/withdraw`)),
+      ).toMatchObject({ state: 'withdrawn', ...hidden });
+    } finally {
+      await switchModule(a, 'crm');
+    }
+    expect((await read(colleague, declined)).rows).not.toBeNull();
+  });
+
+  it('is in the audit log against whoever it is about, each time its values are read', async () => {
+    const id = await newOrganisation();
+    const proposal = await propose(ORGANISATION, { organisationId: id, name: 'Groyne Group' });
+    await read(colleague, proposal);
+    await answer(decide(colleague, proposal, 'decline'));
+    expect(
+      await rowsOf(
+        a,
+        `SELECT action, actor_id, subject_party_id FROM app.audit_event
+          WHERE entity_id = $1 ORDER BY occurred_at, id`,
+        [proposal],
+      ),
+    ).toEqual(
+      [
+        ['created', manager],
+        ['viewed', colleague],
+        ['settled', colleague],
+      ].map(([what, by]) => ({
+        action: `connect.agent_proposal.${what as string}`,
+        actor_id: (by as Member).membershipId,
+        subject_party_id: id,
+      })),
+    );
   });
 
   it("stops while the tool is off, and an agent's own token never decides", async () => {
@@ -642,5 +758,44 @@ describe('the list and the figures', () => {
       asMember(manager, 'GET', `/console/agent-proposals?view=settled&state=made&tool=${OWNER}`),
     );
     expect(made.proposals).toHaveLength(1);
+  });
+
+  it('pages through many made at one moment, each once', async () => {
+    const id = await newOrganisation();
+    const one = await propose(TIMELINE, { partyId: id, ...entry, summary: 'The first of many' });
+    await asMigratorIn(a.id, (client) =>
+      client.query(
+        `INSERT INTO connect.agent_proposal (tenant_id, connection_id, membership_id, tool, record_id,
+                subject_party_id, label, path, params, change, was, becomes, agent_reason)
+         SELECT p.tenant_id, p.connection_id, p.membership_id, p.tool, p.record_id,
+                p.subject_party_id, p.label, p.path, p.params, p.change, p.was, p.becomes, p.agent_reason
+           FROM connect.agent_proposal p, generate_series(1, 60) WHERE p.id = $1`,
+        [one],
+      ),
+    );
+    const pages = async (view: string) => {
+      const list = `/console/agent-proposals?view=${view}&tool=${TIMELINE}`;
+      const first = await answer<ProposalPage>(asMember(manager, 'GET', list));
+      const rest = await answer<ProposalPage>(
+        asMember(manager, 'GET', `${list}&cursor=${first.nextCursor ?? ''}`),
+      );
+      expect(rest.nextCursor).toBeNull();
+      const ids = [...first.proposals, ...rest.proposals].map((proposal) => proposal.id);
+      expect(ids).toHaveLength(first.total);
+      expect(new Set(ids).size).toBe(first.total);
+      return first.total;
+    };
+    expect(await pages('waiting')).toBeGreaterThan(60);
+    await asMigratorIn(a.id, async (client) => {
+      await client.query("SELECT set_config('app.membership_id', $1, true)", [
+        manager.membershipId,
+      ]);
+      await client.query(
+        `UPDATE connect.agent_proposal SET state = 'withdrawn'
+          WHERE record_id = $1 AND state = 'waiting'`,
+        [id],
+      );
+    });
+    expect(await pages('settled')).toBeGreaterThan(60);
   });
 });

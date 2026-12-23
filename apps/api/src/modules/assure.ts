@@ -285,7 +285,7 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     }),
     route(assureRoutes.getVisit, visits.getVisit),
     route(assureRoutes.updateVisit, visits.updateVisit, {
-      proposal: visitProposal(visits.readVisitRecord),
+      proposal: visitProposal(visits.holdVisitRecord),
     }),
     route(assureRoutes.uploadVisitFile, storeFile, { replay: replayUpload }),
     route(assureRoutes.downloadVisitEvidence, async ({ tx, context, input }) => {

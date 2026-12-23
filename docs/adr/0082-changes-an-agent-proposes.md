@@ -65,7 +65,8 @@ Option 3.
   member, within the connection's ceiling and its limit of calls.
 - The record is read as the member, so an agent cannot propose a change to
   something its member could not open. The member must hold the change's own
-  permission too.
+  permission too, and `connect.proposals.decide`, so that nothing is ever
+  asked in the name of someone who could not see it or take it back.
 - What is stored is the change, the same parts of the record as they were,
   and the agent's reason. The record is not touched.
 - The agent is told that the change waits, and until when. It is never told
@@ -92,7 +93,11 @@ Option 3.
 - An organisation can ask for a second person: then the member whose agent
   proposed a change cannot make it. The database holds that rule as well.
 - The member an agent acts for can see and withdraw what it proposed, even
-  if they do not decide on changes.
+  after losing the change's own permission.
+- While a change is being made, its record is held. An edit a colleague is
+  saving goes in first, and the change is then checked against it.
+- A proposal can still be read, declined and withdrawn while the tool its
+  record is in is switched off. Its values stay hidden until it is back on.
 - There is no "make all". Each one is read and decided by itself.
 
 ### How long
@@ -102,8 +107,9 @@ Option 3.
 - A settled change is kept for 365 days, or from 30 to 2,555 if the
   organisation chooses, and then deleted. One about somebody under a legal
   hold stays until it is lifted (ADR 0070). The audit log keeps its own record
-  of who proposed, who decided and what kind of change it was, without the
-  words.
+  of who proposed, who read the values, who decided or that it ran out, and
+  what kind of change it was, without the words. Each event names the person
+  or organisation it is about.
 
 ### People's rights
 

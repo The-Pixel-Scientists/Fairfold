@@ -296,7 +296,7 @@ export const connectComposition: ModuleFactory = ({
   };
   const sweep: ModuleJob<(typeof sweepQueue)['data']> = {
     queue: sweepQueue,
-    handler: (trx) => delivery.sweep(trx),
+    handler: (trx, job) => delivery.sweep(trx, job),
   };
   // Each handler is typed to its own queue's payload, which the worker parses before it runs one.
   const moduleJobs = [onEvent, send, sweep] as readonly ModuleJob[];

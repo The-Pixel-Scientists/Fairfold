@@ -40,7 +40,9 @@ export const connectAuditActions = defineAuditActions('connect', [
   'connect.agent_draft.settled',
   // An agent proposed a change to a record, through the connection the event names.
   'connect.agent_proposal.created',
-  // A member made, declined or withdrew it, or it ran out; the event names which. The change itself has the record's own event.
+  // Someone read the values in it, which are the record's own.
+  'connect.agent_proposal.viewed',
+  // A member made, declined or withdrew it, or it ran out; the event names which. The change itself has the record's own event, and one closed by an erasure has the erasure's.
   'connect.agent_proposal.settled',
   // How long a proposal waits and is kept, and whether a second person makes it.
   'connect.agent_proposal_settings.changed',

@@ -33,8 +33,11 @@ to them.
 
 The first time a member uses the agent, it sends them to Fairfold to sign in
 and choose what it may use for them. Tools that ask for a change are never
-ticked for them. A connection lasts up to 90 days and ends if it is not used
-for 30. A member can end their own at any time, and so can you.
+ticked for them, and need a role that includes **Check changes an AI agent
+proposes, and make or decline them**. If you have written your own roles, add
+it to those whose agents may ask for changes. A connection lasts up to 90 days
+and ends if it is not used for 30. A member can end their own at any time, and
+so can you.
 
 ## Changes agents propose
 
@@ -81,8 +84,8 @@ On the list of changes, an administrator can choose **Settings**.
 - **Days a change waits for a decision.** 14 unless you change it. After that
   it runs out and nobody can make it. The agent can propose it again.
 - **Days a settled change is kept.** 365 unless you change it. The audit log
-  keeps its own record of who decided. A change about somebody under a legal
-  hold is kept until the hold is lifted.
+  keeps its own record of who read it and who decided. A change about somebody
+  under a legal hold is kept until the hold is lifted.
 - **Someone other than the member whose agent proposed a change must make it.**
   Off unless you switch it on.
 

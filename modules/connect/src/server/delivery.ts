@@ -84,6 +84,8 @@ export interface DeliveryDependencies<J> {
     event: {
       readonly action: ConnectAuditAction;
       readonly entityId: string;
+      /** The person or organisation it is about, where it is about one. */
+      readonly subjectPartyId?: string;
       readonly changes?: AuditChanges;
     },
   ) => Promise<void>;
@@ -361,7 +363,7 @@ export function deliveryJobs<J>(deps: DeliveryDependencies<J>) {
    * goes once the tenant's own time to keep it has passed (ADR 0082), unless
    * it is about somebody under a legal hold (ADR 0070).
    */
-  async function sweep(tx: Tx): Promise<void> {
+  async function sweep(tx: Tx, job: J): Promise<void> {
     const db = connectDb(tx);
     const now = deps.now();
     await db.deleteFrom('connect.api_token').where('expires_at', '<', now).execute();
@@ -371,12 +373,21 @@ export function deliveryJobs<J>(deps: DeliveryDependencies<J>) {
       .deleteFrom(DELIVERY)
       .where('created_at', '<', new Date(now.getTime() - DELIVERY_LOG_DAYS * DAY_MS))
       .execute();
-    await db
+    const ranOut = await db
       .updateTable('connect.agent_proposal')
       .set({ state: 'expired' })
       .where('state', '=', 'waiting')
       .where('expires_at', '<=', now)
+      .returning(['id', 'subject_party_id'])
       .execute();
+    for (const { id, subject_party_id: partyId } of ranOut) {
+      await deps.audit(tx, job, {
+        action: 'connect.agent_proposal.settled',
+        entityId: id,
+        ...(partyId === null ? {} : { subjectPartyId: partyId }),
+        changes: { 'connect.agent_proposal.state': { before: 'waiting', after: 'expired' } },
+      });
+    }
     const kept = await db
       .selectFrom('connect.agent_settings')
       .select('keep_proposals_days')

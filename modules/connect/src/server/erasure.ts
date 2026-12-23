@@ -3,7 +3,8 @@
 // connect's contribution to erasure (ADR 0016, ADR 0027, ADR 0082). A change
 // an agent proposed to an erased party's record is emptied: its name for the
 // record, both sets of values, the agent's reason and any note. One still
-// waiting is closed too, so nobody can put the details back by making it.
+// waiting is closed too, so nobody can put the details back by making it;
+// the erasure's own audit event covers that, so it has none of its own.
 // What stays is that a change was proposed, by which agent and when.
 //
 // It runs as the erasure job, after the party module's contribution. A

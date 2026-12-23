@@ -26,11 +26,11 @@ const types: Readonly<Record<Visit['type'], string>> = {
 
 export function visitProposal(
   /** The visit as it reads now, held until the request ends; fails for one that is not there. */
-  readVisitRecord: (tx: Tx, visitId: string) => Promise<Visit>,
+  holdVisitRecord: (tx: Tx, visitId: string) => Promise<Visit>,
 ): Proposable<Tx, ChecklistContext, { readonly visitId: string }, VisitChange, VisitUpdate> {
   return {
     async read({ tx, params: { visitId } }) {
-      const visit = await readVisitRecord(tx, visitId);
+      const visit = await holdVisitRecord(tx, visitId);
       return {
         record: {
           id: visitId,

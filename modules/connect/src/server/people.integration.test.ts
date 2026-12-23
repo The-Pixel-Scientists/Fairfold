@@ -194,10 +194,17 @@ describe("changes agents proposed to a person's record", () => {
 
 describe('the nightly job', () => {
   const onHold = new Set<string>();
+  const audited: { entityId: string; subjectPartyId?: string }[] = [];
+  const job = 'the nightly run' as never;
   const jobs = deliveryJobs({
     now: () => new Date(),
     held: (_: Tx, people: readonly string[]) =>
       Promise.resolve(people.some((id) => onHold.has(id))),
+    audit: (_: Tx, by: unknown, event: (typeof audited)[number]) => {
+      expect(by).toBe(job);
+      audited.push(event);
+      return Promise.resolve();
+    },
   } as unknown as DeliveryDependencies<never>);
   const age = (id: string, days: number) =>
     withTriggerOff('agent_proposal', 'check_agent_proposal', () =>
@@ -216,7 +223,7 @@ describe('the nightly job', () => {
   it('marks what nobody decided in time, then deletes what is past its keeping', async () => {
     const [late, fresh] = [await propose(null), await propose(null)];
     await age(late, 20);
-    await inWorker((tx) => jobs.sweep(tx));
+    await inWorker((tx) => jobs.sweep(tx, job));
     expect(await stored(late)).toMatchObject({ state: 'expired', settled_by: null });
     expect(await stored(fresh)).toMatchObject({ state: 'waiting' });
 
@@ -228,10 +235,10 @@ describe('the nightly job', () => {
       ),
     );
     await age(late, 29);
-    await inWorker((tx) => jobs.sweep(tx));
+    await inWorker((tx) => jobs.sweep(tx, job));
     expect(await stored(late)).toBeDefined();
     await age(late, 2);
-    await inWorker((tx) => jobs.sweep(tx));
+    await inWorker((tx) => jobs.sweep(tx, job));
     expect(await stored(late)).toBeUndefined();
     expect(await stored(fresh)).toBeDefined();
   });
@@ -240,14 +247,30 @@ describe('the nightly job', () => {
     const held = await asMigratorIn(tenant.id, (client) => addPerson(client, tenant));
     const [kept, gone] = [await propose(held), await propose(bystander)];
     for (const id of [kept, gone]) await age(id, 20);
-    await inWorker((tx) => jobs.sweep(tx));
+    await inWorker((tx) => jobs.sweep(tx, job));
+    // Each one that ran out is in the audit log once, against whoever it is about.
+    const ranOut = { before: 'waiting', after: 'expired' };
+    expect(audited.filter(({ entityId }) => [kept, gone].includes(entityId))).toEqual(
+      expect.arrayContaining(
+        [
+          [kept, held],
+          [gone, bystander],
+        ].map(([entityId, subjectPartyId]) => ({
+          action: 'connect.agent_proposal.settled',
+          entityId,
+          subjectPartyId,
+          changes: { [`${TABLE}.state`]: ranOut },
+        })),
+      ),
+    );
     for (const id of [kept, gone]) await age(id, 400);
     onHold.add(held);
-    await inWorker((tx) => jobs.sweep(tx));
+    await inWorker((tx) => jobs.sweep(tx, job));
     expect(await stored(kept)).toBeDefined();
     expect(await stored(gone)).toBeUndefined();
+    expect(audited.filter(({ entityId }) => [kept, gone].includes(entityId))).toHaveLength(2);
     onHold.clear();
-    await inWorker((tx) => jobs.sweep(tx));
+    await inWorker((tx) => jobs.sweep(tx, job));
     expect(await stored(kept)).toBeUndefined();
   });
 });
