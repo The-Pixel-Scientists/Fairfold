@@ -26,7 +26,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../../api.ts';
-import { SettingsSections } from '../settings/SettingsFrame.tsx';
+import { SettingsLayout } from '../settings/SettingsFrame.tsx';
 import { useStepUp } from '../team/useStepUp.tsx';
 import type { StepUp } from '../team/useStepUp.tsx';
 import { NotFound, useIdParam } from './common.tsx';
@@ -117,7 +117,7 @@ function Erasure({ partyId }: { partyId: string }) {
   }, [stepUp, navigate, partyId]);
 
   return (
-    <div className="flex max-w-3xl flex-col gap-stack">
+    <SettingsLayout>
       <PageHeader
         title="Erase personal data"
         breadcrumbs={[
@@ -125,7 +125,6 @@ function Erasure({ partyId }: { partyId: string }) {
           { label: 'Erase personal data' },
         ]}
       />
-      <SettingsSections />
       {confirmed ? (
         <WhenLoaded state={state} label="Loading this person" retry={retry}>
           {(person) =>
@@ -143,7 +142,7 @@ function Erasure({ partyId }: { partyId: string }) {
         />
       )}
       {stepUp.dialog}
-    </div>
+    </SettingsLayout>
   );
 }
 

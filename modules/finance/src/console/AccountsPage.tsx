@@ -72,7 +72,7 @@ import {
   ACCOUNTS_SETTINGS_PATH,
   PAYMENTS_PATH,
 } from './paths.ts';
-import { Sections } from './Sections.tsx';
+import { PaymentsSections } from './PaymentsSections.tsx';
 import { count, formatDate, linkTones, pounds, today } from './words.ts';
 
 const TITLE = 'Your accounts package';
@@ -629,7 +629,7 @@ export default function AccountsPage() {
         description="Send awards, payments and money owed to your accounts package, and see where each one stands there. Your accounts stay the book of record, and nothing goes until you send it."
         breadcrumbs={[{ label: 'Payments', to: PAYMENTS_PATH }, { label: TITLE }]}
       >
-        <Sections />
+        <PaymentsSections />
       </PageHeader>
       <WhenLoaded state={state} label="Loading the link" retry={retry}>
         {(loaded) => <Accounts loaded={loaded} />}

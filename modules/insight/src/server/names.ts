@@ -33,6 +33,7 @@ const named: Readonly<Record<string, readonly [table: WarehouseTableName, name: 
   period_id: ['funds_period', 'name'],
   from_period_id: ['funds_period', 'name'],
   to_period_id: ['funds_period', 'name'],
+  role_id: ['volunteer_role', 'title'],
   project_id: ['dca_project', 'name'],
   contract_id: ['dca_contract', 'title'],
   supplier_party_id: ['organisation', 'name'],

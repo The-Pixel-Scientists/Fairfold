@@ -45,10 +45,10 @@ import { cancelRequest, loadPayments, loadRuns, makeRun } from './loaders.ts';
 import { PaymentsOverview } from './PaymentsOverview.tsx';
 import { payeePath, runPath } from './paths.ts';
 import { Said } from './Said.tsx';
-import { Sections } from './Sections.tsx';
 import { useAction } from './useAction.ts';
 import { useStepUp } from './useStepUp.tsx';
 import { formatDate, plainAmount, pounds, sourceWords } from './words.ts';
+import { PaymentsSections } from './PaymentsSections.tsx';
 
 export const runTones = {
   draft: 'neutral',
@@ -436,7 +436,7 @@ export default function PaymentsPage() {
         title="Payments"
         description="Pay what your other tools have asked for. One person makes a payment run, others approve it, and only then can its payment file be released for your bank."
       >
-        <Sections />
+        <PaymentsSections />
       </PageHeader>
       {canSeePayments ? (
         <WhenLoaded state={state} label="Loading payments" retry={retry}>

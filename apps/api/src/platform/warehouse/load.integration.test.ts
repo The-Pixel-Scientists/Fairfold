@@ -196,6 +196,7 @@ const contributions: Contribution[] = [
       grants_variation: [],
       grants_closeout: [],
       grants_fellowship: [],
+      grants_vote: [],
     }),
   },
   {
@@ -220,8 +221,13 @@ const contributions: Contribution[] = [
       governance_vote: [],
       governance_decision_organisation: [],
       governance_delegation_rule: [],
+      governance_risk: [],
+      governance_risk_rating: [],
+      governance_policy: [],
+      governance_incident: [],
     }),
   },
+  { module: 'field', tables: fed({ field_submission: [] }) },
   {
     module: 'crm',
     tables: fed({
@@ -273,6 +279,18 @@ const contributions: Contribution[] = [
       funds_budget: [],
       funds_allocation: [],
       funds_budget_move: [],
+    }),
+  },
+  {
+    module: 'volunteers',
+    tables: fed({
+      volunteer: [],
+      volunteer_booking: [],
+      volunteer_expense: [],
+      volunteer_hours: [],
+      volunteer_involvement: [],
+      volunteer_role: [],
+      volunteer_shift: [],
     }),
   },
   {

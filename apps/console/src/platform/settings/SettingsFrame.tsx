@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, EmptyState, Link, LoadingState, PageHeading, useCan } from '@pixel-scientists/ui';
-import { useId } from 'react';
+import {
+  Button,
+  EmptyState,
+  Link,
+  LoadingState,
+  PageHeading,
+  cx,
+  useCan,
+} from '@pixel-scientists/ui';
+import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { Screen } from '../../auth/Screen.tsx';
-import { tabLinkClassName } from '../../shell/navLink.ts';
+import { sideLinkClassName } from '../../shell/navLink.ts';
 import { RETENTION_PATH } from '../retention/paths.ts';
 import { SSO_PATH, SSO_SERVED } from '../sso/paths.ts';
 import { SUBJECT_ACCESS_PATH } from '../subject-access/paths.ts';
@@ -19,6 +27,7 @@ const base = [
   { to: '/settings/fields', label: 'Your own fields' },
   { to: '/settings/purposes', label: 'Contact purposes' },
   { to: '/settings/modules', label: 'Modules' },
+  { to: '/settings/websites', label: 'Websites' },
   { to: '/settings/currencies', label: 'Currencies' },
   { to: '/settings/approvals', label: 'Approvals' },
 ] as const;
@@ -27,7 +36,9 @@ const base = [
  * The pages of the settings section. Single sign-on shows only to those who
  * can manage it, and only once the API serves it (SSO_SERVED).
  */
-export function SettingsSections() {
+function SettingsSections() {
+  const listId = useId();
+  const [open, setOpen] = useState(false);
   const sso = useCan('platform.sso.manage') && SSO_SERVED;
   const retention = useCan('platform.retention.manage');
   const canExport = useCan('platform.subject_access.request');
@@ -41,17 +52,63 @@ export function SettingsSections() {
       : []),
   ];
   return (
-    <nav aria-label="Settings">
-      <ul role="list" className="flex flex-wrap gap-x-6 border-b border-divider">
-        {sections.map((section) => (
-          <li key={section.to}>
-            <Link to={section.to} className={tabLinkClassName}>
-              {section.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div>
+      <Button
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => {
+          setOpen((shown) => !shown);
+        }}
+        className="@4xl:hidden"
+      >
+        All settings
+      </Button>
+      <nav
+        id={listId}
+        aria-label="Settings"
+        className={cx('@max-4xl:mt-3 @4xl:block', !open && 'hidden')}
+      >
+        <ul
+          role="list"
+          className="flex flex-col gap-0.5 @max-4xl:rounded-lg @max-4xl:border @max-4xl:border-divider @max-4xl:p-2"
+        >
+          {sections.map((section) => (
+            <li key={section.to}>
+              <Link
+                to={section.to}
+                section={section.to !== '/settings'}
+                className={sideLinkClassName}
+              >
+                {section.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  );
+}
+
+/**
+ * A settings page beside the list of all of them. Where there is no room for
+ * both, the list folds away behind a button above the page.
+ */
+export function SettingsLayout({
+  wide = false,
+  children,
+}: {
+  wide?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="@container">
+      <div className="grid gap-x-10 gap-y-stack @4xl:grid-cols-[12rem_minmax(0,1fr)] @4xl:items-start">
+        <SettingsSections />
+        <div className={cx('flex min-w-0 flex-col gap-stack', wide ? 'max-w-4xl' : 'max-w-3xl')}>
+          {children}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -68,11 +125,10 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
     );
   }
   return (
-    <div className="flex max-w-3xl flex-col gap-stack">
+    <SettingsLayout>
       <PageHeading>{title}</PageHeading>
-      <SettingsSections />
       {children}
-    </div>
+    </SettingsLayout>
   );
 }
 
@@ -86,16 +142,29 @@ export function SettingsFrame({ title, children }: { title: string; children: Re
 }
 
 /** A settings card: one thing to change, with its own heading and save button. */
-export function SettingsCard({ title, children }: { title: string; children: ReactNode }) {
-  const titleId = useId();
+export function SettingsCard({
+  title,
+  level: Heading = 'h2',
+  id,
+  children,
+}: {
+  title: string;
+  /** `h3` for a card in a group with a heading of its own. */
+  level?: 'h2' | 'h3';
+  /** The heading's id, for a link that jumps to the card. */
+  id?: string;
+  children: ReactNode;
+}) {
+  const ownId = useId();
+  const titleId = id ?? ownId;
   return (
     <section
       aria-labelledby={titleId}
       className="flex flex-col gap-4 rounded-lg border border-divider bg-surface p-gutter shadow-(--shadow-raised) sm:p-6"
     >
-      <h2 id={titleId} className="text-lg font-semibold tracking-tight text-ink">
+      <Heading id={titleId} className="scroll-mt-4 text-lg font-semibold tracking-tight text-ink">
         {title}
-      </h2>
+      </Heading>
       {children}
     </section>
   );

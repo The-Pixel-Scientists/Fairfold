@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 
 import { cx } from './cx.ts';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'quiet';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'dangerOutline' | 'quiet';
 
 const base = [
   'inline-flex min-h-control min-w-target items-center justify-center gap-2',
@@ -22,6 +22,9 @@ const variants: Record<ButtonVariant, string> = {
     'border-edge bg-surface text-ink shadow-(--shadow-raised) hover:border-ink hover:bg-sunken hover:text-ink',
   danger:
     'border-transparent bg-danger text-on-danger shadow-(--shadow-raised) hover:bg-danger-hover hover:text-on-danger',
+  // Opens a confirmation for something that cannot be undone: outlined, so it is not the loudest thing on the page.
+  dangerOutline:
+    'border-edge bg-surface text-danger shadow-(--shadow-raised) hover:border-danger hover:bg-danger-soft hover:text-danger',
   quiet: 'border-transparent bg-transparent text-accent hover:bg-accent-soft hover:text-accent',
 };
 
@@ -31,7 +34,11 @@ export function buttonClassName(variant: ButtonVariant = 'secondary', className?
 }
 
 export interface ButtonProps extends ComponentProps<'button'> {
-  /** Primary for the one main action on a page; danger for actions that cannot be undone. */
+  /**
+   * Primary for the one main action on a page. For an action that cannot be
+   * undone: dangerOutline on the page or in a row, where it opens a
+   * confirmation, and danger for the button that confirms it.
+   */
   variant?: ButtonVariant;
 }
 

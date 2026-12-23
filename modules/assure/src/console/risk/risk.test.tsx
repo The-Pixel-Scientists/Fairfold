@@ -206,7 +206,11 @@ describe("an organisation's due diligence", () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Riverside Lunch Club' }),
     ).toBeTruthy();
-    expect(screen.getByRole('navigation', { name: 'Due diligence sections' })).toBeTruthy();
+    expect(
+      within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+        .getByRole('link', { name: 'Due diligence' })
+        .getAttribute('href'),
+    ).toBe('/assure');
     expect(await screen.findByText('Not rated yet.')).toBeTruthy();
 
     const checks = screen.getByRole('heading', { name: 'Checks' }).closest('section');

@@ -62,6 +62,7 @@ const flag = {
   applicationId: application,
   otherApplicationId: null,
   signal: 'similar_name',
+  otherParty: null,
   raisedAt: '2026-12-01T10:00:00.000Z',
   dismissal: null,
 };
@@ -164,6 +165,7 @@ function stub(
         version: versionOne,
       }),
       'GET /console/visits': ok({ visits: [summary], nextCursor: null }),
+      'GET /console/visit-choices': ok({ members: [], checklists: [] }),
       'POST /console/search': ok(search),
       ...more,
     },
@@ -326,6 +328,9 @@ test.describe('visits', () => {
             findings: 'Records in order.',
             followUps: [],
             evidence: [],
+            members: [],
+            checklist: null,
+            checklistAnswers: {},
             recordedAt: publishedAt,
             updatedAt: publishedAt,
           },
@@ -404,6 +409,32 @@ const states = [
       await stub(page);
       await page.goto(`/northfield/assure/checklists/${checklist}`);
       await expect(page.getByText(/Version 1, published/)).toBeVisible();
+    },
+  },
+  {
+    name: 'the shared bank details list',
+    open: async (page: Page) => {
+      await stub(page, {
+        more: {
+          'GET /console/shared-bank-details': ok({
+            pairs: [
+              {
+                flag: {
+                  ...flag,
+                  signal: 'shared_bank_details',
+                  otherParty: { kind: 'organisation', name: 'Marlhope Band' },
+                },
+                party: { id: uuid(31), kind: 'organisation', name: 'Riverside Lunch Club' },
+                otherParty: { id: uuid(32), kind: 'organisation', name: 'Marlhope Band' },
+                since: '2026-11-20T10:00:00.000Z',
+              },
+            ],
+            truncated: false,
+          }),
+        },
+      });
+      await page.goto('/northfield/assure/shared-bank-details');
+      await expect(page.getByRole('cell', { name: 'Marlhope Band', exact: true })).toBeVisible();
     },
   },
   {

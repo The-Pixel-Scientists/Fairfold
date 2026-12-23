@@ -71,6 +71,14 @@ const HANDLERS = [
   'modules/funds/src/server/moves.ts',
   'modules/funds/src/server/approvals.ts',
   'modules/funds/src/server/context.ts',
+  // Volunteers (ADR 0076): whoever checked an expense claim asks for approval
+  // or takes the request back, and another member approves or refuses it.
+  'modules/volunteers/src/server/expenses.ts',
+  // Reads alone: where a claim's request stands, the types it is read with
+  // and the column subject access lists.
+  'modules/volunteers/src/server/approvals.ts',
+  'modules/volunteers/src/server/context.ts',
+  'modules/volunteers/src/server/subject-data.ts',
   // Activities (ADR 0074): a member puts a supplier forward, and someone else
   // approves or rejects it; the kind reads where a request stands.
   'modules/dca/src/server/buying.ts',

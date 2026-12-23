@@ -21,6 +21,7 @@ import { decisionsPath } from '../decisions/paths.ts';
 import { dashboardPath } from '../finance/paths.ts';
 import { formPath } from '../forms/paths.ts';
 import { submissionsPath } from '../submissions/paths.ts';
+import { newVotePath } from '../votes/words.ts';
 import { ConfigHistory } from './ConfigHistory.tsx';
 import { formatLocal } from './format.ts';
 import { loadReminders, loadRound, loadRoundHistory } from './loaders.ts';
@@ -76,6 +77,12 @@ function RoundWork({ round }: { round: Round }) {
       label: 'Score spread',
       about: 'How far reviewers agree on each submission.',
       show: assign,
+    },
+    {
+      to: newVotePath(round.id),
+      label: 'Hold a community vote',
+      about: 'Put a shortlist to the people it is for, and count what they say.',
+      show: true,
     },
     {
       to: decisionsPath(round.id),

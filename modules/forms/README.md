@@ -21,10 +21,9 @@ required answers and who sees each answer work the same way.
 - Three feedback templates to start from.
 - Responses that staff list, filter and read, with counts and spam marking.
 - How long each form's responses are kept, set per form.
-
-## What comes later
-
-- Embedding a form on a funder's own website.
+- A Share page with the form's link, and code that shows the form on the
+  funder's own website, on the websites an administrator lists and no others
+  ([ADR 0035](../../docs/adr/0035-embeds-and-custom-domains.md)).
 
 ## Switching it on
 

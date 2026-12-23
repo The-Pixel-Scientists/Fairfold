@@ -48,6 +48,7 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'grants_variation',
         'grants_closeout',
         'grants_fellowship',
+        'grants_vote',
       ]),
     },
     { module: 'forms', tables: feed(['forms_form', 'forms_response', 'forms_answer']) },
@@ -83,6 +84,10 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'governance_vote',
         'governance_decision_organisation',
         'governance_delegation_rule',
+        'governance_risk',
+        'governance_risk_rating',
+        'governance_policy',
+        'governance_incident',
       ]),
     },
     {
@@ -138,6 +143,19 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'funds_budget_move',
       ]),
     },
+    {
+      module: 'volunteers',
+      tables: feed([
+        'volunteer_role',
+        'volunteer',
+        'volunteer_involvement',
+        'volunteer_shift',
+        'volunteer_booking',
+        'volunteer_hours',
+        'volunteer_expense',
+      ]),
+    },
+    { module: 'field', tables: feed(['field_submission']) },
     {
       module: 'dca',
       tables: feed([

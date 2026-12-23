@@ -111,7 +111,7 @@ test.describe('saved views on the submissions list', () => {
     const sent = await open(page);
     await page.getByRole('combobox', { name: 'Status' }).selectOption({ label: 'Submitted' });
     await expect(page).toHaveURL(/status=submitted/);
-    await page.getByRole('button', { name: 'Save these filters as a view' }).click();
+    await page.getByRole('button', { name: 'Save this list as a view' }).click();
     const dialog = page.getByRole('dialog', { name: 'Save view' });
     await dialog.getByRole('textbox', { name: 'Name' }).fill('Submitted, all rounds');
     await dialog.getByRole('button', { name: 'Save view' }).click();

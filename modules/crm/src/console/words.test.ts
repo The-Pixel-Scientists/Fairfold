@@ -14,7 +14,7 @@ describe('buildRequest', () => {
     expect(
       buildRequest(
         { term: 'Sam', kind: 'person', status: 'any', verification: 'claimed' },
-        'next-page',
+        { cursor: 'next-page' },
       ),
     ).toEqual({
       term: 'Sam',

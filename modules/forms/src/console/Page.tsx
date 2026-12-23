@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { buttonClassName, Link, NotFoundPage, useCan, useParams } from '@pixel-scientists/ui';
+import {
+  buttonClassName,
+  Link,
+  NotFoundPage,
+  SectionTabs,
+  useCan,
+  useParams,
+} from '@pixel-scientists/ui';
 import type { ButtonVariant } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
+
+import { FORMS_PATH, RETENTION_PATH, TEMPLATES_PATH } from './paths.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
 export function useParam(name: string): string {
@@ -37,6 +46,18 @@ export async function orMissing<T>(read: Promise<T>): Promise<T | null> {
     if (error instanceof ProblemError && error.status === 404) return null;
     throw error;
   }
+}
+
+/** The way between the tool's own pages, under the title of each. */
+export function FormsSections() {
+  const builds = useCan('forms.forms.manage');
+  const retention = useCan('forms.retention.manage');
+  const sections = [
+    { to: FORMS_PATH, label: 'Forms', shown: builds || retention },
+    { to: TEMPLATES_PATH, label: 'Templates', shown: builds },
+    { to: RETENTION_PATH, label: 'Retention', shown: builds && retention },
+  ];
+  return <SectionTabs label="Forms sections" sections={sections.filter(({ shown }) => shown)} />;
 }
 
 /** A link that looks like a button, for going to another page. */

@@ -30,7 +30,7 @@ export const listSubmissions = defineRoute({
   ...read,
   method: 'GET',
   path: '/console/submissions',
-  summary: 'List submissions, filtered, the latest submitted first, a page at a time',
+  summary: 'List submissions, filtered and in the order asked for, a page at a time',
   query: submissionQuerySchema,
   responses: { 200: submissionPageSchema },
   outside: { carries: 'internal', tool: 'list_submissions' },

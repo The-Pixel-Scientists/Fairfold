@@ -1,0 +1,13 @@
+// The Field App's service worker, which is served as it is written and checked like the rest.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "node_modules/.cache/tsc/worker",
+    "tsBuildInfoFile": "node_modules/.cache/tsc/worker/tsconfig.tsbuildinfo",
+    "lib": ["es2024", "webworker"],
+    "types": [],
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["field-phone/*.js"]
+}

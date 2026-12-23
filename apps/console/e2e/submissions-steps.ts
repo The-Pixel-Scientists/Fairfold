@@ -16,6 +16,15 @@ export const submissionsTable = (page: Page) => page.getByRole('table', { name: 
 /** The rows of the table, the heading row left out. */
 export const submissionRows = (page: Page) => submissionsTable(page).locator('tbody > tr');
 
+/**
+ * Presses one of the actions above a list once rows are chosen. Choosing a
+ * row changes the height of what is above it, and WebKit then moves the page
+ * to keep its place, which can happen between Playwright finding the button
+ * and clicking it. A key press does not depend on where the button is.
+ */
+export const pressAction = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Bulk actions' }).getByRole('button', { name }).press('Enter');
+
 /** Opens Submissions from the navigation. */
 export async function openSubmissions(page: Page): Promise<void> {
   await page

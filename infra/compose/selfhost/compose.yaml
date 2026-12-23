@@ -22,7 +22,7 @@
 # Networks, as in compose.stack.yaml:
 # - `apps`: the proxy alone, publishing 80 and 443 on TPS_BIND_ADDRESS.
 # - `sites`: the proxy, console and portal, with no way out.
-# - `web`: the proxy and the API, with no way out, on the fixed range
+# - `web`: the proxy, the API and any embed server, with no way out, on the fixed range
 #   TPS_WEB_SUBNET, so the API trusts forwarding headers from it alone.
 # - `database`: PostgreSQL, the migrate job, the API, the worker and the
 #   tools; `files`: SeaweedFS and its users; `scan`: clamd and its users.
@@ -176,11 +176,14 @@ services:
       <<: [*database, *storage, *smtp, *origins, *clamd, *storage-keys]
       TPS_API_HOST: 0.0.0.0
       TPS_API_PORT: '3000'
-      # The proxy, the only other container on `web`.
+      # The proxy, and the embed server when there is one (compose.embed.yaml).
       TPS_API_TRUST_PROXY: ${TPS_WEB_SUBNET:-172.31.250.0/28}
       TPS_DB_APP_API_PASSWORD_FILE: /run/secrets/app_api_password
       TPS_DB_APP_AUTH_PASSWORD_FILE: /run/secrets/app_auth_password
       TPS_AUTH_SECRET_FILE: /run/secrets/auth_secret
+      # SAML single sign-on, off until fairfold.env turns it on
+      # (docs/self-hosting/install.md).
+      TPS_AUTH_SAML: ${TPS_AUTH_SAML:-off}
       TPS_REQUEST_LIMIT_KEY_FILE: /run/secrets/request_limit_key
       TPS_SUBJECT_KEK_FILE: /run/secrets/subject_kek
       TPS_SUBJECT_KEK_VERSION: '1'

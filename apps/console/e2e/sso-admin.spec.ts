@@ -36,6 +36,28 @@ const oidc = (domains: unknown[] = []) => ({
   updatedAt: NOW,
 });
 
+const SAML_ID = '22222222-2222-4222-8222-222222222222';
+const PEM = '-----BEGIN CERTIFICATE-----\nT2xk\n-----END CERTIFICATE-----';
+const saml = {
+  id: SAML_ID,
+  kind: 'saml',
+  name: 'Entra',
+  entityId: 'https://sts.example.org/entity',
+  ssoUrl: 'https://login.example.org/saml',
+  certificates: [
+    { pem: PEM, sha256: 'ab'.repeat(32), expiresAt: '2026-01-05T00:00:00.000Z' },
+    { pem: PEM, sha256: 'cd'.repeat(32), expiresAt: '2099-01-05T00:00:00.000Z' },
+  ],
+  mfaContexts: [],
+  sp: {
+    entityId: 'https://grants.example.org/northfield',
+    acsUrl: 'https://grants.example.org/api/auth/sso/saml/acs',
+    signs: true,
+  },
+  domains: [pending],
+  updatedAt: NOW,
+};
+
 /** An administrator whose last sign-in is recent, so changes ask for nothing more. */
 async function stubSso(page: Page, more: Record<string, Handler> = {}, providers: unknown[] = []) {
   const session = {
@@ -50,6 +72,7 @@ async function stubSso(page: Page, more: Record<string, Handler> = {}, providers
       [`GET ${BASE}`]: {
         status: 200,
         body: {
+          saml: true,
           providers: providers.map((p) => {
             const { id, kind, name, updatedAt } = p as ReturnType<typeof oidc>;
             return { id, kind, name, updatedAt };
@@ -57,6 +80,7 @@ async function stubSso(page: Page, more: Record<string, Handler> = {}, providers
         },
       },
       [`GET ${BASE}/${OIDC_ID}`]: { status: 200, body: oidc([pending]) },
+      [`GET ${BASE}/${SAML_ID}`]: { status: 200, body: saml },
       ...more,
     },
   );
@@ -89,6 +113,42 @@ test.describe('single sign-on settings', () => {
       JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]),
     );
     expect(stored).not.toContain('secret');
+  });
+
+  test('fills in a SAML provider from its metadata file and adds it', async ({ page }) => {
+    const sent = await stubSso(page, {
+      'POST /console/sso/saml-metadata': {
+        status: 200,
+        body: {
+          entityId: saml.entityId,
+          ssoUrl: saml.ssoUrl,
+          certificates: [saml.certificates[1]],
+          wantsSignedRequests: false,
+        },
+      },
+      [`POST ${BASE}`]: { status: 201, body: saml },
+    });
+    await page.goto('/northfield/settings/sso');
+    await page.getByRole('button', { name: 'Add SAML provider' }).click();
+    const form = page.getByRole('form', { name: 'Add SAML provider' });
+    await form.getByLabel('Display name').fill('Entra');
+    await form.getByLabel('Or choose a metadata file').setInputFiles({
+      name: 'federation.xml',
+      mimeType: 'text/xml',
+      buffer: Buffer.from('<EntityDescriptor/>'),
+    });
+    await expect(form.getByLabel('Provider metadata')).toHaveValue('<EntityDescriptor/>');
+    await form.getByRole('button', { name: 'Fill in the fields' }).click();
+    await expect(form.getByLabel('Single sign-on URL')).toHaveValue(saml.ssoUrl);
+    await form.getByRole('radio', { name: /Ask for a code from this service/ }).check();
+    await form.getByRole('button', { name: 'Add SAML provider' }).click();
+    await expect(page.getByText('Entra is saved.')).toBeVisible();
+    await expect(page.getByText(saml.sp.acsUrl)).toBeVisible();
+    expect(sent.find(({ key }) => key === `POST ${BASE}`)?.body).toMatchObject({
+      kind: 'saml',
+      entityId: saml.entityId,
+      certificates: [PEM],
+    });
   });
 
   test('refuses a provider URL and puts the problem against its field', async ({ page }) => {
@@ -204,6 +264,22 @@ const states: State[] = [
     open: async (page) => {
       await page.getByRole('button', { name: 'Add OIDC provider' }).click();
       await expect(addForm(page)).toBeVisible();
+    },
+  },
+  {
+    name: 'a SAML provider with a certificate that has ended',
+    providers: [saml],
+    open: async (page) => {
+      await expect(page.getByText('Out of date')).toBeVisible();
+    },
+  },
+  {
+    name: 'the SAML form, signing requests with a new key',
+    providers: [saml],
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Change provider Entra' }).click();
+      await page.getByRole('radio', { name: /with a new key/ }).check();
+      await expect(page.getByLabel('Private key')).toBeVisible();
     },
   },
   {

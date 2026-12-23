@@ -2,9 +2,7 @@
 
 import {
   EmptyState,
-  Link,
   LoadingState,
-  useCan,
   useLoad,
   useLocation,
   useNavigate,
@@ -29,8 +27,8 @@ import RunPage from './publication/RunPage.tsx';
 import ReportFormPage from './reports/ReportFormPage.tsx';
 import ReportListPage from './reports/ReportListPage.tsx';
 import ReportPage from './reports/ReportPage.tsx';
-
-type Section = 'reports' | 'dashboards' | 'publication' | 'disclosure' | 'contracts';
+import { useSections } from './InsightSections.tsx';
+import type { Section } from './InsightSections.tsx';
 
 const sections: Record<View, Section> = {
   reports: 'reports',
@@ -57,14 +55,6 @@ const landings: Record<Section, View> = {
   disclosure: 'disclosure',
   contracts: 'contracts',
 };
-
-const links: readonly { section: Section; label: string; to: string }[] = [
-  { section: 'reports', label: 'Reports', to: insightPath('reports') },
-  { section: 'dashboards', label: 'Dashboards', to: insightPath('dashboards') },
-  { section: 'publication', label: 'Publication runs', to: insightPath('publication') },
-  { section: 'disclosure', label: 'Disclosure rule', to: insightPath('disclosure') },
-  { section: 'contracts', label: 'Data contracts', to: insightPath('contracts') },
-];
 
 function Screen({ view, id, module }: { view: View; id?: string; module?: string }): ReactNode {
   switch (view) {
@@ -132,14 +122,7 @@ export default function InsightPage() {
   const bare = useLocation().search === '';
   const address = useSearch(addressSchema);
   const { view, id, module } = address.success ? address.data : { view: 'reports' as const };
-  const allowed: Record<Section, boolean> = {
-    reports: useCan('insight.reports.read'),
-    dashboards: useCan('insight.reports.read'),
-    publication: useCan('insight.publications.manage'),
-    disclosure: useCan('insight.disclosure_rules.manage'),
-    contracts: useCan('insight.reports.read'),
-  };
-  const shown = links.filter(({ section }) => allowed[section]);
+  const { allowed, shown } = useSections();
   if (shown.length === 0) {
     return (
       <EmptyState title="You cannot open insight">
@@ -156,21 +139,6 @@ export default function InsightPage() {
   if (bare && allowed.reports) return <Opening />;
   return (
     <div className="flex flex-col gap-stack">
-      <nav aria-label="Insight">
-        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-body">
-          {shown.map((link) => (
-            <li key={link.section}>
-              <Link
-                to={link.to}
-                aria-current={link.section === section ? 'page' : undefined}
-                className="font-medium text-ink underline-offset-4 hover:underline aria-[current=page]:underline"
-              >
-                {link.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
       {allowed[section] ? (
         <Screen
           view={opened}

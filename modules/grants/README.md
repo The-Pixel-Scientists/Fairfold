@@ -10,8 +10,12 @@ on the same rounds, stages, reviews and decisions, starts its rounds with its
 own stages, and names its winners, in words each organisation can change.
 After a fellowship is awarded, the module keeps its host, dates, supervisors
 and mentors, progress reviews, extensions and pauses, and compares each
-year's cohort ([guide](../../docs/admin/fellowships.md)). It is on by default, and a tenant admin can switch it off; its data
-stays and returns when it is switched back on
+year's cohort ([guide](../../docs/admin/fellowships.md)). A round can also be
+put to a community vote: a register of voters, one secret ballot each, a count
+that can be checked, and an outcome staff confirm before they decide anything
+([guide](../../docs/admin/community-votes.md),
+[ADR 0068](../../docs/adr/0068-community-votes-voters-and-secrecy.md)). The module is on by default, and a tenant
+admin can switch it off; its data stays and returns when it is switched back on
 ([ADR 0016](../../docs/adr/0016-modular-suite-and-shared-warehouse.md)).
 
 ## What belongs to this module

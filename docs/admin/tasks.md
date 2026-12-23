@@ -10,7 +10,7 @@ funds, projects and board meetings. Each person sees their own on **My tasks**.
 
 | Task | Permission | Roles that have it |
 | --- | --- | --- |
-| Add a task, mark one done, see **My tasks** | Work on tasks | Administrator, Programme manager, Due diligence officer, Analyst, Prepare payments, Approve payments, Release payments, Look after funds and budgets, Approve moves between budgets, Run projects and buying, Approve purchases |
+| Add a task, mark one done, see **My tasks** | Work on tasks | Administrator, Programme manager, Due diligence officer, Analyst, Prepare payments, Approve payments, Release payments, Look after funds and budgets, Approve moves between budgets, Volunteer coordinator, Run projects and buying, Approve purchases |
 | See the tasks on a record | The permission that reads the record | Whoever can open the record |
 | Set the tasks a round makes for itself | Manage programmes | Programme manager |
 

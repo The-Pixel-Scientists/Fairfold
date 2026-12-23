@@ -494,6 +494,104 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  volunteers: {
+    1: {
+      volunteer_role: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.role.id',
+          title: 'text internal volunteers.role.title',
+          status: 'text internal volunteers.role.status',
+          places: 'integer? internal volunteers.role.places',
+          closes_on: 'date? internal volunteers.role.closes_on',
+          created_at: 'timestamptz internal volunteers.role.created_at',
+        },
+      },
+      volunteer: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.volunteer.id',
+          person_id: 'uuid internal volunteers.volunteer.person_id',
+          since_on: 'date internal volunteers.volunteer.since_on',
+          left_on: 'date? internal volunteers.volunteer.left_on',
+        },
+      },
+      volunteer_involvement: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.involvement.id',
+          volunteer_id: 'uuid internal volunteers.involvement.volunteer_id',
+          role_id: 'uuid internal volunteers.involvement.role_id',
+          stage: 'text internal volunteers.stage.name',
+          stage_kind: 'text internal volunteers.stage.kind',
+          source: 'text internal volunteers.involvement.source',
+          started_on: 'date? internal volunteers.involvement.started_on',
+          ended_on: 'date? internal volunteers.involvement.ended_on',
+          created_at: 'timestamptz internal volunteers.involvement.created_at',
+        },
+      },
+      volunteer_shift: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.shift.id',
+          role_id: 'uuid internal volunteers.shift.role_id',
+          starts_at: 'timestamptz internal volunteers.shift.starts_at',
+          ends_at: 'timestamptz internal volunteers.shift.ends_at',
+          places: 'integer internal volunteers.shift.places',
+          status: 'text internal volunteers.shift.status',
+        },
+      },
+      volunteer_booking: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.booking.id',
+          shift_id: 'uuid internal volunteers.booking.shift_id',
+          volunteer_id: 'uuid internal volunteers.booking.volunteer_id',
+          status: 'text internal volunteers.booking.status',
+        },
+      },
+      volunteer_hours: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.hours.id',
+          volunteer_id: 'uuid internal volunteers.hours.volunteer_id',
+          role_id: 'uuid internal volunteers.hours.role_id',
+          worked_on: 'date internal volunteers.hours.worked_on',
+          minutes: 'integer internal volunteers.hours.minutes',
+          status: 'text internal volunteers.hours.status',
+        },
+      },
+      volunteer_expense: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal volunteers.expense_claim.id',
+          volunteer_id: 'uuid internal volunteers.expense_claim.volunteer_id',
+          status: 'text internal volunteers.expense_claim.status',
+          currency: 'text internal volunteers.expense_claim.currency',
+          total_minor: 'bigint internal volunteers.expense_claim.total_minor',
+          paid_on: 'date? internal volunteers.expense_claim.paid_on',
+          created_at: 'timestamptz internal volunteers.expense_claim.created_at',
+        },
+      },
+    },
+  },
+  field: {
+    1: {
+      field_submission: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal field.submission.id',
+          record_kind: 'text internal field.submission.record_kind',
+          status: 'text internal field.submission.status',
+          clash_count: 'integer internal field.submission.clashed',
+          photo_count: 'integer internal field.submission.photo_count',
+          captured_at: 'timestamptz internal field.submission.captured_at',
+          created_at: 'timestamptz internal field.submission.created_at',
+          settled_at: 'timestamptz? internal field.submission.settled_at',
+        },
+      },
+    },
+  },
   governance: {
     1: {
       governance_board: {
@@ -872,7 +970,12 @@ const additions: Record<string, Record<number, string[]>> = {
       'grants_variation',
       'grants_closeout',
       'grants_fellowship',
+      'grants_vote',
     ],
+  },
+  // The registers of risks, policies and incidents (#394).
+  governance: {
+    1: ['governance_risk', 'governance_risk_rating', 'governance_policy', 'governance_incident'],
   },
   // The charity's own project a result is from (ADR 0074).
   impact: { 1: ['impact_result.project_id'] },
@@ -965,7 +1068,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance, governance, funds and dca at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance, governance, funds, the Field App and dca at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -995,6 +1098,7 @@ describe('the data contract registry', () => {
       'grants_variation',
       'grants_closeout',
       'grants_fellowship',
+      'grants_vote',
     ]);
     expect(dataContracts.finance.version).toBe(1);
     expect(Object.keys(dataContracts.finance.tables)).toEqual([
@@ -1015,6 +1119,10 @@ describe('the data contract registry', () => {
       'governance_vote',
       'governance_decision_organisation',
       'governance_delegation_rule',
+      'governance_risk',
+      'governance_risk_rating',
+      'governance_policy',
+      'governance_incident',
     ]);
     expect(dataContracts.funds.version).toBe(1);
     expect(Object.keys(dataContracts.funds.tables)).toEqual([
@@ -1024,6 +1132,8 @@ describe('the data contract registry', () => {
       'funds_allocation',
       'funds_budget_move',
     ]);
+    expect(dataContracts.field.version).toBe(1);
+    expect(Object.keys(dataContracts.field.tables)).toEqual(['field_submission']);
     expect(dataContracts.dca.version).toBe(1);
     expect(Object.keys(dataContracts.dca.tables)).toEqual([
       'dca_project',

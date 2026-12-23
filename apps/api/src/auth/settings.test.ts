@@ -229,6 +229,21 @@ describe('loadAuthSettings', () => {
     ]);
   });
 
+  it('takes an embed origin on a site of its own, and none by default', () => {
+    expect(loadAuthSettings(valid).embedOrigin).toBeUndefined();
+    const origin = 'https://funder-forms.net';
+    expect(loadAuthSettings({ ...valid, TPS_EMBED_ORIGIN: origin }).embedOrigin).toBe(origin);
+    const portal = new URL(loadAuthSettings(valid).origins.portal);
+    for (const value of [portal.origin, `https://embed.${portal.host}`]) {
+      expect(problems({ ...valid, TPS_EMBED_ORIGIN: value }), value).toEqual([
+        expect.stringContaining('TPS_EMBED_ORIGIN must be on a domain of its own') as unknown,
+      ]);
+    }
+    expect(problems({ ...valid, TPS_EMBED_ORIGIN: `${origin}/forms` })).toEqual([
+      'TPS_EMBED_ORIGIN must be an origin such as https://grants.example.org, with no path.',
+    ]);
+  });
+
   it('turns the breach check on unless it is off, and refuses any other value', () => {
     expect(loadAuthSettings(valid).breachCheck).toBe(true);
     expect(loadAuthSettings({ ...valid, TPS_AUTH_BREACH_CHECK: 'on' }).breachCheck).toBe(true);
@@ -236,6 +251,17 @@ describe('loadAuthSettings', () => {
     for (const value of ['OFF', 'false', '0', 'no']) {
       expect(problems({ ...valid, TPS_AUTH_BREACH_CHECK: value })).toEqual([
         'TPS_AUTH_BREACH_CHECK must be on or off.',
+      ]);
+    }
+  });
+
+  it('leaves SAML off unless it is turned on, and refuses any other value', () => {
+    expect(loadAuthSettings(valid).saml).toBe(false);
+    expect(loadAuthSettings({ ...valid, TPS_AUTH_SAML: '' }).saml).toBe(false);
+    expect(loadAuthSettings({ ...valid, TPS_AUTH_SAML: 'on' }).saml).toBe(true);
+    for (const value of ['ON', 'true', '1', 'yes']) {
+      expect(problems({ ...valid, TPS_AUTH_SAML: value })).toEqual([
+        'TPS_AUTH_SAML must be on or off.',
       ]);
     }
   });

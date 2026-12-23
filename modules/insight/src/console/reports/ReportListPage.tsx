@@ -18,6 +18,7 @@ import { loadReports } from '../api.ts';
 import { formatDate, reportKindLabels } from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { LinkButton } from '../parts.tsx';
+import { InsightSections } from '../InsightSections.tsx';
 
 type Row = ReportDefinitionList['reports'][number];
 
@@ -116,7 +117,9 @@ export default function ReportListPage() {
         title="Reports"
         description="Open a report to see its figures. An equality monitoring report counts its figures only when you run it, and always hides small numbers."
         actions={canManage ? create : undefined}
-      />
+      >
+        <InsightSections current="reports" />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading reports" retry={retry}>
         {({ reports }) => (
           <ReportTable

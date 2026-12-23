@@ -43,8 +43,10 @@ import {
   submissionSubscriber,
   templateHandlers,
   uploadedFile,
+  visitFieldSource,
   visitHandlers,
   type PartyReader,
+  type NamedParty,
   type QueueRefresh,
 } from '@pixel-scientists/assure/server';
 import {
@@ -59,6 +61,7 @@ import {
 import { idSchema } from '@pixel-scientists/domain';
 import { fileRefusalMessages, fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { defineSubscriptions } from '@pixel-scientists/domain/events';
+import { sharedBankDetails } from '@pixel-scientists/finance/server';
 import { applicationSubmitted } from '@pixel-scientists/grants/contracts';
 import {
   readApplicantContact,
@@ -66,12 +69,18 @@ import {
   readRiskFacts,
 } from '@pixel-scientists/grants/server';
 import { registerRepoints } from '@pixel-scientists/party/contracts';
-import { createPartyMerges, partyNames, partyRepoint } from '@pixel-scientists/party/server';
+import {
+  createPartyMerges,
+  organisationNames,
+  partyNames,
+  partyRepoint,
+} from '@pixel-scientists/party/server';
 import { z } from 'zod';
 
 import { recordAudit, type JobActor } from '../audit/writer.ts';
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
+import { memberNames } from '../platform/members/names.ts';
 import { route, type Route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleFactory } from './types.ts';
@@ -109,6 +118,20 @@ const actorOf = (job: {
 
 /** Names through party's worker read: a person's own name, or an organisation's and its contacts'. */
 const party: PartyReader = partyNames;
+
+/** Who each payee is: organisations at once, then the people among them. */
+const readNames: Parameters<typeof duplicateHandlers>[0]['readNames'] = async (tx, ids) => {
+  const names = new Map<string, NamedParty>();
+  for (const [id, name] of await organisationNames(tx, ids)) {
+    names.set(id, { kind: 'organisation', name });
+  }
+  for (const id of new Set(ids)) {
+    if (names.has(id)) continue;
+    const own = (await partyNames.names(tx, id))?.find(({ partyId }) => partyId === id);
+    if (own !== undefined) names.set(id, { kind: 'person', name: own.name });
+  }
+  return names;
+};
 
 const fail = (code: JobErrorCode): Error => new JobError(code);
 
@@ -155,7 +178,11 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
   };
   const checklists = templateHandlers(checklistDeps);
   const responses = responseHandlers(checklistDeps);
-  const visits = visitHandlers(checklistDeps);
+  const visits = visitHandlers({
+    ...checklistDeps,
+    memberNames,
+    visitors: (tx) => platform.membersWith(tx, 'assure.visits.manage'),
+  });
   const risk = riskHandlers({
     ...checklistDeps,
     readFacts: readRiskFacts,
@@ -169,6 +196,8 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
       notFound: platform.notFound,
     }),
     readApplicant: readApplicantContact,
+    readSharedDetails: sharedBankDetails,
+    readNames,
     digest: (text) => createHash('sha256').update(text).digest('hex'),
   });
 
@@ -230,6 +259,7 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     route(assureRoutes.listApplicationDuplicateFlags, duplicates.listApplicationDuplicateFlags),
     route(assureRoutes.listPartyDuplicateFlags, duplicates.listPartyDuplicateFlags),
     route(assureRoutes.dismissDuplicateFlag, duplicates.dismissDuplicateFlag),
+    route(assureRoutes.listSharedBankDetails, duplicates.listSharedBankDetails),
     route(assureRoutes.listChecklists, checklists.listChecklists),
     route(assureRoutes.getChecklist, checklists.getChecklist),
     route(assureRoutes.createChecklist, checklists.createChecklist, {
@@ -248,6 +278,7 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
       return context.files.send(fileId, { audit: true });
     }),
     route(assureRoutes.listVisits, visits.listVisits),
+    route(assureRoutes.getVisitChoices, visits.getVisitChoices),
     route(assureRoutes.createVisit, visits.createVisit, {
       replay: ({ tx, id }) => visits.replayVisit({ tx, id: platform.created(id) }),
     }),
@@ -314,5 +345,6 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     subjectData: [assureSubjectData],
     warehouse: [assureWarehouse],
     repoints: [assureRepoint],
+    fieldSources: [visitFieldSource(visits, platform.notFound)],
   };
 };
