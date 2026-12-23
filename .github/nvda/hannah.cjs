@@ -1,7 +1,0 @@
-require('./head.js'); go(async({page,L,B,step,enter,foc,key,type,space,signin,state,say})=>{
-await signin('Hannah Bell','http://console.localhost:41531/'); const u='http://console.localhost:41531/hollinsea';
-await step('2',async()=>{ await page.goto(u+'/assure/visits'); await page.waitForTimeout(2000); await enter(L('Visit calendar'),3000); await enter(B('Next month'),2500); });
-await step('3',async()=>{ await page.goto(u+'/assure/visits/new'); await page.waitForTimeout(2000); await enter(B('Record visit'),2000); await key('Tab'); await key('Return',1200); const c=page.getByRole('combobox',{name:/Organisation/}).first(); await foc(c); await type(null,'ha'); await page.waitForTimeout(800); await key('Down',900); await key('Return',1200); });
-await step('4',async()=>{ await page.goto(u+'/assure'); await page.waitForTimeout(2500); console.log(await page.title()); await foc(page.locator('tbody a').first()); });
-await step('5',async()=>{ await page.goto(u+'/payments/payees'); await page.waitForTimeout(2500); await page.getByLabel('Change under way').selectOption({index:1}); await page.waitForTimeout(1000); await enter(page.locator('tbody a').first(),3500); console.log(await page.locator('main').getByRole('button').allTextContents()); await enter(page.locator('main').getByRole('button',{name:/Approve/}).first(),2500); const d=page.getByRole('dialog'); if(await d.count()){ console.log((await d.ariaSnapshot()).slice(0,900));} await state(); });
-});
