@@ -28,7 +28,7 @@ import {
 } from './platform/files/index.ts';
 import { startTelemetry } from './telemetry/index.ts';
 import { jobLogger } from './worker/job-logger.ts';
-import { openGrantsTimeouts } from './worker/jobs/open-grants.ts';
+import { OPEN_GRANTS_STATEMENT_MS } from './worker/jobs/open-grants.ts';
 import { workerModuleJobs } from './worker/module-jobs.ts';
 import { handlerRegistry } from './worker/registry.ts';
 import { schedules } from './worker/schedules.ts';
@@ -74,25 +74,32 @@ async function main(): Promise<void> {
   };
   const connection = { host: database.host, port: database.port, database: database.database };
   const tls = database.tls === undefined ? {} : { tls: database.tls };
-  const worker = {
-    ...connection,
-    ...tls,
-    password: settings.workerPassword.reveal(),
-    log: (message: string, error: Error) => {
-      logger.error({ err: error }, message);
-    },
+  const log = (message: string, error: Error) => {
+    logger.error({ err: error }, message);
   };
   const db = createDatabase<unknown>({
-    ...worker,
+    host: database.host,
+    port: database.port,
+    database: database.database,
+    tls: database.tls,
     role: 'app_worker',
+    password: settings.workerPassword.reveal(),
     applicationName: 'tps-worker',
+    log,
   });
   const openGrantsDb = createDatabase<unknown>({
-    ...worker,
-    ...openGrantsTimeouts,
+    host: database.host,
+    port: database.port,
+    database: database.database,
+    tls: database.tls,
     role: 'app_worker',
+    password: settings.workerPassword.reveal(),
     applicationName: 'tps-worker-open-grants',
     maxConnections: 1,
+    statementTimeoutMillis: OPEN_GRANTS_STATEMENT_MS,
+    // The client gives up a little after the database would.
+    queryTimeoutMillis: OPEN_GRANTS_STATEMENT_MS + 60_000,
+    log,
   });
   const closeDatabases = async () => {
     await Promise.all([db.destroy(), openGrantsDb.destroy()]);

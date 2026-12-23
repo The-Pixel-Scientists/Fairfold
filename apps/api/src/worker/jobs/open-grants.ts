@@ -38,11 +38,8 @@ export interface OpenGrantsDependencies extends Pick<
   readonly database?: Pick<ReturnType<typeof createDatabase<unknown>>, 'transaction'>;
 }
 
-/** The longest a statement of the load may take, and its client a little longer. */
-export const openGrantsTimeouts = {
-  statementTimeoutMillis: 30 * 60_000,
-  queryTimeoutMillis: 31 * 60_000,
-} as const;
+/** The longest a statement of the load may take. */
+export const OPEN_GRANTS_STATEMENT_MS = 30 * 60_000;
 
 export const openGrantsHandler = (deps: OpenGrantsDependencies): JobHandler<unknown> => {
   const refresh = openGrantsRefresh({ ...deps, hash: () => createHash('sha256') });
