@@ -57,6 +57,32 @@ function volunteerOf(volunteer: string): string {
   return `(SELECT v.person_id FROM volunteers.volunteer v WHERE v.id = ${volunteer})`;
 }
 
+/** A candidate's own record, as they reach it in the portal. Many never sign in. */
+const ofCandidate = (from: string, ids: Record<string, string>, candidate: string): Place => ({
+  from,
+  ids: { candidateId: candidate, ...ids },
+  where: `EXISTS (SELECT FROM party.person p
+           WHERE p.id = ${candidateIn(candidate)} AND p.user_id IS NOT NULL)`,
+  person: candidateIn(candidate),
+});
+
+function candidateIn(candidate: string): string {
+  return `(SELECT applied.person_id FROM people.candidate applied WHERE applied.id = ${candidate})`;
+}
+
+/** A candidate as someone on the vacancy's panel scores them, at the step they are at. */
+const onPanel = (step: 'sift' | 'interview'): Place => ({
+  from: `people.panel_member s JOIN people.vacancy v ON v.id = s.vacancy_id
+    JOIN people.candidate c ON c.vacancy_id = v.id JOIN people.stage t ON t.id = c.stage_id
+    LEFT JOIN people.document d ON d.candidate_id = c.id`,
+  ids: { candidateId: 'c.id', fileId: 'd.file_id' },
+  where:
+    step === 'sift'
+      ? "s.sifts AND v.sift_finished_at IS NULL AND t.kind = 'sift'"
+      : "s.interviews AND t.kind = 'interview' AND d.file_id IS NOT NULL",
+  membership: 's.membership_id',
+});
+
 /** What the funder's trustee reaches in the portal, with the account that took up the invitation. */
 const ofTrustee = (from: string, param: string, where?: string): Place => ({
   ...of(from, { [param]: 'id' }, where),
@@ -342,6 +368,80 @@ export const places: Readonly<Record<string, Place>> = {
     'volunteers.booking',
     'shiftId',
     'shift_id',
+  ),
+
+  // Recruitment.
+  '/console/recruitment/vacancies/:vacancyId': of('people.vacancy', { vacancyId: 'id' }),
+  '/console/recruitment/candidates/:candidateId': of(
+    'people.candidate',
+    { candidateId: 'id' },
+    'cleared_at IS NULL',
+  ),
+  '/console/recruitment/candidates/:candidateId/files/:fileId': of('people.document', {
+    candidateId: 'candidate_id',
+    fileId: 'file_id',
+  }),
+  '/console/recruitment/candidates/:candidateId/checks/:itemId': of('people.offer_check', {
+    candidateId: 'candidate_id',
+    itemId: 'item_id',
+  }),
+  '/console/recruitment/candidates/:candidateId/sheets/:sheetId': of(
+    'people.sheet',
+    { candidateId: 'candidate_id', sheetId: 'id' },
+    'submitted_at IS NOT NULL',
+  ),
+  '/console/recruitment/vacancies/:vacancyId/selection': of('people.criterion', {
+    vacancyId: 'vacancy_id',
+    criterionId: 'id',
+  }),
+  '/console/recruitment/vacancies/:vacancyId/questions': of('people.question', {
+    vacancyId: 'vacancy_id',
+    questionId: 'id',
+    criterionId: 'criterion_id',
+  }),
+  '/console/recruitment/interviews/:slotId': of('people.slot', { slotId: 'id' }),
+  '/console/recruitment/interviews/:slotId/candidate': of(
+    `people.slot s JOIN people.candidate c ON c.vacancy_id = s.vacancy_id
+       AND c.stage_id = s.stage_id`,
+    { slotId: 's.id', candidateId: 'c.id' },
+    's.candidate_id IS NULL AND s.starts_at > now()',
+  ),
+  '/console/recruitment/scoring/:candidateId': onPanel('sift'),
+  '/console/recruitment/scoring-files/:candidateId/:fileId': onPanel('interview'),
+  '/portal/recruitment/jobs/:vacancyId': of(
+    'people.vacancy',
+    { vacancyId: 'id' },
+    "status = 'open' AND coalesce(closes_at, 'infinity') > now()",
+  ),
+  '/portal/recruitment/applications/:candidateId': ofCandidate(
+    'people.candidate',
+    {},
+    'candidate.id',
+  ),
+  '/portal/recruitment/applications/:candidateId/documents/:itemId': ofCandidate(
+    'people.document',
+    { itemId: 'item_id' },
+    'candidate_id',
+  ),
+  '/portal/recruitment/applications/:candidateId/files/:fileId': ofCandidate(
+    'people.document',
+    { fileId: 'file_id' },
+    'candidate_id',
+  ),
+  '/portal/recruitment/applications/:candidateId/interviews/:slotId': ofCandidate(
+    'people.candidate c JOIN people.slot s ON s.vacancy_id = c.vacancy_id AND s.candidate_id IS NULL',
+    { slotId: 's.id' },
+    'c.id',
+  ),
+  '/portal/recruitment/applications/:candidateId/equality': ofCandidate(
+    'people.monitoring_response',
+    {},
+    'candidate_id',
+  ),
+  '/portal/recruitment/applications/:candidateId/offer': ofCandidate(
+    'people.offer',
+    {},
+    'candidate_id',
   ),
 
   // Community votes.
@@ -729,6 +829,7 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   applicationFormId: 'formId',
   leadId: 'membershipId',
   requirement: 'requirementId',
+  vacancy: 'vacancyId',
   receiptsSeen: 'claimItemId',
 };
 
@@ -760,5 +861,10 @@ export const named: Readonly<Record<string, Place>> = {
   reasonId: of('volunteers.list_item', { reasonId: 'id' }, "list = 'leaving_reason'"),
   bookingId: of('volunteers.booking', { bookingId: 'id' }),
   claimItemId: of('volunteers.expense_item', { claimItemId: 'id' }),
+  jobContractId: of('people.list_item', { jobContractId: 'id' }, "list = 'contract'"),
+  jobDocumentId: of('people.list_item', { jobDocumentId: 'id' }, "list = 'document'"),
+  jobReasonId: of('people.list_item', { jobReasonId: 'id' }, "list = 'reason'"),
+  jobStageId: of('people.stage', { jobStageId: 'id' }, "kind = 'interview'"),
+  heardId: of('people.list_item', { heardId: 'id' }, "list = 'heard'"),
   bankQuestion: of('app.question_bank', { bankQuestion: 'id' }),
 };

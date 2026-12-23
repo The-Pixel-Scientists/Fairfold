@@ -563,8 +563,6 @@ const nameAt = (index: number): readonly [string, string] => [
   familyNames[(index * 17 + 2) % familyNames.length] ?? 'Marsh',
 ];
 
-const MARK = 'mark.hedley@applicants.hollinsea.example';
-
 export async function writeRecruitment(writer: PartWriter): Promise<void> {
   const { client, insert, tenant, tenantId } = writer;
   const today = todayIn(ZONE);
@@ -948,7 +946,7 @@ export async function writeRecruitment(writer: PartWriter): Promise<void> {
         if (marks) {
           const { rows } = await client.query<{ id: string }>(
             'SELECT id FROM party.person WHERE tenant_id = $1 AND email = $2',
-            [tenantId, MARK],
+            [tenantId, personEmail(tenant, 'applicants', ['Mark', 'Hedley'])],
           );
           if (rows[0] !== undefined) return rows[0].id;
         }

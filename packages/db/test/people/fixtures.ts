@@ -123,7 +123,7 @@ export const questionRow = (tenant: TestTenant, parts: VacancyParts, change: Row
 
 export const wantedDocumentRow = (
   tenant: TestTenant,
-  parts: VacancyParts,
+  parts: Pick<VacancyParts, 'member' | 'vacancy' | 'item'>,
   change: Row = {},
 ): Row => ({
   tenant_id: tenant.id,
@@ -213,7 +213,10 @@ export const slotRow = (tenant: TestTenant, parts: VacancyParts, change: Row = {
   ...change,
 });
 
-export const offerRow = (tenant: TestTenant, parts: CandidateParts, change: Row = {}): Row => ({
+/** What a candidate's own rows need of who they are and what they applied for. */
+type OnCandidate = Pick<CandidateParts, 'member' | 'candidate' | 'vacancy' | 'item'>;
+
+export const offerRow = (tenant: TestTenant, parts: OnCandidate, change: Row = {}): Row => ({
   tenant_id: tenant.id,
   candidate_id: parts.candidate,
   ...by(parts.member),
@@ -234,7 +237,7 @@ export const offerCheckRow = (
 
 export const documentRow = (
   tenant: TestTenant,
-  parts: CandidateParts,
+  parts: OnCandidate,
   file: string,
   change: Row = {},
 ): Row => ({
@@ -246,11 +249,7 @@ export const documentRow = (
   ...change,
 });
 
-export const monitoringRow = (
-  tenant: TestTenant,
-  parts: CandidateParts,
-  change: Row = {},
-): Row => ({
+export const monitoringRow = (tenant: TestTenant, parts: OnCandidate, change: Row = {}): Row => ({
   tenant_id: tenant.id,
   vacancy_id: parts.vacancy,
   candidate_id: parts.candidate,
