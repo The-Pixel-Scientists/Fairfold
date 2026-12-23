@@ -327,9 +327,10 @@ describe("an organisation's profile", () => {
       documentId: randomUUID(),
     });
     expect(unknown.statusCode).toBe(400);
-    expect(JSON.stringify(await events(tenant, 'passport.bank_evidence.added'))).not.toContain(
-      '0042',
-    );
+    // The whole of what is recorded: no digits. Its ids are random, so they can hold '0042' by chance.
+    const recorded = await events(tenant, 'passport.bank_evidence.added');
+    expect(recorded).toMatchObject([{ entity_id: account.id }]);
+    expect(recorded.map(({ changes }) => changes)).toEqual([{}]);
     await ok('POST', `${AT}/confirm`);
     const now = await profile();
     expect(kinds(now)).toEqual(Array.from({ length: 6 }, () => 'document_missing'));

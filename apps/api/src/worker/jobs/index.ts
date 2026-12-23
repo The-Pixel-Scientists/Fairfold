@@ -68,6 +68,9 @@ export const financeFanOutQueue = defineFanOut('platform.finance_fan_out', [
   'finance.accounts_scan',
 ]);
 
+/** Migration 0426's daily fan-out, which sends each tenant the scan for candidates whose records are due for deletion. */
+export const peopleFanOutQueue = defineFanOut('platform.people_fan_out', ['people.clear_scan']);
+
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
   logger: RunLogger,
@@ -86,6 +89,7 @@ export function platformHandlers(
     fanOutHandler(volunteersFanOutQueue, logger),
     fanOutHandler(passportFanOutQueue, logger),
     fanOutHandler(financeFanOutQueue, logger),
+    fanOutHandler(peopleFanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),

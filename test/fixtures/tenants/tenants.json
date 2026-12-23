@@ -138,7 +138,12 @@
     "yearId": "@absent",
     "accountId": "@absent",
     "shareId": "@absent",
-    "receivedId": "@absent"
+    "receivedId": "@absent",
+    "vacancyId": "@absent",
+    "candidateId": "@absent",
+    "slotId": "@absent",
+    "sheetId": "@absent",
+    "itemId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -155,6 +160,7 @@
       "engage": "/communications",
       "connect": "/integrations",
       "funds": "/funds",
+      "people": "/recruitment",
       "volunteers": "/volunteers",
       "field": "/field",
       "passport": "/organisation-profile"

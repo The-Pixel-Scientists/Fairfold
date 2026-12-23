@@ -111,7 +111,6 @@ function OfficerItem({
       {officer.personId === null && canLink && !linking && (
         <div>
           <Button
-            variant="quiet"
             onClick={() => {
               setLinking(true);
             }}

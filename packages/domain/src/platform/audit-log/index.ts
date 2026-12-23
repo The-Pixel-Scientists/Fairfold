@@ -31,3 +31,4 @@ export {
   type AuditSearchPage,
   type RecordHistoryQuery,
 } from './schemas.ts';
+export { isViewAction, VIEW_ACTION_PATTERN } from './views.ts';

@@ -14,17 +14,27 @@ import {
   useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import {
+  AreaField,
+  ChoiceField,
+  LinkButton,
+  TextField,
+  anId,
+  chosen,
+  count,
+  naming,
+  refuseFields,
+  titled,
+  topField,
+  useFilters,
+} from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { createVolunteerShifts, formatDay } from '../contracts/index.ts';
 import type { RoleSummary } from '../contracts/index.ts';
-import { AreaField, ChoiceField, TextField, titled } from './fields.tsx';
-import { anId, useFilters } from './filters.tsx';
 import { loadRoles } from './loaders.ts';
-import { Gate, LinkButton } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { shiftPath, SHIFTS_PATH, VOLUNTEER_ROLES_PATH, VOLUNTEERS_PATH } from './paths.ts';
-import { chosen, naming, refuseFields, topField } from './problems.ts';
-import { count } from './words.ts';
 
 const known = { role: anId };
 

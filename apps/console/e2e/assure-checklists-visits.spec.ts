@@ -341,9 +341,7 @@ test.describe('visits', () => {
 
     await page.getByRole('combobox', { name: 'Organisation' }).fill('Riverside');
     await page.getByRole('option', { name: /Riverside Lunch Club/ }).click();
-    await page.getByLabel('Day').fill('30');
-    await page.getByLabel('Month').fill('11');
-    await page.getByLabel('Year').fill('2026');
+    await page.getByLabel('Date of visit').fill('2026-11-30');
     await page.getByLabel('In person').check();
     await page.getByRole('combobox', { name: 'Add an attendee' }).fill('Ada');
     await page.getByRole('option', { name: /Ada Example/ }).click();

@@ -11,6 +11,7 @@ import {
   Button,
   DataTable,
   DateInput,
+  Disclosure,
   FormField,
   Input,
   LongText,
@@ -577,11 +578,10 @@ function RiskItem({
           {current.mitigation}
         </LongText>
       )}
-      <details>
-        <summary className="cursor-pointer text-body text-link">
-          {history.length === 1 ? 'Detail' : `Detail and ${String(history.length)} reviews`}
-        </summary>
-        <div className="mt-3 flex flex-col gap-3">
+      <Disclosure
+        label={history.length === 1 ? 'Detail' : `Detail and ${String(history.length)} reviews`}
+      >
+        <div className="flex flex-col gap-3">
           {risk.description !== '' && (
             <LongText
               lines={6}
@@ -598,7 +598,7 @@ function RiskItem({
             rowKey={(review) => review.id}
           />
         </div>
-      </details>
+      </Disclosure>
       {canChange && editing === null && (
         <div className="flex flex-wrap gap-2">
           <Button
@@ -611,7 +611,6 @@ function RiskItem({
             Review
           </Button>
           <Button
-            variant="quiet"
             aria-label={`Edit ${risk.title}`}
             onClick={() => {
               setEditing('details');

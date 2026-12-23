@@ -38,6 +38,12 @@ export interface ButtonProps extends ComponentProps<'button'> {
    * Primary for the one main action on a page. For an action that cannot be
    * undone: dangerOutline on the page or in a row, where it opens a
    * confirmation, and danger for the button that confirms it.
+   *
+   * What acts on a row or a panel ("Change", "Remove", "Mark as done") is
+   * secondary, and so is a link there that leads to where it is changed. A
+   * plain link only goes somewhere to read. Quiet is for backing out
+   * ("Cancel", "Clear filters"), for paging, and for the small controls of
+   * a list being filled in, such as "Move up" (#420).
    */
   variant?: ButtonVariant;
 }

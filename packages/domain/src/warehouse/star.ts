@@ -355,6 +355,21 @@ export const starTables = {
     refs: { organisation_id: 'organisation' },
     at: 'created_at',
   },
+  vacancy: { kind: 'dim', entity: 'vacancy' },
+  job_application: {
+    kind: 'fct',
+    entity: 'job_application',
+    refs: { vacancy_id: 'vacancy' },
+    at: 'applied_at',
+  },
+  job_application_move: { kind: 'fct', entity: 'job_application_move', refs: {}, at: 'created_at' },
+  job_interview: {
+    kind: 'fct',
+    entity: 'job_interview',
+    refs: { vacancy_id: 'vacancy' },
+    at: 'starts_at',
+  },
+  job_offer: { kind: 'fct', entity: 'job_offer', refs: {}, at: 'created_at' },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

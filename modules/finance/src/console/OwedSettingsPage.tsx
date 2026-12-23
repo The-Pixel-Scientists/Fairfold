@@ -144,7 +144,6 @@ function Kinds({ settings, canManage, action, onSaved }: PartProps) {
             cell: (kind: OwedKind) => (
               <span className="flex flex-wrap gap-1">
                 <Button
-                  variant="quiet"
                   onClick={() => {
                     setOpen(kind);
                   }}
@@ -152,7 +151,6 @@ function Kinds({ settings, canManage, action, onSaved }: PartProps) {
                   Change<span className="sr-only"> {kind.label}</span>
                 </Button>
                 <Button
-                  variant="quiet"
                   onClick={() =>
                     void action.run(
                       () =>
@@ -339,7 +337,6 @@ function Templates({ settings, canManage, action, onSaved }: PartProps) {
               <span className="flex flex-wrap gap-1">
                 {at > 0 && (
                   <Button
-                    variant="quiet"
                     onClick={() => {
                       const next = [...templates];
                       next.splice(at - 1, 2, template, templates[at - 1] as OwedTemplate);
@@ -350,7 +347,6 @@ function Templates({ settings, canManage, action, onSaved }: PartProps) {
                   </Button>
                 )}
                 <Button
-                  variant="quiet"
                   onClick={() => {
                     setOpen(template);
                   }}
@@ -359,7 +355,6 @@ function Templates({ settings, canManage, action, onSaved }: PartProps) {
                 </Button>
                 {templates.length > 1 && (
                   <Button
-                    variant="quiet"
                     onClick={() => {
                       save(
                         templates.filter((each) => each !== template),

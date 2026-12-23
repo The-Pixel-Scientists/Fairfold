@@ -17,10 +17,15 @@ import { searchTermSchema } from './term.ts';
 /** Results per module in a response. The server asks each provider for one more, to set `more`. */
 export const SEARCH_GROUP_LIMIT = 10;
 
+/** The most results per module a page that lists them may ask for. */
+export const SEARCH_LIST_LIMIT = 50;
+
 export const searchRequestSchema = z.strictObject({
   term: searchTermSchema,
   /** Only these modules; every module the caller may search when left out. */
   modules: z.array(moduleSchema).min(1).max(moduleIds.length).optional(),
+  /** Results per module; SEARCH_GROUP_LIMIT when left out. */
+  limit: z.int().min(1).max(SEARCH_LIST_LIMIT).optional(),
 });
 
 export type SearchRequestBody = z.input<typeof searchRequestSchema>;
@@ -29,7 +34,13 @@ const kindSchema = z.string().regex(/^[a-z]+\.[a-z][a-z_]*$/);
 const labelSchema = z.string().min(1).max(200);
 const reviewerKindSchema = z.enum(reviewerKinds);
 
-const staffResultSchema = z.strictObject({ kind: kindSchema, id: idSchema, label: labelSchema });
+const staffResultSchema = z.strictObject({
+  kind: kindSchema,
+  id: idSchema,
+  label: labelSchema,
+  /** Where the record stands, such as "Assessment" or "Live". For staff only: it can say what was decided. */
+  detail: z.string().min(1).max(100).optional(),
+});
 
 const reviewerResultSchema = z.strictObject({
   kind: reviewerKindSchema,
@@ -47,7 +58,7 @@ const blindResultSchema = z.strictObject({
 function groupSchema<M extends z.ZodType<string>, R extends z.ZodType>(module: M, result: R) {
   return z.strictObject({
     module,
-    results: z.array(result).max(SEARCH_GROUP_LIMIT),
+    results: z.array(result).max(SEARCH_LIST_LIMIT),
     /** More results matched than the group holds. */
     more: z.boolean(),
   });

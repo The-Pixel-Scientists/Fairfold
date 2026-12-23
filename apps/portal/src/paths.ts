@@ -44,6 +44,15 @@ export const VOLUNTEER_SHIFTS_PATH = '/volunteering/shifts';
 export const VOLUNTEER_HOURS_PATH = '/volunteering/hours';
 export const VOLUNTEER_EXPENSES_PATH = '/volunteering/expenses';
 
+/** The jobs being advertised, for anyone. */
+export const JOBS_PATH = '/jobs';
+export const JOB_PATH = '/jobs/:vacancyId';
+/** Someone's own job applications, once signed in. */
+export const JOB_APPLICATIONS_PATH = '/job-applications';
+export const JOB_APPLY_PATH = '/job-applications/apply/:vacancyId';
+export const JOB_APPLICATION_PATH = '/job-applications/:candidateId';
+export const JOB_EQUALITY_PATH = '/job-applications/:candidateId/equality';
+
 export const PROGRAMMES_PATH = '/programmes';
 export const PROGRAMME_PATH = '/programmes/:roundId';
 export const START_APPLICATION_PATH = '/programmes/:roundId/start';
@@ -96,6 +105,22 @@ export function volunteerRolePath(roleId: string): string {
 
 export function volunteerApplyPath(roleId: string): string {
   return `${VOLUNTEERING_PATH}/apply/${segment(roleId)}`;
+}
+
+export function jobPath(vacancyId: string): string {
+  return `${JOBS_PATH}/${segment(vacancyId)}`;
+}
+
+export function jobApplyPath(vacancyId: string): string {
+  return `${JOB_APPLICATIONS_PATH}/apply/${segment(vacancyId)}`;
+}
+
+export function jobApplicationPath(candidateId: string): string {
+  return `${JOB_APPLICATIONS_PATH}/${segment(candidateId)}`;
+}
+
+export function jobEqualityPath(candidateId: string): string {
+  return `${jobApplicationPath(candidateId)}/equality`;
 }
 
 /** The path of one programme's round, from the round's id. */

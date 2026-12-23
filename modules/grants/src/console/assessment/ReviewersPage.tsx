@@ -62,7 +62,6 @@ function poolColumns(onRemove: (reviewer: PoolReviewer) => void): readonly Colum
       cell: (reviewer) =>
         reviewer.assignments === 0 ? (
           <Button
-            variant="quiet"
             onClick={() => {
               onRemove(reviewer);
             }}

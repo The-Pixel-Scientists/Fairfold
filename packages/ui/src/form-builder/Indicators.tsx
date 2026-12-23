@@ -134,7 +134,6 @@ export function LinkedIndicator({
       </p>
       <div>
         <Button
-          variant="quiet"
           onClick={() => {
             const plain = { ...field };
             if ('measures' in plain) delete plain.measures;

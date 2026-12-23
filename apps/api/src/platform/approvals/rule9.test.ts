@@ -79,6 +79,13 @@ const HANDLERS = [
   'modules/volunteers/src/server/approvals.ts',
   'modules/volunteers/src/server/context.ts',
   'modules/volunteers/src/server/subject-data.ts',
+  // Recruitment (ADR 0077): a member asks for a vacancy to be approved or
+  // takes the request back, and another member approves or refuses it.
+  'modules/people/src/server/vacancy-status.ts',
+  // Reads alone: where a vacancy's request stands and the types it is read with.
+  'modules/people/src/server/approvals.ts',
+  'modules/people/src/server/context.ts',
+  'modules/people/src/server/vacancies.ts',
 ];
 
 describe('who can change an approval', () => {

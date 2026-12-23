@@ -51,6 +51,8 @@ import {
   FUTURE_FUNDING_PATH,
   HOME_PATH,
   HOW_APPLYING_WORKS_PATH,
+  JOBS_PATH,
+  JOB_PATH,
   OPEN_GRANTS_PATH,
   OPEN_GRANT_PATH,
   ORGANISATIONS_PATH,
@@ -64,11 +66,15 @@ import {
   VOLUNTEER_ROLES_PATH,
   VOLUNTEER_ROLE_PATH,
 } from './paths.ts';
+import JobPage from './jobs/JobPage.tsx';
+import JobsPage from './jobs/JobsPage.tsx';
+import { jobRoutes } from './jobs/routes.ts';
 import { routesFor, toolRoutes } from './shell/gate.tsx';
 import {
   boardModule,
   formsModule,
   grantsModule,
+  peopleModule,
   volunteersModule,
   yourDataModule,
 } from './shell/modules.ts';
@@ -119,6 +125,8 @@ const ownRoutes: readonly RouteDefinition[] = [
     params: hasId('roleId'),
     component: OpenRolePage,
   },
+  { path: JOBS_PATH, title: 'Jobs', component: JobsPage },
+  { path: JOB_PATH, title: 'Job', params: hasId('vacancyId'), component: JobPage },
   ...fundingRoutes,
   { path: SIGN_UP_PATH, title: 'Create your account', component: SignUpPage },
   { path: CHECK_EMAIL_PATH, title: 'Check your email', component: CheckEmailPage },
@@ -163,6 +171,7 @@ const tools = [
   toolRoutes(formsModule, formsRoutes),
   toolRoutes(boardModule, boardRoutes),
   toolRoutes(volunteersModule, volunteeringRoutes),
+  toolRoutes(peopleModule, jobRoutes),
   toolRoutes(yourDataModule, yourDataRoutes),
 ];
 

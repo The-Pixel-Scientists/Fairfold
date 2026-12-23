@@ -74,7 +74,7 @@ export function Filters({ filters, onApply, onClear }: FiltersProps) {
         <Select
           {...choose('module')}
           onChange={(event) => {
-            // An action or entity type of another module cannot match, so changing the module clears them.
+            // An action or kind of record from another module cannot match, so changing the module clears them.
             const module = event.currentTarget.value;
             setDraft((now) => ({ ...now, module, action: '', entityType: '' }));
           }}
@@ -97,7 +97,7 @@ export function Filters({ filters, onApply, onClear }: FiltersProps) {
           ))}
         </Select>
       </FormField>
-      <FormField label="Entity type" id={fieldId('entityType')} error={errors.entityType}>
+      <FormField label="Kind of record" id={fieldId('entityType')} error={errors.entityType}>
         <Select {...choose('entityType')}>
           <option value="">Any</option>
           {entityTypeOptions(draft.module, draft.entityType).map((option) => (
@@ -107,7 +107,7 @@ export function Filters({ filters, onApply, onClear }: FiltersProps) {
           ))}
         </Select>
       </FormField>
-      <FormField label="Entity ID" id={fieldId('entityId')} error={errors.entityId}>
+      <FormField label="Record ID" id={fieldId('entityId')} error={errors.entityId}>
         <Input
           {...choose('entityId')}
           autoComplete="off"
@@ -136,6 +136,12 @@ export function Filters({ filters, onApply, onClear }: FiltersProps) {
       </FormField>
       <FormField label="To" id={fieldId('to')} error={errors.to}>
         <Input type="date" {...choose('to')} />
+      </FormField>
+      <FormField label="Views of records" id={fieldId('views')} error={errors.views}>
+        <Select {...choose('views')}>
+          <option value="">Shown with everything else</option>
+          <option value="hidden">Left out</option>
+        </Select>
       </FormField>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" variant="primary">

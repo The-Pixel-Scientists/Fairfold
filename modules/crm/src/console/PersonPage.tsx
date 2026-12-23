@@ -123,12 +123,6 @@ function Loaded({ personId }: { personId: string }) {
                   />
                 </Panel>
               )}
-              <ExternalReferences
-                partyId={person.id}
-                kind="person"
-                references={record.externalReferences}
-                onChanged={retry}
-              />
               <CustomFieldsPanel
                 id={person.id}
                 load={loadPersonFields}
@@ -160,6 +154,12 @@ function Loaded({ personId }: { personId: string }) {
               {extensions.map(({ key, Panels }) => (
                 <Panels key={key} personId={person.id} />
               ))}
+              <ExternalReferences
+                partyId={person.id}
+                kind="person"
+                references={record.externalReferences}
+                onChanged={retry}
+              />
               <Merges
                 kind="person"
                 id={person.id}

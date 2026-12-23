@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Jobs on the portal, over answers captured from the demo funder
+// (test/fixtures/people), which apps/api checks against the contracts.
+
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import answers from '../../../../test/fixtures/people/portal.json' with { type: 'json' };
+import { applicantSession, problem, signedOut, stubApi } from '../testing/api.ts';
+import type { Reply } from '../testing/api.ts';
+import { ok } from '../testing/party.ts';
+import { openPortal, setUpPortalTests } from '../testing/render.tsx';
+
+setUpPortalTests();
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const JOB = uuid(4);
+const SHORTLISTING = uuid(9);
+const INTERVIEWING = uuid(10);
+const JOBS = 'GET /public/tenants/northfield/jobs';
+const APPLY = `/portal/recruitment/jobs/${JOB}/application`;
+const MINE = '/portal/recruitment/applications';
+
+/** Every read the demo funder answered, for someone signed in, with whatever a test says instead. */
+const stub = (more: Record<string, Reply | ((body: unknown) => Reply)> = {}) =>
+  stubApi({
+    'GET /auth/session': ok(applicantSession({ modules: ['grants', 'people'] })),
+    ...Object.fromEntries(Object.entries(answers).map(([key, body]) => [key, ok(body)])),
+    ...more,
+  });
+
+const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T11:30:00Z') });
+});
+
+describe('the jobs open now', () => {
+  it('can be read by anyone, who signs in to apply and comes back to the job', async () => {
+    const user = userEvent.setup();
+    stub({ 'GET /auth/session': signedOut });
+    openPortal('/northfield/jobs');
+
+    await user.click(await screen.findByRole('link', { name: /Finance assistant/ }));
+    await heading('Finance assistant');
+    expect(screen.getByText('£12.80 to £13.50 an hour')).toBeTruthy();
+    const signIn = screen.getByRole('link', { name: 'Sign in to apply' });
+    expect(decodeURIComponent((signIn as HTMLAnchorElement).search)).toContain(
+      `/job-applications/apply/${JOB}`,
+    );
+  });
+
+  it('shows the not found page for a job that has closed', async () => {
+    stub({ 'GET /auth/session': signedOut, [JOBS]: ok({ ...answers[JOBS], jobs: [] }) });
+    openPortal(`/northfield/jobs/${JOB}`);
+    expect(await heading('Page not found')).toBeTruthy();
+  });
+});
+
+describe('applying', () => {
+  const job = answers[`GET ${APPLY}` as never] as object;
+
+  it('says who will not see a name, and sends the message', async () => {
+    const user = userEvent.setup();
+    const sent = stub({ [`POST ${APPLY}`]: ok(answers[`GET ${MINE}/${SHORTLISTING}` as never]) });
+    openPortal(`/northfield/job-applications/apply/${JOB}`);
+
+    const message = await screen.findByLabelText('Why are you applying for this job?');
+    expect(screen.getByText(/shortlisting will not see your name/)).toBeTruthy();
+    expect(screen.getByText('CV (optional)')).toBeTruthy();
+    await user.type(message, 'I kept the books for a food bank.');
+    await user.selectOptions(
+      screen.getByLabelText('How did you hear about this job? (optional)'),
+      'Our website',
+    );
+    await user.click(screen.getByRole('button', { name: 'Send application' }));
+
+    await heading('Community grants officer');
+    expect(sent.find(({ key }) => key === `POST ${APPLY}`)?.body).toEqual({
+      message: 'I kept the books for a food bank.',
+      heardId: uuid(13),
+    });
+  });
+
+  it('sends answers given before, without asking for them again', async () => {
+    const user = userEvent.setup();
+    stub({
+      [`GET ${APPLY}`]: ok({ ...job, formId: uuid(900), answered: true }),
+      [`POST ${APPLY}`]: problem(409, 'This job closed yesterday.'),
+    });
+    openPortal(`/northfield/job-applications/apply/${JOB}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Send application' }));
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      'This job closed yesterday.',
+    );
+  });
+
+  it('points someone who has applied to their application', async () => {
+    stub({ [`GET ${APPLY}`]: ok({ ...job, applicationId: SHORTLISTING }) });
+    openPortal(`/northfield/job-applications/apply/${JOB}`);
+    expect(await screen.findByRole('link', { name: 'See your application' })).toHaveProperty(
+      'pathname',
+      `/northfield/job-applications/${SHORTLISTING}`,
+    );
+  });
+});
+
+describe('my applications', () => {
+  it('says where each stands and what is waiting for them', async () => {
+    stub();
+    openPortal('/northfield/job-applications');
+    await heading('Job applications');
+    expect(await screen.findByText('We would like to interview you.')).toBeTruthy();
+    expect(screen.getByText('Choose a time for your interview.')).toBeTruthy();
+  });
+
+  it('books the interview time they choose', async () => {
+    const user = userEvent.setup();
+    const before = answers[`GET ${MINE}/${INTERVIEWING}` as never] as { slots: { id: string }[] };
+    const [slot] = before.slots;
+    const choose = `POST ${MINE}/${INTERVIEWING}/interviews/${slot?.id ?? ''}`;
+    const sent = stub({ [choose]: ok({ ...before, toDo: [], interview: slot }) });
+    openPortal(`/northfield/job-applications/${INTERVIEWING}`);
+
+    await user.click((await screen.findAllByRole('button', { name: /^Choose / }))[0] as Element);
+    expect(await screen.findByText(/^Your interview is /)).toBeTruthy();
+    expect(sent.some(({ key }) => key === choose)).toBe(true);
+    expect(screen.getByRole('button', { name: 'Choose another time' })).toBeTruthy();
+  });
+
+  it('asks before accepting an offer, and sends the answer with a note', async () => {
+    const user = userEvent.setup();
+    const application = {
+      ...(answers[`GET ${MINE}/${INTERVIEWING}` as never] as object),
+      kind: 'offer',
+      slots: [],
+      toDo: ['offer'],
+      offer: {
+        id: uuid(902),
+        status: 'made',
+        salaryMinor: 2_450_000,
+        currency: 'GBP',
+        salaryPer: 'year',
+        startsOn: '2027-01-26',
+        replyBy: '2026-12-29',
+        terms: 'Subject to two references.',
+        madeAt: '2026-12-19T12:00:00.000Z',
+        answeredAt: null,
+      },
+    };
+    const answer = `POST ${MINE}/${INTERVIEWING}/offer`;
+    const sent = stub({
+      [`GET ${MINE}/${INTERVIEWING}`]: ok(application),
+      [answer]: ok({
+        ...application,
+        toDo: [],
+        offer: { ...application.offer, status: 'accepted' },
+      }),
+    });
+    openPortal(`/northfield/job-applications/${INTERVIEWING}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Accept the offer' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Accept this offer?' });
+    expect(sent.some(({ key }) => key === answer)).toBe(false);
+    await user.type(within(dialog).getByLabelText('Anything to tell us (optional)'), 'Thank you.');
+    await user.click(within(dialog).getByRole('button', { name: 'Accept the offer' }));
+
+    expect(await screen.findByText('You accepted')).toBeTruthy();
+    expect(sent.find(({ key }) => key === answer)?.body).toEqual({
+      answer: 'accept',
+      note: 'Thank you.',
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
+  it('withdraws an application only once asked twice', async () => {
+    const user = userEvent.setup();
+    const withdraw = `POST ${MINE}/${SHORTLISTING}/withdraw`;
+    const before = answers[`GET ${MINE}/${SHORTLISTING}` as never] as object;
+    const sent = stub({
+      [withdraw]: ok({ ...before, ended: true, canWithdraw: false, asksMonitoring: false }),
+    });
+    openPortal(`/northfield/job-applications/${SHORTLISTING}`);
+
+    await user.click(await screen.findByRole('button', { name: /^Withdraw application/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Withdraw this application?' });
+    expect(sent.some(({ key }) => key === withdraw)).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Withdraw application' }));
+    expect(await screen.findByText('Your application is withdrawn.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Equality monitoring questions' })).toBeNull();
+  });
+});

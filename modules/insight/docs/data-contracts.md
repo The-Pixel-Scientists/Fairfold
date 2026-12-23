@@ -36,13 +36,13 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Fourteen tools fill their contract today: the people and organisations tool
+Fifteen tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
-Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`)
-and Organisation Profile (`passport`). Other tools join as their contributions
-are built.
+Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`),
+Organisation Profile (`passport`) and Recruitment (`people`). Other tools join
+as their contributions are built.
 
 ### `party`, version 1
 
@@ -352,6 +352,21 @@ A person is their `person_id`, which joins to `person`. `minutes` is whole
 minutes, so divide by 60 for hours, and count only the rows whose `status` is
 `confirmed` unless you want what is still waiting. Every column is internal.
 A funder with Volunteers switched off gets every table empty.
+
+### `people`, version 1
+
+| Table                  | One row for                                                              | Columns                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `vacancy`              | Every job, drafts and cancelled ones included, without its advert or pay | `id`, `title`, `reference`, `status`, `posts`, `contract`, `closes_at`, `opened_at`, `closed_at`, `created_at` |
+| `job_application`      | Every application for a job, with the stage it is at and no one named    | `id`, `vacancy_id`, `source`, `heard`, `stage`, `stage_kind`, `applied_at`, `ended_at`                         |
+| `job_application_move` | Each time an application moved to a stage, without the note              | `id`, `application_id`, `stage`, `stage_kind`, `reason`, `created_at`                                          |
+| `job_interview`        | Every interview time, those nobody took included, without its place      | `id`, `vacancy_id`, `application_id`, `starts_at`, `outcome`                                                   |
+| `job_offer`            | Every offer, with how it was answered and not what it was for            | `id`, `application_id`, `status`, `starts_on`, `replied_at`, `created_at`                                      |
+
+An application has no `person_id`, so nothing here joins to `person`: that
+someone applied for a job stays on the Recruitment pages. Scores, what anyone
+wrote, pay and equality answers stay behind too. Every column is internal. A
+funder with Recruitment switched off gets every table empty.
 
 ## What never reaches the warehouse
 

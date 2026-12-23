@@ -9,6 +9,8 @@ import { permissionsFor } from '@pixel-scientists/domain/platform';
 import type { Role, ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { vi } from 'vitest';
 
+import { RELEASE_PATH } from '../shell/release.ts';
+
 export const northfield = {
   id: '0b8f7c1e-7a3d-4c55-9a52-2f6f1a9d4e10',
   tenant: { slug: 'northfield', name: 'Northfield Foundation' },
@@ -142,6 +144,10 @@ export function stubApi(handlers: Record<string, Handler>): SentRequest[] {
         return Promise.resolve(
           replyWith(asset === undefined ? standardLook(slug) : { status: 200 }),
         );
+      }
+      // The version in the footer is a file beside the app, not the API's, and a build that is no release has none.
+      if (handler === undefined && url === RELEASE_PATH) {
+        return Promise.resolve(replyWith({ status: 404 }));
       }
       sent.push({ key, body });
       if (handler === undefined) return Promise.reject(new Error(`Unexpected request: ${key}`));

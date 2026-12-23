@@ -12,6 +12,7 @@ import {
   Button,
   DataTable,
   DateInput,
+  Disclosure,
   FormField,
   Panel,
   Select,
@@ -294,7 +295,6 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
         )}
         {canChange && editing !== 'status' && (
           <Button
-            variant="quiet"
             onClick={() => {
               setNotice('');
               setEditing('status');
@@ -330,7 +330,6 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
                 <dd>
                   {canChange && (
                     <Button
-                      variant="quiet"
                       onClick={() => {
                         end(role);
                       }}
@@ -366,9 +365,8 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
       </div>
 
       {(past.length > 0 || lifecycle.history.length > 1) && (
-        <details className="group">
-          <summary className="cursor-pointer text-body text-link">History</summary>
-          <div className="mt-3 flex flex-col gap-4">
+        <Disclosure label="History">
+          <div className="flex flex-col gap-4">
             {lifecycle.history.length > 0 && (
               <DataTable
                 caption="Every status this grant has had"
@@ -386,7 +384,7 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
               />
             )}
           </div>
-        </details>
+        </Disclosure>
       )}
     </div>
   );

@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// What the staff pages of a tool share: its page gate, its lists read a page
+// at a time, filters kept in the address, labelled boxes, lists edited
+// whole, and the ways an action asks, confirms and says what went wrong. A
+// tool's own pages hold only what is its own.
+
+export {
+  useParam,
+  gateFor,
+  LinkButton,
+  Section,
+  None,
+  ConfirmDialog,
+  FormDialog,
+} from './Page.tsx';
+export type { Denied } from './Page.tsx';
+export { PagedTable } from './PagedTable.tsx';
+export type { PagedTableProps } from './PagedTable.tsx';
+export { PersonPicker, PersonField } from './PersonPicker.tsx';
+export type { FoundPerson } from './PersonPicker.tsx';
+export { WaitingList } from './WaitingList.tsx';
+export type { WaitingItem } from './WaitingList.tsx';
+export { keep, send, moved, Entry, wrongIn, without, typedNumber } from './entries.tsx';
+export type { Kept } from './entries.tsx';
+export { TextField, AreaField, ChoiceField, named, titled } from './fields.tsx';
+export { useFilters, oneOf, anId, aDay, FilterSelect } from './filters.tsx';
+export type { Filters } from './filters.tsx';
+export { usePaged } from './paged.ts';
+export type { Page, Paged } from './paged.ts';
+export { naming, topField, refuseFields, chosen, pathField } from './problems.ts';
+export { useStepUp } from './useStepUp.tsx';
+export type { StepUp } from './useStepUp.tsx';
+export { count, counted, money, shortMonth, longMonth, monthsAfter, percent } from './words.ts';
+export { GO_AHEAD, GoAhead } from './GoAhead.tsx';
+export { SetUp } from './SetUp.tsx';

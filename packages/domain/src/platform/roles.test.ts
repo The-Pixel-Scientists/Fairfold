@@ -67,6 +67,7 @@ describe('role map', () => {
       // Its own interests, and the policies staff are asked to read (#394).
       'governance.policies.read',
       'governance.interests.declare',
+      'people.panel.score',
     ]);
     expect(roles.programme_manager.permissions).not.toContain('insight.monitoring.report');
   });
@@ -114,6 +115,7 @@ describe('permissionsFor', () => {
       'governance.boards.join',
       'privacy.requests.send',
       'passport.requests.open',
+      'people.applications.own',
     ]);
     expect(permissionsFor(['applicant'], 'console')).toEqual([]);
   });

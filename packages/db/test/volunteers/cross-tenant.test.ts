@@ -27,6 +27,7 @@ import {
   involvementRow,
   listItemRow,
   moveRow,
+  noticeRow,
   reminderRow,
   requirementRow,
   roleRow,
@@ -89,6 +90,11 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
   },
   'volunteers.reminder': async (client, tenant) =>
     reminderRow(tenant, await addMember(client, tenant)),
+  'volunteers.notice': async (client, tenant) => {
+    const parts = await addVolunteerParts(client, tenant);
+    const shift = await insertRow(client, 'volunteers.shift', shiftRow(tenant, parts));
+    return noticeRow(tenant, parts, shift);
+  },
 };
 
 describe('volunteers cross-tenant denial', { timeout: 120_000 }, () => {
@@ -153,6 +159,12 @@ describe('volunteers foreign keys across tenants', { timeout: 60_000 }, () => {
     ['volunteer', 'volunteers.hours', hoursRow(a, { ...own, volunteer: other.volunteer })],
     ['volunteer', 'volunteers.expense_claim', claimRow(a, { ...own, volunteer: other.volunteer })],
     ['kind', 'volunteers.expense_item', claimItemRow(a, { ...own, kind: other.kind }, own.claim)],
+    ['shift', 'volunteers.notice', noticeRow(a, own, other.shift)],
+    [
+      'volunteer',
+      'volunteers.notice',
+      noticeRow(a, { ...own, volunteer: other.volunteer }, own.shift),
+    ],
   ];
 
   it('refuse each reference to another tenant', async () => {

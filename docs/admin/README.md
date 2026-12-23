@@ -76,9 +76,11 @@ looks after your servers.
     reminders and write-offs.
 25. [Your accounts package](accounts-package.md): send awards, payments and
     money owed to Xero, and see where each stands there.
-26. [A public page of what you fund](public-page.md): released awards and
+26. [Recruitment](recruitment.md): vacancies, shortlisting without names,
+    interviews, offers and how long records are kept.
+27. [A public page of what you fund](public-page.md): released awards and
     published stories for anyone to read, and pictures in stories.
-27. [Copying a programme with a set-up file](programme-set-up-files.md): what
+28. [Copying a programme with a set-up file](programme-set-up-files.md): what
     the file holds, and what is left out when it does not fit.
 
 ## What is not available yet

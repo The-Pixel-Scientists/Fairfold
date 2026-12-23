@@ -14,6 +14,9 @@ export interface DateParts {
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const EMPTY: DateParts = { day: '', month: '', year: '' };
 
+/** Whether the text is a date in the right shape, such as 2027-03-27. */
+export const isIsoDate = (text: string): boolean => ISO_DATE.test(text);
+
 /** The boxes for a date answer. */
 export function dateParts(answer: unknown): DateParts {
   if (typeof answer !== 'string') return EMPTY;

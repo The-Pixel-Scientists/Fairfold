@@ -26,6 +26,16 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import {
+  ConfirmDialog,
+  None,
+  Section,
+  count,
+  counted,
+  longMonth,
+  shortMonth,
+  useParam,
+} from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import {
@@ -41,7 +51,7 @@ import {
 import type { Evidence, Involvement, Readiness, Thanks, Volunteer } from '../contracts/index.ts';
 import { loadVolunteerPage } from './loaders.ts';
 import type { Choices } from './loaders.ts';
-import { ConfirmDialog, Gate, None, Section, useParam } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import {
   CLAIMS_PATH,
   crmPersonPath,
@@ -60,7 +70,7 @@ import {
   MoveDialog,
   ThanksDialog,
 } from './VolunteerDialogs.tsx';
-import { count, counted, evidenceStateWords, longMonth, shortMonth, stageTones } from './words.ts';
+import { evidenceStateWords, stageTones } from './words.ts';
 
 type Asking =
   | { kind: 'move'; involvement: Involvement }
@@ -300,6 +310,7 @@ function EvidenceTab({
                   Change <span className="sr-only">{row.requirement.name}</span>
                 </Button>
                 <Button
+                  variant="dangerOutline"
                   onClick={() => {
                     ask({ kind: 'remove-evidence', evidence: row });
                   }}
@@ -427,6 +438,7 @@ function ThanksTab({
               </div>
               {open && (
                 <Button
+                  variant="dangerOutline"
                   onClick={() => {
                     ask({ kind: 'remove-thanks', thanks });
                   }}

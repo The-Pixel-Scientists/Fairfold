@@ -1,0 +1,445 @@
+{
+  "GET /portal/recruitment/applications": {
+    "applications": [
+      {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "job": "Community grants officer",
+        "kind": "sift",
+        "standing": "We have your application. We read every one after the closing date.",
+        "appliedAt": "2026-11-27T12:00:00.000Z",
+        "ended": false,
+        "toDo": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "job": "Digital inclusion project worker",
+        "kind": "interview",
+        "standing": "We would like to interview you.",
+        "appliedAt": "2026-10-30T12:00:00.000Z",
+        "ended": false,
+        "toDo": ["interview"]
+      }
+    ]
+  },
+  "GET /portal/recruitment/applications/00000000-0000-4000-8000-000000000009": {
+    "id": "00000000-0000-4000-8000-000000000009",
+    "job": "Community grants officer",
+    "kind": "sift",
+    "standing": "We have your application. We read every one after the closing date.",
+    "appliedAt": "2026-11-27T12:00:00.000Z",
+    "ended": false,
+    "toDo": [],
+    "timeZone": "Europe/London",
+    "message": "",
+    "documents": [],
+    "documentsWanted": [],
+    "documentsOpen": true,
+    "interview": null,
+    "slots": [],
+    "offer": null,
+    "steps": [
+      {
+        "at": "2026-11-27T12:00:00.000Z",
+        "words": "We have your application. We read every one after the closing date."
+      }
+    ],
+    "canWithdraw": true,
+    "asksMonitoring": true,
+    "deletedOn": null
+  },
+  "GET /portal/recruitment/applications/00000000-0000-4000-8000-000000000009/equality": {
+    "response": null
+  },
+  "GET /portal/recruitment/applications/00000000-0000-4000-8000-000000000009/equality-questions": {
+    "definition": {
+      "sections": [
+        {
+          "id": "s_monitoring",
+          "title": "Equality monitoring",
+          "conditions": [],
+          "fields": [
+            {
+              "id": "f_agegroup",
+              "label": "What is your age?",
+              "required": false,
+              "identity": false,
+              "audiences": "aggregate_only",
+              "classification": "special_category",
+              "conditions": [],
+              "type": "single_choice",
+              "options": [
+                {
+                  "value": "under_25",
+                  "label": "Under 25"
+                },
+                {
+                  "value": "25_34",
+                  "label": "25 to 34"
+                },
+                {
+                  "value": "35_44",
+                  "label": "35 to 44"
+                },
+                {
+                  "value": "45_54",
+                  "label": "45 to 54"
+                },
+                {
+                  "value": "55_64",
+                  "label": "55 to 64"
+                },
+                {
+                  "value": "65_over",
+                  "label": "65 or over"
+                },
+                {
+                  "value": "prefer_not_to_say",
+                  "label": "Prefer not to say"
+                }
+              ]
+            },
+            {
+              "id": "f_disability",
+              "label": "Do you consider yourself to be disabled?",
+              "hint": "The Equality Act 2010 says you are disabled if you have a physical or mental condition that has a substantial and long-term effect on your ability to do normal daily activities.",
+              "required": false,
+              "identity": false,
+              "audiences": "aggregate_only",
+              "classification": "special_category",
+              "conditions": [],
+              "type": "single_choice",
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "prefer_not_to_say",
+                  "label": "Prefer not to say"
+                }
+              ]
+            },
+            {
+              "id": "f_ethnicgroup",
+              "label": "What is your ethnic group?",
+              "required": false,
+              "identity": false,
+              "audiences": "aggregate_only",
+              "classification": "special_category",
+              "conditions": [],
+              "type": "single_choice",
+              "options": [
+                {
+                  "value": "asian",
+                  "label": "Asian or Asian British"
+                },
+                {
+                  "value": "black",
+                  "label": "Black, Black British, Caribbean or African"
+                },
+                {
+                  "value": "mixed",
+                  "label": "Mixed or multiple ethnic groups"
+                },
+                {
+                  "value": "white",
+                  "label": "White"
+                },
+                {
+                  "value": "other",
+                  "label": "Another ethnic group"
+                },
+                {
+                  "value": "prefer_not_to_say",
+                  "label": "Prefer not to say"
+                }
+              ]
+            },
+            {
+              "id": "f_religion",
+              "label": "What is your religion or belief?",
+              "required": false,
+              "identity": false,
+              "audiences": "aggregate_only",
+              "classification": "special_category",
+              "conditions": [],
+              "type": "single_choice",
+              "options": [
+                {
+                  "value": "none",
+                  "label": "No religion"
+                },
+                {
+                  "value": "buddhist",
+                  "label": "Buddhist"
+                },
+                {
+                  "value": "christian",
+                  "label": "Christian"
+                },
+                {
+                  "value": "hindu",
+                  "label": "Hindu"
+                },
+                {
+                  "value": "jewish",
+                  "label": "Jewish"
+                },
+                {
+                  "value": "muslim",
+                  "label": "Muslim"
+                },
+                {
+                  "value": "sikh",
+                  "label": "Sikh"
+                },
+                {
+                  "value": "other",
+                  "label": "Another religion or belief"
+                },
+                {
+                  "value": "prefer_not_to_say",
+                  "label": "Prefer not to say"
+                }
+              ]
+            },
+            {
+              "id": "f_sex",
+              "label": "What is your sex?",
+              "required": false,
+              "identity": false,
+              "audiences": "aggregate_only",
+              "classification": "special_category",
+              "conditions": [],
+              "type": "single_choice",
+              "options": [
+                {
+                  "value": "female",
+                  "label": "Female"
+                },
+                {
+                  "value": "male",
+                  "label": "Male"
+                },
+                {
+                  "value": "prefer_not_to_say",
+                  "label": "Prefer not to say"
+                }
+              ]
+            },
+            {
+              "id": "f_genderidentity",
+              "label": "Is the gender you identify with the same as your sex registered at birth?",
+              "required": false,
+              "identity": false,
+              "audiences": "aggregate_only",
+              "classification": "special_category",
+              "conditions": [],
+              "type": "single_choice",
+              "options": [
+                {
+                  "value": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "value": "no",
+                  "label": "No"
+                },
+                {
+                  "value": "prefer_not_to_say",
+                  "label": "Prefer not to say"
+                }
+              ]
+            },
+            {
+              "id": "f_sexualorientation",
+              "label": "Which of these best describes your sexual orientation?",
+              "required": false,
+              "identity": false,
+              "audiences": "aggregate_only",
+              "classification": "special_category",
+              "conditions": [],
+              "type": "single_choice",
+              "options": [
+                {
+                  "value": "straight",
+                  "label": "Straight or heterosexual"
+                },
+                {
+                  "value": "gay_lesbian",
+                  "label": "Gay or lesbian"
+                },
+                {
+                  "value": "bisexual",
+                  "label": "Bisexual"
+                },
+                {
+                  "value": "other",
+                  "label": "Another sexual orientation"
+                },
+                {
+                  "value": "prefer_not_to_say",
+                  "label": "Prefer not to say"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "privacyNoticeVersion": "1.0",
+    "open": true
+  },
+  "GET /portal/recruitment/applications/00000000-0000-4000-8000-000000000010": {
+    "id": "00000000-0000-4000-8000-000000000010",
+    "job": "Digital inclusion project worker",
+    "kind": "interview",
+    "standing": "We would like to interview you.",
+    "appliedAt": "2026-10-30T12:00:00.000Z",
+    "ended": false,
+    "toDo": ["interview"],
+    "timeZone": "Europe/London",
+    "message": "My last job was in a warehouse, planning thirty deliveries a day. When something slipped I rang people before they rang me. I would like to use that somewhere it matters more.",
+    "documents": [],
+    "documentsWanted": [],
+    "documentsOpen": false,
+    "interview": null,
+    "slots": [
+      {
+        "id": "00000000-0000-4000-8000-000000000055",
+        "startsAt": "2026-12-28T13:30:00.000Z",
+        "endsAt": "2026-12-28T14:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea."
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000056",
+        "startsAt": "2026-12-28T14:30:00.000Z",
+        "endsAt": "2026-12-28T15:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea."
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000057",
+        "startsAt": "2026-12-28T15:30:00.000Z",
+        "endsAt": "2026-12-28T16:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea."
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000058",
+        "startsAt": "2026-12-28T16:30:00.000Z",
+        "endsAt": "2026-12-28T17:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea."
+      }
+    ],
+    "offer": null,
+    "steps": [
+      {
+        "at": "2026-10-30T12:00:00.000Z",
+        "words": "We have your application. We read every one after the closing date."
+      },
+      {
+        "at": "2026-12-10T12:00:00.000Z",
+        "words": "We would like to interview you."
+      }
+    ],
+    "canWithdraw": true,
+    "asksMonitoring": true,
+    "deletedOn": null
+  },
+  "GET /portal/recruitment/jobs/00000000-0000-4000-8000-000000000004/application": {
+    "id": "00000000-0000-4000-8000-000000000004",
+    "title": "Finance assistant",
+    "formId": null,
+    "answered": false,
+    "applicationId": null,
+    "heard": [
+      {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "name": "Our website"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000089",
+        "name": "A jobs website"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000030",
+        "name": "Social media"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000041",
+        "name": "Someone who works here"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000130",
+        "name": "A newsletter or mailing list"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000131",
+        "name": "Another way"
+      }
+    ],
+    "blind": true,
+    "documents": [
+      {
+        "name": "CV",
+        "required": false
+      }
+    ]
+  },
+  "GET /public/tenants/northfield/jobs": {
+    "intro": "We are a team of eleven in an old net loft by the harbour. We shortlist without names, we tell everyone where they stand, and we would rather hear what you have done than where you did it.",
+    "timeZone": "Europe/London",
+    "jobs": [
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "title": "Finance assistant",
+        "reference": "HCF-32",
+        "summary": "Two days a week keeping invoices, expenses and the bank in step.",
+        "description": "You would pay invoices, check volunteers’ expenses and match the bank every week. Our finance manager is patient, and will teach you our system.\n\nThe days are up to you, and so are the hours, within reason.",
+        "place": "Harbour Street, Hollinsea",
+        "hours": "14 hours a week",
+        "contract": "Permanent",
+        "salaryFromMinor": 1280,
+        "salaryToMinor": 1350,
+        "currency": "GBP",
+        "salaryPer": "hour",
+        "salaryNote": "",
+        "posts": 1,
+        "closesAt": "2027-01-07T17:00:00.000Z",
+        "essential": [
+          "Has handled money or records for someone else",
+          "Accurate, and asks when something looks odd"
+        ],
+        "desirable": ["Knows a bookkeeping package"],
+        "documents": ["CV"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000047",
+        "title": "Youth panel facilitator",
+        "reference": "HCF-33",
+        "summary": "Help young people decide where £40,000 goes. Two posts, about one evening a fortnight.",
+        "description": "Our youth panel is twelve people aged 14 to 19 who make real decisions about real money. You would plan the evenings, make sure the quiet ones are heard, and get everyone home.\n\nWe will ask for an enhanced criminal record check before you start, and pay for it.",
+        "place": "Ropewalk Yard, Hollinsea",
+        "hours": "Three hours an evening, about 24 evenings a year",
+        "contract": "Sessional",
+        "salaryFromMinor": 1850,
+        "salaryToMinor": 1850,
+        "currency": "GBP",
+        "salaryPer": "hour",
+        "salaryNote": "",
+        "posts": 2,
+        "closesAt": null,
+        "essential": [
+          "Has worked with teenagers in groups",
+          "Knows how to keep young people safe",
+          "Can plan a session and then change the plan"
+        ],
+        "desirable": [],
+        "documents": ["CV"]
+      }
+    ]
+  }
+}

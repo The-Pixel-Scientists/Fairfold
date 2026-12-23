@@ -121,6 +121,11 @@ describe('the star schema', () => {
       'fct_profile_year',
       'fct_share',
       'fct_profile_request',
+      'dim_vacancy',
+      'fct_job_application',
+      'fct_job_application_move',
+      'fct_job_interview',
+      'fct_job_offer',
     ]);
   });
 

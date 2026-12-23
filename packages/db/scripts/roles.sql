@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Fairfold Grants database roles, version 13 (ADR 0003), part 1 of 2: the roles.
+-- Fairfold Grants database roles, version 14 (ADR 0003), part 1 of 2: the roles.
 --
 -- Creates the login roles and the function-owner roles, and resets their
 -- attributes, memberships, settings and passwords. Roles belong to the
@@ -74,7 +74,7 @@ SET LOCAL lock_timeout = '30s';
 
 DO $roles$
 DECLARE
-  roles_version CONSTANT text := '13';
+  roles_version CONSTANT text := '14';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
@@ -121,6 +121,8 @@ DECLARE
     'owner_passport_deliver_share',            -- passport.deliver_share() (ADR 0084)
     'owner_passport_copy_shared_file',         -- passport.copy_shared_file() (ADR 0084)
     'owner_passport_ask_again',                -- passport.ask_again() (ADR 0084)
+    'owner_people_public_vacancies',           -- people.public_vacancies() (ADR 0077)
+    'owner_people_clear_candidate',            -- people.clear_candidate() (ADR 0077)
     'owner_engage_public_funding',             -- engage.public_funding() (ADR 0071)
     'owner_engage_public_stories',             -- engage.public_stories() (ADR 0071)
     'owner_engage_public_story_picture',       -- engage.public_story_picture() (ADR 0071)

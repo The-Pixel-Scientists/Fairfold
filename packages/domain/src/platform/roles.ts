@@ -30,6 +30,8 @@ export const roles = {
       'platform.tasks.use',
       'platform.lists.download',
       'platform.questions.manage',
+      'platform.approvals.read',
+      'platform.approvals.decide',
       'grants.documents.manage',
       'grants.history.load',
       'platform.rates.manage',
@@ -87,6 +89,13 @@ export const roles = {
       'passport.settings.manage',
       'passport.requests.manage',
       'passport.received.read',
+      'people.vacancies.read',
+      'people.vacancies.manage',
+      'people.vacancies.approve',
+      'people.candidates.read',
+      'people.candidates.manage',
+      'people.panel.score',
+      'people.settings.manage',
     ],
   },
   programme_manager: {
@@ -154,6 +163,7 @@ export const roles = {
       'passport.profile.read',
       'passport.requests.manage',
       'passport.received.read',
+      'people.panel.score',
     ],
   },
   reviewer: {
@@ -165,6 +175,7 @@ export const roles = {
       'platform.search.use',
       'governance.policies.read',
       'governance.interests.declare',
+      'people.panel.score',
     ],
   },
   due_diligence_officer: {
@@ -343,6 +354,27 @@ export const roles = {
       'volunteers.settings.manage',
     ],
   },
+  recruiter: {
+    label: 'Recruiter',
+    app: 'console',
+    tool: 'people',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'platform.files.download',
+      'party.records.read',
+      'party.records.manage',
+      'crm.records.read',
+      'platform.approvals.read',
+      'people.vacancies.read',
+      'people.vacancies.manage',
+      'people.candidates.read',
+      'people.candidates.manage',
+      'people.panel.score',
+      'people.settings.manage',
+    ],
+  },
   // No role holds platform.break_glass.use yet. ADR 0037's "Safeguarding
   // lead" role joins here in the same change that adds it to the database's
   // membership and invitation role checks; tenant_admin never holds it.
@@ -358,6 +390,7 @@ export const roles = {
       'governance.boards.join',
       'privacy.requests.send',
       'passport.requests.open',
+      'people.applications.own',
     ],
   },
   /**
@@ -393,7 +426,6 @@ export const plannedRoles: Readonly<Record<string, App>> = {
   purchasing_approver: 'console',
   fundraiser: 'console',
   gift_aid_claimer: 'console',
-  recruiter: 'console',
   membership_manager: 'console',
   case_worker: 'console',
   case_manager: 'console',

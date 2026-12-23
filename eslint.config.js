@@ -84,10 +84,11 @@ function entryPoints(module, schemas) {
       'react',
       '@pixel-scientists/ui',
       '@pixel-scientists/ui/form-builder',
+      '@pixel-scientists/ui/tool',
       ...moduleContracts,
     ],
     message:
-      "Module screens may import only their own contracts, modules' contracts, @pixel-scientists/ui (and its form-builder entry), @pixel-scientists/domain and React",
+      "Module screens may import only their own contracts, modules' contracts, @pixel-scientists/ui (and its form-builder and tool entries), @pixel-scientists/domain and React",
   };
   return {
     contracts: {

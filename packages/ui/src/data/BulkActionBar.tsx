@@ -12,12 +12,13 @@ export interface BulkActionBarProps {
   noun: { one: string; other: string };
   /** Called when "Clear selection" is pressed. The bar then moves focus to its count, so it is not lost. */
   onClear: () => void;
-  /** The actions, as buttons that say what they do. Disable them while nothing is selected. */
+  /** The actions, as buttons that say what they do. They show once something is selected, so keep anything that outlives a selection outside. */
   children: ReactNode;
 }
 
 /**
- * The actions for the rows selected in a table, above it. It says how many
+ * The actions for the rows selected in a table, above it. With nothing
+ * selected it is one line saying what selecting does (#420). It says how many
  * are selected, and a screen reader hears each change of that count.
  */
 export function BulkActionBar({ count, noun, onClear, children }: BulkActionBarProps) {
@@ -28,7 +29,12 @@ export function BulkActionBar({ count, noun, onClear, children }: BulkActionBarP
       aria-label="Bulk actions"
       className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-divider bg-sunken/60 px-3 py-2"
     >
-      <p ref={status} tabIndex={-1} aria-live="polite" className="text-body text-muted">
+      <p
+        ref={status}
+        tabIndex={-1}
+        aria-live="polite"
+        className="flex min-h-control items-center text-body text-muted"
+      >
         {count === 0 ? (
           `Select ${noun.other} to act on several at once.`
         ) : (
@@ -37,7 +43,7 @@ export function BulkActionBar({ count, noun, onClear, children }: BulkActionBarP
           </span>
         )}
       </p>
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
+      {count > 0 && <div className="flex flex-wrap items-center gap-2">{children}</div>}
       {count > 0 && (
         <Button
           variant="quiet"

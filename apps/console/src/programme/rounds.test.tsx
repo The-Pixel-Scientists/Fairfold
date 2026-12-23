@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 
 import { titleSuffix } from '../product.ts';
 import { problem, stubApi } from '../testing/api.ts';
-import { containing } from '../testing/names.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import {
   api,
@@ -27,20 +26,16 @@ setUpConsoleTests();
 
 const box = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
 
-/** The day, month and year boxes of a date, and the time beside it. */
-async function enter(user: UserEvent, word: 'Opening' | 'Closing', date: string, time: string) {
-  const [day = '', month = '', year = ''] = date.split(' ');
-  const group = screen.getByRole('group', { name: containing(`${word} date`) });
-  await user.type(within(group).getByRole('textbox', { name: 'Day' }), day);
-  await user.type(within(group).getByRole('textbox', { name: 'Month' }), month);
-  await user.type(within(group).getByRole('textbox', { name: 'Year' }), year);
+/** A date, such as 2026-10-12, and the time beside it. */
+function enter(word: 'Opening' | 'Closing', date: string, time: string) {
+  fireEvent.change(screen.getByLabelText(`${word} date`), { target: { value: date } });
   fireEvent.change(screen.getByLabelText(`${word} time`), { target: { value: time } });
 }
 
 async function fillRound(user: UserEvent) {
   await user.type(box('Title'), 'Autumn 2026');
-  await enter(user, 'Opening', '12 10 2026', '09:00');
-  await enter(user, 'Closing', '2 11 2026', '17:00');
+  enter('Opening', '2026-10-12', '09:00');
+  enter('Closing', '2026-11-02', '17:00');
   await user.type(box('Budget'), '150000');
   await user.type(box('Smallest award'), '5000');
   await user.type(box('Largest award'), '25,000');
@@ -60,7 +55,7 @@ describe('adding a round', () => {
     await expectTitle(`New round – ${titleSuffix}`);
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(within(crumbs).getByRole('link', { name: 'Community Spaces Fund' })).toBeTruthy();
-    expect(screen.getByRole('group', { name: /Opening date/ })).toBeTruthy();
+    expect(screen.getByLabelText('Opening date').getAttribute('type')).toBe('date');
     expect(screen.getByLabelText('Closing time').getAttribute('type')).toBe('time');
     expect(screen.getAllByText(/In your funder's time zone/)).toHaveLength(2);
     const late = screen.getByRole('group', { name: 'Late applications' });
@@ -152,12 +147,7 @@ describe('adding a round', () => {
     await fillRound(user);
     await user.clear(box('Largest award'));
     await user.type(box('Largest award'), '200000');
-    const closeDay = within(screen.getByRole('group', { name: /Closing date/ })).getByRole(
-      'textbox',
-      { name: 'Year' },
-    );
-    await user.clear(closeDay);
-    await user.type(closeDay, '2025');
+    enter('Closing', '2025-11-02', '17:00');
 
     await user.click(screen.getByRole('button', { name: 'Add round' }));
 
@@ -253,6 +243,60 @@ describe('a round page', () => {
     );
   });
 
+  it('leads with how the round is going, then the work, then the set-up (#420)', async () => {
+    await open({
+      [`GET /console/rounds/${round.id}/dashboard`]: ok({
+        round: {
+          id: round.id,
+          title: round.title,
+          programme: { id: programme.id, title: programme.title },
+          opensAt: '2026-10-12T08:00:00.000Z',
+          closesAt: '2026-11-02T17:00:00.000Z',
+          timezone: 'Europe/London',
+          budgetMinor: 15_000_000,
+        },
+        currency: 'GBP',
+        figures: {
+          started: 24,
+          submitted: 20,
+          withdrawn: 1,
+          eligible: 18,
+          decided: 12,
+          awarded: 5,
+          askedMinor: 30_000_000,
+          asking: 20,
+          awardedMinor: 7_500_000,
+        },
+        stages: [],
+        days: [],
+        countries: [],
+      }),
+    });
+
+    const figures = await screen.findByRole('group', { name: 'Round summary' });
+    expect(within(figures).getByText('of 24 started, 1 withdrawn')).toBeTruthy();
+    expect(within(figures).getByText('7 still to decide')).toBeTruthy();
+    const order = [
+      figures,
+      screen.getByRole('region', { name: 'Work on this round' }),
+      screen.getByRole('region', { name: 'Set-up' }),
+    ];
+    const after = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(
+      order.slice(1).map((part, at) => (order[at]?.compareDocumentPosition(part) ?? 0) & after),
+    ).toEqual([after, after]);
+  });
+
+  it('shows the work and set-up when the figures cannot be read', async () => {
+    await open();
+
+    expect(await screen.findByRole('region', { name: 'Work on this round' })).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByText('Sent')).toBeNull();
+    });
+    expect(screen.getByRole('region', { name: 'Set-up' })).toBeTruthy();
+  });
+
   it('links to the form, submissions, reviewers, score spread and decisions of the round', async () => {
     await open();
 
@@ -334,19 +378,10 @@ describe('changing a round', () => {
     return sent;
   };
 
-  it('shows the saved dates in three boxes and a time, and the time zone they are in', async () => {
+  it('shows the saved dates and times, and the time zone they are in', async () => {
     await open();
 
-    const opening = screen.getByRole('group', { name: /Opening date/ });
-    expect(within(opening).getByRole<HTMLInputElement>('textbox', { name: 'Day' }).value).toBe(
-      '12',
-    );
-    expect(within(opening).getByRole<HTMLInputElement>('textbox', { name: 'Month' }).value).toBe(
-      '10',
-    );
-    expect(within(opening).getByRole<HTMLInputElement>('textbox', { name: 'Year' }).value).toBe(
-      '2026',
-    );
+    expect(screen.getByLabelText<HTMLInputElement>('Opening date').value).toBe('2026-10-12');
     expect(screen.getByLabelText<HTMLInputElement>('Opening time').value).toBe('09:00');
     expect(screen.getByLabelText<HTMLInputElement>('Closing time').value).toBe('17:00');
     expect(screen.getAllByText('In the Europe/London time zone')).toHaveLength(2);

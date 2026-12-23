@@ -14,6 +14,7 @@ import { YOUR_DATA_PATH } from '../your-data/paths.ts';
 import {
   APPLICATIONS_PATH,
   FORM_RESPONSES_PATH,
+  JOB_APPLICATIONS_PATH,
   PROFILE_PATH,
   VOLUNTEERING_PATH,
 } from '../paths.ts';
@@ -66,6 +67,14 @@ export const volunteersModule: PortalModule = {
   load: () => import('@pixel-scientists/volunteers/portal'),
 };
 
+export const peopleModule: PortalModule = {
+  id: 'people',
+  label: 'Job applications',
+  description: 'See where your applications stand, choose an interview time and answer an offer.',
+  path: JOB_APPLICATIONS_PATH,
+  load: () => import('@pixel-scientists/people/portal'),
+};
+
 /** For anyone signed in, about the data the funder holds on them (#398, ADR 0070). */
 export const yourDataModule: PortalModule = {
   id: 'privacy',
@@ -89,6 +98,7 @@ export const portalModules: readonly PortalModule[] = [
   formsModule,
   boardModule,
   volunteersModule,
+  peopleModule,
   yourDataModule,
 ];
 

@@ -16,12 +16,11 @@ import {
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import type { ExpenseLine } from '@pixel-scientists/ui';
+import { AreaField, chosen, naming, refuseFields } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { changeExpenseClaim, makeExpenseClaim, MAX_CLAIM_ITEMS } from '../contracts/index.ts';
 import type { Claim, Settings } from '../contracts/index.ts';
-import { AreaField } from './fields.tsx';
-import { chosen, naming, refuseFields } from './problems.ts';
 import { VolunteerField } from './VolunteerPicker.tsx';
 import type { ChosenVolunteer } from './VolunteerPicker.tsx';
 

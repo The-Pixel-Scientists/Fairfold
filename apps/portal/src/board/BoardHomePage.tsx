@@ -5,7 +5,7 @@
 
 import { getTrusteeHome } from '@pixel-scientists/governance/contracts';
 import type { TrusteeHome } from '@pixel-scientists/governance/contracts';
-import { buttonClassName, Link, Notice, Stats } from '@pixel-scientists/ui';
+import { buttonClassName, Disclosure, Link, Notice, Stats } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
 import { Block } from '../apply/parts.tsx';
@@ -134,12 +134,15 @@ function Home({ home }: { home: TrusteeHome }) {
               {board.description !== '' && (
                 <p className="max-w-prose text-body text-ink">{board.description}</p>
               )}
-              <details className="text-body">
-                <summary className="cursor-pointer font-medium text-ink">
-                  Who sits on it ({board.members.length})
-                  <span className="sr-only"> on {board.name}</span>
-                </summary>
-                <ul className="mt-2 flex flex-col gap-1">
+              <Disclosure
+                label={
+                  <>
+                    Who sits on it ({board.members.length})
+                    <span className="sr-only"> on {board.name}</span>
+                  </>
+                }
+              >
+                <ul className="flex flex-col gap-1 text-body">
                   {board.members.map((member, index) => (
                     <li key={index}>
                       {member.name ?? 'Name not on record'}
@@ -147,7 +150,7 @@ function Home({ home }: { home: TrusteeHome }) {
                     </li>
                   ))}
                 </ul>
-              </details>
+              </Disclosure>
             </li>
           ))}
         </ul>

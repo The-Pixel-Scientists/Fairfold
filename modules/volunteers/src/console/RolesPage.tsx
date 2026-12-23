@@ -12,14 +12,15 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { LinkButton, None, count } from '@pixel-scientists/ui/tool';
 
 import { formatDay, roleStatuses } from '../contracts/index.ts';
 import type { RoleSummary } from '../contracts/index.ts';
 import { loadRoles } from './loaders.ts';
-import { Gate, LinkButton, None } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { APPLICATIONS_PATH, NEW_ROLE_PATH, PEOPLE_PATH, rolePath } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
-import { count, roleStatusWords } from './words.ts';
+import { roleStatusWords } from './words.ts';
 
 const columns: readonly Column<RoleSummary>[] = [
   {

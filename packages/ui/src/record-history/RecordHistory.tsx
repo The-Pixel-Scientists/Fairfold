@@ -213,7 +213,6 @@ export function RecordHistory(props: RecordHistoryProps) {
       title="History"
       actions={
         <Button
-          variant="quiet"
           aria-expanded={open}
           onClick={() => {
             setOpen((was) => !was);

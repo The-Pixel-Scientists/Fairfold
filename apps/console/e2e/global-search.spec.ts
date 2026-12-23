@@ -24,7 +24,14 @@ const staff = {
   groups: [
     {
       module: 'grants',
-      results: [{ kind: 'grants.application', id, label: 'NF-CG-0412 Community garden' }],
+      results: [
+        {
+          kind: 'grants.application',
+          id,
+          label: 'NF-CG-0412 Community garden',
+          detail: 'Assessment',
+        },
+      ],
       more: true,
     },
   ],
@@ -81,9 +88,8 @@ test.describe('global search', () => {
     await expect(searchBox(page)).toBeFocused();
     await page.keyboard.type(TERM);
 
-    await expect(page.getByRole('group', { name: 'Grants' })).toBeVisible();
-    await expect(status(page)).toHaveText('1 result in 1 tool');
-    await expect(page.getByText('More results in Grants')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Submissions' })).toContainText('Assessment');
+    await expect(status(page)).toHaveText('More than 1 result');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
 
@@ -97,6 +103,32 @@ test.describe('global search', () => {
     await expect(page).toHaveURL(start);
   });
 
+  test('lists everything on a page of its own on Enter, with the term in no address', async ({
+    page,
+  }) => {
+    const searches = watchSearches(page);
+    await open(page);
+    await searchBox(page).fill(TERM);
+    await expect(page.getByRole('option')).toHaveCount(2);
+    await page.keyboard.press('Enter');
+
+    await expect(page).toHaveURL(/\/northfield\/search$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible();
+    const results = page.getByRole('region', { name: 'Submissions' });
+    await expect(results.getByText('Assessment')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Search for' })).toHaveValue(TERM);
+    expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain(TERM);
+    expect(searches.every((seen) => seen === 'POST ')).toBe(true);
+
+    // Going back to the results finds them again, and loading the page afresh forgets the term.
+    await results.getByRole('link').click();
+    await expect(page).toHaveURL(new RegExp(`/submissions/${id}$`));
+    await page.goBack();
+    await expect(results.getByRole('link')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('textbox', { name: 'Search for' })).toHaveValue('');
+  });
+
   test('shows no box to a member without the search permission', async ({ page }) => {
     await open(page, staff, { permissions: ['grants.programmes.manage'] });
     await expect(searchBox(page)).toHaveCount(0);
@@ -105,8 +137,7 @@ test.describe('global search', () => {
   test('shows a blind reviewer only the references the server sends', async ({ page }) => {
     await open(page, blind);
     await searchBox(page).fill(TERM);
-    const option = page.getByRole('option');
-    await expect(option).toHaveText('NF-CG-0412');
+    await expect(page.getByRole('option')).toHaveText(['NF-CG-0412', 'See all results']);
   });
 
   test('says what to do for a term that is too short', async ({ page }) => {
@@ -125,7 +156,7 @@ test.describe('global search', () => {
     await page.getByRole('button', { name: 'Open search' }).click();
     await expect(searchBox(page)).toBeFocused();
     await searchBox(page).fill(TERM);
-    await expect(page.getByRole('option')).toBeVisible();
+    await expect(page.getByRole('option')).toHaveCount(2);
     await expectNoHorizontalScroll(page);
   });
 
@@ -133,8 +164,20 @@ test.describe('global search', () => {
     await open(page);
     await expectNoViolations(page);
     await searchBox(page).fill(TERM);
-    await expect(page.getByRole('option')).toBeVisible();
+    await expect(page.getByRole('option')).toHaveCount(2);
     await expectNoViolations(page);
+  });
+
+  test('@a11y the page of results has no axe violations, and fits a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await open(page);
+    await page.getByRole('button', { name: 'Open search' }).click();
+    await searchBox(page).fill(TERM);
+    await expect(page.getByRole('option')).toHaveCount(2);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('region', { name: 'Submissions' })).toBeVisible();
+    await expectNoViolations(page);
+    await expectNoHorizontalScroll(page);
   });
 });
 
@@ -164,9 +207,7 @@ test.describe('global search against the real API', () => {
     await expect(searchBox(page)).toBeVisible();
 
     await searchBox(page).fill(term ?? '');
-    await expect(page.getByRole('group', { name: 'Grants' })).toBeVisible();
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('Enter');
+    await page.getByRole('group', { name: 'Submissions' }).getByRole('option').first().click();
 
     await expect(page).toHaveURL(/\/northfield\/submissions\/[0-9a-f-]{36}$/);
     expect(page.url()).not.toContain(term ?? '');

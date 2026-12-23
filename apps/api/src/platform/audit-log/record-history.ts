@@ -38,7 +38,12 @@ export interface AboutParty {
  */
 export interface WithParts {
   /** Each table that holds parts, and its column naming the record. */
-  readonly parts: readonly { readonly table: string; readonly column: string }[];
+  readonly parts: Part | readonly Part[];
+}
+
+interface Part {
+  readonly table: string;
+  readonly column: string;
 }
 
 /**
@@ -60,13 +65,13 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
       .executeTakeFirst();
     if (found === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
     const parts: { id: string }[] = [];
-    for (const { table: partTable, column } of scope !== undefined && 'parts' in scope
-      ? scope.parts
+    for (const { table: from, column } of scope !== undefined && 'parts' in scope
+      ? [scope.parts].flat()
       : []) {
       parts.push(
         ...(await tx
           .$extendTables<Record<string, { id: string } & Record<string, string>>>()
-          .selectFrom(partTable)
+          .selectFrom(from)
           .select('id')
           .where(column, '=', id)
           .execute()),

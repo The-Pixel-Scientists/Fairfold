@@ -27,6 +27,7 @@ export {
   volunteerReminderEmail,
   type VolunteerReminderDependencies,
 } from './reminders.ts';
+export { sendVolunteerNotice, volunteerNoticeEmail } from './notices.ts';
 export { volunteersRepoint } from './repoint.ts';
 export { volunteersSubjectData } from './subject-data.ts';
 export { volunteersWarehouse } from './warehouse.ts';

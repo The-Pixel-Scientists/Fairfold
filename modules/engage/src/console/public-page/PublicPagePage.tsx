@@ -9,6 +9,7 @@ import { formatNumber, messages } from '@pixel-scientists/domain/platform';
 import {
   Button,
   Checkbox,
+  DateInput,
   ErrorSummary,
   FormField,
   Input,
@@ -131,22 +132,16 @@ function Settings({ page, onSaved }: { page: PublicPage; onSaved: (page: PublicP
         )}
       </fieldset>
       {settings.showAwards && (
-        <FormField
+        <DateInput
           id="awardsFrom"
-          label="Show awards from (optional)"
+          legend="Show awards from (optional)"
           hint="Leave this empty to show every award."
           error={form.errorFor('awardsFrom')}
-        >
-          <Input
-            type="date"
-            className="max-w-xs"
-            value={settings.awardsFrom ?? ''}
-            onChange={(event) => {
-              const { value } = event.currentTarget;
-              change({ awardsFrom: value === '' ? null : value });
-            }}
-          />
-        </FormField>
+          value={settings.awardsFrom}
+          onChange={(awardsFrom) => {
+            change({ awardsFrom });
+          }}
+        />
       )}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>

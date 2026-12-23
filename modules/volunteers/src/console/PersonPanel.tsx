@@ -4,11 +4,12 @@
 // they have given. Shown only once they have.
 
 import { Link, Panel, SummaryList, Tag, useLoad } from '@pixel-scientists/ui';
+import { counted } from '@pixel-scientists/ui/tool';
 
 import { formatDay, wholeHours } from '../contracts/index.ts';
 import { loadPerson } from './loaders.ts';
 import { volunteerPath } from './paths.ts';
-import { counted, stageTones } from './words.ts';
+import { stageTones } from './words.ts';
 
 export function PersonVolunteeringPanel({ personId }: { personId: string }) {
   const { state } = useLoad(loadPerson, personId);

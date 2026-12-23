@@ -160,6 +160,16 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
       ]),
     },
     { module: 'field', tables: feed(['field_submission']) },
+    {
+      module: 'people',
+      tables: feed([
+        'vacancy',
+        'job_application',
+        'job_application_move',
+        'job_interview',
+        'job_offer',
+      ]),
+    },
   ] satisfies Contribution[];
 }
 
