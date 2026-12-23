@@ -786,16 +786,14 @@ describe('the list and the figures', () => {
       return first.total;
     };
     expect(await pages('waiting')).toBeGreaterThan(60);
-    await asMigratorIn(a.id, async (client) => {
-      await client.query("SELECT set_config('app.membership_id', $1, true)", [
-        manager.membershipId,
-      ]);
-      await client.query(
-        `UPDATE connect.agent_proposal SET state = 'withdrawn'
-          WHERE record_id = $1 AND state = 'waiting'`,
-        [id],
-      );
-    });
+    const kept = await rowsOf<{ id: string }>(
+      a,
+      `SELECT id FROM connect.agent_proposal WHERE record_id = $1`,
+      [id],
+    );
+    for (const { id: each } of kept) {
+      await answer(asMember(manager, 'POST', `/console/agent-proposals/${each}/withdraw`));
+    }
     expect(await pages('settled')).toBeGreaterThan(60);
   });
 });
