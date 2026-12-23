@@ -26,9 +26,11 @@ Last updated 24 December 2026.
   funder defines, and payments in more than one currency, in the UK and
   abroad. Fixes to it come from the branch `release/1.0`, as v1.0.1 and so on.
 - **On main, for v1.1:** Organisation Profile, the first of the wave 3 and 4
-  tools: an organisation gives its details once and shares them by choice. And
+  tools: an organisation gives its details once and shares them by choice.
   Funding Map: who funds what, and where, from the grants funders publish, with
-  your own beside them.
+  your own beside them. And Bid Manager, for charities that apply: funders to
+  ask, bids and their deadlines, answers to use again, sign-off, and win rate
+  over time.
 - **After v1.1:** the rest of the wave 3 and 4 tools, which are being built now.
 
 You can try it without installing anything at

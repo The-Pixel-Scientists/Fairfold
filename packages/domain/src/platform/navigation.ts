@@ -52,6 +52,7 @@ export const navigationPages = {
   forms: 'relationships',
   volunteers: 'relationships',
   passport: 'relationships',
+  finder: 'relationships',
   insight: 'insight',
   impact: 'insight',
   atlas: 'insight',

@@ -86,6 +86,13 @@ const HANDLERS = [
   'modules/people/src/server/approvals.ts',
   'modules/people/src/server/context.ts',
   'modules/people/src/server/vacancies.ts',
+  // Bid Manager (ADR 0087): a member asks for a bid to be signed off, signs it
+  // off, sends it back or withdraws the request.
+  'modules/finder/src/server/bids.ts',
+  'modules/finder/src/server/sign-off.ts',
+  // Reads alone: where a bid's request stands, and the types it is read with.
+  'modules/finder/src/server/overview.ts',
+  'modules/finder/src/server/context.ts',
 ];
 
 describe('who can change an approval', () => {

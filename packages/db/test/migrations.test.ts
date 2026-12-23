@@ -235,6 +235,13 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE atlas.setting, atlas.theme, atlas.place_choice, atlas.gap_stage,
                          atlas.gap, atlas.gap_note, atlas.saved_view`.execute(trx);
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'atlas.%'`.execute(trx);
+      // And 0442's and 0443's downs refuse while Bid Manager keeps anything,
+      // which the finder tests leave behind.
+      await sql`TRUNCATE finder.setting, finder.stage, finder.choice, finder.fit_question,
+                         finder.funder, finder.funder_contact, finder.fund, finder.fit_check,
+                         finder.answer, finder.answer_version, finder.bid, finder.bid_question,
+                         finder.budget_line, finder.bid_note, finder.bid_task, finder.bid_file,
+                         finder.bid_report, finder.bid_approval`.execute(trx);
       // And 0183's and 0184's downs refuse while any connect table holds a
       // row, which the connect tests leave behind.
       await sql`TRUNCATE connect.api_client, connect.api_client_secret, connect.api_token,

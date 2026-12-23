@@ -15,6 +15,7 @@ import {
   paymentRunWorkflow,
   writeOffWorkflow,
 } from '@pixel-scientists/finance/contracts';
+import { bidWorkflow } from '@pixel-scientists/finder/contracts';
 import { budgetMoveWorkflow } from '@pixel-scientists/funds/contracts';
 import {
   awardWorkflow,
@@ -28,6 +29,7 @@ const shipped: readonly Pick<WorkflowDefinition, 'key' | 'approvalSteps'>[] = [
   awardWorkflow,
   bankDetailsWorkflow,
   budgetMoveWorkflow,
+  bidWorkflow,
   paymentRunWorkflow,
   programmeCaseWorkflow,
   stageMoveWorkflow,
@@ -92,6 +94,11 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
     label: 'Open the move',
     decidedThere:
       'Approve or reject this on the move’s page in Fund Accounting, which changes both budgets once it is approved.',
+  }),
+  [bidWorkflow.key]: (id) => ({
+    to: `/bid-manager/bids/${id}`,
+    label: 'Open the bid',
+    decidedThere: 'Sign off or turn back the bid on its own page in Bid Manager.',
   }),
   [paymentRunWorkflow.key]: (id) => ({
     to: `/payments/runs/${id}`,

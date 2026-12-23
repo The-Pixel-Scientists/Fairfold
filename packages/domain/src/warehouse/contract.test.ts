@@ -534,6 +534,57 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  finder: {
+    1: {
+      finder_opportunity: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finder.fund.id',
+          funder: 'text internal finder.funder.name',
+          name: 'text internal finder.fund.name',
+          currency: 'text internal finder.fund.currency',
+          smallest_minor: 'bigint? internal finder.fund.smallest_minor',
+          largest_minor: 'bigint? internal finder.fund.largest_minor',
+          opens_on: 'date? internal finder.fund.opens_on',
+          closes_on: 'date? internal finder.fund.closes_on',
+          fit_score: 'integer? internal finder.fit_check.score',
+          ruled_out: 'boolean? internal finder.fit_check.ruled_out',
+          fit_decision: 'text? internal finder.fit_check.decision',
+          checked_at: 'timestamptz? internal finder.fit_check.created_at',
+          created_at: 'timestamptz internal finder.fund.created_at',
+          archived_at: 'timestamptz? internal finder.fund.archived_at',
+        },
+      },
+      finder_bid: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finder.bid.id',
+          opportunity_id: 'uuid? internal finder.bid.fund_id',
+          funder: 'text internal finder.funder.name',
+          stage: 'text internal finder.stage.name',
+          state: 'text internal finder.bid.state',
+          currency: 'text internal finder.bid.currency',
+          asked_minor: 'bigint? internal finder.bid.asked_minor',
+          awarded_minor: 'bigint? internal finder.bid.awarded_minor',
+          deadline_on: 'date? internal finder.bid.deadline_on',
+          sent_on: 'date? internal finder.bid.sent_on',
+          expected_on: 'date? internal finder.bid.expected_on',
+          decided_on: 'date? internal finder.bid.decided_on',
+          reason: 'text? internal finder.choice.name',
+          created_at: 'timestamptz internal finder.bid.created_at',
+        },
+      },
+      finder_report: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finder.bid_report.id',
+          bid_id: 'uuid internal finder.bid_report.bid_id',
+          due_on: 'date internal finder.bid_report.due_on',
+          sent_on: 'date? internal finder.bid_report.sent_on',
+        },
+      },
+    },
+  },
   atlas: {
     1: {
       atlas_gap: {
@@ -1274,6 +1325,12 @@ describe('the data contract registry', () => {
     ]);
     expect(dataContracts.atlas.version).toBe(1);
     expect(Object.keys(dataContracts.atlas.tables)).toEqual(['atlas_gap']);
+    expect(dataContracts.finder.version).toBe(1);
+    expect(Object.keys(dataContracts.finder.tables)).toEqual([
+      'finder_opportunity',
+      'finder_bid',
+      'finder_report',
+    ]);
     const later = switchableModuleIds.filter((id) => !moduleReady(id));
     for (const module of ['insight', ...later] as const) {
       expect(dataContracts[module]).toBeNull();

@@ -14,6 +14,7 @@ import { cases } from './cases.ts';
 import { crm } from './crm.ts';
 import { engage } from './engage.ts';
 import { finance } from './finance.ts';
+import { finder } from './finder.ts';
 import { forms } from './forms.ts';
 import { grants } from './grants.ts';
 import { migrations } from './migrations.ts';
@@ -75,6 +76,7 @@ const SCHEMAS: Readonly<Record<string, SchemaCatalogue>> = {
   people,
   engage,
   volunteers,
+  finder,
   atlas,
   passport,
   cases,

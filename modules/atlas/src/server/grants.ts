@@ -411,3 +411,13 @@ export async function suggestFunders(
     lastAwardedOn: row.last,
   }));
 }
+
+/** Whether open data holds a funder, for a tool that keeps a link to one. */
+export async function openFunderKnown(tx: Tx, funderId: string): Promise<boolean> {
+  const row = await atlasDb(tx)
+    .selectFrom('atlas.open_funder')
+    .select('id')
+    .where('id', '=', funderId)
+    .executeTakeFirst();
+  return row !== undefined;
+}

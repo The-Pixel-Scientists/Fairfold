@@ -2,7 +2,7 @@
 --
 -- Migration 0440, down: remove what workspaces added to the Funding Map. It
 -- refuses while any of it is kept, even a row that row-level security hides
--- from migrator. See 0553's down for why.
+-- from migrator: checking a constraint reads every row, and a count would not.
 
 DO $refuse$
 BEGIN

@@ -61,6 +61,9 @@
       "path": "../../modules/atlas/tsconfig.web.json"
     },
     {
+      "path": "../../modules/finder/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/engage/tsconfig.web.json"
     },
     {

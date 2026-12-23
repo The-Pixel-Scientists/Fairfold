@@ -23,6 +23,7 @@ import * as formsFile from './classification/forms.ts';
 import * as governanceFile from './classification/governance.ts';
 import * as grantsFile from './classification/grants.ts';
 import * as financeFile from './classification/finance.ts';
+import * as finderFile from './classification/finder.ts';
 import * as fundsFile from './classification/funds.ts';
 import * as impactFile from './classification/impact.ts';
 import * as insightFile from './classification/insight.ts';
@@ -302,6 +303,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   volunteers: volunteersFile.volunteers,
   cases: casesFile.cases,
   field: fieldFile.field,
+  finder: finderFile.finder,
   atlas: atlasFile.atlas,
   passport: passportFile.passport,
 });
@@ -322,6 +324,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   funds: fundsFile.fundsSubjects,
   people: peopleFile.peopleSubjects,
   volunteers: volunteersFile.volunteersSubjects,
+  finder: finderFile.finderSubjects,
   atlas: atlasFile.atlasSubjects,
   passport: passportFile.passportSubjects,
   forms: formsFile.formsSubjects,
@@ -358,6 +361,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   volunteers: volunteersFile,
   cases: casesFile,
   field: fieldFile,
+  finder: finderFile,
   atlas: atlasFile,
   passport: passportFile,
 };

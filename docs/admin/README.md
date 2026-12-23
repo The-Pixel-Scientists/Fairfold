@@ -88,6 +88,8 @@ looks after your servers.
     causes few others reach.
 31. [AI agents](ai-agents.md): letting an agent read, and deciding on the
     changes it proposes.
+32. [Bid Manager](bid-manager.md): for organisations that apply for grants. Find
+    funders, write bids, have them signed off, and see how they go.
 
 ## What is not available yet
 
