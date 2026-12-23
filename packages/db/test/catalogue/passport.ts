@@ -111,7 +111,7 @@ export const passport: SchemaCatalogue = {
             'linked_at',
             'erased_at',
           ]),
-          // The file trigger asks whether a file is still arriving in parts (migration 0440).
+          // The file trigger asks whether a file is still arriving in parts (migration 0430).
           ...columns('SELECT', 'app.file_upload', ['tenant_id', 'id']),
           ...columns('INSERT', 'app.file', [
             'tenant_id',

@@ -4,7 +4,7 @@
 // finished, watched, cancelled and at last attached. Each part goes to
 // quarantine/ as it arrives. Finishing puts them together there and queues
 // the worker's scan; this process never says such a file is clean, and the
-// database refuses it if it tries (migration 0440). An upload is reached only
+// database refuses it if it tries (migration 0430). An upload is reached only
 // by the member who began it, and only at the target it was begun for.
 
 import { randomUUID } from 'node:crypto';
@@ -33,7 +33,7 @@ import { quarantineKey, type UploadStorage } from './storage.ts';
 import type { BeginInput, FileRequest, FileTables, TakeResult, UploadRef } from './types.ts';
 import { notFound } from './withhold.ts';
 
-/** The scan of one finished upload (migration 0440). */
+/** The scan of one finished upload (migration 0430). */
 export const uploadScanQueue = defineQueue(
   'platform.upload_scan',
   'tenant',

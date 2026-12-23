@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The scan of one file sent in parts (ADR 0065, migration 0440), queued by
+// The scan of one file sent in parts (ADR 0065, migration 0430), queued by
 // the request that said the last part was sent. The payload is the file's id
 // alone. A scan that fails runs again, and one that keeps failing leaves the
 // file pending, for the daily file sweep to give up on.

@@ -25,7 +25,7 @@ import type { Application, AttachmentView } from '@pixel-scientists/grants/contr
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
-import { databaseSettings } from '../../../packages/db/test/connect.ts';
+import { connectionSettings } from '../../../packages/db/test/connect.ts';
 import { asMigratorIn, asRoleIn } from '../../../packages/db/test/tenants.ts';
 import {
   createFilesJob,
@@ -74,8 +74,26 @@ let sender: JobSender;
 let roundId: string;
 
 beforeAll(async () => {
-  api = createDatabase<unknown>(databaseSettings('app_api', 2));
-  worker = createDatabase<unknown>(databaseSettings('app_worker', 4));
+  const apiSettings = connectionSettings('app_api');
+  const workerSettings = connectionSettings('app_worker');
+  api = createDatabase<unknown>({
+    host: apiSettings.host,
+    port: apiSettings.port,
+    database: apiSettings.database,
+    role: 'app_api',
+    password: apiSettings.password,
+    maxConnections: 2,
+    applicationName: 'large-uploads-test',
+  });
+  worker = createDatabase<unknown>({
+    host: workerSettings.host,
+    port: workerSettings.port,
+    database: workerSettings.database,
+    role: 'app_worker',
+    password: workerSettings.password,
+    maxConnections: 4,
+    applicationName: 'large-uploads-test',
+  });
   sender = await startJobSender(api, () => undefined);
   t = await startApplicationsApi(
     '41098',

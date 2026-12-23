@@ -528967,7 +528967,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,
@@ -529310,7 +529310,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -532800,7 +532800,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,
@@ -533143,7 +533143,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -536371,7 +536371,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,
@@ -536714,7 +536714,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -540574,7 +540574,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,
@@ -540917,7 +540917,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -544182,7 +544182,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,
@@ -544525,7 +544525,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -547765,7 +547765,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,
@@ -548108,7 +548108,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -551323,7 +551323,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,
@@ -551666,7 +551666,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -557507,7 +557507,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,
@@ -557850,7 +557850,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -560885,7 +560885,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,
@@ -561228,7 +561228,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -562214,7 +562214,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -562934,7 +562934,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -563415,7 +563415,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -563888,7 +563888,7 @@
                         "text/csv"
                       ]
                     },
-                    "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                    "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                     "uploadedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -564662,7 +564662,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -565159,7 +565159,7 @@
                               "text/csv"
                             ]
                           },
-                          "bytes": { "type": "integer", "minimum": 1, "maximum": 10485760 },
+                          "bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
                           "uploadedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -567986,7 +567986,7 @@
                                           "default": 10485760,
                                           "type": "integer",
                                           "minimum": 1024,
-                                          "maximum": 10485760
+                                          "maximum": 104857600
                                         },
                                         "maxFiles": {
                                           "default": 1,
@@ -570819,7 +570819,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,
@@ -574106,7 +574106,7 @@
                                                   "default": 10485760,
                                                   "type": "integer",
                                                   "minimum": 1024,
-                                                  "maximum": 10485760
+                                                  "maximum": 104857600
                                                 },
                                                 "maxFiles": {
                                                   "default": 1,

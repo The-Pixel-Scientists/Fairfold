@@ -114,8 +114,9 @@ These are not part of v1.0. They go into the releases after it.
   a date in the German format reads "1 April 2027" in words.
 - **Uploads** stop at 100 MB for a PDF or an image and 50 MB for a Word, Excel
   or OpenDocument file, on application forms and in the import of historic
-  files. Evidence for visits, checklists and Impact stops at 10 MB. An upload
-  that is interrupted by closing the page starts again from the beginning.
+  files. A candidate's documents, and evidence for visits, checklists and
+  Impact, stop at 10 MB. An upload that is interrupted by closing the page
+  starts again from the beginning.
 - **The file store connection** inside a Compose install is not encrypted. It
   runs on the install's own internal network, which only its containers can
   reach, and every request on it is signed. The database's connections are

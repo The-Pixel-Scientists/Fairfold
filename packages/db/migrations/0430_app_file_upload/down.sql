@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0440, down: no files sent in parts. A file over 10 MiB cannot be
+-- Migration 0430, down: no files sent in parts. A file over 10 MiB cannot be
 -- kept without the size it needs, so the rollback stops while there is one,
 -- and while a scan is waiting. Stop the worker and the API first.
 

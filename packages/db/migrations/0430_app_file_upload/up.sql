@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0440, up: files of up to 100 MiB, sent in parts (#146, ADR 0065).
+-- Migration 0430, up: files of up to 100 MiB, sent in parts (#146, ADR 0065).
 --
 -- A file over 10 MiB does not fit in one request. It is sent a part at a
 -- time to quarantine/ in the object store, where nothing is ever served

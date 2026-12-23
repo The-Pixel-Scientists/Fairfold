@@ -48,7 +48,7 @@ A file of 10 MB or less still goes in one request, as ADR 0047 has it.
 ### What keeps an unscanned file from being used
 
 - The database lets only `app_worker` mark a file sent in parts clean
-  (migration 0440). The API may only give up on one. A bug in the API cannot
+  (migration 0430). The API may only give up on one. A bug in the API cannot
   pass a file.
 - Only a clean file can be linked to a record or sent, as before.
 - The read key cannot reach `quarantine/`, and no route reads from there.
