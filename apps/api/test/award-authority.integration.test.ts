@@ -242,6 +242,33 @@ describe('an award under delegated authority', () => {
     expect(declined?.approval_request_id).toBeNull();
   });
 
+  it('is offered to nobody once the applicant withdraws', async () => {
+    const { roundId, a } = await aRound();
+    const settled = await aRound();
+    for (const { a: id } of [{ a }, settled]) await answer(t.record(id, accepted(8_000), recorder));
+    const requestId = ((await authorityOf(roundId, a)) as Authority).requestId ?? '';
+    const decided = ((await authorityOf(settled.roundId, settled.a)) as Authority).requestId ?? '';
+    expect((await approve(panel, decided)).statusCode).toBe(201);
+    const offered = async (view: string, member: Member) =>
+      (
+        await answer<{ requests: { subjectId: string }[] }>(
+          t.send(member, 'GET', `/console/approvals?view=${view}`),
+        )
+      ).requests.map(({ subjectId }) => subjectId);
+    expect(await offered('to_decide', panel)).toContain(a);
+
+    for (const id of [a, settled.a]) {
+      await answer(t.send(t.ann, 'POST', t.path(id, '/withdraw')));
+    }
+
+    expect(await offered('to_decide', panel)).not.toContain(a);
+    expect(await offered('mine', recorder)).not.toContain(a);
+    expect((await approve(panel, requestId)).statusCode).toBe(404);
+    // One already approved stays on the record.
+    const kept = await t.send(panel, 'GET', `/console/approvals/${decided}`);
+    expect(kept.statusCode).toBe(200);
+  });
+
   it('names the deciding board’s decision before release', async () => {
     const { roundId, a } = await aRound();
     await answer(t.record(a, accepted(12_000), recorder));

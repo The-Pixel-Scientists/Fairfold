@@ -27,11 +27,13 @@ export function automaticHandlers(deps: AssessmentDependencies) {
     const pool = await activePool(tx, deps, roundId);
 
     const open = await db
-      .selectFrom('grants.assignment')
-      .select(['reviewer_membership_id', (eb) => eb.fn.countAll<string>().as('open')])
-      .where('round_id', '=', roundId)
-      .where('status', '=', 'assigned')
-      .groupBy('reviewer_membership_id')
+      .selectFrom('grants.assignment as a')
+      .innerJoin('grants.application as p', 'p.id', 'a.application_id')
+      .select(['a.reviewer_membership_id', (eb) => eb.fn.countAll<string>().as('open')])
+      .where('a.round_id', '=', roundId)
+      .where('a.status', '=', 'assigned')
+      .where('p.status', '=', 'submitted')
+      .groupBy('a.reviewer_membership_id')
       .execute();
     const existing = await db
       .selectFrom('grants.assignment')
