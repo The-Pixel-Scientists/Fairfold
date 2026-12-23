@@ -5,6 +5,7 @@ import { Link, buttonClassName, useSession } from '@pixel-scientists/ui';
 import { Screen } from '../auth/Screen.tsx';
 import { PageTitle } from '../apply/parts.tsx';
 import { useFunder, useFunderName } from '../funder.tsx';
+import { FundingLink } from '../funding/FundingLink.tsx';
 import { standaloneLink } from '../links.ts';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import {
@@ -40,6 +41,7 @@ function Welcome() {
         <Link to={OPEN_GRANTS_PATH} className={standaloneLink}>
           See open grants
         </Link>
+        <FundingLink />
         {/* Outside the funder's address, so the page loads afresh instead of going through its router. */}
         <a href={HOW_APPLYING_WORKS_PATH} className={standaloneLink}>
           Read how applying works
@@ -91,6 +93,7 @@ function Sections({ name, open }: { name: string; open: readonly string[] }) {
             </li>
           ))}
       </ul>
+      <FundingLink />
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Link to={SIGN_IN_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
           Sign in

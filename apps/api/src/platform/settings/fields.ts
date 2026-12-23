@@ -100,3 +100,13 @@ export const updateCustomFieldsHandler: Handler<typeof updateCustomFields> = asy
   });
   return { fields: now };
 };
+
+/** Adds fields after those the tenant has, for a set-up file that brings some (#405). The caller checks who may. */
+export async function addCustomFields(
+  tx: TenantTransaction,
+  context: Parameters<typeof updateCustomFieldsHandler>[0]['context'],
+  added: readonly CustomField[],
+): Promise<void> {
+  const fields = [...(await readStored(tx, context.session.tenant, true)), ...added];
+  await updateCustomFieldsHandler({ tx, context, input: { body: { fields } } });
+}

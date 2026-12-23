@@ -50,6 +50,7 @@ export const roles = {
       'privacy.requests.manage',
       'privacy.requests.export',
       'privacy.requests.erase',
+      'privacy.holds.manage',
       'privacy.breaches.manage',
       'privacy.dpias.manage',
       'privacy.processing.manage',
@@ -157,6 +158,7 @@ export const roles = {
       'engage.mailings.send',
       'engage.stories.manage',
       'engage.events.manage',
+      'engage.page.manage',
       'connect.agents.authorise',
       'field.work.use',
       'field.sends.oversee',
@@ -432,6 +434,7 @@ export const roles = {
       'impact.figures.report',
       'volunteers.own.manage',
       'governance.boards.join',
+      'privacy.requests.send',
       'passport.requests.open',
       'people.applications.own',
     ],
@@ -443,7 +446,12 @@ export const roles = {
   trustee: {
     label: 'Trustee',
     app: 'portal',
-    permissions: ['party.profile.manage', 'governance.boards.join', 'governance.boards.attend'],
+    permissions: [
+      'party.profile.manage',
+      'governance.boards.join',
+      'governance.boards.attend',
+      'privacy.requests.send',
+    ],
   },
 } as const satisfies Record<
   string,

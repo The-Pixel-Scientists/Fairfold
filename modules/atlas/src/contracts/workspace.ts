@@ -299,6 +299,8 @@ export const savedViewSchema = z.strictObject({
   filters: mapQuerySchema,
   shared: z.boolean(),
   isMine: z.boolean(),
+  /** Whoever saved it, or for a shared one whoever keeps the settings. */
+  canRemove: z.boolean(),
   by: z.string().nullable(),
 });
 export type SavedView = z.infer<typeof savedViewSchema>;

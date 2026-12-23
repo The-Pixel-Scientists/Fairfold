@@ -3,8 +3,10 @@
 // What other tools add to a grant's page (#275) and an application's (#364). Grants knows nothing of
 // Impact: the console app, which may import every tool, hands it panels to
 // show in the grant's wide column, after its progress reports. Each panel
-// reads its own data and shows nothing when it has none.
+// reads its own data and shows nothing when it has none. It hands over the
+// indicators a progress report form can ask for in the same way (#397).
 
+import type { AskableIndicator } from '@pixel-scientists/domain/forms';
 import { createContext, useContext } from 'react';
 import type { ComponentType } from 'react';
 
@@ -36,6 +38,18 @@ const Extensions = createContext<readonly GrantExtension[]>([]);
 
 /** Gives the grant's page the panels other tools add. */
 export const GrantExtensions = Extensions.Provider;
+
+/** Reads the indicators a progress report form can ask for; an empty list while none can be. */
+export type LoadIndicators = () => Promise<readonly AskableIndicator[]>;
+
+const none: LoadIndicators = () => Promise.resolve([]);
+
+const Indicators = createContext<LoadIndicators>(none);
+
+/** Gives the report form's page the funder's indicators. */
+export const ReportIndicators = Indicators.Provider;
+
+export const useReportIndicators = (): LoadIndicators => useContext(Indicators);
 
 export const useGrantExtensions = (): readonly GrantExtension[] => useContext(Extensions);
 

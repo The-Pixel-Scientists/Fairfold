@@ -28,15 +28,16 @@ async function themesOf(
   tx: Tx,
   texts: readonly string[],
 ): Promise<ReadonlyMap<string, ReadonlySet<string>>> {
-  const found = new Map<string, Set<string>>();
-  for (const text of new Set(texts)) {
-    const rows = await atlasDb(tx)
-      .selectFrom('atlas.theme as t')
-      .select('t.id')
-      .where((eb) => eb.fn<boolean>('atlas.uses_theme', [eb.val(text), 't.words']))
-      .execute();
-    found.set(text, new Set(rows.map(({ id }) => id)));
-  }
+  // One question for all of them: a large funder has thousands.
+  const asked = [...new Set(texts)];
+  const found = new Map(asked.map((text) => [text, new Set<string>()]));
+  const rows = await tx
+    .selectFrom((eb) =>
+      eb.fn<{ place: number; theme_id: string }>('atlas.themes_of', [eb.val(asked)]).as('themed'),
+    )
+    .selectAll()
+    .execute();
+  for (const { place, theme_id: theme } of rows) found.get(asked[place - 1] ?? '')?.add(theme);
   return found;
 }
 

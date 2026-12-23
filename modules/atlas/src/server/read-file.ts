@@ -107,6 +107,9 @@ export function jsonReader(): GrantReader {
   };
 }
 
+/** Far more than 360Giving's columns, and few enough that a line of commas cannot fill the memory. */
+const MAX_COLUMNS = 5000;
+
 /** Splits CSV as it arrives: quoted fields, doubled quotes, and line breaks inside quotes. */
 function csvRows(): { push(text: string): string[][]; end(): string[][] } {
   let row: string[] = [];
@@ -115,6 +118,7 @@ function csvRows(): { push(text: string): string[][]; end(): string[][] } {
   /** A quote just closed a field, unless another follows it. */
   let closing = false;
   const endField = () => {
+    if (row.length >= MAX_COLUMNS) throw new UnreadableFile();
     row.push(field);
     field = '';
     closing = false;

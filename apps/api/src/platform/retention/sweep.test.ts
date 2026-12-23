@@ -36,11 +36,13 @@ function fakeTransaction(counts: number[]) {
 }
 
 describe('the policies', () => {
-  it('come from the classification map, with the audit minimum', () => {
+  it('come from the classification map, each with its minimum and its default', () => {
     expect([...retentionPolicies]).toEqual([
-      ['audit', 365],
-      ['crm_import_jobs', 90],
-      ['crm_import_rows', 30],
+      ['audit', { minimumDays: 365, defaultDays: 365 }],
+      ['crm_import_jobs', { minimumDays: 90, defaultDays: 90 }],
+      ['crm_import_rows', { minimumDays: 30, defaultDays: 30 }],
+      ['privacy_breach', { minimumDays: 365, defaultDays: 2190 }],
+      ['privacy_rights_request', { minimumDays: 365, defaultDays: 2190 }],
     ]);
   });
 });
@@ -52,6 +54,8 @@ describe('the sweep policies', () => {
       'crm_import_jobs',
       'crm_import_rows',
       'forms_responses',
+      'privacy_breach',
+      'privacy_rights_request',
     ]);
     expect(retentionPolicies.has('forms_responses')).toBe(false);
   });
@@ -90,10 +94,16 @@ describe('the audit purge', () => {
     expect(calls()).toBe(sweepPolicies.length);
   });
 
-  it('applies forms_responses, and never audit, through app.apply_retention()', async () => {
+  it('applies each policy a function deletes for, and never audit, through app.apply_retention()', async () => {
     const { trx, policies } = fakeTransaction([0]);
     await sweepTenant(trx as never, 20);
-    expect(policies).toEqual(['crm_import_jobs', 'crm_import_rows', 'forms_responses']);
+    expect(policies).toEqual([
+      'crm_import_jobs',
+      'crm_import_rows',
+      'forms_responses',
+      'privacy_breach',
+      'privacy_rights_request',
+    ]);
   });
 });
 

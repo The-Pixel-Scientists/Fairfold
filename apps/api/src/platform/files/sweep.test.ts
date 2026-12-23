@@ -7,6 +7,7 @@
 import type { Transaction } from '@pixel-scientists/db';
 import { describe, expect, it } from 'vitest';
 
+import { noUploadStorage } from '../../../test/uploads.ts';
 import { sweepTenant, SWEEP_LIMIT } from './sweep.ts';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -78,7 +79,7 @@ describe('the sweep', () => {
   it('lists only this tenant under clean/ and withheld/', async () => {
     const { trx } = fakeTransaction([[], []], []);
     const { removal, listed } = fakeRemoval([], {});
-    await sweepTenant(trx, { removal }, TENANT, () => NOW);
+    await sweepTenant(trx, { removal, uploads: noUploadStorage }, TENANT, () => NOW);
     expect(listed).toEqual([`clean/${TENANT}/`, `withheld/${TENANT}/`]);
   });
 
@@ -91,7 +92,9 @@ describe('the sweep', () => {
       [clean(1)]: 5 * HOUR,
       [clean(2)]: HOUR / 2,
     });
-    expect(await sweepTenant(trx, { removal }, TENANT, () => NOW)).toMatchObject({ objects: 0 });
+    expect(
+      await sweepTenant(trx, { removal, uploads: noUploadStorage }, TENANT, () => NOW),
+    ).toMatchObject({ objects: 0 });
     expect(deleted).toEqual([]);
   });
 
@@ -109,7 +112,9 @@ describe('the sweep', () => {
       [clean(2)]: 2 * HOUR,
       [clean(3)]: 2 * HOUR,
     });
-    expect(await sweepTenant(trx, { removal }, TENANT, () => NOW)).toMatchObject({ objects: 3 });
+    expect(
+      await sweepTenant(trx, { removal, uploads: noUploadStorage }, TENANT, () => NOW),
+    ).toMatchObject({ objects: 3 });
     expect(deleted).toEqual([clean(1), clean(2), clean(3)]);
   });
 
@@ -119,7 +124,9 @@ describe('the sweep', () => {
       [clean(1), `clean/${TENANT}/notes.txt`, `clean/${TENANT}/${id(2)}/extra`],
       {},
     );
-    expect(await sweepTenant(trx, { removal }, TENANT, () => NOW)).toMatchObject({ objects: 0 });
+    expect(
+      await sweepTenant(trx, { removal, uploads: noUploadStorage }, TENANT, () => NOW),
+    ).toMatchObject({ objects: 0 });
     expect(deleted).toEqual([]);
   });
 
@@ -129,7 +136,7 @@ describe('the sweep', () => {
       [{ storage_key: withheld(1) }],
     );
     const { removal, deleted } = fakeRemoval([], {});
-    const counts = await sweepTenant(trx, { removal }, TENANT, () => NOW);
+    const counts = await sweepTenant(trx, { removal, uploads: noUploadStorage }, TENANT, () => NOW);
     expect(deleted).toEqual([withheld(1)]);
     expect(dropped).toEqual([id(1), id(2), id(3)]);
     expect(counts).toEqual({ released: 1, refused: 2, objects: 0 });
@@ -138,7 +145,9 @@ describe('the sweep', () => {
   it('refuses to run if the bucket keeps versions', async () => {
     const { trx } = fakeTransaction([], []);
     const { removal, listed } = fakeRemoval([], {}, true);
-    await expect(sweepTenant(trx, { removal }, TENANT, () => NOW)).rejects.toThrow('versions');
+    await expect(
+      sweepTenant(trx, { removal, uploads: noUploadStorage }, TENANT, () => NOW),
+    ).rejects.toThrow('versions');
     expect(listed).toEqual([]);
   });
 
@@ -147,7 +156,7 @@ describe('the sweep', () => {
     const { trx } = fakeTransaction([[], []], []);
     const ages = Object.fromEntries(keys.map((key) => [key, 2 * HOUR]));
     const { removal, deleted } = fakeRemoval(keys, ages);
-    await sweepTenant(trx, { removal }, TENANT, () => NOW);
+    await sweepTenant(trx, { removal, uploads: noUploadStorage }, TENANT, () => NOW);
     expect(deleted).toHaveLength(SWEEP_LIMIT);
   });
 });

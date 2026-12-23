@@ -20,7 +20,7 @@ $refuse$;
 REVOKE USAGE ON SCHEMA atlas FROM app_warehouse;
 DROP FUNCTION atlas.size_of(bigint, bigint[]);
 DROP FUNCTION atlas.year_of(date, integer);
-DROP FUNCTION atlas.uses_theme(text, text[]);
+DROP FUNCTION atlas.themes_of(text[]);
 DROP FUNCTION atlas.theme_query(text[]);
 DROP TABLE atlas.saved_view;
 DROP TABLE atlas.gap_note;

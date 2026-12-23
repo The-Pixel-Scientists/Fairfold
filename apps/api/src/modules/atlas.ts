@@ -99,7 +99,7 @@ export const atlasComposition: ModuleFactory = ({ platform }) => {
       route(routes.listGapOwners, handlers.listGapOwners),
       route(routes.listSavedViews, handlers.listSavedViews),
       route(routes.saveView, handlers.saveView, {
-        replay: ({ tx, context, id }) => handlers.readView(tx, context.membership.id, created(id)),
+        replay: ({ tx, context, id }) => handlers.readView(tx, context.membership, created(id)),
       }),
       route(routes.removeView, handlers.removeView),
       route(routes.listThemes, handlers.listThemes),

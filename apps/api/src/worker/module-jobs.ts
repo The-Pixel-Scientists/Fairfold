@@ -21,7 +21,7 @@ import { feedKeys } from '../platform/warehouse/feeds/seal.ts';
 import { METADATA_TOKEN_URL } from '../platform/warehouse/feeds/bigquery.ts';
 import { pinnedFetch } from '../outbound/pinned.ts';
 import { mailLogJob } from '../email/inbound/job.ts';
-import { erasureJob } from '../platform/erasure/index.ts';
+import { erasureJob, heldBy } from '../platform/erasure/index.ts';
 import { subjectAccessJob } from '../platform/subject-access/index.ts';
 import {
   collectModuleJobs,
@@ -46,7 +46,11 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         reminderSendJob(mail),
         voteLinksJob(),
         voteLinkJob(mail),
-        erasureJob({ contributions: composed.erasure, target: partyErasureTarget }),
+        erasureJob({
+          contributions: composed.erasure,
+          held: heldBy(composed.holds),
+          target: partyErasureTarget,
+        }),
         subjectAccessJob({ contributions: composed.subjectData, mergeSet: partyMergeSet, outputs }),
         auditLogExportJob(outputs),
         mailLogJob({ files, domain: inputs.settings?.mailLog?.domain }),

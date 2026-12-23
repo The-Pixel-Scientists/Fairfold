@@ -18,6 +18,9 @@ import type { FileSettings } from './settings.ts';
 
 export type Verdict = 'clean' | 'infected' | 'error';
 
+/** A file's bytes, in one piece or many. */
+type Content = AsyncIterable<Uint8Array> | Iterable<Uint8Array>;
+
 const CHUNK_BYTES = 64 * 1024;
 /** A real reply is a line; anything longer is not one. */
 const MAX_REPLY_BYTES = 1024;
@@ -35,18 +38,29 @@ export function parseReply(reply: string): Verdict {
   return NOT_SCANNED.test(match[1] ?? '') ? 'error' : 'infected';
 }
 
-function* frames(bytes: Uint8Array): Generator<Buffer> {
+async function* frames(content: Content): AsyncGenerator<Buffer> {
   yield Buffer.from('zINSTREAM\0');
-  for (let at = 0; at < bytes.length; at += CHUNK_BYTES) {
-    const chunk = bytes.subarray(at, at + CHUNK_BYTES);
-    const size = Buffer.alloc(4);
-    size.writeUInt32BE(chunk.length);
-    yield Buffer.concat([size, chunk]);
+  for await (const bytes of content) {
+    for (let at = 0; at < bytes.length; at += CHUNK_BYTES) {
+      const chunk = bytes.subarray(at, at + CHUNK_BYTES);
+      const size = Buffer.alloc(4);
+      size.writeUInt32BE(chunk.length);
+      yield Buffer.concat([size, chunk]);
+    }
   }
   yield Buffer.alloc(4);
 }
 
 export function scan(settings: FileSettings['clamd'], bytes: Uint8Array): Promise<Verdict> {
+  return scanStream(settings, [bytes], settings.timeoutMs);
+}
+
+/** scan() for bytes that arrive a piece at a time. A stream that fails is an `error`, as a file cut short is. */
+export function scanStream(
+  settings: FileSettings['clamd'],
+  content: Content,
+  timeoutMs: number,
+): Promise<Verdict> {
   return new Promise((resolve) => {
     const socket: Socket = connect({ host: settings.host, port: settings.port });
     let reply = Buffer.alloc(0);
@@ -59,7 +73,7 @@ export function scan(settings: FileSettings['clamd'], bytes: Uint8Array): Promis
     };
     const timer = setTimeout(() => {
       finish('error');
-    }, settings.timeoutMs);
+    }, timeoutMs);
 
     socket.on('error', () => {
       finish('error');
@@ -80,7 +94,7 @@ export function scan(settings: FileSettings['clamd'], bytes: Uint8Array): Promis
       finish(verdict === 'clean' && !sent ? 'error' : verdict);
     });
     socket.on('connect', () => {
-      pipeline(Readable.from(frames(bytes)), socket, { end: false }).then(
+      pipeline(Readable.from(frames(content)), socket, { end: false }).then(
         () => {
           sent = true;
         },

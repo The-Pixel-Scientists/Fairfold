@@ -34,6 +34,7 @@ const report = (n: number, change: object) => ({
   step: 'upcoming',
   submittedAt: null,
   opensOn: `2026-1${String(n)}-01`,
+  covers: null,
   writable: true,
   returnNotes: [],
   ...change,
@@ -165,6 +166,29 @@ describe('what needs the applicant', () => {
     open({ 'GET /portal/applications': problem(500, 'Something went wrong.') });
     expect(await screen.findByText(/We could not check what is waiting for you\./)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Grants' })).toBeTruthy();
+  });
+
+  it('does not say that nothing is waiting when it could not check an award', async () => {
+    open({
+      'GET /portal/applications': applicationList(awarded),
+      [`GET ${award}/agreement`]: problem(404, 'Not found.'),
+      [`GET ${award}/figures`]: problem(404, 'Not found.'),
+      [`GET ${award}/progress-reports`]: problem(429, 'Too many.'),
+    });
+    expect(await screen.findByText(/We could not check what is waiting for you\./)).toBeTruthy();
+    expect(screen.queryByText(/Nothing is waiting for you/)).toBeNull();
+  });
+
+  it('says there may be more when it could check only some of it', async () => {
+    open({
+      'GET /portal/applications': applicationList(summary(), awarded),
+      [`GET ${award}/agreement`]: problem(500, 'Down.'),
+      [`GET ${award}/figures`]: problem(404, 'Not found.'),
+      [`GET ${award}/progress-reports`]: ok({ reports: [] }),
+    });
+    const region = await section();
+    expect(await within(region).findAllByRole('listitem')).toHaveLength(1);
+    expect(within(region).getByText(/so there may be more\./)).toBeTruthy();
   });
 
   it('is not there where the funder does not take applications', async () => {

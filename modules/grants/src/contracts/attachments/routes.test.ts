@@ -7,11 +7,14 @@ import { describe, expect, it, vi } from 'vitest';
 import * as attachments from './routes.ts';
 
 const routes = Object.values(attachments.attachmentRoutes);
+const uploads = Object.values(attachments.attachmentUploads);
 const ID = '5c1d2e3f-4a5b-4c6d-8e7f-a0b1c2d3e4f5';
 
 describe('attachment routes', () => {
   it('keep every route rule', () => {
-    for (const route of routes) expect(checkRoute(route), route.path).toEqual([]);
+    for (const route of [...routes, ...uploads]) {
+      expect(checkRoute(route), route.path).toEqual([]);
+    }
   });
 
   it('are all listed in attachmentRoutes', () => {
@@ -24,6 +27,10 @@ describe('attachment routes', () => {
   it("let applicants reach their own applications' files, and staff a submission's", () => {
     expect(routes.map((route) => [`${route.method} ${route.path}`, route.scope])).toEqual([
       ['POST /portal/applications/:applicationId/fields/:fieldId/files', 'own_application'],
+      [
+        'POST /portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId/attach',
+        'own_application',
+      ],
       ['GET /portal/applications/:applicationId/files', 'own_application'],
       ['DELETE /portal/applications/:applicationId/files/:fileId', 'own_application'],
       ['GET /portal/applications/:applicationId/files/:fileId', 'own_application'],
@@ -36,6 +43,17 @@ describe('attachment routes', () => {
           ? { module: 'grants', permission: 'grants.applications.apply' }
           : { audience: 'console', module: 'grants', permission: 'grants.applications.read' },
       );
+    }
+  });
+
+  it('let applicants alone send a large file, to their own application', () => {
+    for (const route of uploads) {
+      expect(route, route.path).toMatchObject({
+        audience: 'portal',
+        module: 'grants',
+        permission: 'grants.applications.apply',
+        scope: 'own_application',
+      });
     }
   });
 
@@ -56,7 +74,9 @@ describe('attachment routes', () => {
     const params = new Set(
       routes.flatMap((route) => route.path.split('/').filter((part) => part.startsWith(':'))),
     );
-    expect(params).toEqual(new Set([':applicationId', ':fieldId', ':fileId', ':submissionId']));
+    expect(params).toEqual(
+      new Set([':applicationId', ':fieldId', ':uploadId', ':fileId', ':submissionId']),
+    );
     for (const route of routes) expect(route, route.path).not.toHaveProperty('query');
     const { uploadAttachment, downloadAttachment } = attachments;
     expect(

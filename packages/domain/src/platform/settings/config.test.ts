@@ -31,6 +31,7 @@ describe('configuration entity types', () => {
       'insight.report_definition',
       'insight.disclosure_rule',
       'impact.framework',
+      'privacy.portal_setting',
     ]);
     for (const type of ['crm.list', 'grants.programme', '__proto__', 'toString']) {
       expect(Object.hasOwn(configDiffSchemas, type), type).toBe(false);
@@ -56,6 +57,10 @@ describe('configuration diffs', () => {
       ],
       'platform.module': [{ field: 'enabled', from: true, to: false }],
       'platform.retention': [{ field: 'days', from: 365, to: 730 }],
+      'privacy.portal_setting': [
+        { field: 'staffCheck', from: false, to: true },
+        { field: 'introduction', from: '', to: 'Ask us here.' },
+      ],
       'platform.embed_origins': [{ field: 'origin', from: null, to: 'https://www.example.org' }],
       'platform.document_template': [
         { field: 'version', from: 1, to: 2 },
@@ -173,6 +178,11 @@ describe('configuration diffs', () => {
         [{ path: `indicators.${ITEM}.value`, from: null, to: 12 }],
         [{ path: 'outcomes.f_policy.name', from: null, to: 'x' }],
         [{ path: `results.${ITEM}`, from: null, to: 3 }],
+      ],
+      'privacy.portal_setting': [
+        [],
+        [{ field: 'takesRequests', from: 'yes', to: 'no' }],
+        [{ field: 'summary', from: '', to: 'x' }],
       ],
     };
     for (const type of configEntityTypes) {

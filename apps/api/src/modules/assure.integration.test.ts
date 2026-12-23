@@ -698,6 +698,10 @@ describe('dismissing a duplicate flag', () => {
   });
 });
 
+/** An answer as text without its ids, as a random id can hold any four digits. */
+const withoutIds = (value: unknown) =>
+  JSON.stringify(value).replaceAll(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, 'id');
+
 describe('shared bank details', () => {
   const PATH = '/console/shared-bank-details';
   interface List {
@@ -770,7 +774,7 @@ describe('shared bank details', () => {
       'Wexcombe Allotments',
     ]);
     expect(pair?.flag).toMatchObject({ signal: 'shared_bank_details', dismissal: null });
-    expect(JSON.stringify(pairs)).not.toMatch(/4321|sort|last4/i);
+    expect(withoutIds(pairs)).not.toMatch(/4321|sort|last4/i);
     // The same account at another funder is that funder's, and is never compared.
     expect((await list(b.officer)).pairs).toEqual([]);
     expect((await send(reviewerA, 'GET', PATH)).statusCode).toBe(403);
@@ -799,7 +803,7 @@ describe('shared bank details', () => {
     });
     const events = await auditRows(a.tenant, 'assure.duplicate_flag.dismissed');
     expect(events.filter(({ entity_id }) => entity_id === mine?.id)).toHaveLength(1);
-    expect(JSON.stringify(events)).not.toMatch(/Quillfeather|Wexcombe|4321/);
+    expect(withoutIds(events)).not.toMatch(/Quillfeather|Wexcombe|4321/);
   });
 });
 

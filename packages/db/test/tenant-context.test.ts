@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createDatabase, internalsOf } from '../src/database.ts';
 import {
+  allowLongWaits,
   TenantLeakError,
   trustedJobRequest,
   trustedSessionUser,
@@ -279,6 +280,33 @@ describe('trustedTenantId', () => {
     ['a uuid with SQL after it', "7d0f3f5e-0c1b-4a57-9d43-6c2b1f0a9e01'; RESET ALL; --"],
   ])('refuses %s', (_, value) => {
     expect(() => trustedTenantId(value)).toThrow('A tenant id must be a uuid in lower case.');
+  });
+});
+
+describe('allowLongWaits', () => {
+  it('lengthens the idle limit for its own transaction alone', async () => {
+    const db = createDatabase(databaseSettings('app_api', 1));
+    const limit = (trx: Kysely<unknown>) =>
+      sql<{ limit: string }>`
+        SELECT pg_catalog.current_setting('idle_in_transaction_session_timeout') AS "limit"
+      `
+        .execute(trx)
+        .then(({ rows }) => rows[0]?.limit);
+    try {
+      const usual = await withTenant(db, tenantA, limit);
+      const longer = await withTenant(db, tenantA, async (trx) => {
+        await allowLongWaits(trx, 300_000);
+        return limit(trx);
+      });
+      expect(longer).toBe('5min');
+      expect(usual).not.toBe(longer);
+      expect(await withTenant(db, tenantA, limit)).toBe(usual);
+      await expect(withTenant(db, tenantA, (trx) => allowLongWaits(trx, 0))).rejects.toThrow(
+        'above 0',
+      );
+    } finally {
+      await db.destroy();
+    }
   });
 });
 

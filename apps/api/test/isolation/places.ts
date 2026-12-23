@@ -221,6 +221,13 @@ export const places: Readonly<Record<string, Place>> = {
     'file_id IS NOT NULL',
   ),
   '/console/historic-files/:documentId': of('grants.historic_file', { documentId: 'id' }),
+  // A file sent in parts is only for the member who began it.
+  '/console/historic-files/:documentId/uploads/:uploadId': {
+    from: `app.file_upload u JOIN app.file_upload_part p ON p.file_id = u.id
+             JOIN grants.historic_file h ON u.target = 'grants.historic_file:' || h.id`,
+    ids: { documentId: 'h.id', uploadId: 'u.id', partId: 'p.id' },
+    membership: 'u.created_by',
+  },
   '/console/historic-imports/:importId': of('grants.historic_import', { importId: 'id' }),
   '/console/history-imports/:importId': of('grants.history_import', { importId: 'id' }),
   '/console/labels/:labelId': of('grants.label', { labelId: 'id' }),
@@ -589,6 +596,7 @@ export const places: Readonly<Record<string, Place>> = {
     requestId: 'request_id',
     taskId: 'id',
   }),
+  '/console/legal-holds/:holdId': of('privacy.legal_hold', { holdId: 'id' }),
   '/console/subject-access-requests/:requestId': job('subject_access'),
   '/console/erasure-requests/:requestId': job('erasure'),
 
@@ -604,6 +612,19 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/stories/:storyId/consents/:consentId': of('engage.story_consent', {
     storyId: 'story_id',
     consentId: 'id',
+  }),
+  '/console/stories/:storyId/pictures/:pictureId': of('engage.story_picture', {
+    storyId: 'story_id',
+    pictureId: 'id',
+  }),
+  '/console/public-page/awards/:applicationId/hold-back': of(
+    'grants.decision',
+    { applicationId: 'application_id' },
+    `outcome = 'accepted' AND released_at IS NOT NULL
+     AND application_id NOT IN (SELECT u.application_id FROM engage.unlisted_award u)`,
+  ),
+  '/console/public-page/awards/:applicationId/list': of('engage.unlisted_award', {
+    applicationId: 'application_id',
   }),
 
   // Forms.
@@ -802,6 +823,12 @@ export const places: Readonly<Record<string, Place>> = {
     where: "status = 'draft' AND submission_route = 'portal'",
     person: 'applicant_person_id',
   },
+  '/portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId': {
+    from: `app.file_upload u JOIN app.file_upload_part p ON p.file_id = u.id
+             JOIN grants.application a ON u.target = 'grants.application:' || a.id || ':f_accounts'`,
+    ids: { applicationId: 'a.id', fieldId: "'f_accounts'", uploadId: 'u.id', partId: 'p.id' },
+    membership: 'u.created_by',
+  },
   '/portal/applications/:applicationId/figures/:figureId': onApplication(
     'impact.reported_figure',
     'figureId',
@@ -829,6 +856,12 @@ export const places: Readonly<Record<string, Place>> = {
     ids: { organisationId: 'object_id' },
     where: "type = 'contact_for' AND ends_on IS NULL",
     person: 'subject_id',
+  },
+  '/portal/rights-requests/:requestId': {
+    from: 'privacy.rights_request',
+    ids: { requestId: 'id' },
+    membership: 'sent_by',
+    where: 'sent_by IS NOT NULL',
   },
   '/portal/rounds/:roundId': of(
     'grants.round r JOIN grants.programme p ON p.id = r.programme_id',
@@ -871,6 +904,7 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   sponsorId: 'membershipId',
   budgetHolderId: 'membershipId',
   member: 'membershipId',
+  reviewer: 'membershipId',
   goingId: 'membershipId',
   programme: 'programmeId',
   submission: 'submissionId',

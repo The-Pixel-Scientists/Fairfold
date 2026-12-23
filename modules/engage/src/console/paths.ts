@@ -16,6 +16,8 @@ export const NEW_STORY_PATH = '/communications/stories/new';
 export const storyPath = (storyId: string) => `/communications/stories/${storyId}`;
 export const editStoryPath = (storyId: string) => `/communications/stories/${storyId}/edit`;
 
+export const PUBLIC_PAGE_PATH = '/communications/public-page';
+
 export const EVENTS_PATH = '/communications/events';
 export const NEW_EVENT_PATH = '/communications/events/new';
 

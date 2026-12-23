@@ -2,9 +2,9 @@
 //
 // privacy's part of a party merge against the test database, as app_api (the
 // role the merge runs as), each call in its own tenant transaction: the
-// requests that name the loser move to the survivor with nothing else about
+// requests and holds that name the loser move to the survivor with nothing else about
 // them changed, an organisation merge moves nothing, nothing of another
-// tenant moves, and a restore always refuses.
+// tenant moves, and a restore moves back what it moved and nothing else.
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -14,11 +14,13 @@ import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   addPrivacyParts,
+  holdRow,
   type PrivacyParts,
 } from '../../../../packages/db/test/privacy/fixtures.ts';
 import {
   asMigratorIn,
   createTestTenant,
+  insertRow,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
 import { privacyRepoint } from './repoint.ts';
@@ -27,17 +29,26 @@ interface Fixture {
   readonly tenant: TestTenant;
   readonly parts: PrivacyParts;
   readonly survivor: string;
+  readonly hold: string;
 }
 
 let db: ReturnType<typeof createDatabase<unknown>>;
 
 async function addFixture(): Promise<Fixture> {
   const tenant = await createTestTenant();
-  return asMigratorIn(tenant.id, async (client) => ({
-    tenant,
-    parts: await addPrivacyParts(client, tenant),
-    survivor: await addPerson(client, tenant),
-  }));
+  return asMigratorIn(tenant.id, async (client) => {
+    const parts = await addPrivacyParts(client, tenant);
+    return {
+      tenant,
+      parts,
+      survivor: await addPerson(client, tenant),
+      hold: await insertRow(
+        client,
+        'privacy.legal_hold',
+        holdRow(tenant, parts.person, parts.member),
+      ),
+    };
+  });
 }
 
 const repoint = (
@@ -60,6 +71,15 @@ const request = (fixture: Fixture) =>
     return rows[0] as Record<string, unknown>;
   });
 
+const heldPerson = (fixture: Fixture) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ person_id: string }>(
+      'SELECT person_id FROM privacy.legal_hold WHERE id = $1',
+      [fixture.hold],
+    );
+    return rows[0]?.person_id;
+  });
+
 beforeAll(() => {
   const { host, port, database, password } = databaseSettings('app_api', 4);
   db = createDatabase({
@@ -78,7 +98,7 @@ afterAll(async () => {
 });
 
 describe('the privacy re-point', { timeout: 120_000 }, () => {
-  it("moves the loser's requests to the survivor and changes nothing else about them", async () => {
+  it("moves the loser's requests and holds to the survivor and changes nothing else about them", async () => {
     const fixture = await addFixture();
     const before = await request(fixture);
 
@@ -88,9 +108,26 @@ describe('the privacy re-point', { timeout: 120_000 }, () => {
       ok: true,
       rows: [
         { table: 'privacy.rights_request', rowId: fixture.parts.request, change: 'repointed' },
+        { table: 'privacy.legal_hold', rowId: fixture.hold, change: 'repointed' },
       ],
     });
     expect(await request(fixture)).toEqual({ ...before, subject_person_id: fixture.survivor });
+    expect(await heldPerson(fixture)).toBe(fixture.survivor);
+
+    // An unmerge moves both back, and refuses once either no longer names the survivor.
+    const restore = () =>
+      withTenant(db, trustedTenantId(fixture.tenant.id), (tx) =>
+        privacyRepoint.restore(tx, {
+          loserId: fixture.parts.person,
+          survivorId: fixture.survivor,
+          kind: 'person',
+          rows: result.ok ? result.rows : [],
+        }),
+      );
+    expect(await restore()).toMatchObject({ ok: true });
+    expect(await request(fixture)).toEqual(before);
+    expect(await heldPerson(fixture)).toBe(fixture.parts.person);
+    expect(await restore()).toEqual({ ok: false, conflict: 'rows_changed' });
   });
 
   it('moves nothing in an organisation merge', async () => {

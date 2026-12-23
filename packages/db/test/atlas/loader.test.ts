@@ -61,6 +61,34 @@ describe('the open grants loader', { timeout: 60_000 }, () => {
       expect(await loadFile(client, 'one', five.slice(0, 3))).toBe('loaded');
     }));
 
+  it('takes a far shorter file when the operator has moved the first day', () =>
+    asWorker(async (client) => {
+      await setSources(client, [source('one')]);
+      const five = ['a', 'b', 'c', 'd', 'e'].map((ref) => grant(ref));
+      await loadFile(client, 'one', five);
+      await setSources(client, [source('one', { since: '2024-01-01' })]);
+      expect(await loadFile(client, 'one', five.slice(0, 1))).toBe('loaded');
+      // From then on the new size is the one to compare with.
+      expect(await loadFile(client, 'one', five)).toBe('loaded');
+      expect(await loadFile(client, 'one', five.slice(0, 1))).toBe('too_few');
+    }));
+
+  it('gives up a load that another has overtaken, so it can never show in part', () =>
+    asWorker(async (client) => {
+      await setSources(client, [source('one')]);
+      const slow = await startLoad(client, 'one');
+      await addGrants(client, slow, [grant('a'), grant('b')]);
+      const next = await startLoad(client, 'one');
+      const more = [slow, JSON.stringify([grant('c')])];
+      expect(await outcome(client, 'SELECT atlas.add_open_grants($1, $2)', more)).toBe('55000');
+      expect(
+        await outcome(client, "SELECT atlas.finish_open_load($1, sha256('x'), null, '{}')", [slow]),
+      ).toBe('55000');
+      await addGrants(client, next, [grant('d')]);
+      expect(await finishLoad(client, next, null)).toBe('loaded');
+      expect(await shown(client)).toEqual({ 'one d': true });
+    }));
+
   it('counts a grant two sources have from the first of them, and again if that one goes', () =>
     asWorker(async (client) => {
       await setSources(client, [source('one'), source('two')]);

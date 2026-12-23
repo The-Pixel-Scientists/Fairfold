@@ -5,7 +5,7 @@
 // the server uses, and the server checks every step again as it imports.
 
 import { call } from '@pixel-scientists/domain/api';
-import { Button, asProblem, useNavigate } from '@pixel-scientists/ui';
+import { Button, Link, asProblem, useNavigate } from '@pixel-scientists/ui';
 import { useId, useRef, useState } from 'react';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
@@ -16,6 +16,7 @@ import {
   PROGRAMME_FILE_MAX_BYTES,
   programmeFileSchema,
   type ProgrammeFile,
+  type ProgrammeImport,
 } from '../../contracts/index.ts';
 import { saveText } from '../export/save.ts';
 import { programmePath } from './paths.ts';
@@ -48,6 +49,28 @@ export function FileProblem({ title, messages }: { title: string; messages: read
               <li key={message}>{message}</li>
             ))}
           </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** What an import could not bring, under the page's header, with the way to the new programme. */
+export function LeftOut({ made }: { made: ProgrammeImport | null }) {
+  return (
+    <div role="status" className="text-body text-ink empty:hidden">
+      {made !== null && (
+        <>
+          <p className="font-medium">
+            <Link to={programmePath(made.id)}>{made.title}</Link> is imported as a draft, without
+            these parts of the file
+          </p>
+          <ul className="list-disc pl-5">
+            {made.leftOut.map((what) => (
+              <li key={what}>{what}</li>
+            ))}
+          </ul>
+          <p className="text-muted">Set up what you still need by hand. This list is not kept.</p>
         </>
       )}
     </div>
@@ -135,8 +158,18 @@ export async function readProgrammeFile(
   };
 }
 
-/** Makes a new draft programme from a set-up file, then opens it; says what went wrong through `onProblem`. */
-export function ImportProgramme({ onProblem }: { onProblem: (messages: string[]) => void }) {
+/**
+ * Makes a new draft programme from a set-up file, then opens it. Where parts
+ * of the file were left out it stays, and hands them over through `onLeftOut`.
+ * Says what went wrong through `onProblem`.
+ */
+export function ImportProgramme({
+  onProblem,
+  onLeftOut,
+}: {
+  onProblem: (messages: string[]) => void;
+  onLeftOut: (made: ProgrammeImport | null) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const navigate = useNavigate();
@@ -146,6 +179,7 @@ export function ImportProgramme({ onProblem }: { onProblem: (messages: string[])
   async function importFile(chosen: File) {
     setPending(true);
     setMessages([]);
+    onLeftOut(null);
     try {
       const read = await readProgrammeFile(chosen);
       if ('messages' in read) {
@@ -153,7 +187,8 @@ export function ImportProgramme({ onProblem }: { onProblem: (messages: string[])
         return;
       }
       const made = await call(importProgrammeFile, { body: read.file });
-      navigate(programmePath(made.id));
+      if (made.leftOut.length === 0) navigate(programmePath(made.id));
+      else onLeftOut(made);
     } catch (error) {
       const problem = asProblem(error);
       setMessages(

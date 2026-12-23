@@ -4,7 +4,13 @@
 // The platform has already checked the session, the permission and the scope
 // rule. The acting person comes from the session alone, never from a request.
 
-import type { FileRefusal, FileType, FileView } from '@pixel-scientists/domain/files';
+import type {
+  FileRefusal,
+  FileType,
+  FileView,
+  UploadPlan,
+  UploadRefusal,
+} from '@pixel-scientists/domain/files';
 
 import type { Tx } from '../programme/tables.ts';
 
@@ -20,6 +26,22 @@ export interface AttachmentContext {
       readonly allowedTypes: readonly FileType[];
       readonly maxBytes: number;
     }): Promise<{ readonly file: FileView } | { readonly refusal: FileRefusal }>;
+    /** Files of more than 10 MiB, sent in parts (ADR 0065). */
+    readonly uploads: {
+      begin(input: {
+        readonly name: string;
+        readonly bytes: number;
+        readonly allowedTypes: readonly FileType[];
+        readonly maxBytes: number;
+        readonly target: string;
+      }): Promise<{ readonly plan: UploadPlan } | { readonly refusal: FileRefusal }>;
+      take(ref: {
+        readonly uploadId: string;
+        readonly target: string;
+        readonly allowedTypes: readonly FileType[];
+        readonly maxBytes: number;
+      }): Promise<{ readonly file: FileView } | { readonly refusal: FileRefusal | UploadRefusal }>;
+    };
     send(
       fileId: string,
       options: { readonly audit: boolean },

@@ -274,9 +274,10 @@ describe('rawUploadProblems', () => {
       { raw: ['application/octet-stream', 'application/octet-stream'], maxBytes: 1024 },
       { raw: 'application/octet-stream', maxBytes: 1024 },
       { raw: ['application/octet-stream'], maxBytes: 1024, name: 'x' },
+      { raw: ['application/octet-stream'], maxBytes: 1024, part: false },
     ]) {
       expect(rawUploadProblems(body as unknown as RawUploadBody), JSON.stringify(body)).toEqual([
-        `A raw upload body is { raw: ['application/octet-stream'], maxBytes } with maxBytes from 1 to ${String(MAX_FILE_BYTES)}.`,
+        `A raw upload body is { raw: ['application/octet-stream'], maxBytes } with maxBytes from 1 to ${String(MAX_FILE_BYTES)}, and part: true for one part of a larger file.`,
       ]);
     }
   });

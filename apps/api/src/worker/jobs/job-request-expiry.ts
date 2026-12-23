@@ -75,7 +75,7 @@ export interface ExpiryPorts {
 /** Expire the tenant's due requests, remove their outputs, and return how many expired. */
 export async function expireDueRequests(
   ports: ExpiryPorts,
-  { removal }: SweepStorage,
+  { removal }: Pick<SweepStorage, 'removal'>,
   log: RunLogger,
   jobId: string,
 ): Promise<number> {
@@ -156,7 +156,10 @@ function tenantPorts(trx: Transaction<unknown>, actor: JobActor): ExpiryPorts {
   };
 }
 
-export const jobRequestExpiryHandler = (deps: SweepStorage, log: RunLogger): JobHandler<unknown> =>
+export const jobRequestExpiryHandler = (
+  deps: Pick<SweepStorage, 'removal'>,
+  log: RunLogger,
+): JobHandler<unknown> =>
   defineHandler<unknown, (typeof jobRequestExpiryQueue)['data'], 'tenant'>(
     jobRequestExpiryQueue,
     async (trx, job) => {

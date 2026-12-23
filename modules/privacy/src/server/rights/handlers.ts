@@ -9,7 +9,7 @@
 
 import type { JobRequest } from '@pixel-scientists/domain/platform/subject-access';
 
-import type { ConsentHistory } from '../../contracts/index.ts';
+import type { ConsentHistory, ErasurePreview } from '../../contracts/index.ts';
 import { privacyDb, type Args, type PrivacyDependencies, type ReplayArgs } from '../context.ts';
 import type { RequestParams } from '../requests/handlers.ts';
 import { readRequestRow, type RequestRow } from '../requests/read.ts';
@@ -145,6 +145,16 @@ export function rightsHandlers(deps: PrivacyDependencies) {
     return status;
   }
 
+  async function getErasurePreview({
+    tx,
+    context,
+    input,
+  }: RightsArgs<RequestParams>): Promise<ErasurePreview> {
+    const row = await readRequestRow(tx, input.params.requestId);
+    if (row === undefined) throw deps.notFound();
+    return context.subjectRights.erasurePreview(row.subject_person_id);
+  }
+
   async function getConsentHistory({
     context,
     input,
@@ -161,6 +171,7 @@ export function rightsHandlers(deps: PrivacyDependencies) {
     getRequestExport,
     startRequestErasure,
     getRequestErasure,
+    getErasurePreview,
     getConsentHistory,
     replayStartRequestExport: replayStarted('export_job_request_id'),
     replayStartRequestErasure: replayStarted('erasure_job_request_id'),

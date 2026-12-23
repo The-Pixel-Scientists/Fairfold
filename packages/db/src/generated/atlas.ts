@@ -160,6 +160,7 @@ export interface AtlasSource {
 }
 
 export interface AtlasSourceLoad {
+  abandoned_at: Timestamp | null;
   etag: string | null;
   finished_at: Timestamp | null;
   grants: Generated<number>;
@@ -167,6 +168,7 @@ export interface AtlasSourceLoad {
   left_out: Generated<Json>;
   replaced_at: Timestamp | null;
   sha256: Buffer | null;
+  since: Timestamp | null;
   source_id: string;
   started_at: Generated<Timestamp>;
 }

@@ -145,7 +145,10 @@ describe('importing a programme', () => {
     const sent = stubApi({
       ...manager(),
       [api.programmes]: ok({ programmes: [] }),
-      [IMPORT]: { status: 201, body: { id: NEW_ID, title: programme.title, rounds: 1 } },
+      [IMPORT]: {
+        status: 201,
+        body: { id: NEW_ID, title: programme.title, rounds: 1, leftOut: [] },
+      },
       [`GET /console/programmes/${NEW_ID}`]: ok({ ...programme, id: NEW_ID }),
       [`GET /console/programmes/${NEW_ID}/rounds`]: ok({ rounds: [] }),
       [`GET /console/programmes/${NEW_ID}/email-templates`]: reads[api.emails],
@@ -160,6 +163,34 @@ describe('importing a programme', () => {
       expect(window.location.pathname).toBe(`/northfield/programmes/${NEW_ID}`);
     });
     expect(sent.find(({ key }) => key === IMPORT)?.body).toEqual(setUpFile);
+  });
+
+  it('stays to say what it left out, with the way to the new programme', async () => {
+    const leftOut = ['The flow of “Round one”: adding the label “Urgent”, on arrival in “Intake”.'];
+    const sent = stubApi({
+      ...manager(),
+      [api.programmes]: ok({ programmes: [] }),
+      [IMPORT]: { status: 201, body: { id: NEW_ID, title: 'Play', rounds: 1, leftOut } },
+    });
+    openConsole('/northfield/programmes');
+
+    await choose(asFile(setUpFile));
+
+    const item = await screen.findByText(leftOut[0] ?? '');
+    const status = item.closest('[role="status"]') as HTMLElement;
+    expect(within(status).getByRole('link', { name: 'Play' }).getAttribute('href')).toBe(
+      `/northfield/programmes/${NEW_ID}`,
+    );
+    expect(window.location.pathname).toBe('/northfield/programmes');
+    // The list is read again, with the new draft in it.
+    await waitFor(() => {
+      expect(sent.filter(({ key }) => key === api.programmes)).toHaveLength(2);
+    });
+
+    // Another file that is wrong takes the old list away.
+    await choose(asFile('not json at all'));
+    expect(await screen.findByText(/This file is not a programme set-up file/)).toBeTruthy();
+    expect(screen.queryByText(leftOut[0] ?? '')).toBeNull();
   });
 
   it('refuses a file that is not a set-up file, and sends nothing', async () => {

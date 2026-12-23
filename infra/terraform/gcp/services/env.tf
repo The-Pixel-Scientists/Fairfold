@@ -34,7 +34,7 @@ locals {
     TPS_STORAGE_SCANNER_ACCESS_KEY_ID = google_storage_hmac_key.files["scanner"].access_id
     TPS_CLAMD_HOST                    = var.clamd.host
     TPS_CLAMD_PORT                    = tostring(var.clamd.port)
-    # ADR 0047: 5 seconds after clamd's MaxScanTime.
+    # ADR 0047: how long one request waits for a scan. Larger files wait longer, in the worker (ADR 0065).
     TPS_CLAMD_TIMEOUT_MS = "25000"
     TPS_FILES_MAX_STORES = "4"
   }

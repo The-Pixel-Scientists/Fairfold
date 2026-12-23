@@ -61,8 +61,9 @@ Where the same grant is in two sources, the one listed first is used.
   its date, and an administrator sees why on **Funding Map**, **Where it comes
   from**, and on Home.
 - A file with fewer than half the grants of the last one is refused, because
-  a file that was cut off looks like a real one. If a source really has
-  shrunk that much, give it a new `key`.
+  a file that was cut off looks like a real one. It is taken the first time
+  after you change `since`. If a source really has shrunk that much, give it
+  a new `key`.
 - Take a source out of the setting and its grants leave the map the next
   morning.
 

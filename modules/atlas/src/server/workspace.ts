@@ -155,6 +155,8 @@ export function workspaceHandlers(deps: AtlasDependencies) {
               tenant_id: eb.fn<string>('app.current_tenant_id', []),
               created_by: context.membership.id,
             }))
+            // Two people can press Set up at once. The second waits, then saves over the first.
+            .onConflict((conflict) => conflict.column('tenant_id').doUpdateSet(values))
             .returning('id')
             .executeTakeFirstOrThrow()
         : await atlasDb(tx)
@@ -256,7 +258,11 @@ export function workspaceHandlers(deps: AtlasDependencies) {
     place: row.region_code,
   });
 
-  const views = async (tx: Tx, membershipId: string, only?: string): Promise<SavedView[]> => {
+  const views = async (
+    tx: Tx,
+    { id: membershipId, permissions }: AtlasContext['membership'],
+    only?: string,
+  ): Promise<SavedView[]> => {
     let query = atlasDb(tx)
       .selectFrom('atlas.saved_view')
       .select(['id', 'name', 'filters', 'shared', 'created_by'])
@@ -271,12 +277,19 @@ export function workspaceHandlers(deps: AtlasDependencies) {
       filters: row.filters as SavedView['filters'],
       shared: row.shared,
       isMine: row.created_by === membershipId,
+      // A shared view outlives whoever saved it, so whoever keeps the settings can clear it away.
+      canRemove:
+        row.created_by === membershipId || (row.shared && permissions.has('atlas.settings.manage')),
       by: names.get(row.created_by) ?? null,
     }));
   };
 
-  const readView = async (tx: Tx, membershipId: string, viewId: string): Promise<SavedView> => {
-    const [view] = await views(tx, membershipId, viewId);
+  const readView = async (
+    tx: Tx,
+    membership: AtlasContext['membership'],
+    viewId: string,
+  ): Promise<SavedView> => {
+    const [view] = await views(tx, membership, viewId);
     if (view === undefined) throw deps.notFound();
     return view;
   };
@@ -561,7 +574,7 @@ export function workspaceHandlers(deps: AtlasDependencies) {
     },
 
     listSavedViews: async ({ tx, context }: Pick<Args<unknown>, 'tx' | 'context'>) => ({
-      views: await views(tx, context.membership.id),
+      views: await views(tx, context.membership),
     }),
     saveView: async ({
       tx,
@@ -569,7 +582,7 @@ export function workspaceHandlers(deps: AtlasDependencies) {
       input,
     }: Args<{ body: SavedViewInput }>): Promise<SavedView> => {
       const { name, filters, shared } = input.body;
-      const mine = (await views(tx, context.membership.id)).filter(({ isMine }) => isMine);
+      const mine = (await views(tx, context.membership)).filter(({ isMine }) => isMine);
       if (mine.length >= MOST_VIEWS) throw deps.refuse(409, atlasMessages.viewsFull);
       const { id } = await naming(atlasMessages.viewTaken, () =>
         atlasDb(tx)
@@ -585,17 +598,18 @@ export function workspaceHandlers(deps: AtlasDependencies) {
           .executeTakeFirstOrThrow(),
       );
       await context.audit.record({ action: 'atlas.saved_view.added', entityId: id });
-      return readView(tx, context.membership.id, id);
+      return readView(tx, context.membership, id);
     },
     removeView: async ({
       tx,
       context,
       input,
     }: Args<{ params: { viewId: string } }>): Promise<undefined> => {
+      const { viewId } = input.params;
+      if (!(await readView(tx, context.membership, viewId)).canRemove) throw deps.notFound();
       const removed = await atlasDb(tx)
         .deleteFrom('atlas.saved_view')
-        .where('id', '=', input.params.viewId)
-        .where('created_by', '=', context.membership.id)
+        .where('id', '=', viewId)
         .returning('id')
         .executeTakeFirst();
       if (removed === undefined) throw deps.notFound();

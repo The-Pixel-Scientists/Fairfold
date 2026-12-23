@@ -5,10 +5,11 @@
 // source, a client pinned to its host. Sources are read one at a time. A
 // file is read as it arrives and its grants stored in batches, each in a
 // transaction of its own, so nothing is held idle while the file comes down.
-// Only the last step shows the new grants, in place of the old ones. Any
-// failure is recorded against its source as a code, leaves the last good
-// copy in place and does not stop the sources after it. Nothing from a file,
-// an address or an error reaches a log.
+// Only the last step shows the new grants, in place of the old ones. A
+// source's failure is recorded against it as a code, leaves the last good
+// copy in place and does not stop the sources after it. A failure of the
+// database is no fault of the source's: it fails the job, which runs again.
+// Nothing from a file or an address reaches a log.
 
 import type { LeftOutReason, LoadFailure } from '../contracts/index.ts';
 import { atlasDb, type Tx } from './context.ts';
@@ -60,6 +61,30 @@ class LoadFailed extends Error {
     this.reason = reason;
   }
 }
+
+/** The database failed, or another run has taken the load over. `cause` is what it said. */
+class StoreFailed extends Error {
+  constructor(cause: unknown) {
+    super('The grants could not be stored.', { cause });
+    this.name = 'StoreFailed';
+  }
+}
+
+/** A value the tables refuse: PostgreSQL's data and constraint errors. */
+const REFUSED = /^2[23][0-9A-Z]{3}$/;
+
+/** Runs a step in the database, telling a value it refuses from a database that failed. */
+const storing =
+  (inTransaction: InTransaction): InTransaction =>
+  async (work) => {
+    try {
+      return await inTransaction(work);
+    } catch (error) {
+      const { code } = error as { code?: unknown };
+      if (typeof code === 'string' && REFUSED.test(code)) throw new LoadFailed('unreadable');
+      throw new StoreFailed(error);
+    }
+  };
 
 /** What a server may call each format. A web page, which an outage often answers with, is neither. */
 const TYPES = {
@@ -127,7 +152,10 @@ async function refreshOne(
     AbortSignal.timeout(limits.ms),
   );
   if (response.status === 304 && etag !== null) return 'unchanged';
-  if (!response.ok) throw new LoadFailed('unavailable');
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new LoadFailed('unavailable');
+  }
   if (!TYPES[source.format].test(response.headers.get('content-type') ?? '')) {
     await response.body?.cancel();
     throw new LoadFailed('refused');
@@ -171,8 +199,9 @@ export function openGrantsRefresh(deps: RefreshDependencies) {
     for (const source of deps.sources) {
       let outcome: RefreshOutcome['outcome'];
       try {
-        outcome = await refreshOne(source, deps, inTransaction);
+        outcome = await refreshOne(source, deps, storing(inTransaction));
       } catch (error) {
+        if (error instanceof StoreFailed) throw error.cause;
         outcome =
           error instanceof LoadFailed
             ? error.reason

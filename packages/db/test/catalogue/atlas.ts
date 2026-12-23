@@ -34,7 +34,7 @@ const countsOnce = [
 const readers = [
   'atlas.size_of(bigint, bigint[])',
   'atlas.theme_query(text[])',
-  'atlas.uses_theme(text, text[])',
+  'atlas.themes_of(text[])',
   'atlas.year_of(date, integer)',
 ] as const;
 
@@ -73,13 +73,15 @@ const definerFunctions: SchemaCatalogue['definerFunctions'] = [
         'source select',
         'source_load select',
         'source_load insert',
+        'source_load update',
         'open_grant select',
         'open_grant delete',
       ],
       [
         ...on('SELECT', 'source'),
         ...on('SELECT', 'source_load'),
-        ...on('INSERT', 'source_load', ['source_id']),
+        ...on('INSERT', 'source_load', ['source_id', 'since']),
+        ...on('UPDATE', 'source_load', ['abandoned_at']),
         ...on('SELECT', 'open_grant'),
         ...on('DELETE', 'open_grant'),
       ],
@@ -149,6 +151,7 @@ const definerFunctions: SchemaCatalogue['definerFunctions'] = [
         ...on('UPDATE', 'source_load', [
           'finished_at',
           'replaced_at',
+          'abandoned_at',
           'sha256',
           'etag',
           'left_out',
@@ -165,6 +168,7 @@ const definerFunctions: SchemaCatalogue['definerFunctions'] = [
         'source select',
         'source update',
         'source_load select',
+        'source_load update',
         'open_grant select',
         'open_grant delete',
       ],
@@ -172,6 +176,7 @@ const definerFunctions: SchemaCatalogue['definerFunctions'] = [
         ...on('SELECT', 'source'),
         ...on('UPDATE', 'source', ['last_checked_at', 'last_failure']),
         ...on('SELECT', 'source_load'),
+        ...on('UPDATE', 'source_load', ['abandoned_at']),
         ...on('SELECT', 'open_grant'),
         ...on('DELETE', 'open_grant'),
       ],

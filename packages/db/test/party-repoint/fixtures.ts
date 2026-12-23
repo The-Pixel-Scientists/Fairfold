@@ -45,6 +45,7 @@ export const REPOINT_COLUMNS = [
   'grants.reminder_email.recipient_person_id',
   'forms.response.respondent_person_id',
   'privacy.rights_request.subject_person_id',
+  'privacy.legal_hold.person_id',
   'assure.monitoring_visit.organisation_id',
   'assure.visit_attendee.person_id',
   'grants.application_partner.organisation_id',
@@ -179,6 +180,18 @@ export function addRepointRows(tenant: TestTenant): Promise<RepointRows> {
           'privacy.rights_request',
           'subject_person_id',
           await insert('privacy.rights_request', requestRow(tenant, person, released.manager)),
+        ),
+        key(
+          'privacy.legal_hold',
+          'person_id',
+          await insert('privacy.legal_hold', {
+            tenant_id: tenant.id,
+            person_id: person,
+            reason: 'legal_claim',
+            review_on: '2027-06-30',
+            created_by: released.manager,
+            updated_by: released.manager,
+          }),
         ),
         key('assure.monitoring_visit', 'organisation_id', visit, organisation),
         key(

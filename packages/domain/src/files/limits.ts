@@ -19,7 +19,7 @@ export const uploadBuckets = [
 export type UploadBucket = (typeof uploadBuckets)[number];
 
 export interface UploadLimit {
-  /** What one upload adds: 1 for a file, or its declared length in bytes. */
+  /** What one upload adds: 1 for a file and nothing for a part of one, or its declared length in bytes. */
   readonly counts: 'files' | 'bytes';
   readonly key: 'membership' | 'address';
   readonly windowSeconds: number;
@@ -32,20 +32,21 @@ export const uploadLimits: Readonly<Record<UploadBucket, UploadLimit>> = {
     counts: 'bytes',
     key: 'membership',
     windowSeconds: 12 * HOUR,
-    max: 250 * MiB,
+    max: 1024 * MiB,
   },
   upload_files_address: { counts: 'files', key: 'address', windowSeconds: HOUR, max: 300 },
   upload_bytes_address: {
     counts: 'bytes',
     key: 'address',
     windowSeconds: 12 * HOUR,
-    max: 1024 * MiB,
+    max: 4096 * MiB,
   },
 };
 
-/** What an upload declaring `declaredBytes` adds to a bucket. */
-export function uploadCharge(bucket: UploadBucket, declaredBytes: number): number {
-  return uploadLimits[bucket].counts === 'files' ? 1 : declaredBytes;
+/** What an upload declaring `declaredBytes` adds to a bucket; `part` is one part of a larger file (ADR 0065). */
+export function uploadCharge(bucket: UploadBucket, declaredBytes: number, part = false): number {
+  if (uploadLimits[bucket].counts === 'bytes') return declaredBytes;
+  return part ? 0 : 1;
 }
 
 /** The most upload bodies one API process reads at once; beyond it, 503. */

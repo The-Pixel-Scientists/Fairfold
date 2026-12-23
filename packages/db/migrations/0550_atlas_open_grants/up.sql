@@ -47,6 +47,10 @@ CREATE TABLE atlas.source_load (
   started_at timestamptz NOT NULL DEFAULT now(),
   finished_at timestamptz,
   replaced_at timestamptz,
+  -- Given up: refused, failed part way, or overtaken by another load of the source.
+  abandoned_at timestamptz,
+  -- The first day the operator asked for when it was read.
+  since date,
   sha256 bytea CHECK (octet_length(sha256) = 32),
   -- What the server said this copy was, sent back to ask only for a newer one.
   etag text CHECK (char_length(etag) BETWEEN 1 AND 200 AND etag !~ '[[:cntrl:]]'),
@@ -55,6 +59,7 @@ CREATE TABLE atlas.source_load (
   left_out jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(left_out) = 'object'),
   CONSTRAINT source_load_finished CHECK (finished_at >= started_at),
   CONSTRAINT source_load_replaced CHECK (replaced_at >= finished_at),
+  CONSTRAINT source_load_abandoned CHECK (abandoned_at IS NULL OR finished_at IS NULL),
   CONSTRAINT source_load_hash CHECK ((finished_at IS NULL) = (sha256 IS NULL))
 );
 CREATE INDEX source_load_source ON atlas.source_load (source_id, started_at DESC);
@@ -150,11 +155,12 @@ GRANT SELECT, UPDATE (current_load_id, last_checked_at, last_failure)
 GRANT SELECT, UPDATE (last_checked_at, last_failure) ON atlas.source TO owner_atlas_record_open_check;
 GRANT SELECT ON atlas.source TO owner_atlas_start_open_load;
 GRANT SELECT, UPDATE (etag, replaced_at) ON atlas.source_load TO owner_atlas_set_open_sources;
-GRANT SELECT, INSERT (source_id) ON atlas.source_load TO owner_atlas_start_open_load;
+GRANT SELECT, INSERT (source_id, since), UPDATE (abandoned_at)
+   ON atlas.source_load TO owner_atlas_start_open_load;
 GRANT SELECT, UPDATE (grants) ON atlas.source_load TO owner_atlas_add_open_grants;
-GRANT SELECT, UPDATE (finished_at, replaced_at, sha256, etag, left_out)
+GRANT SELECT, UPDATE (finished_at, replaced_at, abandoned_at, sha256, etag, left_out)
    ON atlas.source_load TO owner_atlas_finish_open_load;
-GRANT SELECT ON atlas.source_load TO owner_atlas_record_open_check;
+GRANT SELECT, UPDATE (abandoned_at) ON atlas.source_load TO owner_atlas_record_open_check;
 GRANT SELECT, INSERT (ref, name), UPDATE (name) ON atlas.open_funder TO owner_atlas_add_open_grants;
 GRANT INSERT (load_id, id, grant_ref, funder_id, recipient_kind, recipient_name, recipient_ref, title,
               description, programme, subjects, currency, amount_minor, awarded_on, region_code,
@@ -184,8 +190,9 @@ CREATE POLICY loader_insert ON atlas.source_load FOR INSERT
   TO owner_atlas_start_open_load
   WITH CHECK (true);
 CREATE POLICY loader_update ON atlas.source_load FOR UPDATE
-  TO owner_atlas_set_open_sources, owner_atlas_add_open_grants,
-     owner_atlas_finish_open_load
+  TO owner_atlas_set_open_sources, owner_atlas_start_open_load,
+     owner_atlas_add_open_grants, owner_atlas_finish_open_load,
+     owner_atlas_record_open_check
   USING (true) WITH CHECK (true);
 CREATE POLICY loader_select ON atlas.open_funder FOR SELECT
   TO owner_atlas_add_open_grants
@@ -256,7 +263,8 @@ BEGIN
 END
 $function$;
 
--- Opens a load, and clears whatever an interrupted one left behind.
+-- Opens a load, and gives up any that was left open, so one that is still
+-- being read elsewhere stops at its next batch and never shows in part.
 CREATE FUNCTION atlas.start_open_load(source_key text)
   RETURNS uuid
   LANGUAGE plpgsql
@@ -265,18 +273,22 @@ CREATE FUNCTION atlas.start_open_load(source_key text)
   SET search_path = pg_catalog, pg_temp
 AS $function$
 DECLARE
-  found uuid;
+  found atlas.source%ROWTYPE;
   opened uuid;
 BEGIN
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('atlas.open_grants'));
-  SELECT s.id INTO found FROM atlas.source AS s
+  SELECT * INTO found FROM atlas.source AS s
    WHERE s.key = start_open_load.source_key AND s.withdrawn_at IS NULL;
-  IF found IS NULL THEN
+  IF found.id IS NULL THEN
     RAISE EXCEPTION 'There is no such source.' USING ERRCODE = 'no_data_found';
   END IF;
+  -- Waits for a batch being added, which holds the load's row.
+  UPDATE atlas.source_load AS l SET abandoned_at = pg_catalog.clock_timestamp()
+   WHERE l.source_id = found.id AND l.finished_at IS NULL AND l.abandoned_at IS NULL;
   DELETE FROM atlas.open_grant AS g USING atlas.source_load AS l
-   WHERE g.load_id = l.id AND l.source_id = found AND l.finished_at IS NULL;
-  INSERT INTO atlas.source_load (source_id) VALUES (found) RETURNING id INTO opened;
+   WHERE g.load_id = l.id AND l.source_id = found.id AND l.finished_at IS NULL;
+  INSERT INTO atlas.source_load (source_id, since) VALUES (found.id, found.since)
+    RETURNING id INTO opened;
   RETURN opened;
 END
 $function$;
@@ -295,7 +307,8 @@ DECLARE
   added integer;
 BEGIN
   SELECT l.source_id INTO source FROM atlas.source_load AS l
-   WHERE l.id = add_open_grants.load_id AND l.finished_at IS NULL;
+   WHERE l.id = add_open_grants.load_id AND l.finished_at IS NULL AND l.abandoned_at IS NULL
+     FOR NO KEY UPDATE;
   IF source IS NULL THEN
     RAISE EXCEPTION 'Only an open load takes grants.' USING ERRCODE = 'object_not_in_prerequisite_state';
   END IF;
@@ -334,7 +347,8 @@ END
 $function$;
 
 -- Finishes a load and shows it in place of the last. A file with fewer than
--- half the last one's grants is refused, as a file cut short looks like one.
+-- half the last one's grants is refused, as a file cut short looks like one,
+-- unless the operator has moved the first day to keep since the last.
 CREATE FUNCTION atlas.finish_open_load(load_id uuid, sha256 bytea, etag text, left_out jsonb)
   RETURNS text
   LANGUAGE plpgsql
@@ -348,13 +362,17 @@ DECLARE
 BEGIN
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('atlas.open_grants'));
   SELECT * INTO opened FROM atlas.source_load AS l
-   WHERE l.id = finish_open_load.load_id AND l.finished_at IS NULL FOR UPDATE;
+   WHERE l.id = finish_open_load.load_id AND l.finished_at IS NULL AND l.abandoned_at IS NULL
+     FOR UPDATE;
   IF opened.id IS NULL THEN
     RAISE EXCEPTION 'Only an open load can be finished.' USING ERRCODE = 'object_not_in_prerequisite_state';
   END IF;
   SELECT l.* INTO before FROM atlas.source_load AS l
     JOIN atlas.source AS s ON s.current_load_id = l.id WHERE s.id = opened.source_id;
-  IF opened.grants = 0 OR opened.grants * 2 < COALESCE(before.grants, 0) THEN
+  IF opened.grants = 0
+     OR (opened.grants * 2 < before.grants AND opened.since IS NOT DISTINCT FROM before.since) THEN
+    UPDATE atlas.source_load AS l SET abandoned_at = pg_catalog.clock_timestamp()
+     WHERE l.id = opened.id;
     DELETE FROM atlas.open_grant AS g WHERE g.load_id = opened.id;
     UPDATE atlas.source AS s SET last_checked_at = pg_catalog.now(), last_failure = 'too_few'
      WHERE s.id = opened.source_id;
@@ -399,6 +417,10 @@ CREATE FUNCTION atlas.record_open_check(source_key text, failure text)
   SECURITY DEFINER
   SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
+  UPDATE atlas.source_load AS l SET abandoned_at = pg_catalog.clock_timestamp()
+    FROM atlas.source AS s
+   WHERE l.source_id = s.id AND s.key = record_open_check.source_key
+     AND l.finished_at IS NULL AND l.abandoned_at IS NULL;
   DELETE FROM atlas.open_grant AS g USING atlas.source_load AS l, atlas.source AS s
    WHERE g.load_id = l.id AND l.source_id = s.id AND s.key = record_open_check.source_key
      AND l.finished_at IS NULL;
@@ -428,13 +450,14 @@ REVOKE CREATE ON SCHEMA atlas FROM
   owner_atlas_set_open_sources, owner_atlas_start_open_load, owner_atlas_add_open_grants,
   owner_atlas_finish_open_load, owner_atlas_record_open_check;
 
--- One job a day reads every source in turn. Two hours is far past what a few
--- large files take.
+-- One job a day reads every source in turn. Twelve hours is past what twenty
+-- sources take at half an hour each. The job itself fails only when the
+-- database does, so it waits ten minutes before its one more try.
 DO $$
 BEGIN
   PERFORM pgboss.create_queue('atlas.open_grants_refresh.dead', '{"policy": "standard"}');
   PERFORM pgboss.create_queue('atlas.open_grants_refresh',
-    '{"policy": "standard", "deadLetter": "atlas.open_grants_refresh.dead", "expireInSeconds": 7200, "retryLimit": 1}');
+    '{"policy": "standard", "deadLetter": "atlas.open_grants_refresh.dead", "expireInSeconds": 43200, "retryLimit": 1, "retryDelay": 600}');
   INSERT INTO app.job_queue (name, kind)
     VALUES ('atlas.open_grants_refresh.dead', 'platform'), ('atlas.open_grants_refresh', 'platform');
 END

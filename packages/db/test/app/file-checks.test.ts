@@ -9,7 +9,7 @@
 
 import {
   fileNameSchema,
-  MAX_FILE_BYTES,
+  MAX_LARGE_FILE_BYTES,
   MAX_FILE_NAME_LENGTH,
   scanStates,
   storedFileTypes,
@@ -77,9 +77,9 @@ describe('the checks on app.file', { timeout: 60_000 }, () => {
     expect(literals(name).sort()).toEqual([...expected].sort());
   });
 
-  it('allow a file of 1 to MAX_FILE_BYTES and a name of 1 to MAX_FILE_NAME_LENGTH', () => {
+  it('allow a file of 1 to MAX_LARGE_FILE_BYTES and a name of 1 to MAX_FILE_NAME_LENGTH', () => {
     expect(check('file_size_bytes_check')).toBe(
-      `CHECK (((size_bytes >= 1) AND (size_bytes <= ${String(MAX_FILE_BYTES)})))`,
+      `CHECK (((size_bytes >= 1) AND (size_bytes <= ${String(MAX_LARGE_FILE_BYTES)})))`,
     );
     expect(check('file_name_length')).toBe(
       `CHECK (((char_length(name) >= 1) AND (char_length(name) <= ${String(MAX_FILE_NAME_LENGTH)})))`,

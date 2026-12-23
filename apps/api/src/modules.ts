@@ -28,6 +28,7 @@ import {
   assistedRoutes,
   assignReviewersAutomatically,
   attachmentRoutes,
+  attachmentUploads,
   colleagueRoutes,
   fellowshipRoutes,
   decisionRoutes,
@@ -50,6 +51,7 @@ import {
   programmeCaseRoutes,
   roundEntryRoutes,
   documentRoutes,
+  historicFileUploads,
   historyRoutes,
   HISTORY_PAGE_BYTES,
   grantsTaskRoutes,
@@ -71,13 +73,17 @@ import {
   applicationTasksAbout,
   csvExportHandlers,
   grantsErasure,
+  attachmentTarget,
   grantsHandlers,
+  historicTarget,
   grantsRepoint,
   grantsResolvers,
   grantsSubjectData,
   programmeExists,
   programmeTitles,
   grantLabels,
+  reportTitles,
+  sentReports,
   ownGrant,
   submissionProgramme,
 } from '@pixel-scientists/grants/server';
@@ -142,19 +148,22 @@ import { teamsRoutes } from './platform/teams/index.ts';
 import { insertConfigVersion, readConfigHistory } from './platform/config-versions.ts';
 import { documentsErasure } from './platform/documents/erasure.ts';
 import { documentsSubjectData } from './platform/documents/subject-data.ts';
-import { erasureRoutes } from './platform/erasure/index.ts';
+import { erasureRoutes, heldBy } from './platform/erasure/index.ts';
 import {
   downloadJobFileHandler,
   type FileService,
   type JobFiles,
   type JobCopies,
   type JobOutputs,
+  type PublicFiles,
+  uploadRoutes,
 } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
 import { recordTaskRouteList, taskRoutes, tasksPlatform } from './platform/tasks/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
 import { searchHandler } from './platform/search/index.ts';
+import { addCustomFields } from './platform/settings/fields.ts';
 import { settingsRoutes } from './platform/settings/index.ts';
 import { settingsTables } from './platform/settings/tables.ts';
 import { tenantWording } from './platform/settings/wording.ts';
@@ -178,6 +187,7 @@ import {
   reviewerInterests,
 } from './modules/governance-platform.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
+import { indicatorsHere, takeReportFigures } from './modules/grants-outcomes.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
 import { connectComposition } from './modules/connect.ts';
@@ -368,6 +378,9 @@ const noDatabase: ModuleDatabase = {
 const noFiles: FileService = () => {
   throw new Error('This process was built without the file service.');
 };
+const noPublicFiles: PublicFiles = {
+  read: () => Promise.reject(new Error('This process was built without the file service.')),
+};
 const noJobFiles: JobFiles = {
   open: () => Promise.reject(new Error('This process was built without the job file reader.')),
 };
@@ -421,6 +434,8 @@ export interface ModuleInputs {
   /** The job sender, for the jobs a request queues (ADR 0009). */
   jobs?: JobSender;
   files?: FileService;
+  /** A picture on a public page: the API's only. */
+  publicFiles?: PublicFiles;
   /** A clean file's bytes for a job: the worker's only. */
   jobFiles?: JobFiles;
   jobOutputs?: JobOutputs;
@@ -442,6 +457,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     publicTenants: inputs.publicTenants ?? ({} as PublicTenants),
     jobs: inputs.jobs ?? noJobs,
     files: inputs.files ?? noFiles,
+    publicFiles: inputs.publicFiles ?? noPublicFiles,
     jobFiles: inputs.jobFiles ?? noJobFiles,
     jobOutputs: inputs.jobOutputs ?? noJobOutputs,
     jobCopies: inputs.jobCopies ?? noJobCopies,
@@ -452,6 +468,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     platform,
     log: inputs.log,
     repoints: () => [],
+    erasure: () => [],
     fieldSources: () => [],
     routes: () => [],
     agents: inputs.agents ?? noAgents,
@@ -533,6 +550,7 @@ export function mergeCompositions(
       all.flatMap(({ erasure = [] }) => erasure),
       'erasure contribution of',
     ),
+    holds: all.flatMap(({ holds = [] }) => holds),
     warehouse: byModule(
       all.flatMap(({ warehouse = [] }) => warehouse),
       'warehouse contribution of',
@@ -576,6 +594,7 @@ export const composedFor = (
   const deps = {
     ...moduleDependencies(inputs),
     repoints: () => composed.repoints,
+    erasure: () => composed.erasure,
     fieldSources: () => composed.fieldSources,
     routes: routes ?? (() => composed.routes),
   };
@@ -624,6 +643,11 @@ export function composeModules(
     tasks: tasksPlatform,
     publish: publishGrantsEvent(deps.jobs),
     payments: grantsPayments,
+    takeReportFigures,
+    indicatorsHere,
+    // The context is the request's own, as the settings route gets it.
+    addCustomFields: (tx, context, fields) =>
+      addCustomFields(tx, context as Parameters<typeof addCustomFields>[1], fields),
     ...deps.mail,
   });
   const impact = impactHandlers({
@@ -634,6 +658,8 @@ export function composeModules(
     submissionProgramme,
     ownGrant,
     grantLabels,
+    sentReports,
+    reportTitles,
   });
   const governance = governanceHandlers({
     notFound,
@@ -671,7 +697,7 @@ export function composeModules(
       ...taskRoutes(composed.taskOwners),
       ...settingsRoutes({ servesEmbeds: deps.embedOrigin !== null }),
       ...retentionRoutes,
-      ...erasureRoutes(deps.jobs),
+      ...erasureRoutes(deps.jobs, heldBy(composed.holds)),
       route(
         getWarehouseSnapshot,
         warehouseSnapshotHandler({
@@ -775,7 +801,7 @@ export function composeModules(
       route(programmeFileRoutes.exportProgrammeFile, grants.exportProgrammeFile),
       route(programmeFileRoutes.importProgrammeFile, grants.importProgrammeFile, {
         bodyLimit: PROGRAMME_FILE_MAX_BYTES,
-        replay: ({ tx, id }) => grants.readProgrammeImport(tx, created(id)),
+        replay: ({ tx, id, input }) => grants.readProgrammeImport(tx, created(id), input.body),
       }),
       route(formRoutes.listFormVersions, grants.listFormVersions),
       route(formRoutes.createFormDraft, grants.createFormDraft, {
@@ -808,6 +834,16 @@ export function composeModules(
       route(applicationRoutes.resubmitApplication, grants.resubmitApplication),
       route(applicationRoutes.withdrawApplication, grants.withdrawApplication),
       route(attachmentRoutes.uploadAttachment, grants.uploadAttachment, {
+        replay: async ({ tx, context, input, id }) =>
+          (
+            await grants.listAttachments({ tx, context, input: { params: input.params } })
+          ).attachments.find((a) => a.id === id) ?? missing(),
+      }),
+      ...uploadRoutes(attachmentUploads, {
+        target: attachmentTarget,
+        begin: grants.beginAttachmentUpload,
+      }),
+      route(attachmentRoutes.attachUpload, grants.attachUpload, {
         replay: async ({ tx, context, input, id }) =>
           (
             await grants.listAttachments({ tx, context, input: { params: input.params } })
@@ -937,6 +973,11 @@ export function composeModules(
       route(documentRoutes.addManifestRows, grants.addManifestRows),
       route(documentRoutes.listHistoricRows, grants.listHistoricRows),
       route(documentRoutes.uploadHistoricFile, grants.uploadHistoricFile),
+      ...uploadRoutes(historicFileUploads, {
+        target: historicTarget,
+        begin: grants.beginHistoricUpload,
+      }),
+      route(documentRoutes.storeHistoricUpload, grants.storeHistoricUpload),
       route(historyRoutes.listHistoryImports, grants.listHistoryImports),
       route(historyRoutes.startHistoryImport, grants.startHistoryImport, {
         replay: ({ tx, id }) => grants.replayHistoryImport(tx, created(id)),
@@ -1172,6 +1213,8 @@ export function composeModules(
       route(impactRoutes.getFrameworkRollup, impact.getFrameworkRollup),
       route(impactRoutes.listIndicatorGrants, impact.listIndicatorGrants),
       route(impactRoutes.listProgrammeChoices, impact.listProgrammeChoices),
+      route(impactRoutes.listReportChoices, impact.listReportChoices),
+      route(impactRoutes.listAskableIndicators, impact.listAskableIndicators),
       route(impactRoutes.listTargets, impact.listTargets),
       route(impactRoutes.createTarget, impact.createTarget, {
         replay: ({ tx, context, id }) =>

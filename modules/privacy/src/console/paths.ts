@@ -18,6 +18,9 @@ export const views = [
   'dpia',
   'processing',
   'consent',
+  'holds',
+  'hold',
+  'settings',
 ] as const;
 
 export type View = (typeof views)[number];

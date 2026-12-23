@@ -77,6 +77,7 @@ function fakeRights(tx: Tx, member: string, fail = false): SubjectRights {
   return {
     startExport: start('export'),
     startErasure: start('erasure'),
+    erasurePreview: () => Promise.resolve({ onHold: false, kept: [] }),
     exportStatus: (id) => Promise.resolve((jobs.get(id) as JobRequest | undefined) ?? null),
     erasureStatus: (id) => Promise.resolve((jobs.get(id) as ErasureStatus | undefined) ?? null),
     async consentHistory(personId) {

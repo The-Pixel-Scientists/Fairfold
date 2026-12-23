@@ -29,7 +29,7 @@ export interface AtlasContext {
       readonly changes?: AuditChanges;
     }): Promise<void>;
   };
-  readonly membership: { readonly id: string };
+  readonly membership: { readonly id: string; readonly permissions: ReadonlySet<string> };
 }
 
 /** A grant the workspace itself has made and announced, as Grants tells it. */

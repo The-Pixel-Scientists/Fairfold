@@ -73,7 +73,9 @@ Options 1 and 4.
 - A source is replaced whole, in one step, when its new file has been read to
   the end. Until then, and after any failure, people see the last good copy
   and the date it came. A file with fewer than half the grants of the last
-  one is refused, since a cut-off file looks like a real one.
+  one is refused, since a cut-off file looks like a real one, unless the
+  operator has moved the first day to keep since then. A load that another
+  overtakes is given up, so two runs at once cannot show part of a file.
 - Rows that lack an id, a funder, an amount or an award date are left out and
   counted by reason, and the count is shown.
 

@@ -126,6 +126,17 @@ being planned.
 - Point out that an agent only ever sees what the person it acts for can
   already see, and every call it makes is in the audit log.
 
+### What the public sees
+
+- Open **Communications**. **What needs doing** says which stories and mailings
+  are waiting on somebody.
+- **Public page** sets up the page of what Hollinsea funds. One award is kept
+  off it: choose **Kept off the page** under **Show** to see why.
+- Follow the page's address, or sign out and choose **What we fund** on the
+  portal's front page. Search for an organisation, then narrow by year.
+- Point out that nobody types these figures in: an award appears when its
+  decision is released, and a person given one is never named.
+
 ## Grace Milburn, assessor
 
 Grace scores Digital Inclusion Fund applications. One review is half done.
@@ -258,6 +269,9 @@ new application is half written. Show these on a phone, or at phone width.
 
 - The outcome page says it plainly, gives the funder's feedback and points to
   a fund that is still open.
+- Under **Your data and your rights**, Mark has asked for what the assessors
+  wrote about them, and answered a question. Sign in as **Maeve** to see the
+  same request waiting for a reply, with its clock running.
 
 ## Aileen Forsyth, chair of trustees
 

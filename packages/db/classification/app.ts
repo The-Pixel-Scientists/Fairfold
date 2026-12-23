@@ -240,6 +240,30 @@ export const app = {
     updated_by: internal,
     updated_at: internal,
   },
+  // A file on its way in parts (ADR 0065), beside its app.file row and gone
+  // with it. The target names a record and a question by id.
+  'app.file_upload': {
+    tenant_id: internal,
+    id: internal,
+    created_by: internal,
+    target: internal,
+    storage_upload_id: internal,
+    part_bytes: internal,
+    parts: internal,
+    finished_at: internal,
+    refusal: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
+  'app.file_upload_part': {
+    tenant_id: internal,
+    id: internal,
+    file_id: internal,
+    part: internal,
+    etag: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
   // An invitation to the team (ADR 0010). The address names a person who may
   // never join, so every row goes 90 days after it expires, whatever its
   // status; a membership it made stays.
@@ -715,6 +739,8 @@ export const app = {
 export const appSubjects: SubjectPathRegistry = {
   'app.membership': { kind: 'account', column: 'user_id' },
   'app.file': { kind: 'join', column: 'created_by', table: 'app.membership' },
+  'app.file_upload': { kind: 'join', column: 'created_by', table: 'app.membership' },
+  'app.file_upload_part': { kind: 'join', column: 'file_id', table: 'app.file_upload' },
   'app.invitation': { kind: 'join', column: 'accepted_membership_id', table: 'app.membership' },
   'app.idempotency_key': {
     kind: 'unlinked',
@@ -818,6 +844,20 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
     processors: [...stored, 'malware_scanning'],
     dataSubjects: members,
     dataCategories: ['identity', 'other'],
+  },
+  'app.file_upload': {
+    purpose: 'file_storage',
+    legalBasis: 'contract',
+    processors: stored,
+    dataSubjects: members,
+    dataCategories: ['other'],
+  },
+  'app.file_upload_part': {
+    purpose: 'file_storage',
+    legalBasis: 'contract',
+    processors: stored,
+    dataSubjects: members,
+    dataCategories: ['other'],
   },
   'app.invitation': {
     purpose: 'tenant_administration',

@@ -707,11 +707,9 @@ after acceptance.
 
 ### Not decided here
 
-- Statutory retention that overrides erasure, such as Gift Aid records,
-  legal claims and safeguarding, and legal hold: a later ADR in the first
-  quarter of 2027. Until then, a tenant that must keep a record by law
-  declines that part of the request outside the system rather than erasing
-  in part.
+- Statutory retention that overrides erasure, such as Gift Aid records, and
+  legal holds:
+  [ADR 0070](0070-records-the-law-keeps-and-legal-holds.md) decides both.
 - Tenant offboarding, when a funder leaves and its whole tenant is deleted,
   is a separate path and not this ADR's.
 

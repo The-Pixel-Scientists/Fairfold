@@ -7,12 +7,14 @@
 // asked and writes `platform.erasure.requested`, then sends one job holding
 // the request's id; the job erases (job.ts). An unknown party, another
 // tenant's, an organisation and an erased person all get the same 404, which
-// never echoes the id. The status route names no one, and leaves out the
+// never echoes the id. A person under a
+// legal hold is refused (ADR 0070). The status route names no one, and leaves out the
 // count of monitoring answers unless the reader holds grants.monitoring.disclose.
 
 import { sendJob, type JobSender } from '@pixel-scientists/db/jobs';
 import { isRoleOf, messages } from '@pixel-scientists/domain/platform';
 import type {
+  ErasureHold,
   readErasureRequest,
   requestErasure,
 } from '@pixel-scientists/domain/platform/subject-access';
@@ -57,7 +59,7 @@ async function holdsStaffRole(tx: TenantTransaction, accountIds: readonly string
 }
 
 export const requestErasureHandler =
-  (jobs: JobSender): Handler<typeof requestErasure> =>
+  (jobs: JobSender, held: ErasureHold<TenantTransaction>): Handler<typeof requestErasure> =>
   async ({ tx, context, input }) => {
     const { partyId, reason } = input.body;
     const target = await partyErasureTarget(tx, partyId);
@@ -65,6 +67,10 @@ export const requestErasureHandler =
     const accounts = target.subjects.flatMap((s) => (s.accountId === null ? [] : [s.accountId]));
     if (await holdsStaffRole(tx, accounts)) {
       throw new ApiError(409, messages.erasureStaffMember, { reason: 'refused' });
+    }
+    const parties = target.subjects.map((subject) => subject.partyId);
+    if (await held(tx, parties)) {
+      throw new ApiError(409, messages.erasureOnHold, { reason: 'refused' });
     }
     const requestId = await createJobRequest(
       tx,

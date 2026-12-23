@@ -89,6 +89,32 @@ export interface PrivacyDpiaProcessingActivity {
   tenant_id: string;
 }
 
+export interface PrivacyLegalHold {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  details: string | null;
+  id: Generated<string>;
+  lifted_at: Timestamp | null;
+  lifted_by: string | null;
+  person_id: string;
+  reason: string;
+  review_on: Timestamp;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface PrivacyPortalSetting {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  introduction: Generated<string>;
+  staff_check: boolean;
+  takes_requests: boolean;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface PrivacyProcessingActivity {
   archived_at: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -145,6 +171,16 @@ export interface PrivacyRequestClockEvent {
   tenant_id: string;
 }
 
+export interface PrivacyRequestMessage {
+  author_id: string;
+  body: string | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  request_id: string;
+  side: string;
+  tenant_id: string;
+}
+
 export interface PrivacyRequestReminder {
   created_at: Generated<Timestamp>;
   due_on: Timestamp;
@@ -187,6 +223,7 @@ export interface PrivacyRightsRequest {
   kind: string;
   received_at: Timestamp;
   received_on: Timestamp;
+  sent_by: string | null;
   subject_person_id: string;
   summary: string | null;
   tenant_id: string;
@@ -199,10 +236,13 @@ export interface DB {
   'privacy.breach_assessment': PrivacyBreachAssessment;
   'privacy.dpia': PrivacyDpia;
   'privacy.dpia_processing_activity': PrivacyDpiaProcessingActivity;
+  'privacy.legal_hold': PrivacyLegalHold;
+  'privacy.portal_setting': PrivacyPortalSetting;
   'privacy.processing_activity': PrivacyProcessingActivity;
   'privacy.processing_activity_processor': PrivacyProcessingActivityProcessor;
   'privacy.processor': PrivacyProcessor;
   'privacy.request_clock_event': PrivacyRequestClockEvent;
+  'privacy.request_message': PrivacyRequestMessage;
   'privacy.request_reminder': PrivacyRequestReminder;
   'privacy.request_task': PrivacyRequestTask;
   'privacy.rights_request': PrivacyRightsRequest;

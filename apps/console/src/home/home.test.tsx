@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { summary as review } from '../assessment/fixtures.ts';
@@ -52,6 +53,14 @@ const overview = ({
 const ladder = {
   reports: [],
   counts: { escalate: 1, overdue: 2, due_soon: 0, to_review: 1, upcoming: 4, accepted: 0 },
+};
+
+/** Nothing given to the member on any record, which every one of them may be asked about. */
+const noTasks = {
+  'GET /console/tasks/mine': ok({
+    tasks: [],
+    counts: { open: 0, overdue: 0, dueThisWeek: 0, noDate: 0 },
+  }),
 };
 
 describe('the console home', () => {
@@ -113,19 +122,89 @@ describe('the console home', () => {
     expect(chart).not.toContain('2021/22');
   });
 
-  it('says when nothing is waiting, and leaves out a part it cannot read', async () => {
+  it('says when nothing is waiting', async () => {
     stubApi({
+      ...noTasks,
       [SESSION]: ok(consoleSession()),
       'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
-      'GET /console/progress-reports': problem(500, 'Down.'),
-      'GET /console/grant-overview': problem(500, 'Down.'),
+      'GET /console/progress-reports': problem(403, 'Not yours.'),
+      'GET /console/grant-overview': ok(overview()),
     });
     openConsole('/northfield/');
 
     expect(await screen.findByText('Nothing is waiting for you')).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'Grants at a glance' })).toBeNull();
+    expect(screen.queryByText(/^We could not/)).toBeNull();
     // The menu lists every page, so Home does not list them again (#246).
     expect(screen.queryByRole('region', { name: 'Go to' })).toBeNull();
+  });
+
+  it('names what it could not check rather than saying nothing is waiting, and tries again', async () => {
+    let down = true;
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession()),
+      'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
+      'GET /console/progress-reports': () => (down ? problem(429, 'Too many.') : ok(ladder)),
+      'GET /console/grant-overview': () => (down ? problem(500, 'Down.') : ok(overview())),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    expect(
+      waiting.getByText('We could not check everything that may be waiting for you'),
+    ).toBeTruthy();
+    expect(waiting.getByText('We could not load progress reports and your grants.')).toBeTruthy();
+    expect(screen.queryByText('Nothing is waiting for you')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Grants at a glance' })).toBeNull();
+
+    down = false;
+    await userEvent.click(waiting.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('3 progress reports are late')).toBeTruthy();
+    expect(screen.queryByText(/^We could not/)).toBeNull();
+  });
+
+  it('still lists what is waiting beside what it could not check', async () => {
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession()),
+      'GET /console/approvals?view=to_decide': problem(500, 'Down.'),
+      'GET /console/progress-reports': ok(ladder),
+      'GET /console/grant-overview': ok(overview()),
+    });
+    openConsole('/northfield/');
+
+    expect(await screen.findByText('3 progress reports are late')).toBeTruthy();
+    expect(screen.getByText('We could not load approvals.')).toBeTruthy();
+  });
+
+  it('gives examples when most of the page could not be loaded', async () => {
+    stubApi({
+      [SESSION]: ok(
+        consoleSession({ roles: ['tenant_admin'], modules: ['privacy', 'governance', 'passport'] }),
+      ),
+    });
+    openConsole('/northfield/');
+
+    expect(
+      await screen.findByText(
+        /^We could not load \d parts of this page, such as your tasks, approvals and rights requests\.$/,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('Nothing is waiting for you')).toBeNull();
+  });
+
+  it('says nothing is waiting when only figures are missing, and that they are', async () => {
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession({ roles: ['analyst'], modules: ['insight'] })),
+      'GET /console/dashboards': problem(500, 'Down.'),
+      'GET /console/reports': ok({ reports: [] }),
+    });
+    openConsole('/northfield/');
+
+    expect(await screen.findByText('Some of this page did not load')).toBeTruthy();
+    expect(screen.getByText('We could not load dashboards.')).toBeTruthy();
+    expect(screen.getByText('Nothing is waiting for you')).toBeTruthy();
   });
 
   it('tells a due diligence officer which checks have expired or are running out', async () => {
@@ -358,6 +437,10 @@ describe('the console home', () => {
         dueLater: 0,
         paused: 0,
         closedLast90Days: 3,
+        awaitingReply: 1,
+        awaitingFirst: ids.programme,
+        holdsOpen: 3,
+        holdsToReview: 2,
         soonest: [],
       }),
       'GET /console/privacy-overview/breaches': ok({
@@ -403,9 +486,14 @@ describe('the console home', () => {
     expect(titles[1]).toContain('1 breach may need reporting to the ICO');
     expect(titles[1]).toContain('the first has 20 hours left of its 72');
     expect(titles[2]).toContain('2 rights requests are due this week');
-    expect(titles[3]).toContain('1 impact assessment is due for review');
-    expect(titles[4]).toContain('2 meetings to finish');
-    expect(titles[4]).toContain('The oldest was on 4 November 2026.');
+    expect(titles[3]).toContain('1 person is waiting for your reply about their data');
+    expect(waiting.getByRole('link', { name: 'Reply to them' }).getAttribute('href')).toBe(
+      `/northfield/privacy?view=request&id=${ids.programme}`,
+    );
+    expect(titles[4]).toContain('2 legal holds are due to be looked at again');
+    expect(titles[5]).toContain('1 impact assessment is due for review');
+    expect(titles[6]).toContain('2 meetings to finish');
+    expect(titles[6]).toContain('The oldest was on 4 November 2026.');
     // One breach opens on itself.
     expect(waiting.getByRole('link', { name: 'Act on them' }).getAttribute('href')).toBe(
       `/northfield/privacy?view=breach&id=${ids.round}`,
@@ -523,7 +611,9 @@ describe('the console home', () => {
       tiles: n,
     });
     stubApi({
+      ...noTasks,
       [SESSION]: ok(consoleSession({ roles: ['analyst'], modules: ['insight'] })),
+      'GET /console/reports': ok({ reports: [] }),
       'GET /console/dashboards': ok({
         dashboards: [
           dashboard(1, '2026-10-01T10:00:00.000Z'),

@@ -29,6 +29,11 @@ export const engageMessages = {
   attendanceFor: 'Ask for the events of one person or one organisation.',
   templateName: 'Enter a name for the template.',
   sendAt: 'Enter the date and time to send it.',
+  altText: 'Say in words what the picture shows.',
+  usageRight: 'Choose why you may use this picture.',
+  pageHeading: 'Enter a heading for the page.',
+  awardsFrom: 'Enter a date, or leave it empty to show every award.',
+  holdBack: 'Say why this award is kept off the page.',
 } as const;
 
 export type EngageMessage = (typeof engageMessages)[keyof typeof engageMessages];
@@ -68,6 +73,8 @@ export const engageRefusals = {
   storyPublished:
     'Consent can only be added to or removed from a story before it is published. Write a new story instead.',
   noConsent: 'Record the consent of everyone in the story, then publish it.',
+  consentShown:
+    "A picture in this story shows this person, so their entry can't be removed. Take the picture away or change who it shows first.",
   consentLapsed:
     "Someone in this story has withdrawn consent or is no longer on record, so it can't be published. Remove their entry or write a new story.",
   alreadyInStory: 'This person is already recorded against this story.',
@@ -92,6 +99,23 @@ export const engageRefusals = {
   formNotOpen:
     'This form is not published for people to answer when signed in. Choose another form, or none.',
   noForm: "This mailing doesn't ask anyone to answer a form.",
+  notAPicture: 'Choose a photo or picture saved as JPEG or PNG.',
+  pictureUnreadable: 'This picture could not be read. Save it again as a JPEG or PNG and retry.',
+  pictureTooWide: 'This picture is too large to show on a page. Make it smaller and try again.',
+  pictureTooHeavy: 'This picture is over 3 MB. Make it smaller and try again.',
+  pictureGone: 'Upload the picture again. The one you chose is no longer available.',
+  tooManyPictures: 'A story takes up to 6 pictures.',
+  picturesFixed:
+    "This story has been published, so its pictures can't be added or changed. You can still take one away.",
+  nameWhoIsShown: 'Choose everyone who can be recognised in the picture.',
+  notInStory: 'Record the consent of everyone in the picture against this story first.',
+  noPictureConsent:
+    'Someone you chose has not agreed to their picture being used. Record that they have, or use a picture without them.',
+  pictureNotAgreed:
+    "A picture shows someone who has not agreed to their picture being used, or no longer does, so the story can't be published. Change or remove the picture.",
+  pageShowsNothing: 'Choose stories, awards or both, so the page has something to show.',
+  pageNotSaved: 'Save the page first, then publish it.',
+  alreadyHeldBack: 'This award is already kept off the page.',
   purposeNotOffered:
     'People can no longer agree to hear about this. Choose another purpose for the mailing.',
 } as const;

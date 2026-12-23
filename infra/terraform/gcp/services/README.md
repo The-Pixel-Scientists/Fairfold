@@ -44,7 +44,7 @@ only and only under its prefixes, as the stack's SeaweedFS identities are:
 
 | Key       | May                                                                                | Held by        |
 | --------- | ---------------------------------------------------------------------------------- | -------------- |
-| `write`   | Create objects under `clean/`                                                      | API and worker |
+| `write`   | Create objects under `clean/`; create, read and delete under `quarantine/`         | API and worker |
 | `read`    | Read objects under `clean/`                                                        | API and worker |
 | `scanner` | Read `clean/` and `withheld/`, create under `withheld/`                            | API and worker |
 | `removal` | List, head and delete under `clean/` and `withheld/`, read the bucket's versioning | Worker         |

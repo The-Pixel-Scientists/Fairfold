@@ -11,6 +11,7 @@ import { assure } from './assure.ts';
 import { atlas } from './atlas.ts';
 import { auth } from './auth.ts';
 import { crm } from './crm.ts';
+import { engage } from './engage.ts';
 import { finance } from './finance.ts';
 import { finder } from './finder.ts';
 import { forms } from './forms.ts';
@@ -72,6 +73,7 @@ const SCHEMAS: Readonly<Record<string, SchemaCatalogue>> = {
   privacy,
   finance,
   people,
+  engage,
   volunteers,
   finder,
   atlas,

@@ -45,7 +45,7 @@ const toBytes = (data: Chunk): string | Uint8Array =>
       : new Uint8Array(data);
 
 export interface SignInput {
-  readonly method: 'GET' | 'PUT' | 'HEAD' | 'DELETE';
+  readonly method: 'GET' | 'PUT' | 'POST' | 'HEAD' | 'DELETE';
   readonly url: URL;
   readonly region: string;
   readonly key: StorageKey;
