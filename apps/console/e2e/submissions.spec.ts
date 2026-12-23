@@ -37,7 +37,9 @@ test.describe('working through submissions', () => {
 
     await expect(page).toHaveTitle(`Submissions ${SUFFIX}`);
     await expect(submissionRows(page)).toHaveCount(50);
-    await expect(page.getByText('Showing 50 on this page, 120 submissions in all')).toBeVisible();
+    await expect(
+      page.getByRole('main').getByText('Showing 50 on this page, 120 submissions in all'),
+    ).toBeVisible();
   });
 
   test('filters by round and status, opens one, comes back to the same list and moves five to Review', async ({
@@ -127,7 +129,7 @@ test.describe('working through submissions', () => {
     await expect(button).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('combobox', { name: 'Status' })).toBeHidden();
     // Folded, the filters leave the list starting on the first screen.
-    await expect(page.getByText(/^Showing \d+ on this page/)).toBeInViewport();
+    await expect(page.getByRole('main').getByText(/^Showing \d+ on this page/)).toBeInViewport();
 
     await button.click();
     await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('submitted');

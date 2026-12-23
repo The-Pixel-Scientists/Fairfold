@@ -87,7 +87,10 @@ function headingAround(element: HTMLElement, container: HTMLElement): HTMLElemen
 }
 
 /**
- * Watches `container`, the page inside the frame, and any dialog over it.
+ * Watches the page inside the frame, and any dialog over it. `containerOf` is
+ * asked for the page's element each time, because a change of frame, such as
+ * leaving the sign-in pages for the app, draws a new one.
+ *
  * When a button is pressed in a form and a field turns out to be wrong, focus
  * goes to the first such field, unless the form has moved it already. When the focused element is
  * taken away and nothing else has taken focus, focus goes to the first of:
@@ -98,7 +101,7 @@ function headingAround(element: HTMLElement, container: HTMLElement): HTMLElemen
  * 4. the heading of the section it was in
  * 5. the page's `h1`
  */
-export function keepFocus(container: HTMLElement): FocusKeeper {
+export function keepFocus(containerOf: () => HTMLElement | null): FocusKeeper {
   /** The element that has, or last had, focus: null once the person has let go of it. */
   let focused: HTMLElement | null = null;
   /** The last place in the page to have focus, and what was around it. */
@@ -122,7 +125,7 @@ export function keepFocus(container: HTMLElement): FocusKeeper {
   const lost = () => focused !== null && !focused.isConnected && nothingFocused();
 
   function focusHeading(options: FocusOptions) {
-    const heading = container.querySelector<HTMLElement>('h1');
+    const heading = containerOf()?.querySelector<HTMLElement>('h1');
     clearTimeout(giveUp);
     if (heading) {
       awaiting = null;
@@ -133,7 +136,8 @@ export function keepFocus(container: HTMLElement): FocusKeeper {
     awaiting = { ...options, preventScroll: true };
     waitedFrom = document.activeElement;
     giveUp = setTimeout(() => {
-      if (awaiting === null || !stillWaiting()) return;
+      const container = containerOf();
+      if (awaiting === null || !stillWaiting() || container === null) return;
       focusElement(container.querySelector<HTMLElement>('main') ?? container, awaiting);
       waitedFrom = document.activeElement;
     }, HEADING_WITHIN_MS);
@@ -141,9 +145,10 @@ export function keepFocus(container: HTMLElement): FocusKeeper {
 
   function recover() {
     timer = undefined;
-    const added = arrived.filter((element) => element.isConnected && container.contains(element));
+    const container = containerOf();
+    const added = arrived.filter((element) => element.isConnected && container?.contains(element));
     arrived = [];
-    if (!lost()) return;
+    if (!lost() || container === null) return;
     focused = null;
     if (place.length === 0 || document.querySelector('[role="dialog"], [role="alertdialog"]')) {
       return;
@@ -211,7 +216,8 @@ export function keepFocus(container: HTMLElement): FocusKeeper {
   function handleFocusIn(event: FocusEvent) {
     if (!(event.target instanceof HTMLElement)) return;
     focused = event.target;
-    if (container.contains(focused)) {
+    const container = containerOf();
+    if (container?.contains(focused)) {
       place = pathTo(focused, container);
       identity = identityOf(focused);
     } else if (!focused.closest(OVERLAYS)) {
@@ -231,7 +237,7 @@ export function keepFocus(container: HTMLElement): FocusKeeper {
 
   const observer = new MutationObserver((records) => {
     if (awaiting !== null) {
-      const heading = container.querySelector<HTMLElement>('h1');
+      const heading = containerOf()?.querySelector<HTMLElement>('h1');
       if (heading) {
         const options = awaiting;
         awaiting = null;
