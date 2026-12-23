@@ -35,9 +35,7 @@ const states: State[] = [
       ),
     open: async (page) => {
       await page.goto('/northfield/emergency-access');
-      await expect(
-        page.getByRole('heading', { level: 2, name: 'No emergency access is open' }),
-      ).toBeVisible();
+      await expect(page.getByText(/^No emergency access is open/)).toBeVisible();
     },
   },
   {

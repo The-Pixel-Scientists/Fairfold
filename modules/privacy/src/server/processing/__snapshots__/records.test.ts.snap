@@ -223,10 +223,12 @@ grants.vote_voter | grants | decisions | legitimate_interests | personal | fixed
 app.file | platform | file_storage | contract | personal | tenant_lifetime - | identity,other | app.file.created_by
 app.file_upload | platform | file_storage | contract | internal | tenant_lifetime - | other | app.file_upload.created_by
 app.file_upload_part | platform | file_storage | contract | internal | tenant_lifetime - | other | app.file_upload_part.file_id
+app.access_alert | platform | audit | legitimate_interests | internal | tenant_lifetime - | other | app.access_alert.recipient_membership_id
 app.approval_decision | platform | audit | legitimate_interests | internal | tenant_policy 365 | identity | app.approval_decision.decided_by
 app.approval_request | platform | audit | legitimate_interests | internal | tenant_policy 365 | identity | app.approval_request.requested_by
 app.audit_event | platform | audit | legitimate_interests | internal | tenant_policy 365 | other | app.audit_event.subject_party_id
 app.break_glass | platform | audit | legitimate_interests | personal | tenant_policy 365 | other | app.break_glass.membership_id
+app.break_glass_review | platform | audit | legitimate_interests | internal | tenant_policy 365 | other | app.break_glass_review.requester_membership_id
 app.erasure_ledger | platform | audit | legitimate_interests | internal | fixed 2557 | - | -
 app.list_download | platform | audit | legitimate_interests | internal | tenant_lifetime - | other | app.list_download.created_by
 app.subject_key | platform | audit | legitimate_interests | internal | tenant_lifetime - | other | app.subject_key.subject_party_id
@@ -399,5 +401,23 @@ people.slot | people | recruitment | legitimate_interests | internal | tenant_li
 people.stage | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
 people.stage_move | people | recruitment | legitimate_interests | personal | tenant_lifetime - | other | people.stage_move.candidate_id
 people.vacancy | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
-people.wanted_document | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -"
+people.wanted_document | people | recruitment | legitimate_interests | internal | tenant_lifetime - | - | -
+cases.action | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.action.case_id
+cases.appointment | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.appointment.case_id
+cases.assessment | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.assessment.case_id
+cases.assessment_form | cases | casework | legitimate_interests | internal | tenant_lifetime - | - | -
+cases.assessment_version | cases | casework | legitimate_interests | internal | tenant_lifetime - | - | -
+cases.case | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,contact,other | cases.case.client_id
+cases.case_access | cases | casework | legitimate_interests | internal | tenant_lifetime - | identity,other | cases.case_access.case_id
+cases.case_event | cases | casework | legitimate_interests | internal | tenant_lifetime - | identity,other | cases.case_event.case_id
+cases.client | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,contact,other | cases.client.person_id
+cases.contact | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.contact.case_id
+cases.copy_request | cases | casework | legitimate_interests | internal | tenant_lifetime - | identity,other | cases.copy_request.case_id
+cases.document | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.document.case_id
+cases.flag | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.flag.case_id
+cases.goal | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.goal.case_id
+cases.outcome | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.outcome.case_id
+cases.service | cases | casework | legitimate_interests | internal | tenant_lifetime - | - | -
+cases.setting | cases | casework | legitimate_interests | internal | tenant_lifetime - | - | -
+cases.taken_response | cases | casework | legitimate_interests | internal | tenant_lifetime - | - | -"
 `;

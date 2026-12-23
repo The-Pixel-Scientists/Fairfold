@@ -22,6 +22,12 @@ const can: Partial<Record<Role, string>> = {
     "Enters changes to payees' bank details and makes payment runs. Cannot approve their own.",
   payments_approver:
     'Approves changes to bank details and payment runs, and can see full bank details to check them.',
+  case_worker:
+    'Works on the cases they are named on: notes, plans, assessments and appointments. Sees no other case.',
+  case_manager:
+    'Decides referrals, names who works on each case, and reads caseloads and waiting lists for the services they manage.',
+  safeguarding_lead:
+    'Is told about serious concerns, restricts cases, and uses and reviews emergency access.',
   payments_releaser: "Downloads an approved run's payment file for the bank and records it paid.",
 };
 

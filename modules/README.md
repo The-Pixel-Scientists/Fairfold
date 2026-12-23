@@ -16,8 +16,8 @@ Grants is the first tool, with the shared record. The wave 1 tools
 (`crm`, `assure`, `forms`, `privacy` and `insight`) have first versions on
 synthetic data, and so have the wave 2 tools (`finance`, `impact`, `governance`,
 `engage` and `connect`), `funds`, `volunteers`, `field`, `passport`, `people`,
-`atlas` and `finder`. The other folders are placeholders for planned tools, registered in the code and hidden
-until each is finished. The [project README](../README.md#the-fairfold-suite)
+`cases`, `atlas` and `finder`. The other folders are placeholders for planned
+tools, registered in the code and hidden until each is finished. The [project README](../README.md#the-fairfold-suite)
 lists them all, and the [roadmap](../docs/ROADMAP.md) says when each is
 planned.
 

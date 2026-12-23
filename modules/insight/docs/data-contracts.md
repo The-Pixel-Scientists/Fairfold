@@ -41,8 +41,9 @@ Seventeen tools fill their contract today: the people and organisations tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
 Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`),
-Organisation Profile (`passport`), Recruitment (`people`), Funding Map (`atlas`)
-and Bid Manager (`finder`). Other tools join as their contributions are built.
+Organisation Profile (`passport`), Recruitment (`people`), Case Management
+(`cases`), Funding Map (`atlas`) and Bid Manager (`finder`). Other tools join
+as their contributions are built.
 
 ### `party`, version 1
 
@@ -294,6 +295,19 @@ came back, and why a share was refused stay behind. `documents` counts the
 documents that went with a share, not those answered "not held". Every
 column is internal. The tables are empty if you do not use Organisation
 Profile.
+
+### `cases`, version 1
+
+| Table          | One row for                       | Columns                                                                                                                         |
+| -------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `case_service` | Each service that takes cases     | `id`, `name`, `archived_at`                                                                                                     |
+| `case_month`   | One service in one calendar month | `id`, `service_id`, `month`, `referred`, `opened`, `closed`, `declined`, `waiting`, `open`, `wait_days`, `withheld`             |
+
+These are counts, for the last three years. No case and no person has a row
+here, and nothing else leaves Case Management. A count from 1 to 4 could
+point to someone, so it is empty and `withheld` is true. `wait_days` is the
+middle wait from referral to opening, and is empty unless five or more cases
+opened that month. Every column is internal.
 
 ### `atlas`, version 1
 

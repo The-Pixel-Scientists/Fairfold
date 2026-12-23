@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the atlas schema (migrations 0550 and 0551, ADR
+// Field classification for the atlas schema (migrations 0439 and 0440, ADR
 // 0016, ADR 0086). Open grants data is what funders have published about
 // organisations, so every column of it is public. A grant to an individual
 // keeps nothing that could say who, which a check in the database enforces.

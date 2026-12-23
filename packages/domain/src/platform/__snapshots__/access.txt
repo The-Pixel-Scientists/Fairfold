@@ -159,6 +159,12 @@ people.candidates.manage (console; tenant)
 people.panel.score (console; tenant)
 people.settings.manage (console; tenant)
 people.applications.own (portal; own_person)
+cases.cases.read (console; reachable, tenant)
+cases.cases.write (console; reachable, tenant)
+cases.cases.allocate (console; reachable)
+cases.records.restrict (console; reachable, tenant, step-up for changes)
+cases.figures.read (console; tenant)
+cases.settings.manage (console; tenant)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -238,6 +244,8 @@ tenant_admin (console, "Administrator"):
   people.candidates.manage
   people.panel.score
   people.settings.manage
+  cases.figures.read
+  cases.settings.manage
   atlas.map.read
   atlas.gaps.manage
   atlas.settings.manage
@@ -467,6 +475,28 @@ recruiter (console, "Recruiter"):
   people.candidates.manage
   people.panel.score
   people.settings.manage
+
+case_worker (console, "Case worker"):
+  platform.search.use
+  platform.tasks.use
+  cases.cases.read
+  cases.cases.write
+
+case_manager (console, "Case manager"):
+  platform.search.use
+  platform.tasks.use
+  cases.cases.read
+  cases.cases.write
+  cases.cases.allocate
+  cases.figures.read
+
+safeguarding_lead (console, "Safeguarding lead"):
+  platform.search.use
+  platform.tasks.use
+  platform.break_glass.use
+  platform.break_glass.review
+  cases.cases.read
+  cases.records.restrict
 
 bid_manager (console, "Bid manager"):
   platform.files.download

@@ -9,3 +9,4 @@ export const INVITATION_PATH = '/invitation';
 
 export const TEAMS_PATH = '/teams';
 export const EMERGENCY_ACCESS_PATH = '/emergency-access';
+export const emergencyReviewPath = (grantId: string) => `${EMERGENCY_ACCESS_PATH}/${grantId}`;

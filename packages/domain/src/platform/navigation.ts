@@ -46,6 +46,7 @@ export const navigationPages = {
   audits: 'grant_making',
   question_bank: 'grant_making',
   crm: 'relationships',
+  cases: 'relationships',
   assure: 'relationships',
   engage: 'relationships',
   forms: 'relationships',

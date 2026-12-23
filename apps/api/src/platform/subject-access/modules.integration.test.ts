@@ -104,6 +104,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
       'field',
       'passport',
       'people',
+      'cases',
       'finder',
     ]);
   });
@@ -113,6 +114,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
 
     expect(Object.keys(data).sort()).toEqual([
       'assure',
+      'cases',
       'crm',
       'engage',
       'field',
@@ -151,6 +153,7 @@ describe('the subject access walk over the composed modules', { timeout: 60_000 
     const file = subjectAccessExportSchema.parse(JSON.parse(text));
     expect(Object.keys(file.modules).sort()).toEqual([
       'assure',
+      'cases',
       'crm',
       'engage',
       'field',

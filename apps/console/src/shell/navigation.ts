@@ -85,6 +85,7 @@ const modulePages: Readonly<Record<ReadyModuleId, NavigationPage>> = {
   field: 'field',
   passport: 'passport',
   people: 'people',
+  cases: 'cases',
   atlas: 'atlas',
   finder: 'finder',
 };

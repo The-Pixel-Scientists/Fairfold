@@ -370,6 +370,13 @@ export const starTables = {
     at: 'starts_at',
   },
   job_offer: { kind: 'fct', entity: 'job_offer', refs: {}, at: 'created_at' },
+  case_service: { kind: 'dim', entity: 'case_service' },
+  case_month: {
+    kind: 'fct',
+    entity: 'case_month',
+    refs: { service_id: 'case_service' },
+    at: 'month',
+  },
   atlas_gap: { kind: 'fct', entity: 'funding_gap', at: 'created_at' },
   finder_opportunity: { kind: 'dim', entity: 'opportunity' },
   finder_bid: {

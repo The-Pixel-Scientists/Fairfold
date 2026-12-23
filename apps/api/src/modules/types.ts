@@ -22,6 +22,7 @@ import type { MemberContext } from '../context.ts';
 import type { InTenant, PublicTenants, TenantTransaction } from '../database.ts';
 import type { CounterStore, UploadCounters } from '../limits/store.ts';
 import type { insertConfigVersion, readConfigHistory } from '../platform/config-versions.ts';
+import type { RestrictedRecord } from '../platform/break-glass/record.ts';
 import type {
   FileService,
   JobCopies,
@@ -171,6 +172,8 @@ export interface ModuleComposition {
   readonly fieldSources?: readonly FieldSource<TenantTransaction, MemberContext>[];
   /** Whether the module has something anyone can read now, for the portal's front page. */
   readonly openToAll?: readonly OpenToAll[];
+  /** The module's records that are restricted to the people on them (ADR 0037). */
+  readonly restricted?: readonly RestrictedRecord[];
 }
 
 export type ModuleFactory = (deps: ModuleDependencies) => ModuleComposition;

@@ -894,6 +894,22 @@ const passportContract = defineDataContract('passport', 1, {
   },
 });
 
+const casesContract = defineDataContract('cases', 1, {
+  case_service: { id: 'internal', name: 'internal', archived_at: 'internal' },
+  case_month: {
+    id: 'internal',
+    service_id: 'internal',
+    month: 'internal',
+    referred: 'internal',
+    opened: 'internal',
+    closed: 'internal',
+    declined: 'internal',
+    waiting: 'internal',
+    open: 'internal',
+    wait_days: 'internal',
+    withheld: 'internal',
+  },
+});
 const atlasContract = defineDataContract('atlas', 1, {
   atlas_gap: {
     id: 'internal',
@@ -974,7 +990,7 @@ export const dataContracts = {
   field: fieldContract,
   finder: finderContract,
   fundraising: null,
-  cases: null,
+  cases: casesContract,
   membership: null,
   assist: null,
   atlas: atlasContract,

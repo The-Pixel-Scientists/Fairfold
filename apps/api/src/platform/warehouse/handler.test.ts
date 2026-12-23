@@ -246,6 +246,13 @@ describe('warehouseSnapshotHandler', () => {
         ),
       ),
     },
+    {
+      module: 'cases',
+      tables: {
+        case_service: () => Promise.resolve([]),
+        case_month: () => Promise.resolve([]),
+      },
+    },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

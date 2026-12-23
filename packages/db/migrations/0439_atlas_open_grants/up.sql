@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0550, up: the Funding Map's open grants data (issue 365, ADR 0086).
+-- Migration 0439, up: the Funding Map's open grants data (issue 365, ADR 0086).
 -- These four tables are ADR 0086's named exception to rule 2: public data,
 -- the same for every tenant, held once per deployment, with no tenant_id.
 -- app_api and app_worker only read them, and see only the grants of a load

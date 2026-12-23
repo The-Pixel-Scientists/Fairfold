@@ -130,6 +130,39 @@ export const demoPersonas = [
     summary:
       'Runs Brantmoor Digital Den, the charity Jordan applies for. Hollinsea has asked for its profile, and a bid is waiting for her to sign off.',
   },
+  {
+    id: 'case-worker',
+    path: '/cases',
+    app: 'console',
+    tenant: 'hollinsea',
+    email: 'owen.charlton@hollinsea.example',
+    name: 'Owen Charlton',
+    title: 'Case worker',
+    summary:
+      'Supports people one to one, and sees only the cases they are on. A plan to keep up with, and a review that is overdue.',
+  },
+  {
+    id: 'case-manager',
+    path: '/cases',
+    app: 'console',
+    tenant: 'hollinsea',
+    email: 'nadia.forster@hollinsea.example',
+    name: 'Nadia Forster',
+    title: 'Case manager',
+    summary:
+      'Decides who the support service takes on, shares out the work, and watches the waiting list month by month.',
+  },
+  {
+    id: 'safeguarding-lead',
+    path: '/cases',
+    app: 'console',
+    tenant: 'hollinsea',
+    email: 'ruth.dixon@hollinsea.example',
+    name: 'Ruth Dixon',
+    title: 'Safeguarding lead',
+    summary:
+      'Hears about serious concerns, and can open a restricted case in an emergency. Each time is recorded and somebody else reviews it.',
+  },
 ] as const satisfies readonly DemoPersona[];
 
 export type DemoPersonaId = (typeof demoPersonas)[number]['id'];

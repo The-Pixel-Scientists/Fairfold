@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0551, down: remove what workspaces added to the Funding Map. It
+-- Migration 0440, down: remove what workspaces added to the Funding Map. It
 -- refuses while any of it is kept, even a row that row-level security hides
 -- from migrator. See 0553's down for why.
 
@@ -12,7 +12,7 @@ BEGIN
   ALTER TABLE atlas.gap_stage ADD CONSTRAINT rollback_empty CHECK (false);
   ALTER TABLE atlas.saved_view ADD CONSTRAINT rollback_empty CHECK (false);
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0551 cannot be rolled back while Funding Map themes, gaps or settings are kept: they would be lost with the tables.'
+  RAISE EXCEPTION 'Migration 0440 cannot be rolled back while Funding Map themes, gaps or settings are kept: they would be lost with the tables.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

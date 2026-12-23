@@ -172,6 +172,7 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'job_offer',
       ]),
     },
+    { module: 'cases', tables: feed(['case_service', 'case_month']) },
   ] satisfies Contribution[];
 }
 

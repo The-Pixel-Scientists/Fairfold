@@ -83,7 +83,7 @@ export const modules = {
     switchable: true,
     ready: false,
   },
-  cases: { label: toolNames.cases, schemas: ['cases'], switchable: true, ready: false },
+  cases: { label: toolNames.cases, schemas: ['cases'], switchable: true, ready: true },
   membership: {
     label: toolNames.membership,
     schemas: ['membership'],

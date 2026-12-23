@@ -126,6 +126,8 @@ describe('the star schema', () => {
       'fct_job_application_move',
       'fct_job_interview',
       'fct_job_offer',
+      'dim_case_service',
+      'fct_case_month',
       'fct_funding_gap',
       'dim_opportunity',
       'fct_bid',

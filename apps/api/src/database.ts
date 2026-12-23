@@ -10,6 +10,7 @@ import {
   withTenant,
   type Kysely,
   type PublicTenantRow,
+  type MemberSource,
   type TenantId,
 } from '@pixel-scientists/db';
 import { startJobSender, stopJobSender, type JobSender } from '@pixel-scientists/db/jobs';
@@ -31,6 +32,8 @@ export type TenantTransaction = Parameters<Parameters<typeof withTenant<unknown,
 export type InTenant = <T>(
   tenant: TenantId,
   work: (tx: TenantTransaction) => Promise<T>,
+  /** Whose reach the restricted records' policies check (ADR 0037); left out, none is reached. */
+  member?: MemberSource,
 ) => Promise<T>;
 
 /**
@@ -110,7 +113,7 @@ export function openDatabase(settings: Config['database'], log: FastifyBaseLogge
       // No tenant is set: the readiness probe reads no tenant data.
       await db.selectNoFrom((eb) => eb.lit(1).as('ok')).execute();
     },
-    inTenant: (tenant, work) => withTenant(db, tenant, work),
+    inTenant: (tenant, work, member) => withTenant(db, tenant, work, member),
     pool: db,
     publicTenants: publicTenantsOn(db),
     requestLimits: counterStore(counters),

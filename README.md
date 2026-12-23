@@ -95,9 +95,8 @@ Every screen of a funding round, built and still in design, is in the
 | [Field App](modules/field)               | Visits and other work away from the office, on a phone with no signal                           | First version built, for v1.1                                                     |
 | [Bid Manager](modules/finder)            | Finding funders and managing bids                                                               | First version built; planned for v1.1                                             |
 | [Fundraising](modules/fundraising)       | Supporters, donations and campaigns                                                             | Planned for December 2027                                                         |
-| [Case Management](modules/cases)         | Casework for the people a charity supports                                                      | Planned for December 2027                                                         |
+| [Case Management](modules/cases)         | Casework for the people a charity supports                                                      | First version built, for v1.1                                                     |
 | [Membership](modules/membership)         | Members, subscriptions, events and CPD                                                          | Planned for December 2027                                                         |
-| [Assistant](modules/assist)              | A governed assistant that leaves every decision to people                                       | Planned for December 2027                                                         |
 | [Funding Map](modules/atlas)             | Who funds what, and where, from the grants funders publish                                      | First version built; planned for v1.1                                             |
 | [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | First version built; planned for v1.1                                             |
 
