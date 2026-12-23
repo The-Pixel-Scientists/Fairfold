@@ -21,7 +21,7 @@ describe('a programme page', () => {
     stubApi({ ...manager(), ...reads });
     await open();
 
-    await expectTitle(`Programme – ${titleSuffix}`);
+    await expectTitle(`Community Spaces Fund – Programme – ${titleSuffix}`);
     expect(screen.getByText('Grants for places where neighbours meet.')).toBeTruthy();
     expect(screen.getByText('Draft')).toBeTruthy();
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
