@@ -124,6 +124,9 @@ confirms the registers' terms.
 - `hosts.embed`, if organisations may show forms on their own websites.
 - `api.trustProxy`: the pod address ranges the edge runs in, and the embed
   server with it.
+- `api.saml: true`, if organisations may add SAML sign-in providers. Read
+  [SAML single sign-on](../../docs/self-hosting/install.md#saml-single-sign-on)
+  first.
 - `secrets`: the Secrets you made for this cell.
 
 The images stay the same in every cell.

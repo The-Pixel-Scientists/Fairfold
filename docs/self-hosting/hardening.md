@@ -56,6 +56,9 @@ not about your server.
       and the organisation has at least two administrators.
 - [ ] Single sign-on, if the organisation uses it, is set up and tested
       ([single sign-on](../admin/single-sign-on.md)).
+- [ ] SAML is off unless an organisation needs it (`TPS_AUTH_SAML`, or
+      `api.saml` on Kubernetes): it has had no independent review yet
+      ([install.md](install.md#saml-single-sign-on)).
 - [ ] Leavers are removed on their last day
       ([team and roles](../admin/team-and-roles.md)).
 

@@ -9,15 +9,11 @@ import type { Reply } from '../../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../../testing/render.tsx';
 import { SESSION, administrator, heading, ok } from '../settings/testing.ts';
 import { STEP_UP_NEEDED } from '../team/change.ts';
-import type * as Paths from './paths.ts';
 
 setUpConsoleTests();
 
-// The page's SAML forms are built and tested here, ready for when the API serves SAML.
-vi.mock('./paths.ts', async (original) => ({
-  ...(await original<typeof Paths>()),
-  SAML_SERVED: true,
-}));
+/** Not a key: the word "secret" between a key's first and last lines. */
+const MADE_UP_KEY = '-----BEGIN PRIVATE KEY-----\nc2VjcmV0\n-----END PRIVATE KEY-----';
 
 const LIST = 'GET /console/sso/providers';
 const STEP_UP = 'POST /auth/step-up';
@@ -41,13 +37,20 @@ const oidc = (domains: unknown[] = []) => ({
   updatedAt: NOW,
 });
 
+/** A certificate as the server answers it. Its text only has to look like one here. */
+const certificate = (expiresAt: string, text = 'T2xk') => ({
+  pem: `-----BEGIN CERTIFICATE-----\n${text}\n-----END CERTIFICATE-----`,
+  sha256: 'abcd',
+  expiresAt,
+});
+
 const saml = {
   id: SAML_ID,
   kind: 'saml',
   name: 'Entra',
   entityId: 'https://idp.example.org/entity',
   ssoUrl: 'https://idp.example.org/sso',
-  certificates: [{ sha256: 'AB:CD', expiresAt: NOW }],
+  certificates: [certificate(NOW)],
   mfaContexts: [],
   domains: [],
   updatedAt: NOW,
@@ -71,7 +74,7 @@ function providers(list: { id: string; kind: string; name: string }[], more: Han
   const details = Object.fromEntries(
     list.map((p) => [`GET /console/sso/providers/${p.id}`, ok(p)]),
   );
-  return { [LIST]: ok({ providers: list.map(summaryOf) }), ...details, ...more };
+  return { [LIST]: ok({ saml: true, providers: list.map(summaryOf) }), ...details, ...more };
 }
 
 /** A session whose last re-authentication is recent, so no step-up is asked for. */
@@ -328,6 +331,162 @@ describe('the single sign-on page', () => {
   });
 });
 
+describe('a SAML provider on the single sign-on page', () => {
+  const days = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
+
+  it('fills its fields in from the metadata, and saves what they then hold', async () => {
+    const user = userEvent.setup();
+    const next = certificate(days(400), 'TmV3');
+    const sent = await openSso(
+      providers([], {
+        'POST /console/sso/saml-metadata': ok({
+          entityId: saml.entityId,
+          ssoUrl: saml.ssoUrl,
+          certificates: [next],
+          wantsSignedRequests: true,
+        }),
+        'POST /console/sso/providers': { status: 201, body: saml },
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Add SAML provider' }));
+    const form = within(await screen.findByRole('form', { name: 'Add SAML provider' }));
+    await user.type(form.getByLabelText('Display name'), 'Entra');
+    await user.click(form.getByLabelText('Provider metadata'));
+    await user.paste('<EntityDescriptor/>');
+    await user.click(form.getByRole('button', { name: 'Fill in the fields' }));
+    expect(await form.findByText(/asks for signed requests/)).toBeTruthy();
+    expect(form.getByLabelText<HTMLInputElement>('Single sign-on URL').value).toBe(saml.ssoUrl);
+
+    await user.click(form.getByRole('radio', { name: /^Sign requests/ }));
+    await user.click(form.getByLabelText('Private key'));
+    await user.paste(MADE_UP_KEY);
+    await user.click(form.getByLabelText('Certificate for that key'));
+    await user.paste(certificate(NOW, 'T3Vycw==').pem);
+    await user.click(form.getByRole('radio', { name: /Ask for a code from this service/ }));
+    await user.click(form.getByRole('button', { name: 'Add SAML provider' }));
+    expect(await screen.findByText('Entra is saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === 'POST /console/sso/providers')?.body).toEqual({
+      kind: 'saml',
+      name: 'Entra',
+      entityId: saml.entityId,
+      ssoUrl: saml.ssoUrl,
+      certificates: [next.pem],
+      mfaContexts: [],
+      spSigning: {
+        privateKey: MADE_UP_KEY,
+        certificate: certificate(NOW, 'T3Vycw==').pem,
+      },
+    });
+    expect(document.body.innerHTML).not.toContain('c2VjcmV0');
+  });
+
+  it('shows why metadata was refused beside it, and leaves the fields alone', async () => {
+    const user = userEvent.setup();
+    await openSso(
+      providers([saml], {
+        'POST /console/sso/saml-metadata': problem(400, 'Some fields are not valid.', [
+          { field: 'body.metadata', message: 'This document holds a DTD.' },
+        ]),
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Change provider Entra' }));
+    const form = within(await screen.findByRole('form', { name: 'Change SAML provider' }));
+    await user.type(form.getByLabelText('Provider metadata'), 'not metadata');
+    await user.click(form.getByRole('button', { name: 'Fill in the fields' }));
+    expect(await form.findByText(/This document holds a DTD/)).toBeTruthy();
+    expect(form.getByLabelText('Provider metadata').getAttribute('aria-invalid')).toBe('true');
+    expect(form.getByLabelText<HTMLInputElement>('Single sign-on URL').value).toBe(saml.ssoUrl);
+  });
+
+  it('keeps the old certificate while a new one is added, and the saved key', async () => {
+    const user = userEvent.setup();
+    const signing = { ...saml, sp: { ...saml.sp, signs: true } };
+    const sent = await openSso(
+      providers([signing], { [`PUT /console/sso/providers/${SAML_ID}`]: ok(signing) }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Change provider Entra' }));
+    const form = within(await screen.findByRole('form', { name: 'Change SAML provider' }));
+    const added = certificate(NOW, 'TmV3').pem;
+    await user.upload(
+      form.getByLabelText('Or choose a certificate file'),
+      new File([added], 'new.pem', { type: 'text/plain' }),
+    );
+    const area = form.getByLabelText<HTMLTextAreaElement>('Identity provider signing certificates');
+    await waitFor(() => {
+      expect(area.value).toContain('TmV3');
+    });
+    await user.click(form.getByRole('button', { name: 'Save provider' }));
+    await screen.findByText('Entra is saved.');
+    const body = sent.find(({ key }) => key.startsWith('PUT'))?.body;
+    expect(body).toMatchObject({ certificates: [certificate(NOW).pem, added] });
+    expect(body).not.toHaveProperty('spSigning');
+  });
+
+  it('stops signing when asked, and puts a refused key against its field', async () => {
+    const user = userEvent.setup();
+    const signing = { ...saml, sp: { ...saml.sp, signs: true } };
+    const words = 'This private key does not match the signing certificate.';
+    let refuse = true;
+    const sent = await openSso(
+      providers([signing], {
+        [`PUT /console/sso/providers/${SAML_ID}`]: () =>
+          refuse
+            ? problem(400, 'Some fields are not valid.', [
+                { field: 'body.spSigning.privateKey', message: words },
+              ])
+            : ok(saml),
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Change provider Entra' }));
+    const form = within(await screen.findByRole('form', { name: 'Change SAML provider' }));
+    await user.click(form.getByRole('radio', { name: /with a new key/ }));
+    await user.click(form.getByRole('button', { name: 'Save provider' }));
+    await waitFor(() => {
+      expect(form.getByLabelText('Private key').getAttribute('aria-invalid')).toBe('true');
+    });
+    refuse = false;
+    await user.click(form.getByRole('radio', { name: 'Do not sign requests' }));
+    await user.click(form.getByRole('button', { name: 'Save provider' }));
+    await screen.findByText('Entra is saved.');
+    expect(sent.filter(({ key }) => key.startsWith('PUT')).at(-1)?.body).toMatchObject({
+      spSigning: null,
+    });
+    expect(screen.getByText('Requests are not signed.')).toBeTruthy();
+  });
+
+  it('says when a certificate ends, and marks one that has or soon will', async () => {
+    const three = {
+      ...saml,
+      certificates: [
+        { ...certificate(days(-2)), sha256: 'one' },
+        { ...certificate(days(10)), sha256: 'two' },
+        { ...certificate(days(300)), sha256: 'three' },
+      ],
+    };
+    await openSso(providers([three]));
+    const card = within(await screen.findByRole('region', { name: 'Entra' }));
+    const items = card
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+      .filter((text) => text.includes('SHA-256'));
+    expect(items).toHaveLength(3);
+    expect(items[0]).toMatch(/^Ended .*Out of date/);
+    expect(items[1]).toMatch(/^Ends .*Ends soon/);
+    expect(items[2]).not.toMatch(/soon|date/);
+  });
+
+  it('says so when SAML has been switched off since the provider was saved', async () => {
+    await openSso({
+      ...providers([saml]),
+      [LIST]: ok({ saml: false, providers: [summaryOf(saml)] }),
+    });
+    const card = within(await screen.findByRole('region', { name: 'Entra' }));
+    expect(card.getByText(/SAML is switched off for this service/)).toBeTruthy();
+    expect(card.getByRole('button', { name: 'Remove provider Entra' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add SAML provider' })).toBeNull();
+  });
+});
+
 describe('names and focus on the single sign-on page', () => {
   it('starts every button name with the words on it', async () => {
     await openSso(providers([oidc([pending])]));
@@ -350,7 +509,7 @@ describe('names and focus on the single sign-on page', () => {
     await user.click(await screen.findByRole('button', { name: 'Add SAML provider' }));
     const form = await screen.findByRole('form', { name: 'Add SAML provider' });
     const file = within(form).getByLabelText('Or choose a certificate file');
-    const area = within(form).getByLabelText('Identity provider signing certificate');
+    const area = within(form).getByLabelText('Identity provider signing certificates');
     expect(file.id).toBe('certificate-file');
     expect(area.id).toBe('certificates');
     expect(file.getAttribute('aria-describedby')).toBe('certificate-file-hint');

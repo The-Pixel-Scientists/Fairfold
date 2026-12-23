@@ -345,6 +345,7 @@
       "required": ["replicas", "trustProxy", "resources"],
       "properties": {
         "replicas": { "$ref": "#/definitions/replicas" },
+        "saml": { "type": "boolean" },
         "trustProxy": {
           "description": "The edge's pod address ranges. A range of every address is refused.",
           "type": "array",

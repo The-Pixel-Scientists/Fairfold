@@ -6,10 +6,12 @@
 // tenant's own transaction; the routes check the permission and step-up
 // first and record the audit events.
 //
-// OIDC only in this release: a SAML provider is refused on save with a
-// field problem. The discovery document is fetched once on save and its
-// endpoints are checked (endpoints.ts); the client secret is sealed at rest
-// (secrets.ts) and never answered. A domain is claimed with a random token
+// An OIDC provider's discovery document is fetched once on save and its
+// endpoints are checked (endpoints.ts). A SAML provider's address and
+// certificates are checked on save, and nothing is fetched; one is refused
+// with a field problem unless the operator has switched SAML on. A client
+// secret or SAML signing key is sealed at rest (secrets.ts) and never
+// answered. A domain is claimed with a random token
 // and counts once its DNS TXT record holds that token; a domain another
 // tenant has verified is refused only after the proof, with a message that
 // names no tenant.
@@ -37,7 +39,15 @@ import {
   normaliseDomain,
   type TxtLookup,
 } from './domains.ts';
-import { discover, refused } from './endpoints.ts';
+import {
+  certificateFacts,
+  checkSigningPair,
+  discover,
+  isAllowedEndpoint,
+  refused,
+} from './endpoints.ts';
+import { samlAddressesFor } from './saml/addresses.ts';
+import { readSamlMetadata, type SamlMetadata } from './saml/metadata.ts';
 import { sealSecret, type SsoSecretKeys } from './secrets.ts';
 import type { SsoTables } from './tables.ts';
 
@@ -47,6 +57,7 @@ export type SsoDomain = z.infer<typeof ssoDomainSchema>;
 export type AddedDomain = z.infer<typeof addedDomainSchema>;
 type AddProvider = z.infer<typeof addProviderSchema>;
 type ChangeProvider = z.infer<typeof changeProviderSchema>;
+type SamlSettings = Extract<ChangeProvider, { kind: 'saml' }>;
 
 /** The tenant a change is for, with its slug for the addresses the provider needs. */
 export interface SsoTenant {
@@ -65,6 +76,8 @@ export interface SsoChange<T> {
 export interface SsoAdmin {
   list(tenant: SsoTenant): Promise<SsoProviderList>;
   read(tenant: SsoTenant, providerId: string): Promise<SsoProvider>;
+  /** What a pasted SAML metadata document says, or a problem naming what is wrong with it. */
+  readMetadata(document: string): SamlMetadata;
   add(tenant: SsoTenant, actor: string, body: AddProvider): Promise<SsoChange<SsoProvider>>;
   change(
     tenant: SsoTenant,
@@ -96,6 +109,8 @@ export interface SsoAdminDependencies {
   readonly keys: SsoSecretKeys;
   /** The console's address, with its path prefix on a single host. */
   readonly consoleBase: string;
+  /** Whether the operator has switched SAML on (settings.ts). */
+  readonly saml: boolean;
   /** Tests give a stand-in; the global fetch, through the checked dispatcher, otherwise. */
   readonly fetcher?: typeof fetch;
   readonly lookupTxt: TxtLookup;
@@ -103,8 +118,11 @@ export interface SsoAdminDependencies {
 
 const notFound = () => new ApiError(404, undefined, { reason: 'not_found' });
 
-const samlLater = () =>
-  refused([{ field: 'body.kind', message: messages.ssoSamlNotYet }], 'sso_saml_not_served');
+const samlOff = () =>
+  refused([{ field: 'body.kind', message: messages.ssoSamlOff }], 'sso_saml_off');
+
+const kindFixed = () =>
+  refused([{ field: 'body.kind', message: messages.ssoKindFixed }], 'sso_kind_fixed');
 
 /** Where the provider sends the browser back to, which the administrator registers with it. */
 export const redirectUriFor = (consoleBase: string, slug: string, providerId: string): string =>
@@ -150,6 +168,7 @@ const PROVIDER_COLUMNS = [
   'entity_id',
   'sso_url',
   'mfa_contexts',
+  'certificates',
   'sp_certificate',
   'updated_at',
 ] as const;
@@ -181,34 +200,153 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
         redirectUri: redirectUriFor(deps.consoleBase, tenant.slug, row.id),
       };
     }
-    // A SAML provider can only come from the database here; it is shown, never served.
     return {
       ...base,
       kind: 'saml',
       entityId: row.entity_id ?? '',
       ssoUrl: row.sso_url ?? '',
-      certificates: [],
+      certificates: certificateFacts(row.certificates ?? []),
       mfaContexts: row.mfa_contexts ?? [],
       sp: {
-        entityId: `${deps.consoleBase}${apiBasePath}/auth/tenants/${tenant.slug}/sso/saml/${row.id}`,
-        acsUrl: `${deps.consoleBase}${apiBasePath}/auth/tenants/${tenant.slug}/sso/saml/${row.id}/acs`,
+        ...samlAddressesFor(deps.consoleBase, tenant.slug, row.id),
         signs: row.sp_certificate !== null,
       },
     };
   }
 
-  const sealed = (tenant: SsoTenant, providerId: string, secret: string) => {
-    const { sealed: value, keyVersion } = sealSecret(
+  const seal = (
+    tenant: SsoTenant,
+    providerId: string,
+    column: 'client_secret' | 'sp_private_key',
+    secret: string,
+  ) => {
+    const { sealed, keyVersion } = sealSecret(
       deps.keys,
-      { column: 'client_secret', providerId, tenantId: tenant.id },
+      { column, providerId, tenantId: tenant.id },
       secret,
     );
-    return { client_secret: value, key_version: keyVersion };
+    return { sealed, key_version: keyVersion };
   };
+  const sealedClientSecret = (tenant: SsoTenant, providerId: string, secret: string) => {
+    const { sealed, key_version } = seal(tenant, providerId, 'client_secret', secret);
+    return { client_secret: sealed, key_version };
+  };
+
+  /** Check a SAML provider's address, certificates and signing pair before any of them is kept. */
+  function checkSaml(body: SamlSettings): void {
+    if (!deps.saml) throw samlOff();
+    if (!isAllowedEndpoint(body.ssoUrl)) {
+      throw refused([{ field: 'body.ssoUrl', message: messages.httpsAddress }], 'sso_endpoint');
+    }
+    certificateFacts(body.certificates);
+    if (body.spSigning !== undefined && body.spSigning !== null) {
+      certificateFacts([body.spSigning.certificate], () => 'body.spSigning.certificate');
+      checkSigningPair(body.spSigning.privateKey, body.spSigning.certificate);
+    }
+  }
+
+  /** The columns a signing pair fills, those that clear one, or none to leave it as it is. */
+  function signingColumns(tenant: SsoTenant, providerId: string, pair: SamlSettings['spSigning']) {
+    if (pair === undefined) return {};
+    if (pair === null) return { sp_certificate: null, sp_private_key: null, key_version: null };
+    const { sealed, key_version } = seal(tenant, providerId, 'sp_private_key', pair.privateKey);
+    return { sp_certificate: pair.certificate, sp_private_key: sealed, key_version };
+  }
+
+  async function changeSaml(
+    tenant: SsoTenant,
+    actor: string,
+    providerId: string,
+    body: SamlSettings,
+  ): Promise<SsoChange<SsoProvider>> {
+    checkSaml(body);
+    return inTenant(tenant, async (db) => {
+      const before = await db
+        .selectFrom('auth.sso_provider')
+        .select([
+          'kind',
+          'name',
+          'entity_id',
+          'sso_url',
+          'certificates',
+          'mfa_contexts',
+          'sp_certificate',
+        ])
+        .where('id', '=', providerId)
+        .forUpdate()
+        .executeTakeFirst();
+      if (before === undefined) throw notFound();
+      if (before.kind !== 'saml') throw kindFixed();
+      const signing =
+        body.spSigning === undefined || (body.spSigning === null && before.sp_certificate === null);
+      const changed = [
+        ...(body.name === before.name ? [] : ['name']),
+        ...(body.entityId === before.entity_id ? [] : ['entity_id']),
+        ...(body.ssoUrl === before.sso_url ? [] : ['sso_url']),
+        ...(sameList(body.certificates, before.certificates) ? [] : ['certificates']),
+        ...(sameList(body.mfaContexts, before.mfa_contexts) ? [] : ['mfa_contexts']),
+        ...(signing ? [] : ['sp_certificate']),
+      ];
+      await db
+        .updateTable('auth.sso_provider')
+        .set({
+          name: body.name,
+          entity_id: body.entityId,
+          sso_url: body.ssoUrl,
+          certificates: [...body.certificates],
+          mfa_contexts: [...body.mfaContexts],
+          ...signingColumns(tenant, providerId, body.spSigning),
+          updated_by: actor,
+        })
+        .where('id', '=', providerId)
+        .execute();
+      return { value: await view(db, tenant, providerId), name: body.name, changed };
+    });
+  }
+
+  async function addSaml(
+    tenant: SsoTenant,
+    actor: string,
+    body: SamlSettings,
+  ): Promise<SsoChange<SsoProvider>> {
+    checkSaml(body);
+    const id = randomUUID();
+    return inTenant(tenant, async (db) => {
+      await db
+        .insertInto('auth.sso_provider')
+        .values({
+          tenant_id: tenant.id,
+          id,
+          kind: 'saml',
+          name: body.name,
+          entity_id: body.entityId,
+          sso_url: body.ssoUrl,
+          certificates: [...body.certificates],
+          mfa_contexts: [...body.mfaContexts],
+          ...signingColumns(tenant, id, body.spSigning),
+          created_by: actor,
+          updated_by: actor,
+        })
+        .execute();
+      return {
+        value: await view(db, tenant, id),
+        name: body.name,
+        changed: [
+          'name',
+          'entity_id',
+          'sso_url',
+          'certificates',
+          'mfa_contexts',
+          ...(body.spSigning === undefined || body.spSigning === null ? [] : ['sp_certificate']),
+        ],
+      };
+    });
+  }
 
   return {
     list: (tenant) =>
       inTenant(tenant, async (db) => ({
+        saml: deps.saml,
         providers: (
           await db
             .selectFrom('auth.sso_provider')
@@ -224,10 +362,15 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
         })),
       })),
 
+    readMetadata(document) {
+      if (!deps.saml) throw samlOff();
+      return readSamlMetadata(document);
+    },
+
     read: (tenant, providerId) => inTenant(tenant, (db) => view(db, tenant, providerId)),
 
     async add(tenant, actor, body) {
-      if (body.kind !== 'oidc') throw samlLater();
+      if (body.kind === 'saml') return addSaml(tenant, actor, body);
       // Outside the transaction: a slow provider holds no connection.
       const endpoints = await discover(body.issuer, deps.fetcher);
       const id = randomUUID();
@@ -241,7 +384,7 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
             name: body.name,
             issuer: endpoints.issuer,
             client_id: body.clientId,
-            ...sealed(tenant, id, body.clientSecret),
+            ...sealedClientSecret(tenant, id, body.clientSecret),
             authorization_endpoint: endpoints.authorizationEndpoint,
             token_endpoint: endpoints.tokenEndpoint,
             jwks_uri: endpoints.jwksUri,
@@ -261,7 +404,7 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
     },
 
     async change(tenant, actor, providerId, body) {
-      if (body.kind !== 'oidc') throw samlLater();
+      if (body.kind === 'saml') return changeSaml(tenant, actor, providerId, body);
       const before = await inTenant(tenant, (db) =>
         db
           .selectFrom('auth.sso_provider')
@@ -270,14 +413,12 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
           .executeTakeFirst(),
       );
       if (before === undefined) throw notFound();
-      if (before.kind !== 'oidc') {
-        throw refused([{ field: 'body.kind', message: messages.ssoKindFixed }], 'sso_kind_fixed');
-      }
-      const same = body.issuer === before.issuer || body.issuer === `${before.issuer ?? ''}/`;
-      const endpoints = same ? undefined : await discover(body.issuer, deps.fetcher);
+      if (before.kind !== 'oidc') throw kindFixed();
+      const sameIssuer = body.issuer === before.issuer || body.issuer === `${before.issuer ?? ''}/`;
+      const endpoints = sameIssuer ? undefined : await discover(body.issuer, deps.fetcher);
       const changed = [
         ...(body.name === before.name ? [] : ['name']),
-        ...(same ? [] : ['issuer']),
+        ...(sameIssuer ? [] : ['issuer']),
         ...(body.clientId === before.client_id ? [] : ['client_id']),
         ...(body.clientSecret === undefined ? [] : ['client_secret']),
         ...(sameList(body.mfa.amr, before.mfa_amr) ? [] : ['mfa_amr']),
@@ -291,7 +432,7 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
             client_id: body.clientId,
             ...(body.clientSecret === undefined
               ? {}
-              : sealed(tenant, providerId, body.clientSecret)),
+              : sealedClientSecret(tenant, providerId, body.clientSecret)),
             ...(endpoints === undefined
               ? {}
               : {

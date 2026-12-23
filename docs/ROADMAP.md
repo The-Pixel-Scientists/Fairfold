@@ -98,6 +98,8 @@ comes out in v1.1:
 - **Forms on a funder's own website**: a form can be shown inside a page of
   the funder's site, on the websites the funder lists
   ([guide](../modules/forms/docs/embedding.md)).
+- **SAML sign-in** for members, beside OpenID Connect, off until whoever runs
+  the install turns it on ([guide](admin/single-sign-on.md)).
 - **Fund Accounting** has its first version: restricted and unrestricted
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.
@@ -109,8 +111,7 @@ cover what is planned but not in v1.0. The first of it is built for v1.1:
 [Field App](../modules/field), which takes monitoring visits out on a phone and
 works with no signal. Still to come are the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
-folder in [`modules/`](../modules) says what it will do), SAML sign-in and
-larger uploads.
+folder in [`modules/`](../modules) says what it will do), and larger uploads.
 
 Real personal data waits for an independent penetration test, Cyber
 Essentials Plus, an accessibility audit and a data protection impact
