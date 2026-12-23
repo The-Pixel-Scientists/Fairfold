@@ -380,12 +380,8 @@ test.describe('insight publication runs', () => {
     });
     await open(page, '?view=publication');
     await page.getByRole('link', { name: 'Prepare a run' }).click();
-    await page.getByLabel('Day').first().fill('1');
-    await page.getByLabel('Month').first().fill('4');
-    await page.getByLabel('Year').first().fill('2027');
-    await page.getByLabel('Day').last().fill('31');
-    await page.getByLabel('Month').last().fill('3');
-    await page.getByLabel('Year').last().fill('2028');
+    await page.getByLabel('Period start').fill('2027-04-01');
+    await page.getByLabel('Period end').fill('2028-03-31');
     await page.getByRole('button', { name: 'Prepare a run' }).click();
 
     await expect(page.getByText('This can take a few minutes')).toBeVisible();

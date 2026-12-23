@@ -44,6 +44,8 @@ export interface AppShellProps {
    * actions.
    */
   account?: ReactNode;
+  /** A line about the software at the start of the footer, such as its version. */
+  about?: ReactNode;
   /** Compact for the console, comfortable for roomier screens. Defaults to compact. */
   density?: 'compact' | 'comfortable';
   /** The page. It goes inside the main landmark. */
@@ -62,7 +64,9 @@ const productNameClassName =
  * nothing scrolls sideways at 320px. Following a link in the menu folds it
  * again. With navigation the header is one row from a tablet up: the search
  * narrows before anything wraps, and the area name waits for a wide screen.
- * Nothing is sticky, so a focused element is never hidden behind the header.
+ * On a wide screen the side column stays in view as the page scrolls, and
+ * scrolls inside itself when it is longer than the window. The header is not
+ * sticky, so a focused element is never hidden behind it.
  */
 export function AppShell({
   productName,
@@ -73,6 +77,7 @@ export function AppShell({
   navigationLabel = 'Main',
   actions,
   account,
+  about,
   density = 'compact',
   children,
 }: AppShellProps) {
@@ -98,6 +103,18 @@ export function AppShell({
       for (const element of elements) element.removeEventListener('click', fold);
     };
   }, [hasNavigation, hasAccount]);
+  // A menu longer than the window opens at the page it is on, not at its top.
+  const placed = useRef(false);
+  useEffect(() => {
+    const menu = navigationRef.current;
+    const here = menu?.querySelector('[aria-current="page"]');
+    if (placed.current || !menu || !here) return;
+    placed.current = true;
+    const [frame, item] = [menu.getBoundingClientRect(), here.getBoundingClientRect()];
+    if (menu.scrollHeight > menu.clientHeight && item.bottom > frame.bottom) {
+      menu.scrollTop += item.bottom - frame.bottom + frame.height / 3;
+    }
+  });
   const product = (
     <>
       <ProductMark />
@@ -220,7 +237,7 @@ export function AppShell({
             aria-label={navigationLabel}
             ref={navigationRef}
             className={cx(
-              'border-b border-divider px-gutter py-3 md:block md:border-b-0 md:px-3 md:py-2 print:hidden',
+              'border-b border-divider px-gutter py-3 md:block md:sticky md:top-0 md:max-h-dvh md:self-start md:overflow-y-auto md:border-b-0 md:px-3 md:py-2 print:hidden',
               !menuOpen && 'hidden',
             )}
           >
@@ -245,8 +262,11 @@ export function AppShell({
           >
             {children}
           </main>
-          <footer className="flex flex-wrap items-center justify-end gap-3 px-gutter py-3 print:hidden">
-            <ColourSchemeSwitch />
+          <footer className="flex flex-wrap items-center gap-3 px-gutter py-3 print:hidden">
+            {about !== undefined && <div className="text-sm text-muted">{about}</div>}
+            <div className="ml-auto">
+              <ColourSchemeSwitch />
+            </div>
           </footer>
         </div>
       </div>

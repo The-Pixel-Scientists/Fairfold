@@ -200,7 +200,6 @@ function PolicyView({ initial }: { initial: Policy }) {
           actions={
             <>
               <Button
-                variant="quiet"
                 onClick={() => {
                   setOpen('discard');
                 }}

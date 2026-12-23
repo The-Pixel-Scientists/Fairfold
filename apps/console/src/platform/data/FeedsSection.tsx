@@ -33,10 +33,13 @@ import {
   asProblem,
   Button,
   Checkbox,
+  type Column,
   DataTable,
   Dialog,
+  Disclosure,
   ErrorSummary,
   FormField,
+  formText,
   Input,
   Notice,
   Panel,
@@ -44,11 +47,9 @@ import {
   Select,
   Tag,
   Textarea,
-  WhenLoaded,
-  formText,
   useLoad,
   useSubmit,
-  type Column,
+  WhenLoaded,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -484,16 +485,18 @@ function FeedCard({
           </Button>
         </div>
       )}
-      <details
-        onToggle={(event) => {
-          if (event.currentTarget.open) setHistoryOpen(true);
+      <Disclosure
+        label={
+          <>
+            Run history<span className="sr-only"> for {feed.name}</span>
+          </>
+        }
+        onToggle={(open) => {
+          if (open) setHistoryOpen(true);
         }}
       >
-        <summary className="inline-flex min-h-target cursor-pointer items-center text-sm font-medium text-ink">
-          Run history<span className="sr-only"> for {feed.name}</span>
-        </summary>
-        <div className="pt-2">{historyOpen && <RunHistory feedId={feed.id} />}</div>
-      </details>
+        {historyOpen && <RunHistory feedId={feed.id} />}
+      </Disclosure>
     </li>
   );
 }

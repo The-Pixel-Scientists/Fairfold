@@ -145,7 +145,6 @@ function columns(scale: number, onShow: (row: SpreadRow) => void): readonly Colu
       align: 'end',
       cell: (row) => (
         <Button
-          variant="quiet"
           onClick={() => {
             onShow(row);
           }}

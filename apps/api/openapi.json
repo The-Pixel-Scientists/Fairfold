@@ -187,6 +187,12 @@
             "required": false
           },
           {
+            "schema": { "type": "string", "enum": ["hidden"] },
+            "in": "query",
+            "name": "views",
+            "required": false
+          },
+          {
             "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
             "in": "query",
             "name": "cursor",
@@ -590,6 +596,7 @@
                     "format": "date",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                   },
+                  "views": { "type": "string", "enum": ["hidden"] },
                   "subjectPartyId": {
                     "type": "string",
                     "format": "uuid",
@@ -1010,6 +1017,7 @@
                     "format": "date",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                   },
+                  "views": { "type": "string", "enum": ["hidden"] },
                   "subjectPartyId": {
                     "type": "string",
                     "format": "uuid",
@@ -2348,7 +2356,8 @@
                         "passport"
                       ]
                     }
-                  }
+                  },
+                  "limit": { "type": "integer", "minimum": 1, "maximum": 50 }
                 },
                 "required": ["term"],
                 "additionalProperties": false
@@ -2404,7 +2413,7 @@
                                 ]
                               },
                               "results": {
-                                "maxItems": 10,
+                                "maxItems": 50,
                                 "type": "array",
                                 "items": {
                                   "type": "object",
@@ -2418,7 +2427,8 @@
                                       "format": "uuid",
                                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                     },
-                                    "label": { "type": "string", "minLength": 1, "maxLength": 200 }
+                                    "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+                                    "detail": { "type": "string", "minLength": 1, "maxLength": 100 }
                                   },
                                   "required": ["kind", "id", "label"],
                                   "additionalProperties": false
@@ -2446,7 +2456,7 @@
                             "properties": {
                               "module": { "type": "string", "enum": ["grants"] },
                               "results": {
-                                "maxItems": 10,
+                                "maxItems": 50,
                                 "type": "array",
                                 "items": {
                                   "type": "object",
@@ -2485,7 +2495,7 @@
                             "properties": {
                               "module": { "type": "string", "enum": ["grants"] },
                               "results": {
-                                "maxItems": 10,
+                                "maxItems": 50,
                                 "type": "array",
                                 "items": {
                                   "type": "object",

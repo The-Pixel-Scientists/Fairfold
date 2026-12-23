@@ -283,7 +283,6 @@ function FieldsView({
       actions={
         canEdit && !editing ? (
           <Button
-            variant="quiet"
             onClick={() => {
               setNotice('');
               setProblem('');

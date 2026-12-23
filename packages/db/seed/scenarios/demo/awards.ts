@@ -271,6 +271,24 @@ function split(total: number, shares: readonly number[]): number[] {
   return parts;
 }
 
+/**
+ * How much of each line has been spent, where `spent` is the share of them all:
+ * some costs come early and others late, so no two lines keep step, and the
+ * whole still comes to `spent`.
+ */
+export function paceOf(lines: readonly number[], spent: number): number[] {
+  const early = [1.3, 0.85, 0.6, 1.1, 0.75];
+  const total = lines.reduce((sum, value) => sum + value, 0);
+  const weighted = lines.reduce(
+    (sum, value, index) => sum + value * (early[index % early.length] ?? 1),
+    0,
+  );
+  if (weighted === 0) return lines.map(() => 0);
+  return lines.map((_, index) =>
+    Math.min(1, ((early[index % early.length] ?? 1) * spent * total) / weighted),
+  );
+}
+
 interface Row {
   id: string;
   name: string;
@@ -341,13 +359,14 @@ export async function writeAwards(writer: PartWriter): Promise<void> {
       })),
     );
     // Spending fills each category's earliest quarters first.
+    const pace = paceOf(contracted ?? [], plan?.spent ?? 0);
     const spentBy = (share: number): (number | null)[] => {
       const left = new Map<string, number>();
       for (const part of budget) {
         left.set(part.category, (left.get(part.category) ?? 0) + (part.contractedMinor ?? 0));
       }
-      for (const [category, total] of left) {
-        left.set(category, Math.round((total * (plan?.spent ?? 0) * share) / 100) * 100);
+      for (const [index, [category, total]] of [...left].entries()) {
+        left.set(category, Math.round((total * (pace[index] ?? 0) * share) / 100) * 100);
       }
       return budget.map((part) => {
         if (part.contractedMinor === null || plan?.spent === undefined) return null;

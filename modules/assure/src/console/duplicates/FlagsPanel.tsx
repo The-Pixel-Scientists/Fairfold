@@ -70,7 +70,6 @@ const columnsFor = (
         )}
         {flag.dismissal === null && (
           <Button
-            variant="quiet"
             onClick={() => {
               onDismiss(flag);
             }}

@@ -58,6 +58,7 @@ describe('audit log route', () => {
       'byMembershipId',
       'from',
       'to',
+      'views',
       'cursor',
     ]);
     expect(auditEventQuerySchema.parse({})).toEqual({});
@@ -69,6 +70,7 @@ describe('audit log route', () => {
       byMembershipId: membershipId,
       from: '2026-10-01',
       to: '2026-10-31',
+      views: 'hidden',
       cursor: 'MjAyNi0xMC0xNA_x-1',
     };
     expect(auditEventQuerySchema.parse(filters)).toEqual(filters);
@@ -82,6 +84,7 @@ describe('audit log route', () => {
       { action: 'grants.decision' },
       { entityType: 'Grants.Decision' },
       { from: '14 October 2026' },
+      { views: 'shown' },
       { cursor: 'a b' },
     ]) {
       expect(auditEventQuerySchema.safeParse(query).success, JSON.stringify(query)).toBe(false);
@@ -140,6 +143,7 @@ describe('audit log search and export', () => {
     byMembershipId: membershipId,
     from: '2026-10-01',
     to: '2026-10-31',
+    views: 'hidden',
     subjectPartyId: partyId,
   };
 

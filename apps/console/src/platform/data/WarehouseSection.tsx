@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { offeredWarehouseTableNames, warehouseTables } from '@pixel-scientists/domain/warehouse';
-import { asProblem, Button, DataTable, Notice, Panel } from '@pixel-scientists/ui';
+import { asProblem, Button, DataTable, Disclosure, Notice, Panel } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -101,32 +101,15 @@ export function WarehouseSection() {
         <Points title="In the snapshot" items={included} />
         <Points title="Left out" items={leftOut} />
       </div>
-      <details className="group">
-        <summary className="inline-flex min-h-target cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="size-3.5 text-muted transition-transform duration-(--motion-fast) group-open:rotate-90"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m6 3.5 4.5 4.5L6 12.5" />
-          </svg>
-          Show the {tables.length} tables
-        </summary>
-        <div className="pt-2">
-          <DataTable
-            caption="Tables in the warehouse snapshot"
-            captionHidden
-            columns={columns}
-            rows={tables}
-            rowKey={(table) => table.name}
-          />
-        </div>
-      </details>
+      <Disclosure label={`Show the ${String(tables.length)} tables`}>
+        <DataTable
+          caption="Tables in the warehouse snapshot"
+          captionHidden
+          columns={columns}
+          rows={tables}
+          rowKey={(table) => table.name}
+        />
+      </Disclosure>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button
           variant="primary"

@@ -32,10 +32,9 @@ async function enterClosing(
   [day, month, year]: [string, string, string],
   time: string,
 ) {
-  const date = page.getByRole('group', { name: /New closing date/ });
-  await date.getByRole('textbox', { name: 'Day' }).fill(day);
-  await date.getByRole('textbox', { name: 'Month' }).fill(month);
-  await date.getByRole('textbox', { name: 'Year' }).fill(year);
+  await page
+    .getByLabel(/New closing date/)
+    .fill(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
   await page.getByLabel('New closing time').fill(time);
 }
 
