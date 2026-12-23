@@ -173,6 +173,26 @@ describe('an approval request', () => {
     );
   });
 
+  it('links to an application only for an approver who may open it', async () => {
+    const award = { definitionKey: 'grants.award_decision', stepId: 'approve_award' };
+    await openRequest({ [READ]: ok(detail(award)) });
+    expect(screen.getByRole('link', { name: 'Open the application' }).getAttribute('href')).toBe(
+      `/northfield/submissions/${summary.subjectId}`,
+    );
+  });
+
+  it('tells an approver who may not open the application so, with no link to a refusal', async () => {
+    const award = { definitionKey: 'grants.award_decision', stepId: 'approve_award' };
+    await openRequest({
+      [SESSION]: ok(consoleSession({ roles: ['payments_approver'] })),
+      [READ]: ok(detail(award)),
+    });
+    expect(screen.queryByRole('link', { name: 'Open the application' })).toBeNull();
+    expect(
+      screen.getByText('What you are approving is on a page none of your roles opens.'),
+    ).toBeTruthy();
+  });
+
   it('sends every request a tool decides itself to that tool, with no buttons here', async () => {
     await openRequest({
       [READ]: ok(detail({ definitionKey: 'finance.payment_run', stepId: 'approve_run' })),

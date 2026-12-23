@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AccessAdvice,
   Button,
   buttonClassName,
   Dialog,
@@ -46,7 +47,7 @@ export function Gate({
     <div className="flex flex-col gap-stack">
       <PageHeading>{title}</PageHeading>
       <EmptyState title={denied[permission].title}>
-        <p>{denied[permission].advice}</p>
+        <AccessAdvice>{denied[permission].advice}</AccessAdvice>
       </EmptyState>
     </div>
   );
