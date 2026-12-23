@@ -937,7 +937,7 @@ export async function writeMembership(writer: PartWriter): Promise<void> {
                     how,
                     due_on: addDays(startsOn, 180 + at * 90),
                     done_on: done && doneOn <= today ? doneOn : null,
-                    outcome: '',
+                    came_of_it: '',
                     ...madeOn(earliest(addDays(startsOn, 14), today)),
                   }),
                 );

@@ -93,7 +93,7 @@ export async function yearFor(
             'id',
             'words',
             'how',
-            'outcome',
+            'came_of_it',
             eb.cast<string | null>('due_on', 'text').as('due_on'),
             eb.cast<string | null>('done_on', 'text').as('done_on'),
           ])
@@ -149,7 +149,7 @@ export async function yearFor(
               how: goal.how,
               dueOn: goal.due_on,
               doneOn: goal.done_on,
-              outcome: goal.outcome,
+              cameOfIt: goal.came_of_it,
             })),
           },
     activities: rows.map((row) => ({

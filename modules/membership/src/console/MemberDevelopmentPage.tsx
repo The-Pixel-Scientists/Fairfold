@@ -53,7 +53,7 @@ function Goals({ goals }: { goals: readonly Goal[] }) {
             )}
           </span>
           {goal.how !== '' && <span className="whitespace-pre-line text-muted">{goal.how}</span>}
-          {goal.outcome !== '' && <span className="whitespace-pre-line">{goal.outcome}</span>}
+          {goal.cameOfIt !== '' && <span className="whitespace-pre-line">{goal.cameOfIt}</span>}
         </li>
       ))}
     </ol>

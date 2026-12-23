@@ -228,7 +228,8 @@ export const membership = {
     how: personal,
     due_on: internal,
     done_on: internal,
-    outcome: personal,
+    // Not `outcome`: a personal column's name is hidden wherever a log line uses it.
+    came_of_it: personal,
     ...changed,
   },
   'membership.activity': {

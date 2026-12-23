@@ -221,10 +221,10 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
       }))
       .returning('id')
       .executeTakeFirstOrThrow();
-    if (body.doneOn !== null || body.outcome !== '') {
+    if (body.doneOn !== null || body.cameOfIt !== '') {
       await db
         .updateTable('membership.goal')
-        .set({ done_on: body.doneOn, outcome: body.outcome })
+        .set({ done_on: body.doneOn, came_of_it: body.cameOfIt })
         .where('id', '=', id)
         .execute();
     }
@@ -266,7 +266,7 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
         how: body.how,
         due_on: body.dueOn,
         done_on: body.doneOn,
-        outcome: body.outcome,
+        came_of_it: body.cameOfIt,
         updated_by: context.membership.id,
       })
       .where('id', '=', goalId)

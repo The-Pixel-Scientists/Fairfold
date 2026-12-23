@@ -192,8 +192,8 @@ CREATE TABLE membership.goal (
     CONSTRAINT goal_how_text CHECK (how = '' OR how !~ '[\u0001-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f]|^[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]|[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]$'),
   due_on date,
   done_on date,
-  outcome text NOT NULL DEFAULT '' CHECK (char_length(outcome) <= 1000)
-    CONSTRAINT goal_outcome_text CHECK (outcome = '' OR outcome !~ '[\u0001-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f]|^[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]|[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]$'),
+  came_of_it text NOT NULL DEFAULT '' CHECK (char_length(came_of_it) <= 1000)
+    CONSTRAINT goal_came_of_it_text CHECK (came_of_it = '' OR came_of_it !~ '[\u0001-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f]|^[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]|[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]$'),
   created_at timestamptz NOT NULL DEFAULT now(),
   created_by uuid NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -216,13 +216,13 @@ CREATE INDEX goal_plan ON membership.goal (tenant_id, plan_id);
 CREATE INDEX goal_member ON membership.goal (tenant_id, member_id);
 CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON membership.goal
   FOR EACH ROW EXECUTE FUNCTION membership.keep_erased(
-    '{"words": "", "how": "", "outcome": ""}', 'member_id');
+    '{"words": "", "how": "", "came_of_it": ""}', 'member_id');
 GRANT SELECT, DELETE,
       INSERT (tenant_id, member_id, plan_id, words, how, due_on, created_by, updated_by),
-      UPDATE (member_id, plan_id, words, how, due_on, done_on, outcome, updated_by)
+      UPDATE (member_id, plan_id, words, how, due_on, done_on, came_of_it, updated_by)
    ON membership.goal TO app_api;
 GRANT SELECT ON membership.goal TO app_worker;
-GRANT UPDATE (words, how, outcome) ON membership.goal TO app_worker;
+GRANT UPDATE (words, how, came_of_it) ON membership.goal TO app_worker;
 
 CREATE TABLE membership.activity (
   tenant_id uuid NOT NULL,

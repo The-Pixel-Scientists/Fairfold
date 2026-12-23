@@ -131,9 +131,11 @@ export function membershipErasure(
       .execute();
     const goals = await db
       .updateTable('membership.goal')
-      .set({ words: '', how: '', outcome: '' })
+      .set({ words: '', how: '', came_of_it: '' })
       .where('member_id', '=', memberId)
-      .where((eb) => eb.or([eb('words', '<>', ''), eb('how', '<>', ''), eb('outcome', '<>', '')]))
+      .where((eb) =>
+        eb.or([eb('words', '<>', ''), eb('how', '<>', ''), eb('came_of_it', '<>', '')]),
+      )
       .returning('id')
       .execute();
     const activities = await db

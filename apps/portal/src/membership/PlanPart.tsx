@@ -136,13 +136,13 @@ function GoalForm({
     how: goal?.how ?? '',
     dueOn: goal?.dueOn ?? '',
     doneOn: goal?.doneOn ?? '',
-    outcome: goal?.outcome ?? '',
+    cameOfIt: goal?.cameOfIt ?? '',
   });
   const set = (key: keyof typeof draft) => (change: { currentTarget: { value: string } }) => {
     setDraft({ ...draft, [key]: change.currentTarget.value });
   };
   const form = useSubmit(
-    ['words', 'how', 'dueOn', 'doneOn', 'outcome'],
+    ['words', 'how', 'dueOn', 'doneOn', 'cameOfIt'],
     naming(lastPart, async () => {
       const body: GoalInput = {
         ...draft,
@@ -180,11 +180,11 @@ function GoalForm({
             <Input type="date" max={record.today} value={draft.doneOn} onChange={set('doneOn')} />
           </FormField>
           <FormField
-            id="outcome"
+            id="cameOfIt"
             label="What came of it (optional)"
-            error={form.errorFor('outcome')}
+            error={form.errorFor('cameOfIt')}
           >
-            <Textarea rows={3} maxLength={1000} value={draft.outcome} onChange={set('outcome')} />
+            <Textarea rows={3} maxLength={1000} value={draft.cameOfIt} onChange={set('cameOfIt')} />
           </FormField>
         </>
       )}
@@ -226,7 +226,7 @@ function GoalRow({
         )}
       </div>
       {goal.how !== '' && <Paragraphs text={goal.how} />}
-      {goal.outcome !== '' && <Paragraphs text={goal.outcome} />}
+      {goal.cameOfIt !== '' && <Paragraphs text={goal.cameOfIt} />}
       {record.open && (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button className="w-full sm:w-auto" onClick={onChange}>

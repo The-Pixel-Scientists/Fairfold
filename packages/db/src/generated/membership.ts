@@ -155,6 +155,7 @@ export interface MembershipEvidence {
 }
 
 export interface MembershipGoal {
+  came_of_it: Generated<string>;
   created_at: Generated<Timestamp>;
   created_by: string;
   done_on: Timestamp | null;
@@ -162,7 +163,6 @@ export interface MembershipGoal {
   how: Generated<string>;
   id: Generated<string>;
   member_id: string;
-  outcome: Generated<string>;
   plan_id: string;
   tenant_id: string;
   updated_at: Generated<Timestamp>;

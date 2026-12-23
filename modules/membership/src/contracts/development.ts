@@ -38,7 +38,7 @@ export const goalInputSchema = z.strictObject({
   dueOn: z.iso.date(says(membershipMessages.goalDue)).nullable(),
   /** The day it was done, or null while it is still to do. */
   doneOn: z.iso.date(says(membershipMessages.goalDone)).nullable(),
-  outcome: paragraphs(1000),
+  cameOfIt: paragraphs(1000),
 });
 
 export type GoalInput = z.infer<typeof goalInputSchema>;
