@@ -18,6 +18,7 @@ import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { casesWarehouse } from '@pixel-scientists/cases/server';
 import { connectWarehouse } from '@pixel-scientists/connect/server';
 import { fieldWarehouse } from '@pixel-scientists/field/server';
+import { finderWarehouse } from '@pixel-scientists/finder/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
 import { crmWarehouse } from '@pixel-scientists/crm/server';
@@ -176,6 +177,7 @@ const deps = {
     casesWarehouse,
     atlasWarehouse,
     connectWarehouse,
+    finderWarehouse,
   ],
   personal: partyPersonalData,
   keys: settings.warehouse?.secret === undefined ? undefined : feedKeys(settings.warehouse.secret),

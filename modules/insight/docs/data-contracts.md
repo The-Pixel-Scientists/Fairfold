@@ -36,14 +36,14 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Seventeen tools fill their contract today: the people and organisations tool
+Eighteen tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
 Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`),
 Organisation Profile (`passport`), Recruitment (`people`), Case Management
-(`cases`), Funding Map (`atlas`) and Integrations (`connect`). Other tools
-join as their contributions are built.
+(`cases`), Funding Map (`atlas`), Integrations (`connect`) and Bid Manager
+(`finder`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -331,6 +331,22 @@ column is internal. The table is empty if you do not use Funding Map.
 
 `state` is `waiting`, `made`, `declined`, `withdrawn` or `expired`. Which
 record it was about, what it said and who decided stay in Fairfold.
+
+### `finder`, version 1
+
+| Table                | One row for                                                                            | Columns                                                                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `finder_opportunity` | Every fund the organisation follows, with its newest fit check, archived ones included | `id`, `funder`, `name`, `currency`, `smallest_minor`, `largest_minor`, `opens_on`, `closes_on`, `fit_score`, `ruled_out`, `fit_decision`, `checked_at`, `created_at`, `archived_at` |
+| `finder_bid`         | Every bid, whatever became of it, without its title or what it says                    | `id`, `opportunity_id`, `funder`, `stage`, `state`, `currency`, `asked_minor`, `awarded_minor`, `deadline_on`, `sent_on`, `expected_on`, `decided_on`, `reason`, `created_at`       |
+| `finder_report`      | Every report due to a funder on a bid, without its name                                | `id`, `bid_id`, `due_on`, `sent_on`                                                                                                                                                 |
+
+`state` is what the organisation's own `stage` means: `preparing`, `sent`,
+`won`, `lost` or `dropped`. `fit_score` is out of 100, `ruled_out` says that a
+question that must be a yes was a no, and `fit_decision` is `bid`, `wait` or
+`leave`, which a person chose. A bid's title, questions, answers, budget,
+notes and files, what the funder said, and who looks after it stay behind, and
+so does anybody at a funder. Every column is internal. The tables are empty if
+you do not use Bid Manager.
 
 ### `impact`, version 1
 

@@ -69,6 +69,7 @@ const others = [
   'people',
   'volunteers',
   'field',
+  'finder',
   'cases',
   'atlas',
   'passport',

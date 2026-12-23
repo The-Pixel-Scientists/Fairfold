@@ -623,6 +623,38 @@ describe('the console home', () => {
     expect(await screen.findByText(/1 source of open grants data did not load/)).toBeTruthy();
   });
 
+  it('tells whoever writes bids what is late, due and about to close', async () => {
+    const counts = {
+      sign_off: 1,
+      bid_late: 1,
+      report_late: 1,
+      bid_due: 0,
+      report_due: 1,
+      answer_overdue: 0,
+      fund_closing: 2,
+      answer_review: 3,
+    };
+    const answers = (role: 'bid_manager' | 'bid_signatory') => ({
+      [SESSION]: ok(consoleSession({ roles: [role], modules: ['finder'] })),
+      'GET /console/bid-manager/todo': ok({ items: [], counts }),
+    });
+    stubApi(answers('bid_manager'));
+    const { unmount } = openConsole('/northfield/');
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles).toHaveLength(3);
+    expect(titles[0]).toContain('2 bids or reports to funders are late');
+    expect(titles[1]).toContain('1 bid or report to a funder is due soon');
+    expect(titles[2]).toContain('2 funds you meant to bid for close soon');
+    unmount();
+
+    // Somebody who only signs bids off is told by their approvals, and not twice.
+    const sent = stubApi(answers('bid_signatory'));
+    openConsole('/northfield/');
+    await screen.findByRole('heading', { name: 'Home' });
+    expect(sent.some(({ key }) => key.includes('bid-manager'))).toBe(false);
+  });
+
   it('gives someone who reads reports their dashboards, latest changed first', async () => {
     const dashboard = (n: number, updatedAt: string) => ({
       id: `5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,

@@ -216,6 +216,17 @@ describe('an approval request', () => {
     ).toBe('/northfield/payments/payees?change=yes');
   });
 
+  it('sends a bid to its own page in Bid Manager, to be read before it is signed off', async () => {
+    await openRequest({
+      [READ]: ok(detail({ definitionKey: 'finder.bid', stepId: 'sign_off' })),
+    });
+    expect(screen.getByRole('heading', { name: 'Sign off a bid' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Sign off|Turn/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open the bid' }).getAttribute('href')).toBe(
+      `/northfield/bid-manager/bids/${summary.subjectId}`,
+    );
+  });
+
   it('approves after the person confirms it is them, and says so once', async () => {
     const user = userEvent.setup();
     let calls = 0;

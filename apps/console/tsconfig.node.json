@@ -10,7 +10,7 @@
     "lib": ["es2024", "dom", "dom.iterable"],
     "types": ["node"]
   },
-  "include": ["e2e", "*.ts", "package.json"],
+  "include": ["e2e", "src/finder/fixtures.ts", "*.ts", "package.json"],
   "references": [
     {
       "path": "../../tsconfig.tooling.json"

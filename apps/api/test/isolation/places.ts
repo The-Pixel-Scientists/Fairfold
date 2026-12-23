@@ -731,6 +731,38 @@ export const places: Readonly<Record<string, Place>> = {
     membership: 'created_by',
   },
 
+  // Bid Manager.
+  '/console/bid-manager/funders/:funderId': of('finder.funder', { funderId: 'id' }),
+  '/console/bid-manager/funders/:funderId/contacts/:contactId': of('finder.funder_contact', {
+    funderId: 'funder_id',
+    contactId: 'id',
+  }),
+  '/console/bid-manager/funds/:fundId': of('finder.fund', { fundId: 'id' }),
+  '/console/bid-manager/answers/:answerId': of('finder.answer', { answerId: 'id' }),
+  '/console/bid-manager/bids/:bidId': of('finder.bid', { bidId: 'id' }),
+  '/console/bid-manager/bids/:bidId/sign-off/withdraw': {
+    from: 'finder.bid_approval b JOIN app.approval_request r ON r.id = b.approval_request_id',
+    ids: { bidId: 'b.bid_id' },
+    membership: 'r.requested_by',
+  },
+  '/console/bid-manager/bids/:bidId/questions/:questionId': of('finder.bid_question', {
+    bidId: 'bid_id',
+    questionId: 'id',
+  }),
+  '/console/bid-manager/bids/:bidId/files/:fileId': of('finder.bid_file', {
+    bidId: 'bid_id',
+    fileId: 'id',
+  }),
+  '/console/bid-manager/bids/:bidId/reports/:reportId': of('finder.bid_report', {
+    bidId: 'bid_id',
+    reportId: 'id',
+  }),
+  '/console/bid-manager/stages/:stageId': of('finder.stage', { stageId: 'id' }),
+  '/console/bid-manager/choices/:choiceId': of('finder.choice', { choiceId: 'id' }),
+  '/console/bid-manager/fit-questions/:fitQuestionId': of('finder.fit_question', {
+    fitQuestionId: 'id',
+  }),
+
   // Integrations.
   '/console/api-clients/:clientId': of('connect.api_client', { clientId: 'id' }),
   '/console/api-clients/:clientId/secrets/:secretId': of('connect.api_client_secret', {
@@ -873,7 +905,9 @@ export const places: Readonly<Record<string, Place>> = {
 /** What a body or a query calls an id that a path does not, by the name a path has for it. */
 export const alsoCalled: Readonly<Record<string, string>> = {
   theme: 'themeId',
+  topic: 'topicId',
   ownFunderId: 'funder',
+  openFunderId: 'funder',
   organisation: 'organisationId',
   hostOrganisationId: 'organisationId',
   person: 'personId',
@@ -966,5 +1000,12 @@ export const named: Readonly<Record<string, Place>> = {
   correctsId: of('cases.contact', { correctsId: 'id' }),
   // A funder in open grants data, which every workspace on the install shares.
   funder: of('atlas.setting', { funder: 'own_funder_id' }, 'own_funder_id IS NOT NULL'),
+  topicId: of('finder.choice', { topicId: 'id' }, "list = 'answer_topic'"),
+  headingId: of('finder.choice', { headingId: 'id' }, "list = 'budget_heading'"),
+  resultReasonId: of('finder.choice', { resultReasonId: 'id' }, "list = 'result_reason'"),
+  fromVersionId: of('finder.answer_version', { fromVersionId: 'id' }),
+  bidQuestionId: of('finder.bid_question', { bidQuestionId: 'id' }),
+  bidStageId: of('finder.stage', { bidStageId: 'id' }, "kind = 'sent'"),
+  bidFundId: of('finder.fund', { bidFundId: 'id' }),
   bankQuestion: of('app.question_bank', { bankQuestion: 'id' }),
 };

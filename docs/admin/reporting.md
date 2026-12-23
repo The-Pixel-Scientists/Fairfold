@@ -66,7 +66,7 @@ own **Paid on**. Use it to report on payment runs and the bank, not on
 everything paid to grantees, because instalments marked paid on the grant
 never reach it.
 
-### CRM, Due Diligence, Data Protection, Communications, Organisation Profile and Funding Map
+### CRM, Due Diligence, Data Protection, Communications, Organisation Profile, Funding Map and Bid Manager
 
 **Table to read** lists every table under the tool it comes from. Some
 questions these answer:
@@ -82,6 +82,8 @@ questions these answer:
 | Which kinds of document have run out?                            | Organisation Profile: document  | Kind, Expires on by month    |
 | How long do organisations take to answer us?                     | Organisation Profile: request   | Status, Created at by month  |
 | Which gaps in funding are we following?                          | Funding Map: gap                | Theme, Stage                 |
+| Which funders say yes to us?                                     | Bid Manager: bid                | Funder, State                |
+| Why do our bids not succeed?                                     | Bid Manager: bid                | Reason, Decided on by year   |
 
 These tables count people and never say who: a row about a person carries no
 name and no id. Anyone who reads reports sees their counts, including those
