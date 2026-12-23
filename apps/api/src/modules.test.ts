@@ -133,6 +133,7 @@ import {
 import { volunteersSubjectRules } from '@pixel-scientists/volunteers/server';
 import { financeRoutes as paymentsRoutes } from '@pixel-scientists/finance/contracts';
 import { financeSubjectRules } from '@pixel-scientists/finance/server';
+import { fieldAuditActions, fieldRoutes } from '@pixel-scientists/field/contracts';
 import { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import {
@@ -324,6 +325,7 @@ describe('composeModules', () => {
       ...Object.values(paymentsRoutes),
       ...Object.values(engageRoutes),
       ...Object.values(fundsRoutes),
+      ...Object.values(fieldRoutes),
     ]);
   });
 
@@ -417,10 +419,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, Organisation Profile, Funding Map and Bid Manager', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile, Funding Map and Bid Manager', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(14);
+    expect(compositions).toHaveLength(15);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -502,6 +504,7 @@ describe('the module compositions', () => {
       'privacy',
       'finance',
       'volunteers',
+      'field',
       'passport',
       'finder',
     ]);
@@ -651,6 +654,7 @@ describe('the module compositions', () => {
       'engage',
       'funds',
       'volunteers',
+      'field',
       'passport',
       'finder',
     ]);
@@ -666,6 +670,7 @@ describe('the module compositions', () => {
       'engage',
       'funds',
       'volunteers',
+      'field',
       'passport',
       'finder',
     ]);
@@ -676,6 +681,7 @@ describe('the module compositions', () => {
       ...connectAuditActions,
       ...Object.keys(fundsSubjectRules),
       ...Object.keys(volunteersSubjectRules),
+      ...fieldAuditActions,
       ...Object.keys(passportSubjectRules),
       ...Object.keys(atlasSubjectRules),
       ...Object.keys(finderSubjectRules),

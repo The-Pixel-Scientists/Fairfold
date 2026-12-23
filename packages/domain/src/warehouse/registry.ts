@@ -3,7 +3,7 @@
 // The data contract registry (ADR 0016): one slot for each module that
 // feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
 // governance since December 2026, finance (Payments) since v0.5.0, and crm,
-// assure, privacy, engage, funds, volunteers, passport, atlas and finder since
+// assure, privacy, engage, funds, volunteers, field, passport, atlas and finder since
 // v1.1.0; each other module's slot stays empty until its contribution fills it. Every class
 // here matches the classification map (packages/db/classification.ts), which
 // the insight contracts' tests check.
@@ -706,6 +706,18 @@ const volunteersContract = defineDataContract('volunteers', 1, {
   },
 });
 
+const fieldContract = defineDataContract('field', 1, {
+  field_submission: {
+    id: 'internal',
+    record_kind: 'internal',
+    status: 'internal',
+    clash_count: 'internal',
+    photo_count: 'internal',
+    captured_at: 'internal',
+    created_at: 'internal',
+    settled_at: 'internal',
+  },
+});
 const passportContract = defineDataContract('passport', 1, {
   passport_document: {
     id: 'internal',
@@ -828,7 +840,7 @@ export const dataContracts = {
   funds: fundsContract,
   people: null,
   volunteers: volunteersContract,
-  field: null,
+  field: fieldContract,
   finder: finderContract,
   fundraising: null,
   cases: null,

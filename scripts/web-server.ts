@@ -89,6 +89,17 @@ const API_PATH = '/api';
 /** How long the API may take to answer before the request is dropped. */
 const API_TIMEOUT_MS = 60_000;
 
+/** The Field App's web app manifest in the console's build (apps/console/field-phone). */
+export const FIELD_MANIFEST_FILE = '/field-app.json';
+
+/**
+ * Whether a path is where an organisation's Field App page asks for its
+ * manifest. The file is one for all of them, and its addresses are relative
+ * to this path, so each phone's icon opens its own organisation (ADR 0080).
+ */
+export const isFieldManifest = (path: string): boolean =>
+  /^\/[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,39}\/field\/phone\/app\.json$/.test(path);
+
 /** Headers that belong to one connection, never passed on (RFC 9110, section 7.6.1). */
 const HOP_BY_HOP = new Set([
   'connection',
@@ -350,7 +361,7 @@ export function createWebServer(root: string, api?: URL, options: ForwardOptions
       return;
     }
 
-    const file = files.get(path);
+    const file = files.get(isFieldManifest(path) ? FIELD_MANIFEST_FILE : path);
     if (file && path !== '/index.html') {
       sendFile(request, response, file, contentSecurityPolicy());
     } else if (file || extname(path) === '') {

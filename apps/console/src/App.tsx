@@ -5,6 +5,7 @@ import { connectConsoleRoutes } from '@pixel-scientists/connect/console';
 import { crmConsoleRoutes } from '@pixel-scientists/crm/console';
 import { emailChangeLinkPath } from '@pixel-scientists/domain/auth';
 import { engageConsoleRoutes } from '@pixel-scientists/engage/console';
+import { fieldConsoleRoutes, fieldPhoneRoute } from '@pixel-scientists/field/console';
 import { financeConsoleRoutes } from '@pixel-scientists/finance/console';
 import { formsRoutes } from '@pixel-scientists/forms/console';
 import { fundsConsoleRoutes } from '@pixel-scientists/funds/console';
@@ -12,7 +13,7 @@ import { governanceConsoleRoutes } from '@pixel-scientists/governance/console';
 import { grantsRoutes } from '@pixel-scientists/grants/console';
 import { impactConsoleRoutes } from '@pixel-scientists/impact/console';
 import { volunteersConsoleRoutes } from '@pixel-scientists/volunteers/console';
-import { AppShell, NotFoundPage, Router, SessionProvider } from '@pixel-scientists/ui';
+import { AppShell, NotFoundPage, Router, SessionProvider, useLocation } from '@pixel-scientists/ui';
 import type { PageDefinition, RouteDefinition } from '@pixel-scientists/ui';
 import { Suspense, lazy } from 'react';
 import type { ReactNode } from 'react';
@@ -96,6 +97,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('connect', connectConsoleRoutes),
     ...toolRoutes('funds', fundsConsoleRoutes),
     ...toolRoutes('volunteers', volunteersConsoleRoutes),
+    ...toolRoutes('field', fieldConsoleRoutes),
     ...toolRoutes('passport', passportConsoleRoutes),
     ...toolRoutes('atlas', atlasConsoleRoutes),
     ...toolRoutes('finder', finderConsoleRoutes),
@@ -190,6 +192,8 @@ export const tenantRoutes: readonly RouteDefinition[] = [
       load: () => import('./platform/team/EmergencyAccessPage.tsx'),
     },
   ]),
+  // Outside the member screen: it works without a signal, and so without a session (ADR 0080).
+  fieldPhoneRoute,
   // Outside the member screen: the person has an account but no membership until they accept.
   {
     path: INVITATION_PATH,
@@ -302,9 +306,11 @@ function TopLayout({ children }: { children: ReactNode }) {
 }
 
 function TenantLayout({ children }: { children: ReactNode }) {
+  // The phone page goes on working when the session ends, so it is not interrupted about it.
+  const quiet = useLocation().pathname === fieldPhoneRoute.path;
   return (
     <TenantLook>
-      <SessionProvider load={loadSession} signOut={endSession}>
+      <SessionProvider load={loadSession} signOut={endSession} quiet={quiet}>
         {children}
       </SessionProvider>
     </TenantLook>

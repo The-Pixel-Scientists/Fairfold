@@ -108,6 +108,7 @@ describe('the star schema', () => {
       'brg_volunteer_booking',
       'fct_volunteer_hours',
       'fct_volunteer_expense',
+      'fct_field_submission',
       'dim_profile_document',
       'fct_profile_year',
       'fct_share',
