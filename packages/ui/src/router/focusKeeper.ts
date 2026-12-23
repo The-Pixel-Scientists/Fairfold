@@ -96,10 +96,11 @@ function headingAround(element: HTMLElement, container: HTMLElement): HTMLElemen
  * taken away and nothing else has taken focus, focus goes to the first of:
  *
  * 1. the control that opened a dialog that has closed
- * 2. the first field of a form that appeared as it went
- * 3. the same control drawn again, or the button a form had replaced
- * 4. the heading of the section it was in
- * 5. the page's `h1`
+ * 2. the page's `h1`, if it was on the one before
+ * 3. the first field of a form that appeared as it went
+ * 4. the same control drawn again, or the button a form had replaced
+ * 5. the heading of the section it was in
+ * 6. the page's `h1`
  */
 export function keepFocus(containerOf: () => HTMLElement | null): FocusKeeper {
   /** The element that has, or last had, focus: null once the person has let go of it. */
@@ -158,6 +159,12 @@ export function keepFocus(containerOf: () => HTMLElement | null): FocusKeeper {
     const [last] = place;
     if (last?.isConnected) last.focus({ preventScroll: true });
     if (!nothingFocused()) return;
+
+    // A page often draws its heading again with what it loaded: whoever was on the old one is not moved on past the new.
+    if (last?.tagName === 'H1') {
+      focusHeading({ preventScroll: true });
+      return;
+    }
 
     const before = place.find((element) => element instanceof HTMLFormElement);
     const form = matching(added, 'form')[0];

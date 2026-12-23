@@ -486,3 +486,40 @@ describe('a change of frame', () => {
     await focusLandsOn('textbox', 'What could go wrong');
   });
 });
+
+describe('a page that draws its heading again once it has loaded', () => {
+  function Retention() {
+    const [name, setName] = useState<string | null>(null);
+    useEffect(() => {
+      const timer = setTimeout(() => {
+        setName('Briefing');
+      }, KEEP_AFTER_MS);
+      return () => {
+        clearTimeout(timer);
+      };
+    }, []);
+    return name === null ? (
+      <PageHeading key="loading">How long responses are kept</PageHeading>
+    ) : (
+      <div>
+        <PageHeading>{name}</PageHeading>
+        <form>
+          <FormField label="Months">
+            <Input />
+          </FormField>
+        </form>
+      </div>
+    );
+  }
+
+  it('keeps the person on the heading, and not in the form below it', async () => {
+    show(
+      () => <Link to="/retention">Change how long</Link>,
+      [{ path: '/retention', title: 'Retention', component: Retention }],
+    );
+    await userEvent.click(screen.getByRole('link', { name: 'Change how long' }));
+    await focusLandsOn('heading', 'Briefing');
+    await settle();
+    expect(focused()).toBe(screen.getByRole('heading', { name: 'Briefing' }));
+  });
+});
