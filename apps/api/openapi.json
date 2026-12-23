@@ -15096,7 +15096,7 @@
                     }
                   },
                   "pages": {
-                    "maxItems": 34,
+                    "maxItems": 35,
                     "type": "array",
                     "items": {
                       "type": "object",
