@@ -4,7 +4,15 @@
 // what is asked of them, and the parts they may open.
 
 import { call } from '@pixel-scientists/domain/api';
-import { EmptyState, Notice, PageHeader, useCan, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  AccessAdvice,
+  EmptyState,
+  Notice,
+  PageHeader,
+  useCan,
+  useLoad,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 
 import { getOwnInterests, getPolicyLibrary } from '../contracts/index.ts';
 import { LinkButton } from './Page.tsx';
@@ -76,7 +84,9 @@ export function MemberHome() {
       </PageHeader>
       {!library && !own && !incidents ? (
         <EmptyState title="You cannot see governance records">
-          <p>Ask an administrator at your organisation to give you access to Governance.</p>
+          <AccessAdvice>
+            Ask an administrator at your organisation to give you access to Governance.
+          </AccessAdvice>
         </EmptyState>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
