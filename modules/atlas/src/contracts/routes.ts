@@ -279,7 +279,7 @@ export const removeView = defineRoute({
   ...read,
   method: 'DELETE',
   path: `${at}/views/:viewId`,
-  summary: 'Remove a view of your own',
+  summary: 'Remove a saved view',
   ...view,
   responses: gone,
 });

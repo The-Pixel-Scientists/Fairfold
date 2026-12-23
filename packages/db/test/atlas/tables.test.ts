@@ -109,7 +109,18 @@ describe('the reading functions', { timeout: 30_000 }, () => {
 
   it('find a word in any ending and a phrase word for word', async () => {
     const uses = (about: string, words: string[]) =>
-      ask<boolean>('atlas.uses_theme($1, $2)', [about, words]);
+      asRoleIn('app_api', tenant.id, async (client) => {
+        const row = themeRow(tenant, parts.member, { words });
+        const { text, values } = insertStatement(client, 'atlas.theme', row);
+        await client.query(text, values);
+        const { rows } = await client.query<{ place: number; name: string }>(
+          `SELECT f.place, t.name FROM atlas.themes_of($1) f JOIN atlas.theme t ON t.id = f.theme_id`,
+          [['Nothing to do with it', about]],
+        );
+        const places = rows.filter(({ name }) => name === row['name']).map(({ place }) => place);
+        expect(places).not.toContain(1);
+        return places.includes(2);
+      });
     expect(await uses('Two new schools for the harbour', ['school'])).toBe(true);
     expect(await uses('A bank for food', ['food bank'])).toBe(false);
     expect(await uses('Our Food Banks', ['choir', 'food bank'])).toBe(true);

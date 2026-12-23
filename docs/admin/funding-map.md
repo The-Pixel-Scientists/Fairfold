@@ -37,7 +37,8 @@ table with you, with the credit and licence of each source, which must stay
 with it if you pass it on.
 
 **Save this view** keeps your choices, not the figures, so a view is up to date
-whenever it is opened. Tick the box to show it to colleagues.
+whenever it is opened. Tick the box to show it to colleagues. You can remove
+your own views, and whoever can change the settings can remove a shared one.
 
 ## Find and follow a gap
 

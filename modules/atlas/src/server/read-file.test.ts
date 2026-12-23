@@ -82,9 +82,10 @@ describe('csvReader', () => {
     ]);
   });
 
-  it('refuses a file with other columns, one that stops inside a quote, and an empty one', () => {
-    for (const file of ['Name,Amount\nx,1\n', `${TITLES}\n"a","never closed`, '']) {
-      expect(() => readAll(csvReader(), [file]), file).toThrow(UnreadableFile);
+  it('refuses a file with other columns, one that stops inside a quote, a line of commas and an empty one', () => {
+    const commas = `${TITLES}\n${','.repeat(6000)}`;
+    for (const file of ['Name,Amount\nx,1\n', `${TITLES}\n"a","never closed`, commas, '']) {
+      expect(() => readAll(csvReader(), [file]), file.slice(0, 80)).toThrow(UnreadableFile);
     }
   });
 });

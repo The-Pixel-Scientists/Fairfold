@@ -97,7 +97,7 @@ export function SavedViews({ choices }: { choices: MapView }) {
                 {!view.isMine && view.by !== null && (
                   <span className="text-sm text-muted">from {view.by}</span>
                 )}
-                {view.isMine && (
+                {view.canRemove && (
                   <span className="text-sm">
                     <RowButton about={view.name} onClick={() => void remove(view)}>
                       Remove

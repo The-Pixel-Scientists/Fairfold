@@ -186,7 +186,12 @@ const worker = createDatabase<unknown>({
 /** The daily job, with these answers from the two hosts. Returns each source's outcome. */
 async function refresh(
   change: Partial<Record<'first' | 'second', Answer>> = {},
-  options: { list?: readonly GrantsSource[]; bytes?: number } = {},
+  options: {
+    list?: readonly GrantsSource[];
+    bytes?: number;
+    /** Fails the job's step of this number, from 1, as the database would. */
+    fails?: { step: number; code: string };
+  } = {},
 ): Promise<RefreshOutcome['outcome'][]> {
   const answers = { first: firstFile, second: secondFile, ...change };
   const run = openGrantsRefresh({
@@ -200,7 +205,14 @@ async function refresh(
       return Promise.resolve(answer(url, new Headers(init?.headers)));
     },
   });
-  const outcomes = await run((work) => worker.transaction().execute(work));
+  let step = 0;
+  const outcomes = await run((work) => {
+    step += 1;
+    const { fails } = options;
+    return step === fails?.step
+      ? Promise.reject(Object.assign(new Error('The database failed.'), { code: fails.code }))
+      : worker.transaction().execute(work);
+  });
   return outcomes.map(({ outcome }) => outcome);
 }
 
@@ -354,6 +366,18 @@ describe('loading open grants data', () => {
     expect(found.map(({ lastFailure }) => lastFailure)).toEqual([outcome, null]);
     expect((await facts('year')).total.grants).toBe(6);
     expect((await read<Overview>()).todo.failing).toMatchObject([{ reason: outcome }]);
+  });
+
+  it('marks a source whose grants the database refuses, and fails the job when the database does', async () => {
+    const whole: Answer = () =>
+      new Response(json(grants), { headers: { 'content-type': 'application/json' } });
+    // The list of sources, the last ETag, a new load, and then its first grants.
+    const adding = { step: 4, code: '23514' };
+    expect(await refresh({ first: whole }, { fails: adding })).toEqual(['unreadable', 'loaded']);
+    await expect(
+      refresh({ first: whole }, { fails: { ...adding, code: '57P01' } }),
+    ).rejects.toMatchObject({ code: '57P01' });
+    expect((await facts('year')).total.grants).toBe(6);
   });
 
   it('stops reading a file at the size limit', async () => {
@@ -660,7 +684,7 @@ describe('themes, stages and views', () => {
     expect(refused.statusCode).toBe(409);
   });
 
-  it("are each member's own unless shared, and only theirs to remove", async () => {
+  it("are each member's own unless shared, and theirs to remove", async () => {
     const input = { name: 'Small grants', filters: { size: 0 }, shared: false };
     const mine = await ok<SavedView>('POST', `${AT}/views`, input);
     const shared = await ok<SavedView>('POST', `${AT}/views`, {
@@ -673,6 +697,15 @@ describe('themes, stages and views', () => {
     expect((await send(manager, 'DELETE', `${AT}/views/${shared.id}`)).statusCode).toBe(404);
     expect((await send(admin, 'POST', `${AT}/views`, input)).statusCode).toBe(409);
     await ok('DELETE', `${AT}/views/${mine.id}`);
+    // A shared one outlives whoever saved it, so whoever keeps the settings may clear it away.
+    const left = await ok<SavedView>('POST', `${AT}/views`, { ...input, shared: true }, manager);
+    const own = await ok<SavedView>('POST', `${AT}/views`, { ...input, name: 'Mine' }, manager);
+    expect((await read<{ views: SavedView[] }>('/views')).views).toMatchObject([
+      { id: shared.id, isMine: true, canRemove: true },
+      { id: left.id, isMine: false, canRemove: true },
+    ]);
+    await ok('DELETE', `${AT}/views/${left.id}`);
+    expect((await send(admin, 'DELETE', `${AT}/views/${own.id}`)).statusCode).toBe(404);
   });
 });
 

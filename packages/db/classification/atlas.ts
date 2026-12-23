@@ -56,6 +56,8 @@ export const atlas = {
     started_at: open,
     finished_at: open,
     replaced_at: open,
+    abandoned_at: open,
+    since: open,
     sha256: open,
     etag: open,
     grants: open,

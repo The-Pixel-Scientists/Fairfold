@@ -221,7 +221,15 @@ describe('the map', () => {
       ...mapReads,
       [`POST ${API}/views`]: {
         status: 201,
-        body: { id: VIEW, name: 'North', filters: {}, shared: true, isMine: true, by: null },
+        body: {
+          id: VIEW,
+          name: 'North',
+          filters: {},
+          shared: true,
+          isMine: true,
+          canRemove: true,
+          by: null,
+        },
       },
     });
     openConsole(`${AT}/map?place=E12000001&by=funder`);

@@ -322,6 +322,7 @@ const views: SavedView[] = [
     filters: { place: 'E12000001', theme: digital.id },
     shared: true,
     isMine: true,
+    canRemove: true,
     by: 'Mary Somerville',
   },
   {
@@ -330,6 +331,7 @@ const views: SavedView[] = [
     filters: { size: 0 },
     shared: true,
     isMine: false,
+    canRemove: false,
     by: 'Ada Example',
   },
 ];

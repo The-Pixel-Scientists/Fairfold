@@ -281,17 +281,23 @@ BEGIN ATOMIC
    WHERE q.query::text <> '';
 END;
 
--- Whether a text of the workspace's own is in a theme, read as open data is.
-CREATE FUNCTION atlas.uses_theme(about text, words text[])
-  RETURNS boolean
+-- Which of the workspace's themes each of its own texts is in, read as open
+-- data is: the text's place in the list, from 1, and the theme's id.
+CREATE FUNCTION atlas.themes_of(texts text[])
+  RETURNS TABLE (place integer, theme_id uuid)
   LANGUAGE sql
-  IMMUTABLE
+  STABLE
   PARALLEL SAFE
   SECURITY INVOKER
   SET search_path = pg_catalog, pg_temp
 BEGIN ATOMIC
-  SELECT pg_catalog.to_tsvector('pg_catalog.english'::regconfig, uses_theme.about)
-         @@ atlas.theme_query(uses_theme.words);
+  WITH said AS MATERIALIZED (
+    SELECT a.ord::integer AS ord, pg_catalog.to_tsvector('pg_catalog.english'::regconfig, a.about) AS words
+      FROM pg_catalog.unnest(themes_of.texts) WITH ORDINALITY AS a(about, ord)
+  ), sought AS MATERIALIZED (
+    SELECT t.id, atlas.theme_query(t.words) AS query FROM atlas.theme AS t
+  )
+  SELECT said.ord, sought.id FROM said JOIN sought ON said.words @@ sought.query;
 END;
 
 -- The calendar year that the financial year holding a day starts in, for a
@@ -320,9 +326,9 @@ BEGIN ATOMIC
   SELECT pg_catalog.width_bucket(size_of.amount_minor, size_of.edges);
 END;
 
-REVOKE ALL ON FUNCTION atlas.theme_query(text[]), atlas.uses_theme(text, text[]),
+REVOKE ALL ON FUNCTION atlas.theme_query(text[]), atlas.themes_of(text[]),
   atlas.year_of(date, integer), atlas.size_of(bigint, bigint[]) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION atlas.theme_query(text[]), atlas.uses_theme(text, text[]),
+GRANT EXECUTE ON FUNCTION atlas.theme_query(text[]), atlas.themes_of(text[]),
   atlas.year_of(date, integer), atlas.size_of(bigint, bigint[]) TO app_api, app_worker;
 
 -- The columns the warehouse contract sends, and the ones those are chosen or

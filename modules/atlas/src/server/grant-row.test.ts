@@ -117,6 +117,14 @@ describe('grantRow', () => {
     expect(grantRow(grant(change), '2020-01-01')).toEqual({ leftOut: reason });
   });
 
+  it('knows a funder with no id by its name, cut between characters', () => {
+    const { funder_ref: ref } = row({
+      fundingOrganization: [{ name: `${'x'.repeat(194)}\u{1f3a8} trust` }],
+    });
+    expect(ref).toBe(`name:${'x'.repeat(194)}\u{1f3a8}`);
+    expect(ref.isWellFormed()).toBe(true);
+  });
+
   it('reads anything at all without throwing', () => {
     for (const odd of [null, 7, 'text', [], {}, { id: {} }]) {
       expect(grantRow(odd)).toEqual({ leftOut: 'no_id' });

@@ -171,7 +171,8 @@ export function grantRow(item: unknown, since?: string): ReadGrant {
   return {
     row: {
       grant_ref: reference,
-      funder_ref: line(funder['id'], 200) ?? `name:${funderName.toLowerCase()}`.slice(0, 200),
+      funder_ref:
+        line(funder['id'], 200) ?? line(`name:${funderName.toLowerCase()}`, 200) ?? funderName,
       funder_name: funderName,
       recipient_kind: toIndividual ? 'individual' : 'organisation',
       recipient_name: line(recipient['name'], 300),

@@ -603357,9 +603357,18 @@
                           },
                           "shared": { "type": "boolean" },
                           "isMine": { "type": "boolean" },
+                          "canRemove": { "type": "boolean" },
                           "by": { "type": ["string", "null"] }
                         },
-                        "required": ["id", "name", "filters", "shared", "isMine", "by"],
+                        "required": [
+                          "id",
+                          "name",
+                          "filters",
+                          "shared",
+                          "isMine",
+                          "canRemove",
+                          "by"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -603675,9 +603684,10 @@
                     },
                     "shared": { "type": "boolean" },
                     "isMine": { "type": "boolean" },
+                    "canRemove": { "type": "boolean" },
                     "by": { "type": ["string", "null"] }
                   },
-                  "required": ["id", "name", "filters", "shared", "isMine", "by"],
+                  "required": ["id", "name", "filters", "shared", "isMine", "canRemove", "by"],
                   "additionalProperties": false
                 }
               }
@@ -603908,7 +603918,7 @@
     },
     "/console/funding-map/views/{viewId}": {
       "delete": {
-        "summary": "Remove a view of your own",
+        "summary": "Remove a saved view",
         "tags": ["Funding Map"],
         "parameters": [
           {
