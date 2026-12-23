@@ -537,6 +537,23 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  field: {
+    1: {
+      field_submission: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal field.submission.id',
+          record_kind: 'text internal field.submission.record_kind',
+          status: 'text internal field.submission.status',
+          clash_count: 'integer internal field.submission.clashed',
+          photo_count: 'integer internal field.submission.photo_count',
+          captured_at: 'timestamptz internal field.submission.captured_at',
+          created_at: 'timestamptz internal field.submission.created_at',
+          settled_at: 'timestamptz? internal field.submission.settled_at',
+        },
+      },
+    },
+  },
   governance: {
     1: {
       governance_board: {
@@ -903,7 +920,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance, governance and funds at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance, governance, funds and the Field App at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -959,6 +976,8 @@ describe('the data contract registry', () => {
       'funds_allocation',
       'funds_budget_move',
     ]);
+    expect(dataContracts.field.version).toBe(1);
+    expect(Object.keys(dataContracts.field.tables)).toEqual(['field_submission']);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([
       'impact_framework',

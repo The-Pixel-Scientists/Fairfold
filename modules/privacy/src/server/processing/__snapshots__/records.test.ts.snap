@@ -48,6 +48,10 @@ connect.api_token | connect | tenant_administration | legitimate_interests | int
 connect.webhook | connect | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 connect.webhook_attempt | connect | tenant_administration | legitimate_interests | internal | fixed 30 | - | -
 connect.webhook_delivery | connect | tenant_administration | legitimate_interests | internal | fixed 30 | - | -
+field.device | field | tenant_administration | legitimate_interests | personal | tenant_lifetime - | online_identifiers,other | -
+field.packet | field | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | field.packet.subject_party_id
+field.setting | field | tenant_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+field.submission | field | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | field.submission.subject_party_id
 governance.agenda_item | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
 governance.board | governance | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity,other | -
 governance.board_member | governance | tenant_administration | legitimate_interests | internal | tenant_lifetime - | identity,other | governance.board_member.person_id
@@ -196,6 +200,7 @@ assure.screening_run | assure | sanctions_screening | legal_obligation | interna
 assure.monitoring_visit | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.monitoring_visit.organisation_id
 assure.visit_attendee | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_attendee.person_id
 assure.visit_evidence | assure | grant_monitoring | legitimate_interests | personal | tenant_lifetime - | identity,other | assure.visit_evidence.visit_id
+assure.visit_member | assure | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | assure.visit_member.visit_id
 grants.application_country | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.application_country.application_id
 grants.audit_sample_grant | grants | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | other | grants.audit_sample_grant.application_id
 grants.budget_line | grants | grant_monitoring | contract | internal | tenant_lifetime - | other | grants.budget_line.application_id

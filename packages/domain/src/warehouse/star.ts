@@ -312,6 +312,7 @@ export const starTables = {
     refs: { volunteer_id: 'volunteer' },
     at: 'created_at',
   },
+  field_submission: { kind: 'fct', entity: 'field_submission', at: 'created_at' },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

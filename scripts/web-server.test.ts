@@ -36,6 +36,7 @@ beforeAll(async () => {
   writeFileSync(join(root, 'assets', 'app-1a2b.js'), 'console.log("app");');
   writeFileSync(join(root, 'assets', 'app-3c4d.css'), 'body { margin: 0; }');
   writeFileSync(join(root, 'robots.txt'), 'User-agent: *');
+  writeFileSync(join(root, 'field-app.json'), '{"name":"Fairfold Field App"}');
   writeFileSync(join(folder, 'secret.txt'), 'not for the browser');
 
   server = createWebServer(root);
@@ -160,6 +161,20 @@ describe('createWebServer', () => {
     const other = await ask(port, '/robots.txt', { 'if-none-match': '"not-this-one"' });
     expect(other.status).toBe(200);
     expect(other.body).toBe(robots.body);
+  });
+
+  it("sends the one Field App manifest at every organisation's address for it, and nowhere else (ADR 0080)", async () => {
+    const manifest = await get('/northfield/field/phone/app.json');
+    expect(manifest.status).toBe(200);
+    expect(manifest.headers['content-type']).toBe('application/json');
+    expect(manifest.body).toBe('{"name":"Fairfold Field App"}');
+    for (const path of [
+      '/field/phone/app.json',
+      '/a/b/field/phone/app.json',
+      '/northfield/app.json',
+    ]) {
+      expect((await get(path)).status, path).toBe(404);
+    }
   });
 
   it('answers 404 for a missing file rather than sending the page', async () => {

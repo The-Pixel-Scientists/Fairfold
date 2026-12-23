@@ -116,7 +116,9 @@
     "involvementId": "@absent",
     "shiftId": "@absent",
     "thanksId": "@absent",
-    "volunteerId": "@absent"
+    "volunteerId": "@absent",
+    "deviceId": "@absent",
+    "packetId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -133,7 +135,8 @@
       "engage": "/communications",
       "connect": "/integrations",
       "funds": "/funds",
-      "volunteers": "/volunteers"
+      "volunteers": "/volunteers",
+      "field": "/field"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

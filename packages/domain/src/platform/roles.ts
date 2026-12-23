@@ -71,6 +71,7 @@ export const roles = {
       'volunteers.expenses.check',
       'volunteers.expenses.approve',
       'volunteers.settings.manage',
+      'field.settings.manage',
     ],
   },
   programme_manager: {
@@ -128,6 +129,8 @@ export const roles = {
       'engage.stories.manage',
       'engage.events.manage',
       'connect.agents.authorise',
+      'field.work.use',
+      'field.sends.oversee',
     ],
   },
   reviewer: {
@@ -155,6 +158,8 @@ export const roles = {
       'assure.checklists.complete',
       'assure.visits.manage',
       'connect.agents.authorise',
+      'field.work.use',
+      'field.sends.oversee',
     ],
   },
   /**

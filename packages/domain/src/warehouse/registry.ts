@@ -706,6 +706,19 @@ const volunteersContract = defineDataContract('volunteers', 1, {
   },
 });
 
+const fieldContract = defineDataContract('field', 1, {
+  field_submission: {
+    id: 'internal',
+    record_kind: 'internal',
+    status: 'internal',
+    clash_count: 'internal',
+    photo_count: 'internal',
+    captured_at: 'internal',
+    created_at: 'internal',
+    settled_at: 'internal',
+  },
+});
+
 /** Null until the module's contribution is built. */
 export const dataContracts = {
   party: partyContract,
@@ -724,7 +737,7 @@ export const dataContracts = {
   funds: fundsContract,
   people: null,
   volunteers: volunteersContract,
-  field: null,
+  field: fieldContract,
   finder: null,
   fundraising: null,
   cases: null,
