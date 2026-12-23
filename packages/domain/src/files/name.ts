@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 import { catalogueParams } from '../platform/messages.ts';
 import { fileNameMessages } from './messages.ts';
-import { fileTypeExtensions, type StoredFileType } from './types.ts';
+import { fileTypeExtensions, fileTypes, type FileType, type StoredFileType } from './types.ts';
 
 /** The request header an upload's name travels in. */
 export const fileNameHeader = 'File-Name';
@@ -56,6 +56,15 @@ export const fileNameSchema = z
 export function fileNameMatchesType(name: string, type: StoredFileType): boolean {
   const lower = name.toLowerCase();
   return fileTypeExtensions[type].some((extension) => lower.endsWith(extension));
+}
+
+/**
+ * The attachment type a name's ending claims, or null when it claims none. A
+ * file sent in parts is held to it before its last bytes are here to check
+ * (ADR 0065); what the bytes are decides in the end.
+ */
+export function fileTypeOfName(name: string): FileType | null {
+  return fileTypes.find((type) => fileNameMatchesType(name, type)) ?? null;
 }
 
 /** A name `fileNameSchema` accepts, as UTF-8 percent-encoded for the `File-Name` header. */

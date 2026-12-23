@@ -31,6 +31,7 @@ import {
   createFileService,
   createScannerStorage,
   createStorage,
+  createUploadStorage,
   loadFileSettings,
   uploadGate,
   type FileSettings,
@@ -156,6 +157,13 @@ async function main(): Promise<void> {
       fileSettings,
       createStorage(fileSettings.storage, pinnedFetch(fileSettings.storage.endpoint)),
       createScannerStorage(fileSettings.storage, pinnedFetch(fileSettings.storage.endpoint)),
+      {
+        storage: createUploadStorage(
+          fileSettings.storage,
+          pinnedFetch(fileSettings.storage.endpoint),
+        ),
+        jobs,
+      },
     );
     app = await buildApp({
       logger,

@@ -164,6 +164,9 @@ describe('migrations', { timeout: 300_000 }, () => {
       // And 0294's down refuses while a warehouse feed job waits, which the
       // feed tests leave behind with no worker to run them.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'platform.warehouse_%'`.execute(trx);
+      // And 0440's down refuses while an upload scan job waits, which the
+      // upload tests leave behind with no worker to run them.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'platform.upload_scan%'`.execute(trx);
       // And 0064's down refuses while a tenant has set an import period,
       // which the crm retention tests leave behind; row-level security hides
       // the settings from migrator.

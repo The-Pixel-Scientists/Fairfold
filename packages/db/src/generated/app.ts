@@ -198,6 +198,30 @@ export interface AppFile {
   updated_by: string | null;
 }
 
+export interface AppFileUpload {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  finished_at: Timestamp | null;
+  id: string;
+  part_bytes: number;
+  parts: number;
+  refusal: string | null;
+  storage_upload_id: string;
+  target: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface AppFileUploadPart {
+  created_at: Generated<Timestamp>;
+  etag: string | null;
+  file_id: string;
+  id: Generated<string>;
+  part: number;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface AppIdempotencyKey {
   created_at: Generated<Timestamp>;
   created_id: string | null;
@@ -615,6 +639,8 @@ export interface DB {
   'app.event_sequence': AppEventSequence;
   'app.exchange_rate': AppExchangeRate;
   'app.file': AppFile;
+  'app.file_upload': AppFileUpload;
+  'app.file_upload_part': AppFileUploadPart;
   'app.idempotency_key': AppIdempotencyKey;
   'app.invitation': AppInvitation;
   'app.job_queue': AppJobQueue;

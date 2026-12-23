@@ -46,6 +46,8 @@ export {
   type MessageNotificationJob,
   type MessageNotificationOutcome,
 } from './messages/job.ts';
+export { attachmentTarget } from './attachments/upload.ts';
+export { historicTarget } from './documents/handlers.ts';
 export { databaseNow, scanReminders, type QueueReminder } from './reminders/scan.ts';
 export {
   sendReminder,

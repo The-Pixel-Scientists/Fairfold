@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { memberTransaction, testAuth, testSession } from '../../test/support.ts';
+import { noUploads } from '../../test/uploads.ts';
 import { buildApp } from '../app.ts';
 import { createLogger } from '../logger.ts';
 import type { FileRequest, FileService } from '../platform/files/index.ts';
@@ -131,6 +132,7 @@ describe('a raw upload route with the policy satisfied', () => {
         send: () => Promise.reject(new Error('unused')),
         sendOutput: () => Promise.reject(new Error('unused')),
         deleteWithheld: () => Promise.reject(new Error('unused')),
+        uploads: noUploads,
       };
     };
     const session = testSession({ app: 'console' });

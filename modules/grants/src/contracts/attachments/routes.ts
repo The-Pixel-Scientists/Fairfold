@@ -14,6 +14,8 @@
 // - only clean files are linked, so only clean files are listed or sent;
 // - an upload is refused past its question's file count and size, or past
 //   MAX_ATTACHMENT_BYTES for the application;
+// - a file of more than 10 MiB is sent in parts and attached once the worker
+//   has scanned it (ADR 0065), under the same limits;
 // - removing a file deletes its link only;
 // - drafts never appear in a console route, and staff see only files on
 //   questions whose audiences include staff;
@@ -26,7 +28,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
-import { fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
+import { fileTypes, largeUploadRoutes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { fieldIdSchema } from '@pixel-scientists/domain/forms';
 import { z } from 'zod';
 
@@ -65,6 +67,23 @@ export const uploadAttachment = defineRoute({
   summary: "Attach a file to one of a draft's file questions, scanned before it is stored",
   params: z.strictObject({ applicationId: idSchema, fieldId: fieldIdSchema }),
   body: { raw: ['application/octet-stream'], maxBytes: MAX_FILE_BYTES },
+  responses: { 201: attachmentViewSchema },
+});
+
+const question = { applicationId: idSchema, fieldId: fieldIdSchema };
+const QUESTION_UPLOADS = '/portal/applications/:applicationId/fields/:fieldId/uploads';
+
+/** A file of more than 10 MiB for a file question whose limit allows it, sent in parts (ADR 0065). */
+export const attachmentUploads = largeUploadRoutes(mine, QUESTION_UPLOADS, question);
+
+export const attachUpload = defineRoute({
+  ...mine,
+  method: 'POST',
+  idempotent: true,
+  path: `${QUESTION_UPLOADS}/:uploadId/attach`,
+  summary:
+    "Attach a file sent in parts to one of a draft's file questions, once it has been scanned",
+  params: z.strictObject({ ...question, uploadId: idSchema }),
   responses: { 201: attachmentViewSchema },
 });
 
@@ -115,6 +134,7 @@ export const downloadSubmissionAttachment = defineRoute({
 
 export const attachmentRoutes = {
   uploadAttachment,
+  attachUpload,
   listAttachments,
   removeAttachment,
   downloadAttachment,

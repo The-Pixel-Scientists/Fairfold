@@ -164,7 +164,7 @@ data:
     StreamMaxLength 100M
     MaxFileSize 100M
     MaxScanSize 400M
-    MaxScanTime 20000
+    MaxScanTime 110000
 ---
 apiVersion: apps/v1
 kind: Deployment

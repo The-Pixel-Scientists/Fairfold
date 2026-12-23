@@ -7,8 +7,19 @@
 // type and scan. The application row is locked only after the scan, so
 // autosave is not held up, and the counts are made again under the lock, so
 // two uploads at once cannot pass a limit together.
+//
+// A file of more than 10 MiB is sent in parts (ADR 0065). The same checks run
+// before the first part and again when the scanned file is attached.
 
-import { fileRefusalMessages, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
+import {
+  fileRefusalMessages,
+  MAX_FILE_BYTES,
+  uploadRefusalMessages,
+  type FileRefusal,
+  type FileView,
+  type UploadPlan,
+  type UploadRefusal,
+} from '@pixel-scientists/domain/files';
 import { visibleFields, type FileField } from '@pixel-scientists/domain/forms';
 
 import {
@@ -31,7 +42,18 @@ export const refusals = {
   notFileQuestion: 'This is not a question you can add files to.',
 } as const;
 
-export function uploadHandler(deps: ApplicationDependencies) {
+type OnQuestion = { applicationId: string; fieldId: string };
+
+/** What an upload in parts is for: the platform attaches it here and nowhere else. */
+export const attachmentTarget = ({ applicationId, fieldId }: OnQuestion): string =>
+  `grants.application:${applicationId}:${fieldId}`;
+
+const refusalWords = (refusal: FileRefusal | UploadRefusal): string =>
+  refusal in fileRefusalMessages
+    ? fileRefusalMessages[refusal as FileRefusal]
+    : uploadRefusalMessages[refusal as UploadRefusal];
+
+export function uploadHandlers(deps: ApplicationDependencies) {
   const refuseField = (fieldId: string, message: string): Error =>
     deps.refuse(400, message, [{ field: fieldId, message }]);
 
@@ -67,18 +89,13 @@ export function uploadHandler(deps: ApplicationDependencies) {
     }
   }
 
-  return async function uploadAttachment({
-    tx,
-    context,
-    input,
-  }: AttachmentArgs<{
-    params: { applicationId: string; fieldId: string };
-    body: { name: string; bytes: Uint8Array };
-  }>): Promise<AttachmentView> {
-    const { applicationId, fieldId } = input.params;
-    const { name, bytes } = input.body;
-    const { userId } = context.session;
-
+  /** The question, once the caller's application can take a file of `bytes` there. */
+  async function roomOn(
+    tx: Tx,
+    userId: string,
+    { applicationId, fieldId }: OnQuestion,
+    bytes: number,
+  ): Promise<FileField> {
     const draft = await lockOwn(tx, deps, userId, applicationId, false);
     if (!openForAnswers(draft)) throw deps.refuse(409, refusals.notDraft);
     // Sent back for changes, the application was sent in time: the round's closing does not apply.
@@ -88,22 +105,24 @@ export function uploadHandler(deps: ApplicationDependencies) {
       if (round.closed && round.late_policy === 'refuse') throw deps.refuse(409, refusals.closed);
     }
     const field = await fileQuestion(tx, draft, fieldId);
-    await checkRoom(tx, draft, field, bytes.length);
+    await checkRoom(tx, draft, field, bytes);
+    return field;
+  }
 
-    const result = await context.files.store({
-      name,
-      bytes,
-      allowedTypes: field.allowedTypes,
-      maxBytes: Math.min(field.maxBytes, MAX_FILE_BYTES),
-    });
+  /** Links a file the service has passed, its limits checked again under the lock. */
+  async function attach(
+    { tx, context }: Pick<AttachmentArgs<never>, 'tx' | 'context'>,
+    { applicationId, fieldId }: OnQuestion,
+    result: { readonly file: FileView } | { readonly refusal: FileRefusal | UploadRefusal },
+  ): Promise<AttachmentView> {
     if ('refusal' in result) {
       // Answered after the commit, so the refused file's row and audit event are kept.
-      const message = fileRefusalMessages[result.refusal];
+      const message = refusalWords(result.refusal);
       context.afterCommit(() => Promise.reject(refuseField(fieldId, message)));
       return undefined as never;
     }
 
-    const locked = await lockOwn(tx, deps, userId, applicationId);
+    const locked = await lockOwn(tx, deps, context.session.userId, applicationId);
     await checkRoom(tx, locked, await fileQuestion(tx, locked, fieldId), result.file.bytes);
     await applicationsDb(tx)
       .insertInto('grants.application_file')
@@ -116,5 +135,64 @@ export function uploadHandler(deps: ApplicationDependencies) {
       }))
       .execute();
     return { ...result.file, fieldId };
-  };
+  }
+
+  async function uploadAttachment({
+    tx,
+    context,
+    input,
+  }: AttachmentArgs<{
+    params: OnQuestion;
+    body: { name: string; bytes: Uint8Array };
+  }>): Promise<AttachmentView> {
+    const { name, bytes } = input.body;
+    const field = await roomOn(tx, context.session.userId, input.params, bytes.length);
+    const result = await context.files.store({
+      name,
+      bytes,
+      allowedTypes: field.allowedTypes,
+      maxBytes: Math.min(field.maxBytes, MAX_FILE_BYTES),
+    });
+    return attach({ tx, context }, input.params, result);
+  }
+
+  async function beginAttachmentUpload({
+    tx,
+    context,
+    input,
+  }: AttachmentArgs<{
+    params: OnQuestion;
+    body: { name: string; bytes: number };
+  }>): Promise<UploadPlan> {
+    const { name, bytes } = input.body;
+    const field = await roomOn(tx, context.session.userId, input.params, bytes);
+    const begun = await context.files.uploads.begin({
+      name,
+      bytes,
+      allowedTypes: field.allowedTypes,
+      maxBytes: field.maxBytes,
+      target: attachmentTarget(input.params),
+    });
+    if ('refusal' in begun) throw refuseField(field.id, refusalWords(begun.refusal));
+    return begun.plan;
+  }
+
+  async function attachUpload({
+    tx,
+    context,
+    input,
+  }: AttachmentArgs<{ params: OnQuestion & { uploadId: string } }>): Promise<AttachmentView> {
+    const { uploadId, ...question } = input.params;
+    // Its size was counted when it began, and is counted again with the file in hand.
+    const field = await roomOn(tx, context.session.userId, question, 0);
+    const result = await context.files.uploads.take({
+      uploadId,
+      target: attachmentTarget(question),
+      allowedTypes: field.allowedTypes,
+      maxBytes: field.maxBytes,
+    });
+    return attach({ tx, context }, question, result);
+  }
+
+  return { uploadAttachment, beginAttachmentUpload, attachUpload };
 }

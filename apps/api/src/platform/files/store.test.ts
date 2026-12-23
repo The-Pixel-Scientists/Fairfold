@@ -55,6 +55,7 @@ function setup(options: { verdict?: () => Promise<Verdict>; maxStores?: number }
       puts.push({ key, bytes });
       return Promise.resolve();
     },
+    putStream: () => Promise.reject(new Error('A small file is written whole.')),
     get: () => Promise.resolve(null),
   };
   const audit: RequestAudit = {

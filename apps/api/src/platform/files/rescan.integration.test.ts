@@ -21,6 +21,7 @@ import {
 import { addApplication } from '../../../../../packages/db/test/grants/application-fixtures.ts';
 import { trustedTenantId } from '../../../../../packages/db/src/tenant-context.ts';
 import { addMember, events, type Member } from '../../../test/settings-api.ts';
+import { drained, noUploadStorage } from '../../../test/uploads.ts';
 import { recordAudit, recordRead } from '../../audit/writer.ts';
 import { loadConfig } from '../../config.ts';
 import { openDatabase, type ApiDatabase } from '../../database.ts';
@@ -150,6 +151,9 @@ function sender(objects: Map<string, Buffer>, verdict: Verdict, version: number 
       objects.set(key, Buffer.from(bytes));
       return Promise.resolve();
     },
+    putStream: async (key, { body }) => {
+      objects.set(key, await drained(body));
+    },
     get: (key) => {
       const found = objects.get(key);
       return Promise.resolve(found === undefined ? null : new Response(found).body);
@@ -159,6 +163,10 @@ function sender(objects: Map<string, Buffer>, verdict: Verdict, version: number 
     storage: live,
     scanner: live,
     scan: () => Promise.resolve(verdict),
+    scanStream: async (content) => {
+      await drained(content);
+      return verdict;
+    },
     version: () => Promise.resolve(version),
     slots: createSlots(4),
   };
@@ -330,8 +338,15 @@ function recheckOver(
         objects.set(key, Buffer.from(bytes));
         return Promise.resolve();
       },
+      putStream: async (key, { body }) => {
+        objects.set(key, await drained(body));
+      },
     },
     scan: () => Promise.resolve(verdict),
+    scanStream: async (content) => {
+      await drained(content);
+      return verdict;
+    },
     version: () => Promise.resolve(version),
   };
 }
@@ -343,7 +358,11 @@ const sweepTask =
   (tenant: TestTenant, objects: Map<string, Buffer>): Task =>
   (pause) =>
     withTenant(worker, trustedTenantId(tenant.id), async (trx) => {
-      await sweepTenant(trx, { removal: removalOver(objects) }, tenant.id);
+      await sweepTenant(
+        trx,
+        { removal: removalOver(objects), uploads: noUploadStorage },
+        tenant.id,
+      );
       await pause();
     });
 
@@ -551,6 +570,7 @@ describe('the tenant files job', { timeout: 60_000 }, () => {
   const depsOver = (objects: Map<string, Buffer>, lists: string[] = []) => ({
     ...recheckOver(objects, 'clean'),
     removal: removalOver(objects, lists),
+    uploads: noUploadStorage,
   });
   const run = (tenant: TestTenant, deps: ReturnType<typeof depsOver>) =>
     withTenant(worker, trustedTenantId(tenant.id), (trx) =>

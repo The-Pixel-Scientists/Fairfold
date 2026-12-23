@@ -36,7 +36,7 @@ locals {
     CLAMD_CONF_StreamMaxLength = "100M"
     CLAMD_CONF_MaxFileSize     = "100M"
     CLAMD_CONF_MaxScanSize     = "400M"
-    CLAMD_CONF_MaxScanTime     = "20000"
+    CLAMD_CONF_MaxScanTime     = "110000"
   })
 }
 

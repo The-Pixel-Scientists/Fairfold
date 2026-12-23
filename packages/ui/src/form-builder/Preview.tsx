@@ -7,7 +7,14 @@
 // its limits and checks a chosen file against them, and that is all.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { fileTypeLabels, sniffFileType } from '@pixel-scientists/domain/files';
+import {
+  fileTypeLabels,
+  largestOfType,
+  SNIFF_WINDOW_BYTES,
+  sniffFileType,
+  sniffLargeFileType,
+  type FileType,
+} from '@pixel-scientists/domain/files';
 import {
   checkEligibility,
   checkFile,
@@ -30,6 +37,9 @@ const helpers: FormHelpers & FileHelpers = {
   tableTotals,
   fileTypeLabels,
   sniffFileType,
+  sniffLargeFileType,
+  largestOfType: (type) => largestOfType(type as FileType),
+  SNIFF_WINDOW_BYTES,
   checkFile,
 };
 

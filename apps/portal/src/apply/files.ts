@@ -5,8 +5,11 @@
 // name is shown as text and travels only in the upload's File-Name header: it
 // is never put in an address, a page title or any other request.
 
-import { ProblemError, apiBasePath, upload } from '@pixel-scientists/domain/api';
+import { ProblemError, apiBasePath, upload, uploadInParts } from '@pixel-scientists/domain/api';
+import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import {
+  attachmentUploads,
+  attachUpload,
   downloadAttachment,
   removeAttachment,
   uploadAttachment,
@@ -63,12 +66,17 @@ export function useFiles(applicationId: string, initial: readonly AttachmentView
   ): Promise<void> {
     setUploads((count) => count + 1);
     try {
-      const attached = await upload(
-        uploadAttachment,
-        { params: { applicationId, fieldId } },
-        file,
-        { onProgress, ...(cancel.current ? { signal: cancel.current.signal } : {}) },
-      );
+      const params = { applicationId, fieldId };
+      const options = { onProgress, ...(cancel.current ? { signal: cancel.current.signal } : {}) };
+      const attached =
+        file.size > MAX_FILE_BYTES
+          ? await callApi(attachUpload, {
+              params: {
+                ...params,
+                uploadId: await uploadInParts(attachmentUploads, params, file, options),
+              },
+            })
+          : await upload(uploadAttachment, { params }, file, options);
       setFiles((current) => [...current, attached]);
     } catch (error) {
       // The server's own words for this are about the session, not about what to do with the file.

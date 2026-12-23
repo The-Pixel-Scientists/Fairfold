@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { scheduleProblems } from '@pixel-scientists/db/jobs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { noUploadStorage } from '../../../test/uploads.ts';
 import type { AuditEvent } from '../../audit/writer.ts';
 import type { FilesJobDependencies } from '../../platform/files/index.ts';
 import { schedules } from '../schedules.ts';
@@ -27,8 +28,10 @@ const removal = {
 const files: FilesJobDependencies = {
   removal,
   scanner: { get: () => Promise.resolve(null) },
-  restore: { put: () => Promise.resolve() },
+  restore: { put: () => Promise.resolve(), putStream: () => Promise.resolve() },
+  uploads: noUploadStorage,
   scan: () => Promise.resolve('clean'),
+  scanStream: () => Promise.resolve('clean'),
   version: () => Promise.resolve(null),
 };
 

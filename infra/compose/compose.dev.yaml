@@ -115,8 +115,9 @@ services:
       CLAMD_CONF_MaxFileSize: 100M
       CLAMD_CONF_MaxScanSize: 400M
       # Milliseconds. A scan that runs longer is stopped and reported, not
-      # passed. The API gives up 5 seconds later (ADR 0047).
-      CLAMD_CONF_MaxScanTime: '20000'
+      # passed. The worker gives up on a large file 5 seconds
+      # later (ADR 0065), and a request on a small one after 25 (ADR 0047).
+      CLAMD_CONF_MaxScanTime: '110000'
     ports:
       - 127.0.0.1:53310:3310
     volumes:

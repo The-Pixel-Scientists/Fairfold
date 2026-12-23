@@ -31,6 +31,7 @@ const PLATFORM = [
 ];
 const TENANT = [
   'platform.file_scan',
+  'platform.upload_scan',
   'platform.idempotency_purge',
   'platform.subject_access_export',
   'platform.erasure',
