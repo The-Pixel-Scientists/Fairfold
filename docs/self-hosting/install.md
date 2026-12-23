@@ -408,7 +408,10 @@ holds no secret.
 
 You do not list your mail relay, the backup bucket, the breached-password
 check or the virus signatures. The proxy takes those from the settings you
-already have, so turning it on stops none of them.
+already have, so turning it on stops none of them. If you change the mail relay
+or the backup bucket later, `./fairfold mail-test` and `./fairfold backup` pass
+the new address to the proxy first. The running services take it at the next
+`./fairfold up`.
 
 Add a host for each of these an organisation uses:
 

@@ -336,12 +336,15 @@ TPS_BACKUP_STORE_BUCKET=ci-backups
 TPS_BACKUP_STORE_CA_FILE=$work/store/store.pem
 TPS_BACKUP_KEY_ID=ci-backup-key
 SETTINGS
-# The bucket, with versioning and object lock from the start, as a provider makes it.
-(cd "$kit" && ./fairfold compose run --rm --no-deps --entrypoint /usr/local/bin/aws \
-  --env AWS_SHARED_CREDENTIALS_FILE=/run/secrets/backup_store_credentials \
-  --env AWS_CA_BUNDLE=/etc/fairfold/backup-store-ca.pem --env HTTPS_PROXY=http://egress:3129 backup \
+# The bucket, with versioning and object lock from the start. A provider makes
+# it, so this goes straight to the store and leaves the proxy as it was: it
+# started before the store was set, and ./fairfold backup has to see to that.
+docker run --rm --network "${project}_outbound" --user "$(id -u)" --env HOME=/tmp \
+  --volume "$kit/secrets/backup_store_credentials:/tmp/credentials:ro" --volume "$work/store/store.pem:/tmp/store.pem:ro" \
+  --env AWS_SHARED_CREDENTIALS_FILE=/tmp/credentials --env AWS_CA_BUNDLE=/tmp/store.pem \
+  --entrypoint /usr/local/bin/aws "$project/backup:current" \
   --endpoint-url https://backup-store:8333 --region us-east-1 \
-  s3api create-bucket --bucket ci-backups --object-lock-enabled-for-bucket >/dev/null) ||
+  s3api create-bucket --bucket ci-backups --object-lock-enabled-for-bucket >/dev/null ||
   fail "The backup store refused the bucket."
 # Nothing writes while the snapshot is taken and counted, so the drill's counts can be compared.
 (cd "$kit" && ./fairfold compose stop api worker >/dev/null) || fail "Could not stop the api and worker."

@@ -613,6 +613,16 @@ start_all() {
   compose up --detach --wait --remove-orphans
 }
 
+# The outgoing proxy takes the mail relay, the backup store and its list from
+# fairfold.env when it starts. A command that goes through it runs this first,
+# so that a setting changed since ./fairfold up is not refused. Compose leaves
+# the proxy alone when nothing changed.
+refresh_egress() {
+  [ "$(setting TPS_EGRESS_PROXY off)" = on ] || return 0
+  compose_quiet up --detach --wait --no-deps egress ||
+    die "The outgoing proxy did not start. See ./fairfold compose logs egress"
+}
+
 cmd_up_quiet() {
   require_settings
   [ -n "$(setting TPS_IMAGE_API)" ] || die "No images are pinned. Run ./fairfold pull --version <release> first."
@@ -649,6 +659,7 @@ cmd_create_tenant() {
   [ -n "$modules" ] || die "Name the tools to switch on with --modules, such as --modules grants. No tool is on unless you list it."
   require_settings
   load_secrets
+  refresh_egress
   # The organisation is made before its invitation is sent, so the relay is
   # checked first. If the invitation is lost anyway, invite-admin sends another.
   if [ "$mail_check" = true ]; then
@@ -677,6 +688,7 @@ cmd_invite_admin() {
   fi
   require_settings
   load_secrets
+  refresh_egress
   encrypt_database
   compose_quiet run --rm --no-deps operator node apps/api/src/operator/invite-admin.ts \
     "--slug=$slug" "--admin-email=$email"
@@ -689,6 +701,7 @@ cmd_mail_test() {
   fi
   require_settings
   load_secrets
+  refresh_egress
   compose_quiet run --rm --no-deps operator node apps/api/src/operator/mail-test.ts "--to=$2"
 }
 
@@ -727,6 +740,7 @@ cmd_backup() {
   require_settings
   backup_configured || die "Backups are not set up: see docs/self-hosting/backup-and-restore.md."
   load_secrets
+  refresh_egress
   encrypt_database
   local record
   record=$(mktemp)
@@ -963,6 +977,7 @@ cmd_restore_drill() {
   DRILL_PASSWORD=$(random_secret)
   DRILL_IDENTITY=$(cat "$identity")
   load_secrets
+  refresh_egress
   local started
   started=$(date +%s)
   say "Restoring the newest backup into a throwaway database. Nothing live is touched."
