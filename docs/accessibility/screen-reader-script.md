@@ -60,8 +60,8 @@ Check these on every page you reach. They are not repeated in each journey.
    "Menu" button. You hear "Menu, button, collapsed"; pressing it says
    "expanded" and the links follow it. Following a link closes it again.
 6. **Loading and errors.** When a part of the page takes more than half a
-   second to load, you hear what is loading ("Loading grants"). If it fails you hear what went wrong and there
-   is a "Try again" button.
+   second to load, you hear what is loading ("Loading grants"). If it fails you
+   hear what went wrong and there is a "Try again" button.
 7. **Tables.** A table is announced with its name, its number of rows and
    columns. Moving between cells (NVDA: Ctrl+Alt+arrows; VoiceOver: VO+arrows)
    reads the column heading with each cell. A table wider than the screen
@@ -237,8 +237,8 @@ What was done:
   words. That is not a screen reader, and it is where several of the faults
   came from.
 
-What it did not cover: Firefox and Safari, phones, and reading a page from top
-to bottom by ear.
+What it did not cover: NVDA and VoiceOver, neither of which was run; Firefox
+and Safari; phones; and reading a page from top to bottom by ear.
 
 ### A first run with Orca
 

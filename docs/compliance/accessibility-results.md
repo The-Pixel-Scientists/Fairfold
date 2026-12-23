@@ -2,7 +2,7 @@
 
 This page says what accessibility checking the software has had. It does not
 claim that the software meets the Web Content Accessibility Guidelines (WCAG)
-2.2 at level AA. No independent audit has been done yet.
+2.2 at level AA.
 
 Last checked against the code: 19 November 2026.
 
@@ -37,19 +37,14 @@ release.
 One pass is recorded, on 23 December 2026, with Orca and Chromium on Linux. A
 script pressed the keys and what Orca spoke was read from its log. What it
 covered, and what it did not, is in the
-[script](../accessibility/screen-reader-script.md#passes-so-far). VoiceOver has
-not been checked.
+[script](../accessibility/screen-reader-script.md#passes-so-far). NVDA and
+VoiceOver were not run.
 
 ## Known issues
 
 The [register of known issues](../accessibility/known-issues.md) lists every
 known problem and every check still to do. At this edition most rows read
 "not yet checked". It is the full list, and this page does not copy it.
-
-## External audit
-
-No independent WCAG 2.2 AA audit has been done, and none is booked. Until one
-is, treat any claim of conformance as unproven.
 
 ## Your accessibility statement
 
