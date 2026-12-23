@@ -13,11 +13,19 @@ import { Agent, buildConnector, fetch as undiciFetch, type Dispatcher } from 'un
 import { bareHost } from './connect.ts';
 import { OutboundError } from './errors.ts';
 import { LIMITS } from './limits.ts';
+import { egressProxy, openTunnel, PUBLIC_PORT } from './tunnel.ts';
 
 export interface Destination {
   readonly host: string;
   readonly port: number;
 }
+
+/**
+ * Where an HTTPS client goes when the install has its own outgoing proxy. A
+ * plain HTTP destination is one of the install's own containers, so it is
+ * always reached directly, as clamd and the database are.
+ */
+const installedProxy = (): Destination | undefined => egressProxy(PUBLIC_PORT);
 
 /** Fixed in code, not configurable: the breached-password check (S11-77). */
 export const HIBP: Destination = Object.freeze({ host: 'api.pwnedpasswords.com', port: 443 });
@@ -27,7 +35,11 @@ export const HIBP: Destination = Object.freeze({ host: 'api.pwnedpasswords.com',
  * the scheme given. The scheme is HTTPS unless the operator configured a plain
  * HTTP endpoint on a private network (the Compose stack's object store).
  */
-function pinnedDispatcher({ host, port }: Destination, protocol: 'http:' | 'https:'): Dispatcher {
+function pinnedDispatcher(
+  { host, port }: Destination,
+  protocol: 'http:' | 'https:',
+  proxy = protocol === 'https:' ? installedProxy() : undefined,
+): Dispatcher {
   const same = (a: string, b: string): boolean =>
     bareHost(a).toLowerCase() === bareHost(b).toLowerCase();
   const connector = buildConnector({
@@ -45,14 +57,28 @@ function pinnedDispatcher({ host, port }: Destination, protocol: 'http:' | 'http
       callback(new OutboundError('destination_refused'), null);
       return;
     }
-    connector(target, callback);
+    if (proxy === undefined) {
+      connector(target, callback);
+      return;
+    }
+    openTunnel(proxy, { host, port }, LIMITS.connectMs).then(
+      (httpSocket) => {
+        connector({ ...target, httpSocket }, callback);
+      },
+      (error: unknown) => {
+        callback(error as Error, null);
+      },
+    );
   };
   return new Agent({ connect, headersTimeout: LIMITS.headersMs, bodyTimeout: LIMITS.totalMs });
 }
 
 /** An HTTPS dispatcher that connects to the destination and to nothing else. */
-export function pinnedHttpsDispatcher(destination: Destination): Dispatcher {
-  return pinnedDispatcher(destination, 'https:');
+export function pinnedHttpsDispatcher(
+  destination: Destination,
+  proxy = installedProxy(),
+): Dispatcher {
+  return pinnedDispatcher(destination, 'https:', proxy);
 }
 
 /**

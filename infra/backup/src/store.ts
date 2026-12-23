@@ -50,11 +50,13 @@ export const clientConfig =
 
 /**
  * An environment holding the path to the credentials, never their values,
- * and to the store's own certificate authority where it has one.
+ * to the store's own certificate authority where it has one, and the
+ * install's outgoing proxy when it is on.
  */
 function clientEnv(scratch: string, store: StoreSettings): Record<string, string> {
   return {
     ...(store.caFile === null ? {} : { AWS_CA_BUNDLE: store.caFile }),
+    ...(store.proxy === null ? {} : { HTTPS_PROXY: store.proxy }),
     HOME: scratch,
     LC_ALL: 'C',
     TZ: 'UTC',

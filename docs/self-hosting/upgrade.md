@@ -58,6 +58,18 @@ old folder had, stop: copy that file across from the old folder or your
 escrow instead, because a new value cannot read what the old one protected.
 Add any new secret to your escrow copy.
 
+**Coming from v1.0 or earlier,** `install` also makes a certificate for the
+database, because from this release every connection to it is encrypted
+([The database connection](install.md#the-database-connection)). The first
+command that uses the database, normally the backup `upgrade` starts with,
+restarts it once so it can use the certificate. That takes a few seconds and
+the site answers with an error meanwhile. The old API and worker keep
+connecting as they did until step 5 replaces them; from then on the database
+refuses a connection without TLS.
+
+Leave the outgoing proxy (`TPS_EGRESS_PROXY`) off until the upgrade has
+finished, then turn it on: the old release does not know how to use it.
+
 `upgrade`, in order:
 
 1. Checks every secret is there, and stops if one is missing.
@@ -96,7 +108,9 @@ Then update the cron lines if they name a version folder.
   rollback.** `./fairfold rollback` pins the previous images and restarts.
   The schema stays at the new version, which the old code tolerates. If the
   new release added a migration, the old images refuse the database:
-  `rollback` then says so and changes nothing.
+  `rollback` then says so and changes nothing. It also puts `fairfold.env`
+  back as it was before the upgrade, so an outgoing proxy you turned on since
+  is off again. Your newer settings are in `fairfold.env.rolled-back`.
 - **Otherwise,** restore the backup taken at step 1 into a fresh install of
   the old release ([Backups and restores](backup-and-restore.md#restore-for-real)).
 

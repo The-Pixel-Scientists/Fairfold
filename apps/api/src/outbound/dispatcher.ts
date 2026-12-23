@@ -14,7 +14,9 @@ import { Agent, buildConnector, type Dispatcher } from 'undici';
 import { checkedAddress, serverName, systemResolve, type Resolve } from './connect.ts';
 import { OutboundError, type OutboundCode } from './errors.ts';
 import { LIMITS, type Limits } from './limits.ts';
+import type { Destination } from './pinned.ts';
 import { RedirectLedger } from './redirects.ts';
+import { openTunnel } from './tunnel.ts';
 
 export interface OutboundDispatcherOptions {
   /** How host names are resolved. The system resolver when left out. */
@@ -22,6 +24,8 @@ export interface OutboundDispatcherOptions {
   /** Opens the connection to the address that was checked. Tests replace it. */
   connector?: buildConnector.connector;
   limits?: Limits;
+  /** The install's outgoing proxy, which resolves the host and checks its address (tunnel.ts). */
+  proxy?: Destination | undefined;
 }
 
 type Handler = Dispatcher.DispatchHandler;
@@ -158,7 +162,7 @@ function guard(limits: Limits): Dispatcher.DispatchInterceptor {
 }
 
 export function createOutboundDispatcher(options: OutboundDispatcherOptions = {}): Dispatcher {
-  const { resolve = systemResolve, limits = LIMITS } = options;
+  const { resolve = systemResolve, limits = LIMITS, proxy } = options;
   const connector =
     options.connector ??
     buildConnector({
@@ -173,14 +177,23 @@ export function createOutboundDispatcher(options: OutboundDispatcherOptions = {}
       callback(new OutboundError('scheme_refused'), null);
       return;
     }
-    checkedAddress(hostname, resolve).then(
-      (address) => {
-        connector({ ...target, hostname: address, servername: serverName(hostname) }, callback);
-      },
-      (error: unknown) => {
-        callback(error as Error, null);
-      },
-    );
+    const refuse = (error: unknown): void => {
+      callback(error as Error, null);
+    };
+    const servername = serverName(hostname);
+    if (proxy === undefined) {
+      checkedAddress(hostname, resolve).then((address) => {
+        connector({ ...target, hostname: address, servername }, callback);
+      }, refuse);
+    } else {
+      openTunnel(
+        proxy,
+        { host: hostname, port: Number(target.port || 443) },
+        limits.connectMs,
+      ).then((httpSocket) => {
+        connector({ ...target, servername, httpSocket }, callback);
+      }, refuse);
+    }
   };
   return new Agent({
     connect,

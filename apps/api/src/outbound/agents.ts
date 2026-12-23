@@ -22,7 +22,9 @@ import { connect as tlsConnect, type ConnectionOptions, type TLSSocket } from 'n
 import { checkedAddress, serverName, systemResolve, type Resolve } from './connect.ts';
 import { OutboundError, type OutboundCode } from './errors.ts';
 import { LIMITS, type Limits } from './limits.ts';
+import type { Destination } from './pinned.ts';
 import { RedirectLedger } from './redirects.ts';
+import { openTunnel } from './tunnel.ts';
 
 declare module 'node:http' {
   // Node.js calls this for every request, but its types leave it out.
@@ -53,6 +55,8 @@ export interface OutboundHttpsAgentOptions {
   connect?: (options: ConnectionOptions) => TLSSocket;
   limits?: Limits;
   ledger?: RedirectLedger;
+  /** The install's outgoing proxy, which resolves the host and checks its address (tunnel.ts). */
+  proxy?: Destination | undefined;
 }
 
 type RequestOptions = ClientRequestArgs;
@@ -62,6 +66,7 @@ export class OutboundHttpsAgent extends HttpsAgent {
   readonly #connect: (options: ConnectionOptions) => TLSSocket;
   readonly #limits: Limits;
   readonly #ledger: RedirectLedger;
+  readonly #proxy: Destination | undefined;
 
   constructor(options: OutboundHttpsAgentOptions = {}) {
     super({ keepAlive: false });
@@ -69,6 +74,7 @@ export class OutboundHttpsAgent extends HttpsAgent {
     this.#connect = options.connect ?? tlsConnect;
     this.#limits = options.limits ?? LIMITS;
     this.#ledger = options.ledger ?? sharedLedger;
+    this.#proxy = options.proxy;
   }
 
   override createConnection(
@@ -102,12 +108,21 @@ export class OutboundHttpsAgent extends HttpsAgent {
     // The caller's own checkServerIdentity must not weaken the host name check.
     const caller: ConnectionOptions = { ...(options as ConnectionOptions) };
     delete caller.checkServerIdentity;
-    checkedAddress(host, this.#resolve)
-      .then((address) => {
-        if (done) return;
+    const reached: Promise<ConnectionOptions> =
+      this.#proxy === undefined
+        ? checkedAddress(host, this.#resolve).then((address) => ({ host: address }))
+        : openTunnel(this.#proxy, { host, port: Number(port) }, this.#limits.connectMs).then(
+            (tunnel) => ({ socket: tunnel }),
+          );
+    reached
+      .then((to) => {
+        if (done) {
+          to.socket?.destroy();
+          return;
+        }
         socket = this.#connect({
           ...caller,
-          host: address,
+          ...to,
           port: Number(port),
           servername: serverName(host),
           rejectUnauthorized: true,

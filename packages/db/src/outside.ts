@@ -6,6 +6,7 @@
 // caller resolves and checks the host first (apps/api/src/outbound) and
 // passes the checked address, with the host name for the certificate check.
 
+import type { Socket } from 'node:net';
 import { checkServerIdentity } from 'node:tls';
 
 import pg from 'pg';
@@ -13,6 +14,8 @@ import pg from 'pg';
 export interface OutsideDatabase {
   /** The address checked by the caller, which the client connects to and nothing else. */
   readonly address: string;
+  /** A connection the caller has already opened to the server, used in place of `address`. */
+  readonly socket?: Socket;
   /** The host name the certificate must be valid for; undefined for plain connections. */
   readonly serverName: string | undefined;
   readonly port: number;
@@ -29,9 +32,20 @@ export interface OutsideClient {
   end(): Promise<void>;
 }
 
+/** The driver connects its stream itself. One that is open only says that it has. */
+function alreadyOpen(socket: Socket): Socket {
+  socket.connect = () => {
+    process.nextTick(() => socket.emit('connect'));
+    return socket;
+  };
+  return socket;
+}
+
 /** Connects with TLS checked against the host name, unless `tls` is off. */
 export async function connectOutside(settings: OutsideDatabase): Promise<OutsideClient> {
+  const { socket } = settings;
   const client = new pg.Client({
+    ...(socket === undefined ? {} : { stream: () => alreadyOpen(socket) }),
     host: settings.address,
     port: settings.port,
     database: settings.database,

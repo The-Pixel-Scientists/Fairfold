@@ -456,6 +456,37 @@ These rules cover all outbound HTTP from the API and the worker, not only SSO.
   worker egress to metadata addresses and private ranges, except to the
   services they name.
 
+##### Outgoing proxy
+
+Added December 2026 (issue #383), for an operator whose policies ask for a list
+of hosts. It is off by default, and only the Compose kit offers it. The rules
+above stay as they are without it.
+
+- The proxy is our own code in the API's image (`apps/api/src/egress/`), not a
+  general one, so that it holds the address rules above: it resolves the name,
+  refuses anything but public unicast, and connects to the address it checked.
+  That is why this proxy is allowed where `HTTPS_PROXY` stays refused.
+- It takes `CONNECT` only, for a host and port on the operator's list. TLS runs
+  from the caller to the far end through it, so it sees a host name and
+  encrypted bytes, holds no secret, and the caller checks the certificate as it
+  always did.
+- The callers' own rules still hold: HTTPS only, the redirect limit, the size
+  and time limits. Each redirect is a new `CONNECT`, checked against the list
+  again. The list holds names only, so an IP literal is always refused.
+- Fixed destinations have a listener of their own, which reaches only the mail
+  relays and the backup store named in the settings, at any address, because
+  either may be on the operator's own network. Nothing an organisation types
+  in can reach that listener: the global dispatcher uses the other one.
+- One thing besides `CONNECT` is answered: the TXT record of
+  `_sso-verification.` and a domain, because the API then has no DNS of its own
+  to prove a sign-in domain with.
+- The log has the host, the port and the outcome, and never a path, an
+  organisation or a person.
+- Rejected: an off-the-shelf proxy such as Squid. It would be a sixth image to
+  patch and verify, and its address rules would be a second set to keep the
+  same as ours. Also rejected: firewall rules by address, which cannot follow a
+  provider whose addresses change.
+
 #### Tests
 
 Besides the tests named above, each rule in this part has at least one test,

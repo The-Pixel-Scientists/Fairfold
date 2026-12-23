@@ -59,6 +59,7 @@ The run, in order:
 | `TPS_BACKUP_STORE_ENDPOINT`, `_REGION`, `_BUCKET`                                 | The backup store                                                               |
 | `TPS_BACKUP_STORE_CREDENTIALS_FILE`                                               | Shared-credentials file for the backup store                                   |
 | `TPS_BACKUP_STORE_CA_FILE`                                                        | Optional: the certificate authority of a store with a private certificate      |
+| `TPS_BACKUP_STORE_PROXY`                                                          | Optional: the Compose kit's outgoing proxy, when the store is reached by it    |
 | `TPS_STORAGE_ENDPOINT`, `_REGION`, `_BUCKET`                                      | The live file store                                                            |
 | `TPS_BACKUP_SOURCE_CREDENTIALS_FILE`                                              | Shared-credentials file with read access to the clean prefix only              |
 | `TPS_BACKUP_RECIPIENTS_FILE`                                                      | `age` public recipients, one per line                                          |
