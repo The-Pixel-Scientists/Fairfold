@@ -14,7 +14,7 @@ import type { Column } from '@pixel-scientists/ui';
 
 import { listFormRetention } from '../../contracts/index.ts';
 import type { FormRetention } from '../../contracts/index.ts';
-import { FormsPage } from '../Page.tsx';
+import { FormsPage, FormsSections } from '../Page.tsx';
 import { usePages } from '../pages.ts';
 import { ShowMore } from '../ShowMore.tsx';
 import { FORMS_PATH, formRetentionPath } from '../paths.ts';
@@ -100,7 +100,9 @@ export function RetentionList({ withinForms }: { withinForms: boolean }) {
           : {})}
         title="How long responses are kept"
         description="Each form keeps its responses for a number of months, then deletes them. A shorter period deletes older responses at the next nightly clean-up."
-      />
+      >
+        <FormsSections />
+      </PageHeader>
       <FormsTable />
     </>
   );

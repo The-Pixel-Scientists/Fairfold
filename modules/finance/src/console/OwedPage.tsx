@@ -30,7 +30,7 @@ import { LinkButton, None, PaymentsScreen, StepList } from './owed-parts.tsx';
 import type { Step } from './owed-parts.tsx';
 import { NEW_OWED_PATH, OWED_PATH, OWED_SETTINGS_PATH, owedPath, PAYMENTS_PATH } from './paths.ts';
 import { amountsIn } from './PaymentsOverview.tsx';
-import { Sections } from './Sections.tsx';
+import { PaymentsSections } from './PaymentsSections.tsx';
 import { count, formatDate, monthName, monthTick, owedTones, pounds } from './words.ts';
 
 const TITLE = 'Money owed to you';
@@ -394,7 +394,7 @@ export default function OwedPage() {
           </>
         }
       >
-        <Sections />
+        <PaymentsSections />
       </PageHeader>
       <WhenLoaded state={state} label="Loading money owed" retry={retry}>
         {(loaded) => <Owed loaded={loaded} list={list} />}

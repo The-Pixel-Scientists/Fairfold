@@ -54,6 +54,26 @@ const askable = (tx: Transaction<unknown>) =>
       ),
     );
 
+/** A person's latest answers to a form they sent signed in, by response id. */
+export async function latestResponse(
+  tx: Transaction<unknown>,
+  formId: string,
+  personId: string,
+): Promise<string | null> {
+  if (!(await formsOn(tx))) return null;
+  const row = await db(tx)
+    .selectFrom('forms.response')
+    .select('id')
+    .where('form_id', '=', formId)
+    .where('respondent_person_id', '=', personId)
+    .where('status', '=', 'submitted')
+    .orderBy('submitted_at', 'desc')
+    .orderBy('id')
+    .limit(1)
+    .executeTakeFirst();
+  return row?.id ?? null;
+}
+
 export const formInvitations: FormInvitations = {
   async options(tx) {
     if (!(await formsOn(tx))) return [];

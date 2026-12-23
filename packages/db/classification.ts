@@ -17,6 +17,7 @@ import * as connectFile from './classification/connect.ts';
 import * as crmFile from './classification/crm.ts';
 import * as dcaFile from './classification/dca.ts';
 import * as engageFile from './classification/engage.ts';
+import * as fieldFile from './classification/field.ts';
 import * as formsFile from './classification/forms.ts';
 import * as fundraisingFile from './classification/fundraising.ts';
 import * as governanceFile from './classification/governance.ts';
@@ -28,6 +29,7 @@ import * as insightFile from './classification/insight.ts';
 import * as partyFile from './classification/party.ts';
 import * as pgbossFile from './classification/pgboss.ts';
 import * as privacyFile from './classification/privacy.ts';
+import * as volunteersFile from './classification/volunteers.ts';
 
 /** How sensitive a field's values are, from least to most. */
 export const SENSITIVITIES = ['public', 'internal', 'personal', 'special_category'] as const;
@@ -146,6 +148,7 @@ export const PROCESSING_PURPOSES = [
   'payments',
   'communications',
   'fund_accounting',
+  'volunteering',
   'charitable_activities',
   'fundraising',
 ] as const;
@@ -200,6 +203,7 @@ export const DATA_SUBJECTS = [
   'organisation_officer',
   'listed_person',
   'donor',
+  'volunteer',
   'supplier',
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
@@ -283,6 +287,8 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   engage: engageFile.engage,
   connect: connectFile.connect,
   funds: fundsFile.funds,
+  volunteers: volunteersFile.volunteers,
+  field: fieldFile.field,
   dca: dcaFile.dca,
   fundraising: fundraisingFile.fundraising,
 });
@@ -301,9 +307,11 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   engage: engageFile.engageSubjects,
   connect: connectFile.connectSubjects,
   funds: fundsFile.fundsSubjects,
+  volunteers: volunteersFile.volunteersSubjects,
   dca: dcaFile.dcaSubjects,
   fundraising: fundraisingFile.fundraisingSubjects,
   forms: formsFile.formsSubjects,
+  field: fieldFile.fieldSubjects,
 });
 
 /** A schema file's `<schema>Processing` export, which a file with no tables yet does not have. */
@@ -331,6 +339,8 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   engage: engageFile,
   connect: connectFile,
   funds: fundsFile,
+  volunteers: volunteersFile,
+  field: fieldFile,
   dca: dcaFile,
   fundraising: fundraisingFile,
 };

@@ -10,6 +10,7 @@ import { Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
 import { breachClockText, categoryWords, formatMoment, riskWords } from '../words.ts';
 import { RecordBreachDialog } from './RecordBreachDialog.tsx';
+import { PrivacySections } from '../PrivacySections.tsx';
 
 const load = (cursor: string | undefined) =>
   call(listBreaches, { query: cursor === undefined ? {} : { cursor } }).then(
@@ -35,7 +36,9 @@ export function BreachesPage() {
             Record breach
           </Button>
         }
-      />
+      >
+        <PrivacySections current="breaches" />
+      </PageHeader>
       <Reading state={state} label="Loading breaches" retry={reload}>
         {({ items, next }) => (
           <>

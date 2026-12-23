@@ -6,6 +6,11 @@
 // first. Findings are free text about the organisation and may name people,
 // so they are personal.
 //
+// A visit may name the staff going on it, by membership, and use one of the
+// tenant's checklists. Its answers stay with the version it was given (rule
+// 7), and a file answer is an evidence file with the item's id. The Field App
+// takes a planned visit out on a phone (ADR 0080).
+//
 // `assure.visits.manage` lists, records (`assure.visit.recorded`), reads
 // (`assure.visit.viewed`) and changes (`assure.visit.updated`) visits.
 
@@ -14,6 +19,7 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { fileTypes, fileViewSchema, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
 
+import { checklistSchema, visitAnswersInputSchema, visitAnswersSchema } from './checklists.ts';
 import { assureMessages } from './messages.ts';
 import {
   choice,
@@ -33,7 +39,16 @@ const followUpSchema = z.strictObject({
   done: z.boolean(),
 });
 
-const evidenceSchema = z.strictObject({ fileId: idSchema, caption: z.string() });
+const evidenceSchema = z.strictObject({
+  fileId: idSchema,
+  caption: z.string(),
+  /** The checklist item the file answers, or null. */
+  itemId: idSchema.nullable(),
+});
+
+/** The most files a visit holds, and the most staff going on one. */
+export const MAX_VISIT_FILES = 20;
+export const MAX_VISIT_MEMBERS = 20;
 
 /** What a visit records, besides whom it is for. */
 const visitShape = {
@@ -48,9 +63,27 @@ const visitShape = {
   findings: paragraphs(10_000),
   followUps: z.array(followUpSchema.extend({ action: line(300, assureMessages.followUp) })).max(50),
   evidence: z
-    .array(evidenceSchema.extend({ caption: line(200, assureMessages.caption) }))
-    .max(20)
+    .array(
+      evidenceSchema.extend({
+        caption: line(200, assureMessages.caption),
+        itemId: idSchema.nullable().default(null),
+      }),
+    )
+    .max(MAX_VISIT_FILES)
     .refine(...unique((item: { fileId: string }) => item.fileId)),
+  /** The staff going, by membership. Left out, the visit keeps those it has. */
+  goingIds: z
+    .array(idSchema)
+    .max(MAX_VISIT_MEMBERS)
+    .refine(...unique((id: string) => id))
+    .optional(),
+  /**
+   * The checklist to fill in, or null for none. Left out, the visit keeps the
+   * one it has. A visit keeps the version it was first given.
+   */
+  checklistId: idSchema.nullable().optional(),
+  /** Answers by item id. Left out, the visit keeps those it has. */
+  checklistAnswers: visitAnswersInputSchema.optional(),
 };
 
 export const visitInputSchema = z.strictObject({
@@ -65,6 +98,10 @@ export type VisitInput = z.infer<typeof visitInputSchema>;
 export const visitUpdateSchema = z.strictObject(visitShape);
 
 export type VisitUpdate = z.infer<typeof visitUpdateSchema>;
+
+const visitorSchema = z.strictObject({ membershipId: idSchema, name: z.string().nullable() });
+
+export type Visitor = z.infer<typeof visitorSchema>;
 
 export const visitSchema = z.strictObject({
   id: idSchema,
@@ -82,6 +119,11 @@ export const visitSchema = z.strictObject({
   followUps: z.array(followUpSchema),
   /** Each file with its name, or null where the file has been erased. */
   evidence: z.array(evidenceSchema.extend({ name: z.string().nullable() })),
+  /** The staff going, each with a null name where their record holds none. */
+  members: z.array(visitorSchema),
+  /** The checklist as it was when the visit was given it, or null for none. */
+  checklist: checklistSchema.nullable(),
+  checklistAnswers: visitAnswersSchema,
   recordedAt: timestampSchema,
   updatedAt: timestampSchema,
 });
@@ -131,6 +173,20 @@ export const listVisits = defineRoute({
   summary: 'List monitoring visits, for an organisation or application, a page at a time',
   query: visitQuerySchema,
   responses: { 200: visitPageSchema },
+});
+
+/** Whom and what a visit may be given: staff who may record visits, and the checklists in use. */
+export const visitChoicesSchema = z.strictObject({
+  members: z.array(visitorSchema),
+  checklists: z.array(checklistSchema),
+});
+
+export const getVisitChoices = defineRoute({
+  ...manage,
+  method: 'GET',
+  path: '/console/visit-choices',
+  summary: 'List the staff who may go on a visit and the checklists one may use',
+  responses: { 200: visitChoicesSchema },
 });
 
 export const createVisit = defineRoute({
@@ -183,6 +239,7 @@ export const downloadVisitEvidence = defineRoute({
 
 export const visitRoutes = {
   listVisits,
+  getVisitChoices,
   createVisit,
   getVisit,
   updateVisit,

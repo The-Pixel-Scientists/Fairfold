@@ -6,6 +6,7 @@
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { DEFAULT_FORMATS, setFormats, type FormatCountry } from '@pixel-scientists/domain/platform';
 import { getPublicTenant } from '@pixel-scientists/domain/platform/settings';
+import type { PublicTenant } from '@pixel-scientists/domain/platform/settings';
 import { TenantTheme } from '@pixel-scientists/ui';
 import { Fragment, createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -26,6 +27,7 @@ export type Funder =
       hasLogo: boolean;
       preset: string;
       formats: FormatCountry | null;
+      open: PublicTenant['open'];
     };
 
 const FunderContext = createContext<Funder | null>(null);
@@ -40,7 +42,7 @@ export function FunderProvider({ children }: { children: ReactNode }) {
     callApi(getPublicTenant, { params: { slug } }, { anonymous: true }).then(
       (tenant) => {
         if (!current) return;
-        const { name, theme, formats = null } = tenant;
+        const { name, theme, formats = null, open } = tenant;
         setFunder({
           status: 'ready',
           slug,
@@ -48,6 +50,7 @@ export function FunderProvider({ children }: { children: ReactNode }) {
           hasLogo: theme.hasLogo,
           preset: theme.preset,
           formats,
+          open,
         });
       },
       (error: unknown) => {

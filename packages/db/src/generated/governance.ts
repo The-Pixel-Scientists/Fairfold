@@ -115,6 +115,53 @@ export interface GovernanceDelegationRule {
   updated_by: string;
 }
 
+export interface GovernanceIncident {
+  closed_on: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  description: Generated<string>;
+  done: Generated<string>;
+  happened_on: Timestamp;
+  id: Generated<string>;
+  kind: string;
+  lessons: Generated<string>;
+  owner_id: string | null;
+  reported_on: Timestamp;
+  risk_id: string | null;
+  severity: number;
+  tenant_id: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GovernanceIncidentNotice {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  incident_id: string;
+  reference: Generated<string>;
+  tenant_id: string;
+  told: string;
+  told_on: Timestamp;
+}
+
+export interface GovernanceIncidentTask {
+  id: Generated<string>;
+  incident_id: string;
+  task_id: string;
+  tenant_id: string;
+}
+
+export interface GovernanceInterestConfirmation {
+  confirmed_by: string;
+  confirmed_on: Timestamp;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  person_id: string;
+  tenant_id: string;
+}
+
 export interface GovernanceMeeting {
   board_id: string;
   created_at: Generated<Timestamp>;
@@ -149,6 +196,132 @@ export interface GovernanceMeetingTask {
   tenant_id: string;
 }
 
+export interface GovernancePolicy {
+  board_id: string | null;
+  category: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  next_review_on: Timestamp | null;
+  owner_id: string | null;
+  retired_on: Timestamp | null;
+  review_months: number;
+  staff_read: Generated<boolean>;
+  summary: Generated<string>;
+  tenant_id: string;
+  title: string;
+  trustees_read: Generated<boolean>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GovernancePolicyReading {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  membership_id: string;
+  policy_version_id: string;
+  tenant_id: string;
+}
+
+export interface GovernancePolicyVersion {
+  approved_at: Timestamp | null;
+  approved_by: string | null;
+  approved_on: Timestamp | null;
+  body: Generated<string>;
+  change_note: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  decision_id: string | null;
+  effective_on: Timestamp | null;
+  file_id: string | null;
+  id: Generated<string>;
+  number: number;
+  policy_id: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GovernanceRegisterSetting {
+  created_at: Generated<Timestamp>;
+  high_from: number;
+  id: Generated<string>;
+  impact_words: string[];
+  incident_kinds: string[];
+  interests_months: number;
+  likelihood_words: string[];
+  medium_from: number;
+  policy_categories: string[];
+  policy_review_months: number;
+  review_conflict_rule: string;
+  risk_categories: string[];
+  risk_review_months: number;
+  severity_words: string[];
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GovernanceRisk {
+  board_id: string | null;
+  category: string;
+  closed_on: Timestamp | null;
+  closed_reason: Generated<string>;
+  controls: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  description: Generated<string>;
+  id: Generated<string>;
+  identified_on: Timestamp;
+  impact: number;
+  likelihood: number;
+  next_review_on: Timestamp | null;
+  owner_id: string | null;
+  response: Generated<string>;
+  target_impact: number | null;
+  target_likelihood: number | null;
+  tenant_id: string;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface GovernanceRiskRating {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  impact: number;
+  likelihood: number;
+  note: Generated<string>;
+  rated_by: string;
+  rated_on: Timestamp;
+  risk_id: string;
+  tenant_id: string;
+}
+
+export interface GovernanceRiskTask {
+  id: Generated<string>;
+  risk_id: string;
+  task_id: string;
+  tenant_id: string;
+}
+
+export interface GovernanceTrusteeAccess {
+  accepted_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  email: string | null;
+  ended_at: Timestamp | null;
+  expires_at: Timestamp | null;
+  id: Generated<string>;
+  membership_id: string | null;
+  person_id: string;
+  status: Generated<string>;
+  tenant_id: string;
+  token_hash: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GovernanceVote {
   choice: string;
   conflict_interest_id: string | null;
@@ -167,8 +340,20 @@ export interface DB {
   'governance.decision_subject': GovernanceDecisionSubject;
   'governance.declared_interest': GovernanceDeclaredInterest;
   'governance.delegation_rule': GovernanceDelegationRule;
+  'governance.incident': GovernanceIncident;
+  'governance.incident_notice': GovernanceIncidentNotice;
+  'governance.incident_task': GovernanceIncidentTask;
+  'governance.interest_confirmation': GovernanceInterestConfirmation;
   'governance.meeting': GovernanceMeeting;
   'governance.meeting_attendance': GovernanceMeetingAttendance;
   'governance.meeting_task': GovernanceMeetingTask;
+  'governance.policy': GovernancePolicy;
+  'governance.policy_reading': GovernancePolicyReading;
+  'governance.policy_version': GovernancePolicyVersion;
+  'governance.register_setting': GovernanceRegisterSetting;
+  'governance.risk': GovernanceRisk;
+  'governance.risk_rating': GovernanceRiskRating;
+  'governance.risk_task': GovernanceRiskTask;
+  'governance.trustee_access': GovernanceTrusteeAccess;
   'governance.vote': GovernanceVote;
 }

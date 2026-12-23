@@ -320,7 +320,12 @@ test.describe('forms: access', () => {
   });
 });
 
-const pages: { name: string; path: string; heading: string }[] = [
+const pages: {
+  name: string;
+  path: string;
+  heading: string;
+  more?: Record<string, Handler>;
+}[] = [
   { name: 'the form list', path: '/forms', heading: 'Forms' },
   { name: 'create form', path: '/forms/new', heading: 'Create form' },
   { name: 'the builder', path: `/forms/${formId}`, heading: 'Drop-in feedback' },
@@ -333,11 +338,38 @@ const pages: { name: string; path: string; heading: string }[] = [
     path: `/forms/templates/${templateId}`,
     heading: 'Feedback on a service',
   },
+  {
+    name: 'sharing a form anyone can answer',
+    path: `/forms/${formId}/share`,
+    heading: 'Share the form',
+    more: {
+      [`GET /console/forms/${formId}`]: ok({
+        ...form,
+        respondents: 'anyone',
+        status: 'published',
+        latestVersion: 1,
+      }),
+      [`GET /console/forms/${formId}/versions`]: ok({
+        versions: [{ id: versionId, version: 1, publishedAt: '2027-01-05T09:00:00Z' }],
+      }),
+      [`GET /console/forms/${formId}/versions/${versionId}`]: ok(publishedVersion(1)),
+      [`GET /console/forms/${formId}/sharing`]: ok({
+        published: true,
+        anyone: true,
+        link: `https://apply.example.org/northfield/forms/${formId}`,
+        embed: {
+          address: `https://forms.example.net/northfield/forms/${formId}`,
+          script: 'https://forms.example.net/embed.js',
+          websites: ['https://www.northfield.example'],
+        },
+      }),
+    },
+  },
 ];
 
-for (const { name, path, heading } of pages) {
+for (const { name, path, heading, more } of pages) {
   test(`@a11y ${name} has no axe violations and fits at 320 px and 200% zoom`, async ({ page }) => {
-    await open(page, path);
+    await open(page, path, more);
     for (const { viewport } of widths) {
       await page.setViewportSize(viewport);
       await page.goto(`/northfield${path}`);

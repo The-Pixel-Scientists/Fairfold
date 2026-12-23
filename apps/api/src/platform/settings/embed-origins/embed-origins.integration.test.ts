@@ -134,6 +134,12 @@ describe('who may change the list', () => {
   });
 });
 
+describe('whether the install serves embeds', () => {
+  it('is said beside the list, and is no without an embed host', async () => {
+    expect((await list(adminA)).json()).toEqual({ served: false, origins: [] });
+  });
+});
+
 describe('adding and removing an origin', () => {
   it('lists it, writes a version and an audit event, and shows it to the public read at once', async () => {
     const response = await add(adminA, '  HTTPS://Funder.Example.Org ');

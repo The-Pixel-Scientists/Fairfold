@@ -112,6 +112,10 @@ export interface StaffDependencies<Tx> {
   /** A request the caller can fix or retry, in words that show nothing they sent. */
   readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   readonly store: (tx: Tx) => StaffStore;
+  /** Where the portal is, and the embed host when this install serves one (ADR 0035). */
+  readonly addresses: { readonly portalOrigin: string; readonly embedOrigin: string | null };
+  /** The funder's place in an address, and the websites it lets show its embeds. */
+  readonly funder: (tx: Tx) => Promise<{ slug: string; websites: readonly string[] }>;
 }
 
 /** What a handler reads from the request context. */

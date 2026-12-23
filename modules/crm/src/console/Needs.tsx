@@ -4,7 +4,6 @@ import { NotFoundPage, useCan } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import { useCrmOn } from './Gate.tsx';
-import { SectionNav } from './SectionNav.tsx';
 
 /**
  * A page for members with one permission, while crm is on. Anyone else gets
@@ -16,10 +15,5 @@ export function Needs({ permission, children }: { permission: string; children: 
   const can = useCan(permission);
   const on = useCrmOn();
   if (!can || !on) return <NotFoundPage />;
-  return (
-    <div className="flex flex-col gap-stack">
-      <SectionNav />
-      {children}
-    </div>
-  );
+  return <div className="flex flex-col gap-stack">{children}</div>;
 }

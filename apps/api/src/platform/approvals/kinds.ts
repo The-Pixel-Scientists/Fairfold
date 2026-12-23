@@ -11,6 +11,7 @@ import { financeApprovalKinds } from '@pixel-scientists/finance/server';
 import { dcaApprovalKinds } from '@pixel-scientists/dca/server';
 import { fundsApprovalKinds } from '@pixel-scientists/funds/server';
 import { grantsApprovalKinds } from '@pixel-scientists/grants/server';
+import { volunteersApprovalKinds } from '@pixel-scientists/volunteers/server';
 
 import type { TenantTransaction } from '../../database.ts';
 
@@ -54,5 +55,6 @@ export const approvalKinds: readonly ApprovalKind[] = [
   ...grantsApprovalKinds,
   ...financeApprovalKinds,
   ...fundsApprovalKinds,
+  ...volunteersApprovalKinds,
   ...dcaApprovalKinds,
 ];

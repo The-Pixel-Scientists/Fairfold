@@ -37,6 +37,7 @@ describe('team schemas', () => {
       'payments_releaser',
       'funds_manager',
       'funds_approver',
+      'volunteer_coordinator',
       'activities_manager',
       'purchasing_approver',
       'fundraiser',

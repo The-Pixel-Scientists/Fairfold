@@ -65,6 +65,7 @@ export function financeHandlers(deps: FinanceDependencies) {
     ...recordHandlers(deps, link),
   };
 }
+export { sharedBankDetails, type SharedBankDetails } from './shared-details.ts';
 export { owedTasks, paymentTasks } from './tasks.ts';
 export { financeOwed } from './owed-read.ts';
 export { sendOwedEmail, type ReminderJobDependencies } from './owed-reminders.ts';

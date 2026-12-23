@@ -66,6 +66,8 @@ export type EmbedOriginRow = z.infer<typeof embedOriginRowSchema>;
 
 /** The tenant's origins, oldest first. */
 export const embedOriginListSchema = z.strictObject({
+  /** Whether this install serves embedded pages at all, which its operator decides. */
+  served: z.boolean(),
   origins: z.array(embedOriginRowSchema).max(MAX_EMBED_ORIGINS),
 });
 

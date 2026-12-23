@@ -176,6 +176,33 @@ describe('DataTable roving focus', () => {
     expect(count()).toBe('0');
   });
 
+  it('gives a row that cannot be chosen no box, and leaves it out of choosing all', async () => {
+    const user = userEvent.setup();
+    const onSelectedChange = vi.fn();
+    render(
+      <DataTable
+        caption="Some"
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        selection={{
+          selected: new Set(),
+          onSelectedChange,
+          label: (row) => `Select ${row.id}`,
+          selectable: (row) => row !== rows[1],
+        }}
+      />,
+    );
+
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    dataRows()[1]?.focus();
+    await user.keyboard(' ');
+    expect(onSelectedChange).not.toHaveBeenCalled();
+
+    await user.click(box('Select all on this page'));
+    expect(onSelectedChange).toHaveBeenCalledExactlyOnceWith(new Set([rows[0]?.id, rows[2]?.id]));
+  });
+
   it('opens the focused row with Enter, and leaves Enter on a link to the link', async () => {
     const user = userEvent.setup();
     const onOpenRow = vi.fn();

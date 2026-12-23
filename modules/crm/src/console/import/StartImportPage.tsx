@@ -38,6 +38,7 @@ import { CRM_PATH, importPath } from '../paths.ts';
 import { useStepUp } from '../useStepUp.tsx';
 import { firstRecord, guessMapping } from './columns.ts';
 import { importFieldWords } from './words.ts';
+import { SectionNav } from '../SectionNav.tsx';
 
 type Target = ImportJob['target'];
 
@@ -148,7 +149,9 @@ function StartImport() {
       <PageHeader
         title="Import records"
         description="Add organisations or people from a spreadsheet. You check every row before anything is created."
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <Panel title="Choose the file">
         <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
           <ErrorSummary key={form.attempt} errors={form.errors} />

@@ -40,6 +40,8 @@ export const scopeRules = {
    * version, its opening time has passed and its closing time has not.
    */
   open_form: { module: 'forms', app: 'portal' },
+  /** A group the caller holds an open seat on, once staff have let them in (ADR 0069). */
+  own_board: { module: 'governance', app: 'portal' },
   /**
    * A restrictable record that is not restricted, or is restricted and names
    * the caller or one of their teams. On the record's own read routes, an
@@ -598,6 +600,58 @@ export const permissions = {
     label: 'Approve moves between budgets',
     scopes: ['tenant'],
   },
+  'governance.interests.declare': {
+    app: 'console',
+    label: 'Declare interests of your own',
+    scopes: ['tenant'],
+  },
+  'governance.settings.manage': {
+    app: 'console',
+    label: 'Set the words, categories and rules of the risk, policy and incident registers',
+    scopes: ['tenant'],
+  },
+  'governance.risks.manage': {
+    app: 'console',
+    label: 'Add, change, review and close risks',
+    scopes: ['tenant'],
+  },
+  'governance.policies.read': {
+    app: 'console',
+    label: 'Read the policies in force and say you have read them',
+    scopes: ['tenant'],
+  },
+  'governance.policies.manage': {
+    app: 'console',
+    label: 'Write policies, record their approval and see who has read them',
+    scopes: ['tenant'],
+  },
+  'governance.incidents.read': {
+    app: 'console',
+    label: 'View incidents',
+    scopes: ['tenant'],
+  },
+  'governance.incidents.manage': {
+    app: 'console',
+    label: 'Record, change and close incidents',
+    scopes: ['tenant'],
+  },
+  // It gives an account access, as an invitation to the team does.
+  'governance.trustees.manage': {
+    app: 'console',
+    label: 'Invite trustees to the portal and end their access',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'governance.boards.join': {
+    app: 'portal',
+    label: "Take up an invitation to the trustees' pages",
+    scopes: ['own_person'],
+  },
+  'governance.boards.attend': {
+    app: 'portal',
+    label: 'See your own board meetings, packs, decisions and policies, and declare your interests',
+    scopes: ['own_board'],
+  },
   'dca.records.read': {
     app: 'console',
     label: 'View projects, buying, contracts, support to grantees and the activity report',
@@ -693,6 +747,57 @@ export const permissions = {
     label: 'Connect an AI agent that acts for you',
     scopes: ['tenant'],
   },
+  'volunteers.records.read': {
+    app: 'console',
+    label: 'View volunteers, shifts, hours and the figures',
+    scopes: ['tenant'],
+  },
+  'volunteers.records.manage': {
+    app: 'console',
+    label: 'Work with volunteers: applications, checks, shifts, hours and thank-yous',
+    scopes: ['tenant'],
+  },
+  'volunteers.roles.manage': {
+    app: 'console',
+    label: 'Set up volunteering roles and publish them',
+    scopes: ['tenant'],
+  },
+  'volunteers.expenses.check': {
+    app: 'console',
+    label: 'Check volunteer expense claims, ask for approval and record them as paid',
+    scopes: ['tenant'],
+  },
+  'volunteers.expenses.approve': {
+    app: 'console',
+    label: 'Approve volunteer expense claims',
+    scopes: ['tenant'],
+  },
+  'volunteers.settings.manage': {
+    app: 'console',
+    label: 'Set up volunteering: stages, checks, lists and rules',
+    scopes: ['tenant'],
+  },
+  'volunteers.own.manage': {
+    app: 'portal',
+    label: 'Volunteer: apply, take shifts, log hours and claim expenses',
+    scopes: ['own_person'],
+  },
+  // Each record also needs the owning tool's own permission (ADR 0080).
+  'field.work.use': {
+    app: 'console',
+    label: 'Take work out on a phone and send it back',
+    scopes: ['tenant'],
+  },
+  'field.sends.oversee': {
+    app: 'console',
+    label: "See everyone's work sent from phones, and settle clashes",
+    scopes: ['tenant'],
+  },
+  'field.settings.manage': {
+    app: 'console',
+    label: 'Set what phones may hold, and stop a phone',
+    scopes: ['tenant'],
+  },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
   { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true; client?: true }
@@ -723,6 +828,8 @@ export const decidingPermissions = [
   'platform.break_glass.use',
   'assure.screening.decide',
   'connect.clients.manage',
+  // Letting a person into the trustees' pages of the portal.
+  'governance.trustees.manage',
   // Paying: approving the account money goes to, approving a run and releasing its file.
   'finance.bank_details.approve',
   'finance.payment_runs.approve',
@@ -731,6 +838,9 @@ export const decidingPermissions = [
   // Where the organisation's accounting records go, and with whose credentials.
   'finance.accounts.manage',
   'funds.moves.approve',
+  // Taking someone on, turning them away and ending their volunteering are all moves between stages.
+  'volunteers.records.manage',
+  'volunteers.expenses.approve',
   // Spending: which supplier the organisation buys from, and for how much.
   'dca.purchases.approve',
   // Tax claimed from HMRC in the organisation's name.

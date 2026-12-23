@@ -13,18 +13,30 @@ import { boardHandlers } from './boards.ts';
 import type { GovernanceDependencies } from './context.ts';
 import { decisionHandlers } from './decisions.ts';
 import { delegationHandlers } from './delegations.ts';
+import { incidentHandlers } from './incidents.ts';
 import { interestHandlers } from './interests.ts';
 import { meetingHandlers } from './meetings.ts';
 import { memberHandlers } from './members.ts';
 import { oversightHandlers } from './oversight.ts';
+import { ownInterestHandlers } from './own-interests.ts';
 import { packHandlers } from './pack.ts';
+import { policyHandlers } from './policies.ts';
+import { riskHandlers } from './risks.ts';
+import { choiceHandlers, settingsHandlers } from './settings.ts';
+import { trusteePageHandlers } from './trustee-pages.ts';
+import { trusteeAccessHandlers } from './trustees.ts';
 
 export type {
+  FilesContext,
   GovernanceContext,
   GovernanceDependencies,
+  MemberLabel,
+  PersonalContext,
   PersonLabel,
   TeamName,
+  TrusteeAccounts,
 } from './context.ts';
+export { isTrustee } from './trustees.ts';
 export { governanceSubjectRules } from './audit.ts';
 export { decisionLabels, type DecisionLabel } from './decisions.ts';
 export { boardNames, delegationFor } from './delegations.ts';
@@ -44,6 +56,15 @@ export function governanceHandlers(deps: GovernanceDependencies) {
     ...interestHandlers(deps),
     ...packHandlers(deps),
     ...oversightHandlers(deps),
+    ...settingsHandlers(),
+    ...choiceHandlers(deps),
+    ...riskHandlers(deps),
+    ...policyHandlers(deps),
+    ...incidentHandlers(deps),
+    ...ownInterestHandlers(deps),
+    ...trusteeAccessHandlers(deps),
+    ...trusteePageHandlers(deps),
   };
 }
-export { meetingTasks } from './tasks.ts';
+export { incidentTasks, meetingTasks, riskTasks } from './tasks.ts';
+export { reviewConflicts, type ReviewConflicts } from './own-interests.ts';

@@ -36,7 +36,8 @@ never below 12 months. See
 Choose a row, or press Enter on it, to open its details. **What changed**
 lists each field with its old and new value, where the software kept them.
 Some values are not kept, and the details say "Not recorded". The log
-shows the names of team members only, never an applicant's.
+shows the names of team members only, never an applicant's. A trustee who is
+not also on your team is shown as an applicant is, without a name.
 
 ## Find an event
 

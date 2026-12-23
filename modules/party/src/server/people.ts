@@ -122,6 +122,20 @@ export async function peopleByIds(
   );
 }
 
+/** The address and account each person's own record holds, where the tenant has the person. */
+export async function personAccounts(
+  tx: Tx,
+  personIds: readonly string[],
+): Promise<ReadonlyMap<string, { readonly email: string | null; readonly userId: string | null }>> {
+  if (personIds.length === 0) return new Map();
+  const rows = await partyDb(tx)
+    .selectFrom('party.person')
+    .select(['id', 'email', 'user_id'])
+    .where('id', 'in', [...new Set(personIds)])
+    .execute();
+  return new Map(rows.map((row) => [row.id, { email: row.email, userId: row.user_id }]));
+}
+
 export async function contactDetails(tx: Tx, personId: string): Promise<ContactDetails | null> {
   const row = await partyDb(tx)
     .selectFrom('party.person')

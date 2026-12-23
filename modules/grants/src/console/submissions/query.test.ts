@@ -8,10 +8,13 @@ import {
   filtersInUse,
   isFiltered,
   searchOf,
+  orderOf,
+  sortOf,
   statusChange,
   statusChoiceOf,
   withCursor,
   withFilter,
+  withSort,
 } from './query.ts';
 
 const ROUND = '11111111-2222-4333-8444-555555555555';
@@ -43,6 +46,36 @@ describe('searchOf', () => {
     const query = { programmeId: PROGRAMME, eligibility: 'stopped', late: false } as const;
     const record = Object.fromEntries(new URLSearchParams(searchOf(query)));
     expect(submissionQuerySchema.parse(record)).toEqual(query);
+  });
+});
+
+describe('the order', () => {
+  it('is the latest submitted first until a heading is pressed', () => {
+    expect(sortOf({})).toEqual({ key: 'submitted', direction: 'descending' });
+    expect(sortOf({ sort: 'stage' })).toEqual({ key: 'stage', direction: 'ascending' });
+    expect(sortOf({ sort: 'stage', dir: 'desc' })).toEqual({
+      key: 'stage',
+      direction: 'descending',
+    });
+  });
+
+  it('keeps the filters, starts from the first page and stays out of the address when it is the usual one', () => {
+    const query = { status: 'submitted', cursor: 'abc_1' } as const;
+    const byName = withSort(query, { key: 'organisation', direction: 'descending' });
+    expect(searchOf(byName)).toBe('?status=submitted&sort=organisation&dir=desc');
+    expect(searchOf(withSort(byName, { key: 'submitted', direction: 'descending' }))).toBe(
+      '?status=submitted',
+    );
+    expect(searchOf(withSort({}, { key: 'submitted', direction: 'ascending' }))).toBe(
+      '?sort=submitted',
+    );
+  });
+
+  it('survives a change of filter, and is not one', () => {
+    const query = { sort: 'stage', dir: 'desc', late: true } as const;
+    expect(withFilter(query, { late: undefined })).toEqual({ sort: 'stage', dir: 'desc' });
+    expect(orderOf(query)).toEqual({ sort: 'stage', dir: 'desc' });
+    expect(isFiltered({ sort: 'stage' })).toBe(false);
   });
 });
 

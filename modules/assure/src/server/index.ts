@@ -12,7 +12,8 @@
 // `screeningJob` is the handler of the `assure.screening` queue (SCREENING_QUEUE),
 // `submissionSubscriber` of the event queue's submission events (wired
 // through defineEventHandler('assure', ...)) and
-// `sanctionsListRefresh` of the daily list download, all for apps/api alone.
+// `sanctionsListRefresh` of the daily list download, all for apps/api alone,
+// as `registerRefresh` is for the Scottish and Northern Irish charity registers.
 // `templateHandlers` and `responseHandlers` serve the checklist routes,
 // `duplicateHandlers` the duplicate flag routes and `visitHandlers` the
 // monitoring visit routes and `riskHandlers` the risk signal, rating and
@@ -25,7 +26,10 @@
 
 export {
   createRegistryAdapters,
+  readRegisterUrls,
   readRegistryKeys,
+  REGISTER_URLS,
+  registerRefresh,
   registersOff,
   REFRESH_QUEUE,
   registryHandlers,
@@ -35,6 +39,8 @@ export {
   type RefreshDependencies,
   type RefreshFailureCode,
   type RefreshJob,
+  type RegisterDependencies,
+  type RegisterUrls,
   type RegistryAdapters,
   type RegistryContext,
   type RegistryDependencies,
@@ -79,8 +85,14 @@ export {
   duplicateHandlers,
   type DuplicateContext,
   type DuplicateDependencies,
+  type NamedParty,
 } from './duplicates/index.ts';
-export { visitHandlers } from './visits/index.ts';
+export {
+  VISIT_KIND,
+  visitFieldSource,
+  visitHandlers,
+  type VisitDependencies,
+} from './visits/index.ts';
 export {
   riskHandlers,
   type ApplicationFacts,

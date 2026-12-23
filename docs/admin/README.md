@@ -63,13 +63,20 @@ looks after your servers.
     hosts, supervisors, reviews, pauses and a stipend.
 18. [Funds and budgets](funds.md): what each fund has to spend, and which
     funds each award draws on.
-18. [Money owed to you](money-owed.md): who has to pay you back, what is late,
+19. [Volunteers](volunteers.md): roles, checks, shifts, hours and expenses.
+20. [Field App](field-app.md): visits on a phone with no signal, what a phone
+    may hold, and a lost phone.
+21. [Community votes](community-votes.md): rounds where local people or
+    members say what they would fund, from the register to the results.
+22. [Risks, policies, incidents and trustees' access](governance-registers.md):
+    the registers your board answers for, and the trustees' own pages.
+23. [Money owed to you](money-owed.md): who has to pay you back, what is late,
     reminders and write-offs.
-19. [Your accounts package](accounts-package.md): send awards, payments and
+24. [Your accounts package](accounts-package.md): send awards, payments and
     money owed to Xero, and see where each stands there.
-20. [Projects, buying and contracts](activities.md): run your own work beside
+25. [Projects, buying and contracts](activities.md): run your own work beside
     your grants, and report the two together.
-21. [Supporters, gifts and Gift Aid](fundraising.md): record what people give,
+26. [Supporters, gifts and Gift Aid](fundraising.md): record what people give,
     thank them, run campaigns and claim Gift Aid.
 
 ## What is not available yet
@@ -79,12 +86,12 @@ available". Search for that phrase to list every gap.
 
 These are coming. The guide is updated when each one is released:
 
-| Page                                    | Changes when this arrives                                                               |
-| --------------------------------------- | --------------------------------------------------------------------------------------- |
-| [Team and roles](team-and-roles.md)     | Teams with access to chosen records                                                     |
-| [Single sign-on](single-sign-on.md)     | SAML providers, and enforced single sign-on, so staff at a domain cannot use a password |
-| [Account security](account-security.md) | A list of your signed-in sessions, to sign them out one by one                          |
-| [Audit log](audit-log.md)               | Search by person's name and by text                                                     |
+| Page                                    | Changes when this arrives                                           |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| [Team and roles](team-and-roles.md)     | Teams with access to chosen records                                 |
+| [Single sign-on](single-sign-on.md)     | Enforced single sign-on, so staff at a domain cannot use a password |
+| [Account security](account-security.md) | A list of your signed-in sessions, to sign them out one by one      |
+| [Audit log](audit-log.md)               | Search by person's name and by text                                 |
 
 ## How the guide is written
 

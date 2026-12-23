@@ -25,6 +25,11 @@
 //     must come to the console's host with no `Origin` at all, as JSON. It
 //     reads a bearer token and never a cookie, so a page has nothing to
 //     ride on, and a request that names any origin is refused.
+//     With SAML on, a provider's answer (ADR 0010) is a third exemption: a
+//     form posted by the browser from the provider's own site, so from any
+//     `Origin`, to exactly the SAML ACS route on the console's host. Its
+//     authority is the provider's signature on an answer to a request of
+//     ours. The route reads no cookie and signs nobody in.
 //
 // CORS stays off: no route or hook sends an Access-Control-* header.
 
@@ -58,7 +63,7 @@ import { demoRoutes } from './demo.ts';
 import { clientTracker } from './clients.ts';
 import { emailChangeRoutes } from './email-change/routes.ts';
 import { copyAuthEvent, recordAuthEvent } from './events.ts';
-import { appResolver } from './hosts.ts';
+import { appResolver, embedHostCheck } from './hosts.ts';
 import { invitationRoutes } from './invitation-accept.ts';
 import { createInvitation, type Inviter } from './invitations.ts';
 import { identifierKeeper } from './limits.ts';
@@ -78,6 +83,7 @@ import { ssoAdmin, type SsoAdmin } from './sso/admin.ts';
 import { systemTxtLookup, type TxtLookup } from './sso/domains.ts';
 import { JwksCache, type FetchJson } from './sso/oidc/jwks.ts';
 import { ssoRoutes } from './sso/routes.ts';
+import { isSamlAcs, registerSamlTransport } from './sso/saml/transport.ts';
 import { ssoSecretKeys } from './sso/secrets.ts';
 import { stepUpRoutes } from './step-up.ts';
 import { formatRoutes } from './formats.ts';
@@ -188,6 +194,8 @@ function takesRawUpload(request: FastifyRequest): boolean {
 
 const mediaType = (type: string): string => (type.split(';', 1)[0] ?? '').trim().toLowerCase();
 
+/** Every route the embed host may reach starts with this (ADR 0035). */
+const EMBED_ROUTES = `${apiBasePath}/public/tenants/:slug`;
 const ONE_CLICK_URL = `${apiBasePath}/public/unsubscribe`;
 const ONE_CLICK_TYPES = new Set(['application/x-www-form-urlencoded', 'multipart/form-data']);
 
@@ -315,6 +323,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
   const resolve = appResolver(settings);
   const resolveApp = (request: FastifyRequest): App | null =>
     resolve(request.host, request.originalUrl);
+  const onEmbedHost = embedHostCheck(settings);
   const readSession = sessionReader({ api, auth, resolveApp });
 
   const commonPasswords = deps.commonPasswords ?? loadCommonPasswords();
@@ -405,16 +414,41 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     );
   }
 
+  const notJson = (request: FastifyRequest): ApiError | undefined => {
+    const type = request.headers['content-type'];
+    return (hasBody(request) || type !== undefined) && !JSON_TYPE.test(type ?? '')
+      ? new ApiError(415, undefined, { reason: 'not_json' })
+      : undefined;
+  };
+
+  /**
+   * The embed host's own rule (ADR 0035): a tenant's public routes and nothing
+   * else, whatever its proxy lets through, written to only by its own pages.
+   * No route reads a session here, because the host resolves to no app.
+   */
+  const embedRefusal = (request: FastifyRequest, read: boolean): ApiError | undefined => {
+    if (request.routeOptions.url?.startsWith(EMBED_ROUTES) !== true) {
+      return new ApiError(404, undefined, { reason: 'unknown_host' });
+    }
+    if (read) return undefined;
+    if (request.headers.origin !== settings.embedOrigin) {
+      return new ApiError(403, undefined, { reason: 'origin' });
+    }
+    return notJson(request);
+  };
+
   /** Why the guard refuses a request, or undefined to let it through. */
   const refusal = (request: FastifyRequest): ApiError | undefined => {
     const read = READS.has(request.method);
     if (read && ANY_HOST.has(request.routeOptions.url ?? '')) return undefined;
+    if (onEmbedHost(request.host)) return embedRefusal(request, read);
     const resolved = resolveApp(request);
     if (resolved === null) return new ApiError(404, undefined, { reason: 'unknown_host' });
     if (read) return undefined;
     if (resolved === 'portal' && isOneClickUnsubscribe(request)) return undefined;
     if (isClientTokenRequest(request)) return undefined;
     if (isInboundMailRequest(request)) return undefined;
+    if (settings.saml && resolved === 'console' && isSamlAcs(request)) return undefined;
     if (isAgentEndpoint(request)) {
       // An agent is a program, not a page: a request that names an origin came from a browser, and is refused.
       if (resolved !== 'console' || request.headers.origin !== undefined) {
@@ -427,10 +461,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     if (type !== undefined && mediaType(type) === rawUploadContentType && takesRawUpload(request)) {
       return undefined;
     }
-    if ((hasBody(request) || type !== undefined) && !JSON_TYPE.test(type ?? '')) {
-      return new ApiError(415, undefined, { reason: 'not_json' });
-    }
-    return undefined;
+    return notJson(request);
   };
 
   const plugin: FastifyPluginAsync = async (app) => {
@@ -446,6 +477,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     });
     await app.register(
       (scope, _options, done) => {
+        if (settings.saml) registerSamlTransport(scope);
         registerRoutes(scope, routes, {
           readSession,
           inTenant: () => Promise.reject(new Error('Auth routes run with no tenant transaction.')),
@@ -470,6 +502,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
       auth,
       keys: ssoKeys,
       consoleBase,
+      saml: settings.saml,
       lookupTxt: deps.sso?.lookupTxt ?? systemTxtLookup(),
       ...(deps.sso?.fetcher === undefined ? {} : { fetcher: deps.sso.fetcher }),
     }),

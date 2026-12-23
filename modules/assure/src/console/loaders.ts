@@ -22,9 +22,11 @@ import {
   getChecklistResponse,
   getScreeningMatch,
   getVisit,
+  getVisitChoices,
   listApplicationChecklists,
   listApplicationDuplicateFlags,
   listChecklists,
+  listSharedBankDetails,
   listVisits,
   publishChecklistVersion,
   saveChecklistResponse,
@@ -98,6 +100,9 @@ export const dismissFlag = (flagId: string, reason: string) =>
 export const loadFlags = (applicationId: string) =>
   call(listApplicationDuplicateFlags, { params: { applicationId } });
 
+/** Payees with one bank account, newest first. */
+export const loadSharedDetails = () => call(listSharedBankDetails, {});
+
 export const loadChecklists = () => call(listChecklists, {});
 
 export const loadChecklist = (checklistId: string) =>
@@ -143,6 +148,9 @@ export async function loadVisit(visitId: string) {
     throw error;
   }
 }
+
+/** The staff who may go on a visit, and the checklists one may use. */
+export const loadVisitChoices = () => call(getVisitChoices, {});
 
 export const recordVisit = (body: VisitInput, idempotencyKey?: string) =>
   call(createVisit, { body }, idempotencyKey === undefined ? {} : { idempotencyKey });
@@ -214,9 +222,14 @@ export function dayFromToday(days: number, now: Date = new Date()): string {
 export const VISITS_AHEAD = 90;
 
 /** What waits across screening, checks and visits (#243), each part only for a member who may see it. */
-export async function loadOverview(can: { screening: boolean; checks: boolean; visits: boolean }) {
+export async function loadOverview(can: {
+  screening: boolean;
+  checks: boolean;
+  visits: boolean;
+  duplicates: boolean;
+}) {
   const today = dayFromToday(0);
-  const [matches, checks, ahead, behind] = await Promise.all([
+  const [matches, checks, ahead, behind, shared] = await Promise.all([
     can.screening ? call(listScreeningMatches, { query: { status: 'open' } }) : null,
     can.checks ? call(listChecks, { query: { status: 'expiring' } }) : null,
     can.visits
@@ -225,12 +238,20 @@ export async function loadOverview(can: { screening: boolean; checks: boolean; v
     can.visits
       ? call(listVisits, { query: { from: dayFromToday(-VISITS_AHEAD), to: dayFromToday(-1) } })
       : null,
+    can.duplicates ? loadSharedDetails() : null,
   ]);
   return {
     today,
     matches:
       matches === null ? null : { open: matches.matches.length, more: matches.nextCursor !== null },
     checks,
+    shared:
+      shared === null
+        ? null
+        : {
+            open: shared.pairs.filter(({ flag }) => flag.dismissal === null).length,
+            more: shared.truncated,
+          },
     upcoming:
       ahead === null
         ? null

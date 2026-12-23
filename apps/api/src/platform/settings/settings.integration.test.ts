@@ -67,6 +67,8 @@ const others = [
   'connect',
   'dca',
   'funds',
+  'volunteers',
+  'field',
   'fundraising',
 ];
 const off = ['grants', ...others].map((module) => ({ module, enabled: false }));

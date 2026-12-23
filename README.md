@@ -24,9 +24,10 @@ and the [demo guide](docs/demo/mvp1-demo.md) walks through it.
 
 **Try it:** [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) is a live
 demo at an invented funder, the Hollinsea Community Foundation. Sign in with
-one click as one of seven people: two applicants (one funded, one turned
+one click as one of eight people: two applicants (one funded, one turned
 down), a grant manager, an assessor, a funder administrator, a due
-diligence officer or an analyst. Everything in it is made up, and it is wiped every night.
+diligence officer, an analyst or a trustee. Everything in it is made up, and
+it is wiped every night.
 
 The latest release is
 [v0.10.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.10.0),
@@ -84,14 +85,14 @@ Every screen of a funding round, built and still in design, is in the
 | [Reporting](modules/insight)             | Reports for trustees and regulators from the shared warehouse                                   | First version on the demo; v1.0 planned for 8 January 2027                        |
 | [Payments](modules/finance)              | Grant payments through the funder's own bank, money owed back, and a link to the accounts       | First version on the demo, post-award in v0.5.0; v1.0 planned for 8 January 2027  |
 | [Impact](modules/impact)                 | Outcomes, indicators, targets and results                                                       | First version on the demo; v1.0 planned for 8 January 2027                        |
-| [Governance](modules/governance)         | Boards, board packs, decisions, risks, policies and incidents                                   | First version on the demo, board packs in v0.6.0; v1.0 planned for 8 January 2027 |
+| [Governance](modules/governance)         | Boards, board packs, decisions, risks, policies and incidents                                   | First version on the demo; v1.0 planned for 8 January 2027, the registers in v1.1 |
 | [Communications](modules/engage)         | Newsletters, feedback and stories, with consent                                                 | First version on the demo; v1.0 planned for 8 January 2027                        |
 | [Integrations](modules/connect)          | A plugin API, connections to other systems and controlled access for AI agents through MCP      | First version on the demo; v1.0 planned for 8 January 2027                        |
 | [Activities](modules/dca)                | A charity's own projects, buying and contracts, reported beside its grants                      | First version on the demo; planned for v1.1                                       |
 | [Fund Accounting](modules/funds)         | Restricted funds, budgets, and what each award draws on                                         | First version on the demo; planned for v1.1                                       |
 | [Recruitment](modules/people)            | Fair recruitment, from advert to shortlist                                                      | Planned for September 2027                                                        |
-| [Volunteers](modules/volunteers)         | Recruiting, checking, scheduling and thanking volunteers                                        | Planned for September 2027                                                        |
-| [Field App](modules/field)               | A mobile app for visits and work away from the office                                           | Planned for September 2027                                                        |
+| [Volunteers](modules/volunteers)         | Finding, checking, scheduling and thanking volunteers                                           | First version built on synthetic data, for v1.1                                   |
+| [Field App](modules/field)               | Visits and other work away from the office, on a phone with no signal                           | First version built, for v1.1                                                     |
 | [Bid Manager](modules/finder)            | Finding funders and managing bids                                                               | Planned for September 2027                                                        |
 | [Fundraising](modules/fundraising)       | Supporters, gifts, campaigns, legacies and Gift Aid, on the shared record                       | First version on the demo; planned for v1.1                                       |
 | [Case Management](modules/cases)         | Casework for the people a charity supports                                                      | Planned for December 2027                                                         |

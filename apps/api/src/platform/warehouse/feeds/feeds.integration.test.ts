@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto';
 import { asWarehouseReader, createDatabase, withTenant } from '@pixel-scientists/db';
 import { connectOutside, type OutsideClient } from '@pixel-scientists/db/outside';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
+import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { dcaWarehouse } from '@pixel-scientists/dca/server';
 import { fundraisingWarehouse } from '@pixel-scientists/fundraising/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
@@ -24,6 +25,7 @@ import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyPersonalData, partyWarehouse } from '@pixel-scientists/party/server';
+import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 import { moduleOfSchema } from '@pixel-scientists/domain/platform';
 import { warehouseModelVersion } from '@pixel-scientists/domain/warehouse';
 import type {
@@ -133,6 +135,8 @@ const deps = {
     privacyWarehouse,
     engageWarehouse,
     fundsWarehouse,
+    volunteersWarehouse,
+    fieldWarehouse,
     dcaWarehouse,
     fundraisingWarehouse,
   ],

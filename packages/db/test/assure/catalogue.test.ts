@@ -45,6 +45,12 @@ describe('the assure schema', () => {
       const byName = (a: { name: string }, b: { name: string }) => (a.name < b.name ? -1 : 1);
       expect(rows.sort(byName)).toEqual([
         {
+          name: 'assure.register_refresh',
+          kind: 'platform',
+          dead_letter: 'assure.register_refresh.dead',
+        },
+        { name: 'assure.register_refresh.dead', kind: 'platform', dead_letter: null },
+        {
           name: 'assure.registry_refresh',
           kind: 'tenant',
           dead_letter: 'assure.registry_refresh.dead',

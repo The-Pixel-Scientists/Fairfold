@@ -1,6 +1,6 @@
 # A walk through the demo, persona by persona
 
-This is the script for showing Fairfold to a funder. It follows the seven people
+This is the script for showing Fairfold to a funder. It follows the eight people
 on the demo's sign-in page through a normal week at Hollinsea Community
 Foundation, an invented funder. Everything in it, people, groups and money,
 is invented.
@@ -25,6 +25,7 @@ To run it on your own machine rather than the hosted demo, see
 5. **Imogen** builds the reports and prepares the files the funder publishes.
 6. **Jordan** is an applicant with a grant and a new application on the go.
 7. **Mark** was turned down, and finds out why and what to do next.
+8. **Aileen** chairs the trustees, and reads the board's papers in the portal.
 
 Sign in by choosing **Sign in as** under a persona. No password is needed. To
 switch persona, sign out and choose **Choose another persona**.
@@ -136,6 +137,10 @@ what they still owe. She also approves and releases payments.
   have run out or soon will first. Funders set how long a check lasts.
 - **Visit calendar** shows planned and past visits month by month. Two
   visits are booked in the coming weeks, so the overview opens on the next.
+- **Field App** shows the visits she can take out on a phone, a year of sends,
+  and one that needs someone to choose, because she and a colleague both wrote
+  up the same visit. Choose **Open Field App on this device** to set up your
+  own phone or browser and fill in a visit with the connection off.
 - An application's **Due diligence** page lists its **Possible duplicates**.
   The demo holds three organisations twice from the old system's records:
   two flags are open for her to dismiss or send to the CRM, one is already
@@ -236,6 +241,24 @@ new application is half written. Show these on a phone, or at phone width.
 
 - The outcome page says it plainly, gives the funder's feedback and points to
   a fund that is still open.
+
+## Aileen Forsyth, chair of trustees
+
+Aileen has an account in the portal and nothing in the staff console. Show
+this on a tablet, or at tablet width.
+
+- **Your board** starts with what is asked of her: policies to read, and
+  interests to confirm once a year.
+- Open the next meeting and download its pack, an accessible PDF made from the
+  records as they stand. Open a past one for its minutes and decisions. The
+  page shows minutes only once they are approved.
+- **Decisions** searches everything her groups decided. She sees only the
+  groups she sits on.
+- Then sign in as **Maeve** and open **Governance**. **Risks** has the grid and
+  the picture over a year, **Policies** says who has read each one, and
+  **Trustee access** shows who else has been invited.
+- As **Callum**, try to assign Grace to the application from the organisation
+  she has declared an interest in. Fairfold says so before it happens.
 
 ## Questions funders ask
 

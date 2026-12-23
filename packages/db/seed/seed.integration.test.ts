@@ -109,7 +109,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
       'auth.user': 4,
       'auth.account': 4,
       'app.membership': 4,
-      'app.tenant_module': 14,
+      'app.tenant_module': 16,
     };
     const persons = { 'party.party': 4, 'party.person': 4 };
     expect(counts(northfield)).toEqual({
@@ -201,6 +201,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
           'crm',
           'dca',
           'engage',
+          'field',
           'finance',
           'forms',
           'fundraising',
@@ -210,6 +211,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
           'impact',
           'insight',
           'privacy',
+          'volunteers',
         ].map((module) => ({
           module,
           enabled: module === 'grants',

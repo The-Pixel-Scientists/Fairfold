@@ -19,12 +19,14 @@ const PLATFORM = [
   'platform.audit_purge',
   'platform.file_fan_out',
   'assure.sanctions_list_refresh',
+  'assure.register_refresh',
   'platform.outbox_relay',
   'platform.connect_fan_out',
   'platform.warehouse_fan_out',
   'crm.mail_log_fan_out',
   'platform.report_fan_out',
   'platform.privacy_fan_out',
+  'platform.volunteers_fan_out',
   'platform.finance_fan_out',
 ];
 const TENANT = [
@@ -43,6 +45,8 @@ const TENANT = [
   'grants.message_notification',
   'grants.reminder_scan',
   'grants.reminder_send',
+  'grants.vote_links',
+  'grants.vote_link',
   'assure.registry_refresh',
   'assure.screening',
   'crm.import_parse',
@@ -65,6 +69,8 @@ const TENANT = [
   'platform.warehouse_scan',
   'platform.warehouse_feed',
   'crm.mail_log',
+  'volunteers.reminder_scan',
+  'volunteers.reminder_send',
 ];
 const EVENTS = ['crm', 'assure'] as const;
 

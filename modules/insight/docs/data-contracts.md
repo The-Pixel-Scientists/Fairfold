@@ -36,12 +36,13 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Thirteen tools fill their contract today: the people and organisations tool
+Fifteen tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
-Fund Accounting (`funds`), Activities (`dca`) and Fundraising
-(`fundraising`). Other tools join as their contributions are built.
+Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App
+(`field`), Activities (`dca`) and Fundraising (`fundraising`). Other tools join
+as their contributions are built.
 
 ### `party`, version 1
 
@@ -71,6 +72,7 @@ identifier. All of these columns are internal.
 | `grants_variation`       | Each variation asked for on a released award, without its reason             | `id`, `application_id`, `award_before_minor`, `award_after_minor`, `status`, `created_at`, `settled_at`                                                          |
 | `grants_closeout`        | Each closed award, without its note                                          | `id`, `application_id`, `award_minor`, `paid_minor`, `released_minor`, `underspend_minor`, `closed_at`                                                           |
 | `grants_fellowship`      | Each released award's fellowship, without its title or reviews               | `id`, `application_id`, `host_organisation_id`, `starts_on`, `first_ends_on`, `ends_on`, `time_percent`, `cohort`                                                |
+| `grants_vote`            | Each community vote whose results are published                              | `id`, `round_id`, `kind`, `opens_at`, `closes_at`, `voters`, `ballots`                                                                                           |
 
 What the less obvious columns mean:
 
@@ -101,6 +103,8 @@ What the less obvious columns mean:
 - A fellowship's `first_ends_on` is the last day it was set up with, and
   `ends_on` the last day after any extension, return or early end. `cohort` is
   the year it starts unless your team named it.
+- A community vote's `voters` and `ballots` are from its last count. No table
+  holds a voter, an address or how anybody voted.
 - On `programme`, `title` and `summary` are public. On `grants_round`, `title`,
   `opens_at`, `closes_at`, `award_min_minor`, `award_max_minor` and `currency`
   are public. Every other column is internal.
@@ -207,19 +211,28 @@ column is internal.
 
 ### `governance`, version 1
 
-| Table                              | One row for                                                                | Columns                                                                                                                                        |
-| ---------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `governance_board`                 | Every board, committee or other group that decides, archived ones included | `id`, `name`, `kind`, `parent_id`, `quorum`, `archived_at`, `created_at`                                                                       |
-| `governance_seat`                  | Every seat on a group, ended ones included                                 | `id`, `board_id`, `person_id`, `role`, `started_on`, `ended_on`, `term_ends_on`                                                                |
-| `governance_meeting`               | Every meeting, cancelled ones included                                     | `id`, `board_id`, `title`, `held_on`, `status`, `minutes_approved_at`                                                                          |
-| `governance_attendance`            | Each person recorded at a meeting, present or not                          | `id`, `meeting_id`, `board_id`, `held_on`, `person_id`, `status`                                                                               |
-| `governance_decision`              | Every decision a group recorded                                            | `id`, `board_id`, `meeting_id`, `title`, `outcome`, `decided_on`, `votes_for`, `votes_against`, `votes_abstained`                              |
-| `governance_vote`                  | Each named vote on a decision                                              | `id`, `decision_id`, `board_id`, `decided_on`, `person_id`, `choice`                                                                           |
-| `governance_decision_organisation` | Each organisation a decision was about                                     | `id`, `decision_id`, `organisation_id`                                                                                                         |
-| `governance_delegation_rule`       | Every rule for who may approve what, lapsed ones included                  | `id`, `duty`, `action`, `ceiling_minor`, `currency`, `approvers`, `holder_kind`, `holder_role`, `holder_team_id`, `holder_board_id`, `ends_on` |
+| Table                              | One row for                                                                | Columns                                                                                                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `governance_board`                 | Every board, committee or other group that decides, archived ones included | `id`, `name`, `kind`, `parent_id`, `quorum`, `archived_at`, `created_at`                                                                                        |
+| `governance_seat`                  | Every seat on a group, ended ones included                                 | `id`, `board_id`, `person_id`, `role`, `started_on`, `ended_on`, `term_ends_on`                                                                                 |
+| `governance_meeting`               | Every meeting, cancelled ones included                                     | `id`, `board_id`, `title`, `held_on`, `status`, `minutes_approved_at`                                                                                           |
+| `governance_attendance`            | Each person recorded at a meeting, present or not                          | `id`, `meeting_id`, `board_id`, `held_on`, `person_id`, `status`                                                                                                |
+| `governance_decision`              | Every decision a group recorded                                            | `id`, `board_id`, `meeting_id`, `title`, `outcome`, `decided_on`, `votes_for`, `votes_against`, `votes_abstained`                                               |
+| `governance_vote`                  | Each named vote on a decision                                              | `id`, `decision_id`, `board_id`, `decided_on`, `person_id`, `choice`                                                                                            |
+| `governance_decision_organisation` | Each organisation a decision was about                                     | `id`, `decision_id`, `organisation_id`                                                                                                                          |
+| `governance_delegation_rule`       | Every rule for who may approve what, lapsed ones included                  | `id`, `duty`, `action`, `ceiling_minor`, `currency`, `approvers`, `holder_kind`, `holder_role`, `holder_team_id`, `holder_board_id`, `ends_on`                  |
+| `governance_risk`                  | Every risk, closed ones included, as its latest review left it             | `id`, `title`, `category`, `board_id`, `response`, `likelihood`, `impact`, `target_likelihood`, `target_impact`, `identified_on`, `next_review_on`, `closed_on` |
+| `governance_risk_rating`           | Each time a risk was judged                                                | `id`, `risk_id`, `rated_on`, `likelihood`, `impact`                                                                                                             |
+| `governance_policy`                | Every policy, retired ones included, without its wording                   | `id`, `title`, `category`, `board_id`, `next_review_on`, `staff_read`, `trustees_read`, `retired_on`                                                            |
+| `governance_incident`              | Each incident, without its title or what happened                          | `id`, `kind`, `severity`, `happened_on`, `reported_on`, `risk_id`, `closed_on`                                                                                  |
+
+The last four joined version 1 in v1.1. `likelihood` and `impact` run from 1
+to 5, and `severity` from 1, the least serious, to 4: your own words for each
+level are in the register settings.
 
 Minutes, a meeting's place, agenda notes, a decision's wording, a board's
-description and a rule's note never reach the warehouse: they are free text
+description, a rule's note, what is written about a risk and everything
+written about an incident never reach the warehouse: they are free text
 that names people. Nothing from the register of interests does either, nor
 which vote was checked against a declared interest. A person is their
 `person_id`, which joins to `person`, so a report counts attendance and votes
@@ -302,6 +315,18 @@ behind. `reason` says why an email was skipped or failed, such as
 `no_consent`. Every
 column is internal. The tables are empty if you do not use Communications.
 
+### `field`, version 1
+
+| Table              | One row for                               | Columns                                                                                                |
+| ------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `field_submission` | Each time a phone sent work to the record | `id`, `record_kind`, `status`, `clash_count`, `photo_count`, `captured_at`, `created_at`, `settled_at` |
+
+`record_kind` is the tool and its word for the record, such as
+`assure.visit`. `captured_at` is when the member finished, by the phone's
+clock, and `created_at` when it reached the server. Who sent it, on which
+phone, about which record and what it said never reach the warehouse. Every
+column is internal.
+
 ### `impact`, version 1
 
 | Table              | One row for                                                                                    | Columns                                                                                                                                |
@@ -337,6 +362,26 @@ it were withheld. The tables are empty if you do not use Impact.
 The platform also adds a `date` table, one row for each day from the first
 award to the last, with year, quarter, month, and your financial year and
 quarter. It belongs to no tool's contract.
+
+### `volunteers`, version 1
+
+| Table                   | One row for                                                                        | Columns                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `volunteer_role`        | Every volunteering role, drafts and closed ones included, without its description  | `id`, `title`, `status`, `places`, `closes_on`, `created_at`                                             |
+| `volunteer`             | Everyone who volunteers, has applied to or has left, once each                     | `id`, `person_id`, `since_on`, `left_on`                                                                 |
+| `volunteer_involvement` | Each person's part in each role, from applying to the end, with the stage it is at | `id`, `volunteer_id`, `role_id`, `stage`, `stage_kind`, `source`, `started_on`, `ended_on`, `created_at` |
+| `volunteer_shift`       | Every shift, cancelled ones included, without its place or note                    | `id`, `role_id`, `starts_at`, `ends_at`, `places`, `status`                                              |
+| `volunteer_booking`     | Each volunteer's place on a shift, given up ones included                          | `id`, `shift_id`, `volunteer_id`, `status`                                                               |
+| `volunteer_hours`       | Each entry of time given, confirmed or not, without its note                       | `id`, `volunteer_id`, `role_id`, `worked_on`, `minutes`, `status`                                        |
+| `volunteer_expense`     | Each expense claim with what it came to, without its lines or notes                | `id`, `volunteer_id`, `status`, `currency`, `total_minor`, `paid_on`, `created_at`                       |
+
+What anyone wrote about a volunteer never reaches the warehouse, and
+neither does anything about checks, references or training: whether a named
+person's check has lapsed belongs on the Volunteers pages and nowhere wider.
+A person is their `person_id`, which joins to `person`. `minutes` is whole
+minutes, so divide by 60 for hours, and count only the rows whose `status` is
+`confirmed` unless you want what is still waiting. Every column is internal.
+A funder with Volunteers switched off gets every table empty.
 
 ## What never reaches the warehouse
 

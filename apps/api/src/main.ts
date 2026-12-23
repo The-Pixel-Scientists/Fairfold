@@ -175,10 +175,12 @@ async function main(): Promise<void> {
         auth,
         log: logger,
         mail: { sender, portalOrigin: authSettings.origins.portal },
+        embedOrigin: authSettings.embedOrigin,
         jobs,
         database,
         files,
         settings: moduleSettings,
+        limitKey: limitSettings.key,
         agents: {
           consoleBase: `${authSettings.origins.console}${authSettings.consolePathPrefix ?? ''}`,
           accessLostSince: (userId, tenantId, since) =>

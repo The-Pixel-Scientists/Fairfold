@@ -43,6 +43,7 @@ import { loadDelegations } from './loaders.ts';
 import type { DelegationsData } from './loaders.ts';
 import { FormDialog, Gate, None, RemoveDialog, RowButton } from './Page.tsx';
 import { GOVERNANCE_PATH } from './paths.ts';
+import { SectionNav } from './SectionNav.tsx';
 import { naming, topField } from './problems.ts';
 import {
   approversText,
@@ -379,7 +380,9 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
             </Button>
           )
         }
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <Notice
         tone="info"
         title={`With no rule, an approval takes ${String(DEFAULT_APPROVERS)} people`}

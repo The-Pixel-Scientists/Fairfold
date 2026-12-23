@@ -4,7 +4,7 @@ import { call } from '@pixel-scientists/domain/api';
 import { Link, PageHeader, Panel, useLoad, WhenLoaded } from '@pixel-scientists/ui';
 
 import { listFeedbackTemplates } from '../../contracts/index.ts';
-import { FormsPage } from '../Page.tsx';
+import { FormsPage, FormsSections } from '../Page.tsx';
 import { FORMS_PATH, templatePath } from '../paths.ts';
 
 const load = () => call(listFeedbackTemplates, {});
@@ -18,7 +18,9 @@ export default function TemplatesPage() {
         breadcrumbs={[{ label: 'Forms', to: FORMS_PATH }, { label: 'Templates' }]}
         title="Start from a template"
         description="Each template is a short form for feedback from the people you support. Preview one, then use it to make a form you can change."
-      />
+      >
+        <FormsSections />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading templates" retry={retry}>
         {({ templates }) => (
           <ul className="grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
