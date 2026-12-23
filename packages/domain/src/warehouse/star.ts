@@ -377,6 +377,7 @@ export const starTables = {
     refs: { service_id: 'case_service' },
     at: 'month',
   },
+  atlas_gap: { kind: 'fct', entity: 'funding_gap', at: 'created_at' },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 
 /** The published name of a model table: `dim_organisation` for `organisation`. */

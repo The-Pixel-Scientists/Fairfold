@@ -156,6 +156,7 @@ import {
 } from '@pixel-scientists/party/contracts';
 import { partyResolvers } from '@pixel-scientists/party/server';
 import { passportSubjectRules } from '@pixel-scientists/passport/server';
+import { atlasSubjectRules } from '@pixel-scientists/atlas/server';
 import { privacySubjectRules } from '@pixel-scientists/privacy/server';
 import { assureRoutes } from '@pixel-scientists/assure/contracts';
 import { defineQueue } from '@pixel-scientists/db/jobs';
@@ -210,7 +211,8 @@ describe('composeModules', () => {
             contract.module !== 'connect' &&
             contract.module !== 'volunteers' &&
             contract.module !== 'passport' &&
-            contract.module !== 'people',
+            contract.module !== 'people' &&
+            contract.module !== 'atlas',
         ),
     ).toEqual([
       listAuditEvents,
@@ -443,10 +445,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile, Recruitment and Case Management', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile, Recruitment, Case Management and Funding Map', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(15);
+    expect(compositions).toHaveLength(16);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -738,6 +740,7 @@ describe('the module compositions', () => {
       ...Object.keys(passportSubjectRules),
       ...Object.keys(peopleSubjectRules),
       ...caseAuditActions,
+      ...Object.keys(atlasSubjectRules),
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);
   });

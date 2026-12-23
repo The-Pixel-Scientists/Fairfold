@@ -38,11 +38,11 @@ the BI groups. An open session ends within 12 hours.
 Each starter dashboard has a chart and a table with the same numbers beside
 it. Each shows "Data as of", the time of the snapshot it was loaded from.
 
-| Dashboard | What it answers | Reads |
-| --- | --- | --- |
+| Dashboard                        | What it answers                                                                                                                    | Reads                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Applications by round and status | How many applications each round received, and how many are accepted, waitlisted, declined, withdrawn or have no released decision | `grants_application`, `grants_round`, `programme` |
-| Awards by programme and period | How much each programme has awarded, by financial year and quarter | `commitment`, `programme`, `date` |
-| Funding by organisation type | How many organisations were funded, how many awards, and how much, for each type of organisation | `commitment`, `organisation` |
+| Awards by programme and period   | How much each programme has awarded, by financial year and quarter                                                                 | `commitment`, `programme`, `date`                 |
+| Funding by organisation type     | How many organisations were funded, how many awards, and how much, for each type of organisation                                   | `commitment`, `organisation`                      |
 
 Things to know when you read them:
 

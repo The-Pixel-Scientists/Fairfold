@@ -84,6 +84,8 @@ looks after your servers.
     the file holds, and what is left out when it does not fit.
 29. [Case Management](case-management.md): services, who can open a case,
     referrals, emergencies, copies and erasure.
+30. [Funding Map](funding-map.md): who funds what and where, and the places and
+    causes few others reach.
 
 ## What is not available yet
 

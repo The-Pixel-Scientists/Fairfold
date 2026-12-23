@@ -17,6 +17,7 @@ import type { EsignJobDependencies } from '../platform/documents/esign/index.ts'
 import type { FilesJobDependencies } from '../platform/files/index.ts';
 import type { RunLogger } from './job-logger.ts';
 import { platformHandlers } from './jobs/index.ts';
+import type { OpenGrantsDependencies } from './jobs/open-grants.ts';
 import type { RegisterDownloads } from './jobs/registers.ts';
 import type { SanctionsListDependencies } from './jobs/sanctions-list.ts';
 
@@ -33,9 +34,10 @@ export function handlerRegistry(
   esign?: EsignJobDependencies,
   sanctions?: SanctionsListDependencies,
   registers?: RegisterDownloads,
+  openGrants?: OpenGrantsDependencies,
 ): readonly JobHandler<unknown>[] {
   return [
-    ...platformHandlers(logger, files, esign, sanctions, registers),
+    ...platformHandlers(logger, files, esign, sanctions, registers, openGrants),
     ...modules.map(({ queue, handler }) =>
       defineHandler<unknown, z.ZodObject, 'tenant'>(queue, handler),
     ),

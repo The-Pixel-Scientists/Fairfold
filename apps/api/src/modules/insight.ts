@@ -63,6 +63,7 @@ import { assureWarehouse } from '@pixel-scientists/assure/server';
 import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { passportWarehouse } from '@pixel-scientists/passport/server';
+import { atlasWarehouse } from '@pixel-scientists/atlas/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
 import {
@@ -107,6 +108,7 @@ export const reportContributions: readonly Contribution[] = [
   passportWarehouse,
   peopleWarehouse,
   casesWarehouse,
+  atlasWarehouse,
 ];
 
 /** The publication preparation queue (migration 0118): a run's id and nothing else. */

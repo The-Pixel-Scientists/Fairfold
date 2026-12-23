@@ -199,6 +199,7 @@ import { fieldComposition } from './modules/field.ts';
 import { formsComposition } from './modules/forms.ts';
 import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
+import { atlasComposition } from './modules/atlas.ts';
 import { passportComposition } from './modules/passport.ts';
 import { privacyComposition } from './modules/privacy.ts';
 import { peopleComposition } from './modules/people.ts';
@@ -493,6 +494,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   passportComposition,
   peopleComposition,
   casesComposition,
+  atlasComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */

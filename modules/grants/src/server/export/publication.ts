@@ -173,3 +173,51 @@ export async function publicationFigures(
     ),
   };
 }
+
+/** A grant the funder has announced, as Funding Map sets it beside open data (ADR 0086). */
+export interface AnnouncedAward {
+  readonly amountMinor: number;
+  readonly currency: string;
+  /** `YYYY-MM-DD`, in the tenant's time zone. */
+  readonly awardedOn: string;
+  readonly round: string;
+  readonly programme: string;
+  readonly summary: string;
+  /** Null for a grant to a person. */
+  readonly organisationId: string | null;
+}
+
+/** The awards the 360Giving file for a period would hold, or null where Grants is off. */
+export async function announcedAwards(
+  tx: Tx,
+  period: PublicationPeriod,
+): Promise<readonly AnnouncedAward[] | null> {
+  const days = checked(period);
+  if (!(await grantsIsOn(tx))) return null;
+  const timeZone = await tenantTimeZone(tx);
+  const rows = await awardsIn(tx, days, timeZone)
+    .select((eb) =>
+      eb
+        .cast<string>(
+          eb.cast(eb.fn('timezone', [eb.val(timeZone), eb.ref('d.released_at')]), 'date'),
+          'text',
+        )
+        .as('awarded_on'),
+    )
+    .execute();
+  return rows.flatMap((row) =>
+    row.amount_minor === null || row.currency === null
+      ? []
+      : [
+          {
+            amountMinor: Number(row.amount_minor),
+            currency: row.currency,
+            awardedOn: row.awarded_on,
+            round: row.round_title,
+            programme: row.programme_title,
+            summary: row.programme_summary,
+            organisationId: row.organisation_id,
+          },
+        ],
+  );
+}

@@ -34,6 +34,7 @@ const permissions = {
   funds: 'funds.records.read',
   volunteers: 'volunteers.records.read',
   field: 'field.work.use',
+  atlas: 'atlas.map.read',
   passport: 'passport.profile.read',
   people: 'people.vacancies.read',
   cases: 'cases.cases.read',

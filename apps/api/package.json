@@ -21,6 +21,7 @@
     "@opentelemetry/semantic-conventions": "1.45.0",
     "@pixel-scientists/assure": "workspace:*",
     "@pixel-scientists/cases": "workspace:*",
+    "@pixel-scientists/atlas": "workspace:*",
     "@pixel-scientists/connect": "workspace:*",
     "@pixel-scientists/crm": "workspace:*",
     "@pixel-scientists/db": "workspace:*",

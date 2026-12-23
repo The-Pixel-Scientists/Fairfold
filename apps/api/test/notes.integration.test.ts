@@ -284,10 +284,12 @@ describe('where notes are never returned', () => {
         embedOrigins: () => Promise.resolve([]),
       },
     });
-    // Case Management's notes are on its own cases, not on an application.
+    // Case Management's notes are on its own cases and the Funding Map's on gaps, not on an application.
     const noteRoutes = routes.filter(
       ({ contract }) =>
-        /\/(notes|mentionable-members)/.test(contract.path) && contract.module !== 'cases',
+        /\/(notes|mentionable-members)/.test(contract.path) &&
+        contract.module !== 'cases' &&
+        contract.module !== 'atlas',
     );
 
     expect(noteRoutes).toHaveLength(3);

@@ -146,6 +146,7 @@ function Page() {
             Edit
           </RowButton>
           <RowButton
+            variant="dangerOutline"
             about={row.name}
             onClick={() => {
               setOpen({ do: 'remove', template: row });

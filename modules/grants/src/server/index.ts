@@ -106,8 +106,10 @@ export {
   type MonitoringRounds,
 } from './monitoring/aggregate.ts';
 export {
+  announcedAwards,
   publicationFigures,
   publicationThreeSixtyGiving,
+  type AnnouncedAward,
   type PublicationFigure,
   type PublicationFigures,
   type PublicationPeriod,
