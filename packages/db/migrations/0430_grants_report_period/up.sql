@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0425, up: the period a progress report covers (#397), which a
+-- Migration 0430, up: the period a progress report covers (#397), which a
 -- figure given in the report is for. Staff may set it when they schedule the
 -- report, both days or neither; without one the server works it out from the
 -- report before it. A scheduled report's period never changes.

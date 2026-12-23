@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0426, up: a result and a reported figure name the progress
+-- Migration 0431, up: a result and a reported figure name the progress
 -- report they came from (#397). A figure from a report's own question is
 -- made when the grantee sends the report, one for each indicator the report
 -- asks for, and a result keeps the report of the figure it was accepted

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0430, up: a public page of what the funder funds, and pictures
+-- Migration 0435, up: a public page of what the funder funds, and pictures
 -- in stories (#400, ADR 0071).
 --
 -- - engage.public_page: one row for a tenant that has set its page up: the

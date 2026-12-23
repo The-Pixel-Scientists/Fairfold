@@ -8,7 +8,7 @@
 // `privacySubjectData` serves subject access, which runs as app_worker (migration 0120).
 // `scanRequestReminders` and `sendRequestReminder` are the worker's emailed
 // emails about a rights request: its due date
-// (migration 0390), and one that has arrived or been written to (0427).
+// (migration 0390), and one that has arrived or been written to (0432).
 
 import { breachHandlers } from './breaches/handlers.ts';
 import type { PrivacyDependencies } from './context.ts';

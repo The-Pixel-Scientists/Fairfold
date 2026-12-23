@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0428, up: legal hold (#398, ADR 0070). A named member of staff
+-- Migration 0433, up: legal hold (#398, ADR 0070). A named member of staff
 -- holds everything about one person, for a reason and until a review
 -- date, because a claim or an investigation needs it. While a hold is open,
 -- the erasure engine refuses the person and the retention sweep leaves their

@@ -105,7 +105,7 @@ export const subjectTables: Readonly<
       'updated_at',
     ),
   },
-  // What the person and the funder wrote to each other about it (migration 0427).
+  // What the person and the funder wrote to each other about it (migration 0432).
   'privacy.request_message': {
     column: 'request_id',
     parent: 'privacy.rights_request',
@@ -115,7 +115,7 @@ export const subjectTables: Readonly<
       ...internal('author_id', 'created_at'),
     ],
   },
-  // Why their records are held, open or lifted (migration 0428). Staff read the
+  // Why their records are held, open or lifted (migration 0433). Staff read the
   // export before anyone sends it, and take out what the law lets them withhold.
   'privacy.legal_hold': {
     column: 'person_id',

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0428, down: no legal holds. An open hold is the one thing that
+-- Migration 0433, down: no legal holds. An open hold is the one thing that
 -- stops a person's records being erased, so the rollback stops while any is.
 
 ALTER TABLE privacy.legal_hold NO FORCE ROW LEVEL SECURITY;
