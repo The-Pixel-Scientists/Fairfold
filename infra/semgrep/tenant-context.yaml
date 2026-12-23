@@ -24,6 +24,8 @@ rules:
         - /packages/db/test/
         # Passes the roles' SCRAM verifiers to roles.sql as settings.
         - /packages/db/scripts/roles.ts
+        # Reads tenant tables as the superuser, to compare a restore.
+        - /packages/db/scripts/restore.db.test.ts
 
   # A TenantId is trusted to come from a session, a checked job or the
   # tenant fan-out. Only tenant-context.ts may make one; everything else

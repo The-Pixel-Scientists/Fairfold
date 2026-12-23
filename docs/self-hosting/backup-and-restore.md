@@ -195,39 +195,76 @@ a second instance.
 
 ## Restore for real
 
-Follow the [restore runbook](../runbooks/restore.md). Its rules hold
-whatever the target: stop the API and worker first, restore, set restore
-mode, erase people again, then start again. On the Compose kit,
-`./fairfold down` stops everything; on Google Cloud, a point-in-time
-restore goes to a new instance, which you then point the services at.
+### On the Compose kit
 
-### Erase people again before anyone signs in
+One command restores the newest backup, database and files, onto the server
+that lost them or onto a new one. The services are stopped while it runs, so
+expect to be down for about as long as the restore drill took, plus the time
+to download the uploaded files.
 
-A backup taken before you erased someone still holds them, so a restore
-brings them back: their name, their applications, and what every tool knows
-about them. Fairfold keeps a list of everyone it has erased, with ids and
-dates and nothing else, and one command erases them all again.
+**On a new server,** first install Docker and the kit as
+[Install](install.md) steps 1 and 2 describe, at the release the backup came
+from or later. Then, in place of the files `install` made, copy back from
+escrow the whole `secrets/` folder, `fairfold.env` and `backup-recipients.txt`,
+pull the images with `./fairfold pull --version vX.Y.Z`, and make the
+certificate again. A backup cannot be read without the secrets it was made
+with, and the command checks they match before it goes any further.
 
-Bash, on the server, once the restored database is in place and nothing else
-is started. The first two lines bring it up to date with the release; the
-third sets restore mode, without which the command refuses to run:
+Bash, on the server:
 
 ```bash
-./fairfold compose up --detach --wait postgres
-./fairfold compose run --rm migrate
-./fairfold compose exec postgres psql --username=postgres --dbname=tps --command \
-  "UPDATE app.restore_mode SET active = true, request_id = gen_random_uuid()"
-./fairfold erase-again
+install -m 600 /dev/null /tmp/backup-key.txt && nano /tmp/backup-key.txt   # paste one private key
+./fairfold restore --identity /tmp/backup-key.txt
+shred -u /tmp/backup-key.txt
 ```
 
-It prints a line for each organisation and ends with "Done for", the number
-of organisations and the restore's request id. If it names one it could not
-finish, keep everything else stopped, and follow
-[the runbook](../runbooks/restore.md#re-apply-the-erasure-ledger). On
-Kubernetes and Google Cloud, run `node apps/api/src/operator/erase-again.ts`
-in the API image with the worker's database settings.
+| Option | When to add it |
+| --- | --- |
+| `--snapshot <id>` | To restore an older backup. Its id is the `runId` in the line that backup printed, such as `20270104T013000Z-1a2b3c4d`. |
+| `--replace` | The install still holds organisations, and you want the backup in their place. |
+| `--without-newer-erasures` | The old database is too damaged to read. Anyone erased since the backup comes back, so erase them again by hand. |
 
-The restored list ends where the backup does. If the old database can still
-be read, export its list first, as the runbook's
-[first step](../runbooks/restore.md#before-any-restore) shows, or anyone
-erased since that backup comes back.
+What it does:
+
+1. Stops the services and loads the backup into a second database beside the
+   live one.
+2. Cancels every job the backup caught waiting, so no email goes out twice.
+3. Erases again everyone who had been erased, in every tool. That includes
+   people erased since the backup, where the old database can still be read.
+4. Puts back the uploaded files, each checked against its hash, except those of
+   anyone erased.
+5. Swaps the two databases, starts the services, and adds a line to
+   `restores.log`.
+
+The live database is not touched until step 5. If the command stops before
+then it says so: run it again, or go back to the live database with
+`./fairfold up`.
+
+Afterwards, sign in, open an application and one of its files, and work
+through [Accept the restore](../runbooks/restore.md#accept-the-restore).
+Anything done since the backup was taken is gone: tell people from what time,
+and ask staff to send again any decision email that had not gone out.
+
+**Delete the old database within 35 days.** After `--replace` it is kept under
+the name the command prints, in case you need to look something up. It still
+holds the keys of anyone you erase from now on.
+
+Bash, on the server, with the name it printed:
+
+```bash
+./fairfold compose exec postgres dropdb --username=postgres tps_before_20270104t093000
+```
+
+### On Kubernetes, or without the kit
+
+There is no single command. The [restore runbook](../runbooks/restore.md#restore-from-the-off-site-snapshot)
+gives the same steps with the commands the kit runs, for a PostgreSQL server
+whose superuser you hold. Stop the API and worker first.
+
+### On Google Cloud
+
+Restore to a point in time, into a new instance, and then point the services
+at it, as the [restore runbook](../runbooks/restore.md#restore-to-a-point-in-time)
+describes. Before you do, set restore mode and run
+`node apps/api/src/operator/erase-again.ts` in the API image with the worker's
+database settings, or everyone erased since that point comes back.

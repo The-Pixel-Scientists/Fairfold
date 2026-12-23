@@ -97,7 +97,7 @@ export function readSecretFile(path: string): string {
   return value;
 }
 
-async function withSuperuser<T>(
+export async function withSuperuser<T>(
   env: Env,
   database: string,
   work: (client: pg.Client) => Promise<T>,

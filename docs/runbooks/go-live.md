@@ -287,9 +287,9 @@ until this first complete run. A re-run on the same day stops with
 
 Then prove you can restore. Follow
 [Restore the service from a backup](restore.md) into a new, empty instance
-with synthetic data, and keep the restore record. The restore command that
-ADR 0011 describes does not exist yet, so the by-hand steps apply. Until a
-restore has worked once, treat every recovery time as a target.
+with synthetic data, and keep the restore record. `./fairfold restore` is for
+the Compose kit, so on Cloud SQL the by-hand steps apply. Until a restore has
+worked once, treat every recovery time as a target.
 
 ## 8. What to watch
 

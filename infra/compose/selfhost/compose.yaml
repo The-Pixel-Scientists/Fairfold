@@ -156,7 +156,11 @@ services:
       TPS_DB_APP_AUTH_PASSWORD_FILE: /run/secrets/app_auth_password
       TPS_DB_APP_QUEUE_PASSWORD_FILE: /run/secrets/app_queue_password
       TPS_DB_BACKUP_READER_PASSWORD_FILE: /run/secrets/backup_reader_password
+      # Only for ./fairfold restore, which checks it opens the backup's keys.
+      TPS_SUBJECT_KEK_FILE: /run/secrets/subject_kek
+      TPS_SUBJECT_KEK_VERSION: '1'
     secrets:
+      - { source: subject_kek, <<: *node-secret }
       - { source: postgres_password, <<: *node-secret }
       - { source: migrator_password, <<: *node-secret }
       - { source: app_api_password, <<: *node-secret }
@@ -488,7 +492,8 @@ services:
       TPS_BACKUP_RECIPIENTS_FILE: /kit/backup-recipients.txt
       TPS_BACKUP_KEY_ID: ${TPS_BACKUP_KEY_ID:-}
       TPS_BACKUP_SCRATCH_DIR: /tmp
-      # The restore drill's target and key, used only by ./fairfold restore-drill.
+      # The server a snapshot is loaded into and the key that opens it, used
+      # only by ./fairfold restore-drill and restore.
       TPS_DRILL_POSTGRES_PASSWORD_FILE: /run/secrets/drill_postgres_password
       TPS_DRILL_IDENTITY_FILE: /run/secrets/drill_identity
       # The AWS CLI keeps a cache under the home folder.
@@ -501,7 +506,9 @@ services:
       - { source: drill_identity, <<: *node-secret }
     volumes:
       - ./backup-entrypoint.sh:/kit/backup-entrypoint.sh:ro
+      - ./snapshot.sh:/kit/snapshot.sh:ro
       - ./restore-drill.sh:/kit/restore-drill.sh:ro
+      - ./restore.sh:/kit/restore.sh:ro
       - ${TPS_BACKUP_RECIPIENTS:-./backup-recipients.txt}:/kit/backup-recipients.txt:ro
     networks: [database, files, drill, outbound]
     healthcheck:
