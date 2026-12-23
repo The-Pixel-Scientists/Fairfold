@@ -469,6 +469,10 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
        FROM people.candidate c JOIN party.person p ON p.id = c.person_id
        JOIN people.stage t ON t.id = c.stage_id CROSS JOIN people.wanted_document w
       WHERE p.user_id IS NOT NULL AND t.kind = 'interview'`,
+    'people.candidate c',
+    'party.person p',
+    'people.stage t',
+    'people.wanted_document w',
   );
   const candidate = {
     member,
