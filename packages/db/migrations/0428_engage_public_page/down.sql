@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0425, down: no public page, and no pictures in stories. Dropping
+-- Migration 0428, down: no public page, and no pictures in stories. Dropping
 -- the tables would lose what staff chose to show, the awards they kept off
 -- the page, and each picture's record, so this refuses, before it changes
 -- anything, while there is any. Row-level security hides rows from migrator,
@@ -14,7 +14,7 @@ BEGIN
   ALTER TABLE engage.story_picture ADD CONSTRAINT rollback_empty CHECK (false);
   ALTER TABLE engage.story_consent ADD CONSTRAINT rollback_empty CHECK (NOT covers_pictures);
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0425 cannot be rolled back while there is a public page or a picture in a story: both would be lost.'
+  RAISE EXCEPTION 'Migration 0428 cannot be rolled back while there is a public page or a picture in a story: both would be lost.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

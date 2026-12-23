@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0424, up: how long privacy records are kept (#398, ADR 0070), as
+-- Migration 0427, up: how long privacy records are kept (#398, ADR 0070), as
 -- the classification map planned. A rights request goes, with its messages,
 -- reminders, tasks and clock events, once it has been closed for the
 -- tenant's period; so does a lifted legal hold. A breach goes, with its

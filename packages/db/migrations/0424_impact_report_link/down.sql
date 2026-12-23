@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0421, down: a result and a reported figure name their
+-- Migration 0424, down: a result and a reported figure name their
 -- application alone. Every figure and result stays.
 
 ALTER TABLE impact.reported_figure
