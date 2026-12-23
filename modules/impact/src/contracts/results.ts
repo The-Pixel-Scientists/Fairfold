@@ -13,10 +13,11 @@
 // report names the application whose grant it was reported for, and has the
 // source `monitoring_report`; one the funder measured itself names none and
 // is `manual`. The application is grants' record: impact holds its id alone
-// and the server checks it through grants (ADR 0016). A figure from one of
-// the charity's own projects names the project the same way, is checked
-// through Activities, and has the source `project` (ADR 0074). Like its
-// indicator, programme and period, what a result is from never changes.
+// and the server checks it through grants (ADR 0016). It may name the
+// progress report the figure was in as well (#397). A figure from one of the
+// charity's own projects names the project the same way, is checked through
+// Activities, and has the source `project` (ADR 0074). Like its indicator,
+// programme and period, what a result is from never changes.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
@@ -59,6 +60,8 @@ export const resultInputSchema = z
     programmeId: idSchema.nullable(),
     /** The application whose grant the figure was reported for; null for the funder's own measurement. */
     applicationId: idSchema.nullable().default(null),
+    /** The progress report of that grant the figure was in, where there is one. */
+    reportId: idSchema.nullable().default(null),
     /** The charity's own project the figure is from, which no programme pays for. */
     projectId: idSchema.nullable().default(null),
     ...periodShape,
@@ -87,6 +90,8 @@ export const resultSchema = z.object({
   indicatorId: itemIdSchema,
   programmeId: idSchema.nullable(),
   applicationId: idSchema.nullable(),
+  /** The progress report it came from, where it came from one. */
+  reportId: idSchema.nullable(),
   projectId: idSchema.nullable(),
   ...periodShape,
   value: z.number(),
@@ -113,7 +118,11 @@ export type ResultQuery = z.infer<typeof resultQuerySchema>;
 
 export const resultPageSchema = z.object({
   results: z.array(
-    resultSchema.omit({ note: true, evidence: true }).extend({ evidenceCount: z.int().min(0) }),
+    resultSchema.omit({ note: true, evidence: true }).extend({
+      evidenceCount: z.int().min(0),
+      /** What the progress report it came from is called; null for none. */
+      report: z.string().nullable(),
+    }),
   ),
   nextCursor: cursorSchema.nullable(),
 });

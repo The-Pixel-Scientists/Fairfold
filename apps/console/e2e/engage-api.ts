@@ -19,6 +19,8 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 export const mailingId = uuid(1);
 export const listId = uuid(2);
 export const storyId = uuid(4);
+export const draftStoryId = uuid(11);
+const pictureId = uuid(14);
 const consentId = uuid(5);
 const STAMP = '2026-11-01T09:00:00.000Z';
 
@@ -27,6 +29,7 @@ const manager = [
   'engage.mailings.manage',
   'engage.mailings.send',
   'engage.stories.manage',
+  'engage.page.manage',
 ];
 
 interface Words {
@@ -77,16 +80,41 @@ function storyStub() {
         givenHow: 'in_writing',
         withdrawnOn: consentWithdrawn ? '2026-11-02' : null,
         withdrawalReason: consentWithdrawn ? 'person_asked' : null,
+        coversPictures: true,
+      },
+    ],
+    pictures: [
+      {
+        id: pictureId,
+        altText: 'A choir on a harbour wall',
+        caption: 'The first evening.',
+        credit: 'Ffion Synthetic',
+        usageRight: 'permission',
+        showsPeople: true,
+        consentIds: [consentId],
+        agreed: !consentWithdrawn,
+        removedAt: null,
       },
     ],
   });
+  /** A second story, still a draft, to add a picture to. */
+  const draft = () => ({
+    ...story(),
+    id: draftStoryId,
+    title: 'Lights for the skate park',
+    state: 'draft',
+    publishedAt: null,
+    pictures: [],
+  });
   return {
     'GET /console/stories': () => {
-      const summary = Object.fromEntries(
-        Object.entries(story()).filter(([key]) => key !== 'body' && key !== 'consents'),
-      );
-      return ok({ stories: [summary] });
+      const summary = (whole: object) =>
+        Object.fromEntries(
+          Object.entries(whole).filter(([key]) => !['body', 'consents', 'pictures'].includes(key)),
+        );
+      return ok({ stories: [summary(story()), summary(draft())] });
     },
+    [`GET /console/stories/${draftStoryId}`]: () => ok(draft()),
     [`GET /console/stories/${storyId}`]: () => ok(story()),
     [`POST /console/stories/${storyId}/consents/${consentId}/withdraw`]: () => {
       consentWithdrawn = true;
@@ -94,6 +122,54 @@ function storyStub() {
     },
   };
 }
+
+const overview = {
+  mailings: { drafts: 1, waiting: 0, toRetry: 0 },
+  stories: { drafts: 1, ready: 1, published: 1 },
+  events: { upcoming: 2, toRecord: 0 },
+  page: 'published',
+  months: Array.from({ length: 12 }, (_, at) => ({
+    month: `2026-${String(at + 1).padStart(2, '0')}`,
+    sent: at * 40,
+    notSent: at,
+  })),
+};
+
+/** The public page's settings, published, with one award on it. */
+const publicPage = {
+  id: uuid(12),
+  settings: {
+    heading: 'What we fund',
+    introduction: 'We back people close to home.',
+    showStories: true,
+    showAwards: true,
+    showAmounts: true,
+    includeIndividuals: false,
+    awardsFrom: null,
+  },
+  published: true,
+  updatedAt: STAMP,
+  address: 'https://apply.example.org/northfield/what-we-fund',
+  hasGrants: true,
+  figures: { awards: 1, stories: 1, heldBack: 0 },
+};
+
+const pageAwards = {
+  awards: [
+    {
+      applicationId: uuid(13),
+      recipient: 'Harbour Choir',
+      programme: 'Culture Fund',
+      round: 'Autumn 2026',
+      awardedOn: '2026-10-01',
+      amountMinor: 500_000,
+      currency: 'GBP',
+      heldBack: null,
+    },
+  ],
+  total: 1,
+  nextCursor: null,
+};
 
 /** 44 people in every audience, 40 of whom agreed. */
 const estimate = {
@@ -228,6 +304,9 @@ export async function stubEngage(
       if (mailing !== null) mailing = { ...mailing, state: 'cancelled', completedAt: STAMP };
       return ok(full());
     },
+    'GET /console/communications-overview': () => ok(overview),
+    'GET /console/public-page': () => ok(publicPage),
+    'GET /console/public-page/awards': () => ok(pageAwards),
     ...storyStub(),
   });
   return { sent, mailing: () => mailing };

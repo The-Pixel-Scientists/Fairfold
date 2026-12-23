@@ -7,7 +7,8 @@
 --
 -- app.apply_retention('gift_aid_records') empties the names and addresses
 -- on claim lines a day past it, and on declarations past theirs that are
--- for one gift, have ended, or whose donor was erased. It deletes no row:
+-- for one gift, have ended, or whose donor was erased. A donor under an
+-- open legal hold (migration 0434) is left as they are. It deletes no row:
 -- what was claimed stays, and names nobody. Its owner gets only the rights
 -- that needs, and a restrictive policy on each table holds even the owner
 -- to rows past their day. The nightly sweep calls it, as it does every
@@ -17,7 +18,7 @@
 GRANT USAGE ON SCHEMA fundraising TO owner_app_apply_retention;
 GRANT USAGE ON SCHEMA party TO owner_app_apply_retention;
 GRANT SELECT (tenant_id, id, status) ON party.party TO owner_app_apply_retention;
-GRANT SELECT (tenant_id, id, keep_until, emptied_at),
+GRANT SELECT (tenant_id, id, donor_party_id, keep_until, emptied_at),
       UPDATE (title, first_name, last_name, house, postcode, emptied_at)
    ON fundraising.claim_line TO owner_app_apply_retention;
 GRANT SELECT (tenant_id, id, donor_party_id, gift_id, ended_on, keep_until, emptied_at),
@@ -32,7 +33,7 @@ CREATE POLICY retention_empty ON fundraising.declaration AS RESTRICTIVE FOR UPDA
   USING (keep_until < now() - interval '1 day');
 
 -- Replaced as its owner, so it keeps its owner and grants (ADR 0023). The
--- earlier targets are as migration 0113 wrote them.
+-- earlier targets are as migration 0435 wrote them.
 GRANT CREATE ON SCHEMA app TO owner_app_apply_retention;
 SET LOCAL ROLE owner_app_apply_retention;
 
@@ -51,6 +52,7 @@ DECLARE
   cut_off timestamptz;
   removed integer;
   emptied integer := 0;
+  due uuid[];
 BEGIN
   IF retention_tenant IS NULL THEN
     RAISE EXCEPTION 'Retention applies only with a tenant set.'
@@ -87,7 +89,138 @@ BEGIN
                               AND NOT EXISTS (SELECT FROM forms.respondent_token t
                                                WHERE t.tenant_id = r.tenant_id
                                                  AND t.response_id = r.id)
+                              AND NOT EXISTS (SELECT FROM privacy.legal_hold h
+                                               WHERE h.tenant_id = r.tenant_id
+                                                 AND h.person_id = r.respondent_person_id
+                                                 AND h.lifted_at IS NULL)
                             LIMIT batch_size));
+  ELSIF policy = 'privacy_rights_request' OR policy = 'privacy_breach' THEN
+    -- A year at least; six years unless the tenant has set its own period.
+    SELECT p.days INTO setting_days
+      FROM app.retention_policy p
+     WHERE p.tenant_id = retention_tenant AND p.policy = apply_retention.policy;
+    cut_off := pg_catalog.now()
+      - pg_catalog.make_interval(days => GREATEST(365, COALESCE(setting_days, 2190)));
+
+    IF policy = 'privacy_rights_request' THEN
+      -- The requests to delete, with everything that hangs on them.
+      due := ARRAY(SELECT r.id FROM privacy.rights_request r
+                    WHERE r.tenant_id = retention_tenant AND r.clock_state = 'closed'
+                      AND EXISTS (SELECT FROM privacy.request_clock_event e
+                                   WHERE e.tenant_id = r.tenant_id AND e.request_id = r.id
+                                     AND e.kind = 'closed' AND e.created_at < cut_off)
+                      AND NOT EXISTS (SELECT FROM privacy.legal_hold h
+                                       WHERE h.tenant_id = r.tenant_id
+                                         AND h.person_id = r.subject_person_id
+                                         AND h.lifted_at IS NULL)
+                    LIMIT batch_size);
+      target := 'privacy.request_message';
+      DELETE FROM privacy.request_message
+       WHERE tenant_id = retention_tenant AND request_id = ANY (due);
+      GET DIAGNOSTICS removed = ROW_COUNT;
+      IF removed > 0 THEN
+        INSERT INTO app.audit_event
+          (tenant_id, request_id, actor_kind, action, entity_type, entity_id, changes)
+        VALUES (retention_tenant, pg_catalog.gen_random_uuid(), 'system',
+                'platform.retention.applied', 'platform.retention', retention_tenant,
+                pg_catalog.jsonb_build_object('policy', policy, 'target', target, 'deleted', removed));
+      END IF;
+      deleted := removed;
+      anonymised := 0;
+      RETURN NEXT;
+
+      target := 'privacy.request_reminder';
+      DELETE FROM privacy.request_reminder
+       WHERE tenant_id = retention_tenant AND request_id = ANY (due);
+      GET DIAGNOSTICS removed = ROW_COUNT;
+      IF removed > 0 THEN
+        INSERT INTO app.audit_event
+          (tenant_id, request_id, actor_kind, action, entity_type, entity_id, changes)
+        VALUES (retention_tenant, pg_catalog.gen_random_uuid(), 'system',
+                'platform.retention.applied', 'platform.retention', retention_tenant,
+                pg_catalog.jsonb_build_object('policy', policy, 'target', target, 'deleted', removed));
+      END IF;
+      deleted := removed;
+      anonymised := 0;
+      RETURN NEXT;
+
+      target := 'privacy.request_task';
+      DELETE FROM privacy.request_task
+       WHERE tenant_id = retention_tenant AND request_id = ANY (due);
+      GET DIAGNOSTICS removed = ROW_COUNT;
+      IF removed > 0 THEN
+        INSERT INTO app.audit_event
+          (tenant_id, request_id, actor_kind, action, entity_type, entity_id, changes)
+        VALUES (retention_tenant, pg_catalog.gen_random_uuid(), 'system',
+                'platform.retention.applied', 'platform.retention', retention_tenant,
+                pg_catalog.jsonb_build_object('policy', policy, 'target', target, 'deleted', removed));
+      END IF;
+      deleted := removed;
+      anonymised := 0;
+      RETURN NEXT;
+
+      target := 'privacy.request_clock_event';
+      DELETE FROM privacy.request_clock_event
+       WHERE tenant_id = retention_tenant AND request_id = ANY (due);
+      GET DIAGNOSTICS removed = ROW_COUNT;
+      IF removed > 0 THEN
+        INSERT INTO app.audit_event
+          (tenant_id, request_id, actor_kind, action, entity_type, entity_id, changes)
+        VALUES (retention_tenant, pg_catalog.gen_random_uuid(), 'system',
+                'platform.retention.applied', 'platform.retention', retention_tenant,
+                pg_catalog.jsonb_build_object('policy', policy, 'target', target, 'deleted', removed));
+      END IF;
+      deleted := removed;
+      anonymised := 0;
+      RETURN NEXT;
+
+      target := 'privacy.rights_request';
+      DELETE FROM privacy.rights_request
+       WHERE tenant_id = retention_tenant AND id = ANY (due);
+      GET DIAGNOSTICS removed = ROW_COUNT;
+      IF removed > 0 THEN
+        INSERT INTO app.audit_event
+          (tenant_id, request_id, actor_kind, action, entity_type, entity_id, changes)
+        VALUES (retention_tenant, pg_catalog.gen_random_uuid(), 'system',
+                'platform.retention.applied', 'platform.retention', retention_tenant,
+                pg_catalog.jsonb_build_object('policy', policy, 'target', target, 'deleted', removed));
+      END IF;
+      deleted := removed;
+      anonymised := 0;
+      RETURN NEXT;
+
+      target := 'privacy.legal_hold';
+      DELETE FROM privacy.legal_hold
+       WHERE id = ANY (ARRAY(SELECT h.id FROM privacy.legal_hold h
+                              WHERE h.tenant_id = retention_tenant AND h.lifted_at < cut_off
+                              LIMIT batch_size));
+    ELSE
+      -- A breach nobody has changed or assessed since, with its assessments.
+      due := ARRAY(SELECT b.id FROM privacy.breach b
+                    WHERE b.tenant_id = retention_tenant AND b.updated_at < cut_off
+                      AND NOT EXISTS (SELECT FROM privacy.breach_assessment a
+                                       WHERE a.tenant_id = b.tenant_id AND a.breach_id = b.id
+                                         AND a.created_at >= cut_off)
+                    LIMIT batch_size);
+      target := 'privacy.breach_assessment';
+      DELETE FROM privacy.breach_assessment
+       WHERE tenant_id = retention_tenant AND breach_id = ANY (due);
+      GET DIAGNOSTICS removed = ROW_COUNT;
+      IF removed > 0 THEN
+        INSERT INTO app.audit_event
+          (tenant_id, request_id, actor_kind, action, entity_type, entity_id, changes)
+        VALUES (retention_tenant, pg_catalog.gen_random_uuid(), 'system',
+                'platform.retention.applied', 'platform.retention', retention_tenant,
+                pg_catalog.jsonb_build_object('policy', policy, 'target', target, 'deleted', removed));
+      END IF;
+      deleted := removed;
+      anonymised := 0;
+      RETURN NEXT;
+
+      target := 'privacy.breach';
+      DELETE FROM privacy.breach
+       WHERE tenant_id = retention_tenant AND id = ANY (due);
+    END IF;
   ELSIF policy = 'gift_aid_records' THEN
     -- Emptied and not deleted: the claim keeps its amounts, which name nobody.
     cut_off := pg_catalog.now() - interval '1 day';
@@ -98,6 +231,10 @@ BEGIN
      WHERE id = ANY (ARRAY(SELECT l.id FROM fundraising.claim_line l
                             WHERE l.tenant_id = retention_tenant AND l.emptied_at IS NULL
                               AND l.keep_until < cut_off
+                              AND NOT EXISTS (SELECT FROM privacy.legal_hold h
+                                               WHERE h.tenant_id = l.tenant_id
+                                                 AND h.person_id = l.donor_party_id
+                                                 AND h.lifted_at IS NULL)
                             LIMIT batch_size));
     GET DIAGNOSTICS removed = ROW_COUNT;
     IF removed > 0 THEN
@@ -124,6 +261,10 @@ BEGIN
                               AND d.keep_until < cut_off
                               AND (d.gift_id IS NOT NULL OR d.ended_on IS NOT NULL
                                    OR p.status = 'erased')
+                              AND NOT EXISTS (SELECT FROM privacy.legal_hold h
+                                               WHERE h.tenant_id = d.tenant_id
+                                                 AND h.person_id = d.donor_party_id
+                                                 AND h.lifted_at IS NULL)
                             LIMIT batch_size));
     GET DIAGNOSTICS emptied = ROW_COUNT;
   ELSE

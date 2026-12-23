@@ -63,6 +63,32 @@ function volunteerOf(volunteer: string): string {
   return `(SELECT v.person_id FROM volunteers.volunteer v WHERE v.id = ${volunteer})`;
 }
 
+/** A candidate's own record, as they reach it in the portal. Many never sign in. */
+const ofCandidate = (from: string, ids: Record<string, string>, candidate: string): Place => ({
+  from,
+  ids: { candidateId: candidate, ...ids },
+  where: `EXISTS (SELECT FROM party.person p
+           WHERE p.id = ${candidateIn(candidate)} AND p.user_id IS NOT NULL)`,
+  person: candidateIn(candidate),
+});
+
+function candidateIn(candidate: string): string {
+  return `(SELECT applied.person_id FROM people.candidate applied WHERE applied.id = ${candidate})`;
+}
+
+/** A candidate as someone on the vacancy's panel scores them, at the step they are at. */
+const onPanel = (step: 'sift' | 'interview'): Place => ({
+  from: `people.panel_member s JOIN people.vacancy v ON v.id = s.vacancy_id
+    JOIN people.candidate c ON c.vacancy_id = v.id JOIN people.stage t ON t.id = c.stage_id
+    LEFT JOIN people.document d ON d.candidate_id = c.id`,
+  ids: { candidateId: 'c.id', fileId: 'd.file_id' },
+  where:
+    step === 'sift'
+      ? "s.sifts AND v.sift_finished_at IS NULL AND t.kind = 'sift'"
+      : "s.interviews AND t.kind = 'interview' AND d.file_id IS NOT NULL",
+  membership: 's.membership_id',
+});
+
 /** What the funder's trustee reaches in the portal, with the account that took up the invitation. */
 const ofTrustee = (from: string, param: string, where?: string): Place => ({
   ...of(from, { [param]: 'id' }, where),
@@ -87,6 +113,13 @@ const job = (kind: string): Place => ({
   where: `kind = '${kind}'`,
   membership: 'requested_by',
 });
+
+/** Cases any member who works on cases can open and still change. */
+const onTheCase = (column: string) =>
+  `${column} IN (SELECT id FROM cases.case
+    WHERE NOT restricted AND state = 'open' AND erased_at IS NULL)`;
+const onCase = (from: string, name: string): Place =>
+  of(from, { caseId: 'case_id', [name]: 'id' }, onTheCase('case_id'));
 
 export const places: Readonly<Record<string, Place>> = {
   // Grants.
@@ -199,6 +232,13 @@ export const places: Readonly<Record<string, Place>> = {
     'file_id IS NOT NULL',
   ),
   '/console/historic-files/:documentId': of('grants.historic_file', { documentId: 'id' }),
+  // A file sent in parts is only for the member who began it.
+  '/console/historic-files/:documentId/uploads/:uploadId': {
+    from: `app.file_upload u JOIN app.file_upload_part p ON p.file_id = u.id
+             JOIN grants.historic_file h ON u.target = 'grants.historic_file:' || h.id`,
+    ids: { documentId: 'h.id', uploadId: 'u.id', partId: 'p.id' },
+    membership: 'u.created_by',
+  },
   '/console/historic-imports/:importId': of('grants.historic_import', { importId: 'id' }),
   '/console/history-imports/:importId': of('grants.history_import', { importId: 'id' }),
   '/console/labels/:labelId': of('grants.label', { labelId: 'id' }),
@@ -290,6 +330,31 @@ export const places: Readonly<Record<string, Place>> = {
     membership: 'membership_id',
   },
   '/console/field-sends/:submissionId': of('field.submission', { submissionId: 'id' }),
+
+  // Changes an agent proposed, which the member it acts for can take back.
+  '/console/agent-proposals/:proposalId': {
+    from: 'connect.agent_proposal',
+    ids: { proposalId: 'id' },
+    where: "state = 'waiting'",
+    membership: 'membership_id',
+  },
+
+  // Case Management.
+  '/console/cases/:caseId': of('cases.case', { caseId: 'id' }, onTheCase('id')),
+  '/console/cases/:caseId/assessments/:assessmentId': onCase('cases.assessment', 'assessmentId'),
+  '/console/cases/:caseId/documents/:documentId': onCase('cases.document', 'documentId'),
+  '/console/cases/:caseId/people/:accessId': onCase('cases.case_access', 'accessId'),
+  '/console/cases/:caseId/copy-requests/:requestId': onCase('cases.copy_request', 'requestId'),
+  '/console/cases/:caseId/goals/:goalId': onCase('cases.goal', 'goalId'),
+  '/console/cases/:caseId/actions/:actionId': onCase('cases.action', 'actionId'),
+  '/console/cases/:caseId/appointments/:appointmentId': onCase(
+    'cases.appointment',
+    'appointmentId',
+  ),
+  '/console/cases/:caseId/flags/:flagId': onCase('cases.flag', 'flagId'),
+  '/console/case-services/:serviceId': of('cases.service', { serviceId: 'id' }),
+  '/console/case-assessment-forms/:formId': of('cases.assessment_form', { formId: 'id' }),
+  '/console/break-glass-reviews/:grantId': of('app.break_glass', { grantId: 'id' }),
 
   // Payments.
   '/console/payments/bank-details/:versionId': of('finance.bank_account_version', {
@@ -408,6 +473,80 @@ export const places: Readonly<Record<string, Place>> = {
     'volunteers.booking',
     'shiftId',
     'shift_id',
+  ),
+
+  // Recruitment.
+  '/console/recruitment/vacancies/:vacancyId': of('people.vacancy', { vacancyId: 'id' }),
+  '/console/recruitment/candidates/:candidateId': of(
+    'people.candidate',
+    { candidateId: 'id' },
+    'cleared_at IS NULL',
+  ),
+  '/console/recruitment/candidates/:candidateId/files/:fileId': of('people.document', {
+    candidateId: 'candidate_id',
+    fileId: 'file_id',
+  }),
+  '/console/recruitment/candidates/:candidateId/checks/:itemId': of('people.offer_check', {
+    candidateId: 'candidate_id',
+    itemId: 'item_id',
+  }),
+  '/console/recruitment/candidates/:candidateId/sheets/:sheetId': of(
+    'people.sheet',
+    { candidateId: 'candidate_id', sheetId: 'id' },
+    'submitted_at IS NOT NULL',
+  ),
+  '/console/recruitment/vacancies/:vacancyId/selection': of('people.criterion', {
+    vacancyId: 'vacancy_id',
+    criterionId: 'id',
+  }),
+  '/console/recruitment/vacancies/:vacancyId/questions': of('people.question', {
+    vacancyId: 'vacancy_id',
+    questionId: 'id',
+    criterionId: 'criterion_id',
+  }),
+  '/console/recruitment/interviews/:slotId': of('people.slot', { slotId: 'id' }),
+  '/console/recruitment/interviews/:slotId/candidate': of(
+    `people.slot s JOIN people.candidate c ON c.vacancy_id = s.vacancy_id
+       AND c.stage_id = s.stage_id`,
+    { slotId: 's.id', candidateId: 'c.id' },
+    's.candidate_id IS NULL AND s.starts_at > now()',
+  ),
+  '/console/recruitment/scoring/:candidateId': onPanel('sift'),
+  '/console/recruitment/scoring-files/:candidateId/:fileId': onPanel('interview'),
+  '/portal/recruitment/jobs/:vacancyId': of(
+    'people.vacancy',
+    { vacancyId: 'id' },
+    "status = 'open' AND coalesce(closes_at, 'infinity') > now()",
+  ),
+  '/portal/recruitment/applications/:candidateId': ofCandidate(
+    'people.candidate',
+    {},
+    'candidate.id',
+  ),
+  '/portal/recruitment/applications/:candidateId/documents/:itemId': ofCandidate(
+    'people.document',
+    { itemId: 'item_id' },
+    'candidate_id',
+  ),
+  '/portal/recruitment/applications/:candidateId/files/:fileId': ofCandidate(
+    'people.document',
+    { fileId: 'file_id' },
+    'candidate_id',
+  ),
+  '/portal/recruitment/applications/:candidateId/interviews/:slotId': ofCandidate(
+    'people.candidate c JOIN people.slot s ON s.vacancy_id = c.vacancy_id AND s.candidate_id IS NULL',
+    { slotId: 's.id' },
+    'c.id',
+  ),
+  '/portal/recruitment/applications/:candidateId/equality': ofCandidate(
+    'people.monitoring_response',
+    {},
+    'candidate_id',
+  ),
+  '/portal/recruitment/applications/:candidateId/offer': ofCandidate(
+    'people.offer',
+    {},
+    'candidate_id',
   ),
 
   // Community votes.
@@ -541,6 +680,7 @@ export const places: Readonly<Record<string, Place>> = {
     requestId: 'request_id',
     taskId: 'id',
   }),
+  '/console/legal-holds/:holdId': of('privacy.legal_hold', { holdId: 'id' }),
   '/console/subject-access-requests/:requestId': job('subject_access'),
   '/console/erasure-requests/:requestId': job('erasure'),
 
@@ -556,6 +696,19 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/stories/:storyId/consents/:consentId': of('engage.story_consent', {
     storyId: 'story_id',
     consentId: 'id',
+  }),
+  '/console/stories/:storyId/pictures/:pictureId': of('engage.story_picture', {
+    storyId: 'story_id',
+    pictureId: 'id',
+  }),
+  '/console/public-page/awards/:applicationId/hold-back': of(
+    'grants.decision',
+    { applicationId: 'application_id' },
+    `outcome = 'accepted' AND released_at IS NOT NULL
+     AND application_id NOT IN (SELECT u.application_id FROM engage.unlisted_award u)`,
+  ),
+  '/console/public-page/awards/:applicationId/list': of('engage.unlisted_award', {
+    applicationId: 'application_id',
   }),
 
   // Forms.
@@ -619,6 +772,48 @@ export const places: Readonly<Record<string, Place>> = {
     { runId: 'id' },
     'output_file_id IS NOT NULL',
   ),
+
+  // Funding Map.
+  '/console/funding-map/gaps/:gapId': of('atlas.gap', { gapId: 'id' }),
+  '/console/funding-map/stages/:stageId': of('atlas.gap_stage', { stageId: 'id' }),
+  '/console/funding-map/themes/:themeId': of('atlas.theme', { themeId: 'id' }),
+  '/console/funding-map/views/:viewId': {
+    from: 'atlas.saved_view',
+    ids: { viewId: 'id' },
+    membership: 'created_by',
+  },
+
+  // Bid Manager.
+  '/console/bid-manager/funders/:funderId': of('finder.funder', { funderId: 'id' }),
+  '/console/bid-manager/funders/:funderId/contacts/:contactId': of('finder.funder_contact', {
+    funderId: 'funder_id',
+    contactId: 'id',
+  }),
+  '/console/bid-manager/funds/:fundId': of('finder.fund', { fundId: 'id' }),
+  '/console/bid-manager/answers/:answerId': of('finder.answer', { answerId: 'id' }),
+  '/console/bid-manager/bids/:bidId': of('finder.bid', { bidId: 'id' }),
+  '/console/bid-manager/bids/:bidId/sign-off/withdraw': {
+    from: 'finder.bid_approval b JOIN app.approval_request r ON r.id = b.approval_request_id',
+    ids: { bidId: 'b.bid_id' },
+    membership: 'r.requested_by',
+  },
+  '/console/bid-manager/bids/:bidId/questions/:questionId': of('finder.bid_question', {
+    bidId: 'bid_id',
+    questionId: 'id',
+  }),
+  '/console/bid-manager/bids/:bidId/files/:fileId': of('finder.bid_file', {
+    bidId: 'bid_id',
+    fileId: 'id',
+  }),
+  '/console/bid-manager/bids/:bidId/reports/:reportId': of('finder.bid_report', {
+    bidId: 'bid_id',
+    reportId: 'id',
+  }),
+  '/console/bid-manager/stages/:stageId': of('finder.stage', { stageId: 'id' }),
+  '/console/bid-manager/choices/:choiceId': of('finder.choice', { choiceId: 'id' }),
+  '/console/bid-manager/fit-questions/:fitQuestionId': of('finder.fit_question', {
+    fitQuestionId: 'id',
+  }),
 
   // Integrations.
   '/console/api-clients/:clientId': of('connect.api_client', { clientId: 'id' }),
@@ -712,6 +907,12 @@ export const places: Readonly<Record<string, Place>> = {
     where: "status = 'draft' AND submission_route = 'portal'",
     person: 'applicant_person_id',
   },
+  '/portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId': {
+    from: `app.file_upload u JOIN app.file_upload_part p ON p.file_id = u.id
+             JOIN grants.application a ON u.target = 'grants.application:' || a.id || ':f_accounts'`,
+    ids: { applicationId: 'a.id', fieldId: "'f_accounts'", uploadId: 'u.id', partId: 'p.id' },
+    membership: 'u.created_by',
+  },
   '/portal/applications/:applicationId/figures/:figureId': onApplication(
     'impact.reported_figure',
     'figureId',
@@ -740,6 +941,12 @@ export const places: Readonly<Record<string, Place>> = {
     where: "type = 'contact_for' AND ends_on IS NULL",
     person: 'subject_id',
   },
+  '/portal/rights-requests/:requestId': {
+    from: 'privacy.rights_request',
+    ids: { requestId: 'id' },
+    membership: 'sent_by',
+    where: 'sent_by IS NOT NULL',
+  },
   '/portal/rounds/:roundId': of(
     'grants.round r JOIN grants.programme p ON p.id = r.programme_id',
     { roundId: 'r.id' },
@@ -749,6 +956,10 @@ export const places: Readonly<Record<string, Place>> = {
 
 /** What a body or a query calls an id that a path does not, by the name a path has for it. */
 export const alsoCalled: Readonly<Record<string, string>> = {
+  theme: 'themeId',
+  topic: 'topicId',
+  ownFunderId: 'funder',
+  openFunderId: 'funder',
   organisation: 'organisationId',
   hostOrganisationId: 'organisationId',
   person: 'personId',
@@ -788,7 +999,12 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   sponsorId: 'membershipId',
   budgetHolderId: 'membershipId',
   member: 'membershipId',
+  reviewer: 'membershipId',
   goingId: 'membershipId',
+  memberId: 'membershipId',
+  toMemberId: 'membershipId',
+  intakeTeamId: 'teamId',
+  referrerOrganisationId: 'organisationId',
   programme: 'programmeId',
   submission: 'submissionId',
   application: 'submissionId',
@@ -811,6 +1027,7 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   applicationFormId: 'formId',
   leadId: 'membershipId',
   requirement: 'requirementId',
+  vacancy: 'vacancyId',
   receiptsSeen: 'claimItemId',
 };
 
@@ -837,5 +1054,21 @@ export const named: Readonly<Record<string, Place>> = {
   reasonId: of('volunteers.list_item', { reasonId: 'id' }, "list = 'leaving_reason'"),
   bookingId: of('volunteers.booking', { bookingId: 'id' }),
   claimItemId: of('volunteers.expense_item', { claimItemId: 'id' }),
+  jobContractId: of('people.list_item', { jobContractId: 'id' }, "list = 'contract'"),
+  jobDocumentId: of('people.list_item', { jobDocumentId: 'id' }, "list = 'document'"),
+  jobReasonId: of('people.list_item', { jobReasonId: 'id' }, "list = 'reason'"),
+  jobStageId: of('people.stage', { jobStageId: 'id' }, "kind = 'interview'"),
+  heardId: of('people.list_item', { heardId: 'id' }, "list = 'heard'"),
+  formResponseId: of('forms.response', { formResponseId: 'id' }),
+  correctsId: of('cases.contact', { correctsId: 'id' }),
+  // A funder in open grants data, which every workspace on the install shares.
+  funder: of('atlas.setting', { funder: 'own_funder_id' }, 'own_funder_id IS NOT NULL'),
+  topicId: of('finder.choice', { topicId: 'id' }, "list = 'answer_topic'"),
+  headingId: of('finder.choice', { headingId: 'id' }, "list = 'budget_heading'"),
+  resultReasonId: of('finder.choice', { resultReasonId: 'id' }, "list = 'result_reason'"),
+  fromVersionId: of('finder.answer_version', { fromVersionId: 'id' }),
+  bidQuestionId: of('finder.bid_question', { bidQuestionId: 'id' }),
+  bidStageId: of('finder.stage', { bidStageId: 'id' }, "kind = 'sent'"),
+  bidFundId: of('finder.fund', { bidFundId: 'id' }),
   bankQuestion: of('app.question_bank', { bankQuestion: 'id' }),
 };

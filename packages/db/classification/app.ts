@@ -240,6 +240,30 @@ export const app = {
     updated_by: internal,
     updated_at: internal,
   },
+  // A file on its way in parts (ADR 0065), beside its app.file row and gone
+  // with it. The target names a record and a question by id.
+  'app.file_upload': {
+    tenant_id: internal,
+    id: internal,
+    created_by: internal,
+    target: internal,
+    storage_upload_id: internal,
+    part_bytes: internal,
+    parts: internal,
+    finished_at: internal,
+    refusal: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
+  'app.file_upload_part': {
+    tenant_id: internal,
+    id: internal,
+    file_id: internal,
+    part: internal,
+    etag: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
   // An invitation to the team (ADR 0010). The address names a person who may
   // never join, so every row goes 90 days after it expires, whatever its
   // status; a membership it made stays.
@@ -300,6 +324,8 @@ export const app = {
     origin_membership_id: audit,
     client_id: audit,
     connection_id: audit,
+    reach_record_type: audit,
+    reach_record_id: audit,
   },
   // The queue register (ADR 0009): platform configuration.
   'app.job_queue': {
@@ -634,6 +660,29 @@ export const app = {
     expires_at: audit,
     retain_until: audit,
   },
+  'app.break_glass_review': {
+    tenant_id: audit,
+    id: audit,
+    break_glass_id: audit,
+    requester_membership_id: audit,
+    reviewer_membership_id: audit,
+    outcome: audit,
+    reviewed_at: audit,
+    retain_until: audit,
+  },
+  // Who was told that a restricted record was reached (ADR 0081).
+  'app.access_alert': {
+    tenant_id: internal,
+    id: internal,
+    kind: internal,
+    break_glass_id: internal,
+    record_type: internal,
+    record_id: internal,
+    recipient_membership_id: internal,
+    status: internal,
+    created_at: internal,
+    updated_at: internal,
+  },
   // Document template versions (ADR 0040) are configuration, kept for the
   // life of the tenant since documents pin them. A body holds the tenant's
   // own wording and merge field ids, never an answer's value.
@@ -715,6 +764,8 @@ export const app = {
 export const appSubjects: SubjectPathRegistry = {
   'app.membership': { kind: 'account', column: 'user_id' },
   'app.file': { kind: 'join', column: 'created_by', table: 'app.membership' },
+  'app.file_upload': { kind: 'join', column: 'created_by', table: 'app.membership' },
+  'app.file_upload_part': { kind: 'join', column: 'file_id', table: 'app.file_upload' },
   'app.invitation': { kind: 'join', column: 'accepted_membership_id', table: 'app.membership' },
   'app.idempotency_key': {
     kind: 'unlinked',
@@ -737,6 +788,17 @@ export const appSubjects: SubjectPathRegistry = {
   'app.approval_request': { kind: 'join', column: 'requested_by', table: 'app.membership' },
   'app.approval_decision': { kind: 'join', column: 'decided_by', table: 'app.membership' },
   'app.break_glass': { kind: 'join', column: 'membership_id', table: 'app.membership' },
+  // A review is about the member whose emergency access it judges.
+  'app.break_glass_review': {
+    kind: 'join',
+    column: 'requester_membership_id',
+    table: 'app.membership',
+  },
+  'app.access_alert': {
+    kind: 'join',
+    column: 'recipient_membership_id',
+    table: 'app.membership',
+  },
   // A list download is about the member who took it.
   'app.list_download': { kind: 'join', column: 'created_by', table: 'app.membership' },
   // A task is about the member who does it; the record it is for is reached
@@ -798,6 +860,15 @@ const approval: ProcessingEntry = {
   dataCategories: ['identity'],
 };
 
+/** Who opened a restricted record in an emergency, and who checked (ADR 0037). */
+const accessRecord: ProcessingEntry = {
+  purpose: 'audit',
+  legalBasis: 'legitimate_interests',
+  processors: stored,
+  dataSubjects: ['staff_member'],
+  dataCategories: ['other'],
+};
+
 export const appProcessing: ProcessingRegistry<typeof app> = {
   'app.tenant': setUp,
   'app.membership': {
@@ -818,6 +889,20 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
     processors: [...stored, 'malware_scanning'],
     dataSubjects: members,
     dataCategories: ['identity', 'other'],
+  },
+  'app.file_upload': {
+    purpose: 'file_storage',
+    legalBasis: 'contract',
+    processors: stored,
+    dataSubjects: members,
+    dataCategories: ['other'],
+  },
+  'app.file_upload_part': {
+    purpose: 'file_storage',
+    legalBasis: 'contract',
+    processors: stored,
+    dataSubjects: members,
+    dataCategories: ['other'],
   },
   'app.invitation': {
     purpose: 'tenant_administration',
@@ -898,13 +983,9 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
   'app.warehouse_personal_choice': setUp,
   'app.team': setUp,
   'app.team_member': setUp,
-  'app.break_glass': {
-    purpose: 'audit',
-    legalBasis: 'legitimate_interests',
-    processors: stored,
-    dataSubjects: ['staff_member'],
-    dataCategories: ['other'],
-  },
+  'app.break_glass': accessRecord,
+  'app.break_glass_review': accessRecord,
+  'app.access_alert': accessRecord,
   'app.document_template_version': setUp,
   'app.signature_connection': setUp,
   'app.signature_request': signatureRecord,

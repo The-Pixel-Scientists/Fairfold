@@ -33,6 +33,11 @@ const about: Record<ReadyModuleId, string> = {
   field: 'Records taken out on a phone, filled in without a signal and sent back.',
   passport:
     "Your organisation's details, people and policies, given once and shared with each funder you choose.",
+  people: 'Vacancies, applications, shortlisting without names, interviews and offers.',
+  cases:
+    'People you support: referrals, assessments, plans and notes, kept to those who need them.',
+  atlas: 'Who funds what, and where, from open grants data, beside your own grants.',
+  finder: 'The funders you might ask, the bids you write, who signs them off, and how they went.',
   fundraising:
     'Supporters, gifts, campaigns, thank-you letters and Gift Aid claims you send to HMRC.',
   dca: 'The work you do yourselves: projects, buying, contracts and help for grantees.',

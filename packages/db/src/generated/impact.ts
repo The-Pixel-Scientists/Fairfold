@@ -73,6 +73,7 @@ export interface ImpactReportedFigure {
   period_start: Timestamp;
   programme_id: string;
   question: Generated<string>;
+  report_id: string | null;
   reported_by: string;
   result_id: string | null;
   reviewed_at: Timestamp | null;
@@ -105,6 +106,7 @@ export interface ImpactResult {
   programme_id: string | null;
   project_id: string | null;
   recorded_by: string;
+  report_id: string | null;
   source: Generated<string>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;

@@ -32,6 +32,11 @@ June 2027. It is not released yet.
   for its member, who uses it or discards it (#127).
 - A limit for each API client, in requests a minute, and for each agent's
   connections, in tool calls an hour, set by an administrator (#128).
+- Six tools that let an agent ask for a change to a record, a page where a
+  person sees the old and new values and makes it or declines it, a list with
+  figures for the last 12 months, and settings for how long a change waits
+  and whether a second person must decide (#376).
+- The `agent_proposal` table in the warehouse, at contract version 1.
 
 ### Security
 
@@ -48,8 +53,9 @@ June 2027. It is not released yet.
   redirect is never followed.
 - An agent acts for the member who approved it, with no more than that
   member's permissions and reach at the moment of each call, and only
-  through the tools the administrator and the member both allowed. Every
-  tool reads. Personal data needs the administrator's say-so for the tool
+  through the tools the administrator and the member both allowed. No tool
+  changes a record: one that asks for a change waits for a person, who makes
+  it with their own permission. Personal data needs the administrator's say-so for the tool
   and the member's for the connection, and special category data never
   leaves.
 - An agent's tokens are short-lived and stored as hashes. A code or a

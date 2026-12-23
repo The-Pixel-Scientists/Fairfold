@@ -45,6 +45,7 @@ import {
   type VolunteersContext,
   type VolunteersDependencies,
 } from './context.ts';
+import { volunteerTeller } from './notices.ts';
 import {
   askedByRoles,
   missingFor,
@@ -222,6 +223,7 @@ export async function openInvolvement(tx: Tx, volunteerId: string, roleId: strin
 
 export function peopleHandlers(deps: VolunteersDependencies) {
   const { refuse, field, place, now, personOf } = helpers(deps);
+  const tell = volunteerTeller(deps);
 
   async function readVolunteer(tx: Tx, volunteerId: string, lock = false) {
     const query = volunteersDb(tx)
@@ -817,6 +819,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
         'stage_id',
         eb.cast<string | null>('started_on', 'text').as('started_on'),
         'ended_on',
+        'source',
       ])
       .where('id', '=', involvementId)
       .forUpdate()
@@ -850,6 +853,9 @@ export function peopleHandlers(deps: VolunteersDependencies) {
         'volunteers.stage_move.missing': { after: missing },
       },
     });
+    if (row.source === 'portal' && row.started_on === null) {
+      await tell(tx, context, [{ volunteerId: row.volunteer_id, kind: 'application' }]);
+    }
     return toVolunteer(tx, row.volunteer_id);
   }
 

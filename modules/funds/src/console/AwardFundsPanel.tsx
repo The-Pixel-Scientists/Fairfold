@@ -5,7 +5,7 @@
 // applicant has been told of the award, and a project once it has a budget
 // or has spent something, which is when Fund Accounting first knows of it.
 
-import { Link, Panel, Tag, useCan, useLoad } from '@pixel-scientists/ui';
+import { buttonClassName, Link, Panel, Tag, useCan, useLoad } from '@pixel-scientists/ui';
 
 import { useStateLabels } from '../contracts/index.ts';
 import { loadAward } from './loaders.ts';
@@ -25,12 +25,13 @@ function UseFunds({ useId }: { useId: string }) {
   const canChange = useCan('funds.uses.manage');
   if (state.status !== 'ready') return null;
   const award = state.value;
+  const choose = canChange && !award.closed;
   return (
     <Panel
       title="Paid from"
       actions={
-        <Link to={awardFundsPath(award.id)}>
-          {canChange && !award.closed ? 'Choose its funds' : 'See its funds'}
+        <Link to={awardFundsPath(award.id)} className={choose ? buttonClassName() : undefined}>
+          {choose ? 'Choose its funds' : 'See its funds'}
         </Link>
       }
     >

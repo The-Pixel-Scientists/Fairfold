@@ -33,6 +33,7 @@ export const impactMessages = {
   outcome: 'Choose an outcome from this framework.',
   programme: 'Choose a programme from the list.',
   application: 'Choose a grant from the list.',
+  report: 'Choose one of the progress reports this grant has sent.',
   applicationProgramme: "Choose the grant's own programme, or leave the programme out.",
   project: 'Choose a project from the list.',
   oneSource: 'A figure is from a grant or a project, never both.',

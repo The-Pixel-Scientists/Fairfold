@@ -29,6 +29,10 @@ Last updated 21 December 2026.
   install on its own servers and domain.
 - **On main, for v1.1:** Organisation Profile, the first of the wave 3 and 4
   tools: an organisation gives its details once and shares them by choice.
+  Funding Map: who funds what, and where, from the grants funders publish, with
+  your own beside them. And Bid Manager, for charities that apply: funders to
+  ask, bids and their deadlines, answers to use again, sign-off, and win rate
+  over time.
 - **After v1.0:** independent security and accessibility testing before any
   real personal data. The tools of waves 3 and 4 are being built now, for v1.1
   and the releases after it.
@@ -94,9 +98,15 @@ comes out in v1.1:
 - **Community votes** on a round: who may vote, one secret ballot each, four
   ways of voting, the count and its checks, and results published once every
   applicant has heard ([guide](admin/community-votes.md)).
+- **A public page of what a funder funds**, made from released awards and
+  published stories, and pictures in stories with the consent of whoever is in
+  them ([guide](admin/public-page.md)).
 - **Number and date formats**: each funder chooses the country whose formats it
   uses, and each person can choose their own
   ([guide](admin/settings-and-theme.md)).
+- **Larger uploads**: a question can take files of up to 100 MB, sent in parts
+  that carry on after a lost connection
+  ([guide](admin/first-round.md)).
 - **Forms on a funder's own website**: a form can be shown inside a page of
   the funder's site, on the websites the funder lists
   ([guide](../modules/forms/docs/embedding.md)).
@@ -123,11 +133,14 @@ comes out in v1.1:
 ## After v1.0
 
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)
-cover what is planned but not in v1.0. The first of it is built for v1.1:
+cover what is planned but not in v1.0. Some of it is built for v1.1:
 [Field App](../modules/field), which takes monitoring visits out on a phone and
-works with no signal. Still to come are the wave 3 and wave 4 tools for
+works with no signal, and [Case Management](../modules/cases), for
+organisations that support people directly. [Integrations](../modules/connect)
+also lets an AI agent propose a change to a record for a person to decide on.
+Still to come are the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
-folder in [`modules/`](../modules) says what it will do), and larger uploads.
+folder in [`modules/`](../modules) says what it will do).
 
 Real personal data waits for an independent penetration test, Cyber
 Essentials Plus, an accessibility audit and a data protection impact

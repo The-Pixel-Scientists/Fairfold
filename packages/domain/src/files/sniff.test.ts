@@ -2,7 +2,12 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { sniffFileType, sniffStoredFileType } from './sniff.ts';
+import {
+  SNIFF_WINDOW_BYTES,
+  sniffFileType,
+  sniffLargeFileType,
+  sniffStoredFileType,
+} from './sniff.ts';
 import { fileTypes, MAX_FILE_BYTES, storedFileTypes } from './types.ts';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -344,5 +349,42 @@ describe('sniffStoredFileType', () => {
       const type = sniffStoredFileType(new Uint8Array(Array.from({ length: next() }, next)));
       expect(type === null || storedFileTypes.includes(type)).toBe(true);
     }
+  });
+});
+
+describe('sniffLargeFileType', () => {
+  /** What a scan keeps of a file: its first bytes, its last and its size. */
+  const windows = (bytes: Uint8Array, window = SNIFF_WINDOW_BYTES) =>
+    [bytes.slice(0, window), bytes.slice(-window), bytes.length] as const;
+  const padded = (entries: readonly ZipEntry[], size: number) =>
+    zip([...entries, { name: 'media/film.bin', data: 'x'.repeat(size) }]);
+
+  it('agrees with sniffFileType, reading only the two ends', () => {
+    const files: [Uint8Array, string | null][] = [
+      [padded(ooxml('word/document.xml'), 60_000), DOCX],
+      [padded(ooxml('xl/workbook.xml'), 60_000), XLSX],
+      [padded(odf(ODT), 60_000), ODT],
+      [padded(odf(ODS), 60_000), ODS],
+      [padded(ooxml('word/document.xml', 'word/vbaProject.bin'), 60_000), null],
+      [padded([{ name: 'notes.txt', data: 'hello' }], 60_000), null],
+      [new Uint8Array([...ascii('%PDF-1.7'), ...new Uint8Array(60_000)]), 'application/pdf'],
+      [new Uint8Array(60_000), null],
+    ];
+    for (const [bytes, type] of files) {
+      expect(sniffFileType(bytes)).toBe(type);
+      expect(sniffLargeFileType(...windows(bytes, 4_096))).toBe(type);
+    }
+  });
+
+  it('refuses a ZIP whose list of entries does not fit in the end, and a file cut short', () => {
+    const many = zip([
+      ...ooxml('word/document.xml'),
+      ...Array.from({ length: 200 }, (_, n) => ({ name: `media/image-${String(n)}.png` })),
+    ]);
+    expect(sniffFileType(many)).toBe(DOCX);
+    expect(sniffLargeFileType(...windows(many, 2_000))).toBeNull();
+    expect(sniffLargeFileType(new Uint8Array(), new Uint8Array(), 0)).toBeNull();
+    const [start, end, size] = windows(many, 2_000);
+    expect(sniffLargeFileType(start, end, size - end.length - 1)).toBeNull();
   });
 });

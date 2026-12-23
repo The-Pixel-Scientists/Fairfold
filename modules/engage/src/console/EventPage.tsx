@@ -42,6 +42,7 @@ import {
   useAttendanceWord,
   useEventKindWord,
 } from './eventWords.ts';
+import { EventHistory } from './History.tsx';
 import { loadEvent } from './loaders.ts';
 import { ConfirmDialog, FormDialog, Gate, LinkButton, None, Section, useParam } from './Page.tsx';
 import {
@@ -314,6 +315,7 @@ function PeopleTable({
                   Change <span className="sr-only">{row.personName ?? 'this person'}</span>
                 </Button>
                 <Button
+                  variant="dangerOutline"
                   onClick={() => {
                     onRemove(row);
                   }}
@@ -399,6 +401,9 @@ function takenWords({ added, already, anonymous }: RegistrationsTaken): string {
 function EventView({ initial }: { initial: Event }) {
   const navigate = useNavigate();
   const manage = useCan('engage.events.manage');
+  // A member who cannot open the programme or the form sees its name without a link to it.
+  const programmes = useCan('grants.programmes.manage');
+  const forms = useCan('forms.forms.manage');
   const kindWord = useEventKindWord();
   const [event, setEvent] = useState(initial);
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -445,6 +450,7 @@ function EventView({ initial }: { initial: Event }) {
               <LinkButton to={editEventPath(event.id)}>Edit</LinkButton>
               {event.counts.total === 0 ? (
                 <Button
+                  variant="dangerOutline"
                   onClick={() => {
                     setAsking({ kind: 'remove' });
                   }}
@@ -490,6 +496,8 @@ function EventView({ initial }: { initial: Event }) {
               value:
                 event.programme === null ? (
                   'Not part of a programme'
+                ) : !programmes ? (
+                  event.programme.title
                 ) : (
                   <Link to={programmePagePath(event.programme.id)}>{event.programme.title}</Link>
                 ),
@@ -501,9 +509,13 @@ function EventView({ initial }: { initial: Event }) {
                   'None. People are added by hand.'
                 ) : (
                   <span className="flex flex-wrap items-center gap-3">
-                    <Link to={formPagePath(event.registrationForm.id)}>
-                      {event.registrationForm.title}
-                    </Link>
+                    {forms ? (
+                      <Link to={formPagePath(event.registrationForm.id)}>
+                        {event.registrationForm.title}
+                      </Link>
+                    ) : (
+                      event.registrationForm.title
+                    )}
                     {manage && open && (
                       <Button
                         onClick={() => {
@@ -544,6 +556,7 @@ function EventView({ initial }: { initial: Event }) {
           />
         )}
       </Section>
+      <EventHistory eventId={event.id} />
       {asking?.kind === 'add' && <AddAttendee event={event} onSaved={saved} onClose={close} />}
       {asking?.kind === 'change' && (
         <ChangeAttendee event={event} attendee={asking.attendee} onSaved={saved} onClose={close} />

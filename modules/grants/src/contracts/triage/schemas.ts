@@ -94,7 +94,8 @@ export const bulkOwnerInputSchema = z.strictObject({ submissionIds, ...ownerInpu
 
 export type BulkOwnerInput = z.infer<typeof bulkOwnerInputSchema>;
 
-const labelIds = idListSchema(0, MAX_LABEL_CHANGES).default([]);
+export const labelIdListSchema = idListSchema(0, MAX_LABEL_CHANGES);
+const labelIds = labelIdListSchema.default([]);
 
 interface LabelSets {
   readonly add: readonly string[];

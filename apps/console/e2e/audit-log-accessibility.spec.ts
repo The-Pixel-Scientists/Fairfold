@@ -86,7 +86,7 @@ const states: State[] = [
     open: async (page) => {
       await page.goto('/northfield/audit-log');
       await waitForRows(page);
-      await page.getByLabel('Entity ID').fill('abc');
+      await page.getByLabel('Record ID').fill('abc');
       await page.getByRole('button', { name: 'Apply filters' }).click();
       await expect(page.getByText(/Enter the whole ID/)).toBeVisible();
     },

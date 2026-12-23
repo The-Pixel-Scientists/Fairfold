@@ -68,7 +68,7 @@ export const modules = {
   connect: { label: toolNames.connect, schemas: ['connect'], switchable: true, ready: true },
   dca: { label: toolNames.dca, schemas: ['dca'], switchable: true, ready: true },
   funds: { label: toolNames.funds, schemas: ['funds'], switchable: true, ready: true },
-  people: { label: toolNames.people, schemas: ['people'], switchable: true, ready: false },
+  people: { label: toolNames.people, schemas: ['people'], switchable: true, ready: true },
   volunteers: {
     label: toolNames.volunteers,
     schemas: ['volunteers'],
@@ -76,14 +76,14 @@ export const modules = {
     ready: true,
   },
   field: { label: toolNames.field, schemas: ['field'], switchable: true, ready: true },
-  finder: { label: toolNames.finder, schemas: ['finder'], switchable: true, ready: false },
+  finder: { label: toolNames.finder, schemas: ['finder'], switchable: true, ready: true },
   fundraising: {
     label: toolNames.fundraising,
     schemas: ['fundraising'],
     switchable: true,
     ready: true,
   },
-  cases: { label: toolNames.cases, schemas: ['cases'], switchable: true, ready: false },
+  cases: { label: toolNames.cases, schemas: ['cases'], switchable: true, ready: true },
   membership: {
     label: toolNames.membership,
     schemas: ['membership'],
@@ -91,7 +91,7 @@ export const modules = {
     ready: false,
   },
   assist: { label: toolNames.assist, schemas: ['assist'], switchable: true, ready: false },
-  atlas: { label: toolNames.atlas, schemas: ['atlas'], switchable: true, ready: false },
+  atlas: { label: toolNames.atlas, schemas: ['atlas'], switchable: true, ready: true },
   passport: { label: toolNames.passport, schemas: ['passport'], switchable: true, ready: true },
 } as const satisfies Record<
   ModuleId,

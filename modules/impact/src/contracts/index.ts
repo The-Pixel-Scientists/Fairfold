@@ -47,7 +47,16 @@ export {
   type LearningNoteInput,
   type LearningNoteList,
 } from './notes.ts';
-export { programmeChoiceListSchema, type ProgrammeChoiceList } from './programmes.ts';
+export {
+  askableIndicatorListSchema,
+  programmeChoiceListSchema,
+  reportChoiceListSchema,
+  reportChoiceQuerySchema,
+  type AskableIndicatorList,
+  type ProgrammeChoiceList,
+  type ReportChoiceList,
+  type ReportChoiceQuery,
+} from './programmes.ts';
 export {
   MAX_PROJECT_RESULTS,
   projectOutcomesQuerySchema,
@@ -99,6 +108,8 @@ export {
   listFrameworks,
   listLearningNotes,
   listProgrammeChoices,
+  listReportChoices,
+  listAskableIndicators,
   listReportedFigures,
   getProjectOutcomes,
   listGrantFigures,

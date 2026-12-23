@@ -3,7 +3,8 @@
 // Retention of Gift Aid records (migration 0447): app.apply_retention(
 // 'gift_aid_records') empties the names and addresses on claim lines and
 // declarations a day past keep_until, in the tenant set alone, deletes no row,
-// and leaves a declaration that still covers what its donor gives next.
+// and leaves a declaration that still covers what its donor gives next, and
+// everything of a donor under a legal hold (ADR 0070).
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -16,10 +17,13 @@ import {
   type Row,
   type TestTenant,
 } from '../tenants.ts';
+import { holdRow } from '../privacy/fixtures.ts';
 import { addClaimedGift, declarationRow, NAMED } from './fixtures.ts';
 
 interface Kept {
   readonly tenant: TestTenant;
+  readonly donor: string;
+  readonly member: string;
   readonly line: string;
   /** The declaration the claim used, which covers what the donor gives next. */
   readonly standing: string;
@@ -49,7 +53,7 @@ async function addKept(days: number, tenant: TestTenant): Promise<Kept> {
         [days, donor],
       );
     }
-    return { tenant, line, standing: declaration, single, ended };
+    return { tenant, donor, member, line, standing: declaration, single, ended };
   });
 }
 
@@ -120,6 +124,26 @@ describe("app.apply_retention('gift_aid_records')", { timeout: 60_000 }, () => {
       { policy: 'gift_aid_records', target: 'fundraising.claim_line', anonymised: 1 },
       { policy: 'gift_aid_records', target: 'fundraising.declaration', anonymised: 2 },
     ]);
+  });
+
+  it('leaves a donor under a legal hold until somebody lifts it', async () => {
+    const tenant = await createTestTenant();
+    const { donor, member, line, single } = await addKept(-2, tenant);
+    const hold = await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'privacy.legal_hold', holdRow(tenant, donor, member)),
+    );
+    const emptied = async () => {
+      const targets = (await apply(tenant)) as { anonymised: number }[];
+      return targets.map(({ anonymised }) => anonymised);
+    };
+    expect(await emptied()).toEqual([0, 0]);
+    expect(await read(tenant, 'claim_line', line)).toEqual(FULL);
+    expect(await read(tenant, 'declaration', single)).toEqual(FULL);
+
+    await asMigratorIn(tenant.id, (client) =>
+      client.query('UPDATE privacy.legal_hold SET lifted_by = $1 WHERE id = $2', [member, hold]),
+    );
+    expect(await emptied()).toEqual([1, 2]);
   });
 
   it('holds even its owner to rows past their day', async () => {

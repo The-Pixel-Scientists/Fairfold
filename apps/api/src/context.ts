@@ -53,6 +53,12 @@ export interface RequestAgent {
   readonly tool: string;
   /** The most sensitive data the connection may be given. */
   readonly ceiling: OutsideCeiling;
+  /**
+   * The tool proposes a change (ADR 0082): the checks are the change
+   * route's, and nothing but keeping the proposal follows them. The route's
+   * handler never runs for such a session.
+   */
+  readonly proposing?: true;
 }
 
 export interface RequestSession {

@@ -59,6 +59,7 @@ const selectResults = (db: ImpactDb) =>
       'r.indicator_id',
       'r.programme_id',
       'r.application_id',
+      'r.report_id',
       'r.project_id',
       eb.cast<string>('r.period_start', 'text').as('period_start'),
       eb.cast<string>('r.period_end', 'text').as('period_end'),
@@ -77,6 +78,7 @@ const toSummary = (row: ResultRow) => ({
   indicatorId: row.indicator_id,
   programmeId: row.programme_id,
   applicationId: row.application_id,
+  reportId: row.report_id,
   projectId: row.project_id,
   periodStart: row.period_start,
   periodEnd: row.period_end,
@@ -133,10 +135,15 @@ export function resultHandlers(deps: ImpactDependencies) {
       .execute();
     const page = rows.slice(0, PAGE_SIZE);
     const last = page.at(-1);
+    const titles = await deps.reportTitles(
+      tx,
+      page.flatMap((row) => (row.report_id === null ? [] : [row.report_id])),
+    );
     return {
       results: page.map((row) => ({
         ...toSummary(row),
         evidenceCount: Number(row.evidence_count ?? 0),
+        report: row.report_id === null ? null : (titles.get(row.report_id) ?? null),
       })),
       nextCursor:
         rows.length > PAGE_SIZE && last !== undefined
@@ -212,13 +219,15 @@ export function resultHandlers(deps: ImpactDependencies) {
   }: Args<{ body: ResultInput }>): Promise<Result> {
     const db = impactDb(tx);
     const actor = context.membership.id;
-    const { frameworkId, indicatorId, programmeId, applicationId, projectId } = input.body;
+    const { frameworkId, indicatorId, programmeId, applicationId, projectId, reportId } =
+      input.body;
     const { periodStart, periodEnd, value, note, evidence } = input.body;
     await checks.openFramework(tx, frameworkId);
     const unit = await checks.indicatorUnit(tx, frameworkId, indicatorId);
     checks.checkFigures(unit, [value]);
     await checks.checkProgramme(tx, programmeId);
     await checks.checkApplication(tx, applicationId, programmeId);
+    await checks.checkReport(tx, reportId, applicationId);
     await checks.checkProject(tx, projectId);
     await checkFiles(
       db,
@@ -236,6 +245,7 @@ export function resultHandlers(deps: ImpactDependencies) {
         indicator_id: indicatorId,
         programme_id: programmeId,
         application_id: applicationId,
+        report_id: reportId,
         project_id: projectId,
         source,
         period_start: periodStart,
@@ -255,6 +265,7 @@ export function resultHandlers(deps: ImpactDependencies) {
         'impact.result.indicator_id': { after: indicatorId },
         'impact.result.programme_id': { after: programmeId },
         'impact.result.application_id': { after: applicationId },
+        ...(reportId === null ? {} : { 'impact.result.report_id': { after: reportId } }),
         'impact.result.project_id': { after: projectId },
         'impact.result.period_start': { after: periodStart },
         'impact.result.period_end': { after: periodEnd },

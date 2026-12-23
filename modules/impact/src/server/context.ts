@@ -124,6 +124,16 @@ export interface ImpactDependencies {
     tx: Tx,
     applicationIds: readonly string[],
   ) => Promise<ReadonlyMap<string, string>>;
+  /** The progress reports a grant has sent, the latest due first, through grants' own server (ADR 0016). */
+  readonly sentReports: (
+    tx: Tx,
+    applicationId: string,
+  ) => Promise<readonly { id: string; title: string; dueOn: string }[]>;
+  /** What each progress report is called, by id, through grants' own server (ADR 0016). */
+  readonly reportTitles: (
+    tx: Tx,
+    reportIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, string>>;
   /**
    * Those of the charity's own projects the tenant has, with the frameworks
    * each reports against, through Activities' own server (ADR 0016).

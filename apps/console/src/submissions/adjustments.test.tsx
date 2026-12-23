@@ -50,10 +50,9 @@ async function panel() {
 }
 
 async function fill(user: ReturnType<typeof userEvent.setup>, reason = 'Technical problem') {
-  const date = screen.getByRole('group', { name: /New closing date/ });
-  await user.type(within(date).getByRole('textbox', { name: 'Day' }), '9');
-  await user.type(within(date).getByRole('textbox', { name: 'Month' }), '11');
-  await user.type(within(date).getByRole('textbox', { name: 'Year' }), '2026');
+  fireEvent.change(screen.getByLabelText(/New closing date/), {
+    target: { value: '2026-11-09' },
+  });
   fireEvent.change(screen.getByLabelText('New closing time'), { target: { value: '17:01' } });
   await user.selectOptions(screen.getByLabelText('Reason'), reason);
 }

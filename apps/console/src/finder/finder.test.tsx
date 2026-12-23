@@ -1,0 +1,384 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Bid Manager's screens at work: what each sends, and what each refuses to
+// do. How they look is checked by e2e/finder-accessibility.
+
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { ok } from '../programme/fixtures.ts';
+import { consoleSession, problem, stubApi as stub } from '../testing/api.ts';
+import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
+import {
+  AT as API,
+  bid,
+  blankOverview,
+  board,
+  fitQuestions,
+  fund,
+  ids,
+  ME,
+  overview,
+  reads,
+  settings,
+  suggestions,
+  waitingBid,
+  wonBid,
+} from './fixtures.ts';
+
+setUpConsoleTests();
+
+const AT = '/northfield/bid-manager';
+type Role = 'tenant_admin' | 'bid_manager' | 'bid_signatory' | 'reviewer';
+const session = (...roles: Role[]) => ({
+  'GET /auth/session': ok(consoleSession({ modules: ['grants', 'finder', 'atlas'], roles })),
+});
+
+/** The lists carry their choices in the address, and each is answered whatever it asks. */
+const stubApi = (handlers: Parameters<typeof stub>[0] = {}, ...roles: Role[]) =>
+  stub(
+    new Proxy<Parameters<typeof stub>[0]>(
+      {
+        ...session(...(roles.length === 0 ? (['bid_manager'] as const) : roles)),
+        ...reads,
+        ...handlers,
+      },
+      { get: (all, key) => all[String(key)] ?? all[String(key).replace(/\?.*$/, '')] },
+    ),
+  );
+
+type Sent = ReturnType<typeof stubApi>;
+const bodyOf = (sent: Sent, key: string) => sent.find((request) => request.key === key)?.body;
+const wrote = (sent: Sent) => sent.filter(({ key }) => !key.startsWith('GET '));
+const search = () => new URLSearchParams(window.location.search);
+const dialogNamed = async (name: string | RegExp) =>
+  within(await screen.findByRole('dialog', { name }));
+
+describe('the first page', () => {
+  it('lists what needs doing, each with a way to it', async () => {
+    stubApi();
+    openConsole(AT);
+    const link = await screen.findByRole('link', { name: overview.todo.items[1]?.name ?? '' });
+    expect(link.getAttribute('href')).toBe(`${AT}/funds/${ids.fund}`);
+    expect(screen.getByText(/^Sign off, or turn back\. For Merrowdale Trust\./)).toBeTruthy();
+    expect(screen.getByText('67%')).toBeTruthy();
+  });
+
+  it('offers the usual setup to an administrator, and sends nothing until asked', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi(
+      { [`GET ${API}`]: ok(blankOverview), [`POST ${API}/set-up`]: ok(overview) },
+      'tenant_admin',
+    );
+    openConsole(AT);
+    const start = await screen.findByRole('button', { name: 'Use the usual ones' });
+    expect(wrote(sent)).toEqual([]);
+    await user.click(start);
+    await waitFor(() => {
+      expect(wrote(sent).map(({ key }) => key)).toEqual([`POST ${API}/set-up`]);
+    });
+  });
+
+  it('is closed to a member without the right', async () => {
+    stubApi({}, 'reviewer');
+    openConsole(AT);
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
+  });
+});
+
+describe('the lists', () => {
+  it('keep their choices in the address, and ask the API for them', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi();
+    openConsole(`${AT}/bids`);
+    await user.selectOptions(await screen.findByLabelText('Show'), 'won');
+    expect(search().get('show')).toBe('won');
+    await user.type(screen.getByLabelText('Search bids'), 'laptops{Enter}');
+    await waitFor(() => {
+      expect(search().get('search')).toBe('laptops');
+      expect(sent.some(({ key }) => key === `GET ${API}/bids?search=laptops&show=won`)).toBe(true);
+    });
+  });
+
+  it('show the board a stage at a time, and say what each is worth', async () => {
+    stubApi();
+    openConsole(`${AT}/board`);
+    const writing = (await screen.findByRole('heading', { name: 'Writing' })).closest('section');
+    expect(writing?.textContent).toContain('1 bid, £24k');
+    expect(writing?.textContent).toContain(board.columns[1]?.bids[0]?.title);
+  });
+});
+
+describe('a bid', () => {
+  it('starts with pounds and pence, and refuses anything else before it is sent', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({ [`POST ${API}/bids`]: { status: 201, body: bid } });
+    openConsole(`${AT}/bids/new?funder=${ids.funder}`);
+    await user.type(await screen.findByLabelText('Title'), 'Drop-ins');
+    await user.type(screen.getByLabelText(/^How much you are asking for/), 'lots');
+    await user.click(screen.getByRole('button', { name: 'Start bid' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(wrote(sent)).toEqual([]);
+
+    await user.clear(screen.getByLabelText(/^How much you are asking for/));
+    await user.type(screen.getByLabelText(/^How much you are asking for/), '5,000.50');
+    await user.click(screen.getByRole('button', { name: 'Start bid' }));
+    expect(await screen.findByRole('heading', { name: bid.title })).toBeTruthy();
+    expect(bodyOf(sent, `POST ${API}/bids`)).toMatchObject({
+      title: 'Drop-ins',
+      funderId: ids.funder,
+      ownerId: ME,
+      askedMinor: 500_050,
+    });
+  });
+
+  it('says what is left to do, and still lets a person send it', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      [`POST ${API}/bids/${ids.bid}/move`]: problem(409, 'Have this bid signed off first.'),
+    });
+    openConsole(`${AT}/bids/${ids.bid}`);
+    expect(await screen.findByText('Shorten the answers that are over the limit.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Move' }));
+    const move = await dialogNamed(`Move ${bid.title}`);
+    await user.selectOptions(await move.findByLabelText('Stage'), 'Sent');
+    expect(move.getByText('Not everything is done')).toBeTruthy();
+    await user.type(move.getByLabelText('The day it was sent'), '2026-12-21');
+    await user.click(move.getByRole('button', { name: 'Move bid' }));
+    // The server has the last word on signing off, and the dialog says what it said.
+    expect(await move.findByText('Have this bid signed off first.')).toBeTruthy();
+    expect(bodyOf(sent, `POST ${API}/bids/${ids.bid}/move`)).toEqual({
+      stageId: ids.sentStage,
+      sentOn: '2026-12-21',
+      expectedOn: null,
+      decidedOn: null,
+      awardedMinor: null,
+      reasonId: null,
+      feedback: '',
+      learned: '',
+    });
+  });
+
+  it('is signed off by somebody else, once they have said yes twice', async () => {
+    const user = userEvent.setup();
+    const signed = {
+      ...waitingBid,
+      gaps: [],
+      signOff: { ...waitingBid.signOff, state: 'signed_off', canDecide: false },
+    };
+    const sent = stubApi(
+      {
+        [`GET ${API}/bids/${ids.bid}`]: ok(waitingBid),
+        [`POST ${API}/bids/${ids.bid}/sign-off/decision`]: ok(signed),
+      },
+      'bid_signatory',
+    );
+    openConsole(`${AT}/bids/${ids.bid}`);
+    await user.click(await screen.findByRole('button', { name: 'Sign off' }));
+    const sure = await dialogNamed('Sign this bid off?');
+    expect(sure.getByText(/^It asks Merrowdale Trust for £24,000\./)).toBeTruthy();
+    expect(wrote(sent)).toEqual([]);
+    await user.click(sure.getByRole('button', { name: 'Sign off' }));
+    expect(await screen.findByText('Signed off.')).toBeTruthy();
+    expect(bodyOf(sent, `POST ${API}/bids/${ids.bid}/sign-off/decision`)).toEqual({
+      outcome: 'sign_off',
+    });
+    expect(screen.queryByRole('button', { name: 'Sign off' })).toBeNull();
+  });
+
+  it('offers a reader no way to change it', async () => {
+    stubApi({}, 'bid_signatory');
+    openConsole(`${AT}/bids/${ids.bid}`);
+    expect(await screen.findByRole('heading', { name: bid.title })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Move' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Put forward' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Change' })).toBeNull();
+  });
+
+  it('says a problem with several pasted questions once', async () => {
+    const user = userEvent.setup();
+    const message = 'Enter a whole number from 1 to 100,000.';
+    const sent = stubApi();
+    openConsole(`${AT}/bids/${ids.bid}`);
+    await user.click(await screen.findByRole('tab', { name: 'Questions (2)' }));
+    await user.click(await screen.findByRole('button', { name: 'Add questions' }));
+    const add = await dialogNamed('Add questions');
+    await user.type(add.getByLabelText("The funder's questions"), 'First?{Enter}{Enter}Second?');
+    await user.selectOptions(add.getByLabelText('Limit on the answer'), 'words');
+    await user.type(add.getByLabelText('How many words'), 'many');
+    await user.click(add.getByRole('button', { name: 'Add questions' }));
+    expect(await add.findAllByRole('link', { name: message })).toHaveLength(1);
+    expect(wrote(sent)).toEqual([]);
+  });
+
+  it('starts an answer from a kept one, and remembers which', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({ [`PUT ${API}/bids/${ids.bid}/questions/${ids.blank}`]: ok(bid) });
+    openConsole(`${AT}/bids/${ids.bid}`);
+    await user.click(await screen.findByRole('tab', { name: 'Questions (2)' }));
+    expect(await screen.findByText('7 of 5 words, 2 too many')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /^Answer/ }));
+    const write = await dialogNamed('Answer a question');
+    await user.click(write.getByRole('button', { name: 'Search' }));
+    await user.click(await write.findByRole('button', { name: /^Use Why people here/ }));
+    await user.click(write.getByRole('button', { name: 'Save answer' }));
+    expect(await screen.findByText('Answer saved.')).toBeTruthy();
+    expect(bodyOf(sent, `PUT ${API}/bids/${ids.bid}/questions/${ids.blank}`)).toEqual({
+      question: 'Who are you?',
+      limit: null,
+      answer: 'One household in five has no computer at home.',
+      ready: false,
+      fromVersionId: ids.version,
+    });
+  });
+
+  it('adds its budget up by who pays, and says when that is not what it asks for', async () => {
+    const user = userEvent.setup();
+    stubApi();
+    openConsole(`${AT}/bids/${ids.bid}`);
+    await user.click(await screen.findByRole('tab', { name: 'Budget' }));
+    expect(
+      await screen.findByText(
+        'This funder pays £23,000 in the budget, and the bid asks for £24,000.',
+      ),
+    ).toBeTruthy();
+    const totals = screen.getByRole('table', { name: /by year/i });
+    const line = within(totals).getByRole('rowheader', { name: 'Us' }).closest('tr');
+    expect(line?.textContent).toContain('£600');
+  });
+
+  it('puts the stage, the money and the people in its history into words', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      [`GET ${API}/bids/${ids.bid}/history`]: ok({
+        events: [
+          {
+            id: ids.open,
+            occurredAt: '2026-12-01T10:05:00.000Z',
+            action: 'finder.bid.moved',
+            entityType: 'finder.bid',
+            entityId: ids.bid,
+            actor: { kind: 'staff', membershipId: ME, name: 'Ada Example' },
+            changes: {
+              'finder.bid.stage_id': { before: ids.planning, after: ids.writing },
+              'finder.bid.state': { before: 'preparing', after: 'preparing' },
+              'finder.bid.owner_id': { before: ids.writer, after: ids.open },
+              'finder.bid.asked_minor': { before: null, after: 2_400_000 },
+            },
+          },
+        ],
+        nextCursor: null,
+      }),
+    });
+    openConsole(`${AT}/bids/${ids.bid}`);
+    await user.click(await screen.findByRole('tab', { name: 'History' }));
+    await user.click(await screen.findByRole('button', { name: 'Show the history' }));
+    const entry = (await screen.findByText('Bid moved')).closest('li')?.textContent;
+    expect(entry).toContain('Stage: Planning to Writing');
+    expect(entry).toContain('Owner: Mary Somerville to No longer listed');
+    expect(entry).toContain('Asked: Empty to £24,000');
+    expect(entry).not.toContain('State');
+  });
+
+  it('keeps how it went and what is owed to the funder once it is won', async () => {
+    stubApi();
+    openConsole(`${AT}/bids/${ids.won}`);
+    expect(await screen.findByText('£8,000, of £10,000 asked for')).toBeTruthy();
+    expect(screen.getByText(wonBid.learned ?? '')).toBeTruthy();
+    expect(screen.getByRole('table', { name: /report/i }).textContent).toContain(
+      'First six months',
+    );
+  });
+});
+
+describe('a fit check', () => {
+  it('asks for every answer and a decision, and leaves the decision to the person', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      [`POST ${API}/funds/${ids.fund}/fit-checks`]: { status: 201, body: fund },
+    });
+    openConsole(`${AT}/funds/${ids.fund}`);
+    await user.click(await screen.findByRole('button', { name: 'Check again' }));
+    const check = await dialogNamed(`Does ${fund.name} fit?`);
+    await user.click(check.getByRole('button', { name: 'Save check' }));
+    expect(await check.findAllByText('Say what to do about it.')).not.toHaveLength(0);
+    expect(wrote(sent)).toEqual([]);
+
+    const [first, second] = fitQuestions;
+    const choose = async (asked: string, answer: string) => {
+      const group = check.getByRole('group', { name: (name) => name.startsWith(asked) });
+      await user.click(within(group).getByLabelText(answer));
+    };
+    await choose(first?.question ?? '', 'No');
+    await choose(second?.question ?? '', 'Yes');
+    // A no to a question that must be a yes does not stop them deciding to bid.
+    await choose('What to do about it', 'Bid for it');
+    await user.click(check.getByRole('button', { name: 'Save check' }));
+    expect(await screen.findByText('Check saved.')).toBeTruthy();
+    expect(bodyOf(sent, `POST ${API}/funds/${ids.fund}/fit-checks`)).toEqual({
+      answers: [
+        // What was noted last time is there to keep or change.
+        { questionId: first?.id, answer: 'no', note: 'A small charity in the right place.' },
+        { questionId: second?.id, answer: 'yes', note: '' },
+      ],
+      decision: 'bid',
+      note: '',
+    });
+  });
+});
+
+describe('finding funders', () => {
+  it('links to one already followed, and offers to follow one that is not', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      [`POST ${API}/funders`]: {
+        status: 201,
+        body: { ...(reads[`GET ${API}/funders/${ids.funder}`]?.body as object) },
+      },
+    });
+    openConsole(`${AT}/find-funders`);
+    const known = await screen.findByRole('row', { name: /Merrowdale Trust/ });
+    expect(within(known).queryByRole('button')).toBeNull();
+    const fresh = screen.getByRole('row', { name: /The Oddfield Bequest/ });
+    await user.click(within(fresh).getByRole('button', { name: /^Add/ }));
+    const add = await dialogNamed('Add a funder');
+    await user.click(add.getByRole('button', { name: 'Save funder' }));
+    await waitFor(() => {
+      expect(bodyOf(sent, `POST ${API}/funders`)).toMatchObject({
+        name: 'The Oddfield Bequest',
+        openFunderId: suggestions.suggestions[1]?.openFunderId,
+      });
+    });
+  });
+
+  it('says so when the Funding Map is off', async () => {
+    stubApi({ [`GET ${API}/suggestions`]: ok({ ...suggestions, mapOn: false, suggestions: [] }) });
+    openConsole(`${AT}/find-funders`);
+    expect(await screen.findByRole('heading', { name: 'The Funding Map is off' })).toBeTruthy();
+  });
+});
+
+describe('the settings', () => {
+  it('ask for an amount only when the rule needs one', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({ [`PUT ${API}/settings`]: ok(settings) }, 'tenant_admin');
+    openConsole(`${AT}/settings`);
+    expect(await screen.findByLabelText('Above how much')).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: /every bid/i }));
+    expect(screen.queryByLabelText('Above how much')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('Settings saved.')).toBeTruthy();
+    expect(bodyOf(sent, `PUT ${API}/settings`)).toMatchObject({
+      signOff: 'always',
+      signOffOverMinor: null,
+    });
+  });
+
+  it('are shown to a bid writer, who cannot change the rule they work under', async () => {
+    stubApi();
+    openConsole(`${AT}/settings`);
+    expect(await screen.findByRole('heading', { name: 'How we bid' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save settings' })).toBeNull();
+  });
+});

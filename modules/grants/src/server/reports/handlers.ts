@@ -15,7 +15,9 @@
 
 import { funderFormats } from '@pixel-scientists/db';
 import {
+  asksForFigures,
   cleanAnswers,
+  measuredAnswers,
   projectAnswers,
   validateAnswers,
   type Answers,
@@ -41,6 +43,7 @@ import type {
   ReportDraftSaved,
   ReportForm,
   ReportFormInput,
+  ReportPeriod,
   ReportReturn,
   ReportState,
   ReturnNote,
@@ -80,6 +83,12 @@ type Row = {
   application_id: string;
   title: string;
   due_on: string;
+  covers_from: string | null;
+  covers_to: string | null;
+  /** The last day before it that another report of the award covers or is due, if any. */
+  previous_end: string | null;
+  awarded_on: string | null;
+  programme_id: string;
   state: ReportState;
   submitted_at: Date | null;
   submitted_message_id: string | null;
@@ -105,6 +114,21 @@ const addDays = (date: string, days: number) =>
 /** The day a report opens for writing: its round's due-soon days before it is due. */
 const opensOn = (row: Pick<Row, 'due_on' | 'due_soon_days'>) =>
   addDays(row.due_on, -row.due_soon_days);
+
+/**
+ * The period a report covers: the one staff set, or, where its form asks for
+ * figures, from the day after the report before it (or the day the award was
+ * released) to the day it is due.
+ */
+function coversOf(row: Row): ReportPeriod | null {
+  if (row.covers_from !== null && row.covers_to !== null) {
+    return { from: row.covers_from, to: row.covers_to };
+  }
+  if (!asksForFigures(definitionOf(row))) return null;
+  const to = row.due_on;
+  const from = row.previous_end === null ? (row.awarded_on ?? to) : addDays(row.previous_end, 1);
+  return { from: from < to ? from : to, to };
+}
 
 /** Whether the grantee can write and send a report on `day`: open and not sent, or sent back. */
 const writable = (row: Pick<Row, 'state' | 'due_on' | 'due_soon_days'>, day: string) =>
@@ -156,6 +180,31 @@ function selectRows(tx: Tx) {
       'p.application_id',
       'p.title',
       eb.cast<string>('p.due_on', 'text').as('due_on'),
+      eb.cast<string | null>('p.covers_from', 'text').as('covers_from'),
+      eb.cast<string | null>('p.covers_to', 'text').as('covers_to'),
+      eb
+        .selectFrom('grants.progress_report as q')
+        .select((q) =>
+          q
+            .cast<string>(q.fn.max(q.fn.coalesce('q.covers_to', 'q.due_on')), 'text')
+            .as('previous_end'),
+        )
+        .whereRef('q.application_id', '=', 'p.application_id')
+        .whereRef('q.due_on', '<', 'p.due_on')
+        .as('previous_end'),
+      eb
+        .selectFrom('grants.decision as d')
+        .select((d) =>
+          d
+            .fn<string>('to_char', [
+              d.fn('timezone', [d.val('UTC'), 'd.released_at']),
+              d.val('YYYY-MM-DD'),
+            ])
+            .as('awarded_on'),
+        )
+        .whereRef('d.application_id', '=', 'p.application_id')
+        .as('awarded_on'),
+      'o.programme_id',
       'p.state',
       'p.submitted_at',
       'p.submitted_message_id',
@@ -193,6 +242,7 @@ function applicantView(row: Row, day: string): ApplicantReport {
     state: row.state,
     step: ladderStep(row.state, daysBetween(row.due_on, day), ladderOf(row)),
     submittedAt: row.submitted_at?.toISOString() ?? null,
+    covers: coversOf(row),
     opensOn: opensOn(row),
     writable: writable(row, day),
     returnNotes: returnNotesOf(row),
@@ -213,7 +263,7 @@ function applicantDetail(row: Row, day: string): ApplicantReportDetail {
 }
 
 export function reportHandlers(
-  deps: MessageDependencies & Pick<GrantsDependencies, 'recordConfig'>,
+  deps: MessageDependencies & Pick<GrantsDependencies, 'recordConfig' | 'takeReportFigures'>,
 ) {
   async function staffApplication(tx: Tx, submissionId: string, lock = false) {
     const application = await submittedApplication(tx, submissionId, { lock });
@@ -357,6 +407,8 @@ export function reportHandlers(
         application_id: application.id,
         title: input.body.title.trim(),
         due_on: input.body.dueOn,
+        covers_from: input.body.covers?.from ?? null,
+        covers_to: input.body.covers?.to ?? null,
         definition: JSON.stringify(storedReportForm(round.report_form) ?? defaultReportForm),
         created_by: context.membership.id,
       }))
@@ -675,6 +727,17 @@ export function reportHandlers(
       }))
       .where('id', '=', row.id)
       .execute();
+    // Answers to questions that ask for an indicator go to the funder's outcomes, for a person to accept.
+    const covers = coversOf(row);
+    if (covers !== null && asksForFigures(definitionOf(row))) {
+      await deps.takeReportFigures?.(tx, context, {
+        applicationId: application.id,
+        programmeId: row.programme_id,
+        reportId: row.id,
+        covers,
+        figures: measuredAnswers(definitionOf(row), answers),
+      });
+    }
     // Answers to questions that are the funder's own fields go to the grant and its holders.
     await saveFormAnswers(tx, context, {
       definition: definitionOf(row),

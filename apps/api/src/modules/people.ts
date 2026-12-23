@@ -1,0 +1,362 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The Recruitment composition (ADR 0016, ADR 0077): its routes, the worker's
+// jobs, and its erasure, merge, subject access and warehouse contributions.
+// Every signed-in handler runs in the request's transaction, so row-level
+// security keeps each answer in the caller's organisation, and the platform
+// has checked the module switch, the permission and the step-up window
+// before it runs. The public route sets no tenant: it reads through
+// people.public_vacancies() alone (migration 0427), and an organisation with
+// no open job reads the same as one that does not exist.
+//
+// Names come through the party module's server and members' names from their
+// own person records. The forms a job may ask for are read as a mailing's
+// are (forms-invitations.ts): published, open and answered signed in.
+//
+// The worker deletes what is held about a candidate once the organisation's
+// time is up, and sends the email that tells a candidate there is news. It
+// never chooses, moves or turns down anyone.
+
+import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
+import type { Kysely } from '@pixel-scientists/db';
+import { idSchema } from '@pixel-scientists/domain';
+import {
+  ensurePersonForUser,
+  peopleByIds,
+  peopleMatching,
+  personIdForUser,
+} from '@pixel-scientists/party/server';
+import type { Permission } from '@pixel-scientists/domain/platform';
+import {
+  peopleRoutes as routes,
+  portalPeopleRoutes as portal,
+  publicJobListSchema,
+  publicJobRoutes,
+  type Named,
+  type PublicJobList,
+} from '@pixel-scientists/people/contracts';
+import {
+  clearDueCandidates,
+  peopleErasure,
+  peopleHandlers,
+  peopleRepoint,
+  peopleSubjectData,
+  peopleSubjectRules,
+  peopleWarehouse,
+  sendCandidateNotice,
+} from '@pixel-scientists/people/server';
+import { privacyHold } from '@pixel-scientists/privacy/server';
+import { z } from 'zod';
+
+import { recordAudit } from '../audit/writer.ts';
+import type { TenantTransaction } from '../database.ts';
+import { recordHistory } from '../platform/audit-log/index.ts';
+import { membersWith } from '../platform/members.ts';
+import { memberNames } from '../platform/members/names.ts';
+import { route } from '../routes/register.ts';
+import { jobActor } from '../worker/job-actor.ts';
+import type { ModuleJob } from '../worker/registry.ts';
+import {
+  formInvitations,
+  formQuestions,
+  formResponse,
+  latestResponse,
+} from './forms-invitations.ts';
+import { personEmails } from './person-email.ts';
+import type { ModuleFactory } from './types.ts';
+
+/** Migration 0426's queues: the daily scan holds a slot, the send one notice row's id. */
+export const candidateClearQueue = defineQueue(
+  'people.clear_scan',
+  'tenant',
+  z.strictObject({ slot: idSchema }),
+);
+
+export const candidateNoticeQueue = defineQueue(
+  'people.notice_send',
+  'tenant',
+  z.strictObject({ noticeId: idSchema }),
+);
+
+/** The members with a permission, by name. One with no name yet cannot be told apart, so is left out. */
+const membersNamed =
+  (permission: Permission) =>
+  async (tx: TenantTransaction): Promise<readonly Named[]> => {
+    const names = await memberNames(tx, await membersWith(tx, permission));
+    return [...names]
+      .flatMap(([id, name]) => (name === null ? [] : [{ id, name }]))
+      .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  };
+
+interface PublicJobRow {
+  vacancy_id: string;
+  title: string;
+  reference: string;
+  summary: string;
+  description: string;
+  place: string;
+  hours: string;
+  contract: string;
+  salary_from_minor: string | null;
+  salary_to_minor: string | null;
+  currency: string | null;
+  salary_per: string;
+  salary_note: string;
+  posts: number;
+  closes_at: Date | null;
+  essential: string[];
+  desirable: string[];
+  documents: string[];
+  intro: string;
+  time_zone: string;
+}
+
+const minor = (value: string | null): number | null => (value === null ? null : Number(value));
+
+/** An organisation's open jobs, or null for every case that reads as not found. */
+async function publicJobs(pool: Kysely<unknown>, slug: string): Promise<PublicJobList | null> {
+  const rows = await pool
+    .selectFrom((eb) =>
+      eb.fn<PublicJobRow>('people.public_vacancies', [eb.val(slug)]).as('open_job'),
+    )
+    .select([
+      'vacancy_id',
+      'title',
+      'reference',
+      'summary',
+      'description',
+      'place',
+      'hours',
+      'contract',
+      'salary_from_minor',
+      'salary_to_minor',
+      'currency',
+      'salary_per',
+      'salary_note',
+      'posts',
+      'closes_at',
+      'essential',
+      'desirable',
+      'documents',
+      'intro',
+      'time_zone',
+    ])
+    .execute();
+  const [first] = rows;
+  if (first === undefined) return null;
+  const parsed = publicJobListSchema.safeParse({
+    intro: first.intro,
+    timeZone: first.time_zone,
+    jobs: rows.map((row) => ({
+      id: row.vacancy_id,
+      title: row.title,
+      reference: row.reference,
+      summary: row.summary,
+      description: row.description,
+      place: row.place,
+      hours: row.hours,
+      contract: row.contract,
+      salaryFromMinor: minor(row.salary_from_minor),
+      salaryToMinor: minor(row.salary_to_minor),
+      currency: row.currency,
+      salaryPer: row.salary_per,
+      salaryNote: row.salary_note,
+      posts: row.posts,
+      closesAt: row.closes_at?.toISOString() ?? null,
+      essential: row.essential,
+      desirable: row.desirable,
+      documents: row.documents,
+    })),
+  });
+  // The row's own words stay out of the log: a schema message can quote a value.
+  if (!parsed.success) throw new Error('A public job did not pass its schema.');
+  return parsed.data;
+}
+
+/** The module composed with `now` as the server clock, so a test can fix it. */
+export const peopleCompositionAt =
+  (now: () => Date): ModuleFactory =>
+  ({ platform, database, jobs, mail }) => {
+    const handlers = peopleHandlers({
+      notFound: platform.notFound,
+      refuse: platform.refuse,
+      people: peopleByIds,
+      peopleMatching,
+      personFor: personIdForUser,
+      ensurePerson: ensurePersonForUser,
+      memberNames,
+      leads: membersNamed('people.candidates.manage'),
+      scorers: membersNamed('people.panel.score'),
+      forms: {
+        ...formInvitations,
+        latestResponse,
+        questions: formQuestions,
+        response: formResponse,
+      },
+      queueNotice: async (tx, noticeId, by) => {
+        await sendJob(
+          tx,
+          candidateNoticeQueue,
+          { noticeId },
+          { sender: jobs, requestId: by.requestId, causingUserId: by.membershipId },
+          { singletonOn: ['noticeId'] },
+        );
+      },
+      recordConfig: async (tx, authorId, entityType, entityId, changes) => {
+        await platform.recordConfig(tx, authorId, entityType, entityId, changes);
+      },
+      now,
+    });
+    const { created } = platform;
+    const candidateHistory = recordHistory('people.candidate', 'candidateId', {
+      parts: ['document', 'sheet', 'slot', 'offer', 'offer_check'].map((table) => ({
+        table: `people.${table}`,
+        column: 'candidate_id',
+      })),
+    });
+
+    const clearJob: ModuleJob = {
+      queue: candidateClearQueue,
+      // It runs whether or not the tool is on: switching it off does not stop the clock.
+      handler: async (trx, job) => {
+        if (!candidateClearQueue.data.safeParse(job.data).success) {
+          throw new JobError('invalid_payload');
+        }
+        await clearDueCandidates(
+          trx,
+          (tx, entityId) =>
+            recordAudit(tx, jobActor(job), { action: 'people.candidate.cleared', entityId }),
+          privacyHold,
+        );
+      },
+    };
+    const sendNotice = sendCandidateNotice(personEmails(mail, 'job-applications'));
+    const noticeJob: ModuleJob = {
+      queue: candidateNoticeQueue,
+      handler: async (trx, job) => {
+        const payload = candidateNoticeQueue.data.safeParse(job.data);
+        if (!payload.success) throw new JobError('invalid_payload');
+        const outcome = await sendNotice(trx, {
+          noticeId: payload.data.noticeId,
+          requestId: job.context.requestId,
+        });
+        if (outcome === 'missing') throw new JobError('not_found');
+        if (outcome === 'retry') throw new JobError('internal');
+      },
+    };
+
+    return {
+      routes: [
+        route(publicJobRoutes.listPublicJobs, async ({ input }) => {
+          const list = await publicJobs(database.pool, input.params.slug);
+          if (list === null) throw platform.notFound();
+          return list;
+        }),
+
+        route(routes.getRecruitmentOverview, handlers.getRecruitmentOverview),
+        route(routes.getRecruitmentFigures, handlers.getRecruitmentFigures),
+        route(routes.getRecruitmentSettings, handlers.getRecruitmentSettings),
+        route(routes.setUpRecruitment, handlers.setUpRecruitment),
+        route(routes.saveRecruitmentSettings, handlers.saveRecruitmentSettings),
+
+        route(routes.listVacancies, handlers.listVacancies),
+        route(routes.getVacancyChoices, handlers.getVacancyChoices),
+        route(routes.createVacancy, handlers.createVacancy, {
+          replay: ({ tx, context, id }) =>
+            handlers.getVacancy({ tx, context, input: { params: { vacancyId: created(id) } } }),
+        }),
+        route(routes.getVacancy, handlers.getVacancy),
+        route(routes.updateVacancy, handlers.updateVacancy),
+        route(routes.copyVacancy, handlers.copyVacancy, {
+          replay: ({ tx, context, id }) =>
+            handlers.getVacancy({ tx, context, input: { params: { vacancyId: created(id) } } }),
+        }),
+        route(routes.saveVacancySelection, handlers.saveVacancySelection),
+        route(routes.saveVacancyQuestions, handlers.saveVacancyQuestions),
+        route(routes.askVacancyApproval, handlers.askVacancyApproval),
+        route(routes.takeBackVacancyApproval, handlers.takeBackVacancyApproval),
+        route(routes.decideVacancy, handlers.decideVacancy),
+        route(routes.setVacancyStatus, handlers.setVacancyStatus),
+        route(routes.finishVacancySift, handlers.finishVacancySift),
+        route(routes.removeVacancy, handlers.removeVacancy),
+        route(routes.getVacancyHistory, recordHistory('people.vacancy', 'vacancyId')),
+        route(routes.getScoreBoard, handlers.getScoreBoard),
+
+        route(routes.listCandidates, handlers.listCandidates),
+        route(routes.addCandidate, handlers.addCandidate, {
+          replay: ({ tx, context, id }) =>
+            handlers.getCandidate({ tx, context, input: { params: { candidateId: created(id) } } }),
+        }),
+        route(routes.moveCandidates, handlers.moveCandidates),
+        route(routes.getCandidate, handlers.getCandidate),
+        route(routes.updateCandidate, handlers.updateCandidate),
+        route(routes.getCandidateHistory, async (args) => {
+          // An event on a hidden candidate's application would say when they applied, and from where.
+          await handlers.requireNamed(args.tx, args.context, args.input.params.candidateId);
+          return candidateHistory(args);
+        }),
+        route(routes.downloadCandidateFile, handlers.downloadCandidateFile),
+        route(routes.makeOffer, handlers.makeOffer, {
+          replay: ({ tx, context, input }) =>
+            handlers.getCandidate({ tx, context, input: { params: input.params } }),
+        }),
+        route(routes.settleOffer, handlers.settleOffer),
+        route(routes.recordOfferCheck, handlers.recordOfferCheck),
+        route(routes.returnSheet, handlers.returnSheet),
+        route(routes.readPersonRecruitment, handlers.readPersonRecruitment),
+
+        route(routes.listInterviews, handlers.listInterviews),
+        route(routes.addInterviews, handlers.addInterviews, {
+          replay: ({ tx, context, input }) =>
+            handlers.listInterviews({
+              tx,
+              context,
+              input: { query: { vacancy: input.params.vacancyId } },
+            }),
+        }),
+        route(routes.changeInterview, handlers.changeInterview),
+        route(routes.removeInterview, handlers.removeInterview),
+        route(routes.bookInterview, handlers.bookInterview),
+        route(routes.recordInterview, handlers.recordInterview),
+
+        route(routes.listMyScoring, handlers.listMyScoring),
+        route(routes.getScoring, handlers.getScoring),
+        route(routes.saveScoring, handlers.saveScoring),
+        route(routes.downloadScoringFile, handlers.downloadScoringFile),
+
+        route(portal.getJobApplyState, handlers.getJobApplyState),
+        route(portal.applyForJob, handlers.applyForJob),
+        route(portal.listMyApplications, handlers.listMyApplications),
+        route(portal.getMyApplication, handlers.getMyApplication),
+        route(portal.withdrawMyApplication, handlers.withdrawMyApplication),
+        route(portal.addMyDocument, handlers.addMyDocument, {
+          replay: async ({ tx, context, input, id }) =>
+            (await handlers.getMyApplication({ tx, context, input })).documents.find(
+              (document) => document.id === id,
+            ) ?? platform.missing(),
+        }),
+        route(portal.getMyDocument, handlers.getMyDocument),
+        route(portal.removeMyDocument, handlers.removeMyDocument),
+        route(portal.chooseMyInterview, handlers.chooseMyInterview),
+        route(portal.answerMyOffer, handlers.answerMyOffer),
+        route(portal.getEqualityQuestions, handlers.getEqualityQuestions),
+        route(portal.getMyEqualityAnswers, handlers.getMyEqualityAnswers),
+        route(portal.saveMyEqualityAnswers, handlers.saveMyEqualityAnswers),
+        route(portal.withdrawMyEqualityAnswers, handlers.withdrawMyEqualityAnswers),
+      ],
+      jobs: [clearJob, noticeJob],
+      erasure: [peopleErasure],
+      warehouse: [peopleWarehouse],
+      subjectData: [peopleSubjectData],
+      repoints: [peopleRepoint],
+      subjectRules: peopleSubjectRules,
+      openToAll: [
+        {
+          module: 'people',
+          open: async (slug) => (await publicJobs(database.pool, slug)) !== null,
+        },
+      ],
+    };
+  };
+
+export const peopleComposition: ModuleFactory = peopleCompositionAt(() => new Date());

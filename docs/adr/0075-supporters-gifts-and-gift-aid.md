@@ -122,7 +122,9 @@ somebody who looks after it.
   the financial year they relate to. A claim that is sent puts that day on its
   lines and on the declarations behind it. Until then they survive an erasure.
   After it, a nightly job empties the names and addresses, unless the
-  declaration still covers new gifts.
+  declaration still covers new gifts or the donor is under a legal hold.
+  Before anyone is erased, staff see what stays and until when, on the basis
+  `gift_aid_records` (ADR 0070).
 - The database refuses to write about an erased person. A merge moves
   everything to the record that stays.
 - The warehouse gets amounts, days and words from the lists, with ids and no

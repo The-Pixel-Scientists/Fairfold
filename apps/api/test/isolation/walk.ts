@@ -31,8 +31,12 @@ export interface Prepared {
 export const paramsOf = (path: string): string[] =>
   [...path.matchAll(/:(\w+)/g)].map(([, name]) => name ?? '');
 
-/** Paths that name something the product ships, the same for every funder. */
-export const builtIn: readonly string[] = ['/console/feedback-templates/:templateId'];
+/** Paths that name something every funder shares: what the product ships, and open grants data. */
+export const builtIn: readonly string[] = [
+  '/console/feedback-templates/:templateId',
+  '/console/funding-map/funders/:funderId',
+  '/console/funding-map/grants/:grantId',
+];
 
 /** The place that names the most of a route's path. */
 export function placeOf(path: string): Place | undefined {

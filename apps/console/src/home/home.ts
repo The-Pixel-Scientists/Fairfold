@@ -3,9 +3,11 @@
 // What the console home shows a member (issue 173): what is waiting for
 // them, and how the funder's grants stand. Each part is read only when the
 // member holds the permission for it and its tool is on, and each is read on
-// its own: a part that cannot be read is left out, never an error on the
-// page. Every count links to the list behind it, already filtered.
+// its own: a part that cannot be read never stops the rest. The page names it
+// instead, so nobody is told that nothing waits when we could not look.
+// Every count links to the list behind it, already filtered.
 
+import { ProblemError } from '@pixel-scientists/domain/api';
 import {
   formatDay,
   formatMoney,
@@ -14,10 +16,16 @@ import {
   readyModuleIds,
 } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
-import { getTeam } from '@pixel-scientists/domain/platform/team';
+import {
+  getTeam,
+  listBreakGlassQueue,
+  listUnreachedRecords,
+} from '@pixel-scientists/domain/platform/team';
 import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
 import { listChecks, listScreeningMatches, listVisits } from '@pixel-scientists/assure/contracts';
+import { getCaseOverview } from '@pixel-scientists/cases/contracts';
+import { getProposalOverview, PROPOSAL_ENDING_DAYS } from '@pixel-scientists/connect/contracts';
 import { getFieldOverview } from '@pixel-scientists/field/contracts';
 import { comingKindLabels, dcaRoutes } from '@pixel-scientists/dca/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
@@ -30,6 +38,8 @@ import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
 import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/grants/contracts';
 import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts';
 import { listDashboards, listReportDefinitions } from '@pixel-scientists/insight/contracts';
+import { getAtlasTodo } from '@pixel-scientists/atlas/contracts';
+import { getFinderTodo } from '@pixel-scientists/finder/contracts';
 import { getProfile } from '@pixel-scientists/passport/contracts';
 import type { TodoKind } from '@pixel-scientists/passport/contracts';
 import {
@@ -58,6 +68,10 @@ export interface Task {
 
 export interface Home {
   tasks: readonly Task[];
+  /** What could not be read, by name, such as "approvals". Empty when everything was. */
+  unread: readonly string[];
+  /** Whether something may be waiting that `tasks` does not have, because its part could not be read. */
+  mayWait: boolean;
   /** The funder's grants as a whole, for a member who may read applications. */
   grants: GrantTotals | null;
   /** The funder's base currency, which the grant totals are in (#144). */
@@ -136,14 +150,61 @@ export interface HomeAccess {
   on: (module: SwitchableModuleId) => boolean;
 }
 
-/** A value from a call, or null when it failed, so one part never stops the rest. */
-const settle = <T>(promise: Promise<T>): Promise<T | null> => promise.catch(() => null);
+/**
+ * Each part the home reads, in words that finish "We could not load", in the
+ * order they are named. Something can wait for the member in a part marked
+ * `waits`; the others only have figures or links.
+ */
+const PARTS = {
+  reviews: { name: 'your reviews', waits: true },
+  tasks: { name: 'your tasks', waits: true },
+  approvals: { name: 'approvals', waits: true },
+  ladder: { name: 'progress reports', waits: true },
+  overview: { name: 'your grants', waits: true },
+  payments: { name: 'payments', waits: true },
+  owed: { name: 'money owed', waits: true },
+  accounts: { name: 'your accounts package', waits: true },
+  fundingMap: { name: 'the Funding Map', waits: true },
+  bids: { name: 'your bids', waits: true },
+  activities: { name: 'your projects', waits: true },
+  fundraising: { name: 'fundraising', waits: true },
+  funds: { name: 'funds', waits: true },
+  checks: { name: 'due diligence checks', waits: true },
+  matches: { name: 'sanctions matches', waits: true },
+  visits: { name: 'planned visits', waits: false },
+  requests: { name: 'rights requests', waits: true },
+  breaches: { name: 'personal data breaches', waits: true },
+  dpias: { name: 'impact assessments', waits: true },
+  governance: { name: 'meetings', waits: true },
+  field: { name: 'records from phones', waits: true },
+  cases: { name: 'your cases', waits: true },
+  emergencies: { name: 'emergency access to check', waits: true },
+  unreached: { name: 'records nobody can open', waits: true },
+  proposals: { name: 'changes agents proposed', waits: true },
+  profile: { name: "your organisation's profile", waits: true },
+  team: { name: 'your team', waits: false },
+  dashboards: { name: 'dashboards', waits: false },
+  reports: { name: 'reports', waits: false },
+} as const satisfies Record<string, { name: string; waits: boolean }>;
+
+type Part = keyof typeof PARTS;
+
+/** The API says there is nothing here for this member, which is an answer. Anything else is a failure to look. */
+const isRefusal = (error: unknown) =>
+  error instanceof ProblemError && (error.status === 403 || error.status === 404);
 
 const order: Readonly<Record<TaskTone, number>> = { danger: 0, warning: 1, info: 2 };
 
 export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
   const grantsOn = on('grants');
   const readsGrants = grantsOn && can('grants.applications.read');
+  const failed = new Set<Part>();
+  /** A part's value, or null when there is none for this member or it could not be read. */
+  const settle = <T>(part: Part, promise: Promise<T>): Promise<T | null> =>
+    promise.catch((error: unknown) => {
+      if (!isRefusal(error)) failed.add(part);
+      return null;
+    });
   const [
     reviews,
     approvals,
@@ -161,73 +222,103 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     profile,
     owed,
     accounts,
+    fundingMap,
+    bids,
     activities,
     fundraising,
     dashboards,
     field,
+    casework,
+    emergencies,
+    unreached,
+    proposals,
     visits,
     team,
     reports,
   ] = await Promise.all([
-    grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
+    grantsOn && can('grants.reviews.score') ? settle('reviews', callApi(listReviews, {})) : null,
     can('platform.approvals.decide')
-      ? settle(callApi(listApprovals, { query: { view: 'to_decide' } }))
+      ? settle('approvals', callApi(listApprovals, { query: { view: 'to_decide' } }))
       : null,
-    readsGrants ? settle(callApi(getLadder, { query: {} })) : null,
+    readsGrants ? settle('ladder', callApi(getLadder, { query: {} })) : null,
     // One read of the register for every grant figure on the page (#294).
-    readsGrants ? settle(callApi(getGrantOverview, {})) : null,
+    readsGrants ? settle('overview', callApi(getGrantOverview, {})) : null,
     on('finance') && can('finance.payments.read')
-      ? settle(callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }))
+      ? settle(
+          'payments',
+          callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }),
+        )
       : null,
-    can('platform.tasks.use') ? settle(callApi(getMyTasks, {})) : null,
+    can('platform.tasks.use') ? settle('tasks', callApi(getMyTasks, {})) : null,
     on('assure') && can('assure.checklists.complete')
-      ? settle(callApi(listChecks, { query: {} }))
+      ? settle('checks', callApi(listChecks, { query: {} }))
       : null,
     on('assure') && can('assure.screening.read')
-      ? settle(callApi(listScreeningMatches, { query: { status: 'open' } }))
+      ? settle('matches', callApi(listScreeningMatches, { query: { status: 'open' } }))
       : null,
     on('privacy') && can('privacy.requests.manage')
-      ? settle(callApi(getRequestOverview, {}))
+      ? settle('requests', callApi(getRequestOverview, {}))
       : null,
-    on('privacy') && can('privacy.breaches.manage') ? settle(callApi(getBreachOverview, {})) : null,
-    on('privacy') && can('privacy.dpias.manage') ? settle(callApi(getDpiaOverview, {})) : null,
+    on('privacy') && can('privacy.breaches.manage')
+      ? settle('breaches', callApi(getBreachOverview, {}))
+      : null,
+    on('privacy') && can('privacy.dpias.manage')
+      ? settle('dpias', callApi(getDpiaOverview, {}))
+      : null,
     // Only a member who runs meetings is asked to finish one.
     on('governance') && can('governance.records.read') && can('governance.meetings.manage')
-      ? settle(callApi(getGovernanceOverview, {}))
+      ? settle('governance', callApi(getGovernanceOverview, {}))
       : null,
     // Fund Accounting's to-do list is for whoever sets budgets or chooses funds.
     on('funds') &&
     can('funds.records.read') &&
     (can('funds.funds.manage') || can('funds.uses.manage'))
-      ? settle(callApi(fundsRoutes.getFundsOverview, {}))
+      ? settle('funds', callApi(fundsRoutes.getFundsOverview, {}))
       : null,
     // Only a member who looks after the organisation's own profile is asked to mend it.
-    on('passport') && can('passport.profile.manage') ? settle(callApi(getProfile, {})) : null,
+    on('passport') && can('passport.profile.manage')
+      ? settle('profile', callApi(getProfile, {}))
+      : null,
     // Money owed is chased by whoever looks after it, and records are sent by whoever may.
     on('finance') && can('finance.payments.read') && can('finance.owed.manage')
-      ? settle(callApi(financeRoutes.getOwedOverview, {}))
+      ? settle('owed', callApi(financeRoutes.getOwedOverview, {}))
       : null,
     on('finance') && can('finance.payments.read') && can('finance.accounts.send')
-      ? settle(callApi(financeRoutes.getAccountsOverview, {}))
+      ? settle('accounts', callApi(financeRoutes.getAccountsOverview, {}))
       : null,
+    on('atlas') && can('atlas.map.read') ? settle('fundingMap', callApi(getAtlasTodo, {})) : null,
+    // Bids waiting to be signed off are already among the approvals above.
+    on('finder') && can('finder.bids.manage') ? settle('bids', callApi(getFinderTodo, {})) : null,
     // What projects need is for whoever runs them or buys for them.
     on('dca') && can('dca.records.read') && (can('dca.projects.manage') || can('dca.buying.manage'))
-      ? settle(callApi(dcaRoutes.getDcaOverview, {}))
+      ? settle('activities', callApi(dcaRoutes.getDcaOverview, {}))
       : null,
     // What supporters are waiting for is for whoever looks after them.
     on('fundraising') &&
     can('fundraising.records.read') &&
     (can('fundraising.gifts.manage') || can('fundraising.campaigns.manage'))
-      ? settle(callApi(fundraisingRoutes.getFundraisingOverview, {}))
+      ? settle('fundraising', callApi(fundraisingRoutes.getFundraisingOverview, {}))
       : null,
-    on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
-    on('field') && can('field.work.use') ? settle(callApi(getFieldOverview, {})) : null,
-    on('assure') && can('assure.visits.manage')
-      ? settle(callApi(listVisits, { query: visitWindow() }))
-      : null,
-    can('platform.members.manage') ? settle(callApi(getTeam, {})) : null,
     on('insight') && can('insight.reports.read')
-      ? settle(callApi(listReportDefinitions, {}))
+      ? settle('dashboards', callApi(listDashboards, {}))
+      : null,
+    on('field') && can('field.work.use') ? settle('field', callApi(getFieldOverview, {})) : null,
+    on('cases') && can('cases.cases.read') ? settle('cases', callApi(getCaseOverview, {})) : null,
+    can('platform.break_glass.review')
+      ? settle('emergencies', callApi(listBreakGlassQueue, {}))
+      : null,
+    can('platform.break_glass.review')
+      ? settle('unreached', callApi(listUnreachedRecords, {}))
+      : null,
+    on('connect') && can('connect.proposals.decide')
+      ? settle('proposals', callApi(getProposalOverview, {}))
+      : null,
+    on('assure') && can('assure.visits.manage')
+      ? settle('visits', callApi(listVisits, { query: visitWindow() }))
+      : null,
+    can('platform.members.manage') ? settle('team', callApi(getTeam, {})) : null,
+    on('insight') && can('insight.reports.read')
+      ? settle('reports', callApi(listReportDefinitions, {}))
       : null,
   ]);
 
@@ -358,6 +449,31 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       to: '/privacy?view=requests',
       action: 'Answer them',
     });
+    add({
+      key: 'requests_reply',
+      tone: 'warning',
+      count: requests.awaitingReply,
+      one: 'person is waiting for your reply about their data',
+      other: 'people are waiting for your reply about their data',
+      detail: 'They wrote to you last, from the portal.',
+      to:
+        requests.awaitingFirst === null
+          ? '/privacy?view=requests'
+          : `/privacy?view=request&id=${requests.awaitingFirst}`,
+      action: 'Reply to them',
+    });
+    if (can('privacy.holds.manage')) {
+      add({
+        key: 'holds_review',
+        tone: 'warning',
+        count: requests.holdsToReview,
+        one: 'legal hold is due to be looked at again',
+        other: 'legal holds are due to be looked at again',
+        detail: 'Lift each one that has done its job, or set a new date.',
+        to: '/privacy?view=holds',
+        action: 'Look at them',
+      });
+    }
   }
   if (breaches !== null) {
     const first = breaches.clockRunning[0];
@@ -618,6 +734,137 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       action: 'Renew them',
     });
   }
+  if (proposals !== null) {
+    add({
+      key: 'agent_proposals',
+      tone: proposals.endingSoon > 0 ? 'warning' : 'info',
+      count: proposals.waiting,
+      one: 'change an agent proposed',
+      other: 'changes agents proposed',
+      detail:
+        proposals.endingSoon > 0
+          ? `Nothing changes until someone decides, and ${proposals.endingSoon === 1 ? 'one runs' : `${String(proposals.endingSoon)} run`} out within ${String(PROPOSAL_ENDING_DAYS)} days.`
+          : 'Nothing changes until someone who could make the change decides.',
+      to: '/integrations/proposals',
+      action: 'Decide on them',
+    });
+  }
+  if (emergencies !== null) {
+    add({
+      key: 'emergency_access',
+      tone: 'danger',
+      count: emergencies.grants.length,
+      one: 'use of emergency access needs checking',
+      other: 'uses of emergency access need checking',
+      detail: 'Somebody opened a restricted record, and nobody has said whether it was right to.',
+      to: '/emergency-access',
+      action: 'Check them',
+    });
+  }
+  if (unreached !== null) {
+    add({
+      key: 'unreached_records',
+      tone: 'warning',
+      count: unreached.records.length,
+      one: 'restricted record has nobody on it',
+      other: 'restricted records have nobody on them',
+      detail: 'Everyone who could open it has left or changed role.',
+      to: '/emergency-access',
+      action: 'Give them to someone',
+    });
+  }
+  if (casework !== null) {
+    if (can('cases.cases.allocate')) {
+      add({
+        key: 'case_referrals',
+        tone: 'warning',
+        count: casework.toDecideCount,
+        one: 'referral needs a decision',
+        other: 'referrals need a decision',
+        detail: 'Someone has asked for help and nobody has answered yet.',
+        to: '/cases/all?state=referred&sort=oldest',
+        action: 'Decide them',
+      });
+    }
+    add({
+      key: 'case_form_referrals',
+      tone: 'info',
+      count: casework.formCount,
+      one: 'referral came in from a form',
+      other: 'referrals came in from a form',
+      detail: 'Check each one before it becomes a case.',
+      to: '/cases/referrals',
+      action: 'Check them',
+    });
+    add({
+      key: 'late_cases',
+      tone: 'warning',
+      count: casework.lateCount,
+      one: 'of your cases is late',
+      other: 'of your cases are late',
+      detail: 'Past the time your service sets for contact, a review or a start.',
+      to: '/cases/all?view=mine&only=late',
+      action: 'Open them',
+    });
+  }
+  if (fundingMap !== null) {
+    add({
+      key: 'gaps_due',
+      tone: 'warning',
+      count: fundingMap.myGapsDue,
+      one: 'funding gap of yours is due another look',
+      other: 'funding gaps of yours are due another look',
+      detail: 'See who funds the place and cause now, and move the gap on.',
+      to: '/funding-map/gaps?show=due',
+      action: 'Look again',
+    });
+    // Only whoever keeps the settings can ask for a source to be put right.
+    if (can('atlas.settings.manage')) {
+      add({
+        key: 'grants_data_failing',
+        tone: 'info',
+        count: fundingMap.failing.length,
+        one: 'source of open grants data did not load',
+        other: 'sources of open grants data did not load',
+        detail: 'The Funding Map still shows the last good copy.',
+        to: '/funding-map/sources',
+        action: 'See why',
+      });
+    }
+  }
+  if (bids !== null) {
+    const { counts } = bids;
+    add({
+      key: 'bids_late',
+      tone: 'danger',
+      count: counts.bid_late + counts.report_late,
+      one: 'bid or report to a funder is late',
+      other: 'bids or reports to funders are late',
+      detail: 'Past the day the funder asked for. Send it, or put the date right.',
+      to: '/bid-manager',
+      action: 'See which',
+    });
+    add({
+      key: 'bids_due',
+      tone: 'warning',
+      count: counts.bid_due + counts.report_due,
+      one: 'bid or report to a funder is due soon',
+      other: 'bids or reports to funders are due soon',
+      detail: 'Finish it and send it before the funder’s deadline.',
+      to: '/bid-manager',
+      action: 'See which',
+    });
+    add({
+      key: 'funds_closing',
+      tone: 'info',
+      count: counts.fund_closing,
+      one: 'fund you meant to bid for closes soon',
+      other: 'funds you meant to bid for close soon',
+      detail: 'The fit check said to bid, and nobody has started.',
+      to: '/bid-manager',
+      action: 'See which',
+    });
+  }
   if (ladder !== null) {
     const late = ladder.counts.overdue + ladder.counts.escalate;
     add({
@@ -751,6 +998,35 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     });
   }
 
+  // Casework: the member's own cases, and those that have yet to start.
+  if (
+    casework !== null &&
+    casework.toDecideCount + casework.waitingCount + casework.openCount > 0
+  ) {
+    figures.push({
+      key: 'cases',
+      title: 'Your cases',
+      to: '/cases',
+      action: 'Open Case Management',
+      items: [
+        {
+          label: 'Your open work',
+          value: count(casework.mineCount),
+          detail:
+            casework.lateCount === 0
+              ? 'None of it is late'
+              : `${count(casework.lateCount)} late for contact, a review or a start`,
+        },
+        { label: 'Your actions to do', value: count(casework.actionCount) },
+        {
+          label: 'Waiting to start',
+          value: count(casework.waitingCount),
+          detail: 'Accepted, not started yet',
+        },
+      ],
+    });
+  }
+
   // Projects, for whoever runs them or buys for them. The money is in the organisation's own currency.
   if (activities !== null && activities.openProjects > 0) {
     const own = activities.totals.find(({ currency }) => currency === activities.currency);
@@ -851,7 +1127,11 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     });
   }
 
+  const unread = (Object.keys(PARTS) as Part[]).filter((part) => failed.has(part));
+
   return {
+    unread: unread.map((part) => PARTS[part].name),
+    mayWait: unread.some((part) => PARTS[part].waits),
     tasks: tasks.sort((a, b) => order[a.tone] - order[b.tone]),
     figures,
     reports:

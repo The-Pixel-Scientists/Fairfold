@@ -11,7 +11,7 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 
-import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
+import { MAX_LARGE_FILE_BYTES } from '@pixel-scientists/domain/files';
 import type {
   Application,
   AttachmentList,
@@ -243,12 +243,12 @@ describe('attaching a file', () => {
   it('refuses a file that would take the application past its total, and links nothing', async () => {
     const draft = await aDraft();
     await asMigratorIn(t.tenantA.id, async (client) => {
-      for (let n = 0; n < 10; n++) {
+      for (let n = 0; n < 5; n++) {
         const id = await insertRow(client, 'app.file', {
           tenant_id: t.tenantA.id,
           name: `Papers ${n}.pdf`,
           content_type: 'application/pdf',
-          size_bytes: MAX_FILE_BYTES,
+          size_bytes: MAX_LARGE_FILE_BYTES,
           created_by: t.ann.membershipId,
         });
         await client.query(
@@ -265,9 +265,9 @@ describe('attaching a file', () => {
       }
     });
     const problem = refused(await attach(t.ann, draft.id, 'f_accounts', 'Accounts.pdf', pdf()));
-    expect(problem.detail).toContain('100 MB');
+    expect(problem.detail).toContain('500 MB');
     expect(problem.errors?.[0]?.field).toBe('f_accounts');
-    expect(await links(draft.id)).toHaveLength(10);
+    expect(await links(draft.id)).toHaveLength(5);
   });
 
   it('lets one of two uploads at once into a question that takes one file', async () => {

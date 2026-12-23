@@ -60,16 +60,28 @@
       "path": "modules/passport"
     },
     {
+      "path": "modules/atlas"
+    },
+    {
+      "path": "modules/finder"
+    },
+    {
       "path": "modules/engage"
     },
     {
       "path": "modules/volunteers"
     },
     {
+      "path": "modules/people"
+    },
+    {
       "path": "modules/connect"
     },
     {
       "path": "modules/field"
+    },
+    {
+      "path": "modules/cases"
     },
     {
       "path": "apps/api"

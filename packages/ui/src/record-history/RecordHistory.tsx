@@ -25,6 +25,8 @@ export interface RecordHistoryProps {
   load: (query: RecordHistoryQuery) => Promise<AuditEventPage>;
   /** What the record is, in words, for the empty message: "this grant". */
   what: string;
+  /** What it holds, in a sentence, for a record whose history is more than its changes. */
+  about?: string;
 }
 
 function Change({ id, change }: { id: string; change: Event['changes'][string] }) {
@@ -213,7 +215,6 @@ export function RecordHistory(props: RecordHistoryProps) {
       title="History"
       actions={
         <Button
-          variant="quiet"
           aria-expanded={open}
           onClick={() => {
             setOpen((was) => !was);
@@ -226,7 +227,9 @@ export function RecordHistory(props: RecordHistoryProps) {
       {open ? (
         <HistoryList {...props} />
       ) : (
-        <p className="text-body text-muted">Every change to {props.what}, who made it and when.</p>
+        <p className="text-body text-muted">
+          {props.about ?? `Every change to ${props.what}, who made it and when.`}
+        </p>
       )}
     </Panel>
   );

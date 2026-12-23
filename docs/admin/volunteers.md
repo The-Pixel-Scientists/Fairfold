@@ -45,7 +45,8 @@ it, and **Save settings** when you have finished.
   claims for it are worked out for you.
 - **Rules.** Whether staff confirm the hours volunteers log, how close to a
   shift someone can give it up on the portal, how many days before something
-  lapses staff are reminded, and whether volunteers can claim expenses.
+  lapses staff are reminded, whether volunteers can claim expenses, and
+  whether they are emailed about their shifts, applications and claims.
 
 Taking out a stage, a check or a list entry keeps the history of it.
 
@@ -99,9 +100,17 @@ After a shift, open it to record who came. The hours of everyone who came are
 logged and confirmed as you save. If you were on the shift yourself, your own
 hours wait for someone else to confirm.
 
-Fairfold does not email people when a shift is moved or cancelled, or when
-they are taken off one. They see it on the portal. Tell them yourself if it is
-soon.
+Fairfold emails people when you give them a place on a shift to come or take
+it away, and when a shift they have a place on moves or is cancelled. Someone
+with places on several shifts of a series you cancel gets one email. It says
+when the shift is, and leaves out the role and the place, as other people may
+read it. Someone with no email address on their record gets nothing, so tell
+them yourself, and anyone else if the shift is soon.
+
+Volunteers also get an email when their application from the portal moves on,
+and when their expense claim is sent back, approved, refused or paid. It asks
+them to sign in and does not say what the news is. Fairfold sends nothing when
+you record that someone has left.
 
 ## Hours
 

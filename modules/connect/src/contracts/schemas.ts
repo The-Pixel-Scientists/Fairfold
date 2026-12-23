@@ -19,6 +19,24 @@ export function line(max: number, empty: ConnectMessage) {
     .refine((value) => value !== '', says(empty));
 }
 
+const HIDDEN_BUT_LINES = /(?![\n\t])[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
+
+/** A few sentences, on as many lines as they take. */
+export function paragraph(max: number, message: ConnectMessage) {
+  return z
+    .string()
+    .trim()
+    .transform((value) => value.replaceAll('\r\n', '\n'))
+    .pipe(
+      z
+        .string()
+        .refine(
+          (value) => value !== '' && value.length <= max && !HIDDEN_BUT_LINES.test(value),
+          says(message),
+        ),
+    );
+}
+
 /**
  * A value from a checked list in a request. Refused with `message`; the
  * OpenAPI document still lists the values.

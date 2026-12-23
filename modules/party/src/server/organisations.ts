@@ -222,6 +222,20 @@ export async function organisationNames(
   return new Map(rows.map(({ id, name }) => [id, name]));
 }
 
+/** Organisations' postcodes by id, for a read that only wants to know which part of the country; an unknown id is left out. */
+export async function organisationPostcodes(
+  tx: Tx,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await partyDb(tx)
+    .selectFrom('party.organisation')
+    .select(['id', 'address_postcode'])
+    .where('id', 'in', [...new Set(ids)])
+    .execute();
+  return new Map(rows.map(({ id, address_postcode }) => [id, address_postcode]));
+}
+
 /**
  * The id of every organisation on record, for a read of the whole tenant,
  * such as the warehouse's, that must tell an organisation's id from a

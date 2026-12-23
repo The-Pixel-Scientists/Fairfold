@@ -9,7 +9,11 @@
 
 import { randomUUID } from 'node:crypto';
 
-import { monitoringTemplate, type ProgrammeFile } from '@pixel-scientists/grants/contracts';
+import {
+  MAX_FILE_ROUNDS,
+  monitoringTemplate,
+  type ProgrammeFile,
+} from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { budget, form, formsApi, notes, title, type FormsApi } from './forms-api.ts';
@@ -164,6 +168,26 @@ describe('the programme file', () => {
       [imported.id],
     );
     expect(versions.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('holds the newest rounds of a programme with more than a file takes (#440)', async () => {
+    const programme = await t.aProgramme({ title: `Long ${randomUUID().slice(0, 8)}` });
+    const years = Array.from({ length: MAX_FILE_ROUNDS + 2 }, (_, index) => 2027 + index);
+    for (const year of years) {
+      await t.aRound(programme.id, {
+        title: `Round ${String(year)}`,
+        opensAt: `${String(year)}-02-01T09:00`,
+        closesAt: `${String(year)}-03-01T17:00`,
+      });
+    }
+
+    const file = await answer<ProgrammeFile>(exportOf(programme.id));
+    expect(file.rounds.map((entry) => entry.round.title)).toEqual(
+      years.slice(2).map((year) => `Round ${String(year)}`),
+    );
+    expect(await answer<Imported>(importAs(t.managerB, file), 201)).toMatchObject({
+      rounds: MAX_FILE_ROUNDS,
+    });
   });
 
   it('answers the programme it made when an import is retried, and makes no second one', async () => {

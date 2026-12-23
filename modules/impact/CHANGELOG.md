@@ -15,6 +15,10 @@ Planned as `impact-v0.1.0`, the first release, for the wave 2 launch in June
 - Targets for the funder as a whole or for one programme, with a baseline.
 - Results from the funder's own measurement or from a grantee's report,
   linked to the application.
+- Indicators as questions in a progress report's form, whose answers arrive
+  as figures for staff to accept.
+- The progress report a result came from, on the result, in the download and
+  in the warehouse.
 - Progress for each indicator against its target, for every programme or one.
 - Results from a project the charity runs itself, recorded in Activities.
 - Learning notes on a framework or an outcome.

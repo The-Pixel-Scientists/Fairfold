@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { restrictableRecords } from '@pixel-scientists/domain/platform';
 import { getTeam } from '@pixel-scientists/domain/platform/team';
 import type { Invitation, Member, Team } from '@pixel-scientists/domain/platform/team';
 import {
@@ -19,13 +20,14 @@ import type { ShortcutGroup } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../../api.ts';
+import type { NavigationSession } from '../../shell/navigation.ts';
 import { loadTimeZone } from '../audit-log/loaders.ts';
 import { ConfirmDialog, InviteDialog, RolesDialog } from './ChangeDialogs.tsx';
 import type { DialogProps } from './ChangeDialogs.tsx';
 import { displayName, perform } from './change.ts';
 import type { Change } from './change.ts';
 import { InvitationsTable, MembersTable } from './MembersTable.tsx';
-import { ROLES_PATH } from './paths.ts';
+import { EMERGENCY_ACCESS_PATH, ROLES_PATH } from './paths.ts';
 import { consoleRoles, OwnRolesProvider, roleDescription, useRoleLabel } from './roleChoices.tsx';
 import { useStepUp } from './useStepUp.tsx';
 
@@ -54,6 +56,13 @@ const plural = (count: number, one: string, many: string) =>
 
 function TeamView() {
   const { state: session, reload } = useSession();
+  // Only a tool that keeps records to named people has emergencies to check.
+  const checksEmergencies =
+    useCan('platform.break_glass.review') &&
+    session.status === 'ready' &&
+    (session.session as NavigationSession).modules?.some((id) =>
+      restrictableRecords.some((record) => record.startsWith(`${id}.`)),
+    ) === true;
   const { state, retry } = useLoad(loadTeam);
   const stepUp = useStepUp();
   const [changed, setChanged] = useState<Team | null>(null);
@@ -205,7 +214,10 @@ function TeamView() {
                   <h2 id="role-guide" className="text-lg font-semibold tracking-tight text-ink">
                     What each role can do
                   </h2>
-                  <Link to={ROLES_PATH}>Change what roles can do, or add your own</Link>
+                  <span className="flex flex-wrap gap-x-5 gap-y-1">
+                    {checksEmergencies && <Link to={EMERGENCY_ACCESS_PATH}>Emergency access</Link>}
+                    <Link to={ROLES_PATH}>Change what roles can do, or add your own</Link>
+                  </span>
                 </div>
                 <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
                   {[...consoleRoles, ...team.ownRoles.map(({ key }) => key)].map((role) => (

@@ -45,9 +45,9 @@ describe('role map', () => {
     }
   });
 
-  it('grants every permission to some role, except emergency access until its role is in the database', () => {
+  it('grants every permission to some role', () => {
     const granted = new Set<Permission>(roleIds.flatMap((id) => roles[id].permissions));
-    expect(permissionIds.filter((p) => !granted.has(p))).toEqual(['platform.break_glass.use']);
+    expect(permissionIds.filter((p) => !granted.has(p))).toEqual([]);
   });
 
   it('give equality monitoring answers only to the data protection lead, who holds nothing else but the overview (ADR 0032)', () => {
@@ -67,6 +67,7 @@ describe('role map', () => {
       // Its own interests, and the policies staff are asked to read (#394).
       'governance.policies.read',
       'governance.interests.declare',
+      'people.panel.score',
     ]);
     expect(roles.programme_manager.permissions).not.toContain('insight.monitoring.report');
   });
@@ -80,12 +81,12 @@ describe('role map', () => {
     }
   });
 
-  it('leave managing teams and reviewing emergency access to administrators, and opening it to no role yet (ADR 0037)', () => {
+  it('leave managing teams to administrators, reviewing emergency access to them and the safeguarding lead, and opening it to the safeguarding lead alone (ADR 0037)', () => {
     const holders = (permission: Permission) =>
       roleIds.filter((id) => (roles[id].permissions as readonly Permission[]).includes(permission));
     expect(holders('platform.teams.manage')).toEqual(['tenant_admin']);
-    expect(holders('platform.break_glass.use')).toEqual([]);
-    expect(holders('platform.break_glass.review')).toEqual(['tenant_admin']);
+    expect(holders('platform.break_glass.use')).toEqual(['safeguarding_lead']);
+    expect(holders('platform.break_glass.review')).toEqual(['tenant_admin', 'safeguarding_lead']);
   });
 
   it('let every console role search, except the data protection lead', () => {
@@ -112,7 +113,9 @@ describe('permissionsFor', () => {
       'impact.figures.report',
       'volunteers.own.manage',
       'governance.boards.join',
+      'privacy.requests.send',
       'passport.requests.open',
+      'people.applications.own',
     ]);
     expect(permissionsFor(['applicant'], 'console')).toEqual([]);
   });

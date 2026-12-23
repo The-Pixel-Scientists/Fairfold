@@ -18,13 +18,15 @@ describe('the portal sections', () => {
     expect(new Set(portalModules.map(({ id }) => id)).size).toBe(portalModules.length);
   });
 
-  it('start with party, then grants, then forms, then the board, then volunteering', () => {
+  it('start with party, then grants, then forms, then the board, volunteering, jobs and their data', () => {
     expect(portalModules.map(({ id }) => id)).toEqual([
       'party',
       'grants',
       'forms',
       'governance',
       'volunteers',
+      'people',
+      'privacy',
     ]);
   });
 });

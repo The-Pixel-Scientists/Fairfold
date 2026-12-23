@@ -123,7 +123,7 @@ describe('the audit log', () => {
     expect(items[0]?.textContent).toContain('Beforedraft');
     expect(items[0]?.textContent).toContain('Afteropen');
     expect(items[1]?.textContent).toContain('BeforeNot recorded');
-    expect(items[1]?.textContent).toContain('After2026-12-01');
+    expect(items[1]?.textContent).toContain('After1 December 2026');
     expect(items[2]?.textContent).toContain('Changed');
     expect(items[2]?.textContent).not.toContain('Before');
   });
@@ -188,7 +188,7 @@ describe('the audit log', () => {
     expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Module' }).value).toBe(
       'grants',
     );
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Entity ID' }).value).toBe(
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Record ID' }).value).toBe(
       uuid(7),
     );
     expect(screen.getByLabelText<HTMLInputElement>('From').value).toBe('2026-10-01');
@@ -212,6 +212,28 @@ describe('the audit log', () => {
 
     await waitFor(() => {
       expect(window.location.search).toBe(`?module=grants&byMembershipId=${ADA}`);
+    });
+    await waitFor(() => {
+      expect(rowAt(0).getByRole('rowheader').textContent).toBe('14 October 2026, 2:03pm');
+    });
+  });
+
+  it('leaves out views of records when asked (#420)', async () => {
+    const user = userEvent.setup();
+    await openLog({
+      [EVENTS]: page([event(1)]),
+      [`${EVENTS}?views=hidden`]: page([event(2)]),
+    });
+    await screen.findByRole('table');
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Views of records' }),
+      'Left out',
+    );
+    await user.click(screen.getByRole('button', { name: 'Apply filters' }));
+
+    await waitFor(() => {
+      expect(window.location.search).toBe('?views=hidden');
     });
     await waitFor(() => {
       expect(rowAt(0).getByRole('rowheader').textContent).toBe('14 October 2026, 2:03pm');
@@ -243,10 +265,10 @@ describe('the audit log', () => {
     await openLog();
     await screen.findByRole('table');
 
-    await user.type(screen.getByRole('textbox', { name: 'Entity ID' }), 'abc');
+    await user.type(screen.getByRole('textbox', { name: 'Record ID' }), 'abc');
     await user.click(screen.getByRole('button', { name: 'Apply filters' }));
 
-    const field = screen.getByRole('textbox', { name: 'Entity ID' });
+    const field = screen.getByRole('textbox', { name: 'Record ID' });
     expect(field.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(field);
     expect(screen.getByText(/Enter the whole ID/)).toBeTruthy();

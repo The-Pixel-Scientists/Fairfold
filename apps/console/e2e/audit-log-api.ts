@@ -7,7 +7,7 @@
 // checks each one against its contract, and so does this stand-in for what it
 // takes.
 
-import { auditEventQuerySchema } from '@pixel-scientists/domain/platform/audit-log';
+import { auditEventQuerySchema, isViewAction } from '@pixel-scientists/domain/platform/audit-log';
 import type { AuditEvent } from '@pixel-scientists/domain/platform/audit-log';
 import type { Page } from '@playwright/test';
 
@@ -67,10 +67,12 @@ const indexOf = (cursor: string) => Number(Buffer.from(cursor, 'base64url').toSt
 function list(held: readonly AuditEvent[], search: URLSearchParams): Reply {
   const parsed = auditEventQuerySchema.safeParse(Object.fromEntries(search));
   if (!parsed.success) return problem(400, 'This filter is not valid.');
-  const { module, action, entityType, entityId, byMembershipId, from, to, cursor } = parsed.data;
+  const { module, action, entityType, entityId, byMembershipId, from, to, views, cursor } =
+    parsed.data;
   const matching = held.filter(
     (item) =>
       (module === undefined || item.entityType.startsWith(`${module}.`)) &&
+      (views === undefined || !isViewAction(item.action)) &&
       (action === undefined || item.action === action) &&
       (entityType === undefined || item.entityType === entityType) &&
       (entityId === undefined || item.entityId === entityId) &&

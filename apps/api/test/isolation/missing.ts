@@ -5,7 +5,9 @@
 // each to ask for. They are only ever read by id, so they need no more than
 // the database asks of them.
 
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+
+import { BID_STEP, BID_WORKFLOW, bidWorkflow } from '@pixel-scientists/finder/contracts';
 
 import {
   addList,
@@ -22,9 +24,22 @@ import {
   versionRow,
 } from '../../../../packages/db/test/governance/fixtures.ts';
 import { importJobRow, referenceRow } from '../../../../packages/db/test/crm/fixtures.ts';
+import {
+  addBidParts,
+  answerRow,
+  choiceRow as finderChoiceRow,
+  questionRow as bidQuestionRow,
+  reportRow as bidReportRow,
+} from '../../../../packages/db/test/finder/fixtures.ts';
 import { runRow } from '../../../../packages/db/test/insight/fixtures.ts';
 import { requestRow } from '../../../../packages/db/test/job-request/fixtures.ts';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
+import {
+  documentRow,
+  monitoringRow,
+  offerRow,
+  wantedDocumentRow,
+} from '../../../../packages/db/test/people/fixtures.ts';
 import {
   addShareParts,
   bankRow,
@@ -33,6 +48,7 @@ import {
   yearRow,
 } from '../../../../packages/db/test/passport/fixtures.ts';
 import {
+  asMigratorIn,
   committedIn,
   insertRow,
   type Row,
@@ -80,6 +96,26 @@ export async function seatTrustee(
     [access, member],
   );
 }
+
+/**
+ * Says which funder in the open grants data a funder is, so a request can name
+ * one. That data is the same for everybody, so both funders say the same one.
+ */
+export const nameOpenFunder = (tenant: TestTenant): Promise<unknown> =>
+  asMigratorIn(tenant.id, async (client) => {
+    // Only the role that loads the data can read it here.
+    await client.query('SET LOCAL ROLE owner_atlas_add_open_grants');
+    const { rows } = await client.query<{ id: string }>(
+      'SELECT id FROM atlas.open_funder ORDER BY name LIMIT 1',
+    );
+    await client.query('RESET ROLE');
+    await client.query(
+      `INSERT INTO atlas.setting (tenant_id, own_funder_id, created_by, updated_by)
+       SELECT tenant_id, $1, id, id FROM app.membership LIMIT 1
+       ON CONFLICT (tenant_id) DO UPDATE SET own_funder_id = excluded.own_funder_id`,
+      [rows[0]?.id],
+    );
+  });
 
 export async function addMissing(tenant: TestTenant, order: Order): Promise<void> {
   await withClient('migrator', (client) =>
@@ -138,12 +174,17 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     file({ name: 'export.json', content_type: 'application/json', job_output: true });
   const by = { created_by: member };
   /** A request for a sign-off, as the two kinds of change to a grant wait for. */
-  const approval = async (key: string, step: string, permission: string): Promise<string> => {
+  const approval = async (
+    key: string,
+    step: string,
+    permission: string,
+    shipped?: object,
+  ): Promise<string> => {
     const definition = await make('app.workflow_definition', { key, ...by });
     const version = await make('app.workflow_definition_version', {
       definition_id: definition,
       version: 1,
-      document: {
+      document: shipped ?? {
         key,
         version: 1,
         sensitiveRead: false,
@@ -189,6 +230,29 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   await insertRow(client, 'passport.extra_detail', extraDetailRow(tenant, member));
   await insertRow(client, 'passport.profile_year', yearRow(tenant, member));
   await insertRow(client, 'passport.bank_evidence', bankRow(tenant, member));
+
+  // Bid Manager. In the demo a charity writes bids, and the funder does not.
+  const bidding = await addBidParts(client, tenant);
+  const author = { created_by: bidding.member, updated_by: bidding.member };
+  await make('finder.funder_contact', {
+    funder_id: bidding.funder,
+    person_id: await addPerson(client, tenant),
+    role: 'Grants officer',
+    ...author,
+  });
+  for (const list of ['answer_topic', 'budget_heading', 'result_reason']) {
+    await insertRow(client, 'finder.choice', finderChoiceRow(tenant, bidding.member, list));
+  }
+  await make('finder.fit_question', { question: 'Synthetic question', ...author });
+  const answer = await insertRow(client, 'finder.answer', answerRow(tenant, bidding.member));
+  await make('finder.answer_version', {
+    answer_id: answer,
+    number: 1,
+    body: 'Synthetic words',
+    created_by: bidding.member,
+  });
+  await insertRow(client, 'finder.bid_question', bidQuestionRow(tenant, bidding));
+  await insertRow(client, 'finder.bid_report', bidReportRow(tenant, bidding));
 
   // Grants.
   // A file is added to a draft and a sign-off asked for by the member signed
@@ -359,6 +423,30 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     ),
   });
 
+  await make('finder.bid_file', {
+    bid_id: bidding.bid,
+    file_id: await file(),
+    what: 'Accounts',
+    ...author,
+  });
+  await make('finder.bid_approval', {
+    bid_id: bidding.bid,
+    approval_request_id: await approval(
+      BID_WORKFLOW,
+      BID_STEP,
+      'finder.bids.sign_off',
+      bidWorkflow,
+    ),
+    put_forward: JSON.stringify({
+      funderId: bidding.funder,
+      fundId: null,
+      currency: 'GBP',
+      askedMinor: 500_000,
+      questions: [],
+      budget: [],
+    }),
+  });
+
   const assisted = await one(
     `SELECT a.round_id, a.form_version_id, a.applicant_person_id, o.id AS organisation_id
        FROM grants.application a, party.organisation o
@@ -393,6 +481,39 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
       WHERE id = (SELECT id FROM grants.historic_file ORDER BY ${order('grants.historic_file')} LIMIT 1)`,
     [await file(), member],
   );
+  /** A file on its way in parts, none of which has arrived. */
+  const upload = async (target: string, began: string): Promise<void> => {
+    const id = await make('app.file', {
+      name: 'Building plans.pdf',
+      content_type: 'application/pdf',
+      size_bytes: 12_000_000,
+      created_by: began,
+    });
+    await make('app.file_upload', {
+      id,
+      created_by: began,
+      target,
+      storage_upload_id: 'walk-upload',
+      part_bytes: 8_388_608,
+      parts: 2,
+    });
+    for (const part of [1, 2]) await make('app.file_upload_part', { file_id: id, part });
+  };
+  const draft = await one(
+    `SELECT a.id, m.id AS member FROM grants.application a
+       JOIN party.person p ON p.id = a.applicant_person_id
+       JOIN app.membership m ON m.user_id = p.user_id
+      WHERE a.status = 'draft' AND a.submission_route = 'portal'`,
+    'grants.application a',
+    'party.person p',
+    'app.membership m',
+  );
+  await upload(`grants.application:${draft['id'] ?? ''}:f_accounts`, draft['member'] ?? '');
+  const { id: waiting = '' } = await one(
+    'SELECT id FROM grants.historic_file WHERE file_id IS NULL',
+    'grants.historic_file',
+  );
+  await upload(`grants.historic_file:${waiting}`, member);
 
   // Forms.
   await make('forms.response', {
@@ -456,6 +577,28 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   }
   const claim = await insertRow(client, 'volunteers.expense_claim', claimRow(tenant, parts));
   await insertRow(client, 'volunteers.expense_item', claimItemRow(tenant, parts, claim));
+
+  // Recruitment. The demo's applicant is asked to choose an interview time, for a job wanting no file.
+  const jobApplication = await one(
+    `SELECT c.id AS candidate, c.vacancy_id AS vacancy, w.item_id AS item
+       FROM people.candidate c JOIN party.person p ON p.id = c.person_id
+       JOIN people.stage t ON t.id = c.stage_id CROSS JOIN people.wanted_document w
+      WHERE p.user_id IS NOT NULL AND t.kind = 'interview'`,
+    'people.candidate c',
+    'party.person p',
+    'people.stage t',
+    'people.wanted_document w',
+  );
+  const candidate = {
+    member,
+    candidate: jobApplication['candidate'] ?? '',
+    vacancy: jobApplication['vacancy'] ?? '',
+    item: jobApplication['item'] ?? '',
+  };
+  await insertRow(client, 'people.wanted_document', wantedDocumentRow(tenant, candidate));
+  await insertRow(client, 'people.document', documentRow(tenant, candidate, await file()));
+  await insertRow(client, 'people.monitoring_response', monitoringRow(tenant, candidate));
+  await insertRow(client, 'people.offer', offerRow(tenant, candidate));
 
   // Organisations, people and CRM.
   await insertRow(client, 'crm.external_reference', referenceRow(tenant, organisation, member));
@@ -540,6 +683,63 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     });
   }
 
+  // Case Management: one of everything on a case that is open to everyone who works on cases.
+  const onCase = {
+    case_id: (
+      await one(
+        `SELECT c.id FROM cases.case c WHERE c.id = (
+           SELECT l.id FROM cases.case l WHERE NOT l.restricted AND l.state = 'open'
+            ORDER BY ${order('cases.case', 'l', 'DESC')} LIMIT 1)`,
+        'cases.case c',
+      )
+    )['id'],
+    ...by,
+  };
+  const changed = { ...onCase, updated_by: member };
+  const goal = await make('cases.goal', { ...changed, title: 'Find a course' });
+  await make('cases.action', {
+    ...changed,
+    goal_id: goal,
+    title: 'Ring the college',
+    done_by: 'client',
+  });
+  await make('cases.appointment', {
+    ...changed,
+    kind: 'review',
+    starts_at: '2030-01-15T09:00:00Z',
+    membership_id: member,
+  });
+  await make('cases.assessment', {
+    ...changed,
+    version_id: (
+      await one(
+        'SELECT id FROM cases.assessment_version WHERE published_at IS NOT NULL',
+        'cases.assessment_version',
+      )
+    )['id'],
+    done_on: '2026-12-15',
+  });
+  await make('cases.document', {
+    ...onCase,
+    file_id: await file(),
+    title: 'Consent form',
+    kind: 'consent',
+  });
+  await make('cases.flag', { ...onCase, kind: 'health', level: 'note', detail: 'Uses an inhaler' });
+  await make('cases.case_access', { ...onCase, kind: 'named', membership_id: member });
+  await make('cases.copy_request', { case_id: onCase.case_id, due_on: '2030-01-15' });
+  await make('app.break_glass', {
+    id: randomUUID(),
+    membership_id: member,
+    record_type: 'cases.case',
+    record_id: onCase.case_id,
+    reason_code: 'safeguarding_concern',
+    reason_text_ciphertext: randomBytes(48),
+    granted_at: '2026-12-15T09:00:00Z',
+    expires_at: '2026-12-15T10:00:00Z',
+    retain_until: '2032-12-15T09:00:00Z',
+  });
+
   // Impact.
   const result = await one(
     `SELECT i.id AS result_id, i.framework_id FROM impact.result i
@@ -563,6 +763,19 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     ...figure,
     file_id: await file(),
     added_by: member,
+  });
+
+  // Communications. The demo's stories have no pictures.
+  await make('engage.story_picture', {
+    story_id: (await one("SELECT id FROM engage.story WHERE state = 'draft'", 'engage.story'))[
+      'id'
+    ],
+    file_id: await file({ name: 'Garden.jpg', content_type: 'image/jpeg' }),
+    alt_text: 'A garden with nobody in it',
+    usage_right: 'own',
+    shows_people: false,
+    ...by,
+    updated_by: member,
   });
 
   // Reporting.

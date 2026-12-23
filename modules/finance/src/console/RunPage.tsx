@@ -68,33 +68,25 @@ import {
   today,
 } from './words.ts';
 
-/** What to do about a paid payment: say it came back, or undo that. */
+/** What to do about a payment recorded as come back. */
 interface Returns {
   /** Whether the member may record returns: those who record runs paid. */
   canReturn: boolean;
-  ask: (item: PaymentRunItem) => void;
   undo: (item: PaymentRunItem) => void;
 }
 
-/** Where a payment of a paid run stands: paid, or sent back by the bank (#285). */
+/**
+ * Where a payment of a paid run stands: paid, or sent back by the bank
+ * (#285). Saying one came back is an action of the whole table, so a paid
+ * row says only that it is paid (#420).
+ */
 function PaidState({ item, returns }: { item: PaymentRunItem; returns: Returns }) {
   const back = item.cameBack;
   return (
     <span className="flex flex-col items-start gap-1">
       {back === null ? <Tag tone="success">Paid</Tag> : <Tag tone="warning">Came back</Tag>}
-      {returns.canReturn && back === null && (
-        <Button
-          variant="quiet"
-          onClick={() => {
-            returns.ask(item);
-          }}
-        >
-          It came back<span className="sr-only">: {item.payeeName}</span>
-        </Button>
-      )}
       {returns.canReturn && back !== null && back.againId !== null && (
         <Button
-          variant="quiet"
           onClick={() => {
             returns.undo(item);
           }}
@@ -153,28 +145,41 @@ const itemColumnsIn = (
       ]),
 ];
 
-const RETURN_FIELDS = ['returnedOn', 'reason', 'note'] as const;
+const RETURN_FIELDS = ['requestId', 'returnedOn', 'reason', 'note'] as const;
+
+const WHICH_PAYMENT = 'Choose which payment came back.';
 
 /** Records that the bank sent one payment back, which asks for it to be paid again. */
 function ReturnDialog({
-  item,
+  open,
+  items,
+  currency,
   paidOn,
   onClose,
   onReturned,
   stepUp,
 }: {
-  item: PaymentRunItem | null;
+  open: boolean;
+  /** The run's payments that have not come back. */
+  items: readonly PaymentRunItem[];
+  currency: string;
   paidOn: string;
   onClose: () => void;
   onReturned: (item: PaymentRunItem) => void;
   stepUp: StepUp;
 }) {
+  const [requestId, setRequestId] = useState('');
   const [returnedOn, setReturnedOn] = useState<string | null>(today());
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   // The answers live here, not in the dialog, so a round trip to confirm sign-in keeps them.
   const form = useSubmit(RETURN_FIELDS, async () => {
-    if (item === null) return;
+    const item = items.find((each) => each.requestId === requestId);
+    if (item === undefined) {
+      throw new ProblemError(400, WHICH_PAYMENT, {
+        errors: [{ field: 'requestId', message: WHICH_PAYMENT }],
+      });
+    }
     if (!Object.hasOwn(returnReasons, reason)) {
       throw new ProblemError(400, financeMessages.returnReason, {
         errors: [{ field: 'reason', message: financeMessages.returnReason }],
@@ -189,20 +194,41 @@ function ReturnDialog({
     );
     if (done === null) return;
     onReturned(item);
+    setRequestId('');
     setReason('');
     setNote('');
   });
   return (
     <Dialog
-      open={item !== null && !stepUp.asking}
-      onOpenChange={(open) => {
-        if (!open) onClose();
+      open={open && !stepUp.asking}
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
       title="Record a payment that came back"
-      description={`The bank sent back ${item === null ? 'this payment' : `${pounds(item.amountMinor)} to ${item.payeeName}`}. It goes back to waiting, so the next run pays it again. Check the payee's bank details first if they were the problem.`}
+      description="It goes back to waiting, so the next run pays it again. Check the payee's bank details first if they were the problem."
     >
       <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
         <ErrorSummary key={form.attempt} errors={form.errors} />
+        <FormField
+          label="Which payment came back?"
+          id="requestId"
+          error={form.errorFor('requestId')}
+        >
+          <Select
+            name="requestId"
+            value={requestId}
+            onChange={(event) => {
+              setRequestId(event.target.value);
+            }}
+          >
+            <option value="">Choose a payment</option>
+            {items.map((item) => (
+              <option key={item.requestId} value={item.requestId}>
+                {`${item.payeeName}, ${pounds(item.amountMinor, currency)}, due ${formatDate(item.dueOn)}`}
+              </option>
+            ))}
+          </Select>
+        </FormField>
         <DateInput
           legend="When did the money come back?"
           hint={`On or after ${formatDate(paidOn)}, the day it was paid.`}
@@ -513,13 +539,13 @@ function Run({ loaded }: { loaded: PaymentRun }) {
   const newAccounts = run.items.filter((item) => item.newAccount).length;
   const open = run.status !== 'paid' && run.status !== 'cancelled';
   const canRelease = useCan('finance.payment_runs.release');
-  const [returning, setReturning] = useState<PaymentRunItem | null>(null);
+  const [returning, setReturning] = useState(false);
   const cameBack = run.items.filter((item) => item.cameBack !== null);
+  const paid = run.items.filter((item) => item.cameBack === null);
   const returns: Returns | null =
     run.status === 'paid'
       ? {
           canReturn: canRelease,
-          ask: setReturning,
           undo: (item) =>
             void action.run(
               async () => {
@@ -623,7 +649,22 @@ function Run({ loaded }: { loaded: PaymentRun }) {
           <NextStep run={run} setRun={setRun} action={action} stepUp={stepUp} />
         </div>
       </Panel>
-      <Panel title="Payments in this run">
+      <Panel
+        title="Payments in this run"
+        actions={
+          run.status === 'paid' &&
+          canRelease &&
+          paid.length > 0 && (
+            <Button
+              onClick={() => {
+                setReturning(true);
+              }}
+            >
+              Record a payment that came back
+            </Button>
+          )
+        }
+      >
         <DataTable
           caption="What this run pays"
           captionHidden
@@ -638,14 +679,16 @@ function Run({ loaded }: { loaded: PaymentRun }) {
       <RunHistory runId={run.id} />
       {run.paidOn !== null && (
         <ReturnDialog
-          item={returning}
+          open={returning}
+          items={paid}
+          currency={run.currency}
           paidOn={run.paidOn}
           stepUp={stepUp}
           onClose={() => {
-            setReturning(null);
+            setReturning(false);
           }}
           onReturned={(item) => {
-            setReturning(null);
+            setReturning(false);
             void action.run(
               () => loadRun(run.id),
               (reloaded) => {

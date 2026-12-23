@@ -9,7 +9,7 @@ import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 import type { Page } from '@playwright/test';
 
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
-import { consentQuery, member, stubConnect, webhookId } from './connect-api.ts';
+import { consentQuery, member, proposalIds, stubConnect, webhookId } from './connect-api.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
 const expect = strictExpect.configure({ timeout: 15_000 });
@@ -70,6 +70,64 @@ const states = [
       await stubConnect(page, { permissions: member });
       await page.goto('/northfield/integrations/authorise?client_id=nothing');
       await expect(page.getByText('This request is not complete')).toBeVisible();
+    },
+  },
+  {
+    name: 'the changes agents have proposed, with their figures',
+    open: async (page: Page) => {
+      await stubConnect(page);
+      await page.goto('/northfield/integrations/proposals');
+      await expect(
+        page.getByRole('table', { name: /^Changes waiting for a decision/ }),
+      ).toBeVisible();
+      await page.getByText('Show the numbers').click();
+      await expect(
+        page.getByRole('table', { name: /^Proposed changes, by the month/ }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: 'a proposed change to decide on',
+    open: async (page: Page) => {
+      await stubConnect(page);
+      await page.goto(`/northfield/integrations/proposals/${proposalIds.waiting}`);
+      await expect(page.getByRole('button', { name: 'Make this change' })).toBeVisible();
+    },
+  },
+  {
+    name: 'withdrawing a proposed change',
+    open: async (page: Page) => {
+      await stubConnect(page);
+      await page.goto(`/northfield/integrations/proposals/${proposalIds.waiting}`);
+      await page.getByRole('button', { name: 'Withdraw it' }).click();
+      await expect(page.getByRole('dialog', { name: 'Withdraw this change?' })).toBeVisible();
+    },
+  },
+  {
+    name: 'a proposed change whose record has moved on',
+    open: async (page: Page) => {
+      await stubConnect(page);
+      await page.goto(`/northfield/integrations/proposals/${proposalIds.moved}`);
+      await expect(page.getByText('The record has changed since this was proposed')).toBeVisible();
+      await expect(page.getByRole('columnheader', { name: 'As it stands now' })).toBeVisible();
+    },
+  },
+  {
+    name: 'a proposed change that was made',
+    open: async (page: Page) => {
+      await stubConnect(page);
+      await page.goto(`/northfield/integrations/proposals/${proposalIds.made}`);
+      await expect(page.getByText('The change was made')).toBeVisible();
+    },
+  },
+  {
+    name: 'the settings for proposed changes, with a problem',
+    open: async (page: Page) => {
+      await stubConnect(page);
+      await page.goto('/northfield/integrations/proposal-settings');
+      await page.getByRole('textbox', { name: 'Days a change waits for a decision' }).fill('400');
+      await page.getByRole('button', { name: 'Save settings' }).click();
+      await expect(page.getByRole('alert', { name: 'There is a problem' })).toBeVisible();
     },
   },
   {

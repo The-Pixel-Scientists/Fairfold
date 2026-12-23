@@ -284,8 +284,11 @@ describe('where notes are never returned', () => {
         embedOrigins: () => Promise.resolve([]),
       },
     });
-    const noteRoutes = routes.filter(({ contract }) =>
-      /\/(notes|mentionable-members)/.test(contract.path),
+    // Case Management, the Funding Map and Bid Manager keep notes of their own, not on an application.
+    const noteRoutes = routes.filter(
+      ({ contract }) =>
+        /\/(notes|mentionable-members)/.test(contract.path) &&
+        !['cases', 'atlas', 'finder'].includes(contract.module),
     );
 
     expect(noteRoutes).toHaveLength(3);

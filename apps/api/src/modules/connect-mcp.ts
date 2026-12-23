@@ -28,7 +28,12 @@
 // One tool is not a route: connect's drafting tool (issue #127). It saves
 // a draft note, email or summary for the member the agent acts for, and
 // nothing else. The draft waits for that member, who reads it and uses it
-// or discards it in the console. No tool can award, reject, release or pay.
+// or discards it in the console.
+//
+// Others propose a change (ADR 0082): one for each change route a contract
+// marks for it. The call keeps what the agent asked for, for a person who
+// may make that change to decide on, and never reaches the route's handler
+// (connect-proposals.ts). No tool can award, reject, release or pay.
 
 import { randomBytes } from 'node:crypto';
 
@@ -54,6 +59,7 @@ import type { SessionRead } from '../context.ts';
 import { ApiError } from '../problems.ts';
 import type { Route } from '../routes/register.ts';
 import { credentialKinds } from './connect-secrets.ts';
+import { proposableRoutes, proposalInput } from './connect-proposals.ts';
 import type { AgentEndpoint } from './types.ts';
 
 declare module 'fastify' {
@@ -80,7 +86,13 @@ export interface DraftingTool extends ToolEntry {
   readonly inputSchema: Readonly<Record<string, unknown>>;
 }
 
-export type CatalogueTool = RouteTool | DraftingTool;
+/** A tool that keeps a change for a person to decide on (ADR 0082). */
+export interface ProposingTool extends ToolEntry {
+  readonly kind: 'propose';
+  readonly inputSchema: Readonly<Record<string, unknown>>;
+}
+
+export type CatalogueTool = RouteTool | DraftingTool | ProposingTool;
 
 const draftingTool: DraftingTool = {
   kind: 'draft',
@@ -89,6 +101,7 @@ const draftingTool: DraftingTool = {
   module: 'connect',
   // It sends nothing out: it answers with the new draft's id alone.
   carries: 'internal',
+  does: 'drafts',
   inputSchema: z.toJSONSchema(agentDraftInputSchema, { io: 'input' }),
 };
 
@@ -127,7 +140,8 @@ function inputOf(contract: RouteContract): Pick<RouteTool, 'inputSchema' | 'para
 
 /**
  * Every tool the routes offer, by name: one for each console read that a
- * contract marks with a tool name. Two routes with one tool name stop
+ * contract marks with a tool name, and one for each change it lets an agent
+ * propose. Two routes with one tool name stop
  * start-up.
  */
 export function toolCatalogue(routes: readonly Route[]): readonly CatalogueTool[] {
@@ -144,12 +158,28 @@ export function toolCatalogue(routes: readonly Route[]): readonly CatalogueTool[
         title: contract.summary,
         module: contract.module,
         carries,
+        does: 'reads',
         contract,
         ...inputOf(contract),
       },
     ];
   });
-  const tools = [...reads, draftingTool];
+  const proposals = proposableRoutes(routes).map((change): ProposingTool => {
+    const { name, title, module, carries, does } = change.tool;
+    return {
+      kind: 'propose',
+      name,
+      title,
+      module,
+      carries,
+      does,
+      inputSchema: z.toJSONSchema(proposalInput(change), {
+        io: 'input',
+        unrepresentable: 'any',
+      }),
+    };
+  });
+  const tools = [...reads, ...proposals, draftingTool];
   const seen = new Set<string>();
   for (const { name } of tools) {
     if (seen.has(name)) throw new Error(`The agent tool ${name} is defined twice.`);
@@ -164,11 +194,20 @@ const describeRead = (tool: RouteTool): string =>
     ? 'and may include personal data.'
     : 'and carries no personal data.');
 
-const describe = (tool: CatalogueTool): string =>
-  tool.kind === 'draft'
-    ? `${tool.title}. It changes no record and decides nothing: the draft waits for that person, ` +
+function describe(tool: CatalogueTool): string {
+  if (tool.kind === 'read') return describeRead(tool);
+  if (tool.kind === 'draft') {
+    return (
+      `${tool.title}. It changes no record and decides nothing: the draft waits for that person, ` +
       'who reads it and then uses it or discards it.'
-    : describeRead(tool);
+    );
+  }
+  return (
+    `Propose a change for a person to decide on: ${tool.title}. ` +
+    'It changes nothing: a person who may make this change sees what the record says now and what ' +
+    'it would say, and makes it or declines it. Send only the parts that should change, and why.'
+  );
+}
 
 /** The path and query of the wrapped route for these arguments, or the argument that is missing. */
 function addressOf(
@@ -338,6 +377,17 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
     }
   }
 
+  const use = (
+    request: FastifyRequest,
+    caller: AgentCaller,
+    tool: CatalogueTool,
+    args: Readonly<Record<string, unknown>>,
+  ): Promise<ToolOutcome> => {
+    if (tool.kind === 'draft') return agents.saveDraft(caller, args);
+    if (tool.kind === 'propose') return agents.propose(caller, tool.name, args, request.id);
+    return call(request, caller, tool, args);
+  };
+
   async function handle(request: FastifyRequest, reply: FastifyReply): Promise<unknown> {
     // The guard refuses this too; the endpoint holds to it wherever it is mounted.
     if (request.headers.origin !== undefined) {
@@ -367,6 +417,7 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
       title: tool.title,
       description: describe(tool),
       inputSchema: tool.inputSchema,
+      readOnly: tool.kind === 'read',
     }));
     const answer = await answerMcp(
       {
@@ -386,9 +437,7 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
           const outcome =
             caller.callsInHour >= caller.callsPerHour
               ? overLimit(caller.callsPerHour)
-              : tool.kind === 'draft'
-                ? await agents.saveDraft(caller, args)
-                : await call(request, caller, tool, args);
+              : await use(request, caller, tool, args);
           await agents.recordCall(caller, {
             tool: name,
             status: outcome.status,

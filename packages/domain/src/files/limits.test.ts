@@ -25,14 +25,14 @@ describe('upload limits', () => {
         counts: 'bytes',
         key: 'membership',
         windowSeconds: 43_200,
-        max: 262_144_000,
+        max: 1_073_741_824,
       },
       upload_files_address: { counts: 'files', key: 'address', windowSeconds: 3600, max: 300 },
       upload_bytes_address: {
         counts: 'bytes',
         key: 'address',
         windowSeconds: 43_200,
-        max: 1_073_741_824,
+        max: 4_294_967_296,
       },
     });
     expect(MAX_UPLOAD_BODIES_AT_ONCE).toBe(16);
@@ -49,6 +49,9 @@ describe('upload limits', () => {
     expect(uploadCharge('upload_files_address', 48_213)).toBe(1);
     expect(uploadCharge('upload_bytes_membership', 48_213)).toBe(48_213);
     expect(uploadCharge('upload_bytes_address', 48_213)).toBe(48_213);
+    // One part of a larger file (ADR 0065).
+    expect(uploadCharge('upload_files_membership', 48_213, true)).toBe(0);
+    expect(uploadCharge('upload_bytes_membership', 48_213, true)).toBe(48_213);
   });
 });
 

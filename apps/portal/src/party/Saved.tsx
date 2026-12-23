@@ -14,6 +14,7 @@ const words = {
     'We have sent your change to the funder to check. We will show you on the organisation page once it is decided.',
   'future-funding': 'Your choice is saved.',
   'volunteer-applied': 'Your application is sent. We will show where it stands on this page.',
+  'job-applied': 'Your application is sent. We will show where it stands on this page.',
 } as const;
 
 export type Saved = keyof typeof words;

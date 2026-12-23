@@ -79,6 +79,20 @@ const HANDLERS = [
   'modules/volunteers/src/server/approvals.ts',
   'modules/volunteers/src/server/context.ts',
   'modules/volunteers/src/server/subject-data.ts',
+  // Recruitment (ADR 0077): a member asks for a vacancy to be approved or
+  // takes the request back, and another member approves or refuses it.
+  'modules/people/src/server/vacancy-status.ts',
+  // Reads alone: where a vacancy's request stands and the types it is read with.
+  'modules/people/src/server/approvals.ts',
+  'modules/people/src/server/context.ts',
+  'modules/people/src/server/vacancies.ts',
+  // Bid Manager (ADR 0087): a member asks for a bid to be signed off, signs it
+  // off, sends it back or withdraws the request.
+  'modules/finder/src/server/bids.ts',
+  'modules/finder/src/server/sign-off.ts',
+  // Reads alone: where a bid's request stands, and the types it is read with.
+  'modules/finder/src/server/overview.ts',
+  'modules/finder/src/server/context.ts',
   // Activities (ADR 0074): a member puts a supplier forward, and someone else
   // approves or rejects it; the kind reads where a request stands.
   'modules/dca/src/server/buying.ts',

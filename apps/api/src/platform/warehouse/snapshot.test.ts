@@ -123,6 +123,8 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'privacy_processor',
       ]),
     },
+    { module: 'atlas', tables: feed(['atlas_gap']) },
+    { module: 'finder', tables: feed(['finder_opportunity', 'finder_bid', 'finder_report']) },
     {
       module: 'passport',
       tables: feed(['passport_document', 'passport_year', 'passport_share', 'passport_request']),
@@ -160,6 +162,18 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
       ]),
     },
     { module: 'field', tables: feed(['field_submission']) },
+    {
+      module: 'people',
+      tables: feed([
+        'vacancy',
+        'job_application',
+        'job_application_move',
+        'job_interview',
+        'job_offer',
+      ]),
+    },
+    { module: 'cases', tables: feed(['case_service', 'case_month']) },
+    { module: 'connect', tables: feed(['agent_proposal']) },
     {
       module: 'dca',
       tables: feed([

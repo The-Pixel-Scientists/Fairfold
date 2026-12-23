@@ -25,6 +25,7 @@ const report = (n: number, change: object = {}) => ({
   opensOn: '2027-06-16',
   writable: true,
   returnNotes: [],
+  covers: { from: '2026-07-01', to: '2027-06-30' },
   ...change,
 });
 

@@ -532,6 +532,7 @@ describe('the agent endpoint', () => {
     readAccess: () => Promise.resolve(null),
     recordCall: () => Promise.resolve(),
     saveDraft: () => Promise.reject(new Error('No token counts, so nothing is drafted.')),
+    propose: () => Promise.reject(new Error('No token counts, so nothing is proposed.')),
     tools: () => [],
   };
   const post = (headers: Record<string, string>) =>

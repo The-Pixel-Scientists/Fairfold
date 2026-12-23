@@ -9,7 +9,16 @@
 
 import type { AuditChanges } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/grants';
-import { fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
+import {
+  fileRefusalMessages,
+  fileTypes,
+  MAX_FILE_BYTES,
+  MAX_LARGE_FILE_BYTES,
+  type FileRefusal,
+  type FileView,
+  type UploadPlan,
+  type UploadRefusal,
+} from '@pixel-scientists/domain/files';
 import { organisationNames, organisationsByReference } from '@pixel-scientists/party/server';
 
 import { applicantNames } from '../applicants.ts';
@@ -59,6 +68,10 @@ export interface DocumentContext extends AttachmentContext {
     }): Promise<void>;
   };
 }
+
+/** What an upload in parts is for (ADR 0065): it is stored against this row and no other. */
+export const historicTarget = ({ documentId }: { readonly documentId: string }): string =>
+  `grants.historic_file:${documentId}`;
 
 export interface DocumentArgs<I> {
   readonly tx: Tx;
@@ -558,19 +571,14 @@ export function documentHandlers(deps: Pick<GrantsDependencies, 'notFound' | 're
     };
   }
 
-  async function uploadHistoricFile({
-    tx,
-    context,
-    input,
-  }: DocumentArgs<{ params: { documentId: string }; body: { name: string; bytes: Uint8Array } }>) {
-    const waiting = () =>
-      db(tx)
-        .selectFrom('grants.historic_file')
-        .select([...rowColumns, 'import_id'])
-        .where('id', '=', input.params.documentId)
-        .forUpdate()
-        .executeTakeFirst();
-    const before = await waiting();
+  /** The manifest row waiting for a file, locked. */
+  async function waitingRow(tx: Tx, documentId: string) {
+    const before = await db(tx)
+      .selectFrom('grants.historic_file')
+      .select([...rowColumns, 'import_id'])
+      .where('id', '=', documentId)
+      .forUpdate()
+      .executeTakeFirst();
     if (before === undefined) throw deps.notFound();
     if (before.state !== 'waiting' && before.state !== 'refused') {
       throw deps.refuse(409, documentMessages.notWaiting);
@@ -578,17 +586,23 @@ export function documentHandlers(deps: Pick<GrantsDependencies, 'notFound' | 're
     if (before.application_id === null && before.organisation_id === null) {
       throw deps.refuse(409, documentMessages.notWaiting);
     }
-    if (input.body.name.normalize('NFC') !== before.file_name.normalize('NFC')) {
+    return before;
+  }
+
+  function checkName(name: string, row: { readonly file_name: string }): void {
+    if (name.normalize('NFC') !== row.file_name.normalize('NFC')) {
       throw deps.refuse(400, documentMessages.wrongName, [
         { field: 'body', message: documentMessages.wrongName },
       ]);
     }
-    const stored = await context.files.store({
-      name: input.body.name,
-      bytes: input.body.bytes,
-      allowedTypes: fileTypes,
-      maxBytes: MAX_FILE_BYTES,
-    });
+  }
+
+  /** Records what became of the file sent for a row. */
+  async function settleRow(
+    { tx, context }: Pick<DocumentArgs<never>, 'tx' | 'context'>,
+    before: Awaited<ReturnType<typeof waitingRow>>,
+    stored: { readonly file: FileView } | { readonly refusal: FileRefusal | UploadRefusal },
+  ) {
     const after =
       'refusal' in stored
         ? await db(tx)
@@ -624,7 +638,64 @@ export function documentHandlers(deps: Pick<GrantsDependencies, 'notFound' | 're
     return row;
   }
 
+  async function uploadHistoricFile({
+    tx,
+    context,
+    input,
+  }: DocumentArgs<{ params: { documentId: string }; body: { name: string; bytes: Uint8Array } }>) {
+    const before = await waitingRow(tx, input.params.documentId);
+    checkName(input.body.name, before);
+    const stored = await context.files.store({
+      name: input.body.name,
+      bytes: input.body.bytes,
+      allowedTypes: fileTypes,
+      maxBytes: MAX_FILE_BYTES,
+    });
+    return settleRow({ tx, context }, before, stored);
+  }
+
+  async function beginHistoricUpload({
+    tx,
+    context,
+    input,
+  }: DocumentArgs<{
+    params: { documentId: string };
+    body: { name: string; bytes: number };
+  }>): Promise<UploadPlan> {
+    const { name, bytes } = input.body;
+    checkName(name, await waitingRow(tx, input.params.documentId));
+    const begun = await context.files.uploads.begin({
+      name,
+      bytes,
+      allowedTypes: fileTypes,
+      maxBytes: MAX_LARGE_FILE_BYTES,
+      target: historicTarget(input.params),
+    });
+    if ('refusal' in begun) {
+      throw deps.refuse(400, fileRefusalMessages[begun.refusal]);
+    }
+    return begun.plan;
+  }
+
+  async function storeHistoricUpload({
+    tx,
+    context,
+    input,
+  }: DocumentArgs<{ params: { documentId: string; uploadId: string } }>) {
+    const { uploadId, documentId } = input.params;
+    const before = await waitingRow(tx, documentId);
+    const stored = await context.files.uploads.take({
+      uploadId,
+      target: historicTarget({ documentId }),
+      allowedTypes: fileTypes,
+      maxBytes: MAX_LARGE_FILE_BYTES,
+    });
+    return settleRow({ tx, context }, before, stored);
+  }
+
   return {
+    beginHistoricUpload,
+    storeHistoricUpload,
     listDocuments,
     addDocumentLink,
     removeDocumentLink,

@@ -267,6 +267,15 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
       accountId: null,
     };
     expect(await inWorker(a, (tx) => fundraisingErasure.erase(tx, [subject]))).toEqual(nothing);
+    // What the law says stays is the same before and after.
+    const lawful = ['fundraising.claim_line', 'fundraising.declaration'].map((table) => ({
+      basis: 'gift_aid_records',
+      table,
+      count: 1,
+      until: '2999-03-31',
+    }));
+    const keeps = () => inApi(a, async (tx) => fundraisingErasure.kept?.(tx, [a.person]));
+    expect(await keeps()).toEqual(lawful);
     const before = await all(a.theirs);
 
     await asMigratorIn(a.tenant.id, (client) =>
@@ -303,6 +312,7 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
       last_name: 'Donor',
     });
     expect(await all(a.theirs)).toEqual(before);
+    expect(await keeps()).toEqual(lawful);
     expect(await inWorker(a, (tx) => fundraisingErasure.erase(tx, [subject]))).toEqual(nothing);
   });
 

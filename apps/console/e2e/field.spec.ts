@@ -90,9 +90,7 @@ test.describe('the phone', () => {
       .setInputFiles({ name: 'hall.png', mimeType: 'image/png', buffer: onePixel });
     await expect(page.getByRole('img', { name: 'Photo 1' })).toBeVisible();
     await page.getByLabel('What it shows').fill('The hall at noon');
-    await page.getByRole('textbox', { name: 'Day', exact: true }).fill('');
-    await page.getByRole('textbox', { name: 'Month', exact: true }).fill('');
-    await page.getByRole('textbox', { name: 'Year', exact: true }).fill('');
+    await page.locator('input[type="date"]').fill('');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: '1 question is not answered' });
     await expect(dialog.getByRole('button', { name: 'Go back and answer' })).toBeFocused();

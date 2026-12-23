@@ -4,7 +4,7 @@
 // an upload, and the server again (architecture rule 6). Scanning and who
 // owns the file are server checks outside the engine.
 
-import type { FileType } from '../files/types.ts';
+import { largestOfType, type FileType } from '../files/types.ts';
 import type { FileField } from './definition.ts';
 import { formMessages as m } from './messages.ts';
 
@@ -21,5 +21,6 @@ export function checkFile(
   if (file.type === null || !field.allowedTypes.includes(file.type)) {
     return m.fileType(field.allowedTypes);
   }
-  return undefined;
+  const largest = largestOfType(file.type);
+  return file.bytes > largest ? m.fileSize(largest) : undefined;
 }

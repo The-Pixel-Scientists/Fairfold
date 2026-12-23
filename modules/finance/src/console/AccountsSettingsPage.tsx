@@ -440,7 +440,6 @@ function Mappings({
             header: 'Change',
             cell: (mapping: Mapping) => (
               <Button
-                variant="quiet"
                 onClick={() => {
                   setOpen(mapping);
                 }}

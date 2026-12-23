@@ -30,6 +30,8 @@ export const roles = {
       'platform.tasks.use',
       'platform.lists.download',
       'platform.questions.manage',
+      'platform.approvals.read',
+      'platform.approvals.decide',
       'grants.documents.manage',
       'grants.history.load',
       'platform.rates.manage',
@@ -48,6 +50,7 @@ export const roles = {
       'privacy.requests.manage',
       'privacy.requests.export',
       'privacy.requests.erase',
+      'privacy.holds.manage',
       'privacy.breaches.manage',
       'privacy.dpias.manage',
       'privacy.processing.manage',
@@ -81,6 +84,7 @@ export const roles = {
       'connect.clients.read',
       'connect.clients.manage',
       'connect.agents.authorise',
+      'connect.proposals.decide',
       'volunteers.records.read',
       'volunteers.records.manage',
       'volunteers.roles.manage',
@@ -94,6 +98,21 @@ export const roles = {
       'passport.settings.manage',
       'passport.requests.manage',
       'passport.received.read',
+      'people.vacancies.read',
+      'people.vacancies.manage',
+      'people.vacancies.approve',
+      'people.candidates.read',
+      'people.candidates.manage',
+      'people.panel.score',
+      'people.settings.manage',
+      'cases.figures.read',
+      'cases.settings.manage',
+      'atlas.map.read',
+      'atlas.gaps.manage',
+      'atlas.settings.manage',
+      'finder.bids.read',
+      'finder.bids.manage',
+      'finder.settings.manage',
     ],
   },
   programme_manager: {
@@ -156,7 +175,9 @@ export const roles = {
       'engage.mailings.send',
       'engage.stories.manage',
       'engage.events.manage',
+      'engage.page.manage',
       'connect.agents.authorise',
+      'connect.proposals.decide',
       'field.work.use',
       'field.sends.oversee',
       'governance.policies.read',
@@ -166,6 +187,9 @@ export const roles = {
       'passport.profile.read',
       'passport.requests.manage',
       'passport.received.read',
+      'people.panel.score',
+      'atlas.map.read',
+      'atlas.gaps.manage',
     ],
   },
   reviewer: {
@@ -177,6 +201,7 @@ export const roles = {
       'platform.search.use',
       'governance.policies.read',
       'governance.interests.declare',
+      'people.panel.score',
     ],
   },
   due_diligence_officer: {
@@ -199,6 +224,7 @@ export const roles = {
       'assure.checklists.complete',
       'assure.visits.manage',
       'connect.agents.authorise',
+      'connect.proposals.decide',
       'field.work.use',
       'field.sends.oversee',
       'governance.policies.read',
@@ -232,6 +258,8 @@ export const roles = {
       'insight.publications.manage',
       'insight.monitoring.report',
       'impact.frameworks.read',
+      'atlas.map.read',
+      'atlas.gaps.manage',
       'governance.records.read',
       'funds.records.read',
       'dca.records.read',
@@ -357,6 +385,106 @@ export const roles = {
       'volunteers.settings.manage',
     ],
   },
+  recruiter: {
+    label: 'Recruiter',
+    app: 'console',
+    tool: 'people',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'platform.files.download',
+      'party.records.read',
+      'party.records.manage',
+      'crm.records.read',
+      'platform.approvals.read',
+      'people.vacancies.read',
+      'people.vacancies.manage',
+      'people.candidates.read',
+      'people.candidates.manage',
+      'people.panel.score',
+      'people.settings.manage',
+    ],
+  },
+  // Case Management's three (ADR 0081). Each opens only the cases its holder is on.
+  case_worker: {
+    label: 'Case worker',
+    app: 'console',
+    tool: 'cases',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'cases.cases.read',
+      'cases.cases.write',
+    ],
+  },
+  case_manager: {
+    label: 'Case manager',
+    app: 'console',
+    tool: 'cases',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'cases.cases.read',
+      'cases.cases.write',
+      'cases.cases.allocate',
+      'cases.figures.read',
+    ],
+  },
+  /**
+   * The only role that opens a restricted record in an emergency (ADR 0037),
+   * which tenant_admin never holds. Fixed, because app.open_break_glass()
+   * checks for it by name and never reads a funder's own role settings.
+   */
+  safeguarding_lead: {
+    label: 'Safeguarding lead',
+    app: 'console',
+    tool: 'cases',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.break_glass.use',
+      'platform.break_glass.review',
+      'cases.cases.read',
+      'cases.records.restrict',
+    ],
+  },
+  /**
+   * Writes bids. Bid Manager's settings say which bids must be signed off, so
+   * whoever writes them does not hold those.
+   */
+  bid_manager: {
+    label: 'Bid manager',
+    app: 'console',
+    tool: 'finder',
+    permissions: [
+      'platform.files.download',
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'platform.approvals.read',
+      'finder.bids.read',
+      'finder.bids.manage',
+      'passport.profile.read',
+      'atlas.map.read',
+    ],
+  },
+  /** Signs bids off and does not write them: whoever asked can never sign off their own. */
+  bid_signatory: {
+    label: 'Sign off bids',
+    app: 'console',
+    tool: 'finder',
+    permissions: [
+      'platform.files.download',
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.approvals.read',
+      'platform.approvals.decide',
+      'finder.bids.read',
+      'finder.bids.sign_off',
+      'passport.profile.read',
+    ],
+  },
   // Activities' two: whoever runs the work, and whoever approves what it buys (ADR 0074).
   activities_manager: {
     label: 'Run projects and buying',
@@ -424,9 +552,6 @@ export const roles = {
       'fundraising.claims.manage',
     ],
   },
-  // No role holds platform.break_glass.use yet. ADR 0037's "Safeguarding
-  // lead" role joins here in the same change that adds it to the database's
-  // membership and invitation role checks; tenant_admin never holds it.
   applicant: {
     label: 'Applicant',
     app: 'portal',
@@ -437,7 +562,9 @@ export const roles = {
       'impact.figures.report',
       'volunteers.own.manage',
       'governance.boards.join',
+      'privacy.requests.send',
       'passport.requests.open',
+      'people.applications.own',
     ],
   },
   /**
@@ -447,7 +574,12 @@ export const roles = {
   trustee: {
     label: 'Trustee',
     app: 'portal',
-    permissions: ['party.profile.manage', 'governance.boards.join', 'governance.boards.attend'],
+    permissions: [
+      'party.profile.manage',
+      'governance.boards.join',
+      'governance.boards.attend',
+      'privacy.requests.send',
+    ],
   },
 } as const satisfies Record<
   string,
@@ -464,13 +596,7 @@ export const roleSchema = z.enum(Object.keys(roles) as [Role, ...Role[]]);
  * and needs no migration.
  */
 export const plannedRoles: Readonly<Record<string, App>> = {
-  recruiter: 'console',
   membership_manager: 'console',
-  case_worker: 'console',
-  case_manager: 'console',
-  safeguarding_lead: 'console',
-  bid_manager: 'console',
-  bid_signatory: 'console',
 };
 
 /** Whether a role is offered: it belongs to no one tool, or its tool is finished. */
@@ -488,11 +614,13 @@ export const offeredConsoleRoles = (Object.keys(roles) as Role[]).filter(
  * Shipped roles a funder never changes (issue 90): the administrator, so it
  * cannot lock itself out of its own settings; the data protection lead,
  * who holds the equality monitoring answers and nothing else (ADR 0032);
- * and the applicant and the trustee, who are never staff.
+ * the safeguarding lead, whose emergency access the database checks by
+ * name (ADR 0081); and the applicant and the trustee, who are never staff.
  */
 export const fixedRoles = [
   'tenant_admin',
   'data_protection_lead',
+  'safeguarding_lead',
   'applicant',
   'trustee',
 ] as const satisfies readonly Role[];
@@ -504,9 +632,8 @@ export const changeableRoles = offeredConsoleRoles.filter(
 
 /**
  * The permissions a funder may put in a role: those some changeable shipped
- * role holds. What only the administrator or the data protection lead
- * holds, and what no role holds yet, stays out of every role but theirs. So
- * does a permission of a tool that is still being built (modules.ts).
+ * role holds. What only a fixed role holds stays out of every role but its
+ * own. So does a permission of a tool that is still being built (modules.ts).
  */
 export const grantablePermissions: readonly Permission[] = [
   ...new Set(changeableRoles.flatMap((id) => roles[id].permissions as readonly Permission[])),

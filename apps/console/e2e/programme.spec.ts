@@ -109,8 +109,8 @@ test.describe('setting up a programme', () => {
     await expect(summary).toContainText(
       'Enter a closing date and time after the opening date and time.',
     );
-    await expect(page.getByRole('group', { name: /Closing date/ })).toContainText(
-      'Enter a closing date and time after the opening date and time.',
+    await expect(page.getByLabel('Closing date')).toHaveAccessibleDescription(
+      /Enter a closing date and time after the opening date and time\./u,
     );
     expect(funder.sent.map(({ key }) => key)).not.toContain(
       `POST /console/programmes/${ids.programme}/rounds`,

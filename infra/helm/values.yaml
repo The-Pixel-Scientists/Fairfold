@@ -182,6 +182,13 @@ mailLog:
   authservId: ''
   localPart: log
 
+# Where the Funding Map's open grants data comes from (ADR 0086): a list of
+# sources, each with key, title, url, format (json or csv), licence,
+# licenceUrl and credit, and a since date if older grants should stay out.
+# The worker downloads each one every morning. Empty: nothing is fetched.
+openGrants:
+  sources: []
+
 api:
   replicas: 1
   # The pod address ranges the edge runs in, and the embed server while

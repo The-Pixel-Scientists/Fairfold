@@ -153,10 +153,17 @@ const targets = [
 ];
 const results = [
   { programme_id: programmes[0]?.id ?? null, application_id: null, value: 7.25, source: 'manual' },
-  { programme_id: null, application_id: randomUUID(), value: 0.01, source: 'monitoring_report' },
+  {
+    programme_id: null,
+    application_id: randomUUID(),
+    report_id: randomUUID(),
+    value: 0.01,
+    source: 'monitoring_report',
+  },
   { programme_id: null, application_id: null, value: 9_999_999_999_999.99, source: 'manual' },
 ].map((row) => ({
   id: randomUUID(),
+  report_id: null,
   ...figure,
   ...year,
   project_id: null,
@@ -228,6 +235,8 @@ const contributions: Contribution[] = [
     }),
   },
   { module: 'field', tables: fed({ field_submission: [] }) },
+  { module: 'cases', tables: fed({ case_service: [], case_month: [] }) },
+  { module: 'connect', tables: fed({ agent_proposal: [] }) },
   {
     module: 'crm',
     tables: fed({
@@ -261,6 +270,8 @@ const contributions: Contribution[] = [
       privacy_processor: [],
     }),
   },
+  { module: 'atlas', tables: fed({ atlas_gap: [] }) },
+  { module: 'finder', tables: fed({ finder_opportunity: [], finder_bid: [], finder_report: [] }) },
   {
     module: 'passport',
     tables: fed({
@@ -300,6 +311,16 @@ const contributions: Contribution[] = [
       volunteer_involvement: [],
       volunteer_role: [],
       volunteer_shift: [],
+    }),
+  },
+  {
+    module: 'people',
+    tables: fed({
+      vacancy: [],
+      job_application: [],
+      job_application_move: [],
+      job_interview: [],
+      job_offer: [],
     }),
   },
   {

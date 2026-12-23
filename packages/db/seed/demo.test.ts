@@ -12,9 +12,11 @@ import { describe, expect, it } from 'vitest';
 
 import { reportForm } from './scenarios/demo/awards.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
+import { openGrants, stages, themes } from './scenarios/demo/openGrants.ts';
 import { digitalDen, kinds, sharedContent } from './scenarios/demo/workspace.ts';
 import { TRUSTEE } from './scenarios/demo/registers.ts';
 import { dueOneMonthAfter } from './scenarios/demo/privacy.ts';
+import { officerAnswers, officerForm } from './scenarios/demo/recruitment.ts';
 import { buddyForm, namedVolunteers } from './scenarios/demo/volunteers.ts';
 import { personEmail } from './scenarios/wave1/write.ts';
 import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
@@ -154,6 +156,19 @@ describe('the demo digital buddy form', () => {
   });
 });
 
+describe('the demo form for a community grants officer', () => {
+  it('takes the answers of every candidate the seed writes', () => {
+    const form = parseDefinition(officerForm);
+    expect(form.success).toBe(true);
+    if (!form.success) return;
+    for (let index = 0; index < 16; index += 1) {
+      expect(validateAnswers(form.data, officerAnswers(index), 'submit'), String(index)).toEqual(
+        [],
+      );
+    }
+  });
+});
+
 describe('a demo rights request’s due date', () => {
   it.each([
     ['2026-12-08', '2027-01-08'],
@@ -201,5 +216,31 @@ describe('the demo charity’s profile', () => {
   it('was shared in the shape both sides keep', async () => {
     const { sharedContentSchema } = await contracts();
     expect(sharedContentSchema.parse(sharedContent())).toEqual(sharedContent());
+  });
+});
+
+describe("the demo's open grants", () => {
+  it('start from the themes and stages a new workspace gets', async () => {
+    // packages/db cannot depend on a module, so its list is loaded by path.
+    const path = new URL('../../../modules/atlas/src/server/defaults.ts', import.meta.url).href;
+    const { usualThemes, usualStages } = (await import(path)) as {
+      usualThemes: readonly { name: string; description: string; words: readonly string[] }[];
+      usualStages: readonly { name: string; closes: boolean }[];
+    };
+    expect(themes).toEqual(
+      usualThemes.map(({ name, description, words }) => [name, description, words]),
+    );
+    expect(stages).toEqual(usualStages.map(({ name, closes }) => [name, closes]));
+  });
+
+  it('are the same every time, each with its own reference, and never say who a person is', () => {
+    const grants = openGrants();
+    expect(openGrants()).toEqual(grants);
+    expect(new Set(grants.map((grant) => grant['grant_ref'])).size).toBe(grants.length);
+    const people = grants.filter((grant) => grant['recipient_kind'] === 'individual');
+    expect(people.length).toBeGreaterThan(5);
+    for (const { recipient_name, title, description } of people) {
+      expect([recipient_name, title, description]).toEqual([null, null, null]);
+    }
   });
 });

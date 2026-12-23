@@ -30,6 +30,17 @@ export const engageAuditActions = defineAuditActions('engage', [
   'engage.story_consent.recorded',
   'engage.story_consent.removed',
   'engage.story_consent.withdrawn',
+  'engage.story_picture.added',
+  'engage.story_picture.changed',
+  // Taken away, and its file deleted.
+  'engage.story_picture.removed',
+  // The public page: its words and choices, and whether anyone can see it.
+  'engage.public_page.changed',
+  'engage.public_page.published',
+  'engage.public_page.unpublished',
+  // An award kept off the page, and put back: events of the page, which outlives the choice.
+  'engage.public_page.award_held_back',
+  'engage.public_page.award_listed',
   'engage.event.created',
   'engage.event.changed',
   'engage.event.removed',

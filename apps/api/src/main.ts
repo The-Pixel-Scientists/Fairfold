@@ -29,8 +29,10 @@ import {
 } from './platform/approvals/index.ts';
 import {
   createFileService,
+  createPublicFiles,
   createScannerStorage,
   createStorage,
+  createUploadStorage,
   loadFileSettings,
   uploadGate,
   type FileSettings,
@@ -156,6 +158,13 @@ async function main(): Promise<void> {
       fileSettings,
       createStorage(fileSettings.storage, pinnedFetch(fileSettings.storage.endpoint)),
       createScannerStorage(fileSettings.storage, pinnedFetch(fileSettings.storage.endpoint)),
+      {
+        storage: createUploadStorage(
+          fileSettings.storage,
+          pinnedFetch(fileSettings.storage.endpoint),
+        ),
+        jobs,
+      },
     );
     app = await buildApp({
       logger,
@@ -179,6 +188,7 @@ async function main(): Promise<void> {
         jobs,
         database,
         files,
+        publicFiles: createPublicFiles(fileSettings, pinnedFetch(fileSettings.storage.endpoint)),
         settings: moduleSettings,
         limitKey: limitSettings.key,
         agents: {

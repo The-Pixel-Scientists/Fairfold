@@ -67,8 +67,12 @@ const others = [
   'connect',
   'dca',
   'funds',
+  'people',
   'volunteers',
   'field',
+  'finder',
+  'cases',
+  'atlas',
   'fundraising',
   'passport',
 ];

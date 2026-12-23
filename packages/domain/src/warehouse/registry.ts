@@ -3,10 +3,11 @@
 // The data contract registry (ADR 0016): one slot for each module that
 // feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
 // governance since December 2026, finance (Payments) since v0.5.0, and crm,
-// assure, privacy, engage, funds, volunteers, field, passport, dca and
-// fundraising since v1.1.0; each other module's slot stays empty until its
-// contribution fills it. Every class here matches the classification map
-// (packages/db/classification.ts), which the insight contracts' tests check.
+// assure, privacy, engage, funds, volunteers, field, passport, people, cases,
+// atlas, connect, finder, dca and fundraising since v1.1.0; each other
+// module's slot stays empty until its contribution fills it. Every class here
+// matches the classification map (packages/db/classification.ts), which the
+// insight contracts' tests check.
 
 import type { ModuleId } from '../platform/modules.ts';
 import { defineDataContract, type DataContract } from './contract.ts';
@@ -279,6 +280,7 @@ const impactContract = defineDataContract('impact', 1, {
     indicator_id: 'internal',
     programme_id: 'internal',
     application_id: 'internal',
+    report_id: 'internal',
     project_id: 'internal',
     period_start: 'internal',
     period_end: 'internal',
@@ -726,6 +728,54 @@ const fundsContract = defineDataContract('funds', 1, {
     settled_at: 'internal',
   },
 });
+const peopleContract = defineDataContract('people', 1, {
+  vacancy: {
+    id: 'internal',
+    title: 'internal',
+    reference: 'internal',
+    status: 'internal',
+    posts: 'internal',
+    contract: 'internal',
+    closes_at: 'internal',
+    opened_at: 'internal',
+    closed_at: 'internal',
+    created_at: 'internal',
+  },
+  job_application: {
+    id: 'internal',
+    vacancy_id: 'internal',
+    source: 'internal',
+    heard: 'internal',
+    stage: 'internal',
+    stage_kind: 'internal',
+    applied_at: 'internal',
+    ended_at: 'internal',
+  },
+  job_application_move: {
+    id: 'internal',
+    application_id: 'internal',
+    stage: 'internal',
+    stage_kind: 'internal',
+    reason: 'internal',
+    created_at: 'internal',
+  },
+  job_interview: {
+    id: 'internal',
+    vacancy_id: 'internal',
+    application_id: 'internal',
+    starts_at: 'internal',
+    outcome: 'internal',
+  },
+  job_offer: {
+    id: 'internal',
+    application_id: 'internal',
+    status: 'internal',
+    starts_on: 'internal',
+    replied_at: 'internal',
+    created_at: 'internal',
+  },
+});
+
 const volunteersContract = defineDataContract('volunteers', 1, {
   volunteer_role: {
     id: 'internal',
@@ -839,6 +889,91 @@ const passportContract = defineDataContract('passport', 1, {
     closes_on: 'internal',
     opened_at: 'internal',
     answered_at: 'internal',
+  },
+});
+
+const casesContract = defineDataContract('cases', 1, {
+  case_service: { id: 'internal', name: 'internal', archived_at: 'internal' },
+  case_month: {
+    id: 'internal',
+    service_id: 'internal',
+    month: 'internal',
+    referred: 'internal',
+    opened: 'internal',
+    closed: 'internal',
+    declined: 'internal',
+    waiting: 'internal',
+    open: 'internal',
+    wait_days: 'internal',
+    withheld: 'internal',
+  },
+});
+const atlasContract = defineDataContract('atlas', 1, {
+  atlas_gap: {
+    id: 'internal',
+    place: 'internal',
+    theme: 'internal',
+    stage: 'internal',
+    closed: 'internal',
+    review_on: 'internal',
+    currency: 'internal',
+    grants_then: 'internal',
+    amount_then_minor: 'internal',
+    own_grants_then: 'internal',
+    own_amount_then_minor: 'internal',
+    created_at: 'internal',
+    closed_at: 'internal',
+  },
+});
+
+const connectContract = defineDataContract('connect', 1, {
+  agent_proposal: {
+    id: 'internal',
+    tool: 'internal',
+    state: 'internal',
+    created_at: 'internal',
+    expires_at: 'internal',
+    settled_at: 'internal',
+  },
+});
+const finderContract = defineDataContract('finder', 1, {
+  finder_opportunity: {
+    id: 'internal',
+    funder: 'internal',
+    name: 'internal',
+    currency: 'internal',
+    smallest_minor: 'internal',
+    largest_minor: 'internal',
+    opens_on: 'internal',
+    closes_on: 'internal',
+    fit_score: 'internal',
+    ruled_out: 'internal',
+    fit_decision: 'internal',
+    checked_at: 'internal',
+    created_at: 'internal',
+    archived_at: 'internal',
+  },
+  finder_bid: {
+    id: 'internal',
+    opportunity_id: 'internal',
+    funder: 'internal',
+    stage: 'internal',
+    state: 'internal',
+    currency: 'internal',
+    asked_minor: 'internal',
+    awarded_minor: 'internal',
+    deadline_on: 'internal',
+    sent_on: 'internal',
+    expected_on: 'internal',
+    decided_on: 'internal',
+    reason: 'internal',
+    created_at: 'internal',
+  },
+  finder_report: {
+    id: 'internal',
+    bid_id: 'internal',
+    due_on: 'internal',
+    sent_on: 'internal',
   },
 });
 
@@ -1016,18 +1151,18 @@ export const dataContracts = {
   finance: financeContract,
   governance: governanceContract,
   engage: engageContract,
-  connect: null,
+  connect: connectContract,
   dca: dcaContract,
   funds: fundsContract,
-  people: null,
+  people: peopleContract,
   volunteers: volunteersContract,
   field: fieldContract,
-  finder: null,
+  finder: finderContract,
   fundraising: fundraisingContract,
-  cases: null,
+  cases: casesContract,
   membership: null,
   assist: null,
-  atlas: null,
+  atlas: atlasContract,
   passport: passportContract,
 } as const satisfies Partial<Record<ModuleId, DataContract | null>>;
 

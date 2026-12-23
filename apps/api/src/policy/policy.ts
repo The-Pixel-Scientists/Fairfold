@@ -30,7 +30,14 @@
 // in, 403 for a missing permission, 404 for anything it may not know exists.
 
 import { nameSessionToken } from '@pixel-scientists/db';
-import { clientReach, toolName, toolReach, type RouteContract } from '@pixel-scientists/domain/api';
+import {
+  clientReach,
+  proposalName,
+  proposalOf,
+  toolName,
+  toolReach,
+  type RouteContract,
+} from '@pixel-scientists/domain/api';
 import {
   clientGrantable,
   funderRolesFrom,
@@ -40,6 +47,7 @@ import {
   type Permission,
 } from '@pixel-scientists/domain/platform';
 
+import { trustedSessionUser } from '../../../../packages/db/src/tenant-context.ts';
 import type { AuditActor } from '../audit/writer.ts';
 import {
   auditFor,
@@ -157,12 +165,17 @@ function checkClient(route: RouteContract, client: NonNullable<RequestSession['c
 
 /**
  * Throws unless the route is the one the agent's tool wraps (ADR 0048,
- * control 3), carrying no more than the connection's ceiling. A route
- * that needs step-up refuses below, since a connection never has it.
+ * control 3), or the change it proposes (ADR 0082), carrying no more than
+ * the connection's ceiling. A route that needs step-up refuses below, since
+ * a connection never has it. A proposing session is made by the agent
+ * endpoint for the checks a proposal needs, and is never given to a route's
+ * own handler: the agent asks, and only a member's own session changes.
  */
 function checkAgent(route: RouteContract, agent: NonNullable<RequestSession['agent']>): void {
-  const carries = toolReach(route);
-  if (carries === null || toolName(route) !== agent.tool) throw refuse(403, 'agent_route');
+  const proposing = agent.proposing === true;
+  const carries = proposing ? (proposalOf(route)?.carries ?? null) : toolReach(route);
+  const name = proposing ? proposalName(route) : toolName(route);
+  if (carries === null || name !== agent.tool) throw refuse(403, 'agent_route');
   if (carries === 'personal' && agent.ceiling !== 'personal') throw refuse(403, 'agent_ceiling');
 }
 
@@ -276,55 +289,92 @@ export async function asMember<T>(
   const { session } = context;
   if (session === null || context.app === null) throw refuse(401, 'no_session');
 
+  // An API client is no member, so it reaches no restricted record.
+  const member = session.client === undefined ? trustedSessionUser(session.userId) : undefined;
   const afterCommit: (() => Promise<void>)[] = [];
-  const result = await inTenant(session.tenant, async (tx) => {
-    const membership = await admit(tx, session, route);
-    await nameSession(tx, session, sessionProof);
+  const result = await inTenant(
+    session.tenant,
+    async (tx) => {
+      const membership = await admit(tx, session, route);
+      await nameSession(tx, session, sessionProof);
 
-    const resolver = resolvers[route.scope];
-    if (resolver === undefined) throw new Error(`The scope rule ${route.scope} has no resolver.`);
-    const inScope = await resolver({
-      tx,
-      userId: session.userId,
-      membershipId: membership.id,
-      input,
-      method: route.method,
-      record: route.record,
-      ...(session.agent === undefined ? {} : { viaAgent: true as const }),
-    });
-    if (!inScope) throw refuse(404, 'out_of_scope');
-
-    const actor: AuditActor =
-      session.client !== undefined
-        ? { kind: 'client', clientId: session.client.id, requestId: context.requestId }
-        : {
-            kind: 'user',
-            membershipId: membership.id,
-            requestId: context.requestId,
-            ...(session.agent === undefined ? {} : { connectionId: session.agent.connectionId }),
-          };
-    const own: OwnTransaction = (work) =>
-      inTenant(session.tenant, async (own) => {
-        await nameSession(own, session, sessionProof);
-        return work(own, auditOf(own, actor));
+      const resolver = resolvers[route.scope];
+      if (resolver === undefined) throw new Error(`The scope rule ${route.scope} has no resolver.`);
+      const inScope = await resolver({
+        tx,
+        userId: session.userId,
+        membershipId: membership.id,
+        input,
+        method: route.method,
+        record: route.record,
+        ...(session.agent === undefined ? {} : { viaAgent: true as const }),
       });
-    return run(tx, {
-      ...context,
-      app: session.app,
-      session,
-      audit: auditOf(tx, actor),
-      afterCommit: (work) => {
-        afterCommit.push(() => work(own));
-      },
-      config: {
-        record: (entityType, entityId, diff) =>
-          session.client === undefined && session.agent === undefined
-            ? recordConfigVersion(tx, membership.id, entityType, entityId, diff)
-            : Promise.reject(new Error('An API client or an agent changes no configuration.')),
-      },
-      membership,
-    });
-  });
+      if (!inScope) throw refuse(404, 'out_of_scope');
+
+      const actor: AuditActor =
+        session.client !== undefined
+          ? { kind: 'client', clientId: session.client.id, requestId: context.requestId }
+          : {
+              kind: 'user',
+              membershipId: membership.id,
+              requestId: context.requestId,
+              ...(session.agent === undefined ? {} : { connectionId: session.agent.connectionId }),
+            };
+      const own: OwnTransaction = (work) =>
+        inTenant(
+          session.tenant,
+          async (own) => {
+            await nameSession(own, session, sessionProof);
+            return work(own, auditOf(own, actor));
+          },
+          member,
+        );
+      return run(tx, {
+        ...context,
+        app: session.app,
+        session,
+        audit: auditOf(tx, actor),
+        afterCommit: (work) => {
+          afterCommit.push(() => work(own));
+        },
+        config: {
+          record: (entityType, entityId, diff) =>
+            session.client === undefined && session.agent === undefined
+              ? recordConfigVersion(tx, membership.id, entityType, entityId, diff)
+              : Promise.reject(new Error('An API client or an agent changes no configuration.')),
+        },
+        membership,
+      });
+    },
+    member,
+  );
   for (const work of afterCommit) await work();
   return result;
+}
+
+/**
+ * Checks, inside a member's request, that they may also make another: the
+ * change an agent proposed, which the member is about to be shown or to
+ * make (ADR 0082). It is every check asMember() makes for the route, on the
+ * member's own session, in the transaction they are already in.
+ */
+export async function alsoMay(
+  tx: TenantTransaction,
+  { route, context, input, resolvers }: Omit<MemberRequest, 'audit' | 'sessionProof'>,
+): Promise<void> {
+  const { session } = context;
+  checkSession(route, context);
+  if (session === null) throw refuse(401, 'no_session');
+  const membership = await admit(tx, session, route);
+  const resolver = resolvers[route.scope];
+  if (resolver === undefined) throw new Error(`The scope rule ${route.scope} has no resolver.`);
+  const inScope = await resolver({
+    tx,
+    userId: session.userId,
+    membershipId: membership.id,
+    input,
+    method: route.method,
+    record: route.record,
+  });
+  if (!inScope) throw refuse(404, 'out_of_scope');
 }

@@ -81,6 +81,10 @@ function stub(
     | 'volunteers'
     | 'field'
     | 'passport'
+    | 'people'
+    | 'cases'
+    | 'connect'
+    | 'finder'
     | 'dca'
     | 'fundraising',
   repoint: RepointParty<Tx>['repoint'] = () => Promise.resolve({ ok: true, rows: [] }),
@@ -108,6 +112,10 @@ function handlersWith(extra: RepointParty<Tx>[] = [], now = NOW) {
       'volunteers',
       'field',
       'passport',
+      'people',
+      'cases',
+      'connect',
+      'finder',
       'dca',
       'fundraising',
     ] as const

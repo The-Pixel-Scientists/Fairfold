@@ -7,20 +7,26 @@ import { call, ProblemError } from '@pixel-scientists/domain/api';
 
 import {
   estimateAudience,
+  getEngageOverview,
   getEvent,
   getMailing,
+  getPublicPage,
   getStory,
   listAttendance,
   listEventChoices,
   listEvents,
   listAudienceOptions,
   listMailings,
+  listPageAwards,
   listTemplates,
   listStories,
 } from '../contracts/index.ts';
-import type { AudienceEstimate, Mailing } from '../contracts/index.ts';
+import type { AudienceEstimate, Mailing, PageAwardQuery } from '../contracts/index.ts';
 
 export const loadMailings = () => call(listMailings, {});
+
+/** What needs doing; null when it cannot be read, because the lists below it still can. */
+export const loadOverview = () => call(getEngageOverview, {}).catch(() => null);
 
 export const loadAudienceOptions = () => call(listAudienceOptions, {});
 
@@ -35,6 +41,10 @@ export async function loadNewMailing() {
 export const loadStories = () => call(listStories, {});
 
 export const loadStory = (storyId: string) => call(getStory, { params: { storyId } });
+
+export const loadPublicPage = () => call(getPublicPage, {});
+
+export const loadPageAwards = (query: Partial<PageAwardQuery>) => call(listPageAwards, { query });
 
 export const loadEvents = () => call(listEvents, {});
 

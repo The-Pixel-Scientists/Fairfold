@@ -40,6 +40,7 @@ import { writeFellowships } from './scenarios/demo/fellowships.ts';
 import { writeVotes } from './scenarios/demo/votes.ts';
 import { readBankDetailsSecret, writeBankDetails } from './scenarios/demo/bank.ts';
 import { writeApprovals } from './scenarios/demo/approvals.ts';
+import { writeCases } from './scenarios/demo/cases.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
 import { writeColleagues } from './scenarios/demo/colleagues.ts';
 import { writeDocumentImport } from './scenarios/demo/documents.ts';
@@ -59,9 +60,12 @@ import { writeReports } from './scenarios/demo/reports.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
+import { writeProposals } from './scenarios/demo/proposals.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
+import { writeFundingMap } from './scenarios/demo/openGrants.ts';
 import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
 import { writeVolunteers } from './scenarios/demo/volunteers.ts';
+import { writeRecruitment } from './scenarios/demo/recruitment.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
 import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
 
@@ -131,8 +135,12 @@ export async function writeDemo(
     await writeFundraising(writer);
     await writeMoneyOwed(writer);
     await writeAccountsLink(writer);
+    await writeFundingMap(writer);
     const den = await writeTenant(client, charity, password);
     await writeProfiles(writer, partWriter(client, charity, den, {}));
+    await writeRecruitment(writer);
+    await writeCases(writer);
+    await writeProposals(writer);
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {

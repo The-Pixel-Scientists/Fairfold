@@ -13,6 +13,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { engageMessages, says } from './messages.ts';
+import { storyPictureSchema } from './pictures.ts';
 import { choice, countSchema, line, paragraphs, timestampSchema } from './schemas.ts';
 
 /** The limit of a story's words. */
@@ -54,6 +55,8 @@ export const consentInputSchema = z.strictObject({
   personId: idSchema,
   givenOn: z.iso.date(says(engageMessages.givenOn)),
   givenHow: choice(consentWays, engageMessages.consentWay),
+  /** Whether they also agreed to their picture being used. */
+  coversPictures: z.boolean().optional(),
 });
 
 export type ConsentInput = z.infer<typeof consentInputSchema>;
@@ -74,6 +77,7 @@ export const storyConsentSchema = z.object({
   current: z.boolean(),
   givenOn: dateSchema,
   givenHow: z.enum(consentWays),
+  coversPictures: z.boolean(),
   withdrawnOn: dateSchema.nullable(),
   withdrawalReason: z.enum(consentEndings).nullable(),
 });
@@ -102,6 +106,8 @@ export const storySchema = z.object({
   ...storyShape,
   body: z.string(),
   consents: z.array(storyConsentSchema),
+  /** In the order they were added, taken away ones included. */
+  pictures: z.array(storyPictureSchema),
 });
 
 export type Story = z.infer<typeof storySchema>;

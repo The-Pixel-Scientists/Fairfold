@@ -12,7 +12,7 @@
 // 64 KiB. The audit writer in apps/api/src/audit checks the action and the
 // actor before calling this; the database records the actor's member kind.
 
-import { permissions, tokenPaths } from '@pixel-scientists/domain/platform';
+import { permissions, restrictableRecords, tokenPaths } from '@pixel-scientists/domain/platform';
 import { sql, type Transaction } from 'kysely';
 
 import { classification } from '../classification.ts';
@@ -29,6 +29,7 @@ const MAX_CHANGES_BYTES = 65_536;
 /** A SHA-256 digest in lower-case hex. */
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const TOKEN_PATHS: ReadonlySet<string> = new Set(tokenPaths);
+const RESTRICTABLE: ReadonlySet<string> = new Set(restrictableRecords);
 const PERMISSIONS: ReadonlySet<string> = new Set(Object.keys(permissions));
 
 /** One field's change. A value left out, or not kept, is not recorded. */
@@ -179,6 +180,10 @@ function mayKeepValues(field: string): boolean {
  * party or originating membership from another tenant. The job columns are
  * named only for a job's event, as app_api may not insert them, and the
  * client column only for a client's, as app_worker may not insert it.
+ *
+ * An event whose entity is a restrictable record also names it as the
+ * record it needs reach to, so the log leaves it out for a reader who cannot
+ * open that record now (ADR 0037).
  */
 export async function insertAuditEvent<DB>(
   trx: Transaction<DB>,
@@ -203,12 +208,15 @@ export async function insertAuditEvent<DB>(
   const clientValue = row.clientId === undefined ? sql`` : sql`, ${row.clientId}`;
   const connectionColumn = row.connectionId === undefined ? sql`` : sql`, connection_id`;
   const connectionValue = row.connectionId === undefined ? sql`` : sql`, ${row.connectionId}`;
+  const reaches = RESTRICTABLE.has(row.entityType);
+  const reachColumns = reaches ? sql`, reach_record_type, reach_record_id` : sql``;
+  const reachValues = reaches ? sql`, ${row.entityType}, ${row.entityId}` : sql``;
   await sql`
     INSERT INTO app.audit_event
       (tenant_id, request_id, actor_kind, actor_id, action, entity_type, entity_id, changes,
-       subject_party_id${jobColumns}${clientColumn}${connectionColumn})
+       subject_party_id${jobColumns}${clientColumn}${connectionColumn}${reachColumns})
     VALUES (app.current_tenant_id(), ${row.requestId}, ${row.actorKind}, ${row.actorId},
             ${row.action}, ${row.entityType}, ${row.entityId}, ${changes}::jsonb,
-            ${row.subjectPartyId ?? null}${jobValues}${clientValue}${connectionValue})
+            ${row.subjectPartyId ?? null}${jobValues}${clientValue}${connectionValue}${reachValues})
   `.execute(trx);
 }

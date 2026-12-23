@@ -243,9 +243,11 @@ jobs:
 
   # The stack's specs took longer than one job may, so they are split. The
   # specs that need only the configured scenario run in three shards, each on
-  # its own stack, a whole file at a time. The manager journeys run in three
-  # more parts, one for each scenario they need, so none has to reseed, and
-  # the wave 1 journeys in one more, on their own seed (e2e/wave1/). The
+  # its own stack, a whole file at a time, shared out by how long each part
+  # takes: with equal shards the third finished in half the time of the others
+  # (medians of five runs up to 23 December 2026). The manager journeys run in
+  # three more parts, one for each scenario they need, so none has to reseed,
+  # and the wave 1 journeys in one more, on their own seed (e2e/wave1/). The
   # release images are scanned once, in the specs' first shard. Every journey
   # runs again in Firefox and in WebKit (Safari's engine), except on a draft
   # pull request, which runs them in Chromium only.
@@ -335,6 +337,7 @@ jobs:
         env:
           SCENARIO: ${{ matrix.scenario }}
           SHARD: ${{ matrix.shard }}
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.shard && '87:83:130' || '' }}
           JOURNEYS: ${{ matrix.journeys }}
           TPS_E2E_WAVE1: ${{ matrix.scenario == 'wave1' && '1' || '' }}
           TPS_E2E_BROWSER: ${{ matrix.browser || 'chromium' }}
@@ -349,6 +352,7 @@ jobs:
               --volume "$PWD:$PWD" --workdir "$PWD" \
               --volume "$HOME/.tps:/root/.tps:ro" \
               --env CI --env TPS_E2E_STACK=1 --env TPS_E2E_WAVE1 --env TPS_E2E_BROWSER \
+              --env PWTEST_SHARD_WEIGHTS \
               --env-file "$RUNNER_TEMP/e2e-manager" \
               "$PLAYWRIGHT_IMAGE" \
               node node_modules/@playwright/test/cli.js test "$@" 2>&1 |

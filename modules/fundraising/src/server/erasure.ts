@@ -8,7 +8,8 @@
 //
 // A declaration that Gift Aid was claimed on, and the claim's own lines,
 // keep the name and address until their keep_until: HMRC requires it. The
-// nightly sweep then empties them (migration 0447).
+// nightly sweep then empties them (migration 0447). `kept` tells staff so
+// before they erase anyone (ADR 0070).
 //
 // It runs as the erasure job, after the party module's contribution. A
 // party that party.is_erased() does not call erased in this transaction's
@@ -16,7 +17,10 @@
 // tenant is touched. It runs whether or not the tenant has the module
 // switched on, and a repeat clears nothing further.
 
-import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
+import type {
+  ErasureContribution,
+  ErasureKept,
+} from '@pixel-scientists/domain/platform/subject-access';
 
 import { fundraisingDb, type Tx } from './context.ts';
 
@@ -119,8 +123,51 @@ async function empty(tx: Tx, partyId: string) {
   };
 }
 
+const latest = (days: readonly (string | null)[]): string | null =>
+  days.includes(null) ? null : ((days as readonly string[]).toSorted().at(-1) ?? null);
+
+/**
+ * The Gift Aid records `erase` leaves: what a claim used, until HMRC's six
+ * years are up. A correction on a claim nobody has sent has no day yet.
+ */
+async function kept(tx: Tx, partyIds: readonly string[]): Promise<ErasureKept[]> {
+  if (partyIds.length === 0) return [];
+  const db = fundraisingDb(tx);
+  const lines = await db
+    .selectFrom('fundraising.claim_line as line')
+    .innerJoin('fundraising.claim as claim', 'claim.id', 'line.claim_id')
+    .select('line.keep_until')
+    .where('line.donor_party_id', 'in', [...partyIds])
+    .where('line.emptied_at', 'is', null)
+    .where((eb) => eb.or([eb('claim.status', '<>', 'draft'), eb('line.kind', '<>', 'gift')]))
+    .execute();
+  const declarations = await db
+    .selectFrom('fundraising.declaration')
+    .select('keep_until')
+    .where('donor_party_id', 'in', [...partyIds])
+    .where('emptied_at', 'is', null)
+    .where((eb) => eb('keep_until', '>=', eb.cast<string>(eb.fn('now', []), 'date')))
+    .execute();
+  return [
+    { table: 'fundraising.claim_line', rows: lines },
+    { table: 'fundraising.declaration', rows: declarations },
+  ].flatMap(({ table, rows }) =>
+    rows.length === 0
+      ? []
+      : [
+          {
+            basis: 'gift_aid_records' as const,
+            table,
+            count: rows.length,
+            until: latest(rows.map((row) => row.keep_until)),
+          },
+        ],
+  );
+}
+
 export const fundraisingErasure: ErasureContribution<'fundraising', Tx> = {
   module: 'fundraising',
+  kept,
   async erase(tx, subjects) {
     const counts = {
       'fundraising.ask': 0,

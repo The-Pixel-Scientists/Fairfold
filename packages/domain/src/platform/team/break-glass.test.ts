@@ -145,13 +145,17 @@ describe('break-glass reasons', () => {
     expect(outcome.error?.issues[0]?.message).toBe(messages.chooseOutcome);
   });
 
-  it('open no record type while no module has a restrictable record', () => {
-    const open = breakGlass.breakGlassOpenSchema.safeParse({
-      recordType: 'cases.case',
-      recordId: id,
-      reasonCode: 'risk_to_life',
-      reasonText: 'x'.repeat(20),
-    });
-    expect(open.error?.issues.map((issue) => issue.path.join('.'))).toEqual(['recordType']);
+  it('open a restrictable record, and no other type', () => {
+    const open = (recordType: string) =>
+      breakGlass.breakGlassOpenSchema.safeParse({
+        recordType,
+        recordId: id,
+        reasonCode: 'risk_to_life',
+        reasonText: 'x'.repeat(20),
+      });
+    expect(open('cases.case').success).toBe(true);
+    expect(open('cases.client').error?.issues.map((issue) => issue.path.join('.'))).toEqual([
+      'recordType',
+    ]);
   });
 });

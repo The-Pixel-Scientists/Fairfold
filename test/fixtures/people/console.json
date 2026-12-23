@@ -1,0 +1,3724 @@
+{
+  "GET /console/recruitment/candidates/00000000-0000-4000-8000-000000000007": {
+    "id": "00000000-0000-4000-8000-000000000007",
+    "vacancy": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Grants administrator (parental leave cover)"
+    },
+    "number": 13,
+    "name": "Kasia Owusu",
+    "hidden": false,
+    "stage": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Offer",
+      "kind": "offer"
+    },
+    "stageSince": "2026-12-19T12:00:00.000Z",
+    "appliedAt": "2026-10-26T12:00:00.000Z",
+    "endedAt": null,
+    "clearedAt": null,
+    "scored": 2,
+    "scoresNeeded": 2,
+    "average": 3.67,
+    "documentsMissing": 0,
+    "person": {
+      "personId": "00000000-0000-4000-8000-000000000012",
+      "name": "Kasia Owusu",
+      "current": true
+    },
+    "source": "staff",
+    "heard": {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Our website"
+    },
+    "message": "I have spent six years on the front desk of a busy surgery, where most of the job is explaining something complicated to someone who is worried. I keep a list of what is outstanding and nobody leaves without knowing what happens next.",
+    "answers": null,
+    "documents": [],
+    "documentsWanted": [],
+    "note": "",
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "name": "Careful with detail when it is busy",
+        "essential": true,
+        "weight": 3,
+        "atSift": true,
+        "atInterview": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "name": "Has kept financial or official records",
+        "essential": true,
+        "weight": 2,
+        "atSift": true,
+        "atInterview": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "name": "Works well with colleagues and with the groups we fund",
+        "essential": true,
+        "weight": 1,
+        "atSift": true,
+        "atInterview": true
+      }
+    ],
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "sheets": [
+      {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "step": "sift",
+        "scorer": "Maeve Robson",
+        "sentAt": "2026-11-03T12:00:00.000Z",
+        "scores": [
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000014",
+            "score": 4,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000015",
+            "score": 4,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000016",
+            "score": 3,
+            "note": ""
+          }
+        ],
+        "average": 3.83,
+        "comment": "The strongest answer I have read on this one."
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000018",
+        "step": "sift",
+        "scorer": "Callum Armstrong",
+        "sentAt": "2026-11-03T12:00:00.000Z",
+        "scores": [
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000014",
+            "score": 3,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000015",
+            "score": 4,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000016",
+            "score": 4,
+            "note": ""
+          }
+        ],
+        "average": 3.5,
+        "comment": "Good on the people side. Less to go on for the deadlines."
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "step": "interview",
+        "scorer": "Callum Armstrong",
+        "sentAt": "2026-11-18T12:00:00.000Z",
+        "scores": [
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000014",
+            "score": 3,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000015",
+            "score": 4,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000016",
+            "score": 4,
+            "note": ""
+          }
+        ],
+        "average": 3.5,
+        "comment": "Good on the people side. Less to go on for the deadlines."
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "step": "interview",
+        "scorer": "Maeve Robson",
+        "sentAt": "2026-11-18T12:00:00.000Z",
+        "scores": [
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000014",
+            "score": 4,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000015",
+            "score": 4,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000016",
+            "score": 3,
+            "note": ""
+          }
+        ],
+        "average": 3.83,
+        "comment": "The strongest answer I have read on this one."
+      }
+    ],
+    "sheetsHeldBack": 0,
+    "slots": [
+      {
+        "id": "00000000-0000-4000-8000-000000000021",
+        "stage": "Interview",
+        "startsAt": "2026-11-19T13:30:00.000Z",
+        "endsAt": "2026-11-19T14:15:00.000Z",
+        "place": "Harbour Street, the meeting room",
+        "outcome": "came"
+      }
+    ],
+    "offers": [
+      {
+        "id": "00000000-0000-4000-8000-000000000022",
+        "status": "made",
+        "salaryMinor": 2450000,
+        "currency": "GBP",
+        "salaryPer": "year",
+        "startsOn": "2027-01-26",
+        "replyBy": "2026-12-29",
+        "terms": "Subject to two references and seeing your right to work. The first three months are a trial for both of us.",
+        "madeAt": "2026-12-19T12:00:00.000Z",
+        "madeBy": "Callum Armstrong",
+        "answeredAt": null,
+        "answerNote": ""
+      }
+    ],
+    "checks": [
+      {
+        "itemId": "00000000-0000-4000-8000-000000000023",
+        "name": "Right to work",
+        "level": "",
+        "seenOn": "2026-12-21",
+        "seenBy": "Callum Armstrong"
+      },
+      {
+        "itemId": "00000000-0000-4000-8000-000000000024",
+        "name": "Two references",
+        "level": "",
+        "seenOn": null,
+        "seenBy": null
+      }
+    ],
+    "moves": [
+      {
+        "id": "00000000-0000-4000-8000-000000000025",
+        "at": "2026-12-19T12:00:00.000Z",
+        "by": "Callum Armstrong",
+        "from": "Interview",
+        "to": "Offer",
+        "reason": null,
+        "note": ""
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000026",
+        "at": "2026-11-04T12:00:00.000Z",
+        "by": "Callum Armstrong",
+        "from": "Shortlisting",
+        "to": "Interview",
+        "reason": null,
+        "note": ""
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000027",
+        "at": "2026-10-26T12:00:00.000Z",
+        "by": "Callum Armstrong",
+        "from": null,
+        "to": "Shortlisting",
+        "reason": null,
+        "note": ""
+      }
+    ],
+    "clearsOn": null
+  },
+  "GET /console/recruitment/candidates/00000000-0000-4000-8000-000000000008": {
+    "id": "00000000-0000-4000-8000-000000000008",
+    "vacancy": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Digital inclusion project worker"
+    },
+    "number": 6,
+    "name": "Tegan Gill",
+    "hidden": false,
+    "stage": {
+      "id": "00000000-0000-4000-8000-000000000028",
+      "name": "Interview",
+      "kind": "interview"
+    },
+    "stageSince": "2026-12-10T12:00:00.000Z",
+    "appliedAt": "2026-11-08T12:00:00.000Z",
+    "endedAt": null,
+    "clearedAt": null,
+    "scored": 0,
+    "scoresNeeded": 3,
+    "average": null,
+    "documentsMissing": 0,
+    "person": {
+      "personId": "00000000-0000-4000-8000-000000000029",
+      "name": "Tegan Gill",
+      "current": true
+    },
+    "source": "portal",
+    "heard": {
+      "id": "00000000-0000-4000-8000-000000000030",
+      "name": "Social media"
+    },
+    "message": "I organise a weekly running group of about forty people, with a rota of leaders. The rota is the hard part, and I like it.",
+    "answers": null,
+    "documents": [],
+    "documentsWanted": [],
+    "note": "",
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000031",
+        "name": "Patient with people who are anxious about technology",
+        "essential": true,
+        "weight": 3,
+        "atSift": true,
+        "atInterview": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000032",
+        "name": "Has organised volunteers or a rota",
+        "essential": true,
+        "weight": 2,
+        "atSift": true,
+        "atInterview": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000033",
+        "name": "Works well with colleagues and with the groups we fund",
+        "essential": true,
+        "weight": 1,
+        "atSift": true,
+        "atInterview": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000034",
+        "name": "Comfortable fixing everyday problems on a phone or tablet",
+        "essential": false,
+        "weight": 1,
+        "atSift": true,
+        "atInterview": true
+      }
+    ],
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "sheets": [
+      {
+        "id": "00000000-0000-4000-8000-000000000035",
+        "step": "sift",
+        "scorer": "Grace Milburn",
+        "sentAt": "2026-12-09T12:00:00.000Z",
+        "scores": [
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000031",
+            "score": 4,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000032",
+            "score": 3,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000033",
+            "score": 2,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000034",
+            "score": 4,
+            "note": ""
+          }
+        ],
+        "average": 3.43,
+        "comment": "Says what they would do rather than what they have done."
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000036",
+        "step": "sift",
+        "scorer": "Callum Armstrong",
+        "sentAt": "2026-12-09T12:00:00.000Z",
+        "scores": [
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000031",
+            "score": 2,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000032",
+            "score": 4,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000033",
+            "score": 3,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000034",
+            "score": 2,
+            "note": ""
+          }
+        ],
+        "average": 2.71,
+        "comment": "A clear example with a result at the end of it."
+      }
+    ],
+    "sheetsHeldBack": 0,
+    "slots": [
+      {
+        "id": "00000000-0000-4000-8000-000000000037",
+        "stage": "Interview",
+        "startsAt": "2026-12-28T09:30:00.000Z",
+        "endsAt": "2026-12-28T10:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
+        "outcome": null
+      }
+    ],
+    "offers": [],
+    "checks": [],
+    "moves": [
+      {
+        "id": "00000000-0000-4000-8000-000000000038",
+        "at": "2026-12-10T12:00:00.000Z",
+        "by": null,
+        "from": "Shortlisting",
+        "to": "Interview",
+        "reason": null,
+        "note": ""
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000039",
+        "at": "2026-11-08T12:00:00.000Z",
+        "by": null,
+        "from": null,
+        "to": "Shortlisting",
+        "reason": null,
+        "note": ""
+      }
+    ],
+    "clearsOn": null
+  },
+  "GET /console/recruitment/candidates/00000000-0000-4000-8000-000000000006": {
+    "id": "00000000-0000-4000-8000-000000000006",
+    "vacancy": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Community grants officer"
+    },
+    "number": 3,
+    "name": null,
+    "hidden": true,
+    "stage": {
+      "id": "00000000-0000-4000-8000-000000000040",
+      "name": "Shortlisting",
+      "kind": "sift"
+    },
+    "stageSince": "2026-11-29T12:00:00.000Z",
+    "appliedAt": "2026-11-29T12:00:00.000Z",
+    "endedAt": null,
+    "clearedAt": null,
+    "scored": 2,
+    "scoresNeeded": 2,
+    "average": null,
+    "documentsMissing": 0,
+    "person": null,
+    "source": "portal",
+    "heard": {
+      "id": "00000000-0000-4000-8000-000000000041",
+      "name": "Someone who works here"
+    },
+    "message": "",
+    "answers": {
+      "definition": {
+        "sections": [
+          {
+            "id": "s_examples",
+            "title": "Your examples",
+            "conditions": [],
+            "fields": [
+              {
+                "id": "f_explain",
+                "label": "Tell us about a time you explained something complicated to someone new to it",
+                "hint": "What did you do, and what could they do afterwards? Paid work, volunteering and home life all count.",
+                "required": true,
+                "identity": false,
+                "audiences": ["applicant", "staff", "reviewer"],
+                "classification": "personal",
+                "conditions": [],
+                "type": "long_text",
+                "maxCharacters": 2000
+              },
+              {
+                "id": "f_judge",
+                "label": "Tell us about a decision you made without all the facts",
+                "required": true,
+                "identity": false,
+                "audiences": ["applicant", "staff", "reviewer"],
+                "classification": "personal",
+                "conditions": [],
+                "type": "long_text",
+                "maxCharacters": 2000
+              },
+              {
+                "id": "f_travel",
+                "label": "Can you get to groups around Hollinsea in the working day?",
+                "hint": "By any means. We pay for travel, and for taxis where there is no bus.",
+                "required": true,
+                "identity": false,
+                "audiences": ["applicant", "staff", "reviewer"],
+                "classification": "internal",
+                "conditions": [],
+                "type": "yes_no"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": {
+        "f_explain": "I have been a teaching assistant for eight years. I am used to finding a third way to say something when the first two have not worked.",
+        "f_judge": "Someone rang to say a colleague had been taken ill. I did not know how bad it was. I sent the taxi first and asked questions second.",
+        "f_travel": true
+      },
+      "hidden": 1
+    },
+    "documents": [],
+    "documentsWanted": [],
+    "note": "",
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000042",
+        "name": "Explains things clearly to people who are new to them",
+        "essential": true,
+        "weight": 3,
+        "atSift": true,
+        "atInterview": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000043",
+        "name": "Makes fair judgements from incomplete information",
+        "essential": true,
+        "weight": 2,
+        "atSift": true,
+        "atInterview": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000044",
+        "name": "Keeps many pieces of work moving at once",
+        "essential": true,
+        "weight": 2,
+        "atSift": true,
+        "atInterview": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000045",
+        "name": "Knows what running a small community group is like",
+        "essential": false,
+        "weight": 1,
+        "atSift": true,
+        "atInterview": true
+      }
+    ],
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "sheets": [],
+    "sheetsHeldBack": 2,
+    "slots": [],
+    "offers": [],
+    "checks": [],
+    "moves": [
+      {
+        "id": "00000000-0000-4000-8000-000000000046",
+        "at": "2026-11-29T12:00:00.000Z",
+        "by": null,
+        "from": null,
+        "to": "Shortlisting",
+        "reason": null,
+        "note": ""
+      }
+    ],
+    "clearsOn": null
+  },
+  "GET /console/recruitment/figures": {
+    "months": [
+      {
+        "month": "2026-01",
+        "applied": 1,
+        "opened": 1,
+        "hired": 0,
+        "declined": 0
+      },
+      {
+        "month": "2026-02",
+        "applied": 21,
+        "opened": 0,
+        "hired": 0,
+        "declined": 0
+      },
+      {
+        "month": "2026-03",
+        "applied": 0,
+        "opened": 0,
+        "hired": 1,
+        "declined": 0
+      },
+      {
+        "month": "2026-04",
+        "applied": 2,
+        "opened": 1,
+        "hired": 0,
+        "declined": 0
+      },
+      {
+        "month": "2026-05",
+        "applied": 2,
+        "opened": 0,
+        "hired": 0,
+        "declined": 0
+      },
+      {
+        "month": "2026-06",
+        "applied": 1,
+        "opened": 1,
+        "hired": 0,
+        "declined": 0
+      },
+      {
+        "month": "2026-07",
+        "applied": 19,
+        "opened": 0,
+        "hired": 0,
+        "declined": 0
+      },
+      {
+        "month": "2026-08",
+        "applied": 0,
+        "opened": 0,
+        "hired": 1,
+        "declined": 0
+      },
+      {
+        "month": "2026-09",
+        "applied": 0,
+        "opened": 1,
+        "hired": 0,
+        "declined": 0
+      },
+      {
+        "month": "2026-10",
+        "applied": 15,
+        "opened": 1,
+        "hired": 0,
+        "declined": 0
+      },
+      {
+        "month": "2026-11",
+        "applied": 20,
+        "opened": 1,
+        "hired": 0,
+        "declined": 0
+      },
+      {
+        "month": "2026-12",
+        "applied": 22,
+        "opened": 2,
+        "hired": 0,
+        "declined": 0
+      }
+    ],
+    "reached": [
+      {
+        "kind": "sift",
+        "candidates": 103
+      },
+      {
+        "kind": "interview",
+        "candidates": 17
+      },
+      {
+        "kind": "offer",
+        "candidates": 3
+      },
+      {
+        "kind": "hired",
+        "candidates": 2
+      },
+      {
+        "kind": "unsuccessful",
+        "candidates": 65
+      },
+      {
+        "kind": "withdrawn",
+        "candidates": 4
+      }
+    ],
+    "medianDaysToFill": 56,
+    "filled": 2,
+    "offersAnswered": 2,
+    "offersAccepted": 2,
+    "heard": [
+      {
+        "source": "Another way",
+        "applied": 18,
+        "hired": 0
+      },
+      {
+        "source": "A newsletter or mailing list",
+        "applied": 17,
+        "hired": 0
+      },
+      {
+        "source": "Someone who works here",
+        "applied": 17,
+        "hired": 1
+      },
+      {
+        "source": "Social media",
+        "applied": 17,
+        "hired": 0
+      },
+      {
+        "source": "A jobs website",
+        "applied": 17,
+        "hired": 1
+      },
+      {
+        "source": "Our website",
+        "applied": 17,
+        "hired": 0
+      }
+    ],
+    "reasons": [
+      {
+        "reason": "Others showed the criteria more strongly",
+        "candidates": 33
+      },
+      {
+        "reason": "Did not show the essential criteria",
+        "candidates": 28
+      },
+      {
+        "reason": "The post was not filled",
+        "candidates": 4
+      }
+    ],
+    "vacancies": [
+      {
+        "id": "00000000-0000-4000-8000-000000000047",
+        "title": "Youth panel facilitator",
+        "openedAt": "2026-12-16T12:00:00.000Z",
+        "applied": 3,
+        "interviewed": 0,
+        "hired": 0,
+        "daysToFill": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "title": "Finance assistant",
+        "openedAt": "2026-12-09T12:00:00.000Z",
+        "applied": 6,
+        "interviewed": 0,
+        "hired": 0,
+        "daysToFill": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "title": "Community grants officer",
+        "openedAt": "2026-11-18T12:00:00.000Z",
+        "applied": 16,
+        "interviewed": 0,
+        "hired": 0,
+        "daysToFill": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "title": "Digital inclusion project worker",
+        "openedAt": "2026-10-21T11:00:00.000Z",
+        "applied": 19,
+        "interviewed": 6,
+        "hired": 0,
+        "daysToFill": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "title": "Grants administrator (parental leave cover)",
+        "openedAt": "2026-09-29T11:00:00.000Z",
+        "applied": 13,
+        "interviewed": 4,
+        "hired": 0,
+        "daysToFill": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000048",
+        "title": "Programme officer",
+        "openedAt": "2026-06-25T11:00:00.000Z",
+        "applied": 20,
+        "interviewed": 4,
+        "hired": 1,
+        "daysToFill": 56
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000049",
+        "title": "Evaluation lead",
+        "openedAt": "2026-04-16T11:00:00.000Z",
+        "applied": 4,
+        "interviewed": 0,
+        "hired": 0,
+        "daysToFill": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000050",
+        "title": "Office and welcome manager",
+        "openedAt": "2026-01-26T12:00:00.000Z",
+        "applied": 22,
+        "interviewed": 3,
+        "hired": 1,
+        "daysToFill": 60
+      }
+    ],
+    "from": "2026-01-01",
+    "to": "2026-12-31"
+  },
+  "GET /console/recruitment/interviews": {
+    "timeZone": "Europe/London",
+    "slots": [
+      {
+        "id": "00000000-0000-4000-8000-000000000037",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Digital inclusion project worker"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview"
+        },
+        "startsAt": "2026-12-28T09:30:00.000Z",
+        "endsAt": "2026-12-28T10:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
+        "candidate": {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "number": 6,
+          "name": "Tegan Gill"
+        },
+        "outcome": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000051",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Digital inclusion project worker"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview"
+        },
+        "startsAt": "2026-12-28T10:30:00.000Z",
+        "endsAt": "2026-12-28T11:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
+        "candidate": {
+          "id": "00000000-0000-4000-8000-000000000052",
+          "number": 11,
+          "name": "Zara Price"
+        },
+        "outcome": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000053",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Digital inclusion project worker"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview"
+        },
+        "startsAt": "2026-12-28T11:30:00.000Z",
+        "endsAt": "2026-12-28T12:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
+        "candidate": {
+          "id": "00000000-0000-4000-8000-000000000054",
+          "number": 14,
+          "name": "Megan Mensah"
+        },
+        "outcome": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000055",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Digital inclusion project worker"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview"
+        },
+        "startsAt": "2026-12-28T13:30:00.000Z",
+        "endsAt": "2026-12-28T14:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
+        "candidate": null,
+        "outcome": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000056",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Digital inclusion project worker"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview"
+        },
+        "startsAt": "2026-12-28T14:30:00.000Z",
+        "endsAt": "2026-12-28T15:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
+        "candidate": null,
+        "outcome": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000057",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Digital inclusion project worker"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview"
+        },
+        "startsAt": "2026-12-28T15:30:00.000Z",
+        "endsAt": "2026-12-28T16:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
+        "candidate": null,
+        "outcome": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000058",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Digital inclusion project worker"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview"
+        },
+        "startsAt": "2026-12-28T16:30:00.000Z",
+        "endsAt": "2026-12-28T17:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
+        "candidate": null,
+        "outcome": null
+      }
+    ],
+    "waiting": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "number": 2,
+        "name": "Mark Hedley",
+        "stageId": "00000000-0000-4000-8000-000000000028"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000059",
+        "number": 3,
+        "name": "Deepa Kelly",
+        "stageId": "00000000-0000-4000-8000-000000000028"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000060",
+        "number": 19,
+        "name": "Oliver Wilson",
+        "stageId": "00000000-0000-4000-8000-000000000028"
+      }
+    ]
+  },
+  "GET /console/recruitment/overview": {
+    "setUp": true,
+    "timeZone": "Europe/London",
+    "now": {
+      "openVacancies": 2,
+      "candidates": 32,
+      "interviewsThisWeek": 3,
+      "offersOut": 1
+    },
+    "waiting": {
+      "toApprove": 1,
+      "toAdvertise": 0,
+      "toSift": 24,
+      "mine": 30,
+      "siftToFinish": 1,
+      "noSlot": 3,
+      "attendance": 0,
+      "offersToAnswer": 1,
+      "checksToSee": 0,
+      "noOutcome": 23,
+      "clearing": 0
+    },
+    "vacancies": [
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "title": "Grants administrator (parental leave cover)",
+        "reference": "HCF-29",
+        "status": "closed",
+        "posts": 1,
+        "closesAt": "2026-10-27T17:00:00.000Z",
+        "openedAt": "2026-09-29T11:00:00.000Z",
+        "closedAt": "2026-10-27T17:00:00.000Z",
+        "siftFinishedAt": "2026-11-04T12:00:00.000Z",
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 13,
+        "toSift": 0,
+        "atInterview": 1,
+        "atOffer": 1,
+        "hired": 0,
+        "updatedAt": "2026-10-27T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "title": "Digital inclusion project worker",
+        "reference": "HCF-30",
+        "status": "closed",
+        "posts": 1,
+        "closesAt": "2026-11-25T17:00:00.000Z",
+        "openedAt": "2026-10-21T11:00:00.000Z",
+        "closedAt": "2026-11-25T17:00:00.000Z",
+        "siftFinishedAt": "2026-12-10T12:00:00.000Z",
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 19,
+        "toSift": 0,
+        "atInterview": 6,
+        "atOffer": 0,
+        "hired": 0,
+        "updatedAt": "2026-11-25T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "title": "Community grants officer",
+        "reference": "HCF-31",
+        "status": "closed",
+        "posts": 1,
+        "closesAt": "2026-12-18T17:00:00.000Z",
+        "openedAt": "2026-11-18T12:00:00.000Z",
+        "closedAt": "2026-12-18T17:00:00.000Z",
+        "siftFinishedAt": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 16,
+        "toSift": 15,
+        "atInterview": 0,
+        "atOffer": 0,
+        "hired": 0,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "title": "Finance assistant",
+        "reference": "HCF-32",
+        "status": "open",
+        "posts": 1,
+        "closesAt": "2027-01-07T17:00:00.000Z",
+        "openedAt": "2026-12-09T12:00:00.000Z",
+        "closedAt": null,
+        "siftFinishedAt": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 6,
+        "toSift": 6,
+        "atInterview": 0,
+        "atOffer": 0,
+        "hired": 0,
+        "updatedAt": "2026-12-09T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000047",
+        "title": "Youth panel facilitator",
+        "reference": "HCF-33",
+        "status": "open",
+        "posts": 2,
+        "closesAt": null,
+        "openedAt": "2026-12-16T12:00:00.000Z",
+        "closedAt": null,
+        "siftFinishedAt": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 3,
+        "toSift": 3,
+        "atInterview": 0,
+        "atOffer": 0,
+        "hired": 0,
+        "updatedAt": "2026-12-16T12:00:00.000Z"
+      }
+    ],
+    "candidates": [
+      {
+        "id": "00000000-0000-4000-8000-000000000062",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "name": "Grants administrator (parental leave cover)"
+        },
+        "number": 2,
+        "name": "Callum Malik",
+        "hidden": false,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview",
+          "kind": "interview"
+        },
+        "stageSince": "2026-11-04T12:00:00.000Z",
+        "appliedAt": "2026-10-08T11:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 2,
+        "scoresNeeded": 2,
+        "average": 3.08,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000063",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Community grants officer"
+        },
+        "number": 1,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-11-23T12:00:00.000Z",
+        "appliedAt": "2026-11-23T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 2,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Community grants officer"
+        },
+        "number": 2,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-11-27T12:00:00.000Z",
+        "appliedAt": "2026-11-27T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 2,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Community grants officer"
+        },
+        "number": 3,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-11-29T12:00:00.000Z",
+        "appliedAt": "2026-11-29T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 2,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000064",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Community grants officer"
+        },
+        "number": 4,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-02T12:00:00.000Z",
+        "appliedAt": "2026-12-02T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 2,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000065",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Community grants officer"
+        },
+        "number": 5,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-03T12:00:00.000Z",
+        "appliedAt": "2026-12-03T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 2,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      }
+    ],
+    "interviews": [
+      {
+        "id": "00000000-0000-4000-8000-000000000037",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Digital inclusion project worker"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview"
+        },
+        "startsAt": "2026-12-28T09:30:00.000Z",
+        "endsAt": "2026-12-28T10:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
+        "candidate": {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "number": 6,
+          "name": "Tegan Gill"
+        },
+        "outcome": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000051",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Digital inclusion project worker"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview"
+        },
+        "startsAt": "2026-12-28T10:30:00.000Z",
+        "endsAt": "2026-12-28T11:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
+        "candidate": {
+          "id": "00000000-0000-4000-8000-000000000052",
+          "number": 11,
+          "name": "Zara Price"
+        },
+        "outcome": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000053",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Digital inclusion project worker"
+        },
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview"
+        },
+        "startsAt": "2026-12-28T11:30:00.000Z",
+        "endsAt": "2026-12-28T12:15:00.000Z",
+        "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
+        "candidate": {
+          "id": "00000000-0000-4000-8000-000000000054",
+          "number": 14,
+          "name": "Megan Mensah"
+        },
+        "outcome": null
+      }
+    ]
+  },
+  "GET /console/recruitment/scoring": {
+    "scoring": [
+      {
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "name": "Grants administrator (parental leave cover)"
+        },
+        "step": "interview",
+        "closesAt": "2026-10-27T17:00:00.000Z",
+        "blind": false,
+        "open": true,
+        "candidates": [
+          {
+            "id": "00000000-0000-4000-8000-000000000062",
+            "number": 2,
+            "name": "Callum Malik",
+            "standing": "sent",
+            "startsAt": "2026-11-19T09:30:00.000Z"
+          }
+        ]
+      },
+      {
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Digital inclusion project worker"
+        },
+        "step": "interview",
+        "closesAt": "2026-11-25T17:00:00.000Z",
+        "blind": false,
+        "open": true,
+        "candidates": [
+          {
+            "id": "00000000-0000-4000-8000-000000000010",
+            "number": 2,
+            "name": "Mark Hedley",
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000059",
+            "number": 3,
+            "name": "Deepa Kelly",
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000008",
+            "number": 6,
+            "name": "Tegan Gill",
+            "standing": "to_do",
+            "startsAt": "2026-12-28T09:30:00.000Z"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000052",
+            "number": 11,
+            "name": "Zara Price",
+            "standing": "to_do",
+            "startsAt": "2026-12-28T10:30:00.000Z"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000054",
+            "number": 14,
+            "name": "Megan Mensah",
+            "standing": "to_do",
+            "startsAt": "2026-12-28T11:30:00.000Z"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000060",
+            "number": 19,
+            "name": "Oliver Wilson",
+            "standing": "to_do",
+            "startsAt": null
+          }
+        ]
+      },
+      {
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Community grants officer"
+        },
+        "step": "sift",
+        "closesAt": "2026-12-18T17:00:00.000Z",
+        "blind": true,
+        "open": true,
+        "candidates": [
+          {
+            "id": "00000000-0000-4000-8000-000000000063",
+            "number": 1,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000009",
+            "number": 2,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000006",
+            "number": 3,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000064",
+            "number": 4,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000065",
+            "number": 5,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000066",
+            "number": 6,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000067",
+            "number": 7,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000068",
+            "number": 8,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000069",
+            "number": 10,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000070",
+            "number": 11,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000071",
+            "number": 12,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000072",
+            "number": 13,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          }
+        ]
+      },
+      {
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "name": "Finance assistant"
+        },
+        "step": "sift",
+        "closesAt": "2027-01-07T17:00:00.000Z",
+        "blind": true,
+        "open": true,
+        "candidates": [
+          {
+            "id": "00000000-0000-4000-8000-000000000073",
+            "number": 1,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000074",
+            "number": 2,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000075",
+            "number": 3,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000076",
+            "number": 4,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000077",
+            "number": 5,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000078",
+            "number": 6,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          }
+        ]
+      },
+      {
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000047",
+          "name": "Youth panel facilitator"
+        },
+        "step": "sift",
+        "closesAt": null,
+        "blind": true,
+        "open": true,
+        "candidates": [
+          {
+            "id": "00000000-0000-4000-8000-000000000079",
+            "number": 1,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000080",
+            "number": 2,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000081",
+            "number": 3,
+            "name": null,
+            "standing": "to_do",
+            "startsAt": null
+          }
+        ]
+      }
+    ]
+  },
+  "GET /console/recruitment/scoring/00000000-0000-4000-8000-000000000008": {
+    "id": "00000000-0000-4000-8000-000000000008",
+    "number": 6,
+    "name": "Tegan Gill",
+    "vacancy": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Digital inclusion project worker"
+    },
+    "step": "sift",
+    "stage": {
+      "id": "00000000-0000-4000-8000-000000000028",
+      "name": "Interview",
+      "kind": "interview"
+    },
+    "blind": false,
+    "open": false,
+    "message": "I organise a weekly running group of about forty people, with a rota of leaders. The rota is the hard part, and I like it.",
+    "answers": null,
+    "documents": [],
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000031",
+        "name": "Patient with people who are anxious about technology",
+        "guidance": "",
+        "essential": true,
+        "weight": 3
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000032",
+        "name": "Has organised volunteers or a rota",
+        "guidance": "",
+        "essential": true,
+        "weight": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000033",
+        "name": "Works well with colleagues and with the groups we fund",
+        "guidance": "",
+        "essential": true,
+        "weight": 1
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000034",
+        "name": "Comfortable fixing everyday problems on a phone or tablet",
+        "guidance": "",
+        "essential": false,
+        "weight": 1
+      }
+    ],
+    "questions": [],
+    "mine": {
+      "sentAt": "2026-12-09T12:00:00.000Z",
+      "scores": [
+        {
+          "criterionId": "00000000-0000-4000-8000-000000000031",
+          "score": 2,
+          "note": ""
+        },
+        {
+          "criterionId": "00000000-0000-4000-8000-000000000032",
+          "score": 4,
+          "note": ""
+        },
+        {
+          "criterionId": "00000000-0000-4000-8000-000000000033",
+          "score": 3,
+          "note": ""
+        },
+        {
+          "criterionId": "00000000-0000-4000-8000-000000000034",
+          "score": 2,
+          "note": ""
+        }
+      ],
+      "comment": "A clear example with a result at the end of it."
+    },
+    "others": [
+      {
+        "id": "00000000-0000-4000-8000-000000000035",
+        "step": "sift",
+        "scorer": "Grace Milburn",
+        "sentAt": "2026-12-09T12:00:00.000Z",
+        "scores": [
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000031",
+            "score": 4,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000032",
+            "score": 3,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000033",
+            "score": 2,
+            "note": ""
+          },
+          {
+            "criterionId": "00000000-0000-4000-8000-000000000034",
+            "score": 4,
+            "note": ""
+          }
+        ],
+        "average": 3.43,
+        "comment": "Says what they would do rather than what they have done."
+      }
+    ],
+    "nextId": null
+  },
+  "GET /console/recruitment/scoring/00000000-0000-4000-8000-000000000006": {
+    "id": "00000000-0000-4000-8000-000000000006",
+    "number": 3,
+    "name": null,
+    "vacancy": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Community grants officer"
+    },
+    "step": "sift",
+    "stage": {
+      "id": "00000000-0000-4000-8000-000000000040",
+      "name": "Shortlisting",
+      "kind": "sift"
+    },
+    "blind": true,
+    "open": true,
+    "message": "",
+    "answers": {
+      "definition": {
+        "sections": [
+          {
+            "id": "s_examples",
+            "title": "Your examples",
+            "conditions": [],
+            "fields": [
+              {
+                "id": "f_explain",
+                "label": "Tell us about a time you explained something complicated to someone new to it",
+                "hint": "What did you do, and what could they do afterwards? Paid work, volunteering and home life all count.",
+                "required": true,
+                "identity": false,
+                "audiences": ["applicant", "staff", "reviewer"],
+                "classification": "personal",
+                "conditions": [],
+                "type": "long_text",
+                "maxCharacters": 2000
+              },
+              {
+                "id": "f_judge",
+                "label": "Tell us about a decision you made without all the facts",
+                "required": true,
+                "identity": false,
+                "audiences": ["applicant", "staff", "reviewer"],
+                "classification": "personal",
+                "conditions": [],
+                "type": "long_text",
+                "maxCharacters": 2000
+              },
+              {
+                "id": "f_travel",
+                "label": "Can you get to groups around Hollinsea in the working day?",
+                "hint": "By any means. We pay for travel, and for taxis where there is no bus.",
+                "required": true,
+                "identity": false,
+                "audiences": ["applicant", "staff", "reviewer"],
+                "classification": "internal",
+                "conditions": [],
+                "type": "yes_no"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": {
+        "f_explain": "I have been a teaching assistant for eight years. I am used to finding a third way to say something when the first two have not worked.",
+        "f_judge": "Someone rang to say a colleague had been taken ill. I did not know how bad it was. I sent the taxi first and asked questions second.",
+        "f_travel": true
+      },
+      "hidden": 1
+    },
+    "documents": [],
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000042",
+        "name": "Explains things clearly to people who are new to them",
+        "guidance": "Look for a real example and what the other person could then do.",
+        "essential": true,
+        "weight": 3
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000043",
+        "name": "Makes fair judgements from incomplete information",
+        "guidance": "What did they weigh up, and did they say what they did not know?",
+        "essential": true,
+        "weight": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000044",
+        "name": "Keeps many pieces of work moving at once",
+        "guidance": "",
+        "essential": true,
+        "weight": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000045",
+        "name": "Knows what running a small community group is like",
+        "guidance": "",
+        "essential": false,
+        "weight": 1
+      }
+    ],
+    "questions": [],
+    "mine": {
+      "sentAt": null,
+      "scores": [],
+      "comment": ""
+    },
+    "others": [],
+    "nextId": "00000000-0000-4000-8000-000000000064"
+  },
+  "GET /console/recruitment/settings": {
+    "setUp": true,
+    "currency": "GBP",
+    "rules": {
+      "intro": "We are a team of eleven in an old net loft by the harbour. We shortlist without names, we tell everyone where they stand, and we would rather hear what you have done than where you did it.",
+      "needsApproval": true,
+      "blind": true,
+      "scorersNeeded": 2,
+      "scoreWords": [
+        "No evidence",
+        "Little evidence",
+        "Some evidence",
+        "Good evidence",
+        "Strong evidence"
+      ],
+      "keepMonths": 6,
+      "keepHiredMonths": 12,
+      "emailsCandidates": true,
+      "monitoringQuestions": [
+        "f_agegroup",
+        "f_disability",
+        "f_ethnicgroup",
+        "f_religion",
+        "f_sex",
+        "f_genderidentity",
+        "f_sexualorientation"
+      ]
+    },
+    "stages": [
+      {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "name": "Shortlisting",
+        "kind": "sift",
+        "portalWords": "We have your application. We read every one after the closing date.",
+        "candidates": 24
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000028",
+        "name": "Interview",
+        "kind": "interview",
+        "portalWords": "We would like to interview you.",
+        "candidates": 7
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Offer",
+        "kind": "offer",
+        "portalWords": "We would like to offer you the job.",
+        "candidates": 1
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000082",
+        "name": "Hired",
+        "kind": "hired",
+        "portalWords": "You got the job.",
+        "candidates": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000083",
+        "name": "Not shortlisted",
+        "kind": "unsuccessful",
+        "portalWords": "We are not taking your application further. Thank you for applying.",
+        "candidates": 58
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000084",
+        "name": "Not appointed",
+        "kind": "unsuccessful",
+        "portalWords": "We have not offered you the job. Thank you for coming to an interview.",
+        "candidates": 7
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000085",
+        "name": "Withdrawn",
+        "kind": "withdrawn",
+        "portalWords": "You withdrew your application.",
+        "candidates": 4
+      }
+    ],
+    "lists": [
+      {
+        "id": "00000000-0000-4000-8000-000000000086",
+        "list": "document",
+        "name": "CV"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000087",
+        "list": "contract",
+        "name": "Permanent"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000023",
+        "list": "offer_check",
+        "name": "Right to work"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000088",
+        "list": "reason",
+        "name": "Did not show the essential criteria"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "list": "heard",
+        "name": "Our website"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000089",
+        "list": "heard",
+        "name": "A jobs website"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000090",
+        "list": "document",
+        "name": "Covering letter"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000091",
+        "list": "reason",
+        "name": "Others showed the criteria more strongly"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000092",
+        "list": "contract",
+        "name": "Fixed term"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000024",
+        "list": "offer_check",
+        "name": "Two references"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000093",
+        "list": "offer_check",
+        "name": "Criminal record check"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000094",
+        "list": "contract",
+        "name": "Sessional"
+      }
+    ]
+  },
+  "GET /console/recruitment/vacancies": {
+    "counts": {
+      "live": 7,
+      "draft": 1,
+      "asked": 1,
+      "approved": 0,
+      "open": 2,
+      "closed": 5,
+      "cancelled": 1
+    },
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000095",
+        "title": "Data and learning officer",
+        "reference": "",
+        "status": "draft",
+        "posts": 1,
+        "closesAt": null,
+        "openedAt": null,
+        "closedAt": null,
+        "siftFinishedAt": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 0,
+        "toSift": 0,
+        "atInterview": 0,
+        "atOffer": 0,
+        "hired": 0,
+        "updatedAt": "2026-12-20T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "title": "Communications and events officer",
+        "reference": "HCF-34",
+        "status": "asked",
+        "posts": 1,
+        "closesAt": null,
+        "openedAt": null,
+        "closedAt": null,
+        "siftFinishedAt": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 0,
+        "toSift": 0,
+        "atInterview": 0,
+        "atOffer": 0,
+        "hired": 0,
+        "updatedAt": "2026-12-17T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000047",
+        "title": "Youth panel facilitator",
+        "reference": "HCF-33",
+        "status": "open",
+        "posts": 2,
+        "closesAt": null,
+        "openedAt": "2026-12-16T12:00:00.000Z",
+        "closedAt": null,
+        "siftFinishedAt": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 3,
+        "toSift": 3,
+        "atInterview": 0,
+        "atOffer": 0,
+        "hired": 0,
+        "updatedAt": "2026-12-16T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "title": "Finance assistant",
+        "reference": "HCF-32",
+        "status": "open",
+        "posts": 1,
+        "closesAt": "2027-01-07T17:00:00.000Z",
+        "openedAt": "2026-12-09T12:00:00.000Z",
+        "closedAt": null,
+        "siftFinishedAt": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 6,
+        "toSift": 6,
+        "atInterview": 0,
+        "atOffer": 0,
+        "hired": 0,
+        "updatedAt": "2026-12-09T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "title": "Community grants officer",
+        "reference": "HCF-31",
+        "status": "closed",
+        "posts": 1,
+        "closesAt": "2026-12-18T17:00:00.000Z",
+        "openedAt": "2026-11-18T12:00:00.000Z",
+        "closedAt": "2026-12-18T17:00:00.000Z",
+        "siftFinishedAt": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 16,
+        "toSift": 15,
+        "atInterview": 0,
+        "atOffer": 0,
+        "hired": 0,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "title": "Digital inclusion project worker",
+        "reference": "HCF-30",
+        "status": "closed",
+        "posts": 1,
+        "closesAt": "2026-11-25T17:00:00.000Z",
+        "openedAt": "2026-10-21T11:00:00.000Z",
+        "closedAt": "2026-11-25T17:00:00.000Z",
+        "siftFinishedAt": "2026-12-10T12:00:00.000Z",
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 19,
+        "toSift": 0,
+        "atInterview": 6,
+        "atOffer": 0,
+        "hired": 0,
+        "updatedAt": "2026-11-25T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "title": "Grants administrator (parental leave cover)",
+        "reference": "HCF-29",
+        "status": "closed",
+        "posts": 1,
+        "closesAt": "2026-10-27T17:00:00.000Z",
+        "openedAt": "2026-09-29T11:00:00.000Z",
+        "closedAt": "2026-10-27T17:00:00.000Z",
+        "siftFinishedAt": "2026-11-04T12:00:00.000Z",
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 13,
+        "toSift": 0,
+        "atInterview": 1,
+        "atOffer": 1,
+        "hired": 0,
+        "updatedAt": "2026-10-27T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000048",
+        "title": "Programme officer",
+        "reference": "HCF-27",
+        "status": "closed",
+        "posts": 1,
+        "closesAt": "2026-07-24T16:00:00.000Z",
+        "openedAt": "2026-06-25T11:00:00.000Z",
+        "closedAt": "2026-07-24T16:00:00.000Z",
+        "siftFinishedAt": "2026-08-01T11:00:00.000Z",
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 20,
+        "toSift": 0,
+        "atInterview": 0,
+        "atOffer": 0,
+        "hired": 1,
+        "updatedAt": "2026-07-24T11:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000049",
+        "title": "Evaluation lead",
+        "reference": "HCF-26",
+        "status": "cancelled",
+        "posts": 1,
+        "closesAt": "2026-05-15T16:00:00.000Z",
+        "openedAt": "2026-04-16T11:00:00.000Z",
+        "closedAt": "2026-05-06T11:00:00.000Z",
+        "siftFinishedAt": null,
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 4,
+        "toSift": 0,
+        "atInterview": 0,
+        "atOffer": 0,
+        "hired": 0,
+        "updatedAt": "2026-05-06T11:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000050",
+        "title": "Office and welcome manager",
+        "reference": "HCF-25",
+        "status": "closed",
+        "posts": 1,
+        "closesAt": "2026-02-23T17:00:00.000Z",
+        "openedAt": "2026-01-26T12:00:00.000Z",
+        "closedAt": "2026-02-23T17:00:00.000Z",
+        "siftFinishedAt": "2026-03-03T12:00:00.000Z",
+        "lead": {
+          "id": "00000000-0000-4000-8000-000000000061",
+          "name": "Callum Armstrong"
+        },
+        "applied": 22,
+        "toSift": 0,
+        "atInterview": 0,
+        "atOffer": 0,
+        "hired": 1,
+        "updatedAt": "2026-02-23T12:00:00.000Z"
+      }
+    ],
+    "total": 10,
+    "nextCursor": null
+  },
+  "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000002": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "title": "Digital inclusion project worker",
+    "reference": "HCF-30",
+    "status": "closed",
+    "posts": 1,
+    "closesAt": "2026-11-25T17:00:00.000Z",
+    "openedAt": "2026-10-21T11:00:00.000Z",
+    "closedAt": "2026-11-25T17:00:00.000Z",
+    "siftFinishedAt": "2026-12-10T12:00:00.000Z",
+    "lead": {
+      "id": "00000000-0000-4000-8000-000000000061",
+      "name": "Callum Armstrong"
+    },
+    "applied": 19,
+    "toSift": 0,
+    "atInterview": 6,
+    "atOffer": 0,
+    "hired": 0,
+    "updatedAt": "2026-11-25T12:00:00.000Z",
+    "summary": "Run our drop-ins with the volunteers who make them what they are.",
+    "description": "You would open up two drop-ins a week, look after a rota of about twenty volunteers, and keep the borrowed tablets working.\n\nThis is a two-year post, paid for by the Digital Inclusion Fund.",
+    "place": "Kettlewick Library and Ropewalk Yard",
+    "hours": "28 hours a week, including one evening",
+    "contract": {
+      "id": "00000000-0000-4000-8000-000000000092",
+      "name": "Fixed term"
+    },
+    "salaryFromMinor": 2450000,
+    "salaryToMinor": 2600000,
+    "currency": "GBP",
+    "salaryPer": "year",
+    "salaryNote": "For full-time hours",
+    "businessCase": "Agreed as part of the Digital Inclusion Fund. The drop-ins cannot grow without it.",
+    "form": null,
+    "documents": [],
+    "blind": true,
+    "scorersNeeded": 2,
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "hiddenFields": [],
+    "formQuestions": [],
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000031",
+        "name": "Patient with people who are anxious about technology",
+        "guidance": "",
+        "essential": true,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 3,
+        "scored": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000032",
+        "name": "Has organised volunteers or a rota",
+        "guidance": "",
+        "essential": true,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 2,
+        "scored": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000033",
+        "name": "Works well with colleagues and with the groups we fund",
+        "guidance": "",
+        "essential": true,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 1,
+        "scored": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000034",
+        "name": "Comfortable fixing everyday problems on a phone or tablet",
+        "guidance": "",
+        "essential": false,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 1,
+        "scored": true
+      }
+    ],
+    "panel": [
+      {
+        "id": "00000000-0000-4000-8000-000000000096",
+        "membershipId": "00000000-0000-4000-8000-000000000097",
+        "name": "Grace Milburn",
+        "sifts": true,
+        "interviews": true,
+        "siftSent": 18,
+        "siftToDo": 0,
+        "interviewSent": 0,
+        "interviewToDo": 6
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000098",
+        "membershipId": "00000000-0000-4000-8000-000000000061",
+        "name": "Callum Armstrong",
+        "sifts": true,
+        "interviews": true,
+        "siftSent": 18,
+        "siftToDo": 0,
+        "interviewSent": 0,
+        "interviewToDo": 6
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000099",
+        "membershipId": "00000000-0000-4000-8000-000000000100",
+        "name": "Maeve Robson",
+        "sifts": true,
+        "interviews": true,
+        "siftSent": 0,
+        "siftToDo": 0,
+        "interviewSent": 0,
+        "interviewToDo": 6
+      }
+    ],
+    "questions": [
+      {
+        "id": "00000000-0000-4000-8000-000000000101",
+        "words": "Someone at a drop-in says they are too old for this and gets up to leave. What do you do?",
+        "listenFor": "Goes at their pace. Finds out what they came for.",
+        "criterionId": "00000000-0000-4000-8000-000000000031"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000102",
+        "words": "It is ten minutes before a session and two volunteers have rung in sick. Talk us through it.",
+        "listenFor": "Safety first, then who can be seen and who can wait.",
+        "criterionId": "00000000-0000-4000-8000-000000000032"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000103",
+        "words": "Tell us about a time you had to give someone news they did not want.",
+        "listenFor": "Kindness and clarity together. What they would do differently.",
+        "criterionId": "00000000-0000-4000-8000-000000000033"
+      }
+    ],
+    "stages": [
+      {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "name": "Shortlisting",
+        "kind": "sift",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000028",
+        "name": "Interview",
+        "kind": "interview",
+        "candidates": 6
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Offer",
+        "kind": "offer",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000082",
+        "name": "Hired",
+        "kind": "hired",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000083",
+        "name": "Not shortlisted",
+        "kind": "unsuccessful",
+        "candidates": 12
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000084",
+        "name": "Not appointed",
+        "kind": "unsuccessful",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000085",
+        "name": "Withdrawn",
+        "kind": "withdrawn",
+        "candidates": 1
+      }
+    ],
+    "approval": {
+      "askedBy": "Callum Armstrong",
+      "askedAt": "2026-10-08T11:00:00.000Z",
+      "standing": "approved",
+      "needed": 1,
+      "given": 1,
+      "mine": true,
+      "decided": false
+    },
+    "needsApproval": true,
+    "hiddenFromMe": false,
+    "removable": false,
+    "createdAt": "2026-10-07T11:00:00.000Z"
+  },
+  "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000002/scores": {
+    "step": "interview",
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "scorersNeeded": 3,
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000031",
+        "name": "Patient with people who are anxious about technology",
+        "weight": 3
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000032",
+        "name": "Has organised volunteers or a rota",
+        "weight": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000033",
+        "name": "Works well with colleagues and with the groups we fund",
+        "weight": 1
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000034",
+        "name": "Comfortable fixing everyday problems on a phone or tablet",
+        "weight": 1
+      }
+    ],
+    "hidden": false,
+    "candidates": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "number": 2,
+        "name": "Mark Hedley",
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview",
+          "kind": "interview"
+        },
+        "scored": 0,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000059",
+        "number": 3,
+        "name": "Deepa Kelly",
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview",
+          "kind": "interview"
+        },
+        "scored": 0,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "number": 6,
+        "name": "Tegan Gill",
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview",
+          "kind": "interview"
+        },
+        "scored": 0,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000052",
+        "number": 11,
+        "name": "Zara Price",
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview",
+          "kind": "interview"
+        },
+        "scored": 0,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000054",
+        "number": 14,
+        "name": "Megan Mensah",
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview",
+          "kind": "interview"
+        },
+        "scored": 0,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000060",
+        "number": 19,
+        "name": "Oliver Wilson",
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview",
+          "kind": "interview"
+        },
+        "scored": 0,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      }
+    ]
+  },
+  "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000003": {
+    "id": "00000000-0000-4000-8000-000000000003",
+    "title": "Grants administrator (parental leave cover)",
+    "reference": "HCF-29",
+    "status": "closed",
+    "posts": 1,
+    "closesAt": "2026-10-27T17:00:00.000Z",
+    "openedAt": "2026-09-29T11:00:00.000Z",
+    "closedAt": "2026-10-27T17:00:00.000Z",
+    "siftFinishedAt": "2026-11-04T12:00:00.000Z",
+    "lead": {
+      "id": "00000000-0000-4000-8000-000000000061",
+      "name": "Callum Armstrong"
+    },
+    "applied": 13,
+    "toSift": 0,
+    "atInterview": 1,
+    "atOffer": 1,
+    "hired": 0,
+    "updatedAt": "2026-10-27T12:00:00.000Z",
+    "summary": "Keep our records straight and our payments on time for nine months.",
+    "description": "You would set up new grants, check bank details, prepare the fortnightly payment run and answer the grants inbox.",
+    "place": "Harbour Street, Hollinsea",
+    "hours": "35 hours a week",
+    "contract": {
+      "id": "00000000-0000-4000-8000-000000000092",
+      "name": "Fixed term"
+    },
+    "salaryFromMinor": 2300000,
+    "salaryToMinor": 2450000,
+    "currency": "GBP",
+    "salaryPer": "year",
+    "salaryNote": "",
+    "businessCase": "Cover from January. Without it the payment run has nobody to prepare it.",
+    "form": null,
+    "documents": [],
+    "blind": true,
+    "scorersNeeded": 2,
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "hiddenFields": [],
+    "formQuestions": [],
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "name": "Careful with detail when it is busy",
+        "guidance": "",
+        "essential": true,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 3,
+        "scored": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "name": "Has kept financial or official records",
+        "guidance": "",
+        "essential": true,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 2,
+        "scored": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "name": "Works well with colleagues and with the groups we fund",
+        "guidance": "",
+        "essential": true,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 1,
+        "scored": true
+      }
+    ],
+    "panel": [
+      {
+        "id": "00000000-0000-4000-8000-000000000104",
+        "membershipId": "00000000-0000-4000-8000-000000000061",
+        "name": "Callum Armstrong",
+        "sifts": true,
+        "interviews": true,
+        "siftSent": 13,
+        "siftToDo": 0,
+        "interviewSent": 4,
+        "interviewToDo": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000105",
+        "membershipId": "00000000-0000-4000-8000-000000000100",
+        "name": "Maeve Robson",
+        "sifts": true,
+        "interviews": true,
+        "siftSent": 13,
+        "siftToDo": 0,
+        "interviewSent": 4,
+        "interviewToDo": 0
+      }
+    ],
+    "questions": [
+      {
+        "id": "00000000-0000-4000-8000-000000000106",
+        "words": "Tell us about a mistake you caught, and how.",
+        "listenFor": "A habit, not luck. What it would have cost.",
+        "criterionId": "00000000-0000-4000-8000-000000000014"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000107",
+        "words": "What would you check before paying a group for the first time?",
+        "listenFor": "Whose account it is.",
+        "criterionId": "00000000-0000-4000-8000-000000000015"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000108",
+        "words": "Tell us about a time you had to give someone news they did not want.",
+        "listenFor": "Kindness and clarity together. What they would do differently.",
+        "criterionId": "00000000-0000-4000-8000-000000000016"
+      }
+    ],
+    "stages": [
+      {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "name": "Shortlisting",
+        "kind": "sift",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000028",
+        "name": "Interview",
+        "kind": "interview",
+        "candidates": 1
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Offer",
+        "kind": "offer",
+        "candidates": 1
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000082",
+        "name": "Hired",
+        "kind": "hired",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000083",
+        "name": "Not shortlisted",
+        "kind": "unsuccessful",
+        "candidates": 9
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000084",
+        "name": "Not appointed",
+        "kind": "unsuccessful",
+        "candidates": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000085",
+        "name": "Withdrawn",
+        "kind": "withdrawn",
+        "candidates": 0
+      }
+    ],
+    "approval": {
+      "askedBy": "Callum Armstrong",
+      "askedAt": "2026-09-23T11:00:00.000Z",
+      "standing": "approved",
+      "needed": 1,
+      "given": 1,
+      "mine": true,
+      "decided": false
+    },
+    "needsApproval": true,
+    "hiddenFromMe": false,
+    "removable": false,
+    "createdAt": "2026-09-22T11:00:00.000Z"
+  },
+  "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000003/scores": {
+    "step": "interview",
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "scorersNeeded": 2,
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "name": "Careful with detail when it is busy",
+        "weight": 3
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "name": "Has kept financial or official records",
+        "weight": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "name": "Works well with colleagues and with the groups we fund",
+        "weight": 1
+      }
+    ],
+    "hidden": false,
+    "candidates": [
+      {
+        "id": "00000000-0000-4000-8000-000000000062",
+        "number": 2,
+        "name": "Callum Malik",
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000028",
+          "name": "Interview",
+          "kind": "interview"
+        },
+        "scored": 2,
+        "shown": true,
+        "averages": [3, 3.5, 2.5],
+        "average": 3.08,
+        "spread": 0.5
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000109",
+        "number": 4,
+        "name": "Leon Bell",
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000084",
+          "name": "Not appointed",
+          "kind": "unsuccessful"
+        },
+        "scored": 2,
+        "shown": true,
+        "averages": [3, 3.5, 2.5],
+        "average": 3.08,
+        "spread": 0.5
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000110",
+        "number": 6,
+        "name": "Adam Patel",
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000084",
+          "name": "Not appointed",
+          "kind": "unsuccessful"
+        },
+        "scored": 2,
+        "shown": true,
+        "averages": [3, 3.5, 2.5],
+        "average": 3.08,
+        "spread": 0.5
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "number": 13,
+        "name": "Kasia Owusu",
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Offer",
+          "kind": "offer"
+        },
+        "scored": 2,
+        "shown": true,
+        "averages": [3.5, 4, 3.5],
+        "average": 3.67,
+        "spread": 0.33
+      }
+    ]
+  },
+  "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000001": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "title": "Community grants officer",
+    "reference": "HCF-31",
+    "status": "closed",
+    "posts": 1,
+    "closesAt": "2026-12-18T17:00:00.000Z",
+    "openedAt": "2026-11-18T12:00:00.000Z",
+    "closedAt": "2026-12-18T17:00:00.000Z",
+    "siftFinishedAt": null,
+    "lead": {
+      "id": "00000000-0000-4000-8000-000000000061",
+      "name": "Callum Armstrong"
+    },
+    "applied": 16,
+    "toSift": 15,
+    "atInterview": 0,
+    "atOffer": 0,
+    "hired": 0,
+    "updatedAt": "2026-12-18T12:00:00.000Z",
+    "summary": "Be the person small groups talk to, from their first question to the end of their grant.",
+    "description": "You would look after about forty grants at a time, most of them under £10,000 and most of them to groups with nobody on the payroll.\n\nSome days you will be in a village hall talking someone through a budget. On others you will be reading applications, chasing a late report or writing up what a panel decided.\n\nWe care more about how you treat people than about where you have worked. If you have run a community group, a shop or a busy front desk, a lot of this job will feel familiar.",
+    "place": "Harbour Street, Hollinsea, and out visiting groups most weeks",
+    "hours": "35 hours a week, with two days at home if you like",
+    "contract": {
+      "id": "00000000-0000-4000-8000-000000000087",
+      "name": "Permanent"
+    },
+    "salaryFromMinor": 2800000,
+    "salaryToMinor": 3150000,
+    "currency": "GBP",
+    "salaryPer": "year",
+    "salaryNote": "Plus 9% pension",
+    "businessCase": "We made a third more awards this year with the same two officers. Reports are now read three weeks late on average.",
+    "form": {
+      "id": "00000000-0000-4000-8000-000000000111",
+      "name": "Apply to be a community grants officer"
+    },
+    "documents": [],
+    "blind": true,
+    "scorersNeeded": 2,
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "hiddenFields": ["f_now"],
+    "formQuestions": [
+      {
+        "id": "f_explain",
+        "label": "Tell us about a time you explained something complicated to someone new to it",
+        "hidden": false,
+        "identifies": false
+      },
+      {
+        "id": "f_judge",
+        "label": "Tell us about a decision you made without all the facts",
+        "hidden": false,
+        "identifies": false
+      },
+      {
+        "id": "f_travel",
+        "label": "Can you get to groups around Hollinsea in the working day?",
+        "hidden": false,
+        "identifies": false
+      },
+      {
+        "id": "f_now",
+        "label": "Where do you work now, if you do?",
+        "hidden": true,
+        "identifies": false
+      }
+    ],
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000042",
+        "name": "Explains things clearly to people who are new to them",
+        "guidance": "Look for a real example and what the other person could then do.",
+        "essential": true,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 3,
+        "scored": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000043",
+        "name": "Makes fair judgements from incomplete information",
+        "guidance": "What did they weigh up, and did they say what they did not know?",
+        "essential": true,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 2,
+        "scored": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000044",
+        "name": "Keeps many pieces of work moving at once",
+        "guidance": "",
+        "essential": true,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 2,
+        "scored": true
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000045",
+        "name": "Knows what running a small community group is like",
+        "guidance": "",
+        "essential": false,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 1,
+        "scored": true
+      }
+    ],
+    "panel": [
+      {
+        "id": "00000000-0000-4000-8000-000000000112",
+        "membershipId": "00000000-0000-4000-8000-000000000113",
+        "name": "Dev Ramsay",
+        "sifts": true,
+        "interviews": true,
+        "siftSent": 5,
+        "siftToDo": 10,
+        "interviewSent": 0,
+        "interviewToDo": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000114",
+        "membershipId": "00000000-0000-4000-8000-000000000061",
+        "name": "Callum Armstrong",
+        "sifts": true,
+        "interviews": true,
+        "siftSent": 0,
+        "siftToDo": 15,
+        "interviewSent": 0,
+        "interviewToDo": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000115",
+        "membershipId": "00000000-0000-4000-8000-000000000097",
+        "name": "Grace Milburn",
+        "sifts": true,
+        "interviews": true,
+        "siftSent": 9,
+        "siftToDo": 6,
+        "interviewSent": 0,
+        "interviewToDo": 0
+      }
+    ],
+    "questions": [],
+    "stages": [
+      {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "name": "Shortlisting",
+        "kind": "sift",
+        "candidates": 15
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000028",
+        "name": "Interview",
+        "kind": "interview",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Offer",
+        "kind": "offer",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000082",
+        "name": "Hired",
+        "kind": "hired",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000083",
+        "name": "Not shortlisted",
+        "kind": "unsuccessful",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000084",
+        "name": "Not appointed",
+        "kind": "unsuccessful",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000085",
+        "name": "Withdrawn",
+        "kind": "withdrawn",
+        "candidates": 1
+      }
+    ],
+    "approval": {
+      "askedBy": "Callum Armstrong",
+      "askedAt": "2026-11-07T12:00:00.000Z",
+      "standing": "approved",
+      "needed": 1,
+      "given": 1,
+      "mine": true,
+      "decided": false
+    },
+    "needsApproval": true,
+    "hiddenFromMe": true,
+    "removable": false,
+    "createdAt": "2026-11-06T12:00:00.000Z"
+  },
+  "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000001/scores": {
+    "step": "sift",
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "scorersNeeded": 2,
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000042",
+        "name": "Explains things clearly to people who are new to them",
+        "weight": 3
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000043",
+        "name": "Makes fair judgements from incomplete information",
+        "weight": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000044",
+        "name": "Keeps many pieces of work moving at once",
+        "weight": 2
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000045",
+        "name": "Knows what running a small community group is like",
+        "weight": 1
+      }
+    ],
+    "hidden": true,
+    "candidates": [
+      {
+        "id": "00000000-0000-4000-8000-000000000063",
+        "number": 1,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 2,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "number": 2,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 2,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "number": 3,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 2,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000064",
+        "number": 4,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 2,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000065",
+        "number": 5,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 2,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000066",
+        "number": 6,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 1,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000067",
+        "number": 7,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 1,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000068",
+        "number": 8,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 1,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000069",
+        "number": 10,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 1,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000070",
+        "number": 11,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 0,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000071",
+        "number": 12,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 0,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000072",
+        "number": 13,
+        "name": null,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "scored": 0,
+        "shown": false,
+        "averages": [null, null, null, null],
+        "average": null,
+        "spread": null
+      }
+    ]
+  },
+  "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000005": {
+    "id": "00000000-0000-4000-8000-000000000005",
+    "title": "Communications and events officer",
+    "reference": "HCF-34",
+    "status": "asked",
+    "posts": 1,
+    "closesAt": null,
+    "openedAt": null,
+    "closedAt": null,
+    "siftFinishedAt": null,
+    "lead": {
+      "id": "00000000-0000-4000-8000-000000000061",
+      "name": "Callum Armstrong"
+    },
+    "applied": 0,
+    "toSift": 0,
+    "atInterview": 0,
+    "atOffer": 0,
+    "hired": 0,
+    "updatedAt": "2026-12-17T12:00:00.000Z",
+    "summary": "Tell the stories of the groups we fund, and run our community days.",
+    "description": "You would look after our website, a monthly newsletter and four events a year.",
+    "place": "Harbour Street, Hollinsea",
+    "hours": "21 hours a week",
+    "contract": {
+      "id": "00000000-0000-4000-8000-000000000087",
+      "name": "Permanent"
+    },
+    "salaryFromMinor": 2700000,
+    "salaryToMinor": 2900000,
+    "currency": "GBP",
+    "salaryPer": "year",
+    "salaryNote": "For full-time hours",
+    "businessCase": "Two of last year’s funds closed with fewer applications than awards we could make, because people had not heard of them. The first year is covered by underspend; after that it needs £19,000 a year in the budget.",
+    "form": null,
+    "documents": [],
+    "blind": true,
+    "scorersNeeded": 2,
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "hiddenFields": [],
+    "formQuestions": [],
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000116",
+        "name": "Writes plainly and quickly",
+        "guidance": "",
+        "essential": true,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 3,
+        "scored": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000117",
+        "name": "Has run an event for the public",
+        "guidance": "",
+        "essential": true,
+        "atSift": true,
+        "atInterview": true,
+        "weight": 2,
+        "scored": false
+      }
+    ],
+    "panel": [
+      {
+        "id": "00000000-0000-4000-8000-000000000118",
+        "membershipId": "00000000-0000-4000-8000-000000000100",
+        "name": "Maeve Robson",
+        "sifts": true,
+        "interviews": true,
+        "siftSent": 0,
+        "siftToDo": 0,
+        "interviewSent": 0,
+        "interviewToDo": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000119",
+        "membershipId": "00000000-0000-4000-8000-000000000061",
+        "name": "Callum Armstrong",
+        "sifts": true,
+        "interviews": true,
+        "siftSent": 0,
+        "siftToDo": 0,
+        "interviewSent": 0,
+        "interviewToDo": 0
+      }
+    ],
+    "questions": [],
+    "stages": [
+      {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "name": "Shortlisting",
+        "kind": "sift",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000028",
+        "name": "Interview",
+        "kind": "interview",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Offer",
+        "kind": "offer",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000082",
+        "name": "Hired",
+        "kind": "hired",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000083",
+        "name": "Not shortlisted",
+        "kind": "unsuccessful",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000084",
+        "name": "Not appointed",
+        "kind": "unsuccessful",
+        "candidates": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000085",
+        "name": "Withdrawn",
+        "kind": "withdrawn",
+        "candidates": 0
+      }
+    ],
+    "approval": {
+      "askedBy": "Callum Armstrong",
+      "askedAt": "2026-12-18T12:00:00.000Z",
+      "standing": "pending",
+      "needed": 1,
+      "given": 0,
+      "mine": true,
+      "decided": false
+    },
+    "needsApproval": true,
+    "hiddenFromMe": true,
+    "removable": true,
+    "createdAt": "2026-12-17T12:00:00.000Z"
+  },
+  "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000005/scores": {
+    "step": "sift",
+    "scoreWords": [
+      "No evidence",
+      "Little evidence",
+      "Some evidence",
+      "Good evidence",
+      "Strong evidence"
+    ],
+    "scorersNeeded": 2,
+    "criteria": [
+      {
+        "id": "00000000-0000-4000-8000-000000000116",
+        "name": "Writes plainly and quickly",
+        "weight": 3
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000117",
+        "name": "Has run an event for the public",
+        "weight": 2
+      }
+    ],
+    "hidden": true,
+    "candidates": []
+  },
+  "GET /console/recruitment/vacancy-choices": {
+    "forms": [
+      {
+        "id": "00000000-0000-4000-8000-000000000120",
+        "name": "Applicant briefing: register for a place"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000111",
+        "name": "Apply to be a community grants officer"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000121",
+        "name": "Ask us about a grant"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000122",
+        "name": "Become a digital buddy"
+      }
+    ],
+    "leads": [
+      {
+        "id": "00000000-0000-4000-8000-000000000061",
+        "name": "Callum Armstrong"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000100",
+        "name": "Maeve Robson"
+      }
+    ],
+    "scorers": [
+      {
+        "id": "00000000-0000-4000-8000-000000000123",
+        "name": "Aidan Whitfield"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000061",
+        "name": "Callum Armstrong"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000113",
+        "name": "Dev Ramsay"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000097",
+        "name": "Grace Milburn"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000100",
+        "name": "Maeve Robson"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000124",
+        "name": "Tom Charlton"
+      }
+    ],
+    "contracts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000087",
+        "name": "Permanent"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000092",
+        "name": "Fixed term"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000094",
+        "name": "Sessional"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000125",
+        "name": "Secondment"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000126",
+        "name": "Apprenticeship"
+      }
+    ],
+    "documents": [
+      {
+        "id": "00000000-0000-4000-8000-000000000086",
+        "name": "CV"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000090",
+        "name": "Covering letter"
+      }
+    ],
+    "currency": "GBP"
+  },
+  "POST /console/recruitment/candidates/search": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000078",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "name": "Finance assistant"
+        },
+        "number": 6,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-21T12:00:00.000Z",
+        "appliedAt": "2026-12-21T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000081",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000047",
+          "name": "Youth panel facilitator"
+        },
+        "number": 3,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-21T12:00:00.000Z",
+        "appliedAt": "2026-12-21T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000080",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000047",
+          "name": "Youth panel facilitator"
+        },
+        "number": 2,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-20T12:00:00.000Z",
+        "appliedAt": "2026-12-20T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000077",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "name": "Finance assistant"
+        },
+        "number": 5,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-20T12:00:00.000Z",
+        "appliedAt": "2026-12-20T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000076",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "name": "Finance assistant"
+        },
+        "number": 4,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-18T12:00:00.000Z",
+        "appliedAt": "2026-12-18T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000079",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000047",
+          "name": "Youth panel facilitator"
+        },
+        "number": 1,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-18T12:00:00.000Z",
+        "appliedAt": "2026-12-18T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000127",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Community grants officer"
+        },
+        "number": 16,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-17T12:00:00.000Z",
+        "appliedAt": "2026-12-17T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000075",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "name": "Finance assistant"
+        },
+        "number": 3,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-17T12:00:00.000Z",
+        "appliedAt": "2026-12-17T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000128",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Community grants officer"
+        },
+        "number": 15,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-16T12:00:00.000Z",
+        "appliedAt": "2026-12-16T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000129",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Community grants officer"
+        },
+        "number": 14,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-15T12:00:00.000Z",
+        "appliedAt": "2026-12-15T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000074",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "name": "Finance assistant"
+        },
+        "number": 2,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-15T12:00:00.000Z",
+        "appliedAt": "2026-12-15T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000072",
+        "vacancy": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Community grants officer"
+        },
+        "number": 13,
+        "name": null,
+        "hidden": true,
+        "stage": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Shortlisting",
+          "kind": "sift"
+        },
+        "stageSince": "2026-12-14T12:00:00.000Z",
+        "appliedAt": "2026-12-14T12:00:00.000Z",
+        "endedAt": null,
+        "clearedAt": null,
+        "scored": 0,
+        "scoresNeeded": 2,
+        "average": null,
+        "documentsMissing": 0
+      }
+    ],
+    "total": 103,
+    "nextCursor": null
+  }
+}

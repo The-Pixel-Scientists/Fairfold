@@ -77,6 +77,8 @@ export const breakGlassQueueItemSchema = breakGlassGrantSchema.extend({
   requester: memberRefSchema,
 });
 
+export type BreakGlassQueueItem = z.infer<typeof breakGlassQueueItemSchema>;
+
 export const breakGlassReviewSchema = z.strictObject({
   outcome: outcomeSchema,
   reviewer: memberRefSchema,
@@ -85,7 +87,8 @@ export const breakGlassReviewSchema = z.strictObject({
 
 /** A grant as a reviewer reads it: the reason in the requester's words, and each read made under it, by id. */
 export const breakGlassReviewItemSchema = breakGlassQueueItemSchema.extend({
-  reasonText: z.string(),
+  /** Null where the server no longer has the key it was sealed under. */
+  reasonText: z.string().nullable(),
   reads: z.array(
     z.strictObject({
       auditEventId: idSchema,
@@ -96,6 +99,16 @@ export const breakGlassReviewItemSchema = breakGlassQueueItemSchema.extend({
   /** Null until a reviewer other than the requester records the outcome. */
   review: breakGlassReviewSchema.nullable(),
 });
+
+/** A restricted record that nobody left on it can open, by a name that says nothing about it. */
+export const unreachedRecordSchema = z.strictObject({
+  recordType: recordTypeSchema,
+  recordId: idSchema,
+  /** The record's own reference, such as `K7F-2QM`. */
+  reference: z.string(),
+});
+
+export type UnreachedRecord = z.infer<typeof unreachedRecordSchema>;
 
 const use = {
   audience: 'console',
@@ -155,10 +168,38 @@ export const reviewBreakGlass = defineRoute({
   responses: { 201: breakGlassReviewSchema },
 });
 
+export const listUnreachedRecords = defineRoute({
+  ...review,
+  method: 'GET',
+  path: '/console/unreached-records',
+  summary: 'List restricted records that nobody can open, and who one may be given to',
+  responses: {
+    200: z.strictObject({
+      records: z.array(unreachedRecordSchema),
+      members: z.array(memberRefSchema),
+    }),
+  },
+});
+
+export const handOnRecord = defineRoute({
+  ...review,
+  method: 'POST',
+  path: '/console/unreached-records/hand-on',
+  summary: 'Put another member on a restricted record that nobody can open',
+  body: z.strictObject({
+    recordType: recordTypeSchema,
+    recordId: idSchema,
+    toMemberId: z.uuid({ error: messages.chooseMember }),
+  }),
+  responses: { 204: null },
+});
+
 export const breakGlassRoutes = {
   openBreakGlass,
   listOwnBreakGlass,
   listBreakGlassQueue,
   readBreakGlassReview,
   reviewBreakGlass,
+  listUnreachedRecords,
+  handOnRecord,
 } as const;

@@ -35,6 +35,13 @@ const consent: SubjectRule = {
     )?.person_id ?? null,
 };
 
+const picture: SubjectRule = {
+  none: 'A picture in a story; who can be recognised in it is a consent row with its own events.',
+};
+const publicPage: SubjectRule = {
+  none: "The funder's own public page, and its choice of which awards the page lists.",
+};
+
 const event: SubjectRule = {
   none: 'An event as a whole; each person at it is an attendance row with its own events.',
 };
@@ -69,6 +76,14 @@ export const engageSubjectRules: Readonly<Record<EngageAuditAction, SubjectRule>
   'engage.story_consent.recorded': consent,
   'engage.story_consent.removed': consent,
   'engage.story_consent.withdrawn': consent,
+  'engage.story_picture.added': picture,
+  'engage.story_picture.changed': picture,
+  'engage.story_picture.removed': picture,
+  'engage.public_page.changed': publicPage,
+  'engage.public_page.published': publicPage,
+  'engage.public_page.unpublished': publicPage,
+  'engage.public_page.award_held_back': publicPage,
+  'engage.public_page.award_listed': publicPage,
   'engage.event.created': event,
   'engage.event.changed': event,
   'engage.event.removed': event,

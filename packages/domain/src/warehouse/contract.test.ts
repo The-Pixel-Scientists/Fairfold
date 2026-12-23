@@ -204,6 +204,49 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  cases: {
+    1: {
+      case_service: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal cases.service.id',
+          name: 'text internal cases.service.name',
+          archived_at: 'timestamptz? internal cases.service.archived_at',
+        },
+      },
+      case_month: {
+        key: 'id',
+        columns: {
+          id: 'text internal cases.case_event.happened_on,cases.service.id',
+          service_id: 'uuid internal cases.service.id',
+          month: 'date internal cases.case_event.happened_on',
+          referred: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          opened: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          closed: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          declined: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          waiting: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          open: 'integer? internal cases.case.id,cases.case_event.happened_on',
+          wait_days: 'numeric? internal cases.case.referred_on,cases.case.opened_on',
+          withheld: 'boolean internal cases.case.id,cases.case_event.happened_on',
+        },
+      },
+    },
+  },
+  connect: {
+    1: {
+      agent_proposal: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal connect.agent_proposal.id',
+          tool: 'text internal connect.agent_proposal.tool',
+          state: 'text internal connect.agent_proposal.state',
+          created_at: 'timestamptz internal connect.agent_proposal.created_at',
+          expires_at: 'timestamptz internal connect.agent_proposal.expires_at',
+          settled_at: 'timestamptz? internal connect.agent_proposal.settled_at',
+        },
+      },
+    },
+  },
   crm: {
     1: {
       crm_list: {
@@ -487,6 +530,79 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
           closes_on: 'date internal passport.profile_request.closes_on',
           opened_at: 'timestamptz? internal passport.profile_request.opened_at',
           answered_at: 'timestamptz? internal passport.profile_request.answered_at',
+        },
+      },
+    },
+  },
+  finder: {
+    1: {
+      finder_opportunity: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finder.fund.id',
+          funder: 'text internal finder.funder.name',
+          name: 'text internal finder.fund.name',
+          currency: 'text internal finder.fund.currency',
+          smallest_minor: 'bigint? internal finder.fund.smallest_minor',
+          largest_minor: 'bigint? internal finder.fund.largest_minor',
+          opens_on: 'date? internal finder.fund.opens_on',
+          closes_on: 'date? internal finder.fund.closes_on',
+          fit_score: 'integer? internal finder.fit_check.score',
+          ruled_out: 'boolean? internal finder.fit_check.ruled_out',
+          fit_decision: 'text? internal finder.fit_check.decision',
+          checked_at: 'timestamptz? internal finder.fit_check.created_at',
+          created_at: 'timestamptz internal finder.fund.created_at',
+          archived_at: 'timestamptz? internal finder.fund.archived_at',
+        },
+      },
+      finder_bid: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finder.bid.id',
+          opportunity_id: 'uuid? internal finder.bid.fund_id',
+          funder: 'text internal finder.funder.name',
+          stage: 'text internal finder.stage.name',
+          state: 'text internal finder.bid.state',
+          currency: 'text internal finder.bid.currency',
+          asked_minor: 'bigint? internal finder.bid.asked_minor',
+          awarded_minor: 'bigint? internal finder.bid.awarded_minor',
+          deadline_on: 'date? internal finder.bid.deadline_on',
+          sent_on: 'date? internal finder.bid.sent_on',
+          expected_on: 'date? internal finder.bid.expected_on',
+          decided_on: 'date? internal finder.bid.decided_on',
+          reason: 'text? internal finder.choice.name',
+          created_at: 'timestamptz internal finder.bid.created_at',
+        },
+      },
+      finder_report: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finder.bid_report.id',
+          bid_id: 'uuid internal finder.bid_report.bid_id',
+          due_on: 'date internal finder.bid_report.due_on',
+          sent_on: 'date? internal finder.bid_report.sent_on',
+        },
+      },
+    },
+  },
+  atlas: {
+    1: {
+      atlas_gap: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal atlas.gap.id',
+          place: 'text? internal atlas.gap.region_code',
+          theme: 'text? internal atlas.theme.name',
+          stage: 'text internal atlas.gap_stage.name',
+          closed: 'boolean internal atlas.gap_stage.closes',
+          review_on: 'date? internal atlas.gap.review_on',
+          currency: 'text internal atlas.gap.currency',
+          grants_then: 'integer internal atlas.gap.grants_then',
+          amount_then_minor: 'bigint internal atlas.gap.amount_then_minor',
+          own_grants_then: 'integer internal atlas.gap.own_grants_then',
+          own_amount_then_minor: 'bigint internal atlas.gap.own_amount_then_minor',
+          created_at: 'timestamptz internal atlas.gap.created_at',
+          closed_at: 'timestamptz? internal atlas.gap.closed_at',
         },
       },
     },
@@ -1114,6 +1230,70 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  people: {
+    1: {
+      vacancy: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.vacancy.id',
+          title: 'text internal people.vacancy.title',
+          reference: 'text internal people.vacancy.reference',
+          status: 'text internal people.vacancy.status',
+          posts: 'integer internal people.vacancy.posts',
+          contract: 'text? internal people.list_item.name',
+          closes_at: 'timestamptz? internal people.vacancy.closes_at',
+          opened_at: 'timestamptz? internal people.vacancy.opened_at',
+          closed_at: 'timestamptz? internal people.vacancy.closed_at',
+          created_at: 'timestamptz internal people.vacancy.created_at',
+        },
+      },
+      job_application: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.candidate.id',
+          vacancy_id: 'uuid internal people.candidate.vacancy_id',
+          source: 'text internal people.candidate.source',
+          heard: 'text? internal people.list_item.name',
+          stage: 'text internal people.stage.name',
+          stage_kind: 'text internal people.stage.kind',
+          applied_at: 'timestamptz internal people.candidate.applied_at',
+          ended_at: 'timestamptz? internal people.candidate.ended_at',
+        },
+      },
+      job_application_move: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.stage_move.id',
+          application_id: 'uuid internal people.stage_move.candidate_id',
+          stage: 'text internal people.stage.name',
+          stage_kind: 'text internal people.stage.kind',
+          reason: 'text? internal people.list_item.name',
+          created_at: 'timestamptz internal people.stage_move.created_at',
+        },
+      },
+      job_interview: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.slot.id',
+          vacancy_id: 'uuid internal people.slot.vacancy_id',
+          application_id: 'uuid? internal people.slot.candidate_id',
+          starts_at: 'timestamptz internal people.slot.starts_at',
+          outcome: 'text? internal people.slot.outcome',
+        },
+      },
+      job_offer: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.offer.id',
+          application_id: 'uuid internal people.offer.candidate_id',
+          status: 'text internal people.offer.status',
+          starts_on: 'date? internal people.offer.starts_on',
+          replied_at: 'timestamptz? internal people.offer.answered_at',
+          created_at: 'timestamptz internal people.offer.created_at',
+        },
+      },
+    },
+  },
 };
 
 /** Tables and columns a version took after it was published, by module and version. */
@@ -1138,8 +1318,8 @@ const additions: Record<string, Record<number, string[]>> = {
   governance: {
     1: ['governance_risk', 'governance_risk_rating', 'governance_policy', 'governance_incident'],
   },
-  // The charity's own project a result is from (ADR 0074).
-  impact: { 1: ['impact_result.project_id'] },
+  // The progress report a result came from (#397), or the charity's own project (ADR 0074).
+  impact: { 1: ['impact_result.report_id', 'impact_result.project_id'] },
   // Answers to questions classified public or internal, one row each.
   forms: { 1: ['forms_answer'] },
   // Verified identifiers as columns, and every identifier as a bridge (#214).
@@ -1229,7 +1409,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance, governance, funds, the Field App, dca and fundraising at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance, governance, funds, the Field App, Case Management, Integrations, Activities and Fundraising at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -1295,6 +1475,10 @@ describe('the data contract registry', () => {
     ]);
     expect(dataContracts.field.version).toBe(1);
     expect(Object.keys(dataContracts.field.tables)).toEqual(['field_submission']);
+    expect(dataContracts.cases.version).toBe(1);
+    expect(Object.keys(dataContracts.cases.tables)).toEqual(['case_service', 'case_month']);
+    expect(dataContracts.connect.version).toBe(1);
+    expect(Object.keys(dataContracts.connect.tables)).toEqual(['agent_proposal']);
     expect(dataContracts.dca.version).toBe(1);
     expect(Object.keys(dataContracts.dca.tables)).toEqual([
       'dca_project',
@@ -1365,8 +1549,16 @@ describe('the data contract registry', () => {
       'passport_share',
       'passport_request',
     ]);
+    expect(dataContracts.atlas.version).toBe(1);
+    expect(Object.keys(dataContracts.atlas.tables)).toEqual(['atlas_gap']);
+    expect(dataContracts.finder.version).toBe(1);
+    expect(Object.keys(dataContracts.finder.tables)).toEqual([
+      'finder_opportunity',
+      'finder_bid',
+      'finder_report',
+    ]);
     const later = switchableModuleIds.filter((id) => !moduleReady(id));
-    for (const module of ['insight', 'connect', ...later] as const) {
+    for (const module of ['insight', ...later] as const) {
       expect(dataContracts[module]).toBeNull();
     }
   });
@@ -1411,9 +1603,9 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('types a contribution by its slot: version 1 for grants, none for connect', () => {
+  it('types a contribution by its slot: version 1 for grants, none for insight', () => {
     expectTypeOf<DataContractVersion<'grants'>>().toEqualTypeOf<1>();
-    expectTypeOf<DataContractVersion<'connect'>>().toBeNever();
+    expectTypeOf<DataContractVersion<'insight'>>().toBeNever();
     expectTypeOf<WarehouseContribution<'party', unknown>['contractVersion']>().toEqualTypeOf<
       1 | undefined
     >();
@@ -1425,8 +1617,8 @@ describe('the data contract registry', () => {
       'The grants contribution must emit data contract version 1.',
     ]);
     expect(contributionProblems({ module: 'party', contractVersion: 2 })).toHaveLength(1);
-    expect(contributionProblems({ module: 'connect', contractVersion: 1 })).toEqual([
-      'connect has no data contract.',
+    expect(contributionProblems({ module: 'insight', contractVersion: 1 })).toEqual([
+      'insight has no data contract.',
     ]);
     expect(contributionProblems({ module: 'platform' })).toEqual([
       'platform has no data contract.',

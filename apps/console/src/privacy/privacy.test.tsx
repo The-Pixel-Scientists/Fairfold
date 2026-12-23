@@ -72,6 +72,10 @@ const member = (permissions: string[]) => ({
 const detail = (changes: Record<string, unknown> = {}) => ({
   [`GET /console/rights-requests/${uid(2)}`]: { status: 200, body: request(changes) },
   [`GET /console/rights-requests/${uid(2)}/tasks`]: { status: 200, body: { tasks: [] } },
+  [`GET /console/rights-requests/${uid(2)}/erasure-preview`]: {
+    status: 200,
+    body: { onHold: false, kept: [] },
+  },
 });
 
 describe('the privacy screens', () => {
@@ -119,6 +123,10 @@ describe('the privacy screens', () => {
           dueLater: 0,
           paused: 1,
           closedLast90Days: 4,
+          awaitingReply: 0,
+          awaitingFirst: null,
+          holdsOpen: 0,
+          holdsToReview: 0,
           soonest: [
             { id: uid(2), kind: 'erasure', dueOn: '2027-01-01', daysLeft: -3 },
             { id: uid(3), kind: 'access', dueOn: '2027-01-08', daysLeft: 4 },
@@ -213,6 +221,10 @@ describe('the privacy screens', () => {
           dueLater: 0,
           paused: 0,
           closedLast90Days: 0,
+          awaitingReply: 0,
+          awaitingFirst: null,
+          holdsOpen: 0,
+          holdsToReview: 0,
           soonest: [{ id: uid(2), kind: 'erasure', dueOn: '2027-01-08', daysLeft: 4 }],
         },
       },

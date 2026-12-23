@@ -36,7 +36,8 @@ built as it is.
   soon or has lapsed.
 - **Shifts.** One at a time or repeated, with places to fill. Volunteers take
   and give up places on the portal, and are told when two overlap. Staff
-  record who came, which logs their hours.
+  record who came, which logs their hours. Volunteers are emailed when staff
+  change a place of theirs, or a shift they have a place on.
 - **Hours.** Logged by the volunteer or by staff, and confirmed one at a time
   or together, or sent back with a note.
 - **Expenses.** Claimed on the portal, with miles priced at the
@@ -61,8 +62,6 @@ built as it is.
   is erased.
 - Sign-off by a volunteer's own lead: anyone who may work with volunteers can
   confirm hours.
-- Emails to volunteers when a shift is moved or cancelled, or when their
-  application moves on. They see it on the portal.
 - Receipts attached to an expense claim.
 - A calendar feed of a volunteer's shifts for their phone.
 - Criminal record checks themselves. Fairfold records that a check was seen

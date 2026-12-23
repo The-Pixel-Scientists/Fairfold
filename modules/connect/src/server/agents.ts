@@ -482,7 +482,7 @@ export function agentHandlers(deps: ConnectDependencies) {
       .execute();
     return {
       connections: rows.map((row) => toConnection(row, context.membership.id)),
-      tools: deps.tools().map(({ name, title }) => ({ name, title })),
+      tools: deps.tools().map(({ name, title, does }) => ({ name, title, does })),
     };
   }
 

@@ -147,9 +147,10 @@ without=$(helm template tps "$chart" --values "$values" --kube-version "$oldest"
   --set secrets.crmPreviewSecret= --set secrets.suppressionSecret= \
   --set secrets.unsubscribeSecret= --set secrets.formsProofKey= --set secrets.formsHashKey= \
   --set secrets.bankDetailsSecret= \
-  --set secrets.connectSecret= --set secrets.warehouseSecret= --set secrets.mailLogSecret=) \
+  --set secrets.connectSecret= --set secrets.warehouseSecret= --set secrets.mailLogSecret= \
+  --set-json 'openGrants.sources=[]') \
   || fail 'The schema refused the module features left off.'
-if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
+if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG|OPEN_GRANTS)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
   fail 'The chart names a module feature that was left off.'
 fi
 # SAML sign-in is off unless api.saml turns it on, for an install whose
@@ -297,7 +298,7 @@ jq --null-input \
   def identity($name; $key; $actions): {name: $name, credentials: [{accessKey: $name, secretKey: $key}], actions: $actions};
   {identities: [
     identity("tps-admin"; $admin; ["Admin:tps-files"]),
-    identity("tps-write"; $write; ["Write:tps-files/clean/*"]),
+    identity("tps-write"; $write; ["Write:tps-files/clean/*", "Read:tps-files/quarantine/*", "Write:tps-files/quarantine/*"]),
     identity("tps-read"; $read; ["Read:tps-files/clean/*"]),
     identity("tps-scanner"; $scanner; ["Read:tps-files/clean/*", "Read:tps-files/withheld/*", "Write:tps-files/withheld/*"]),
     identity("tps-removal"; $removal; ["List:tps-files/clean/*", "Delete:tps-files/clean/*", "List:tps-files/withheld/*", "Delete:tps-files/withheld/*"])

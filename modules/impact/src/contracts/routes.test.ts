@@ -65,6 +65,7 @@ describe('impact routes', () => {
         'GET /console/outcome-frameworks/:frameworkId/roll-up',
         'GET /console/outcome-frameworks/:frameworkId/indicator-grants',
         'GET /console/outcome-programmes',
+        'GET /console/outcome-indicators',
         'GET /console/outcome-frameworks/:frameworkId/targets',
         'GET /console/indicator-results',
         'GET /console/indicator-results-export',
@@ -85,6 +86,7 @@ describe('impact routes', () => {
         'DELETE /console/indicator-targets/:targetId',
       ],
       'impact.results.manage': [
+        'GET /console/outcome-reports',
         'POST /console/indicator-results',
         'PUT /console/indicator-results/:resultId',
         'DELETE /console/indicator-results/:resultId',
@@ -107,7 +109,11 @@ describe('impact routes', () => {
   });
 
   it('let only a read permission read in the console, and every read is a GET', () => {
-    for (const route of impactRoutes.filter(({ audience }) => audience === 'console')) {
+    // A grant's reports are offered only to whoever records its results.
+    const others = impactRoutes.filter(
+      (route) => route.audience === 'console' && route !== routes.listReportChoices,
+    );
+    for (const route of others) {
       expect(route.method === 'GET', route.path).toBe(
         route.permission === 'impact.frameworks.read',
       );

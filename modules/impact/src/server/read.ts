@@ -185,6 +185,17 @@ export function writeChecks(deps: ImpactDependencies) {
     }
   }
 
+  /** Refuses a report the grant has not sent. */
+  async function checkReport(
+    tx: Tx,
+    reportId: string | null,
+    applicationId: string | null,
+  ): Promise<void> {
+    if (reportId === null) return;
+    const sent = applicationId === null ? [] : await deps.sentReports(tx, applicationId);
+    if (!sent.some(({ id }) => id === reportId)) throw field('reportId', impactMessages.report);
+  }
+
   async function checkProject(tx: Tx, projectId: string | null): Promise<void> {
     if (projectId !== null && !(await deps.projects(tx, [projectId])).has(projectId)) {
       throw field('projectId', impactMessages.project);
@@ -198,6 +209,7 @@ export function writeChecks(deps: ImpactDependencies) {
     checkFigures,
     checkProgramme,
     checkApplication,
+    checkReport,
     checkProject,
   };
 }

@@ -4,12 +4,14 @@
 // "give one of these, not both". Each entry gives only the fields that need
 // it: the rest are made from the schema. An `undefined` leaves a field out.
 
+import { defaultCaseLists } from '@pixel-scientists/cases/contracts';
 import { defaultTokens } from '@pixel-scientists/domain/platform';
 import { shippedDcaSettings } from '@pixel-scientists/dca/contracts';
 import { shippedOwedSettings } from '@pixel-scientists/finance/contracts';
 import { shippedFundraisingSettings } from '@pixel-scientists/fundraising/contracts';
 import { shippedFundTypes } from '@pixel-scientists/funds/contracts';
 import { registerDefaults } from '@pixel-scientists/governance/contracts';
+import { suggestedSettings as suggestedRecruitment } from '@pixel-scientists/people/contracts';
 import { suggestedSettings } from '@pixel-scientists/volunteers/contracts';
 
 import type { ByHand } from './requests.ts';
@@ -53,6 +55,14 @@ const delegation = body({ holderKind: 'role', holder: 'programme_manager' });
 const period = body({ startsOn: '2040-04-01', endsOn: '2041-03-31' });
 const evidence = body({ status: 'seen', seenOn: '2026-04-01', expiresOn: '2029-04-01' });
 const shift = body({ startsAt: '2030-04-01T09:00:00Z', endsAt: '2030-04-01T12:00:00Z' });
+const vacancy: ByHand = (idFor) => ({
+  body: {
+    title: 'Probe',
+    closesAt: '2030-02-15T09:00:00Z',
+    contractId: idFor('jobContractId'),
+    documents: [{ itemId: idFor('jobDocumentId'), required: false }],
+  },
+});
 const feed = body({
   target: { project: 'probe-project', dataset: 'probe' },
   credential: { kind: 'hosting' },
@@ -74,6 +84,14 @@ const legacy = body({ stageKey: 'told' });
 const gift = body({ methodKey: 'transfer', legacyId: null, askId: null });
 const giftFile = body({ methodKey: 'transfer' });
 const labels: ByHand = (idFor) => ({ body: { add: [idFor('labelId')], remove: undefined } });
+const caseRecord: ByHand = (idFor) => ({
+  body: { recordType: 'cases.case', recordId: idFor('caseId') },
+});
+const goal = body({ state: 'active' });
+const action = body({ doneBy: 'staff', otherName: '' });
+const appointment = body({ minutes: 60 });
+const flag = body({ level: 'note' });
+const service = body({ opensTo: 'everyone' });
 
 export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'GET /console/partnerships': oneOf('query', 'person'),
@@ -89,6 +107,28 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   // The phone makes the send's id itself.
   'POST /console/field-packets/:packetId/submission': body({ sendId: ONE, answers: {} }),
   'PUT /console/field-settings': body({ passcodeTries: 5 }),
+  'POST /console/break-glass': caseRecord,
+  'POST /console/unreached-records/hand-on': caseRecord,
+  'POST /console/cases': body({ client: null }),
+  'POST /console/case-look-ups': body({ reference: 'K7F-2QM', name: '' }),
+  'POST /console/cases/:caseId/move': body({ to: 'waiting', reason: null }),
+  'POST /console/cases/:caseId/close': body({ outcomes: [] }),
+  'POST /console/cases/:caseId/people': body({ teamId: null }),
+  'POST /console/cases/:caseId/restriction': body({ reason: 'safeguarding' }),
+  'POST /console/cases/:caseId/erase': body({ confirm: true }),
+  'POST /console/cases/:caseId/copy-requests/:requestId': body({ release: true, exemption: null }),
+  'POST /console/cases/:caseId/goals': goal,
+  'PUT /console/cases/:caseId/goals/:goalId': goal,
+  'POST /console/cases/:caseId/goals/:goalId/actions': action,
+  'PUT /console/cases/:caseId/actions/:actionId': action,
+  'POST /console/cases/:caseId/appointments': appointment,
+  'PUT /console/cases/:caseId/appointments/:appointmentId': appointment,
+  'POST /console/cases/:caseId/flags': flag,
+  'PUT /console/cases/:caseId/flags/:flagId': flag,
+  'POST /console/case-services': service,
+  'PUT /console/case-services/:serviceId': service,
+  'PUT /console/case-settings': body({ lists: defaultCaseLists }),
+  'POST /console/agent-proposals/:proposalId/decision': body({ decision: 'decline' }),
   // The same role back, so the next route still finds this member.
   'PUT /console/team/members/:membershipId/roles': body({ roles: ['analyst'] }),
   'PUT /console/warehouse/feeds/:feedId': feed,
@@ -107,6 +147,27 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/delegation-rules': delegation,
   'PUT /console/delegation-rules/:ruleId': delegation,
   'PUT /console/governance-settings': () => ({ body: registerDefaults }),
+  'GET /console/bid-manager/funds': (idFor) => ({ query: { funder: idFor('funderId') } }),
+  'GET /console/bid-manager/bids': (idFor) => ({
+    query: { funder: idFor('funderId'), stage: idFor('bidStageId') },
+  }),
+  'POST /console/bid-manager/funders': body({ website: 'https://probe.example.org/' }),
+  'PUT /console/bid-manager/funders/:funderId': body({ website: 'https://probe.example.org/' }),
+  'POST /console/bid-manager/funders/:funderId/contacts': body({ newPerson: null }),
+  'POST /console/bid-manager/funds': body({ link: 'https://probe.example.org/' }),
+  'PUT /console/bid-manager/funds/:fundId': body({ link: 'https://probe.example.org/' }),
+  'POST /console/bid-manager/bids': (idFor) => ({ body: { fundId: idFor('bidFundId') } }),
+  'PUT /console/bid-manager/bids/:bidId': (idFor) => ({ body: { fundId: idFor('bidFundId') } }),
+  'POST /console/bid-manager/bids/:bidId/move': (idFor) => ({
+    body: { stageId: idFor('bidStageId'), reasonId: idFor('resultReasonId') },
+  }),
+  'PUT /console/bid-manager/bids/:bidId/question-order': (idFor) => ({
+    body: { ids: [idFor('bidQuestionId')] },
+  }),
+  'PUT /console/bid-manager/bids/:bidId/result': (idFor) => ({
+    body: { reasonId: idFor('resultReasonId') },
+  }),
+  'PUT /console/bid-manager/settings': body({ signOffOverMinor: null }),
   'PUT /console/organisation-profile': body({ website: 'https://probe.example.org/' }),
   'POST /console/organisation-profile/people': body({ newPerson: null }),
   // A code of the right shape that no funder gave.
@@ -169,6 +230,47 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/volunteering/volunteers/:volunteerId/evidence': evidence,
   'PUT /console/volunteering/volunteers/:volunteerId/evidence/:evidenceId': evidence,
   'PUT /console/volunteering/settings': () => ({ body: suggestedSettings }),
+  'PUT /console/recruitment/settings': () => ({ body: suggestedRecruitment }),
+  'POST /console/recruitment/vacancies': vacancy,
+  'PUT /console/recruitment/vacancies/:vacancyId': vacancy,
+  'PUT /console/recruitment/vacancies/:vacancyId/selection': (idFor) => ({
+    body: {
+      criteria: [
+        {
+          id: idFor('criterionId'),
+          name: 'Probe',
+          guidance: '',
+          essential: true,
+          atSift: true,
+          atInterview: true,
+          weight: 1,
+        },
+      ],
+      panel: [{ membershipId: idFor('membershipId'), sifts: true, interviews: true }],
+    },
+  }),
+  'PUT /console/recruitment/vacancies/:vacancyId/questions': (idFor) => ({
+    body: {
+      questions: [
+        {
+          id: idFor('questionId'),
+          words: 'Probe',
+          listenFor: '',
+          criterionId: idFor('criterionId'),
+        },
+      ],
+    },
+  }),
+  'PUT /portal/recruitment/applications/:candidateId/equality': body({
+    consent: true,
+    privacyNoticeVersion: '1.0',
+  }),
+  'POST /console/recruitment/candidates/moves': (idFor) => ({
+    body: { stageId: idFor('jobStageId'), reasonId: idFor('jobReasonId') },
+  }),
+  'POST /console/recruitment/vacancies/:vacancyId/interviews': (idFor) => ({
+    body: { stageId: idFor('jobStageId'), startsAt: '2030-04-01T09:00:00Z', minutes: 45 },
+  }),
   'POST /console/crm/segments': segment,
   'PUT /console/crm/segments/:segmentId': segment,
   'POST /console/crm/imports': body({

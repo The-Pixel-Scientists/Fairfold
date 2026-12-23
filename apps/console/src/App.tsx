@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { assureConsoleRoutes } from '@pixel-scientists/assure/console';
+import { casesConsoleRoutes } from '@pixel-scientists/cases/console';
 import { connectConsoleRoutes } from '@pixel-scientists/connect/console';
 import { crmConsoleRoutes } from '@pixel-scientists/crm/console';
 import { dcaConsoleRoutes } from '@pixel-scientists/dca/console';
@@ -14,8 +15,16 @@ import { fundraisingConsoleRoutes } from '@pixel-scientists/fundraising/console'
 import { governanceConsoleRoutes } from '@pixel-scientists/governance/console';
 import { grantsRoutes } from '@pixel-scientists/grants/console';
 import { impactConsoleRoutes } from '@pixel-scientists/impact/console';
+import { peopleConsoleRoutes } from '@pixel-scientists/people/console';
 import { volunteersConsoleRoutes } from '@pixel-scientists/volunteers/console';
-import { AppShell, NotFoundPage, Router, SessionProvider, useLocation } from '@pixel-scientists/ui';
+import {
+  AppShell,
+  DateEntryProvider,
+  NotFoundPage,
+  Router,
+  SessionProvider,
+  useLocation,
+} from '@pixel-scientists/ui';
 import type { PageDefinition, RouteDefinition } from '@pixel-scientists/ui';
 import { Suspense, lazy } from 'react';
 import type { ReactNode } from 'react';
@@ -58,10 +67,14 @@ import {
 } from './platform/team/paths.ts';
 import { productName, titleSuffix } from './product.ts';
 import { memberRoutes } from './shell/memberRoutes.tsx';
+import { SEARCH_PATH } from './shell/search/paths.ts';
+import { SearchTermProvider } from './shell/search/SearchTerm.tsx';
 import { withProjectExtensions } from './activities/extensions.tsx';
 import { withCrmExtensions } from './crm/extensions.tsx';
 import { withGrantExtensions } from './grants/extensions.tsx';
 import { passportConsoleRoutes } from '@pixel-scientists/passport/console';
+import { atlasConsoleRoutes } from '@pixel-scientists/atlas/console';
+import { finderConsoleRoutes } from '@pixel-scientists/finder/console';
 import { moduleRoutes, toolRoutes } from './shell/moduleRoutes.tsx';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
 
@@ -87,6 +100,7 @@ export const topLevelRoutes: readonly RouteDefinition[] = [
 export const tenantRoutes: readonly RouteDefinition[] = [
   ...memberRoutes([
     { path: '/', title: 'Home', load: () => import('./home/HomePage.tsx') },
+    { path: SEARCH_PATH, title: 'Search', load: () => import('./shell/search/SearchPage.tsx') },
     ...withGrantExtensions(grantsRoutes),
     ...toolRoutes('crm', withCrmExtensions(crmConsoleRoutes)),
     ...assureConsoleRoutes,
@@ -100,6 +114,10 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('volunteers', volunteersConsoleRoutes),
     ...toolRoutes('field', fieldConsoleRoutes),
     ...toolRoutes('passport', passportConsoleRoutes),
+    ...toolRoutes('people', peopleConsoleRoutes),
+    ...toolRoutes('cases', casesConsoleRoutes),
+    ...toolRoutes('atlas', atlasConsoleRoutes),
+    ...toolRoutes('finder', finderConsoleRoutes),
     ...toolRoutes('fundraising', fundraisingConsoleRoutes),
     ...toolRoutes('dca', withProjectExtensions(dcaConsoleRoutes)),
     {
@@ -191,6 +209,11 @@ export const tenantRoutes: readonly RouteDefinition[] = [
       path: EMERGENCY_ACCESS_PATH,
       title: 'Emergency access',
       load: () => import('./platform/team/EmergencyAccessPage.tsx'),
+    },
+    {
+      path: `${EMERGENCY_ACCESS_PATH}/:grantId`,
+      title: 'Check emergency access',
+      load: () => import('./platform/team/EmergencyReviewPage.tsx'),
     },
   ]),
   // Outside the member screen: it works without a signal, and so without a session (ADR 0080).
@@ -312,7 +335,10 @@ function TenantLayout({ children }: { children: ReactNode }) {
   return (
     <TenantLook>
       <SessionProvider load={loadSession} signOut={endSession} quiet={quiet}>
-        {children}
+        {/* Staff pick every date the same way. An applicant's form keeps its three boxes. */}
+        <DateEntryProvider entry="picker">
+          <SearchTermProvider>{children}</SearchTermProvider>
+        </DateEntryProvider>
       </SessionProvider>
     </TenantLook>
   );

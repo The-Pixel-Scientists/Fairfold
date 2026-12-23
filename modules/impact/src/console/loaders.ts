@@ -13,10 +13,12 @@ import {
   getFrameworkRollup,
   getFrameworkSummary,
   getResult,
+  listAskableIndicators,
   listFrameworks,
   listIndicatorGrants,
   listLearningNotes,
   listProgrammeChoices,
+  listReportChoices,
   listResults,
   listTargets,
 } from '../contracts/index.ts';
@@ -94,6 +96,13 @@ export async function loadGrantChoices(
   } while (cursor !== null && grants.length < MAX_GRANT_CHOICES);
   return { grants: grants.slice(0, MAX_GRANT_CHOICES), more: cursor !== null };
 }
+
+/** The indicators a progress report form can ask for, by framework (#397). */
+export const loadAskableIndicators = async () => (await call(listAskableIndicators, {})).indicators;
+
+/** The progress reports a grant has sent, for saying which one a figure came from. */
+export const loadReportChoices = (applicationId: string) =>
+  call(listReportChoices, { query: { applicationId } });
 
 /** A framework with its progress, targets and learning notes, and the programmes they may be for. Results load on their own. */
 export async function loadFrameworkPage(frameworkId: string, programmeId = '') {

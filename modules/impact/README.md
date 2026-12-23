@@ -19,7 +19,10 @@ planned for 8 January 2027.
   with a baseline.
 - Results recorded by staff, either the funder's own measurement or a figure
   from a grantee's report, which links to the application it was reported
-  for.
+  for and, where staff say so, to the progress report it was in.
+- Indicators as questions in a progress report's form. A grantee's answer
+  arrives as a figure over the period the report covers, waits for staff to
+  accept it, and becomes a result that names the report.
 - Progress for each indicator against its target, for every programme or
   one.
 - Learning notes on a framework or one of its outcomes.
@@ -32,11 +35,8 @@ planned for 8 January 2027.
 
 ## What comes later
 
-- A link from a result to the monitoring report it came from, and not only
-  to the application.
-- Uploading evidence files from the staff console. The record of evidence is
-  built; the upload is not.
-- Indicators as a question type in Forms.
+- Indicators as questions in Forms, for a survey or a public form. Only a
+  progress report's form asks for them now.
 - Activities and casework reporting against the same framework.
 
 ## Switching it on

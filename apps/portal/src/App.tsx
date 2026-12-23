@@ -11,6 +11,7 @@ import { applyRoutes } from './apply/routes.ts';
 import JoinBoardPage from './board/JoinBoardPage.tsx';
 import { BOARD_JOIN_PATH } from './board/paths.ts';
 import { boardRoutes } from './board/routes.ts';
+import { yourDataRoutes } from './your-data/routes.ts';
 import { PublicFormRouter, isPublicFormPath } from './embed/PublicFormRouter.tsx';
 import { formsRoutes } from './forms/routes.tsx';
 import AccountPage from './account/AccountPage.tsx';
@@ -28,6 +29,7 @@ import SignUpPage from './auth/SignUpPage.tsx';
 import OpenGrantPage from './browse/OpenGrantPage.tsx';
 import OpenGrantsPage from './browse/OpenGrantsPage.tsx';
 import { FunderProvider, useFunder } from './funder.tsx';
+import { fundingRoutes } from './funding/routes.ts';
 import { PageColumn } from './PageColumn.tsx';
 import { hasId } from './params.ts';
 import { pageLoadErrorPage } from './pages/PageLoadErrorPage.tsx';
@@ -49,6 +51,8 @@ import {
   FUTURE_FUNDING_PATH,
   HOME_PATH,
   HOW_APPLYING_WORKS_PATH,
+  JOBS_PATH,
+  JOB_PATH,
   OPEN_GRANTS_PATH,
   OPEN_GRANT_PATH,
   ORGANISATIONS_PATH,
@@ -62,8 +66,18 @@ import {
   VOLUNTEER_ROLES_PATH,
   VOLUNTEER_ROLE_PATH,
 } from './paths.ts';
+import JobPage from './jobs/JobPage.tsx';
+import JobsPage from './jobs/JobsPage.tsx';
+import { jobRoutes } from './jobs/routes.ts';
 import { routesFor, toolRoutes } from './shell/gate.tsx';
-import { boardModule, formsModule, grantsModule, volunteersModule } from './shell/modules.ts';
+import {
+  boardModule,
+  formsModule,
+  grantsModule,
+  peopleModule,
+  volunteersModule,
+  yourDataModule,
+} from './shell/modules.ts';
 import { PortalShell } from './shell/PortalShell.tsx';
 import { productName } from './product.ts';
 import { TenantProvider, tenantSlugOf } from './tenant.ts';
@@ -111,6 +125,9 @@ const ownRoutes: readonly RouteDefinition[] = [
     params: hasId('roleId'),
     component: OpenRolePage,
   },
+  { path: JOBS_PATH, title: 'Jobs', component: JobsPage },
+  { path: JOB_PATH, title: 'Job', params: hasId('vacancyId'), component: JobPage },
+  ...fundingRoutes,
   { path: SIGN_UP_PATH, title: 'Create your account', component: SignUpPage },
   { path: CHECK_EMAIL_PATH, title: 'Check your email', component: CheckEmailPage },
   { path: COMPLETE_SIGN_UP_PATH, title: 'Set your password', component: CompleteSignUpPage },
@@ -154,6 +171,8 @@ const tools = [
   toolRoutes(formsModule, formsRoutes),
   toolRoutes(boardModule, boardRoutes),
   toolRoutes(volunteersModule, volunteeringRoutes),
+  toolRoutes(peopleModule, jobRoutes),
+  toolRoutes(yourDataModule, yourDataRoutes),
 ];
 
 function TenantNotFound() {

@@ -3,8 +3,9 @@
 // The demo funder's data protection records (ADR 0051), kept by its data
 // protection lead: a record of processing activities with the processors
 // behind them, two impact assessments (one signed off, one in review), two
-// open rights requests with their tasks, and a small breach that was
-// assessed and did not need reporting. The processors are invented
+// open rights requests with their tasks and one a declined applicant sent
+// from the portal with its messages, a legal hold, and a small breach that
+// was assessed and did not need reporting. The processors are invented
 // companies. Every time is counted from the day the seed runs.
 
 import type { PartWriter } from '../wave1/write.ts';
@@ -12,6 +13,9 @@ import { backdated } from './desk.ts';
 
 const DAY = 86_400_000;
 const daysFromNow = (days: number) => new Date(Date.now() + days * DAY);
+/** The declined applicant the demo signs people in as, so the request shows in their portal. */
+const PORTAL_SENDER = ['Mark', 'Hedley'];
+
 const dateFromNow = (days: number) => daysFromNow(days).toISOString().slice(0, 10);
 
 /**
@@ -340,6 +344,62 @@ export async function writePrivacy(writer: PartWriter): Promise<void> {
       });
     }
   }
+
+  // An applicant who was turned down asked from the portal for what was
+  // written about their application, answered the lead's question, and waits.
+  const { rows: senders } = await client.query<{ person: string; membership: string }>(
+    `SELECT pe.id AS person, m.id AS membership
+       FROM party.person pe
+       JOIN app.membership m ON m.tenant_id = pe.tenant_id AND m.user_id = pe.user_id
+      WHERE pe.given_name = $1 AND pe.family_name = $2`,
+    PORTAL_SENDER,
+  );
+  const [sender] = senders;
+  if (sender === undefined) throw new Error('The demo funder has no declined applicant to ask.');
+  const sentId = await insert('privacy.rights_request', {
+    tenant_id: tenantId,
+    kind: 'access',
+    subject_person_id: sender.person,
+    received_at: daysFromNow(-6),
+    received_on: dateFromNow(-6),
+    channel: 'portal',
+    sent_by: sender.membership,
+    summary:
+      'Please send me what the assessors wrote about my last application, and anything else you hold about me.',
+    identity_check: 'verified',
+    due_on: dueOneMonthAfter(dateFromNow(-6)),
+    created_by: sender.membership,
+    updated_by: sender.membership,
+  });
+  await backdated(client, [['privacy.request_message', 'set_created_at']], async () => {
+    for (const [side, days, body] of [
+      [
+        'staff',
+        -5,
+        'Thank you, we have started. Do you want the application from last year as well, or only the latest one?',
+      ],
+      ['person', -4, 'Only the latest one, please. A PDF by email would be fine.'],
+    ] as const) {
+      await insert('privacy.request_message', {
+        tenant_id: tenantId,
+        request_id: sentId,
+        side,
+        body,
+        author_id: side === 'staff' ? lead : sender.membership,
+        created_at: daysFromNow(days),
+      });
+    }
+  });
+
+  // One applicant disputes a repayment, so nothing about them may go yet.
+  await insert('privacy.legal_hold', {
+    tenant_id: tenantId,
+    person_id: person('Rosie Tait'),
+    reason: 'legal_claim',
+    details: 'Disputes a repayment we asked for. Our solicitor needs every record kept as it is.',
+    review_on: dateFromNow(45),
+    ...by,
+  });
 
   const breachId = await insert('privacy.breach', {
     tenant_id: tenantId,

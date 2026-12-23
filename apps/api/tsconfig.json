@@ -48,16 +48,28 @@
       "path": "../../modules/passport/tsconfig.server.json"
     },
     {
+      "path": "../../modules/atlas/tsconfig.server.json"
+    },
+    {
+      "path": "../../modules/finder/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/engage/tsconfig.server.json"
     },
     {
       "path": "../../modules/volunteers/tsconfig.server.json"
     },
     {
+      "path": "../../modules/people/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/connect/tsconfig.server.json"
     },
     {
       "path": "../../modules/field/tsconfig.server.json"
+    },
+    {
+      "path": "../../modules/cases/tsconfig.server.json"
     },
     {
       "path": "../../modules/crm/tsconfig.server.json"

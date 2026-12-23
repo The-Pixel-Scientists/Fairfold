@@ -29,6 +29,7 @@ import {
   assistedRoutes,
   assignReviewersAutomatically,
   attachmentRoutes,
+  attachmentUploads,
   colleagueRoutes,
   fellowshipRoutes,
   decisionRoutes,
@@ -51,6 +52,7 @@ import {
   programmeCaseRoutes,
   roundEntryRoutes,
   documentRoutes,
+  historicFileUploads,
   historyRoutes,
   HISTORY_PAGE_BYTES,
   grantsTaskRoutes,
@@ -72,15 +74,20 @@ import {
   applicationTasksAbout,
   csvExportHandlers,
   grantsErasure,
+  attachmentTarget,
   grantsHandlers,
+  historicTarget,
   grantsRepoint,
   grantsResolvers,
   grantsSubjectData,
   programmeExists,
   programmeTitles,
   grantLabels,
+  reportTitles,
+  sentReports,
   ownGrant,
   submissionProgramme,
+  triageProposals,
 } from '@pixel-scientists/grants/server';
 import { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import {
@@ -106,6 +113,7 @@ import {
   organisationNames,
   partyErasure,
   partyHandlers,
+  partyProposals,
   partyRecordHandlers,
   changeRequestHandlers,
   partyRepoint,
@@ -143,19 +151,23 @@ import { teamsRoutes } from './platform/teams/index.ts';
 import { insertConfigVersion, readConfigHistory } from './platform/config-versions.ts';
 import { documentsErasure } from './platform/documents/erasure.ts';
 import { documentsSubjectData } from './platform/documents/subject-data.ts';
-import { erasureRoutes } from './platform/erasure/index.ts';
+import { breakGlassRouteList, reasonSeal } from './platform/break-glass/index.ts';
+import { erasureRoutes, heldBy } from './platform/erasure/index.ts';
 import {
   downloadJobFileHandler,
   type FileService,
   type JobFiles,
   type JobCopies,
   type JobOutputs,
+  type PublicFiles,
+  uploadRoutes,
 } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
 import { recordTaskRouteList, taskRoutes, tasksPlatform } from './platform/tasks/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
 import { searchHandler } from './platform/search/index.ts';
+import { addCustomFields } from './platform/settings/fields.ts';
 import { settingsRoutes } from './platform/settings/index.ts';
 import { settingsTables } from './platform/settings/tables.ts';
 import { tenantWording } from './platform/settings/wording.ts';
@@ -172,14 +184,17 @@ import { warehouseFeedRouteList } from './platform/warehouse/feeds/routes.ts';
 import { feedKeys } from './platform/warehouse/feeds/seal.ts';
 import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
+import { finderComposition } from './modules/finder.ts';
 import {
   governancePlatform,
   governanceResolvers,
   reviewerInterests,
 } from './modules/governance-platform.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
+import { indicatorsHere, takeReportFigures } from './modules/grants-outcomes.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
+import { casesComposition } from './modules/cases.ts';
 import { connectComposition } from './modules/connect.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
@@ -190,8 +205,10 @@ import { formsComposition } from './modules/forms.ts';
 import { fundraisingComposition } from './modules/fundraising.ts';
 import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
+import { atlasComposition } from './modules/atlas.ts';
 import { passportComposition } from './modules/passport.ts';
 import { privacyComposition } from './modules/privacy.ts';
+import { peopleComposition } from './modules/people.ts';
 import { volunteersComposition } from './modules/volunteers.ts';
 import type {
   AgentEndpoint,
@@ -207,6 +224,7 @@ import type {
 import { queueCsvExport } from './csv-exports.ts';
 import { pinnedFetch } from './outbound/pinned.ts';
 import type { ScopeResolvers } from './policy/index.ts';
+import { reachResolvers } from './policy/reach.ts';
 import { ApiError } from './problems.ts';
 import { publicRoutes } from './public/index.ts';
 import type { PublicLog } from './public/tenants.ts';
@@ -368,6 +386,9 @@ const noDatabase: ModuleDatabase = {
 const noFiles: FileService = () => {
   throw new Error('This process was built without the file service.');
 };
+const noPublicFiles: PublicFiles = {
+  read: () => Promise.reject(new Error('This process was built without the file service.')),
+};
 const noJobFiles: JobFiles = {
   open: () => Promise.reject(new Error('This process was built without the job file reader.')),
 };
@@ -421,6 +442,8 @@ export interface ModuleInputs {
   /** The job sender, for the jobs a request queues (ADR 0009). */
   jobs?: JobSender;
   files?: FileService;
+  /** A picture on a public page: the API's only. */
+  publicFiles?: PublicFiles;
   /** A clean file's bytes for a job: the worker's only. */
   jobFiles?: JobFiles;
   jobOutputs?: JobOutputs;
@@ -442,6 +465,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     publicTenants: inputs.publicTenants ?? ({} as PublicTenants),
     jobs: inputs.jobs ?? noJobs,
     files: inputs.files ?? noFiles,
+    publicFiles: inputs.publicFiles ?? noPublicFiles,
     jobFiles: inputs.jobFiles ?? noJobFiles,
     jobOutputs: inputs.jobOutputs ?? noJobOutputs,
     jobCopies: inputs.jobCopies ?? noJobCopies,
@@ -452,6 +476,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     platform,
     log: inputs.log,
     repoints: () => [],
+    erasure: () => [],
     fieldSources: () => [],
     routes: () => [],
     agents: inputs.agents ?? noAgents,
@@ -473,6 +498,10 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   volunteersComposition,
   fieldComposition,
   passportComposition,
+  peopleComposition,
+  casesComposition,
+  atlasComposition,
+  finderComposition,
   dcaComposition,
   fundraisingComposition,
 ];
@@ -516,7 +545,15 @@ export function mergeCompositions(
   first: ModuleComposition = builtIn,
 ): Composed {
   const all = [first, ...compositions];
-  const resolvers = all.flatMap(({ resolvers: found = {} }) => Object.entries(found));
+  const restricted = uniqueBy(
+    all.flatMap(({ restricted: found = [] }) => found),
+    ({ descriptor }) => descriptor.record,
+    'restricted record',
+  );
+  const resolvers = [
+    ...all.flatMap(({ resolvers: found = {} }) => Object.entries(found)),
+    ...Object.entries(reachResolvers(restricted.map(({ descriptor }) => descriptor))),
+  ];
   const rules = all.flatMap(({ subjectRules: found = {} }) => Object.entries(found));
   const byModule = <T extends { readonly module: string }>(items: readonly T[], what: string) =>
     uniqueBy(items, ({ module }) => module, what);
@@ -532,6 +569,7 @@ export function mergeCompositions(
       all.flatMap(({ erasure = [] }) => erasure),
       'erasure contribution of',
     ),
+    holds: all.flatMap(({ holds = [] }) => holds),
     warehouse: byModule(
       all.flatMap(({ warehouse = [] }) => warehouse),
       'warehouse contribution of',
@@ -562,6 +600,7 @@ export function mergeCompositions(
       all.flatMap(({ openToAll = [] }) => openToAll),
       'public page of',
     ),
+    restricted,
   };
 }
 
@@ -575,6 +614,7 @@ export const composedFor = (
   const deps = {
     ...moduleDependencies(inputs),
     repoints: () => composed.repoints,
+    erasure: () => composed.erasure,
     fieldSources: () => composed.fieldSources,
     routes: routes ?? (() => composed.routes),
   };
@@ -601,6 +641,8 @@ export function composeModules(
   const composed = composedFor(inputs, factories, () => modules.routes);
   const party = partyHandlers({ notFound, refuse });
   const records = partyRecordHandlers({ notFound, refuse });
+  const partyChanges = partyProposals({ notFound });
+  const triageChanges = triageProposals({ notFound });
   const changes = changeRequestHandlers({ notFound, refuse });
   const grants = grantsHandlers({
     notFound,
@@ -623,6 +665,11 @@ export function composeModules(
     tasks: tasksPlatform,
     publish: publishGrantsEvent(deps.jobs),
     payments: grantsPayments,
+    takeReportFigures,
+    indicatorsHere,
+    // The context is the request's own, as the settings route gets it.
+    addCustomFields: (tx, context, fields) =>
+      addCustomFields(tx, context as Parameters<typeof addCustomFields>[1], fields),
     ...deps.mail,
   });
   const impact = impactHandlers({
@@ -633,6 +680,8 @@ export function composeModules(
     submissionProgramme,
     ownGrant,
     grantLabels,
+    sentReports,
+    reportTitles,
     projects: projectFrameworks,
   });
   const governance = governanceHandlers({
@@ -668,10 +717,18 @@ export function composeModules(
       ...teamRoutes(inputs.auth ?? noAuth),
       ...ssoAdminRoutes(inputs.auth?.sso === undefined ? noSso : { sso: inputs.auth.sso }),
       ...teamsRoutes(),
+      ...breakGlassRouteList({
+        jobs: deps.jobs,
+        records: () => composed.restricted,
+        seal:
+          deps.settings.connect === undefined
+            ? undefined
+            : reasonSeal(deps.settings.connect.secret),
+      }),
       ...taskRoutes(composed.taskOwners),
       ...settingsRoutes({ servesEmbeds: deps.embedOrigin !== null }),
       ...retentionRoutes,
-      ...erasureRoutes(deps.jobs),
+      ...erasureRoutes(deps.jobs, heldBy(composed.holds)),
       route(
         getWarehouseSnapshot,
         warehouseSnapshotHandler({
@@ -725,8 +782,12 @@ export function composeModules(
       route(partyRoutes.getPerson, party.getPerson),
       route(partyRoutes.getOrganisationFields, records.getOrganisationFields),
       route(partyRoutes.getPersonFields, records.getPersonFields),
-      route(partyRecordRoutes.updateOrganisation, records.updateOrganisation),
-      route(partyRecordRoutes.updatePerson, records.updatePerson),
+      route(partyRecordRoutes.updateOrganisation, records.updateOrganisation, {
+        proposal: partyChanges.organisation,
+      }),
+      route(partyRecordRoutes.updatePerson, records.updatePerson, {
+        proposal: partyChanges.person,
+      }),
       route(partyRecordRoutes.addIdentifier, records.addIdentifier, {
         replay: ({ tx, context, input, id }) =>
           records.replayIdentifier({ tx, context, input, id: created(id) }),
@@ -775,7 +836,7 @@ export function composeModules(
       route(programmeFileRoutes.exportProgrammeFile, grants.exportProgrammeFile),
       route(programmeFileRoutes.importProgrammeFile, grants.importProgrammeFile, {
         bodyLimit: PROGRAMME_FILE_MAX_BYTES,
-        replay: ({ tx, id }) => grants.readProgrammeImport(tx, created(id)),
+        replay: ({ tx, id, input }) => grants.readProgrammeImport(tx, created(id), input.body),
       }),
       route(formRoutes.listFormVersions, grants.listFormVersions),
       route(formRoutes.createFormDraft, grants.createFormDraft, {
@@ -808,6 +869,16 @@ export function composeModules(
       route(applicationRoutes.resubmitApplication, grants.resubmitApplication),
       route(applicationRoutes.withdrawApplication, grants.withdrawApplication),
       route(attachmentRoutes.uploadAttachment, grants.uploadAttachment, {
+        replay: async ({ tx, context, input, id }) =>
+          (
+            await grants.listAttachments({ tx, context, input: { params: input.params } })
+          ).attachments.find((a) => a.id === id) ?? missing(),
+      }),
+      ...uploadRoutes(attachmentUploads, {
+        target: attachmentTarget,
+        begin: grants.beginAttachmentUpload,
+      }),
+      route(attachmentRoutes.attachUpload, grants.attachUpload, {
         replay: async ({ tx, context, input, id }) =>
           (
             await grants.listAttachments({ tx, context, input: { params: input.params } })
@@ -937,6 +1008,11 @@ export function composeModules(
       route(documentRoutes.addManifestRows, grants.addManifestRows),
       route(documentRoutes.listHistoricRows, grants.listHistoricRows),
       route(documentRoutes.uploadHistoricFile, grants.uploadHistoricFile),
+      ...uploadRoutes(historicFileUploads, {
+        target: historicTarget,
+        begin: grants.beginHistoricUpload,
+      }),
+      route(documentRoutes.storeHistoricUpload, grants.storeHistoricUpload),
       route(historyRoutes.listHistoryImports, grants.listHistoryImports),
       route(historyRoutes.startHistoryImport, grants.startHistoryImport, {
         replay: ({ tx, id }) => grants.replayHistoryImport(tx, created(id)),
@@ -1090,9 +1166,9 @@ export function composeModules(
       route(awardRoutes.acceptApplicantAgreement, grants.acceptApplicantAgreement),
       route(awardRoutes.getApplicantSpend, grants.getApplicantSpend),
       route(awardRoutes.reportApplicantSpend, grants.reportApplicantSpend),
-      route(triageRoutes.setOwner, grants.setOwner),
+      route(triageRoutes.setOwner, grants.setOwner, { proposal: triageChanges.owner }),
       route(triageRoutes.setOwners, grants.setOwners),
-      route(triageRoutes.changeLabels, grants.changeLabels),
+      route(triageRoutes.changeLabels, grants.changeLabels, { proposal: triageChanges.labels }),
       route(triageRoutes.changeLabelsInBulk, grants.changeLabelsInBulk),
       route(triageRoutes.listLabels, grants.listLabels),
       route(triageRoutes.createLabel, grants.createLabel, {
@@ -1172,6 +1248,8 @@ export function composeModules(
       route(impactRoutes.getFrameworkRollup, impact.getFrameworkRollup),
       route(impactRoutes.listIndicatorGrants, impact.listIndicatorGrants),
       route(impactRoutes.listProgrammeChoices, impact.listProgrammeChoices),
+      route(impactRoutes.listReportChoices, impact.listReportChoices),
+      route(impactRoutes.listAskableIndicators, impact.listAskableIndicators),
       route(impactRoutes.listTargets, impact.listTargets),
       route(impactRoutes.createTarget, impact.createTarget, {
         replay: ({ tx, context, id }) =>

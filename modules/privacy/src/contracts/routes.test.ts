@@ -3,6 +3,7 @@
 import { checkRoute, type RouteContract } from '@pixel-scientists/domain/api';
 import { fieldForIssue, messageForIssue } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
+import { auditEventPageSchema } from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
 import * as contracts from './index.ts';
@@ -44,7 +45,16 @@ describe('privacy routes', () => {
     expect(new Set(exported)).toEqual(new Set(routes));
     for (const route of routes) {
       expect(checkRoute(route), route.path).toEqual([]);
-      expect(route).toMatchObject({ audience: 'console', module: 'privacy', scope: 'tenant' });
+      expect(route).toMatchObject(
+        route.path.startsWith('/portal/')
+          ? {
+              audience: 'portal',
+              module: 'privacy',
+              permission: 'privacy.requests.send',
+              scope: 'own_person',
+            }
+          : { audience: 'console', module: 'privacy', scope: 'tenant' },
+      );
     }
   });
 
@@ -55,6 +65,7 @@ describe('privacy routes', () => {
           "GET /console/rights-requests privacy.requests.manage",
           "POST /console/rights-requests privacy.requests.manage",
           "GET /console/rights-requests/:requestId privacy.requests.manage",
+          "GET /console/rights-requests/:requestId/history privacy.requests.manage",
           "PUT /console/rights-requests/:requestId privacy.requests.manage",
           "POST /console/rights-requests/:requestId/pause privacy.requests.manage",
           "POST /console/rights-requests/:requestId/resume privacy.requests.manage",
@@ -64,10 +75,26 @@ describe('privacy routes', () => {
           "POST /console/rights-requests/:requestId/tasks privacy.requests.manage",
           "PUT /console/rights-requests/:requestId/tasks/:taskId privacy.requests.manage",
           "POST /console/rights-requests/:requestId/tasks/:taskId/completion privacy.requests.manage",
+          "GET /console/rights-requests/:requestId/erasure-preview privacy.requests.erase",
           "POST /console/rights-requests/:requestId/export privacy.requests.export",
           "GET /console/rights-requests/:requestId/export privacy.requests.export",
           "POST /console/rights-requests/:requestId/erasure privacy.requests.erase",
           "GET /console/rights-requests/:requestId/erasure privacy.requests.erase",
+          "GET /portal/rights-requests privacy.requests.send",
+          "POST /portal/rights-requests privacy.requests.send",
+          "GET /portal/rights-requests/:requestId privacy.requests.send",
+          "POST /portal/rights-requests/:requestId/messages privacy.requests.send",
+          "POST /portal/rights-requests/:requestId/withdrawal privacy.requests.send",
+          "GET /console/rights-requests/:requestId/messages privacy.requests.manage",
+          "POST /console/rights-requests/:requestId/messages privacy.requests.manage",
+          "GET /console/rights-request-settings privacy.requests.manage",
+          "PUT /console/rights-request-settings privacy.requests.manage",
+          "GET /console/legal-holds privacy.holds.manage",
+          "POST /console/legal-holds privacy.holds.manage",
+          "GET /console/legal-holds/:holdId privacy.holds.manage",
+          "GET /console/legal-holds/:holdId/history privacy.holds.manage",
+          "PUT /console/legal-holds/:holdId privacy.holds.manage",
+          "POST /console/legal-holds/:holdId/lifting privacy.holds.manage",
           "GET /console/breaches privacy.breaches.manage",
           "POST /console/breaches privacy.breaches.manage",
           "GET /console/breaches/:breachId privacy.breaches.manage",
@@ -97,9 +124,13 @@ describe('privacy routes', () => {
       `);
   });
 
-  it('need step-up for exactly starting an export or an erasure', () => {
+  it('need step-up for exactly starting an export or an erasure, and sending a request from the portal', () => {
     const stepUp = routes.filter((route) => 'stepUp' in route && route.stepUp === true);
-    expect(stepUp.map(nameOf)).toEqual(['startRequestExport', 'startRequestErasure']);
+    expect(stepUp.map(nameOf)).toEqual([
+      'startRequestExport',
+      'startRequestErasure',
+      'sendPortalRequest',
+    ]);
     expect(checkRoute({ ...contracts.startRequestErasure, stepUp: false })).toContain(
       'Changes under privacy.requests.erase need stepUp: true.',
     );
@@ -164,6 +195,8 @@ describe('privacy routes', () => {
   it('use strict schemas that refuse unknown keys', () => {
     for (const route of routes) {
       for (const schema of [...requestsOf(route), ...responsesOf(route)]) {
+        // A record's history is the platform's own answer, with its own tests.
+        if (schema === auditEventPageSchema) continue;
         const walk = (node: unknown): void => {
           if (Array.isArray(node)) node.forEach(walk);
           else if (typeof node === 'object' && node !== null) {

@@ -11,7 +11,12 @@
     "jsx": "react-jsx",
     "types": ["vite/client"]
   },
-  "include": ["src", "package.json", "../../test/fixtures/volunteers/console.json"],
+  "include": [
+    "src",
+    "package.json",
+    "../../test/fixtures/people/console.json",
+    "../../test/fixtures/volunteers/console.json"
+  ],
   "references": [
     {
       "path": "../../packages/ui"
@@ -59,16 +64,28 @@
       "path": "../../modules/passport/tsconfig.web.json"
     },
     {
+      "path": "../../modules/atlas/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/finder/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/engage/tsconfig.web.json"
     },
     {
       "path": "../../modules/volunteers/tsconfig.web.json"
     },
     {
+      "path": "../../modules/people/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/connect/tsconfig.web.json"
     },
     {
       "path": "../../modules/field/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/cases/tsconfig.web.json"
     }
   ]
 }

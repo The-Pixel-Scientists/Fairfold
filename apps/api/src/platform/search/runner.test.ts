@@ -8,6 +8,7 @@ import {
   defineSearchProvider,
   normaliseSearchTerm,
   SEARCH_GROUP_LIMIT,
+  SEARCH_LIST_LIMIT,
   type SearchFunction,
   type SearchHit,
   type SearchRequest,
@@ -228,6 +229,36 @@ describe('runSearch', () => {
     expect(answer.groups[0]?.more).toBe(true);
   });
 
+  it('gives a page that lists the results as many as it asks for', async () => {
+    const grants = entry(staffApplications, [
+      {
+        kind: 'grants.application',
+        id: ID(99),
+        label: 'Match',
+        detail: 'Intake',
+        module: 'grants',
+      },
+      ...hits('grants.application', 'grants', SEARCH_LIST_LIMIT),
+    ]);
+    const answer = await runSearch({
+      tx: txWith(grantsOn),
+      permissions: holding('grants.applications.read'),
+      audit: auditLog().audit,
+      term,
+      limit: SEARCH_LIST_LIMIT,
+      entries: [grants.entry],
+    });
+    expect(grants.asked[0]?.limit).toBe(SEARCH_LIST_LIMIT + 1);
+    expect(answer.groups[0]?.results).toHaveLength(SEARCH_LIST_LIMIT);
+    expect(answer.groups[0]?.results[0]).toEqual({
+      kind: 'grants.application',
+      id: ID(99),
+      label: 'Match',
+      detail: 'Intake',
+    });
+    expect(answer.groups[0]?.more).toBe(true);
+  });
+
   it('does not say there is more when the group is full and no further result matched', async () => {
     const party = entry(organisations, hits('party.organisation', 'party', SEARCH_GROUP_LIMIT));
     const answer = await runSearch({
@@ -335,6 +366,27 @@ describe('runSearch', () => {
       }),
     ).rejects.toThrow('A search provider returned a result its audience may not see.');
     expect(read).not.toHaveBeenCalled();
+  });
+
+  it('refuses a provider that tells a blind reviewer where an application stands', async () => {
+    const leaky = entry(reviewApplications, [
+      {
+        kind: 'grants.application',
+        id: ID(1),
+        label: 'GR-0001',
+        detail: 'Awarded',
+        module: 'grants',
+      },
+    ]);
+    await expect(
+      runSearch({
+        tx: txWith(grantsOn),
+        permissions: holding('grants.reviews.score'),
+        audit: auditLog().audit,
+        term,
+        entries: [leaky.entry],
+      }),
+    ).rejects.toThrow('may not see');
   });
 
   it('refuses a result of another kind or module than its provider', async () => {

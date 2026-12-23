@@ -26,6 +26,26 @@ resource "google_storage_bucket" "files" {
     retention_duration_seconds = 0
   }
 
+  # Nothing waits for a scan longer than a day, so these only catch what a
+  # deleted database or a lost worker left behind (ADR 0065).
+  lifecycle_rule {
+    condition {
+      age            = 3
+      matches_prefix = ["quarantine/"]
+    }
+    action {
+      type = "Delete"
+    }
+  }
+  lifecycle_rule {
+    condition {
+      age = 3
+    }
+    action {
+      type = "AbortIncompleteMultipartUpload"
+    }
+  }
+
   lifecycle {
     prevent_destroy = true
   }
@@ -44,6 +64,14 @@ locals {
       account  = "write"
       role     = "roles/storage.objectCreator"
       prefixes = ["clean/"]
+      list     = []
+    }
+    # Files over 10 MiB arrive in parts and wait here for their scan (ADR
+    # 0065): the write key puts them together, reads them and deletes them.
+    write_quarantine = {
+      account  = "write"
+      role     = "roles/storage.objectUser"
+      prefixes = ["quarantine/"]
       list     = []
     }
     read_clean = {

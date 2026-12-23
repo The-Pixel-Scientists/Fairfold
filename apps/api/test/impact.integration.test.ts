@@ -1036,7 +1036,7 @@ describe('a result', () => {
       .trimEnd()
       .split('\r\n');
     expect(lines[0]).toBe(
-      'Outcome,Indicator,Unit,Programme,Grant,Project,Period start,Period end,Value,Source,Note,Evidence files,Recorded,Last changed',
+      'Outcome,Indicator,Unit,Programme,Grant,Report,Project,Period start,Period end,Value,Source,Note,Evidence files,Recorded,Last changed',
     );
     expect(lines).toHaveLength(4);
     // Latest period first: the grantee's figure, then the two of 2026-27 by id.

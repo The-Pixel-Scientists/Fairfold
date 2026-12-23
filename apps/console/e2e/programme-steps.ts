@@ -12,17 +12,16 @@ import type { Page } from '@playwright/test';
 
 export const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, name });
 
-/** The day, month and year boxes of a date, and the time beside it. */
+/** A date, given as day, month and year, and the time beside it. */
 export async function enterMoment(
   page: Page,
   word: 'Opening' | 'Closing',
   [day, month, year]: [string, string, string],
   time: string,
 ): Promise<void> {
-  const date = page.getByRole('group', { name: `${word} date` });
-  await date.getByRole('textbox', { name: 'Day' }).fill(day);
-  await date.getByRole('textbox', { name: 'Month' }).fill(month);
-  await date.getByRole('textbox', { name: 'Year' }).fill(year);
+  await page
+    .getByLabel(`${word} date`)
+    .fill(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
   await page.getByLabel(`${word} time`).fill(time);
 }
 

@@ -76,9 +76,23 @@ looks after your servers.
     reminders and write-offs.
 25. [Your accounts package](accounts-package.md): send awards, payments and
     money owed to Xero, and see where each stands there.
-26. [Projects, buying and contracts](activities.md): run your own work beside
+26. [Recruitment](recruitment.md): vacancies, shortlisting without names,
+    interviews, offers and how long records are kept.
+27. [A public page of what you fund](public-page.md): released awards and
+    published stories for anyone to read, and pictures in stories.
+28. [Copying a programme with a set-up file](programme-set-up-files.md): what
+    the file holds, and what is left out when it does not fit.
+29. [Case Management](case-management.md): services, who can open a case,
+    referrals, emergencies, copies and erasure.
+30. [Funding Map](funding-map.md): who funds what and where, and the places and
+    causes few others reach.
+31. [AI agents](ai-agents.md): letting an agent read, and deciding on the
+    changes it proposes.
+32. [Bid Manager](bid-manager.md): for organisations that apply for grants. Find
+    funders, write bids, have them signed off, and see how they go.
+33. [Projects, buying and contracts](activities.md): run your own work beside
     your grants, and report the two together.
-27. [Supporters, gifts and Gift Aid](fundraising.md): record what people give,
+34. [Supporters, gifts and Gift Aid](fundraising.md): record what people give,
     thank them, run campaigns and claim Gift Aid.
 
 ## What is not available yet

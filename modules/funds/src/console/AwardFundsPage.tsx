@@ -186,9 +186,8 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
             key: 'change',
             header: 'Change',
             cell: (payment: UsePayment) => (
-              <span className="flex flex-wrap gap-1">
+              <span className="flex flex-wrap gap-2">
                 <Button
-                  variant="quiet"
                   onClick={() => {
                     setPaymentOpen(payment);
                   }}
@@ -198,7 +197,6 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
                 </Button>
                 {payment.own && (
                   <Button
-                    variant="quiet"
                     onClick={() =>
                       void action.run(
                         () => savePayment(award.id, payment.id, { funds: [], reason: '' }),

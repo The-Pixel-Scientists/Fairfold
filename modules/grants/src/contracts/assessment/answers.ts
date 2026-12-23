@@ -17,8 +17,9 @@ export type ReviewerRef = z.infer<typeof reviewerRefSchema>;
 
 /**
  * A reviewer in a round's pool. `openAssignments` counts their assignments
- * in the round not yet submitted, which automatic assignment balances;
- * `assignments` counts every one, and a reviewer with any cannot be removed.
+ * in the round not yet submitted, leaving out withdrawn applications, which
+ * automatic assignment balances; `assignments` counts every one, and a
+ * reviewer with any cannot be removed.
  */
 export const poolReviewerSchema = reviewerRefSchema.extend({
   openAssignments: z.int(),

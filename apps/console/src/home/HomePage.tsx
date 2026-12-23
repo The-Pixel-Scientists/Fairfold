@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  Button,
   Link,
   Meter,
   Notice,
+  NoticeMark,
   PageHeader,
   Stats,
   useLoad,
@@ -17,6 +19,7 @@ import {
   formatNumber,
   numberFormatOf,
   isCurrency,
+  LANGUAGE,
   minorDigitsOf,
   moduleOn,
 } from '@pixel-scientists/domain/platform';
@@ -25,7 +28,7 @@ import { AwardedPaidYears } from '@pixel-scientists/grants/console';
 
 import type { NavigationSession } from '../shell/navigation.ts';
 import { HOME_DASHBOARDS, HOME_REPORTS, loadHome } from './home.ts';
-import type { Figures, Home, Task } from './home.ts';
+import type { Figures, Home } from './home.ts';
 
 /** Whole units of the base currency, such as £187,500 (#144). */
 const pounds = (minor: number, currency: string) =>
@@ -38,29 +41,64 @@ const pounds = (minor: number, currency: string) =>
 const percent = (part: number, whole: number) =>
   whole === 0 ? 0 : Math.round((part / whole) * 100);
 
-function Tasks({ tasks, grants }: { tasks: readonly Task[]; grants: boolean }) {
+const names = new Intl.ListFormat(LANGUAGE, { type: 'conjunction' });
+
+/** The most parts named in full. When the whole service is busy, a few examples say enough. */
+const NAMED = 5;
+
+const unreadWords = (unread: readonly string[]) =>
+  unread.length > NAMED
+    ? `We could not load ${formatNumber(unread.length)} parts of this page, such as ${names.format(unread.slice(0, 3))}.`
+    : `We could not load ${names.format(unread)}.`;
+
+/** Says which parts of the page did not load, so what is missing is not taken for nothing to do. */
+function Unread({ home, retry }: { home: Home; retry: () => void }) {
+  return (
+    <Notice
+      tone="warning"
+      title={
+        home.mayWait
+          ? 'We could not check everything that may be waiting for you'
+          : 'Some of this page did not load'
+      }
+      action={<Button onClick={retry}>Try again</Button>}
+    >
+      {unreadWords(home.unread)}
+    </Notice>
+  );
+}
+
+function Tasks({ home, grants, retry }: { home: Home; grants: boolean; retry: () => void }) {
+  const { tasks, unread, mayWait } = home;
   return (
     <section aria-labelledby="home-tasks" className="flex flex-col gap-3">
       <h2 id="home-tasks" className="text-lg font-semibold tracking-tight text-ink">
         Waiting for you
       </h2>
+      {unread.length > 0 && <Unread home={home} retry={retry} />}
       {tasks.length === 0 ? (
-        <Notice tone="success" title="Nothing is waiting for you">
-          {grants
-            ? 'No reviews, approvals, late reports or payments need you today.'
-            : 'Nothing in the tools you use needs you today.'}
-        </Notice>
+        !mayWait && (
+          <Notice tone="success" title="Nothing is waiting for you">
+            {grants
+              ? 'No reviews, approvals, late reports or payments need you today.'
+              : 'Nothing in the tools you use needs you today.'}
+          </Notice>
+        )
       ) : (
-        <ul className="flex flex-col gap-2">
+        // One line each, so the figures below are still on the first screen (#420).
+        <ul className="divide-y divide-divider rounded-lg border border-divider bg-surface">
           {tasks.map((task) => (
-            <li key={task.key}>
-              <Notice
-                tone={task.tone}
-                title={`${formatNumber(task.count)} ${task.count === 1 ? task.one : task.other}`}
-                action={<Link to={task.to}>{task.action}</Link>}
-              >
-                {task.detail}
-              </Notice>
+            <li key={task.key} className="flex items-start gap-3 px-3 py-2 sm:px-4">
+              <NoticeMark tone={task.tone} />
+              <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-body">
+                <p className="font-semibold text-ink">
+                  {`${formatNumber(task.count)} ${task.count === 1 ? task.one : task.other}`}
+                </p>
+                <p className="min-w-0 text-muted max-sm:basis-full lg:flex-1">{task.detail}</p>
+                <Link to={task.to} className="max-sm:basis-full lg:text-right">
+                  {task.action}
+                </Link>
+              </div>
             </li>
           ))}
         </ul>
@@ -274,7 +312,7 @@ function HomeFor({ session }: { session: SessionData }) {
       <WhenLoaded state={state} label="Loading what is waiting for you" retry={retry}>
         {(home) => (
           <>
-            <Tasks tasks={home.tasks} grants={grants} />
+            <Tasks home={home} grants={grants} retry={retry} />
             <Grants home={home} />
             {home.figures.map((figures) => (
               <ToolFigures key={figures.key} figures={figures} />

@@ -157,7 +157,9 @@ them, so `connect`'s wave 2 tasks can test against them one by one.
   draft assessment, a proposed change. Each draft is marked as made through
   a connection, with the user's name. A named person confirms it in
   Fairfold's own screens, with step-up where ADR 0038 asks for it. A draft
-  never takes effect on a timer or by itself.
+  never takes effect on a timer or by itself. _How a proposed change works is
+  in [ADR 0082](0082-changes-an-agent-proposes.md): none that needs step-up
+  can be proposed._
 
 ### Control 4: least data
 

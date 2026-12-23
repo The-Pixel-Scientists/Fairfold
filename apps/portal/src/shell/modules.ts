@@ -10,9 +10,11 @@ import { hasPermission } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 
 import { BOARD_PATH } from '../board/paths.ts';
+import { YOUR_DATA_PATH } from '../your-data/paths.ts';
 import {
   APPLICATIONS_PATH,
   FORM_RESPONSES_PATH,
+  JOB_APPLICATIONS_PATH,
   PROFILE_PATH,
   VOLUNTEERING_PATH,
 } from '../paths.ts';
@@ -65,6 +67,24 @@ export const volunteersModule: PortalModule = {
   load: () => import('@pixel-scientists/volunteers/portal'),
 };
 
+export const peopleModule: PortalModule = {
+  id: 'people',
+  label: 'Job applications',
+  description: 'See where your applications stand, choose an interview time and answer an offer.',
+  path: JOB_APPLICATIONS_PATH,
+  load: () => import('@pixel-scientists/people/portal'),
+};
+
+/** For anyone signed in, about the data the funder holds on them (#398, ADR 0070). */
+export const yourDataModule: PortalModule = {
+  id: 'privacy',
+  label: 'Your data and your rights',
+  description: 'Ask to see, correct or delete what the funder holds about you.',
+  path: YOUR_DATA_PATH,
+  permission: 'privacy.requests.send',
+  load: () => import('@pixel-scientists/privacy/portal'),
+};
+
 /** In the order the front door shows them, which never changes as tools are switched on. */
 export const portalModules: readonly PortalModule[] = [
   {
@@ -78,6 +98,8 @@ export const portalModules: readonly PortalModule[] = [
   formsModule,
   boardModule,
   volunteersModule,
+  peopleModule,
+  yourDataModule,
 ];
 
 /** The session as the server returns it: the tools switched on for the funder are ids only, and left out until the server reports them. */

@@ -4,7 +4,8 @@
 // opens on something to decide rather than an empty list. The programme
 // officer put forward the case for the Young Makers Fund, which working.ts
 // writes, two days ago; the programme manager may approve it, as anyone who
-// approves programme cases and did not ask may (#208).
+// approves programme cases and did not ask may (#208). The Digital Inclusion
+// Fund's case was approved before its first round opened.
 //
 // The rows are written as the API would leave them, with their own times,
 // past the triggers that stamp now() and ask for an open session. The
@@ -52,8 +53,23 @@ export const shippedProgrammeCaseWorkflow = workflowDefinitionSchema.parse(
   }),
 );
 
-/** The programme whose case waits: a draft that opens its first round in a few weeks. */
-const PROGRAMME = 'Young Makers Fund';
+interface CasePlan {
+  readonly programme: string;
+  /** Days before the seed runs it was put forward and, unless it still waits, approved. */
+  readonly asked: number;
+  readonly approved?: number;
+}
+
+/**
+ * The programme that has run since the spring had its case approved before its
+ * first round opened. The other is a draft that opens its first in a few weeks.
+ */
+const PLANS: readonly CasePlan[] = [
+  { programme: 'Digital Inclusion Fund', asked: 291, approved: 286 },
+  { programme: 'Young Makers Fund', asked: 2 },
+];
+
+const before = (days: number) => new Date(Date.now() - days * DAY);
 
 export async function writeApprovals(writer: PartWriter): Promise<void> {
   const { client, insert, tenant, tenantId, written } = writer;
@@ -61,16 +77,20 @@ export async function writeApprovals(writer: PartWriter): Promise<void> {
   const officer = written['app.membership']?.[index];
   if (index < 0 || officer === undefined)
     throw new Error(`${tenant.name} has no programme officer.`);
-  const { rows } = await client.query<{ id: string }>(
-    `SELECT c.id FROM grants.programme_case c
-       JOIN grants.programme p ON p.id = c.programme_id
-      WHERE p.title = $1`,
-    [PROGRAMME],
+  const approver = writer.member('programme_manager');
+  const { rows } = await client.query<{ id: string; title: string }>(
+    `SELECT c.id, p.title FROM grants.programme_case c
+       JOIN grants.programme p ON p.id = c.programme_id`,
   );
-  const programmeCase = rows[0]?.id;
-  if (programmeCase === undefined) throw new Error(`${tenant.name} has no case for ${PROGRAMME}.`);
+  const { rows: policy } = await client.query<{ days: number }>(
+    `SELECT days FROM app.retention_policy WHERE tenant_id = $1 AND policy = 'audit'`,
+    [tenantId],
+  );
+  const auditDays = policy[0]?.days ?? 0;
+  /** As the database keeps a closed request or a decision: the audit period, and a year at least. */
+  const keptFrom = (when: Date) => new Date(when.getTime() + Math.max(365, auditDays) * DAY + DAY);
+  const cases = new Map(rows.map((row) => [row.title, row.id]));
 
-  const asked = new Date(Date.now() - 2 * DAY);
   await backdated(
     client,
     [
@@ -79,14 +99,16 @@ export async function writeApprovals(writer: PartWriter): Promise<void> {
       ['app.workflow_definition_version', 'set_created_at'],
       ['app.workflow_definition_version', 'check_workflow_definition_version'],
       ['app.approval_request', 'check_approval_request'],
+      ['app.approval_decision', 'check_approval_decision'],
       ['grants.programme_case', 'set_updated_at'],
     ],
     async () => {
+      const stored = before(Math.max(...PLANS.map(({ asked }) => asked)));
       const definitionId = await insert('app.workflow_definition', {
         tenant_id: tenantId,
         key: shippedProgrammeCaseWorkflow.key,
         created_by: officer,
-        created_at: asked,
+        created_at: stored,
       });
       const versionId = await insert('app.workflow_definition_version', {
         tenant_id: tenantId,
@@ -94,24 +116,48 @@ export async function writeApprovals(writer: PartWriter): Promise<void> {
         version: 1,
         document: JSON.stringify(shippedProgrammeCaseWorkflow),
         created_by: officer,
-        created_at: asked,
+        created_at: stored,
       });
-      const requestId = await insert('app.approval_request', {
-        tenant_id: tenantId,
-        definition_version_id: versionId,
-        definition_key: shippedProgrammeCaseWorkflow.key,
-        step_id: 'approve_programme_case',
-        required_approvals: 1,
-        requested_by: officer,
-        requested_at: asked,
-        updated_at: asked,
-      });
-      await client.query(
-        `UPDATE grants.programme_case
-            SET approval_request_id = $2, updated_by = $3, updated_at = $4
-          WHERE id = $1`,
-        [programmeCase, requestId, officer, asked],
-      );
+      for (const plan of PLANS) {
+        const programmeCase = cases.get(plan.programme);
+        if (programmeCase === undefined) {
+          throw new Error(`${tenant.name} has no case for ${plan.programme}.`);
+        }
+        const asked = before(plan.asked);
+        const approved = plan.approved === undefined ? null : before(plan.approved);
+        const requestId = await insert('app.approval_request', {
+          tenant_id: tenantId,
+          definition_version_id: versionId,
+          definition_key: shippedProgrammeCaseWorkflow.key,
+          step_id: 'approve_programme_case',
+          required_approvals: 1,
+          requested_by: officer,
+          requested_at: asked,
+          updated_at: approved ?? asked,
+          ...(approved !== null && {
+            status: 'approved',
+            closed_by: approver,
+            closed_at: approved,
+            retain_until: keptFrom(approved),
+          }),
+        });
+        if (approved !== null) {
+          await insert('app.approval_decision', {
+            tenant_id: tenantId,
+            request_id: requestId,
+            decided_by: approver,
+            outcome: 'approve',
+            decided_at: approved,
+            retain_until: keptFrom(approved),
+          });
+        }
+        await client.query(
+          `UPDATE grants.programme_case
+              SET approval_request_id = $2, updated_by = $3, updated_at = $4
+            WHERE id = $1`,
+          [programmeCase, requestId, officer, asked],
+        );
+      }
     },
   );
 }

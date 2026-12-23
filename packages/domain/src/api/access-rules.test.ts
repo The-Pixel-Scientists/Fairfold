@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
-import { accessProblems, authSessions } from './access-rules.ts';
+import { decides, permissions } from '../platform/access.ts';
+import {
+  accessProblems,
+  authSessions,
+  neverProposed,
+  proposablePermissions,
+} from './access-rules.ts';
 
 /** Access fields that keep every rule; each test breaks one. */
 const member = {
   method: 'PATCH',
+  path: '/console/programmes/:programmeId',
   audience: 'console',
   module: 'grants',
   permission: 'grants.programmes.manage',
@@ -15,6 +23,7 @@ const member = {
 
 const auth = {
   method: 'POST',
+  path: '/auth/sign-out',
   audience: 'auth',
   module: 'platform',
   permission: null,
@@ -85,9 +94,11 @@ describe('accessProblems for restrictable records (ADR 0037)', () => {
 
   it('reaches a restrictable record only through a reach rule, and only one a module declares', () => {
     expect(problemsWith({ record: 'cases.case' })).toEqual([
-      'The record type is not restrictable.',
       'A restrictable record is reached only through reachable or caseload.',
     ]);
+    expect(problemsWith({ record: 'cases.client' })).toContain(
+      'The record type is not restrictable.',
+    );
     expect(problemsWith({ record: 'toString' })).toContain('The record type is not restrictable.');
   });
 
@@ -214,5 +225,89 @@ describe('accessProblems for the outside mark (ADR 0044, ADR 0048)', () => {
     expect(problemsWith(open, auth)).toContain(
       'No public route is marked for API clients or agent tools.',
     );
+  });
+});
+
+describe('the changes an agent may propose (ADR 0082)', () => {
+  const proposes = {
+    carries: 'internal',
+    tool: 'application_labels',
+    title: "Change an application's labels",
+    change: z.strictObject({ add: z.array(z.string()).optional() }),
+    fields: { labels: 'Labels' },
+  };
+  const proposed = {
+    ...member,
+    path: '/console/submissions/:submissionId/labels',
+    permission: 'grants.applications.triage',
+    proposes,
+  };
+
+  it('are console changes open across the tenant, under a permission that decides nothing', () => {
+    expect(problemsWith({}, proposed)).toEqual([]);
+    expect(problemsWith({ method: 'POST' }, proposed)).toEqual([]);
+    for (const [broken, change] of [
+      ['a read', { method: 'GET' }],
+      ['a deletion', { method: 'DELETE' }],
+      ['one that needs step-up', { stepUp: true }],
+      ['one on a record some members may not reach', { scope: 'assigned' }],
+      ['a decision', { permission: 'grants.decisions.record' }],
+      ['a release', { permission: 'grants.decisions.release' }],
+      ['a payment', { permission: 'grants.payments.request' }],
+      ['a score', { permission: 'grants.reviews.score' }],
+      ['a file to download', { permission: 'grants.data.export' }],
+      ['a round', { permission: 'grants.programmes.manage' }],
+    ] as const) {
+      expect(problemsWith(change, proposed), broken).not.toEqual([]);
+    }
+  });
+
+  it('sit under a short list of permissions, none of which decides or needs step-up', () => {
+    expect(proposablePermissions).toEqual([
+      'party.records.manage',
+      'crm.records.manage',
+      'grants.applications.triage',
+      'assure.visits.manage',
+    ]);
+    for (const permission of proposablePermissions) {
+      expect(decides(permission), permission).toBe(false);
+      expect(permissions[permission], permission).not.toHaveProperty('stepUp');
+    }
+  });
+
+  it('are never in the modules that hold access, money, rights or cases, whatever the route says', () => {
+    expect([...neverProposed].sort()).toEqual([
+      'assist',
+      'cases',
+      'connect',
+      'finance',
+      'people',
+      'platform',
+      'privacy',
+    ]);
+    for (const module of neverProposed) {
+      expect(problemsWith({ module }, proposed), module).toContain(
+        `No agent proposes a change in ${module}.`,
+      );
+    }
+  });
+
+  it('say what they carry, what they are and each part a person is shown', () => {
+    for (const broken of [
+      null,
+      'labels',
+      { ...proposes, carries: 'special_category' },
+      { ...proposes, tool: 'Application labels' },
+      { ...proposes, title: ' ' },
+      { ...proposes, change: z.string() },
+      { ...proposes, change: z.strictObject({}) },
+      { ...proposes, change: z.strictObject({ submissionId: z.string() }) },
+      { ...proposes, change: z.strictObject({ reason: z.string() }) },
+      { ...proposes, fields: {} },
+      { ...proposes, fields: { labels: '' } },
+      { ...proposes, also: true },
+    ]) {
+      expect(problemsWith({ proposes: broken }, proposed), JSON.stringify(broken)).not.toEqual([]);
+    }
   });
 });

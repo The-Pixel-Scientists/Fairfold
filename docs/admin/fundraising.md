@@ -158,7 +158,10 @@ export](retention-and-subject-access.md). Erasing them empties notes and letters
 and keeps the amounts, with no name. HMRC asks you to keep Gift Aid records for
 six years after the financial year they belong to, so a declaration you have
 claimed on, and the claim itself, keep the name and address until then. They are
-emptied the night after.
+emptied the night after, unless the donor is under a [legal
+hold](retention-and-subject-access.md), which keeps them until somebody lifts
+it. The rights request shows what stays, and until when, before you erase
+anyone.
 
 ## Not yet available
 

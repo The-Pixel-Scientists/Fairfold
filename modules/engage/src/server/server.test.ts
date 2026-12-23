@@ -15,13 +15,19 @@ import { describe, expect, it } from 'vitest';
 import { classification, subjectPaths } from '../../../../packages/db/classification.ts';
 import { engageAuditActions, engageRoutes } from '../contracts/index.ts';
 import * as server from './index.ts';
-import { subjectTables } from './subject-data.ts';
+import { pictureTable, subjectTables } from './subject-data.ts';
 
 const handlers = server.engageHandlers({} as server.EngageDependencies);
 
 describe('engage routes', () => {
   it('answers every route, and none by accident', () => {
-    expect(Object.keys(handlers).sort()).toEqual(Object.keys(engageRoutes).sort());
+    // The composition answers a history from the audit log, and a replayed upload is not a route.
+    const elsewhere = Object.keys(engageRoutes).filter((name) => name.endsWith('History'));
+    const { replayStoryPicture, ...answered } = handlers;
+    expect(replayStoryPicture).toBeTypeOf('function');
+    expect([...Object.keys(answered), ...elsewhere].sort()).toEqual(
+      Object.keys(engageRoutes).sort(),
+    );
   });
 
   it.each(Object.entries(engageRoutes))(
@@ -40,10 +46,15 @@ describe('engage routes', () => {
       .map(([name]) => name);
     expect(open.sort()).toEqual([
       'estimateAudience',
+      'getEngageOverview',
       'getEvent',
+      'getEventHistory',
       'getFormReplies',
       'getMailing',
+      'getMailingHistory',
       'getStory',
+      'getStoryHistory',
+      'getStoryPicture',
       'listAttendance',
       'listAudienceOptions',
       'listDeliveries',
@@ -94,7 +105,19 @@ describe('engage subject tables', () => {
     const withSubject = Object.entries(subjectPaths)
       .filter(([table, path]) => table.startsWith('engage.') && path.kind !== 'none')
       .map(([table]) => table);
-    expect(Object.keys(subjectTables).sort()).toEqual(withSubject.sort());
+    expect([...Object.keys(subjectTables), pictureTable.table].sort()).toEqual(withSubject.sort());
+  });
+
+  it('answers who is in a picture with every classified column, and what the picture shows', () => {
+    const internal = (table: string) =>
+      Object.entries(classification[table] ?? {})
+        .filter(([, { sensitivity }]) => sensitivity === 'internal')
+        .map(([column]) => column);
+    expect([...pictureTable.columns].sort()).toEqual(internal(pictureTable.table).sort());
+    expect(internal('engage.story_picture')).toEqual(
+      expect.arrayContaining([...pictureTable.words]),
+    );
+    expect(subjectPaths[pictureTable.table]).toMatchObject({ table: 'engage.story_consent' });
   });
 
   it('reads party and crm only through their servers, never from their tables (ADR 0016)', () => {

@@ -1,19 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A funder's public look, kept by the browser for a short time (#240,
-// amending ADR 0006 for these routes alone). Every page load reads the
-// funder's name and preset, its stylesheet and its logo. Sent with no-store,
-// one office behind one address ran out of public requests after about forty
-// page loads a minute. These three hold nothing about a person and are
-// public by design, so a browser may keep them for five minutes and then ask
-// again with the ETag, which costs a 304 and no body. Everything else keeps
-// no-store. A funder who saves a new look reads all three again past the
-// cache (refreshTenantAssets), so their own pages change at once; everyone
-// else sees it within five minutes.
+// What a browser may keep of a funder's public pages, for a short time
+// (#240, amending ADR 0006 for these routes alone). Every page load reads
+// the funder's name and preset, its stylesheet and its logo. Sent with
+// no-store, one office behind one address ran out of public requests after
+// about forty page loads a minute. These hold nothing private and are public
+// by design, so a browser may keep them for five minutes and then ask again
+// with the ETag, which costs a 304 and no body. So may the page of what the
+// funder funds, its stories and their pictures (ADR 0071): a story taken
+// down can stay readable for those five minutes to someone who had it open.
+// Everything else keeps no-store. A funder who saves a new look reads the
+// look again past the cache (refreshTenantAssets), so their own pages change
+// at once; everyone else sees it within five minutes.
 
 import { createHash } from 'node:crypto';
 
 import { getLogo, getPublicTenant, getThemeCss } from '@pixel-scientists/domain/platform/settings';
+import { publicPageRoutes } from '@pixel-scientists/engage/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 /** The public routes a browser may keep, by their contract's path. */
@@ -21,6 +24,7 @@ export const CACHED_PUBLIC_PATHS: ReadonlySet<string> = new Set([
   getPublicTenant.path,
   getThemeCss.path,
   getLogo.path,
+  ...Object.values(publicPageRoutes).map(({ path }) => path),
 ]);
 
 /** Seconds a browser may use its copy before it asks again. */

@@ -356,6 +356,43 @@ export const starTables = {
     refs: { organisation_id: 'organisation' },
     at: 'created_at',
   },
+  vacancy: { kind: 'dim', entity: 'vacancy' },
+  job_application: {
+    kind: 'fct',
+    entity: 'job_application',
+    refs: { vacancy_id: 'vacancy' },
+    at: 'applied_at',
+  },
+  job_application_move: { kind: 'fct', entity: 'job_application_move', refs: {}, at: 'created_at' },
+  job_interview: {
+    kind: 'fct',
+    entity: 'job_interview',
+    refs: { vacancy_id: 'vacancy' },
+    at: 'starts_at',
+  },
+  job_offer: { kind: 'fct', entity: 'job_offer', refs: {}, at: 'created_at' },
+  case_service: { kind: 'dim', entity: 'case_service' },
+  case_month: {
+    kind: 'fct',
+    entity: 'case_month',
+    refs: { service_id: 'case_service' },
+    at: 'month',
+  },
+  atlas_gap: { kind: 'fct', entity: 'funding_gap', at: 'created_at' },
+  agent_proposal: { kind: 'fct', entity: 'agent_proposal', at: 'created_at' },
+  finder_opportunity: { kind: 'dim', entity: 'opportunity' },
+  finder_bid: {
+    kind: 'fct',
+    entity: 'bid',
+    refs: { opportunity_id: 'finder_opportunity' },
+    at: 'created_at',
+  },
+  finder_report: {
+    kind: 'fct',
+    entity: 'bid_report',
+
+    at: 'due_on',
+  },
   dca_project: { kind: 'dim', entity: 'project' },
   dca_milestone: {
     kind: 'fct',

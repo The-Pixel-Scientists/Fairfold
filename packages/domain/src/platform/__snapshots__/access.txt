@@ -71,6 +71,8 @@ privacy.overview.read (console; tenant)
 privacy.requests.manage (console; tenant)
 privacy.requests.export (console; tenant, step-up for changes)
 privacy.requests.erase (console; tenant, step-up for changes)
+privacy.holds.manage (console; tenant)
+privacy.requests.send (portal; own_person)
 privacy.breaches.manage (console; tenant)
 privacy.dpias.manage (console; tenant)
 privacy.processing.manage (console; tenant)
@@ -123,6 +125,13 @@ passport.settings.manage (console; tenant)
 passport.requests.manage (console; tenant)
 passport.requests.open (portal; own_application)
 passport.received.read (console; tenant)
+atlas.map.read (console; tenant)
+atlas.gaps.manage (console; tenant)
+atlas.settings.manage (console; tenant)
+finder.bids.read (console; tenant)
+finder.bids.manage (console; tenant)
+finder.bids.sign_off (console; tenant)
+finder.settings.manage (console; tenant)
 dca.records.read (console; tenant)
 dca.projects.manage (console; tenant)
 dca.buying.manage (console; tenant)
@@ -138,9 +147,11 @@ engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
 engage.stories.manage (console; tenant)
 engage.events.manage (console; tenant)
+engage.page.manage (console; tenant)
 connect.clients.read (console; tenant)
 connect.clients.manage (console; tenant, step-up for changes)
 connect.agents.authorise (console; tenant)
+connect.proposals.decide (console; tenant)
 volunteers.records.read (console; tenant)
 volunteers.records.manage (console; tenant)
 volunteers.roles.manage (console; tenant)
@@ -151,6 +162,20 @@ volunteers.own.manage (portal; own_person)
 field.work.use (console; tenant)
 field.sends.oversee (console; tenant)
 field.settings.manage (console; tenant)
+people.vacancies.read (console; tenant)
+people.vacancies.manage (console; tenant)
+people.vacancies.approve (console; tenant, step-up for changes)
+people.candidates.read (console; tenant)
+people.candidates.manage (console; tenant)
+people.panel.score (console; tenant)
+people.settings.manage (console; tenant)
+people.applications.own (portal; own_person)
+cases.cases.read (console; reachable, tenant)
+cases.cases.write (console; reachable, tenant)
+cases.cases.allocate (console; reachable)
+cases.records.restrict (console; reachable, tenant, step-up for changes)
+cases.figures.read (console; tenant)
+cases.settings.manage (console; tenant)
 
 tenant_admin (console, "Administrator"):
   platform.files.download
@@ -164,6 +189,8 @@ tenant_admin (console, "Administrator"):
   platform.tasks.use
   platform.lists.download
   platform.questions.manage
+  platform.approvals.read
+  platform.approvals.decide
   grants.documents.manage
   grants.history.load
   platform.rates.manage
@@ -182,6 +209,7 @@ tenant_admin (console, "Administrator"):
   privacy.requests.manage
   privacy.requests.export
   privacy.requests.erase
+  privacy.holds.manage
   privacy.breaches.manage
   privacy.dpias.manage
   privacy.processing.manage
@@ -215,6 +243,7 @@ tenant_admin (console, "Administrator"):
   connect.clients.read
   connect.clients.manage
   connect.agents.authorise
+  connect.proposals.decide
   volunteers.records.read
   volunteers.records.manage
   volunteers.roles.manage
@@ -228,6 +257,21 @@ tenant_admin (console, "Administrator"):
   passport.settings.manage
   passport.requests.manage
   passport.received.read
+  people.vacancies.read
+  people.vacancies.manage
+  people.vacancies.approve
+  people.candidates.read
+  people.candidates.manage
+  people.panel.score
+  people.settings.manage
+  cases.figures.read
+  cases.settings.manage
+  atlas.map.read
+  atlas.gaps.manage
+  atlas.settings.manage
+  finder.bids.read
+  finder.bids.manage
+  finder.settings.manage
 
 programme_manager (console, "Programme manager"):
   platform.files.download
@@ -286,7 +330,9 @@ programme_manager (console, "Programme manager"):
   engage.mailings.send
   engage.stories.manage
   engage.events.manage
+  engage.page.manage
   connect.agents.authorise
+  connect.proposals.decide
   field.work.use
   field.sends.oversee
   governance.policies.read
@@ -296,6 +342,9 @@ programme_manager (console, "Programme manager"):
   passport.profile.read
   passport.requests.manage
   passport.received.read
+  people.panel.score
+  atlas.map.read
+  atlas.gaps.manage
 
 reviewer (console, "Reviewer"):
   platform.files.download
@@ -303,6 +352,7 @@ reviewer (console, "Reviewer"):
   platform.search.use
   governance.policies.read
   governance.interests.declare
+  people.panel.score
 
 due_diligence_officer (console, "Due diligence officer"):
   platform.files.download
@@ -321,6 +371,7 @@ due_diligence_officer (console, "Due diligence officer"):
   assure.checklists.complete
   assure.visits.manage
   connect.agents.authorise
+  connect.proposals.decide
   field.work.use
   field.sends.oversee
   governance.policies.read
@@ -344,6 +395,8 @@ analyst (console, "Analyst"):
   insight.publications.manage
   insight.monitoring.report
   impact.frameworks.read
+  atlas.map.read
+  atlas.gaps.manage
   governance.records.read
   funds.records.read
   dca.records.read
@@ -437,6 +490,65 @@ volunteer_coordinator (console, "Volunteer coordinator"):
   volunteers.expenses.approve
   volunteers.settings.manage
 
+recruiter (console, "Recruiter"):
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  platform.files.download
+  party.records.read
+  party.records.manage
+  crm.records.read
+  platform.approvals.read
+  people.vacancies.read
+  people.vacancies.manage
+  people.candidates.read
+  people.candidates.manage
+  people.panel.score
+  people.settings.manage
+
+case_worker (console, "Case worker"):
+  platform.search.use
+  platform.tasks.use
+  cases.cases.read
+  cases.cases.write
+
+case_manager (console, "Case manager"):
+  platform.search.use
+  platform.tasks.use
+  cases.cases.read
+  cases.cases.write
+  cases.cases.allocate
+  cases.figures.read
+
+safeguarding_lead (console, "Safeguarding lead"):
+  platform.search.use
+  platform.tasks.use
+  platform.break_glass.use
+  platform.break_glass.review
+  cases.cases.read
+  cases.records.restrict
+
+bid_manager (console, "Bid manager"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  platform.approvals.read
+  finder.bids.read
+  finder.bids.manage
+  passport.profile.read
+  atlas.map.read
+
+bid_signatory (console, "Sign off bids"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.approvals.read
+  platform.approvals.decide
+  finder.bids.read
+  finder.bids.sign_off
+  passport.profile.read
+
 activities_manager (console, "Run projects and buying"):
   platform.files.download
   platform.search.use
@@ -489,9 +601,12 @@ applicant (portal, "Applicant"):
   impact.figures.report
   volunteers.own.manage
   governance.boards.join
+  privacy.requests.send
   passport.requests.open
+  people.applications.own
 
 trustee (portal, "Trustee"):
   party.profile.manage
   governance.boards.join
   governance.boards.attend
+  privacy.requests.send

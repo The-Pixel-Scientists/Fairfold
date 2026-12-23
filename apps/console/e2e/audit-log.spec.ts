@@ -67,14 +67,14 @@ test.describe('reading the audit log', () => {
     await expect(auditRows(page)).toHaveCount(100);
     await expect(auditRows(page).filter({ hasText: 'Marcus Bell' })).toHaveCount(0);
 
-    await page.getByLabel('Entity ID').fill('0b8f7c1e-7a3d-4c55-9a52-2f6f1a9d4e10');
+    await page.getByLabel('Record ID').fill('0b8f7c1e-7a3d-4c55-9a52-2f6f1a9d4e10');
     await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page.getByText('No events match these filters')).toBeVisible();
 
     await page.goBack();
     await expect(page).toHaveURL(/\?module=platform&byMembershipId=[0-9a-f-]+$/);
     await expect(page.getByRole('combobox', { name: 'Module' })).toHaveValue('platform');
-    await expect(page.getByLabel('Entity ID')).toHaveValue('');
+    await expect(page.getByLabel('Record ID')).toHaveValue('');
     await page.goBack();
     await expect(page.getByRole('combobox', { name: 'Module' })).toHaveValue('');
     await expect(page.getByRole('combobox', { name: 'Person' })).toHaveValue('');

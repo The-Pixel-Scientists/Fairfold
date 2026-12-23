@@ -263,9 +263,7 @@ describe('assigning from the list', () => {
     openConsole('/northfield/submissions');
     await screen.findByRole('table', { name: 'Submissions' });
 
-    expect(
-      bar().getByRole<HTMLButtonElement>('button', { name: 'Assign reviewers' }).disabled,
-    ).toBe(true);
+    expect(bar().queryByRole('button', { name: 'Assign reviewers' })).toBeNull();
     await user.click(box('Select Harbourside Youth Project'));
     await user.click(box('Select Millbrook Allotment Society'));
     await user.click(bar().getByRole('button', { name: 'Assign reviewers' }));

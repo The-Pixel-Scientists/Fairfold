@@ -145,6 +145,15 @@ describe('connect routes', () => {
         'POST /console/agent-clients/:agentClientId/remove',
         'PUT /console/agent-clients/:agentClientId/limit',
         'POST /console/agent-connections/:connectionId/revoke',
+        'PUT /console/agent-proposal-settings',
+      ],
+      'connect.proposals.decide': [
+        'GET /console/agent-proposals/overview',
+        'GET /console/agent-proposals',
+        'GET /console/agent-proposals/:proposalId',
+        'POST /console/agent-proposals/:proposalId/decision',
+        'POST /console/agent-proposals/:proposalId/withdraw',
+        'GET /console/agent-proposal-settings',
       ],
       'connect.agents.authorise': [
         'GET /console/my-agent-connections',
@@ -158,12 +167,15 @@ describe('connect routes', () => {
     });
   });
 
-  it('need step-up for every change but settling your own connections and drafts, and only administrators set anything up', () => {
+  it('need step-up for every change but settling your own connections and drafts, and deciding what an agent proposed, and only administrators set anything up', () => {
     // Ending what you allowed takes access away, and settling a draft does nothing beyond it, so neither asks for a fresh sign-in.
+    // A change that asks for one is never proposed, so making one that was asks for no more than its own screen does.
     const own: readonly unknown[] = [
       routes.revokeMyAgentConnection,
       routes.markMyAgentDraftUsed,
       routes.discardMyAgentDraft,
+      routes.decideProposal,
+      routes.withdrawProposal,
     ];
     for (const route of connectRoutes) {
       if (route.method !== 'GET' && !own.includes(route)) {
@@ -178,9 +190,14 @@ describe('connect routes', () => {
     }
     // Staff who read records may let an agent act for them. The default reviewer, data protection and applicant roles may not.
     expect(held).toEqual({
-      tenant_admin: ['connect.clients.read', 'connect.clients.manage', 'connect.agents.authorise'],
-      programme_manager: ['connect.agents.authorise'],
-      due_diligence_officer: ['connect.agents.authorise'],
+      tenant_admin: [
+        'connect.clients.read',
+        'connect.clients.manage',
+        'connect.agents.authorise',
+        'connect.proposals.decide',
+      ],
+      programme_manager: ['connect.agents.authorise', 'connect.proposals.decide'],
+      due_diligence_officer: ['connect.agents.authorise', 'connect.proposals.decide'],
       analyst: ['connect.agents.authorise'],
     });
   });

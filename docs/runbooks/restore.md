@@ -324,9 +324,13 @@ nothing the second time.
    ```sql
    SELECT set_config('app.tenant_id', '<tenant-id>', false);
    SELECT app.restore_erasure_ledger_row(
-     '<ledger-id>', '<party-id>', '<party_erased-or-subject_key_destroyed>',
+     '<ledger-id>', '<subject-party-id>', '<kind>',
      <subject-key-id-or-null>, '<audit-event-id-or-null>', '<erased-at>');
    ```
+
+   Copy every value from the row, `kind` included. It is `party_erased`,
+   `subject_key_destroyed` or `case_client_erased`, where the id is a Case
+   Management client's.
 
    It returns `true` when it inserted a row and writes
    `platform.erasure_ledger.row_restored`. An unconfirmed row erases no one:
@@ -341,7 +345,7 @@ nothing the second time.
 
    It reports counts as JSON: ledger entries seen, people erased again, keys
    destroyed, parties absent from the restore (kept, so they reach every later
-   backup), memberships removed and answers cleared. It writes one
+   backup), memberships removed, answers cleared and cases erased. It writes one
    `platform.erasure_ledger.reapplied` event. Success: the entries seen equal
    the tenant's ledger row count. If it stops with error `ER001`, the removal
    would leave the tenant with no administrator: the tenant must name another

@@ -185,6 +185,15 @@ describe('warehouseSnapshotHandler', () => {
         ].map((name) => [name, () => Promise.resolve([])]),
       ),
     },
+    { module: 'atlas', tables: { atlas_gap: () => Promise.resolve([]) } },
+    {
+      module: 'finder',
+      tables: {
+        finder_opportunity: () => Promise.resolve([]),
+        finder_bid: () => Promise.resolve([]),
+        finder_report: () => Promise.resolve([]),
+      },
+    },
     {
       module: 'passport',
       tables: Object.fromEntries(
@@ -229,6 +238,22 @@ describe('warehouseSnapshotHandler', () => {
       ),
     },
     { module: 'field', tables: { field_submission: () => Promise.resolve([]) } },
+    {
+      module: 'people',
+      tables: Object.fromEntries(
+        ['vacancy', 'job_application', 'job_application_move', 'job_interview', 'job_offer'].map(
+          (name) => [name, () => Promise.resolve([])],
+        ),
+      ),
+    },
+    {
+      module: 'cases',
+      tables: {
+        case_service: () => Promise.resolve([]),
+        case_month: () => Promise.resolve([]),
+      },
+    },
+    { module: 'connect', tables: { agent_proposal: () => Promise.resolve([]) } },
     {
       module: 'dca',
       tables: Object.fromEntries(

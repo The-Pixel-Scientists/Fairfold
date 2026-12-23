@@ -5,6 +5,9 @@
 import { RIGHTS_ROLES } from '../connect.ts';
 import type { SchemaCatalogue } from './index.ts';
 
+const columns = (privilege: string, table: string, names: readonly string[]) =>
+  names.map((name) => `${privilege} on column ${table}.${name}`);
+
 /**
  * app.current_tenant_id() as pg_get_functiondef prints it with search_path
  * set to pg_catalog alone (ADR 0003, row-level security rule 5).
@@ -36,6 +39,8 @@ export const app: SchemaCatalogue = {
     ['app.purge_expired_audit()', ['app_worker']],
     // Every other retention policy, per tenant (ADR 0003).
     ['app.apply_retention(text)', ['app_worker']],
+    // What was read under one emergency access grant, for its reviewer (ADR 0081).
+    ['app.break_glass_reads(uuid)', ['app_api']],
     // The erasure job, once the party is erased (ADR 0027).
     ['app.destroy_subject_key(uuid)', ['app_worker']],
     // A restore's one-off worker process, in restore mode alone (ADR 0011).
@@ -181,23 +186,25 @@ export const app: SchemaCatalogue = {
       {
         owner: 'owner_app_apply_retention',
         // Its targets are the crm import tables (migration 0064) and form
-        // responses and their tokens (migration 0113), and the names and
-        // addresses Gift Aid was claimed with, which it empties and never
-        // deletes (migration 0447). It reads the tenant's settings, writes
-        // its own event, and releases a deleted job's file; never a column
-        // the database sets.
+        // responses and their tokens (migration 0113), closed rights
+        // requests, lifted legal holds and old breaches (migration 0435), and
+        // the names and addresses Gift Aid was claimed with, which it empties
+        // and never deletes (migration 0447). It reads the tenant's settings,
+        // writes its own event, and releases a deleted job's file; never a
+        // column the database sets.
         rights: [
           'USAGE on schema app',
           'USAGE on schema crm',
           'USAGE on schema forms',
           'USAGE on schema fundraising',
           'USAGE on schema party',
+          'USAGE on schema privacy',
           'EXECUTE on function app.current_tenant_id()',
           'EXECUTE on function app.release_file(uuid)',
           ...['tenant_id', 'id', 'status'].map(
             (column) => `SELECT on column party.party.${column}`,
           ),
-          ...['tenant_id', 'id', 'keep_until', 'emptied_at'].map(
+          ...['tenant_id', 'id', 'donor_party_id', 'keep_until', 'emptied_at'].map(
             (column) => `SELECT on column fundraising.claim_line.${column}`,
           ),
           ...['title', 'first_name', 'last_name', 'house', 'postcode', 'emptied_at'].map(
@@ -230,9 +237,22 @@ export const app: SchemaCatalogue = {
             (column) => `SELECT on column forms.respondent_token.${column}`,
           ),
           'DELETE on forms.respondent_token',
-          ...['tenant_id', 'id', 'retain_until'].map(
+          ...['tenant_id', 'id', 'retain_until', 'respondent_person_id'].map(
             (column) => `SELECT on column forms.response.${column}`,
           ),
+          ...Object.entries({
+            rights_request: ['tenant_id', 'id', 'subject_person_id', 'clock_state'],
+            request_clock_event: ['tenant_id', 'request_id', 'kind', 'created_at'],
+            request_task: ['tenant_id', 'request_id'],
+            request_message: ['tenant_id', 'request_id'],
+            request_reminder: ['tenant_id', 'request_id'],
+            legal_hold: ['tenant_id', 'id', 'person_id', 'lifted_at'],
+            breach: ['tenant_id', 'id', 'updated_at'],
+            breach_assessment: ['tenant_id', 'breach_id', 'created_at'],
+          }).flatMap(([table, columns]) => [
+            ...columns.map((column) => `SELECT on column privacy.${table}.${column}`),
+            `DELETE on privacy.${table}`,
+          ]),
           'DELETE on forms.response',
           ...['tenant_id', 'id', 'released_at'].map(
             (column) => `SELECT on column app.file.${column}`,
@@ -253,6 +273,16 @@ export const app: SchemaCatalogue = {
           'crm.import_job policy retention_delete',
           'forms.respondent_token policy retention_delete',
           'forms.response policy retention_delete',
+          ...[
+            'rights_request',
+            'request_clock_event',
+            'request_task',
+            'request_message',
+            'request_reminder',
+            'legal_hold',
+            'breach',
+            'breach_assessment',
+          ].map((table) => `privacy.${table} policy retention_delete`),
           'fundraising.claim_line policy retention_empty',
           'fundraising.declaration policy retention_empty',
           'app.audit_event policy retention_insert',
@@ -319,11 +349,13 @@ export const app: SchemaCatalogue = {
           'USAGE on schema app',
           'USAGE on schema party',
           'USAGE on schema grants',
+          'USAGE on schema cases',
           'EXECUTE on function app.current_tenant_id()',
           'EXECUTE on function party.erase_party(uuid,uuid)',
           'EXECUTE on function app.destroy_subject_key(uuid)',
           'EXECUTE on function grants.clear_answer_fields(uuid,text[])',
           'EXECUTE on function app.erase_file(uuid,uuid)',
+          'EXECUTE on function cases.erase(text,uuid,uuid)',
           // Its membership updates run the role check (migration 0199).
           'EXECUTE on function app.known_role_keys(text[],text[])',
           ...['active', 'request_id'].map(
@@ -376,6 +408,9 @@ export const app: SchemaCatalogue = {
           'EXECUTE on function app.current_tenant_id()',
           ...['tenant_id', 'id', 'scan_state', 'scanned_at', 'linked_at', 'released_at'].map(
             (column) => `SELECT on column app.file.${column}`,
+          ),
+          ...['tenant_id', 'id', 'created_at'].map(
+            (column) => `SELECT on column app.file_upload.${column}`,
           ),
           'DELETE on app.file',
         ],
@@ -513,6 +548,97 @@ export const app: SchemaCatalogue = {
             (column) => `SELECT on column app.file.${column}`,
           ),
           'UPDATE on column app.file.erased_at',
+        ],
+        policies: [],
+      },
+    ],
+    [
+      'app.open_break_glass(uuid, text, uuid, uuid, text, bytea, uuid, uuid[])',
+      {
+        owner: 'owner_app_open_break_glass',
+        // A module's own open function is its only caller (ADR 0081).
+        rights: [
+          'USAGE on schema app',
+          'USAGE on schema auth',
+          'EXECUTE on function app.current_tenant_id()',
+          'EXECUTE on function app.current_membership_id()',
+          ...columns('SELECT', 'app.membership', ['tenant_id', 'id', 'user_id', 'status', 'roles']),
+          ...columns('SELECT', 'auth.session', [
+            'user_id',
+            'app',
+            'mfa_state',
+            'active_tenant_id',
+            'revoked_at',
+            'expires_at',
+            'reauthenticated_at',
+          ]),
+          ...columns('SELECT', 'app.break_glass', [
+            'tenant_id',
+            'id',
+            'membership_id',
+            'granted_at',
+          ]),
+          ...columns('INSERT', 'app.break_glass', [
+            'tenant_id',
+            'id',
+            'membership_id',
+            'record_type',
+            'record_id',
+            'reason_code',
+            'reason_text_ciphertext',
+          ]),
+          ...columns('SELECT', 'app.retention_policy', ['tenant_id', 'policy', 'days']),
+          ...columns('INSERT', 'app.audit_event', [
+            'tenant_id',
+            'request_id',
+            'actor_kind',
+            'actor_id',
+            'action',
+            'entity_type',
+            'entity_id',
+            'changes',
+            'subject_party_id',
+            'reach_record_type',
+            'reach_record_id',
+          ]),
+          ...columns('INSERT', 'app.access_alert', [
+            'tenant_id',
+            'kind',
+            'break_glass_id',
+            'recipient_membership_id',
+          ]),
+        ],
+        policies: ['auth.session policy open_break_glass_select'],
+      },
+    ],
+    [
+      'app.break_glass_reads(uuid)',
+      {
+        owner: 'owner_app_break_glass_reads',
+        // For a reviewer, whose own reads of the audit log leave these events out (ADR 0081).
+        rights: [
+          'USAGE on schema app',
+          'EXECUTE on function app.current_tenant_id()',
+          'EXECUTE on function app.current_membership_id()',
+          ...columns('SELECT', 'app.membership', ['tenant_id', 'id', 'status', 'roles']),
+          ...columns('SELECT', 'app.break_glass', [
+            'tenant_id',
+            'id',
+            'membership_id',
+            'record_type',
+            'record_id',
+            'granted_at',
+            'expires_at',
+          ]),
+          ...columns('SELECT', 'app.audit_event', [
+            'tenant_id',
+            'id',
+            'action',
+            'occurred_at',
+            'actor_id',
+            'reach_record_type',
+            'reach_record_id',
+          ]),
         ],
         policies: [],
       },

@@ -15,7 +15,8 @@
 // tenant set, and writes its audit event (test/crm/retention.test.ts).
 // Migration 0113 adds forms_responses, whose rows are kept a fixed day past
 // a time each row holds, so no tenant setting applies
-// (test/forms/retention.test.ts). The map names the policy on those fixed
+// (test/forms/retention.test.ts). Migration 0435 adds the privacy policies
+// (test/privacy/retention.test.ts). The map names the policy on those fixed
 // rules, so the policies the function accepts are exactly the map's, which
 // the retention sweep calls. Migration 0447 adds gift_aid_records, which
 // empties a claim's names and addresses and deletes nothing
@@ -67,6 +68,16 @@ const TARGETS: readonly Target[] = [
   wholeTable('crm_import_rows', 'crm.import_row'),
   wholeTable('forms_responses', 'forms.respondent_token'),
   wholeTable('forms_responses', 'forms.response'),
+  ...[
+    'request_message',
+    'request_reminder',
+    'request_task',
+    'request_clock_event',
+    'rights_request',
+    'legal_hold',
+  ].map((table) => wholeTable('privacy_rights_request', `privacy.${table}`)),
+  wholeTable('privacy_breach', 'privacy.breach_assessment'),
+  wholeTable('privacy_breach', 'privacy.breach'),
   emptied('gift_aid_records', 'fundraising.claim_line'),
   emptied('gift_aid_records', 'fundraising.declaration'),
 ];
@@ -180,6 +191,8 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
       'crm_import_jobs',
       'crm_import_rows',
       'forms_responses',
+      'privacy_breach',
+      'privacy_rights_request',
       'gift_aid_records',
     ]);
     const { rows } = await withClient('migrator', (client) =>

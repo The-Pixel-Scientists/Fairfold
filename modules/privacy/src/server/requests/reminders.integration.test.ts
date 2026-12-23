@@ -191,6 +191,7 @@ describe('sendRequestReminder', { timeout: 60_000 }, () => {
     const [first] = a.members;
     const sent: { to: string; subject: string; text: string }[] = [];
     const send = sendRequestReminder({
+      sender: () => Promise.reject(new Error('No request here came from the portal.')),
       recipient: (_tx, membershipId) =>
         Promise.resolve(
           membershipId === first ? { email: 'dpo@example.org', givenName: 'Ada' } : null,
@@ -256,5 +257,70 @@ describe('sendRequestReminder', { timeout: 60_000 }, () => {
     expect(
       await inWorker(a, (tx) => send(tx, { reminderId: randomUUID(), requestId: randomUUID() })),
     ).toBe('missing');
+  });
+
+  it('tells staff that one arrived, and the person that there is news, in words that say nothing of it', async () => {
+    const [manager, asker] = b.members;
+    const { request, person } = await asMigratorIn(b.tenant.id, async (client) => {
+      const about = await addPerson(client, b.tenant, { given_name: NAME });
+      const id = await insertRow(
+        client,
+        'privacy.rights_request',
+        requestRow(b.tenant, about, asker, {
+          channel: 'portal',
+          sent_by: asker,
+          due_on: '2027-01-20',
+        }),
+      );
+      for (const [kind, recipient] of [
+        ['received', manager],
+        ['message', manager],
+        ['message', asker],
+      ]) {
+        await insertRow(client, 'privacy.request_reminder', {
+          tenant_id: b.tenant.id,
+          request_id: id,
+          kind,
+          due_on: TODAY,
+          recipient_membership_id: recipient,
+        });
+      }
+      return { request: id, person: about };
+    });
+    const sent: { to: string; subject: string; text: string }[] = [];
+    const send = sendRequestReminder({
+      sender: (_tx, membershipId, requestId) =>
+        Promise.resolve(
+          membershipId === asker
+            ? {
+                email: 'asker@example.org',
+                givenName: 'Sam',
+                funder: 'Brightwater Trust',
+                link: `https://portal.example.org/${b.tenant.slug}/your-data/${requestId}`,
+              }
+            : null,
+        ),
+      recipient: () => Promise.resolve({ email: 'dpo@example.org', givenName: 'Ada' }),
+      requestLink: () => Promise.resolve(null),
+      send: (email) => {
+        sent.push(email);
+        return Promise.resolve({ sent: true });
+      },
+      transient: () => false,
+    });
+    for (const row of (await rowsOf(b)).filter(({ request_id }) => request_id === request)) {
+      expect(
+        await inWorker(b, (tx) => send(tx, { reminderId: row.id, requestId: randomUUID() })),
+      ).toBe('done');
+    }
+    expect(sent.map(({ to, subject }) => `${to}: ${subject}`).sort()).toEqual([
+      'asker@example.org: Your request to Brightwater Trust about your data',
+      'dpo@example.org: New rights request from the portal',
+      'dpo@example.org: News on a rights request',
+    ]);
+    const words = sent.map(({ text }) => text).join('\n');
+    expect(words).toContain('It is due on Wednesday 20 January 2027.');
+    expect(words).toContain(`https://portal.example.org/${b.tenant.slug}/your-data/${request}`);
+    for (const secret of [NAME, SUMMARY, person]) expect(words).not.toContain(secret);
   });
 });

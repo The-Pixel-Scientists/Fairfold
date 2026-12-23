@@ -111,7 +111,6 @@ function Body({
                 </Tag>
                 {assignment.status === 'assigned' && !assignment.scored && (
                   <Button
-                    variant="quiet"
                     onClick={() => {
                       setFailure([]);
                       setRemoving(assignment);

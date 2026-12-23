@@ -38,6 +38,33 @@ const tones: Record<NoticeTone, { box: string; icon: string; mark: NoticeIcon }>
   danger: { box: 'border-danger/30 bg-danger-soft', icon: 'text-danger', mark: 'alert' },
 };
 
+/** A tone's mark on its own, in its colour: for a row of a list that has the notice's words beside it. */
+export function NoticeMark({
+  tone = 'neutral',
+  icon,
+  className,
+}: {
+  tone?: NoticeTone | undefined;
+  icon?: NoticeIcon | undefined;
+  className?: string;
+}) {
+  const style = tones[tone];
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className={cx('mt-0.5 size-4 shrink-0', style.icon, className)}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {icons[icon ?? style.mark]}
+    </svg>
+  );
+}
+
 export interface NoticeProps {
   tone?: NoticeTone;
   /** The mark before the title. Defaults to the tone's own: information, a tick or a warning triangle. */
@@ -77,18 +104,7 @@ export function Notice({
         className,
       )}
     >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 16 16"
-        className={cx('mt-0.5 size-4 shrink-0', style.icon)}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {icons[icon ?? style.mark]}
-      </svg>
+      <NoticeMark tone={tone} icon={icon} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-body text-ink">
         <p className="font-medium">{title}</p>
         {children !== undefined && <div>{children}</div>}

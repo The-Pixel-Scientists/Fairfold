@@ -13,6 +13,8 @@ import type {
   dataCategories,
   dpiaStatuses,
   extensionReasons,
+  holdReasons,
+  holdStates,
   identityChecks,
   lateReasons,
   legalBases,
@@ -51,6 +53,7 @@ export const channelWords: Words<typeof requestChannels> = {
   in_person: 'In person',
   web_form: 'Web form',
   social_media: 'Social media',
+  portal: 'The portal',
   other: 'Another way',
 };
 
@@ -61,6 +64,26 @@ export const identityWords: Words<typeof identityChecks> = {
   not_needed: 'Not needed',
   failed: 'Failed',
 };
+
+export const holdReasonWords: Words<typeof holdReasons> = {
+  legal_claim: 'A legal claim',
+  investigation: 'An investigation',
+  regulator: 'A regulator has asked',
+  safeguarding: 'A safeguarding concern',
+  other: 'Another reason',
+};
+
+export const holdStateWords: Words<typeof holdStates> = {
+  open: 'Open',
+  review_due: 'Review due',
+  lifted: 'Lifted',
+};
+
+export const holdTone = {
+  open: 'info',
+  review_due: 'warning',
+  lifted: 'neutral',
+} as const satisfies Words<typeof holdStates>;
 
 /** Why the clock stopped, as the end of "Clock stopped on 4 January 2027: ...". */
 export const pauseWords: Words<typeof pauseReasons> = {

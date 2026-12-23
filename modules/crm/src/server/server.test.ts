@@ -67,6 +67,7 @@ describe('crm routes', () => {
       'crmSubjectData',
       'crmTimelineEvents',
       'crmWarehouse',
+      'interactionProposal',
       'mailLogAddress',
       'newMailLogToken',
       'organisationTasks',

@@ -71,6 +71,40 @@ export function overviewHandlers(deps: PrivacyDependencies & { readonly consent:
       .where('e.kind', '=', 'closed')
       .where('e.occurred_on', '>', addDays(env.today, -90))
       .executeTakeFirstOrThrow();
+    const waiting = await db
+      .selectFrom('privacy.rights_request as r')
+      .select('r.id')
+      .where('r.sent_by', 'is not', null)
+      .where('r.clock_state', '<>', 'closed')
+      // The latest message is the person's, or nobody has written yet: the request itself waits.
+      .where((eb) =>
+        eb(
+          eb.fn.coalesce(
+            eb
+              .selectFrom('privacy.request_message as m')
+              .select('m.side')
+              .whereRef('m.tenant_id', '=', 'r.tenant_id')
+              .whereRef('m.request_id', '=', 'r.id')
+              .orderBy('m.created_at', 'desc')
+              .orderBy('m.id', 'desc')
+              .limit(1),
+            eb.val('person'),
+          ),
+          '=',
+          'person',
+        ),
+      )
+      .orderBy('r.due_on', (order) => order.asc().nullsLast())
+      .orderBy('r.id')
+      .execute();
+    const holds = await db
+      .selectFrom('privacy.legal_hold as h')
+      .select((eb) => [
+        eb.fn.countAll<string>().as('open'),
+        eb.fn.countAll<string>().filterWhere('h.review_on', '<=', env.today).as('to_review'),
+      ])
+      .where('h.lifted_at', 'is', null)
+      .executeTakeFirstOrThrow();
     const left = (dueOn: string) => daysBetween(env.today, dueOn);
     const dated = rows.flatMap((row) =>
       row.due_on === null ? [] : [{ ...row, due_on: row.due_on }],
@@ -83,6 +117,10 @@ export function overviewHandlers(deps: PrivacyDependencies & { readonly consent:
       dueLater: dated.filter((row) => left(row.due_on) > 30).length,
       paused: rows.filter((row) => row.due_on === null).length,
       closedLast90Days: Number(closed.count),
+      awaitingReply: waiting.length,
+      awaitingFirst: waiting[0]?.id ?? null,
+      holdsOpen: Number(holds.open),
+      holdsToReview: Number(holds.to_review),
       soonest: dated.slice(0, OVERVIEW_LIST).map((row) => ({
         id: row.id,
         kind: row.kind as RequestOverview['soonest'][number]['kind'],

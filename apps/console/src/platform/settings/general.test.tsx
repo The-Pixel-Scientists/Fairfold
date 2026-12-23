@@ -2,7 +2,7 @@
 
 import { messages } from '@pixel-scientists/domain/platform';
 import { timeZones } from '@pixel-scientists/domain/platform/settings';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -192,10 +192,9 @@ describe('the general settings page', { timeout: 20_000 }, () => {
     const daysOff = screen.getByRole('region', { name: 'Days off' });
     expect(await within(daysOff).findByText('Monday 28 December 2099')).toBeTruthy();
 
-    const group = within(daysOff).getByRole('group', { name: /Add a day off/ });
-    await user.type(within(group).getByLabelText('Day'), '25');
-    await user.type(within(group).getByLabelText('Month'), '12');
-    await user.type(within(group).getByLabelText('Year'), '2099');
+    fireEvent.change(within(daysOff).getByLabelText(/Add a day off/), {
+      target: { value: '2099-12-25' },
+    });
     await user.click(within(daysOff).getByRole('button', { name: 'Add day off' }));
 
     await waitFor(() => {

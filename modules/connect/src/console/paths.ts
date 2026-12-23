@@ -10,5 +10,10 @@ export const INTEGRATIONS_PATH = '/integrations';
  */
 export const AUTHORISE_PATH = '/integrations/authorise';
 
+/** The changes agents have proposed, and one of them (ADR 0082). */
+export const PROPOSALS_PATH = '/integrations/proposals';
+export const PROPOSAL_SETTINGS_PATH = '/integrations/proposal-settings';
+export const proposalPath = (proposalId: string) => `${PROPOSALS_PATH}/${proposalId}`;
+
 export const deliveriesPath = (webhookId: string) =>
   `/integrations/webhooks/${webhookId}/deliveries`;

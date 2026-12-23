@@ -128,8 +128,9 @@ describe('migrations', { timeout: 300_000 }, () => {
       // any forms table holds a row, which the forms tests leave behind; form
       // versions refer to configuration versions, so they go in the same
       // TRUNCATE, with the events (0285) that name a form for sign-ups and
-      // every volunteers table: a role (0410) names a form, and 0410's and
-      // 0411's downs refuse while any of theirs holds a row.
+      // every volunteers and people table: a role (0410) and a vacancy (0425)
+      // name a form, and the downs of 0410, 0411, 0425 and 0426 refuse while
+      // any of theirs holds a row.
       await sql`TRUNCATE app.tenant_module, app.config_version, forms.form, forms.form_version,
                          forms.response, forms.respondent_token, engage.event,
                          engage.event_attendee,
@@ -138,9 +139,16 @@ describe('migrations', { timeout: 300_000 }, () => {
                          volunteers.volunteer, volunteers.involvement, volunteers.stage_move,
                          volunteers.evidence, volunteers.thanks, volunteers.shift,
                          volunteers.booking, volunteers.hours, volunteers.expense_claim,
-                         volunteers.expense_item, volunteers.reminder`.execute(trx);
-      // And 0411's refuses while a reminder job waits, with no worker to run it.
-      await sql`DELETE FROM pgboss.job WHERE name LIKE '%volunteers%'`.execute(trx);
+                         volunteers.expense_item, volunteers.reminder, volunteers.notice,
+                         people.setting, people.stage, people.list_item, people.vacancy,
+                         people.panel_member, people.criterion, people.wanted_document,
+                         people.question, people.candidate, people.stage_move, people.sheet,
+                         people.score, people.slot, people.offer, people.offer_check,
+                         people.document, people.monitoring_response, people.notice`.execute(trx);
+      // And 0411's and 0426's refuse while a job of theirs waits, with no worker to run it.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE '%volunteers%' OR name LIKE '%people%'`.execute(
+        trx,
+      );
       // And 0021's while a membership holds a wave 1 role, which the wave 1
       // seed's tests leave behind. Empty the memberships and every table
       // that refers to them.
@@ -164,6 +172,9 @@ describe('migrations', { timeout: 300_000 }, () => {
       // And 0294's down refuses while a warehouse feed job waits, which the
       // feed tests leave behind with no worker to run them.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'platform.warehouse_%'`.execute(trx);
+      // And 0430's down refuses while an upload scan job waits, which the
+      // upload tests leave behind with no worker to run them.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'platform.upload_scan%'`.execute(trx);
       // And 0064's down refuses while a tenant has set an import period,
       // which the crm retention tests leave behind; row-level security hides
       // the settings from migrator.
@@ -216,9 +227,8 @@ describe('migrations', { timeout: 300_000 }, () => {
                 CASCADE`.execute(trx);
       // And 0173's down refuses while an engage table holds a row, which
       // the engage tests leave behind.
-      await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent`.execute(
-        trx,
-      );
+      await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent,
+                         engage.public_page CASCADE`.execute(trx);
       // And 0420's and 0421's downs refuse while a passport table holds a
       // row or a job waits, which the passport tests leave behind.
       await sql`TRUNCATE passport.profile, passport.extra_detail, passport.profile_person,
@@ -233,6 +243,19 @@ describe('migrations', { timeout: 300_000 }, () => {
                  WHERE name LIKE 'passport.%' OR name LIKE 'platform.passport_fan_out%'`.execute(
         trx,
       );
+      // And 0440's down refuses while a workspace keeps anything on the
+      // Funding Map, which the atlas tests leave behind, and 0439's while a
+      // load is queued.
+      await sql`TRUNCATE atlas.setting, atlas.theme, atlas.place_choice, atlas.gap_stage,
+                         atlas.gap, atlas.gap_note, atlas.saved_view`.execute(trx);
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'atlas.%'`.execute(trx);
+      // And 0442's and 0443's downs refuse while Bid Manager keeps anything,
+      // which the finder tests leave behind.
+      await sql`TRUNCATE finder.setting, finder.stage, finder.choice, finder.fit_question,
+                         finder.funder, finder.funder_contact, finder.fund, finder.fit_check,
+                         finder.answer, finder.answer_version, finder.bid, finder.bid_question,
+                         finder.budget_line, finder.bid_note, finder.bid_task, finder.bid_file,
+                         finder.bid_report, finder.bid_approval`.execute(trx);
       // And 0183's and 0184's downs refuse while any connect table holds a
       // row, which the connect tests leave behind.
       await sql`TRUNCATE connect.api_client, connect.api_client_secret, connect.api_token,
@@ -261,10 +284,22 @@ describe('migrations', { timeout: 300_000 }, () => {
       // And 0052's down refuses while a message notification waits, which
       // offering a grant agreement queues and no worker runs in the tests.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'grants.message_notification%'`.execute(trx);
+      // And 0390's down refuses while a rights request email waits, which
+      // sending a request from the portal queues.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'privacy.%'`.execute(trx);
       // And 0021's down refuses while a membership or an invitation holds a
       // wave 1 role, which the impact, search and assure tests leave behind.
       // Empty both and every table that refers to them.
       await sql`TRUNCATE app.membership, app.invitation CASCADE`.execute(trx);
+      // And 0437's and 0438's downs refuse while an audit event names a
+      // restrictable record, a case table holds a row, the erasure ledger
+      // names a client, or one of their jobs waits, all of which the case
+      // tests leave behind.
+      await sql`TRUNCATE app.audit_event, app.erasure_ledger, cases.taken_response CASCADE`.execute(
+        trx,
+      );
+      await sql`DELETE FROM pgboss.job
+                 WHERE name LIKE 'platform.access_alert%' OR name LIKE 'cases.%'`.execute(trx);
       // After the loop, before[i] is the schema with the first i migrations applied.
       const before = [await stableSnapshot(trx)];
       for (const { name, down } of [...migrations].reverse()) {

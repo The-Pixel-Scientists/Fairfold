@@ -59,10 +59,12 @@ export const reachScopeRules = ['reachable', 'caseload'] as const satisfies read
 
 /**
  * Record types a module lets be restricted, as `<module>.<record>` (ADR 0037).
- * A route on one names it as `record` and uses a reach rule. None yet: the
- * first comes with the tool that needs it.
+ * A route on one names it as `record` and uses a reach rule. An audit event
+ * whose entity is one is left out of the log for whoever cannot open it.
  */
-export const restrictableRecords = [] as const satisfies readonly `${ModuleId}.${string}`[];
+export const restrictableRecords = [
+  'cases.case',
+] as const satisfies readonly `${ModuleId}.${string}`[];
 
 export type RestrictableRecord = (typeof restrictableRecords)[number];
 
@@ -428,6 +430,16 @@ export const permissions = {
     scopes: ['tenant'],
     stepUp: true,
   },
+  'privacy.holds.manage': {
+    app: 'console',
+    label: "Hold a person's records for a legal reason",
+    scopes: ['tenant'],
+  },
+  'privacy.requests.send': {
+    app: 'portal',
+    label: 'Send requests about their own data',
+    scopes: ['own_person'],
+  },
   'privacy.breaches.manage': {
     app: 'console',
     label: 'Record personal data breaches',
@@ -688,6 +700,41 @@ export const permissions = {
     label: 'View the profiles organisations have shared with you',
     scopes: ['tenant'],
   },
+  'atlas.map.read': {
+    app: 'console',
+    label: 'View who funds what and where, beside your own grants',
+    scopes: ['tenant'],
+  },
+  'atlas.gaps.manage': {
+    app: 'console',
+    label: 'Note places and causes few others fund, and follow them up',
+    scopes: ['tenant'],
+  },
+  'atlas.settings.manage': {
+    app: 'console',
+    label: 'Set up the Funding Map: its themes, stages, sizes and places',
+    scopes: ['tenant'],
+  },
+  'finder.bids.read': {
+    app: 'console',
+    label: 'View funders, bids and kept answers, and how bids have gone',
+    scopes: ['tenant'],
+  },
+  'finder.bids.manage': {
+    app: 'console',
+    label: 'Add funders and funds, write bids, and keep answers to use again',
+    scopes: ['tenant'],
+  },
+  'finder.bids.sign_off': {
+    app: 'console',
+    label: 'Sign a bid off before it is sent, or turn it back',
+    scopes: ['tenant'],
+  },
+  'finder.settings.manage': {
+    app: 'console',
+    label: 'Set up Bid Manager: its stages, fit check, lists and sign-off',
+    scopes: ['tenant'],
+  },
   'dca.records.read': {
     app: 'console',
     label: 'View projects, buying, contracts, support to grantees and the activity report',
@@ -765,6 +812,12 @@ export const permissions = {
     label: 'Make events and record who was invited and who came',
     scopes: ['tenant'],
   },
+  // It decides what anyone on the internet can read about the funder's awards.
+  'engage.page.manage': {
+    app: 'console',
+    label: 'Set up the public page of what you fund, and choose which awards it shows',
+    scopes: ['tenant'],
+  },
   'connect.clients.read': {
     app: 'console',
     label: 'View API clients, webhooks and their deliveries',
@@ -781,6 +834,12 @@ export const permissions = {
   'connect.agents.authorise': {
     app: 'console',
     label: 'Connect an AI agent that acts for you',
+    scopes: ['tenant'],
+  },
+  // Each change also needs the owning tool's own permission, checked as the change is shown and made (ADR 0082).
+  'connect.proposals.decide': {
+    app: 'console',
+    label: 'Check changes an AI agent proposes, and make or decline them',
     scopes: ['tenant'],
   },
   'volunteers.records.read': {
@@ -834,6 +893,81 @@ export const permissions = {
     label: 'Set what phones may hold, and stop a phone',
     scopes: ['tenant'],
   },
+  'people.vacancies.read': {
+    app: 'console',
+    label: 'View vacancies and the recruitment figures',
+    scopes: ['tenant'],
+  },
+  'people.vacancies.manage': {
+    app: 'console',
+    label: 'Write vacancies, say how candidates are chosen, and advertise jobs',
+    scopes: ['tenant'],
+  },
+  'people.vacancies.approve': {
+    app: 'console',
+    label: 'Approve recruiting for a post',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'people.candidates.read': {
+    app: 'console',
+    label: 'View candidates, their applications, scores and interviews',
+    scopes: ['tenant'],
+  },
+  'people.candidates.manage': {
+    app: 'console',
+    label: 'Work with candidates: add and move them, run interviews and make offers',
+    scopes: ['tenant'],
+  },
+  'people.panel.score': {
+    app: 'console',
+    label: 'Score candidates for vacancies whose panel you are on',
+    scopes: ['tenant'],
+  },
+  'people.settings.manage': {
+    app: 'console',
+    label: 'Set up recruitment: stages, lists, rules and how long records are kept',
+    scopes: ['tenant'],
+  },
+  'people.applications.own': {
+    app: 'portal',
+    label: 'Apply for jobs and follow your own applications',
+    scopes: ['own_person'],
+  },
+  // Which cases is each case's own list of people (ADR 0081), never the role's.
+  'cases.cases.read': {
+    app: 'console',
+    label: 'Open the cases you are on',
+    // `tenant` is for what the forms offer, which reaches no case.
+    scopes: ['reachable', 'tenant'],
+  },
+  'cases.cases.write': {
+    app: 'console',
+    label: 'Take in referrals and work on the cases you are on',
+    scopes: ['reachable', 'tenant'],
+  },
+  'cases.cases.allocate': {
+    app: 'console',
+    label: 'Decide referrals, say who is on a case, reopen, copy and erase cases you are on',
+    scopes: ['reachable'],
+  },
+  'cases.records.restrict': {
+    app: 'console',
+    label: 'Restrict a case you are on, or ask whether someone has a restricted one',
+    // `tenant` is for the question alone, which answers with no more than a reference.
+    scopes: ['reachable', 'tenant'],
+    stepUp: true,
+  },
+  'cases.figures.read': {
+    app: 'console',
+    label: 'See totals for every service, without opening a case',
+    scopes: ['tenant'],
+  },
+  'cases.settings.manage': {
+    app: 'console',
+    label: 'Set up services, assessments and lists for cases',
+    scopes: ['tenant'],
+  },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
   { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true; client?: true }
@@ -864,6 +998,8 @@ export const decidingPermissions = [
   'platform.break_glass.use',
   'assure.screening.decide',
   'connect.clients.manage',
+  // Making a change an agent proposed: only ever a person (ADR 0082).
+  'connect.proposals.decide',
   // Letting a person into the trustees' pages of the portal.
   'governance.trustees.manage',
   // Paying: approving the account money goes to, approving a run and releasing its file.
@@ -877,6 +1013,12 @@ export const decidingPermissions = [
   // Taking someone on, turning them away and ending their volunteering are all moves between stages.
   'volunteers.records.manage',
   'volunteers.expenses.approve',
+  // Taking a candidate further, turning them down and offering them the job are all under one permission.
+  'people.vacancies.approve',
+  'people.candidates.manage',
+  // Who may open a person's case, and whether their referral is taken.
+  'cases.cases.allocate',
+  'cases.records.restrict',
   // Spending: which supplier the organisation buys from, and for how much.
   'dca.purchases.approve',
   // Tax claimed from HMRC in the organisation's name.

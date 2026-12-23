@@ -3,7 +3,7 @@
 // The Organisation Profile screens at work: what each sends, and what each
 // refuses to do. How they look is checked by e2e/passport-accessibility.
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -290,10 +290,9 @@ describe('the profile', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save year' }));
     expect(await within(dialog).findAllByText('Enter an amount of 0 or more.')).not.toHaveLength(0);
 
-    const day = within(dialog).getByRole('group', { name: /Last day of the year/ });
-    await user.type(within(day).getByLabelText('Day'), '31');
-    await user.type(within(day).getByLabelText('Month'), '3');
-    await user.type(within(day).getByLabelText('Year'), '2026');
+    fireEvent.change(within(dialog).getByLabelText(/Last day of the year/), {
+      target: { value: '2026-03-31' },
+    });
     await user.type(within(dialog).getByLabelText(/Total income/), '12500.50');
     await user.type(within(dialog).getByLabelText(/Total spending/), '0');
     await user.type(within(dialog).getByLabelText(/Free reserves/), '-£1,200');

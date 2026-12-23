@@ -12,7 +12,9 @@
 
 import * as appFile from './classification/app.ts';
 import * as assureFile from './classification/assure.ts';
+import * as atlasFile from './classification/atlas.ts';
 import * as authFile from './classification/auth.ts';
+import * as casesFile from './classification/cases.ts';
 import * as connectFile from './classification/connect.ts';
 import * as crmFile from './classification/crm.ts';
 import * as dcaFile from './classification/dca.ts';
@@ -23,12 +25,14 @@ import * as fundraisingFile from './classification/fundraising.ts';
 import * as governanceFile from './classification/governance.ts';
 import * as grantsFile from './classification/grants.ts';
 import * as financeFile from './classification/finance.ts';
+import * as finderFile from './classification/finder.ts';
 import * as fundsFile from './classification/funds.ts';
 import * as impactFile from './classification/impact.ts';
 import * as insightFile from './classification/insight.ts';
 import * as partyFile from './classification/party.ts';
 import * as passportFile from './classification/passport.ts';
 import * as pgbossFile from './classification/pgboss.ts';
+import * as peopleFile from './classification/people.ts';
 import * as privacyFile from './classification/privacy.ts';
 import * as volunteersFile from './classification/volunteers.ts';
 
@@ -65,9 +69,15 @@ export type RetentionRule =
     }
   /**
    * A period each tenant sets under `policy` in its retention settings,
-   * never shorter than `minimumDays`, which only a migration can lower.
+   * never shorter than `minimumDays`, which only a migration can lower. A
+   * tenant that has set none keeps them `defaultDays`, or the minimum.
    */
-  | { readonly kind: 'tenant_policy'; readonly policy: string; readonly minimumDays: number }
+  | {
+      readonly kind: 'tenant_policy';
+      readonly policy: string;
+      readonly minimumDays: number;
+      readonly defaultDays?: number;
+    }
   /** Kept while the tenant is a customer, and deleted when it leaves. */
   | { readonly kind: 'tenant_lifetime' }
   /** Kept while the person's account exists, and deleted with it. */
@@ -150,6 +160,8 @@ export const PROCESSING_PURPOSES = [
   'communications',
   'fund_accounting',
   'volunteering',
+  'recruitment',
+  'casework',
   'charitable_activities',
   'fundraising',
 ] as const;
@@ -194,6 +206,8 @@ export type ProcessorRole = (typeof PROCESSOR_ROLES)[number];
  * officer a public register names; `listed_person` is someone a published
  * sanctions list names. `donor` is anyone who gives the tenant money, and
  * `supplier` anyone it buys from or works with on a project of its own.
+ * `client` is someone the organisation supports, and `client_contact` whoever
+ * referred them or is called in an emergency.
  */
 export const DATA_SUBJECTS = [
   'applicant',
@@ -205,6 +219,9 @@ export const DATA_SUBJECTS = [
   'listed_person',
   'donor',
   'volunteer',
+  'candidate',
+  'client',
+  'client_contact',
   'supplier',
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
@@ -288,8 +305,12 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   engage: engageFile.engage,
   connect: connectFile.connect,
   funds: fundsFile.funds,
+  people: peopleFile.people,
   volunteers: volunteersFile.volunteers,
+  cases: casesFile.cases,
   field: fieldFile.field,
+  finder: finderFile.finder,
+  atlas: atlasFile.atlas,
   passport: passportFile.passport,
   dca: dcaFile.dca,
   fundraising: fundraisingFile.fundraising,
@@ -309,11 +330,15 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   engage: engageFile.engageSubjects,
   connect: connectFile.connectSubjects,
   funds: fundsFile.fundsSubjects,
+  people: peopleFile.peopleSubjects,
   volunteers: volunteersFile.volunteersSubjects,
+  finder: finderFile.finderSubjects,
+  atlas: atlasFile.atlasSubjects,
   passport: passportFile.passportSubjects,
   dca: dcaFile.dcaSubjects,
   fundraising: fundraisingFile.fundraisingSubjects,
   forms: formsFile.formsSubjects,
+  cases: casesFile.casesSubjects,
   field: fieldFile.fieldSubjects,
 });
 
@@ -342,8 +367,12 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   engage: engageFile,
   connect: connectFile,
   funds: fundsFile,
+  people: peopleFile,
   volunteers: volunteersFile,
+  cases: casesFile,
   field: fieldFile,
+  finder: finderFile,
+  atlas: atlasFile,
   passport: passportFile,
   dca: dcaFile,
   fundraising: fundraisingFile,
