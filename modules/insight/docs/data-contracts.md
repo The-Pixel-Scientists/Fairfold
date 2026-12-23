@@ -31,16 +31,17 @@ The pages read the contracts, not your data.
 - **Released decisions only.** A decision is in the warehouse only once it has
   been released. Before then nothing about it is.
 - **Programmes are `programme`.** The shared table is `programme`. In charity
-  accounts a fund means restricted or unrestricted money, and nothing here
-  holds that.
+  accounts a fund means restricted or unrestricted money: those are in
+  `funds_fund`.
 
 ## Contracts in this release
 
-Ten tools fill their contract today: the people and organisations tool
+Thirteen tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
-Diligence (`assure`), Data Protection (`privacy`) and Communications
-(`engage`). Other tools join as their contributions are built.
+Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
+Fund Accounting (`funds`), Volunteers (`volunteers`) and the Field App
+(`field`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -136,6 +137,26 @@ Bank details, the payment file a run released, and who asked for, approved
 or released a payment never reach the warehouse. `source_id` of a payment
 the grants tool asked for is the `id` of its row in `grants_payment`. Every
 column is internal.
+
+### `funds`, version 1
+
+| Table               | One row for                                                         | Columns                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `funds_period`      | Each budget period, closed ones included                            | `id`, `name`, `starts_on`, `ends_on`, `closed_at`                                                                                      |
+| `funds_fund`        | Each fund, closed ones included                                     | `id`, `name`, `code`, `fund_type`, `treatment`, `currency`, `spend_from`, `spend_by`, `closed_at`, `created_at`                        |
+| `funds_budget`      | Each budget set for a fund in a period, before approved moves       | `id`, `fund_id`, `period_id`, `amount_minor`, `currency`                                                                               |
+| `funds_allocation`  | Each fund's part of an award, or of a payment with funds of its own | `id`, `fund_id`, `used_by`, `source_kind`, `source_id`, `amount_minor`, `currency`, `created_at`                                       |
+| `funds_budget_move` | Each move between budgets asked for                                 | `id`, `from_fund_id`, `from_period_id`, `to_fund_id`, `to_period_id`, `amount_minor`, `currency`, `status`, `created_at`, `settled_at` |
+
+- `fund_type` is the organisation's own word. `treatment` is how its accounts
+  report the fund: `unrestricted`, `designated`, `restricted` or `endowment`.
+- A budget now is its `amount_minor`, plus the `applied` moves to that fund
+  and period, less the `applied` moves from them.
+- `source_id` is an award's or an instalment's id in the grants tool, as
+  `source_kind` says (`award` or `award_payment`). An award's payments are
+  shared between its funds in proportion unless a payment has rows of its own.
+- Who gave a fund, what they asked for, and the reasons given for a warning
+  or a move are left out. Every column is internal.
 
 ### `governance`, version 1
 
@@ -243,6 +264,18 @@ behind. `reason` says why an email was skipped or failed, such as
 `no_consent`. Every
 column is internal. The tables are empty if you do not use Communications.
 
+### `field`, version 1
+
+| Table              | One row for                               | Columns                                                                                                |
+| ------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `field_submission` | Each time a phone sent work to the record | `id`, `record_kind`, `status`, `clash_count`, `photo_count`, `captured_at`, `created_at`, `settled_at` |
+
+`record_kind` is the tool and its word for the record, such as
+`assure.visit`. `captured_at` is when the member finished, by the phone's
+clock, and `created_at` when it reached the server. Who sent it, on which
+phone, about which record and what it said never reach the warehouse. Every
+column is internal.
+
 ### `impact`, version 1
 
 | Table              | One row for                                                                                    | Columns                                                                                                                                |
@@ -278,6 +311,26 @@ it were withheld. The tables are empty if you do not use Impact.
 The platform also adds a `date` table, one row for each day from the first
 award to the last, with year, quarter, month, and your financial year and
 quarter. It belongs to no tool's contract.
+
+### `volunteers`, version 1
+
+| Table                   | One row for                                                                        | Columns                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `volunteer_role`        | Every volunteering role, drafts and closed ones included, without its description  | `id`, `title`, `status`, `places`, `closes_on`, `created_at`                                             |
+| `volunteer`             | Everyone who volunteers, has applied to or has left, once each                     | `id`, `person_id`, `since_on`, `left_on`                                                                 |
+| `volunteer_involvement` | Each person's part in each role, from applying to the end, with the stage it is at | `id`, `volunteer_id`, `role_id`, `stage`, `stage_kind`, `source`, `started_on`, `ended_on`, `created_at` |
+| `volunteer_shift`       | Every shift, cancelled ones included, without its place or note                    | `id`, `role_id`, `starts_at`, `ends_at`, `places`, `status`                                              |
+| `volunteer_booking`     | Each volunteer's place on a shift, given up ones included                          | `id`, `shift_id`, `volunteer_id`, `status`                                                               |
+| `volunteer_hours`       | Each entry of time given, confirmed or not, without its note                       | `id`, `volunteer_id`, `role_id`, `worked_on`, `minutes`, `status`                                        |
+| `volunteer_expense`     | Each expense claim with what it came to, without its lines or notes                | `id`, `volunteer_id`, `status`, `currency`, `total_minor`, `paid_on`, `created_at`                       |
+
+What anyone wrote about a volunteer never reaches the warehouse, and
+neither does anything about checks, references or training: whether a named
+person's check has lapsed belongs on the Volunteers pages and nowhere wider.
+A person is their `person_id`, which joins to `person`. `minutes` is whole
+minutes, so divide by 60 for hours, and count only the rows whose `status` is
+`confirmed` unless you want what is still waiting. Every column is internal.
+A funder with Volunteers switched off gets every table empty.
 
 ## What never reaches the warehouse
 

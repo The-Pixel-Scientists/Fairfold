@@ -43,6 +43,7 @@ import {
   submissionSubscriber,
   templateHandlers,
   uploadedFile,
+  visitFieldSource,
   visitHandlers,
   type PartyReader,
   type NamedParty,
@@ -79,6 +80,7 @@ import { z } from 'zod';
 import { recordAudit, type JobActor } from '../audit/writer.ts';
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
+import { memberNames } from '../platform/members/names.ts';
 import { route, type Route } from '../routes/register.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import type { ModuleFactory } from './types.ts';
@@ -176,7 +178,11 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
   };
   const checklists = templateHandlers(checklistDeps);
   const responses = responseHandlers(checklistDeps);
-  const visits = visitHandlers(checklistDeps);
+  const visits = visitHandlers({
+    ...checklistDeps,
+    memberNames,
+    visitors: (tx) => platform.membersWith(tx, 'assure.visits.manage'),
+  });
   const risk = riskHandlers({
     ...checklistDeps,
     readFacts: readRiskFacts,
@@ -272,6 +278,7 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
       return context.files.send(fileId, { audit: true });
     }),
     route(assureRoutes.listVisits, visits.listVisits),
+    route(assureRoutes.getVisitChoices, visits.getVisitChoices),
     route(assureRoutes.createVisit, visits.createVisit, {
       replay: ({ tx, id }) => visits.replayVisit({ tx, id: platform.created(id) }),
     }),
@@ -338,5 +345,6 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     subjectData: [assureSubjectData],
     warehouse: [assureWarehouse],
     repoints: [assureRepoint],
+    fieldSources: [visitFieldSource(visits, platform.notFound)],
   };
 };

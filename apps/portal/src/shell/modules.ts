@@ -10,7 +10,12 @@ import { hasPermission } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 
 import { BOARD_PATH } from '../board/paths.ts';
-import { APPLICATIONS_PATH, FORM_RESPONSES_PATH, PROFILE_PATH } from '../paths.ts';
+import {
+  APPLICATIONS_PATH,
+  FORM_RESPONSES_PATH,
+  PROFILE_PATH,
+  VOLUNTEERING_PATH,
+} from '../paths.ts';
 
 export interface PortalModule {
   id: 'party' | ReadyModuleId;
@@ -52,6 +57,14 @@ export const boardModule: PortalModule = {
   load: () => import('@pixel-scientists/governance/portal'),
 };
 
+export const volunteersModule: PortalModule = {
+  id: 'volunteers',
+  label: 'Volunteering',
+  description: 'Find a role, choose shifts, and record your hours and expenses.',
+  path: VOLUNTEERING_PATH,
+  load: () => import('@pixel-scientists/volunteers/portal'),
+};
+
 /** In the order the front door shows them, which never changes as tools are switched on. */
 export const portalModules: readonly PortalModule[] = [
   {
@@ -64,6 +77,7 @@ export const portalModules: readonly PortalModule[] = [
   grantsModule,
   formsModule,
   boardModule,
+  volunteersModule,
 ];
 
 /** The session as the server returns it: the tools switched on for the funder are ids only, and left out until the server reports them. */

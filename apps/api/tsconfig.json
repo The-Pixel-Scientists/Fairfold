@@ -28,13 +28,22 @@
       "path": "../../modules/finance/tsconfig.server.json"
     },
     {
+      "path": "../../modules/funds/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/governance/tsconfig.server.json"
     },
     {
       "path": "../../modules/engage/tsconfig.server.json"
     },
     {
+      "path": "../../modules/volunteers/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/connect/tsconfig.server.json"
+    },
+    {
+      "path": "../../modules/field/tsconfig.server.json"
     },
     {
       "path": "../../modules/crm/tsconfig.server.json"

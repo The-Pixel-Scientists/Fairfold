@@ -61,9 +61,14 @@ looks after your servers.
     missing.
 17. [Fellowships](fellowships.md): awards to people for a set time, with
     hosts, supervisors, reviews, pauses and a stipend.
-18. [Community votes](community-votes.md): rounds where local people or
+18. [Funds and budgets](funds.md): what each fund has to spend, and which
+    funds each award draws on.
+19. [Volunteers](volunteers.md): roles, checks, shifts, hours and expenses.
+20. [Field App](field-app.md): visits on a phone with no signal, what a phone
+    may hold, and a lost phone.
+21. [Community votes](community-votes.md): rounds where local people or
     members say what they would fund, from the register to the results.
-19. [Risks, policies, incidents and trustees' access](governance-registers.md):
+22. [Risks, policies, incidents and trustees' access](governance-registers.md):
     the registers your board answers for, and the trustees' own pages.
 
 ## What is not available yet

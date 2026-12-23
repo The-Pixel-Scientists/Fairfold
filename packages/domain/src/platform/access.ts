@@ -554,6 +554,31 @@ export const permissions = {
     label: 'Record, change and remove declared interests',
     scopes: ['tenant'],
   },
+  'funds.records.read': {
+    app: 'console',
+    label: 'View funds, budgets and what each award draws on',
+    scopes: ['tenant'],
+  },
+  'funds.funds.manage': {
+    app: 'console',
+    label: 'Set up funds, their types, periods and budgets',
+    scopes: ['tenant'],
+  },
+  'funds.uses.manage': {
+    app: 'console',
+    label: 'Choose which funds an award or a payment draws on',
+    scopes: ['tenant'],
+  },
+  'funds.moves.request': {
+    app: 'console',
+    label: 'Ask to move money between budgets',
+    scopes: ['tenant'],
+  },
+  'funds.moves.approve': {
+    app: 'console',
+    label: 'Approve moves between budgets',
+    scopes: ['tenant'],
+  },
   'governance.interests.declare': {
     app: 'console',
     label: 'Declare interests of your own',
@@ -649,6 +674,57 @@ export const permissions = {
     label: 'Connect an AI agent that acts for you',
     scopes: ['tenant'],
   },
+  'volunteers.records.read': {
+    app: 'console',
+    label: 'View volunteers, shifts, hours and the figures',
+    scopes: ['tenant'],
+  },
+  'volunteers.records.manage': {
+    app: 'console',
+    label: 'Work with volunteers: applications, checks, shifts, hours and thank-yous',
+    scopes: ['tenant'],
+  },
+  'volunteers.roles.manage': {
+    app: 'console',
+    label: 'Set up volunteering roles and publish them',
+    scopes: ['tenant'],
+  },
+  'volunteers.expenses.check': {
+    app: 'console',
+    label: 'Check volunteer expense claims, ask for approval and record them as paid',
+    scopes: ['tenant'],
+  },
+  'volunteers.expenses.approve': {
+    app: 'console',
+    label: 'Approve volunteer expense claims',
+    scopes: ['tenant'],
+  },
+  'volunteers.settings.manage': {
+    app: 'console',
+    label: 'Set up volunteering: stages, checks, lists and rules',
+    scopes: ['tenant'],
+  },
+  'volunteers.own.manage': {
+    app: 'portal',
+    label: 'Volunteer: apply, take shifts, log hours and claim expenses',
+    scopes: ['own_person'],
+  },
+  // Each record also needs the owning tool's own permission (ADR 0080).
+  'field.work.use': {
+    app: 'console',
+    label: 'Take work out on a phone and send it back',
+    scopes: ['tenant'],
+  },
+  'field.sends.oversee': {
+    app: 'console',
+    label: "See everyone's work sent from phones, and settle clashes",
+    scopes: ['tenant'],
+  },
+  'field.settings.manage': {
+    app: 'console',
+    label: 'Set what phones may hold, and stop a phone',
+    scopes: ['tenant'],
+  },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
   { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true; client?: true }
@@ -685,6 +761,10 @@ export const decidingPermissions = [
   'finance.bank_details.approve',
   'finance.payment_runs.approve',
   'finance.payment_runs.release',
+  'funds.moves.approve',
+  // Taking someone on, turning them away and ending their volunteering are all moves between stages.
+  'volunteers.records.manage',
+  'volunteers.expenses.approve',
 ] as const satisfies readonly Permission[];
 
 /** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */

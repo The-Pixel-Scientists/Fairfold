@@ -45,13 +45,22 @@
       "path": "modules/finance"
     },
     {
+      "path": "modules/funds"
+    },
+    {
       "path": "modules/governance"
     },
     {
       "path": "modules/engage"
     },
     {
+      "path": "modules/volunteers"
+    },
+    {
       "path": "modules/connect"
+    },
+    {
+      "path": "modules/field"
     },
     {
       "path": "apps/api"

@@ -111,6 +111,8 @@ describe('the app schema', () => {
         // the relay's function reads the tenant and its switches, migration 0295.
         'app_mail_log USAGE',
         'owner_crm_receive_logged_email USAGE',
+        // Reading a tenant's open volunteering roles before sign-in, migration 0412.
+        'owner_volunteers_public_roles USAGE',
         // The public voting page, asking for a link and casting a ballot, migration 0416.
         'owner_grants_public_vote USAGE',
         'owner_grants_join_vote USAGE',

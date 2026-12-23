@@ -109,7 +109,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
       'auth.user': 4,
       'auth.account': 4,
       'app.membership': 4,
-      'app.tenant_module': 11,
+      'app.tenant_module': 14,
     };
     const persons = { 'party.party': 4, 'party.person': 4 };
     expect(counts(northfield)).toEqual({
@@ -183,7 +183,7 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
     }
   });
 
-  it('switches grants on and every wave 1 tool off, as each tenant administrator', async () => {
+  it('switches grants on and every other tool off, as each tenant administrator', async () => {
     for (const [index, tenant] of scenario.entries()) {
       const id = [northfield, eastmoor][index]?.id ?? '';
       const switches = await asRoleIn('app_api', id, async (client) => {
@@ -200,13 +200,16 @@ describe('the configured scenario', { timeout: 60_000 }, () => {
           'connect',
           'crm',
           'engage',
+          'field',
           'finance',
           'forms',
+          'funds',
           'governance',
           'grants',
           'impact',
           'insight',
           'privacy',
+          'volunteers',
         ].map((module) => ({
           module,
           enabled: module === 'grants',

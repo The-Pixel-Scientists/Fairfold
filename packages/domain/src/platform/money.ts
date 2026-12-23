@@ -167,3 +167,31 @@ export function totalsByCurrency(amounts: readonly Money[]): Money[] {
   }
   return [...totals].map(([currency, amountMinor]) => ({ amountMinor, currency }));
 }
+
+/**
+ * The most an amount the service records or acts on may be, in minor units
+ * (ADR 0041): a billion pounds. Every money column carries the same bound.
+ */
+export const MAX_MONEY_MINOR = 100_000_000_000;
+
+/**
+ * Splits `totalMinor` by `weights`, exactly (ADR 0041): each part is its
+ * share rounded down, then what is left goes one minor unit at a time to
+ * the parts in order, starting with the first. A weight of nothing gets
+ * nothing, so it takes none of what is left either. The parts always add up
+ * to the total. Weights are whole numbers, and at least one is above zero.
+ */
+export function splitMinor(totalMinor: number, weights: readonly number[]): number[] {
+  const whole = weights.reduce((sum, weight) => sum + BigInt(weight), 0n);
+  if (whole <= 0n || weights.some((weight) => weight < 0)) {
+    throw new RangeError('A split needs weights of zero or more, with one above zero.');
+  }
+  const parts = weights.map((weight) => Number((BigInt(totalMinor) * BigInt(weight)) / whole));
+  let left = totalMinor - parts.reduce((sum, part) => sum + part, 0);
+  for (let index = 0; left > 0; index = (index + 1) % parts.length) {
+    if (weights[index] === 0) continue;
+    parts[index] = (parts[index] ?? 0) + 1;
+    left -= 1;
+  }
+  return parts;
+}

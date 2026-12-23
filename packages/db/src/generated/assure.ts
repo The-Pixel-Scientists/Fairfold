@@ -150,6 +150,8 @@ export interface AssureMatchDecision {
 
 export interface AssureMonitoringVisit {
   application_id: string | null;
+  checklist_answers: Generated<Json>;
+  checklist_version_id: string | null;
   created_at: Generated<Timestamp>;
   findings: Generated<string>;
   follow_ups: Generated<Json>;
@@ -298,6 +300,15 @@ export interface AssureVisitEvidence {
   created_at: Generated<Timestamp>;
   file_id: string;
   id: Generated<string>;
+  item_id: string | null;
+  tenant_id: string;
+  visit_id: string;
+}
+
+export interface AssureVisitMember {
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  membership_id: string;
   tenant_id: string;
   visit_id: string;
 }
@@ -323,4 +334,5 @@ export interface DB {
   'assure.screening_run': AssureScreeningRun;
   'assure.visit_attendee': AssureVisitAttendee;
   'assure.visit_evidence': AssureVisitEvidence;
+  'assure.visit_member': AssureVisitMember;
 }

@@ -16,7 +16,7 @@ BEGIN
   FOREACH role_name IN ARRAY ARRAY['owner_grants_public_vote', 'owner_grants_join_vote',
                                    'owner_grants_cast_vote'] LOOP
     IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = role_name) THEN
-      RAISE EXCEPTION 'Role % does not exist. Run roles script version 10 or later before migration 0416.', role_name;
+      RAISE EXCEPTION 'Role % does not exist. Run roles script version 11 or later before migration 0416.', role_name;
     END IF;
   END LOOP;
 END

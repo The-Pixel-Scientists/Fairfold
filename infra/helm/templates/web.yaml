@@ -1,9 +1,18 @@
 {{- /* SPDX-License-Identifier: AGPL-3.0-or-later */ -}}
 {{- /*
 The console and portal web servers (ADR 0022). They hold no secret and
-reach nothing but DNS: the edge sends /api/ straight to the API.
+reach nothing but DNS: the edge sends /api/ straight to the API. While
+hosts.embed is set, the portal's image runs once more as the embed server
+(ADR 0035), which asks the API which websites an organisation allows.
 */ -}}
-{{- range $app := list "console" "portal" }}
+{{- $apps := list "console" "portal" }}
+{{- if include "tps.embeds" . }}
+{{- $apps = append $apps "embed" }}
+{{- end }}
+{{- range $app := $apps }}
+{{- $embeds := eq $app "embed" }}
+{{- /* An embed page is an organisation's, so its server is asked for the icon. */ -}}
+{{- $path := ternary "/favicon.svg" "/" $embeds }}
 {{- $c := dict "root" $ "component" $app }}
 ---
 apiVersion: apps/v1
@@ -25,18 +34,33 @@ spec:
       {{- include "tps.pod" $c | nindent 6 }}
       containers:
         - name: {{ $app }}
-          image: {{ include "tps.image" (index $.Values.images $app) }}
+          image: {{ include "tps.image" (index $.Values.images (ternary "portal" $app $embeds)) }}
           {{- include "tps.container" $c | nindent 10 }}
+          {{- if $embeds }}
+          command:
+            - node
+            - web-server.ts
+            - --root
+            - dist
+            - --host
+            - 0.0.0.0
+            - --port
+            - '8080'
+            - --api
+            - http://api:3000
+            - --embed
+            - {{ include "tps.origin" (dict "root" $ "host" $.Values.hosts.embed) }}
+          {{- end }}
           ports:
             - name: http
               containerPort: 8080
           # The image's HEALTHCHECK.
           readinessProbe:
-            httpGet: { path: /, port: http }
+            httpGet: { path: {{ $path }}, port: http }
             periodSeconds: 5
             timeoutSeconds: 5
           livenessProbe:
-            httpGet: { path: /, port: http }
+            httpGet: { path: {{ $path }}, port: http }
             initialDelaySeconds: 10
             periodSeconds: 30
             timeoutSeconds: 5

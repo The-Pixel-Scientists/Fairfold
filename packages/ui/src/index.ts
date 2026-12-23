@@ -37,6 +37,8 @@ export { RadioGroup } from './RadioGroup.tsx';
 export type { RadioGroupProps, RadioOption } from './RadioGroup.tsx';
 export { SkipLink } from './SkipLink.tsx';
 export type { SkipLinkProps } from './SkipLink.tsx';
+export { CopyButton } from './CopyButton.tsx';
+export type { CopyButtonProps } from './CopyButton.tsx';
 export { cx } from './cx.ts';
 export { DateInput } from './forms/DateInput.tsx';
 export type { DateInputProps } from './forms/DateInput.tsx';
@@ -68,3 +70,5 @@ export {
   valueText,
 } from './record-history/words.ts';
 export * from './tasks/index.ts';
+export * from './working/index.ts';
+export * from './expenses/index.ts';

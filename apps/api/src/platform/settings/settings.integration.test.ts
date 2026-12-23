@@ -65,6 +65,9 @@ const others = [
   'governance',
   'engage',
   'connect',
+  'funds',
+  'volunteers',
+  'field',
 ];
 const off = ['grants', ...others].map((module) => ({ module, enabled: false }));
 const grantsOn = [{ module: 'grants', enabled: true }, ...off.slice(1)];
