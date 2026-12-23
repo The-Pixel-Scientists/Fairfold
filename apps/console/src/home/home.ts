@@ -3,9 +3,11 @@
 // What the console home shows a member (issue 173): what is waiting for
 // them, and how the funder's grants stand. Each part is read only when the
 // member holds the permission for it and its tool is on, and each is read on
-// its own: a part that cannot be read is left out, never an error on the
-// page. Every count links to the list behind it, already filtered.
+// its own: a part that cannot be read never stops the rest. The page names it
+// instead, so nobody is told that nothing waits when we could not look.
+// Every count links to the list behind it, already filtered.
 
+import { ProblemError } from '@pixel-scientists/domain/api';
 import { switchableModuleIds } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { getTeam } from '@pixel-scientists/domain/platform/team';
@@ -43,6 +45,10 @@ export interface Task {
 
 export interface Home {
   tasks: readonly Task[];
+  /** What could not be read, by name, such as "approvals". Empty when everything was. */
+  unread: readonly string[];
+  /** Whether something may be waiting that `tasks` does not have, because its part could not be read. */
+  mayWait: boolean;
   /** The funder's grants as a whole, for a member who may read applications. */
   grants: GrantTotals | null;
   /** The funder's base currency, which the grant totals are in (#144). */
@@ -121,14 +127,48 @@ export interface HomeAccess {
   on: (module: SwitchableModuleId) => boolean;
 }
 
-/** A value from a call, or null when it failed, so one part never stops the rest. */
-const settle = <T>(promise: Promise<T>): Promise<T | null> => promise.catch(() => null);
+/**
+ * Each part the home reads, in words that finish "We could not load", in the
+ * order they are named. Something can wait for the member in a part marked
+ * `waits`; the others only have figures or links.
+ */
+const PARTS = {
+  reviews: { name: 'your reviews', waits: true },
+  tasks: { name: 'your tasks', waits: true },
+  approvals: { name: 'approvals', waits: true },
+  ladder: { name: 'progress reports', waits: true },
+  overview: { name: 'your grants', waits: true },
+  payments: { name: 'payments', waits: true },
+  checks: { name: 'due diligence checks', waits: true },
+  matches: { name: 'sanctions matches', waits: true },
+  visits: { name: 'planned visits', waits: false },
+  requests: { name: 'rights requests', waits: true },
+  breaches: { name: 'personal data breaches', waits: true },
+  dpias: { name: 'impact assessments', waits: true },
+  governance: { name: 'meetings', waits: true },
+  team: { name: 'your team', waits: false },
+  dashboards: { name: 'dashboards', waits: false },
+  reports: { name: 'reports', waits: false },
+} as const satisfies Record<string, { name: string; waits: boolean }>;
+
+type Part = keyof typeof PARTS;
+
+/** The API says there is nothing here for this member, which is an answer. Anything else is a failure to look. */
+const isRefusal = (error: unknown) =>
+  error instanceof ProblemError && (error.status === 403 || error.status === 404);
 
 const order: Readonly<Record<TaskTone, number>> = { danger: 0, warning: 1, info: 2 };
 
 export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
   const grantsOn = on('grants');
   const readsGrants = grantsOn && can('grants.applications.read');
+  const failed = new Set<Part>();
+  /** A part's value, or null when there is none for this member or it could not be read. */
+  const settle = <T>(part: Part, promise: Promise<T>): Promise<T | null> =>
+    promise.catch((error: unknown) => {
+      if (!isRefusal(error)) failed.add(part);
+      return null;
+    });
   const [
     reviews,
     approvals,
@@ -147,39 +187,48 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     team,
     reports,
   ] = await Promise.all([
-    grantsOn && can('grants.reviews.score') ? settle(callApi(listReviews, {})) : null,
+    grantsOn && can('grants.reviews.score') ? settle('reviews', callApi(listReviews, {})) : null,
     can('platform.approvals.decide')
-      ? settle(callApi(listApprovals, { query: { view: 'to_decide' } }))
+      ? settle('approvals', callApi(listApprovals, { query: { view: 'to_decide' } }))
       : null,
-    readsGrants ? settle(callApi(getLadder, { query: {} })) : null,
+    readsGrants ? settle('ladder', callApi(getLadder, { query: {} })) : null,
     // One read of the register for every grant figure on the page (#294).
-    readsGrants ? settle(callApi(getGrantOverview, {})) : null,
+    readsGrants ? settle('overview', callApi(getGrantOverview, {})) : null,
     on('finance') && can('finance.payments.read')
-      ? settle(callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }))
+      ? settle(
+          'payments',
+          callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }),
+        )
       : null,
-    can('platform.tasks.use') ? settle(callApi(getMyTasks, {})) : null,
+    can('platform.tasks.use') ? settle('tasks', callApi(getMyTasks, {})) : null,
     on('assure') && can('assure.checklists.complete')
-      ? settle(callApi(listChecks, { query: {} }))
+      ? settle('checks', callApi(listChecks, { query: {} }))
       : null,
     on('assure') && can('assure.screening.read')
-      ? settle(callApi(listScreeningMatches, { query: { status: 'open' } }))
+      ? settle('matches', callApi(listScreeningMatches, { query: { status: 'open' } }))
       : null,
     on('privacy') && can('privacy.requests.manage')
-      ? settle(callApi(getRequestOverview, {}))
+      ? settle('requests', callApi(getRequestOverview, {}))
       : null,
-    on('privacy') && can('privacy.breaches.manage') ? settle(callApi(getBreachOverview, {})) : null,
-    on('privacy') && can('privacy.dpias.manage') ? settle(callApi(getDpiaOverview, {})) : null,
+    on('privacy') && can('privacy.breaches.manage')
+      ? settle('breaches', callApi(getBreachOverview, {}))
+      : null,
+    on('privacy') && can('privacy.dpias.manage')
+      ? settle('dpias', callApi(getDpiaOverview, {}))
+      : null,
     // Only a member who runs meetings is asked to finish one.
     on('governance') && can('governance.records.read') && can('governance.meetings.manage')
-      ? settle(callApi(getGovernanceOverview, {}))
+      ? settle('governance', callApi(getGovernanceOverview, {}))
       : null,
-    on('insight') && can('insight.reports.read') ? settle(callApi(listDashboards, {})) : null,
-    on('assure') && can('assure.visits.manage')
-      ? settle(callApi(listVisits, { query: visitWindow() }))
-      : null,
-    can('platform.members.manage') ? settle(callApi(getTeam, {})) : null,
     on('insight') && can('insight.reports.read')
-      ? settle(callApi(listReportDefinitions, {}))
+      ? settle('dashboards', callApi(listDashboards, {}))
+      : null,
+    on('assure') && can('assure.visits.manage')
+      ? settle('visits', callApi(listVisits, { query: visitWindow() }))
+      : null,
+    can('platform.members.manage') ? settle('team', callApi(getTeam, {})) : null,
+    on('insight') && can('insight.reports.read')
+      ? settle('reports', callApi(listReportDefinitions, {}))
       : null,
   ]);
 
@@ -532,7 +581,11 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     });
   }
 
+  const unread = (Object.keys(PARTS) as Part[]).filter((part) => failed.has(part));
+
   return {
+    unread: unread.map((part) => PARTS[part].name),
+    mayWait: unread.some((part) => PARTS[part].waits),
     tasks: tasks.sort((a, b) => order[a.tone] - order[b.tone]),
     figures,
     reports:

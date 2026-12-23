@@ -353,6 +353,18 @@ const screens: Screen[] = [
       await expect(page.getByRole('dialog', { name: 'You will be signed out soon' })).toBeVisible();
     },
   },
+  {
+    name: 'the home page when part of it could not be loaded',
+    open: async (page) => {
+      await stubApi(page, {
+        'GET /auth/session': { status: 200, body: consoleSession({}) },
+        'GET /console/progress-reports': { status: 429 },
+      });
+      await page.goto('/northfield/');
+      await expect(page.getByText('We could not load progress reports.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    },
+  },
 ];
 
 /** Below tablet width the account sits behind the Menu button with the menu; open it. */
