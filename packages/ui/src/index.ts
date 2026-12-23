@@ -69,3 +69,4 @@ export {
 } from './record-history/words.ts';
 export * from './tasks/index.ts';
 export * from './working/index.ts';
+export * from './expenses/index.ts';

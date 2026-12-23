@@ -51,7 +51,11 @@ export const custom: Funder = {
 
 const FUNDER = 'GET /public/tenants/northfield';
 
-const applicantPermissions = ['party.profile.manage', 'grants.applications.apply'];
+const applicantPermissions = [
+  'party.profile.manage',
+  'grants.applications.apply',
+  'volunteers.own.manage',
+];
 
 export interface SessionOptions {
   /** The funder the session works for; null is a signed-in person with no membership in the address. */

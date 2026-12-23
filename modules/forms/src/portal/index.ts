@@ -10,6 +10,7 @@ export type { FormsCall, FormsCallOptions, FormsHost, KeptDraft } from './host.t
 export { PUBLIC_FORM_PATH, RESPONSES_PATH, RESPONSE_PATH, SIGNED_IN_FORM_PATH } from './paths.ts';
 
 export const loadPublicForm = () => import('./PublicFormPage.tsx');
+/** The page, and `SignedInFormView`: the form alone, for a page of any tool that asks someone to answer one. */
 export const loadSignedInForm = () => import('./SignedInFormPage.tsx');
 export const loadMyResponses = () => import('./MyResponsesPage.tsx');
 export const loadMyResponse = () => import('./MyResponsePage.tsx');

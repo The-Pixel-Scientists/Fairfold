@@ -196,6 +196,20 @@ describe('warehouseSnapshotHandler', () => {
         ),
       ),
     },
+    {
+      module: 'volunteers',
+      tables: Object.fromEntries(
+        [
+          'volunteer_role',
+          'volunteer',
+          'volunteer_involvement',
+          'volunteer_shift',
+          'volunteer_booking',
+          'volunteer_hours',
+          'volunteer_expense',
+        ].map((name) => [name, () => Promise.resolve([])]),
+      ),
+    },
   ];
   const formsRead = vi.fn(() => Promise.resolve([]));
 

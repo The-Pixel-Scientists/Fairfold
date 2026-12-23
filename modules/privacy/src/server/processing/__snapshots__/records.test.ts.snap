@@ -269,5 +269,22 @@ funds.fund | funds | fund_accounting | legal_obligation | internal | tenant_life
 funds.fund_programme | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.fund_task | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.period | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
-funds.settings | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -"
+funds.settings | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+volunteers.booking | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | other | volunteers.booking.volunteer_id
+volunteers.evidence | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | other | volunteers.evidence.volunteer_id
+volunteers.expense_claim | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | financial,other | volunteers.expense_claim.volunteer_id
+volunteers.expense_item | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | financial,other | volunteers.expense_item.claim_id
+volunteers.hours | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | other | volunteers.hours.volunteer_id
+volunteers.involvement | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | other | volunteers.involvement.volunteer_id
+volunteers.list_item | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
+volunteers.reminder | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
+volunteers.requirement | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
+volunteers.role | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
+volunteers.role_requirement | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
+volunteers.setting | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
+volunteers.shift | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
+volunteers.stage | volunteers | volunteering | legitimate_interests | internal | tenant_lifetime - | - | -
+volunteers.stage_move | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | other | volunteers.stage_move.involvement_id
+volunteers.thanks | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | other | volunteers.thanks.volunteer_id
+volunteers.volunteer | volunteers | volunteering | legitimate_interests | personal | tenant_lifetime - | identity,other | volunteers.volunteer.person_id"
 `;
