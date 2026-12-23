@@ -30,12 +30,13 @@ diligence officer, an analyst, a trustee or the manager of a charity it funds.
 Everything in it is made up, and it is wiped every night.
 
 The latest release is
-[v0.10.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.10.0),
+[v0.12.3](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.12.3),
 a pre-release for synthetic data only, and it is what the demo runs. The
 releases since v0.4.0 add depth to every tool rather than new ones:
 dashboards and history over time for programmes, rounds and grants, a
 payments ledger with remittance advice, fields each organisation defines
 for itself, forms built from those fields, and a visual flow designer.
+Everything since v0.12.2 is fixes only, from the branch v1.0 will come from.
 
 **v1.0 is planned for 8 January 2027**, with a release candidate on
 5 January. It brings no new tools. It is the eleven that are already here,

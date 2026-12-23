@@ -124,6 +124,9 @@ These are not part of v1.0. They go into the releases after it.
   a date in the German format reads "1 April 2027" in words.
 - **Emergency access.** Each use of it is kept with the reason sealed, and
   nothing yet deletes the record once its keeping time is up.
+- **Restoring a backup** is one command on the Compose kit only. Elsewhere it is
+  a list of steps in the [restore runbook](../runbooks/restore.md), and an
+  off-site backup cannot be loaded into Cloud SQL.
 - **Uploads** stop at 100 MB for a PDF or an image and 50 MB for a Word, Excel
   or OpenDocument file, on application forms and in the import of historic
   files. Documents about a candidate or on a case, and evidence for visits,

@@ -92,8 +92,13 @@ Run
   backup [--now]                   Run the off-site backup; run it nightly from cron or a timer.
                                    Once a day is kept: --now takes another snapshot anyway
   restore-drill --identity <file>  Restore the newest backup into a throwaway database and time it
-  erase-again [--tenant <id>]      After a real restore, in restore mode: erase again everyone who
-                                   had been erased, in every tool (docs/runbooks/restore.md)
+  restore --identity <file> [--snapshot <id>] [--replace]
+                                   Restore the newest backup, or the one named, for real: the
+                                   database, its keys and the files, with everyone who had been
+                                   erased erased again. --replace is needed where this install
+                                   already holds organisations, and keeps their database aside
+  erase-again [--tenant <id>]      In restore mode: erase again everyone who had been erased, in
+                                   every tool. restore runs it (docs/runbooks/restore.md)
   compose <arguments>              Any Docker Compose command, such as: compose logs api
   down                             Stop everything; the data stays in its volumes
 EOF
@@ -1012,6 +1017,69 @@ cmd_restore_drill() {
   printf '%s %s %ss\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(setting TPS_VERSION unknown)" "$elapsed" >>"$here/restore-drills.log"
 }
 
+restore_step() { # restore.ts's step and its options
+  compose_quiet run --rm --no-deps migrate node packages/db/scripts/restore.ts "$@"
+}
+
+restore_backup() { # restore.sh's part and the snapshot id
+  compose_quiet run --rm --no-deps --env TPS_DRILL_HOST=postgres backup sh /kit/restore.sh "$@"
+}
+
+# The backup goes into a database of its own beside the live one, and the two
+# change names only at the end, so a restore that stops part way leaves the
+# live one as it was.
+cmd_restore() {
+  local identity='' snapshot='' replace=() newer=()
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --identity) identity=${2:-}; shift 2 ;;
+      --snapshot) snapshot=${2:-}; shift 2 ;;
+      --replace) replace=(--replace); shift ;;
+      --without-newer-erasures) newer=(--without-newer-erasures); shift ;;
+      *) die "Unknown option $1. Run ./fairfold help." ;;
+    esac
+  done
+  [ -f "$identity" ] || die "Give --identity with the file holding a backup private key (an age identity)."
+  check_private "$identity"
+  [ -z "$snapshot" ] || [[ "$snapshot" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]+$ ]] ||
+    die "Give --snapshot as a backup prints it (its \"runId\"), such as 20270104T013000Z-1a2b3c4d."
+  require_settings
+  [ -n "$(setting TPS_IMAGE_API)" ] || die "No images are pinned. Run ./fairfold pull --version <release> first."
+  has_certificate || die "certs/ holds no certificate. Run ./fairfold certificate letsencrypt (or self-signed to try it out)."
+  backup_configured || die "Backups are not set up: see docs/self-hosting/backup-and-restore.md."
+  DRILL_IDENTITY=$(cat "$identity")
+  load_secrets
+  refresh_egress
+  # For this command alone: the server's superuser, and the key that writes files.
+  export_secret drill_postgres_password "${SECRET[postgres_password]}"
+  export_secret backup_source_credentials "$(printf '[default]\naws_access_key_id = tps-write\naws_secret_access_key = %s\n' \
+    "${SECRET[storage_write_secret_key]}")"
+  local started stopped="The restore stopped, and the live database is as it was. Everything is still stopped: run this again, or ./fairfold up to go back to the live database."
+  started=$(date +%s)
+  say "Stopping Fairfold for the restore."
+  compose stop proxy console portal worker api
+  compose up --detach --wait postgres seaweedfs
+  compose_quiet run --rm --no-deps storage-bucket
+  if ! restore_step prepare "${replace[@]}"; then
+    # Nothing to start on a new server.
+    compose start api worker console portal proxy >/dev/null 2>&1 || true
+    die "Nothing was changed."
+  fi
+  say "Loading the backup beside the live database."
+  restore_backup database "$snapshot" || die "$stopped"
+  restore_step settle "${newer[@]}" || die "$stopped"
+  say "Erasing again everyone who had been erased."
+  compose_quiet run --rm --no-deps --env TPS_DB_NAME=tps_restored operator \
+    node apps/api/src/operator/erase-again.ts || die "$stopped"
+  say "Putting back the files."
+  restore_backup files "$snapshot" || die "$stopped"
+  restore_step finish || die "The restore did not finish. Everything is still stopped. See the message above and docs/runbooks/restore.md."
+  cmd_up
+  local elapsed=$(($(date +%s) - started))
+  say "Restored in $((elapsed / 60)) minutes $((elapsed % 60)) seconds. Sign in and check it before you tell anyone (docs/runbooks/restore.md)."
+  printf '%s %s %s %ss\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(setting TPS_VERSION unknown)" "${snapshot:-newest}" "$elapsed" >>"$here/restores.log"
+}
+
 main() {
   local command=${1:-help}
   shift || true
@@ -1032,6 +1100,7 @@ main() {
     rollback) cmd_rollback ;;
     backup) cmd_backup "$@" ;;
     restore-drill) cmd_restore_drill "$@" ;;
+    restore) cmd_restore "$@" ;;
     erase-again) cmd_erase_again "$@" ;;
     compose)
       require_settings
