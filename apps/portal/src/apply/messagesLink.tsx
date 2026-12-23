@@ -31,8 +31,10 @@ export function MessagesLink({ applicationId, of, className }: MessagesLinkProps
   const { read: unread } = useRead(read);
   const count = unread.status === 'ready' ? unread.data : 0;
 
-  // One label, so a screen reader reads "Messages, 2 new" with no stray pause.
-  const label = `Messages${of === undefined ? '' : ` for ${of}`}${count > 0 ? `, ${String(count)} new` : ''}`;
+  // One label, so a screen reader reads "Messages, 2 new" with no stray pause. The count comes
+  // before the application's name, so the label holds the words on the button in their order
+  // (WCAG 2.5.3) and speech control can find it by them.
+  const label = `Messages${count > 0 ? `, ${String(count)} new` : ''}${of === undefined ? '' : `, for ${of}`}`;
 
   return (
     <Link
