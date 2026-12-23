@@ -55,13 +55,15 @@ and most of them are for whoever runs the install:
   and the demo sends to neither. An equality monitoring report counts one
   question for one round, not a programme or a year, and in a small round a
   breakdown hides most of its figures.
-- **Payments.** No link to the funder's accounting system and no money owed
-  to the funder. Confirmation of Payee waits for a provider. Bank details
+- **Payments.** The link to Xero was tested against a stand-in, not a live
+  organisation, and no other accounts package can be linked yet. Money owed
+  cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, and nothing yet deletes them once that record's time is up.
 - **Fund Accounting** (new in v1.1). Only awards draw on funds so far, not a
-  charity's own activities. It holds no income and no fund balances, and
-  sends nothing to an accounts package yet. A fund has one currency.
+  charity's own activities. It holds no income and no fund balances. The
+  funds an award draws on choose its accounts in the accounts package, but
+  moves between budgets are not sent. A fund has one currency.
 - **Impact.** A progress report's form can ask for indicators; a survey or a
   public form in Forms cannot yet.
 - **Governance.** Trustees read their papers in the portal and cannot vote or

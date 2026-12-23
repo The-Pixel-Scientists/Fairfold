@@ -98,6 +98,8 @@ export interface GrantsPayments {
   ): Promise<'cancelled' | 'in_run' | 'paid' | 'none'>;
   /** Where each instalment's request stands, by instalment id. One with no request is left out. */
   states(tx: Tx, paymentIds: readonly string[]): Promise<ReadonlyMap<string, SentPaymentState>>;
+  /** Whether Payments recorded this repayment, for money it was owed, and so is where it is voided. */
+  holdsRepayment(tx: Tx, repaymentId: string): Promise<boolean>;
 }
 
 /** What the platform passes in. */

@@ -681,6 +681,7 @@ describe('the policy before the transaction', () => {
       '/console/probes/finance-bank-details-propose',
       '/console/probes/finance-bank-details-reveal',
       '/console/probes/finance-payment-runs-release',
+      '/console/probes/finance-accounts-manage',
       '/console/probes/governance-trustees-manage',
       '/console/probes/connect-clients-manage',
     ]);

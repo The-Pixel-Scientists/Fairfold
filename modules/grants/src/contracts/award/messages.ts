@@ -76,6 +76,8 @@ export const awardMessages = {
     'Enter a reference of up to 60 letters, numbers, spaces and . / _ : # -, starting with a letter or number, or leave it empty.',
   nothingPaid: 'Nothing has been paid on this award yet, so nothing can be repaid.',
   repaymentVoided: 'This repayment has been voided already.',
+  repaymentInPayments:
+    'This came in for money recorded as owed in Payments. Take it back out there, and it goes from here too.',
 } as const;
 
 export type AwardMessage = (typeof awardMessages)[keyof typeof awardMessages];

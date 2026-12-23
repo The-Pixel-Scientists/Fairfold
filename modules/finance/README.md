@@ -24,13 +24,25 @@ a ledger, card details or anyone's money
   Approvals. Each ships at two and may go down to one, where the person who
   asked still cannot approve.
 
+- Money owed back: what someone agreed to repay, the dates, what came in, who
+  chased it and any write-off, which a second person approves. Nothing is ever
+  added to a debt.
+- A link to an accounts package: Xero, or practice accounts to try it out on.
+  It lists the awards, payments and money owed that are not in the accounts
+  yet, sends the ones a person picks, and reads back where each stands
+  ([ADR 0073](../../docs/adr/0073-accounts-link-and-money-owed.md)). The Xero
+  adapter has been tested against a stand-in, not a live organisation.
+
 It needs a key to seal bank details, `TPS_BANK_DETAILS_SECRET`
 (`secrets.bankDetailsSecret` in the Helm chart). Without it the tool keeps
-and shows no bank details and releases no payment file.
+and shows no bank details and releases no payment file. Credentials for an
+accounts package are sealed under `TPS_CONNECT_SECRET`; without it only
+practice accounts can be linked.
 
 ## What comes later
 
-- A link to the funder's accounting system, and money owed to the funder.
+- Links to Sage Intacct and QuickBooks Online. Each is another adapter for
+  `src/server/accounts/package.ts`.
 - Confirmation of Payee, once a provider is connected.
 - Deleting the bank details a payment used once the payment's record has
   been kept long enough (at least 7 years).
@@ -49,11 +61,11 @@ Each duty is its own permission, and no code checks a role's name
 ([ADR 0052](../../docs/adr/0052-post-award-and-payment-requests.md)). Three
 default roles group them, and a member may hold any mix:
 
-| Role             | What it allows                                                              |
-| ---------------- | --------------------------------------------------------------------------- |
-| Prepare payments | Enter changes to bank details and make payment runs                         |
-| Approve payments | Approve changes to bank details and payment runs, and see full bank details |
-| Release payments | Download an approved run's payment file and record it paid                  |
+| Role             | What it allows                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Prepare payments | Enter changes to bank details, make payment runs, look after money owed, and send records to the accounts                               |
+| Approve payments | Approve changes to bank details, payment runs and write-offs, see full bank details, and set up the link to the accounts                 |
+| Release payments | Download an approved run's payment file and record it paid                                                                              |
 
 Whoever enters a change can never approve it, and whoever makes a run can
 never approve it, whatever roles they hold

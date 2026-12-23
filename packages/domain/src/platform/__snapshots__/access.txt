@@ -93,6 +93,10 @@ finance.payments.read (console; tenant)
 finance.payment_runs.prepare (console; tenant)
 finance.payment_runs.approve (console; tenant)
 finance.payment_runs.release (console; tenant, step-up for changes)
+finance.owed.manage (console; tenant)
+finance.write_offs.approve (console; tenant)
+finance.accounts.manage (console; tenant, step-up for changes)
+finance.accounts.send (console; tenant)
 governance.records.read (console; tenant)
 governance.boards.manage (console; tenant)
 governance.meetings.manage (console; tenant)
@@ -338,6 +342,8 @@ payments_preparer (console, "Prepare payments"):
   finance.bank_details.propose
   finance.payments.read
   finance.payment_runs.prepare
+  finance.owed.manage
+  finance.accounts.send
   platform.rates.manage
   governance.policies.read
   governance.interests.declare
@@ -354,6 +360,8 @@ payments_approver (console, "Approve payments"):
   finance.bank_details.reveal
   finance.payments.read
   finance.payment_runs.approve
+  finance.write_offs.approve
+  finance.accounts.manage
   platform.rates.manage
   governance.policies.read
   governance.interests.declare

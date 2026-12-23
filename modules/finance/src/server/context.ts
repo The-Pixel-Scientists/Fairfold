@@ -5,11 +5,12 @@
 // the request and from other modules. Payments reads no other module's
 // tables: a payee's name comes through the party module's own server.
 
+import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import type { AuditChanges, Generated, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/finance';
 import type { ApprovalRequestDetail, Governed } from '@pixel-scientists/domain/workflow';
 
-import type { FinanceAuditAction } from '../contracts/index.ts';
+import type { FinanceAuditAction, FinanceMessage, OwedChoices } from '../contracts/index.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
@@ -73,6 +74,7 @@ export interface FinanceContext {
       readonly subjectPartyId?: string;
     }): Promise<void>;
   };
+  readonly requestId: string;
   readonly membership: { readonly id: string; readonly permissions: ReadonlySet<string> };
   /** The platform's approval service, bound to this request (ADR 0038). */
   readonly workflow: {
@@ -182,12 +184,115 @@ export interface LedgerSources {
   repayments(tx: Tx, from: string, to: string, limit: number): Promise<readonly LedgerRepayment[]>;
 }
 
+/** A grant that money is owed back from, as the grant tool tells it. */
+export type OwedGrantFacts = OwedChoices['grants'][number];
+
+/** The grant tool, as money owed back uses it. Each change is in the request's own transaction. */
+export interface GrantsOwed {
+  /** The payer's released awards that something was paid on; none where the grant tool is off. */
+  ofPayer(tx: Tx, payerPartyId: string): Promise<readonly OwedGrantFacts[]>;
+  /** One released award that something was paid on, with who it was paid to; null where there is none. */
+  one(tx: Tx, grantId: string): Promise<(OwedGrantFacts & { readonly payerId: string }) | null>;
+  /** Each of `ids` that is a grant, whether or not the grant tool is on. */
+  named(
+    tx: Tx,
+    ids: readonly string[],
+  ): Promise<ReadonlyMap<string, Pick<OwedGrantFacts, 'id' | 'title' | 'awardedOn' | 'path'>>>;
+  /** Records a repayment on the grant, or says that more would come back than was paid. */
+  repaid(
+    tx: Tx,
+    context: FinanceContext,
+    repayment: {
+      readonly grantId: string;
+      readonly amountMinor: number;
+      readonly receivedOn: string;
+      readonly reference: string | null;
+    },
+  ): Promise<{ readonly id: string } | 'over'>;
+  /** Voids a repayment recorded that way. */
+  unpaid(tx: Tx, context: FinanceContext, repaymentId: string): Promise<void>;
+}
+
+/** Who a reminder about money owed may go to, through the party module's own server. */
+export interface OwedPeople {
+  /** The payer's current contacts, or the payer where it is a person. */
+  of(
+    tx: Tx,
+    payerPartyId: string,
+  ): Promise<readonly { readonly id: string; readonly name: string; readonly canEmail: boolean }[]>;
+  /** Queues the reminder's email, sent by the worker once this request commits. */
+  queue(tx: Tx, context: FinanceContext, chaseId: string): Promise<void>;
+}
+
+/** An award as the accounts package is told of it (ADR 0073). */
+export interface AccountsAward {
+  /** The grant's id. */
+  readonly id: string;
+  readonly payeeId: string;
+  /** The day the applicant was told. */
+  readonly awardedOn: string;
+  readonly programme: { readonly id: string; readonly title: string };
+  readonly currency: string;
+  /** What is owed on it whatever happens: its amount, less what waits on a condition. */
+  readonly liabilityMinor: number;
+  /** The ids of its instalments, which its payments name as their source. */
+  readonly instalmentIds: readonly string[];
+  /** The repayments recorded on it. */
+  readonly repayments: readonly {
+    readonly id: string;
+    readonly receivedOn: string;
+    readonly amountMinor: number;
+  }[];
+}
+
+/** The funds, and the parts of awards and payments that draw on them, by the award's or payment's id. */
+export interface AccountsFunds {
+  readonly funds: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly code: string | null;
+  }[];
+  readonly parts: ReadonlyMap<
+    string,
+    readonly { readonly fundId: string; readonly amountMinor: number }[]
+  >;
+}
+
+/** One piece of work for the worker on a link. */
+export interface AccountsWork {
+  readonly linkId: string;
+  readonly task: 'refresh' | 'send' | 'check';
+  /** How many times in a row the package could not be asked. */
+  readonly tries: number;
+}
+
+/** What the link to the accounts package needs from the rest of the server. */
+export interface AccountsParts {
+  /** Every award the applicant has been told of; none where the grant tool is off. */
+  readonly awards: (tx: Tx) => Promise<readonly AccountsAward[]>;
+  /** Every programme; none where the grant tool is off. */
+  readonly programmes: (
+    tx: Tx,
+  ) => Promise<readonly { readonly id: string; readonly title: string }[]>;
+  /** None where Fund Accounting is off. */
+  readonly funds: (tx: Tx) => Promise<AccountsFunds>;
+  /** Seals a package's credentials; undefined where the server has no key for them. */
+  readonly seal:
+    | ((
+        place: { readonly tenantId: string; readonly linkId: string },
+        secret: string,
+      ) => { readonly sealed: Buffer; readonly keyVersion: number })
+    | undefined;
+  /** Queues the work, done by the worker once this request commits. */
+  readonly queue: (tx: Tx, context: FinanceContext, work: AccountsWork) => Promise<void>;
+}
+
 /** What the platform passes in. */
 export interface FinanceDependencies {
   /** A failure that reads exactly as a missing record does. */
   readonly notFound: () => Error;
-  /** A failure the caller can fix, in plain words. */
-  readonly refuse: (status: 400 | 409, detail: string) => Error;
+  /** A failure the caller can fix, in plain words, with the fields at fault. */
+  readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   /** Seals and opens bank details, or undefined where the server has no key: they then cannot be entered, shown or paid. */
   readonly vault: BankDetailsVault | undefined;
   /** The SHA-256 of a payment file's bytes. */
@@ -201,6 +306,16 @@ export interface FinanceDependencies {
   ) => Promise<ReadonlyMap<string, string>>;
   /** What the other tools tell the ledger export; none where no tool asks for payments. */
   readonly ledger?: LedgerSources;
+  readonly grants: GrantsOwed;
+  readonly people: OwedPeople;
+  readonly accounts: AccountsParts;
+  /** Members' names by membership id. */
+  readonly memberNames: (
+    tx: Tx,
+    ids: readonly string[],
+  ) => Promise<ReadonlyMap<string, string | null>>;
+  /** The organisation's own name, as its emails sign it. */
+  readonly organisationName: (tx: Tx) => Promise<string>;
 }
 
 export interface Args<I> {
@@ -223,4 +338,37 @@ export async function tenantOf(tx: Tx): Promise<string> {
 export function constraintOf(error: unknown): string | undefined {
   const { constraint } = error as { constraint?: unknown };
   return typeof constraint === 'string' ? constraint : undefined;
+}
+
+export const isoOrNull = (time: Date | null): string | null =>
+  time === null ? null : time.toISOString();
+
+/** A problem with one field of the request's body. */
+export function fieldProblem(deps: Pick<FinanceDependencies, 'refuse'>) {
+  return (name: string, message: FinanceMessage): Error =>
+    deps.refuse(400, message, [{ field: `body.${name}`, message }]);
+}
+
+/** The changed fields of `after`, by column, for an audit event. A field in `unkept` is named alone. */
+export function changesBetween(
+  table: string,
+  before: Readonly<Record<string, unknown>>,
+  after: Readonly<Record<string, unknown>>,
+  unkept: readonly string[] = [],
+): Record<string, { before?: unknown; after?: unknown }> {
+  const changes: Record<string, { before?: unknown; after?: unknown }> = {};
+  for (const [column, value] of Object.entries(after)) {
+    if (JSON.stringify(before[column] ?? null) === JSON.stringify(value ?? null)) continue;
+    changes[`${table}.${column}`] = unkept.includes(column)
+      ? {}
+      : { before: before[column] ?? null, after: value };
+  }
+  return changes;
+}
+
+/** One page of rows, and the page it is: the last one, for a page past the end. */
+export function pageOf<T>(rows: readonly T[], page: number, size: number) {
+  const last = Math.max(1, Math.ceil(rows.length / size));
+  const shown = Math.min(page, last);
+  return { rows: rows.slice((shown - 1) * size, shown * size), page: shown };
 }

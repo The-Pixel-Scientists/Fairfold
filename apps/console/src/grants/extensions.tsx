@@ -8,6 +8,7 @@
 
 import { moduleOn } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
+import { GrantOwedPanel } from '@pixel-scientists/finance/console';
 import { AwardFundsPanel } from '@pixel-scientists/funds/console';
 import {
   GrantExtensions,
@@ -53,6 +54,10 @@ export const grantExtensions: readonly GrantExtension[] = [
   {
     key: 'funds',
     Panels: onlyWhen('funds', 'funds.records.read', AwardFundsPanel),
+  },
+  {
+    key: 'owed',
+    Panels: onlyWhen('finance', 'finance.payments.read', GrantOwedPanel),
   },
   {
     key: 'impact',
