@@ -144,10 +144,7 @@ describe('a bid', () => {
     const move = await dialogNamed(`Move ${bid.title}`);
     await user.selectOptions(await move.findByLabelText('Stage'), 'Sent');
     expect(move.getByText('Not everything is done')).toBeTruthy();
-    const day = within(move.getByRole('group', { name: 'The day it was sent' }));
-    await user.type(day.getByLabelText('Day'), '21');
-    await user.type(day.getByLabelText('Month'), '12');
-    await user.type(day.getByLabelText('Year'), '2026');
+    await user.type(move.getByLabelText('The day it was sent'), '2026-12-21');
     await user.click(move.getByRole('button', { name: 'Move bid' }));
     // The server has the last word on signing off, and the dialog says what it said.
     expect(await move.findByText('Have this bid signed off first.')).toBeTruthy();
