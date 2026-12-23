@@ -36,7 +36,7 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Twelve tools fill their contract today: the people and organisations tool
+Thirteen tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
