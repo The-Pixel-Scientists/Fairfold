@@ -277,7 +277,7 @@ function AnswerDialog({
     most: String(question.limit?.count ?? ''),
     answer: question.answer ?? '',
     ready: question.ready,
-    fromVersionId: null,
+    fromVersionId: question.from?.versionId ?? null,
   });
   const change = (part: Partial<typeof draft>) => {
     setDraft((before) => ({ ...before, ...part }));

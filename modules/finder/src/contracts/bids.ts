@@ -49,9 +49,14 @@ export const bidQuestionSchema = z.strictObject({
   limit: z.strictObject({ kind: z.enum(limitKinds), count: z.int().min(1) }).nullable(),
   answer: z.string().nullable(),
   ready: z.boolean(),
-  /** The kept answer it started from, and whether that has a newer version now. */
+  /** The version of a kept answer it started from, and whether there is a newer one now. */
   from: z
-    .strictObject({ ...nameSchema.shape, version: z.int().min(1), newer: z.boolean() })
+    .strictObject({
+      ...nameSchema.shape,
+      versionId: idSchema,
+      version: z.int().min(1),
+      newer: z.boolean(),
+    })
     .nullable(),
 });
 export type BidQuestion = z.infer<typeof bidQuestionSchema>;

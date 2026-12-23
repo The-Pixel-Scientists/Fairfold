@@ -233,6 +233,22 @@ describe('a bid', () => {
     });
   });
 
+  it('keeps where an answer started from when only its words change', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({ [`PUT ${API}/bids/${ids.bid}/questions/${ids.question}`]: ok(bid) });
+    openConsole(`${AT}/bids/${ids.bid}`);
+    await user.click(await screen.findByRole('tab', { name: 'Questions (2)' }));
+    await user.click(await screen.findByRole('button', { name: /^Edit.*What is the need/ }));
+    const write = await dialogNamed('Answer a question');
+    await user.click(write.getByRole('checkbox', { name: 'This answer is ready to send' }));
+    await user.click(write.getByRole('button', { name: 'Save answer' }));
+    expect(await screen.findByText('Answer saved.')).toBeTruthy();
+    expect(bodyOf(sent, `PUT ${API}/bids/${ids.bid}/questions/${ids.question}`)).toMatchObject({
+      ready: true,
+      fromVersionId: ids.version,
+    });
+  });
+
   it('adds its budget up by who pays, and says when that is not what it asks for', async () => {
     const user = userEvent.setup();
     stubApi();
@@ -325,6 +341,29 @@ describe('a fit check', () => {
       decision: 'bid',
       note: '',
     });
+  });
+});
+
+describe('somebody at a funder', () => {
+  const add = async (...roles: Role[]) => {
+    const user = userEvent.setup();
+    stubApi({}, ...roles);
+    openConsole(`${AT}/funders/${ids.funder}`);
+    await user.click(await screen.findByRole('button', { name: 'Add a contact' }));
+    return dialogNamed('Add a contact');
+  };
+
+  it('is looked for among the people already on record', async () => {
+    const dialog = await add('bid_manager');
+    expect(dialog.getByRole('combobox', { name: 'Person' })).toBeTruthy();
+    expect(dialog.getByRole('checkbox', { name: 'They are not on record yet' })).toBeTruthy();
+  });
+
+  it('is only added as new by somebody who cannot see that record, and says why', async () => {
+    const dialog = await add('tenant_admin');
+    expect(dialog.queryByRole('combobox', { name: 'Person' })).toBeNull();
+    expect(dialog.getByText(/You need a role that can view that record/)).toBeTruthy();
+    expect(dialog.getByRole('textbox', { name: 'Last name' })).toBeTruthy();
   });
 });
 

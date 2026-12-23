@@ -534,6 +534,7 @@ bid_manager (console, "Bid manager"):
   platform.tasks.use
   platform.lists.download
   platform.approvals.read
+  party.records.read
   finder.bids.read
   finder.bids.manage
   passport.profile.read

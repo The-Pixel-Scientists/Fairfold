@@ -49,6 +49,7 @@ export async function readQuestions(tx: Tx, bidId: string): Promise<BidQuestion[
       'q.ready',
       'a.id as from_id',
       'a.title as from_title',
+      'v.id as version_id',
       'v.number',
       eb
         .selectFrom('finder.answer_version as n')
@@ -71,11 +72,12 @@ export async function readQuestions(tx: Tx, bidId: string): Promise<BidQuestion[
     answer: row.answer,
     ready: row.ready,
     from:
-      row.from_id === null || row.number === null
+      row.from_id === null || row.version_id === null || row.number === null
         ? null
         : {
             id: row.from_id,
             name: row.from_title ?? '',
+            versionId: row.version_id,
             version: row.number,
             newer: num(row.newest) > row.number,
           },

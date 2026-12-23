@@ -258,7 +258,9 @@ export function fundHandlers(deps: FinderDependencies) {
           archived: [],
         }[show];
         return eb.and([
-          eb('f.archived_at', show === 'archived' ? 'is not' : 'is', null),
+          show === 'archived'
+            ? eb.or([eb('f.archived_at', 'is not', null), eb('r.archived_at', 'is not', null)])
+            : eb.and([eb('f.archived_at', 'is', null), eb('r.archived_at', 'is', null)]),
           ...shown,
           ...(funder === undefined ? [] : [eb('f.funder_id', '=', funder)]),
           ...(decision === undefined

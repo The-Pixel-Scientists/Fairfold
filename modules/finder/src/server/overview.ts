@@ -133,6 +133,7 @@ async function fundsClosing(tx: Tx, today: string, soon: string): Promise<TodoIt
       eb.cast<string | null>('f.closes_on', 'text').as('on'),
     ])
     .where('f.archived_at', 'is', null)
+    .where('r.archived_at', 'is', null)
     .where('fit.decision', '=', 'bid')
     .where((eb) => {
       const day = (value: string) => eb.cast<Date>(eb.val(value), 'date');

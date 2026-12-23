@@ -87,8 +87,9 @@ funder, reason or person.
 | Sign a bid off, or turn it back                                                          | Sign a bid off before it is sent, or turn it back                | Sign off bids                             |
 | Set the sign-off rule, stages, fit questions and lists                                   | Set up Bid Manager: its stages, fit check, lists and sign-off    | Administrator                             |
 
-A bid manager also reads the Organisation Profile and the Funding Map, and
-whoever signs off reads the Organisation Profile. You can make roles of your
+A bid manager also reads the Organisation Profile, the Funding Map and your
+shared record of people and organisations, to choose a funder's contacts from
+it. Whoever signs off reads the Organisation Profile. You can make roles of your
 own in [Team and roles](team-and-roles.md).
 
 Every change is in the [audit log](audit-log.md), and each bid, fund and funder

@@ -56,7 +56,8 @@ function ContactDialog({
   onSaved: (funder: Funder) => void;
 }) {
   const [person, setPerson] = useState<FoundPerson | null>(null);
-  const [adding, setAdding] = useState(false);
+  const search = useCan('party.records.read');
+  const [adding, setAdding] = useState(!search);
   const [draft, setDraft] = useState({
     givenName: '',
     familyName: '',
@@ -108,6 +109,7 @@ function ContactDialog({
           <>
             <p className="max-w-prose text-body text-muted">
               Their name and address go in your organisation&rsquo;s shared record of people.
+              {!search && ' You need a role that can view that record to choose somebody from it.'}
             </p>
             <TextField
               id="givenName"
@@ -156,7 +158,7 @@ function ContactDialog({
             </RowButton>
           </p>
         ))}
-      {contact === null && (
+      {contact === null && search && (
         <Checkbox
           label="They are not on record yet"
           checked={adding}
