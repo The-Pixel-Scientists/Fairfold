@@ -253,6 +253,36 @@ export const cases: Record<string, Case> = {
     params: { applicationId: f.applicationId, fieldId: f.fieldId },
     file: { name: 'probe.pdf', bytes: accountsPdf() },
   })),
+  'POST /portal/applications/:applicationId/fields/:fieldId/uploads': record((f) => ({
+    params: { applicationId: f.applicationId, fieldId: f.fieldId },
+    json: { name: 'probe.pdf', bytes: 11_000_000 },
+  })),
+  'POST /portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId/parts/:partId/files':
+    record((f) => ({
+      params: {
+        applicationId: f.applicationId,
+        fieldId: f.fieldId,
+        uploadId: f.fileId,
+        partId: f.fileId,
+      },
+      file: { name: 'probe.pdf', bytes: accountsPdf() },
+    })),
+  'POST /portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId/finish': record(
+    (f) => ({
+      params: { applicationId: f.applicationId, fieldId: f.fieldId, uploadId: f.fileId },
+    }),
+  ),
+  'GET /portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId': record((f) => ({
+    params: { applicationId: f.applicationId, fieldId: f.fieldId, uploadId: f.fileId },
+  })),
+  'DELETE /portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId': record((f) => ({
+    params: { applicationId: f.applicationId, fieldId: f.fieldId, uploadId: f.fileId },
+  })),
+  'POST /portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId/attach': record(
+    (f) => ({
+      params: { applicationId: f.applicationId, fieldId: f.fieldId, uploadId: f.fileId },
+    }),
+  ),
   'GET /portal/applications/:applicationId/files/:fileId': record((f) => ({
     params: { applicationId: f.applicationId, fileId: f.fileId },
   })),
@@ -493,6 +523,26 @@ export const cases: Record<string, Case> = {
   'POST /console/historic-files/:documentId': record((f) => ({
     params: { documentId: f.fileId },
     file: { name: 'probe.pdf', bytes: accountsPdf() },
+  })),
+  'POST /console/historic-files/:documentId/uploads': record((f) => ({
+    params: { documentId: f.fileId },
+    json: { name: 'probe.pdf', bytes: 11_000_000 },
+  })),
+  'POST /console/historic-files/:documentId/uploads/:uploadId/parts/:partId/files': record((f) => ({
+    params: { documentId: f.fileId, uploadId: f.fileId, partId: f.fileId },
+    file: { name: 'probe.pdf', bytes: accountsPdf() },
+  })),
+  'POST /console/historic-files/:documentId/uploads/:uploadId/finish': record((f) => ({
+    params: { documentId: f.fileId, uploadId: f.fileId },
+  })),
+  'GET /console/historic-files/:documentId/uploads/:uploadId': record((f) => ({
+    params: { documentId: f.fileId, uploadId: f.fileId },
+  })),
+  'DELETE /console/historic-files/:documentId/uploads/:uploadId': record((f) => ({
+    params: { documentId: f.fileId, uploadId: f.fileId },
+  })),
+  'POST /console/historic-files/:documentId/uploads/:uploadId/attach': record((f) => ({
+    params: { documentId: f.fileId, uploadId: f.fileId },
   })),
   'GET /console/organisation-change-requests': list((f) => ({
     query: { organisation: f.organisationId, state: 'all' },

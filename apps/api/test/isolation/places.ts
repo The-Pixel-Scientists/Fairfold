@@ -221,6 +221,13 @@ export const places: Readonly<Record<string, Place>> = {
     'file_id IS NOT NULL',
   ),
   '/console/historic-files/:documentId': of('grants.historic_file', { documentId: 'id' }),
+  // A file sent in parts is only for the member who began it.
+  '/console/historic-files/:documentId/uploads/:uploadId': {
+    from: `app.file_upload u JOIN app.file_upload_part p ON p.file_id = u.id
+             JOIN grants.historic_file h ON u.target = 'grants.historic_file:' || h.id`,
+    ids: { documentId: 'h.id', uploadId: 'u.id', partId: 'p.id' },
+    membership: 'u.created_by',
+  },
   '/console/historic-imports/:importId': of('grants.historic_import', { importId: 'id' }),
   '/console/history-imports/:importId': of('grants.history_import', { importId: 'id' }),
   '/console/labels/:labelId': of('grants.label', { labelId: 'id' }),
@@ -759,6 +766,12 @@ export const places: Readonly<Record<string, Place>> = {
     // An applicant never sees a draft staff are filling in for them.
     where: "status = 'draft' AND submission_route = 'portal'",
     person: 'applicant_person_id',
+  },
+  '/portal/applications/:applicationId/fields/:fieldId/uploads/:uploadId': {
+    from: `app.file_upload u JOIN app.file_upload_part p ON p.file_id = u.id
+             JOIN grants.application a ON u.target = 'grants.application:' || a.id || ':f_accounts'`,
+    ids: { applicationId: 'a.id', fieldId: "'f_accounts'", uploadId: 'u.id', partId: 'p.id' },
+    membership: 'u.created_by',
   },
   '/portal/applications/:applicationId/figures/:figureId': onApplication(
     'impact.reported_figure',

@@ -36,6 +36,8 @@ export function memberRoutes(): MemberRoute[] {
   const sources: unknown[] = [
     field,
     grants,
+    grants.attachmentUploads,
+    grants.historicFileUploads,
     party,
     settings,
     team,

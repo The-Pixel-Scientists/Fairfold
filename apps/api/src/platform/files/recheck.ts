@@ -14,8 +14,11 @@ import { createHash } from 'node:crypto';
 
 import type { Transaction } from '@pixel-scientists/db';
 
+import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
+
 import { recordAudit, type JobActor } from '../../audit/writer.ts';
 import type { Verdict } from './clamd.ts';
+import { allowScanTime, copyObject, inspect, type Expected, type ScanStream } from './large.ts';
 import { cleanKey, readAll, type Storage } from './storage.ts';
 import type { WorkerFileTables } from './sweep.ts';
 
@@ -25,8 +28,10 @@ export const RECHECK_LIMIT = 200;
 export interface RecheckDependencies {
   /** The scanner key: reads withheld/. */
   readonly scanner: Pick<Storage, 'get'>;
+  /** clamd for a file too large to hold (ADR 0065). */
+  readonly scanStream: ScanStream;
   /** The write key: puts the restored copy under clean/. */
-  readonly restore: Pick<Storage, 'put'>;
+  readonly restore: Pick<Storage, 'put' | 'putStream'>;
   readonly scan: (bytes: Uint8Array) => Promise<Verdict>;
   /** clamd's signature version now, or null if it cannot say. */
   readonly version: () => Promise<number | null>;
@@ -35,6 +40,32 @@ export interface RecheckDependencies {
 export interface RecheckCounts {
   readonly restored: number;
   readonly stillWithheld: number;
+}
+
+/** A withheld object scanned again, and how to put it back; null when it is missing or not the one the row names. */
+async function read(
+  deps: RecheckDependencies,
+  key: string,
+  expected: Expected,
+): Promise<{ verdict: Verdict; restore: (to: string) => Promise<void> } | null> {
+  const object = await deps.scanner.get(key).catch(() => null);
+  if (object === null) return null;
+  if (expected.bytes > MAX_FILE_BYTES) {
+    const found = await inspect(object, deps.scanStream, expected.bytes).catch(() => null);
+    // A match ends the scan early, so only a clean verdict has read, and hashed, every byte.
+    if (found === null || (found.verdict === 'clean' && !found.sha256.equals(expected.sha256))) {
+      return null;
+    }
+    return {
+      verdict: found.verdict,
+      restore: (to) => copyObject(deps.scanner, key, deps.restore, to, expected),
+    };
+  }
+  const bytes = await readAll(object).catch(() => null);
+  if (bytes === null || !createHash('sha256').update(bytes).digest().equals(expected.sha256)) {
+    return null;
+  }
+  return { verdict: await deps.scan(bytes), restore: (to) => deps.restore.put(to, bytes) };
 }
 
 export async function recheckTenant(
@@ -48,7 +79,7 @@ export async function recheckTenant(
   const db = trx.$extendTables<WorkerFileTables>();
   const due = await db
     .selectFrom('app.file')
-    .select(['id', 'storage_key', 'sha256'])
+    .select(['id', 'storage_key', 'sha256', 'size_bytes'])
     .where('scan_state', '=', 'withheld')
     .where('erased_at', 'is', null)
     .where((eb) => eb.or([eb('scan_version', 'is', null), eb('scan_version', '<', version)]))
@@ -58,13 +89,12 @@ export async function recheckTenant(
 
   let restored = 0;
   let stillWithheld = 0;
-  for (const { id, storage_key: key, sha256: hash } of due) {
+  if (due.some((file) => Number(file.size_bytes) > MAX_FILE_BYTES)) await allowScanTime(trx);
+  for (const { id, storage_key: key, sha256: hash, size_bytes: size } of due) {
     if (key === null || hash === null) continue;
-    const object = await deps.scanner.get(key).catch(() => null);
-    const bytes = object === null ? null : await readAll(object).catch(() => null);
-    if (bytes === null || !createHash('sha256').update(bytes).digest().equals(hash)) continue;
-    const verdict = await deps.scan(bytes);
-    if (verdict === 'error') continue;
+    const found = await read(deps, key, { bytes: Number(size), sha256: hash });
+    if (found === null || found.verdict === 'error') continue;
+    const { verdict } = found;
 
     // Locked before anything is written, and kept to commit.
     const locked = await db
@@ -87,7 +117,7 @@ export async function recheckTenant(
       continue;
     }
     const restoredKey = cleanKey(tenant, id);
-    await deps.restore.put(restoredKey, bytes);
+    await found.restore(restoredKey);
     await db
       .updateTable('app.file')
       .set({ scan_state: 'clean', storage_key: restoredKey, scan_version: version })

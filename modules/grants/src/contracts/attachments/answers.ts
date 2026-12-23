@@ -4,17 +4,17 @@
 // files (ADR 0047). The applicant and staff see the same view: a file says
 // nothing more to staff.
 
-import { fileViewSchema, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
+import { fileViewSchema, MAX_LARGE_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { fieldIdSchema } from '@pixel-scientists/domain/forms';
 import { z } from 'zod';
 
-/** 100 MiB of attachments per application, counting every linked file. */
-export const MAX_ATTACHMENT_BYTES = 10 * MAX_FILE_BYTES;
+/** 500 MiB of attachments per application, counting every linked file (ADR 0065). */
+export const MAX_ATTACHMENT_BYTES = 5 * MAX_LARGE_FILE_BYTES;
 
 /** The refusal for an upload that would take an application past MAX_ATTACHMENT_BYTES. */
 export const attachmentMessages = {
   applicationFull:
-    'The files on this application would come to more than 100 MB. Remove a file or make this one smaller, then try again.',
+    'The files on this application would come to more than 500 MB. Remove a file or make this one smaller, then try again.',
 } as const;
 
 /**

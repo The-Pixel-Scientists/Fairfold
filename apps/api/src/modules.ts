@@ -28,6 +28,7 @@ import {
   assistedRoutes,
   assignReviewersAutomatically,
   attachmentRoutes,
+  attachmentUploads,
   colleagueRoutes,
   fellowshipRoutes,
   decisionRoutes,
@@ -50,6 +51,7 @@ import {
   programmeCaseRoutes,
   roundEntryRoutes,
   documentRoutes,
+  historicFileUploads,
   historyRoutes,
   HISTORY_PAGE_BYTES,
   grantsTaskRoutes,
@@ -71,7 +73,9 @@ import {
   applicationTasksAbout,
   csvExportHandlers,
   grantsErasure,
+  attachmentTarget,
   grantsHandlers,
+  historicTarget,
   grantsRepoint,
   grantsResolvers,
   grantsSubjectData,
@@ -149,6 +153,7 @@ import {
   type JobFiles,
   type JobCopies,
   type JobOutputs,
+  uploadRoutes,
 } from './platform/files/index.ts';
 import { membersWith } from './platform/members.ts';
 import { notesPlatform } from './platform/notes/index.ts';
@@ -809,6 +814,16 @@ export function composeModules(
             await grants.listAttachments({ tx, context, input: { params: input.params } })
           ).attachments.find((a) => a.id === id) ?? missing(),
       }),
+      ...uploadRoutes(attachmentUploads, {
+        target: attachmentTarget,
+        begin: grants.beginAttachmentUpload,
+      }),
+      route(attachmentRoutes.attachUpload, grants.attachUpload, {
+        replay: async ({ tx, context, input, id }) =>
+          (
+            await grants.listAttachments({ tx, context, input: { params: input.params } })
+          ).attachments.find((a) => a.id === id) ?? missing(),
+      }),
       route(attachmentRoutes.listAttachments, grants.listAttachments),
       route(attachmentRoutes.removeAttachment, grants.removeAttachment),
       route(attachmentRoutes.downloadAttachment, grants.downloadAttachment),
@@ -933,6 +948,11 @@ export function composeModules(
       route(documentRoutes.addManifestRows, grants.addManifestRows),
       route(documentRoutes.listHistoricRows, grants.listHistoricRows),
       route(documentRoutes.uploadHistoricFile, grants.uploadHistoricFile),
+      ...uploadRoutes(historicFileUploads, {
+        target: historicTarget,
+        begin: grants.beginHistoricUpload,
+      }),
+      route(documentRoutes.storeHistoricUpload, grants.storeHistoricUpload),
       route(historyRoutes.listHistoryImports, grants.listHistoryImports),
       route(historyRoutes.startHistoryImport, grants.startHistoryImport, {
         replay: ({ tx, id }) => grants.replayHistoryImport(tx, created(id)),

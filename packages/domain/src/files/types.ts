@@ -10,6 +10,22 @@
 /** 10 MiB. No tenant or form can raise it; a file question may set a lower limit. */
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
+/**
+ * 100 MiB: the most a file sent in parts may be (ADR 0065), and what clamd is set to take. A file
+ * over MAX_FILE_BYTES goes this way, to the uploads that offer it. No tenant or form can raise it.
+ */
+export const MAX_LARGE_FILE_BYTES = 100 * 1024 * 1024;
+
+/**
+ * 50 MiB: the most a Word, Excel or OpenDocument file may be. Each is a ZIP, which clamd unpacks and
+ * scans piece by piece. That takes about a second for each MiB, against a second for 6 MiB of a PDF,
+ * so a larger one would often run past the time a scan is given and be refused after a long wait.
+ */
+export const MAX_ZIPPED_FILE_BYTES = 50 * 1024 * 1024;
+
+/** 8 MiB: how much of a large file one request carries. Every part but the last is exactly this long. */
+export const UPLOAD_PART_BYTES = 8 * 1024 * 1024;
+
 /** The most files one file question may take. */
 export const MAX_FILES_PER_FIELD = 10;
 
@@ -25,6 +41,12 @@ export const fileTypes = [
 ] as const;
 
 export type FileType = (typeof fileTypes)[number];
+
+/** The most a file of this type may be, whatever a question or a tool allows. */
+export const largestOfType = (type: FileType): number =>
+  type === 'application/pdf' || type.startsWith('image/')
+    ? MAX_LARGE_FILE_BYTES
+    : MAX_ZIPPED_FILE_BYTES;
 
 /** What a member may import records from: CRM's organisations and people. Never an attachment. */
 export const importFileTypes = ['text/csv'] as const;

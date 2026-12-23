@@ -279,8 +279,8 @@ storage_identities() {
   printf '{"identities":['
   printf '{"name":"tps-admin","credentials":[{"accessKey":"tps-admin","secretKey":"%s"}],"actions":["Admin:%s"]},' \
     "${SECRET[storage_admin_secret_key]}" "$bucket"
-  printf '{"name":"tps-write","credentials":[{"accessKey":"tps-write","secretKey":"%s"}],"actions":["Write:%s/clean/*"]},' \
-    "${SECRET[storage_write_secret_key]}" "$bucket"
+  printf '{"name":"tps-write","credentials":[{"accessKey":"tps-write","secretKey":"%s"}],"actions":["Write:%s/clean/*","Read:%s/quarantine/*","Write:%s/quarantine/*"]},' \
+    "${SECRET[storage_write_secret_key]}" "$bucket" "$bucket" "$bucket"
   printf '{"name":"tps-read","credentials":[{"accessKey":"tps-read","secretKey":"%s"}],"actions":["Read:%s/clean/*"]},' \
     "${SECRET[storage_read_secret_key]}" "$bucket"
   printf '{"name":"tps-scanner","credentials":[{"accessKey":"tps-scanner","secretKey":"%s"}],"actions":["Read:%s/clean/*","Read:%s/withheld/*","Write:%s/withheld/*"]},' \

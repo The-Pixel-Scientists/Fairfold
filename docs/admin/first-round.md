@@ -51,7 +51,8 @@ differs.
 1. On the round's page, under **Work on this round**, choose **Application
    form**.
 2. Choose **Add question** for each question. A file question lets
-   applicants upload documents; each upload is scanned before it is kept.
+   applicants upload documents; each upload is scanned before it is kept. It
+   takes files of up to 10 MB until you choose a larger size, up to 100 MB.
 3. Choose **Save draft** as you go, and preview the form as an applicant
    sees it.
 4. When it is ready, choose **Publish version 1** and confirm. Applicants

@@ -130,6 +130,12 @@ export interface FileHelpers {
   readonly fileTypeLabels: Readonly<Record<string, string>>;
   /** The accepted type a file's bytes show, or null when they match none. */
   sniffFileType(bytes: Uint8Array): string | null;
+  /** The same for a file too large to read whole, from its first and last bytes and its size. */
+  sniffLargeFileType?(start: Uint8Array, end: Uint8Array, size: number): string | null;
+  /** The most a file of a type may be, whatever the question allows. */
+  largestOfType?(type: string): number;
+  /** How much of each end `sniffLargeFileType` reads. */
+  readonly SNIFF_WINDOW_BYTES?: number;
   /** The words for a file the question refuses, or undefined when it takes it. `type` is what `sniffFileType` found. */
   checkFile(
     field: FileFieldDefinition,

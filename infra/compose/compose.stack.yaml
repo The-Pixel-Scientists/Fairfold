@@ -199,7 +199,7 @@ services:
       # Wraps each subject's data key (ADR 0027), for the erasure work.
       TPS_SUBJECT_KEK_FILE: /run/secrets/subject_kek
       TPS_SUBJECT_KEK_VERSION: '1'
-      # Write and read under clean/ only; never the admin key.
+      # Write reaches clean/ and quarantine/, read clean/ alone; never the admin key.
       TPS_STORAGE_WRITE_ACCESS_KEY_ID: tps-write
       TPS_STORAGE_WRITE_SECRET_ACCESS_KEY_FILE: /run/secrets/storage_write_secret_key
       TPS_STORAGE_READ_ACCESS_KEY_ID: tps-read
@@ -209,7 +209,7 @@ services:
       TPS_STORAGE_SCANNER_SECRET_ACCESS_KEY_FILE: /run/secrets/storage_scanner_secret_key
       TPS_CLAMD_HOST: clamav
       TPS_CLAMD_PORT: '3310'
-      # ADR 0047: 5 seconds after clamd's MaxScanTime.
+      # ADR 0047: how long one request waits for a scan. Larger files wait longer, in the worker (ADR 0065).
       TPS_CLAMD_TIMEOUT_MS: '25000'
       TPS_FILES_MAX_STORES: '4'
       # The modules' features, each on: crm merge previews, marketing email
@@ -328,8 +328,8 @@ services:
       CLAMD_CONF_StreamMaxLength: 100M
       CLAMD_CONF_MaxFileSize: 100M
       CLAMD_CONF_MaxScanSize: 400M
-      # Milliseconds; the API gives up 5 seconds later.
-      CLAMD_CONF_MaxScanTime: '20000'
+      # Milliseconds. Long enough for the largest file (ADR 0065).
+      CLAMD_CONF_MaxScanTime: '110000'
     networks: [scan]
     healthcheck:
       test: [CMD, clamdcheck.sh]

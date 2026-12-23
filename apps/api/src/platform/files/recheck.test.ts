@@ -63,8 +63,10 @@ function setup(options: {
         puts.push(key);
         return Promise.resolve();
       },
+      putStream: () => Promise.reject(new Error('A small file is written whole.')),
     },
     scan: () => Promise.resolve(options.verdict ?? 'clean'),
+    scanStream: () => Promise.reject(new Error('A small file is scanned whole.')),
     version: () => Promise.resolve(options.version === undefined ? 300 : options.version),
   };
   return { run: () => recheckTenant(trx, deps, TENANT, actor), updates, puts };
