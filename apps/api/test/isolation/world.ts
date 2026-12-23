@@ -38,6 +38,7 @@ import {
 import { createFileService, loadFileSettings } from '../../src/platform/files/index.ts';
 import type { Route } from '../../src/routes/register.ts';
 import { fileTestSettings, smtpTestSettings, testAuth, testSession } from '../support.ts';
+import { orderOf } from './order.ts';
 import { addMissing, seatTrustee, STORED } from './missing.ts';
 import type { MadeRequest } from './requests.ts';
 
@@ -189,7 +190,8 @@ export async function openWorld(port: string) {
     }),
   );
   const first: TestTenant = { id: seeded.id, slug: seeded.slug };
-  await addMissing(first);
+  const order = orderOf(seeded.rows);
+  await addMissing(first, order);
   const second = await createTestTenant();
   /** Undoes what a request may have changed about what a funder's staff can do. */
   const restore = (tenant: TestTenant): Promise<unknown> =>
@@ -217,6 +219,7 @@ export async function openWorld(port: string) {
         route.contract.audience === 'console' || route.contract.audience === 'portal',
     ),
     first,
+    order,
     second,
     secondStaff,
     secondApplicant,
