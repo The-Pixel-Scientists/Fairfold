@@ -37,6 +37,17 @@ describe('Tabs', () => {
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
   });
 
+  it('keeps what is beside the panels in place whichever tab is open', async () => {
+    const user = userEvent.setup();
+    render(<Example aside={<button type="button">Move it on</button>} />);
+
+    const beside = screen.getByRole('button', { name: 'Move it on' });
+    expect(screen.getByRole('tabpanel', { name: 'Answers' }).contains(beside)).toBe(false);
+    await user.click(tab('History'));
+    expect(screen.getByRole('button', { name: 'Move it on' })).toBe(beside);
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+  });
+
   it('opens the tab named by defaultTab', () => {
     render(<Example defaultTab="notes" />);
 

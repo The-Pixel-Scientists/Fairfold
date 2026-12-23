@@ -23,7 +23,15 @@ import { OutcomeTag } from './words.tsx';
 
 type Placed = Pick<Submission, 'id' | 'status' | 'round'>;
 
-function Body({ submission, initial }: { submission: Placed; initial: DecisionList }) {
+function Body({
+  submission,
+  initial,
+  lastStage,
+}: {
+  submission: Placed;
+  initial: DecisionList;
+  lastStage: boolean;
+}) {
   const [list, setList] = useState(initial);
   const [recording, setRecording] = useState(false);
   const [notice, setNotice] = useState('');
@@ -78,7 +86,8 @@ function Body({ submission, initial }: { submission: Placed; initial: DecisionLi
       <div className="flex flex-wrap items-center gap-2">
         {row && releasedAt === null && (
           <Button
-            variant="primary"
+            // The page's main button once the application has nowhere further to go and no decision.
+            variant={lastStage && decision === null ? 'primary' : 'secondary'}
             onClick={() => {
               setRecording(true);
             }}
@@ -106,7 +115,7 @@ function Body({ submission, initial }: { submission: Placed; initial: DecisionLi
   );
 }
 
-function Decision({ submission }: { submission: Placed }) {
+function Decision({ submission, lastStage }: { submission: Placed; lastStage: boolean }) {
   const { state, retry } = useLoad(loadDecisions, submission.round.id);
   return (
     <Panel title="Decision">
@@ -117,14 +126,23 @@ function Decision({ submission }: { submission: Placed }) {
           <Button onClick={retry}>Try again</Button>
         </div>
       )}
-      {state.status === 'ready' && <Body submission={submission} initial={state.value} />}
+      {state.status === 'ready' && (
+        <Body submission={submission} initial={state.value} lastStage={lastStage} />
+      )}
     </Panel>
   );
 }
 
 /** A submission's decision, with a way to record or change it, beside its answers. Only for someone who can record decisions. */
-export function DecisionPanel({ submission }: { submission: Placed }) {
+export function DecisionPanel({
+  submission,
+  lastStage = false,
+}: {
+  submission: Placed;
+  /** The submission is at its round's last stage, where a decision is what it needs. */
+  lastStage?: boolean;
+}) {
   return useCan('grants.decisions.record') ? (
-    <Decision key={submission.id} submission={submission} />
+    <Decision key={submission.id} submission={submission} lastStage={lastStage} />
   ) : null;
 }

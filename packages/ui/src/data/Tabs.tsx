@@ -20,6 +20,13 @@ export interface TabsProps {
   tabs: readonly TabItem[];
   /** The id of the tab open at first. The first tab when left out. */
   defaultTab?: string;
+  /**
+   * What stays beside the open panel whichever tab is open, such as a
+   * record's actions. It sits in a side column on a wide screen and under
+   * the panel otherwise. The row of tabs then runs the full width above
+   * both, so a long row has room before it wraps.
+   */
+  aside?: ReactNode;
 }
 
 /**
@@ -28,7 +35,12 @@ export interface TabsProps {
  * focus reaches it, and Tab again moves into the open panel. The open tab is
  * underlined and bolder. For a tool's own pages, use SectionTabs instead.
  */
-export function Tabs({ label, tabs, defaultTab }: TabsProps) {
+export function Tabs({ label, tabs, defaultTab, aside }: TabsProps) {
+  const panels = tabs.map((tab) => (
+    <Primitive.Content key={tab.id} value={tab.id} className="pt-4">
+      {tab.content}
+    </Primitive.Content>
+  ));
   return (
     <Primitive.Root defaultValue={defaultTab ?? tabs[0]?.id}>
       <Primitive.List aria-label={label} className={tabRowLook}>
@@ -46,11 +58,14 @@ export function Tabs({ label, tabs, defaultTab }: TabsProps) {
           </Primitive.Trigger>
         ))}
       </Primitive.List>
-      {tabs.map((tab) => (
-        <Primitive.Content key={tab.id} value={tab.id} className="pt-4">
-          {tab.content}
-        </Primitive.Content>
-      ))}
+      {aside === undefined ? (
+        panels
+      ) : (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="min-w-0">{panels}</div>
+          <div className="min-w-0 pt-4">{aside}</div>
+        </div>
+      )}
     </Primitive.Root>
   );
 }

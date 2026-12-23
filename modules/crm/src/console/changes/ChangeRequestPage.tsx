@@ -151,6 +151,8 @@ function Decide({
 
 function RequestView({ initial }: { initial: ChangeRequest }) {
   const may = useCan('party.records.manage');
+  // Whoever decides changes does not always read CRM records, and the record's page is not there for them.
+  const canOpenRecord = useCan('crm.records.read');
   const [request, setRequest] = useState(initial);
   const now = fieldValues(request.current);
   const asked = request.proposed === null ? null : fieldValues(request.proposed);
@@ -168,11 +170,19 @@ function RequestView({ initial }: { initial: ChangeRequest }) {
         eyebrow={<Tag tone={stateTones[request.state]}>{changeRequestStates[request.state]}</Tag>}
         description={`Asked by ${request.requestedBy.name ?? 'a former contact'}.`}
       />
-      <p className="text-body">
-        <Link to={organisationPath(request.organisation.id)}>Open the organisation record</Link>
-        {!request.organisation.current &&
-          '. This record was merged into another or erased, so the change cannot be made.'}
-      </p>
+      {canOpenRecord ? (
+        <p className="text-body">
+          <Link to={organisationPath(request.organisation.id)}>Open the organisation record</Link>
+          {!request.organisation.current &&
+            '. This record was merged into another or erased, so the change cannot be made.'}
+        </p>
+      ) : (
+        !request.organisation.current && (
+          <p className="text-body">
+            This record was merged into another or erased, so the change cannot be made.
+          </p>
+        )
+      )}
       <DataTable
         caption="What was asked for"
         columns={columns}

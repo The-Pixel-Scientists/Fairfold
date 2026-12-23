@@ -8,11 +8,11 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  PermittedLink,
   asProblem,
   Button,
   DataTable,
   FormField,
-  Link,
   Meter,
   Notice,
   PageHeader,
@@ -259,9 +259,9 @@ function RowsTable({ importId, version }: { importId: string; version: number })
       header: 'Detail',
       cell: (row) =>
         row.application !== null ? (
-          <Link to={grantPath(row.application.id)}>
+          <PermittedLink permission="grants.applications.read" to={grantPath(row.application.id)}>
             {row.application.name || 'The application'}
-          </Link>
+          </PermittedLink>
         ) : row.problems.length > 0 ? (
           <ul className="flex min-w-60 flex-col gap-1 whitespace-normal">
             {row.problems.map((item) => (
