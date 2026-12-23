@@ -8,11 +8,10 @@ than it is. Each module's own readme has the same list for that tool, and the
 
 ## Checks and paperwork
 
-- **Independent testing.** The penetration test, Cyber Essentials Plus and
-  the external accessibility audit have not run.
-  Automated axe checks run on every page the tests visit, which is not
-  enough to claim WCAG 2.2 AA. The screen reader check by hand (NVDA on
-  Windows, VoiceOver on macOS) has a script but no recorded result yet.
+- **Screen readers.** The screen reader script has been run with Orca on
+  Linux, not with NVDA on Windows or VoiceOver on macOS. Automated axe checks
+  run on every page the tests visit. Neither is enough to claim WCAG 2.2 AA.
+  The [register](../accessibility/known-issues.md) lists the faults we know of.
 - **A second reviewer.** One maintainer reviews the code today. Sign-in and
   row-level security have not had an independent review.
 - **Your own paperwork.** Registration with the regulator, a data protection

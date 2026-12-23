@@ -35,9 +35,9 @@ You, the operator, complete:
 If you change the software, you take on the testing claims. Re-test the
 changed screens and update the register before you publish the statement.
 
-The project has not had an independent accessibility audit yet. The statement
-therefore says "partially compliant". Do not change that to "fully compliant"
-unless an audit supports it for your deployment.
+The statement says "partially compliant", because the register has problems
+that are still open and checks still to do. Do not change that to "fully
+compliant" unless an audit supports it for your deployment.
 
 ## How to publish your statement
 

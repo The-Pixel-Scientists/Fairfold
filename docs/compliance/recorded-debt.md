@@ -5,10 +5,9 @@ meet. Fairfold has not yet met two of them. They are logged as debt, and this
 page says where each stands. It also lists the gaps the first release
 recorded in October 2026, with their state in the code at v1.0.
 
-The software runs on synthetic data until you have completed your own
-assessment and the project's own Gate 1 work is complete. Gate 1 covers the
-penetration test, Cyber Essentials Plus, the data protection impact
-assessment, data processing agreements and the audits.
+Complete your own data protection impact assessment, data processing
+agreements and [hardening checklist](../self-hosting/hardening.md) before you
+put real personal data into an install.
 
 ## Definition-of-done items not met
 
@@ -37,8 +36,6 @@ feature has had an external review.
 | Encryption in transit between the migration job and the database           | Open           | They connect without TLS, on the install's own internal network. Do not point them at a database anywhere else.                                                                                                                      |
 | Egress filtering of containers                                             | Partly closed  | The Helm chart ships network policies. Compose cannot filter what leaves a container: use a host firewall rule or an egress proxy.                                                                                                   |
 | Helm chart                                                                 | Closed in code | `infra/helm/`, installed on a fresh cluster in CI ([Kubernetes](../self-hosting/kubernetes.md)).                                                                                                                                     |
-| Penetration test and Cyber Essentials Plus                                 | Open           | Not yet done. These belong to the compliance track.                                                                                                                                                                                  |
-| External accessibility audit                                               | Open           | Not yet done. See [accessibility results](accessibility-results.md).                                                                                                                                                                 |
 | Screen-reader checks                                                       | Open           | The [script](../accessibility/screen-reader-script.md) has one pass, with Orca on Linux. NVDA and VoiceOver are to do.                                                                                                               |
 | Wave 1 and wave 2 tools                                                    | Closed in code | Every tool has its screens and tests. Each module's readme lists what it leaves out.                                                                                                                                                 |
 
