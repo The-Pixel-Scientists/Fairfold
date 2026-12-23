@@ -9,6 +9,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import {
+  atlasMessages,
+  defaultSettings,
   atlasRoutes,
   type Facts,
   type Gap,
@@ -21,6 +23,7 @@ import {
   type Overview,
   type SavedView,
   type SourceList,
+  type Stage,
   type Theme,
   type UnplacedList,
 } from '@pixel-scientists/atlas/contracts';
@@ -400,8 +403,14 @@ describe('the map and its table', () => {
       grants: 6,
       funders: 3,
     });
+    // Settings saved first are kept, and do not stand in for the themes and stages.
+    const early = { years: 3, fewGrants: 2, sizeEdges: [100_000], ownFunderId: null };
+    await ok('PUT', `${AT}/settings`, early);
+    expect((await read<Overview>()).isSetUp).toBe(false);
     const started = await ok<Overview>('POST', `${AT}/set-up`);
     expect(started.isSetUp).toBe(true);
+    expect(await read('/settings')).toMatchObject({ years: 3, fewGrants: 2 });
+    await ok('PUT', `${AT}/settings`, { ...defaultSettings, ownFunderId: null });
     await ok('POST', `${AT}/set-up`);
     expect((await read<{ themes: Theme[] }>('/themes')).themes).toHaveLength(12);
   });
@@ -619,6 +628,16 @@ describe('gaps', () => {
     expect((await read<Overview>('', manager)).todo).toMatchObject({ gapsDue: 1, myGapsDue: 1 });
 
     const path = `/gaps/${gap.id}`;
+    // A new start to the financial year leaves the years it was noted in alone.
+    const yearsStartIn = (month: number) =>
+      asMigratorIn(tenant.id, async (client) => {
+        await client.query('UPDATE app.tenant SET fiscal_year_start_month = $1', [month]);
+      });
+    const { from, to, then, now } = gap;
+    await yearsStartIn(1);
+    expect(await read(path)).toMatchObject({ from, to, then, now, since: null });
+    await yearsStartIn(4);
+
     await ok('POST', `${AT}${path}/notes`, { body: 'Rang the council.' }, manager);
     const { stages } = await read<{ stages: { id: string; closes: boolean }[] }>('/stages');
     const done = stages.find(({ closes }) => closes)?.id ?? '';
@@ -682,6 +701,17 @@ describe('themes, stages and views', () => {
       archived: true,
     });
     expect(refused.statusCode).toBe(409);
+
+    // A stage with a gap at it keeps saying whether that gap is finished.
+    const used = (await read<{ stages: Stage[] }>('/stages')).stages.find(({ gaps }) => gaps > 0);
+    if (used === undefined) throw new Error('No stage has a gap.');
+    const turned = { name: used.name, closes: !used.closes, archived: false };
+    const kept = await send(admin, 'PUT', `${AT}/stages/${used.id}`, turned);
+    expect([kept.statusCode, kept.json<{ detail: string }>().detail]).toEqual([
+      409,
+      atlasMessages.stageInUse,
+    ]);
+    await ok('PUT', `${AT}/stages/${used.id}`, { ...turned, closes: used.closes });
   });
 
   it("are each member's own unless shared, and theirs to remove", async () => {

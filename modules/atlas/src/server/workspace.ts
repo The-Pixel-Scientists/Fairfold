@@ -50,7 +50,13 @@ const MOST_VIEWS = 50;
 
 /** Whether somebody has set the tool up: the first settings row is that mark. */
 export async function isSetUp(tx: Tx): Promise<boolean> {
-  return (await readSettings(tx)).id !== null;
+  const { theme, stage } = await atlasDb(tx)
+    .selectNoFrom((eb) => [
+      eb.exists(eb.selectFrom('atlas.theme').select('id')).as('theme'),
+      eb.exists(eb.selectFrom('atlas.gap_stage').select('id')).as('stage'),
+    ])
+    .executeTakeFirstOrThrow();
+  return Boolean(theme) && Boolean(stage);
 }
 
 export function workspaceHandlers(deps: AtlasDependencies) {
@@ -299,15 +305,16 @@ export function workspaceHandlers(deps: AtlasDependencies) {
     readStage,
     readView,
 
-    /** Writes the usual themes and stages, once. A second time changes nothing. */
+    /** Writes the usual themes and stages where there are none. A second time changes nothing. */
     startUp: async (tx: Tx, context: AtlasContext): Promise<void> => {
       if (await isSetUp(tx)) return;
+      // Saved as they stand, so that a second person setting up waits for the first.
       const settings = await readSettings(tx);
       await saveSettings(tx, context, {
         years: settings.years,
         fewGrants: settings.fewGrants,
         sizeEdges: settings.sizeEdges,
-        ownFunderId: null,
+        ownFunderId: settings.ownFunder?.id ?? null,
       });
       if ((await themes(tx)).length === 0) {
         for (const [position, theme] of usualThemes.entries()) {
@@ -406,10 +413,12 @@ export function workspaceHandlers(deps: AtlasDependencies) {
       input,
     }: Args<{ params: { stageId: string }; body: StageUpdate }>): Promise<Stage> => {
       const { stageId } = input.params;
-      const { name, archived } = input.body;
+      const { name, closes, archived } = input.body;
       const before = await readStage(tx, stageId);
       // Whether a stage closes a gap cannot turn over under gaps already in it.
-      const closes = before.gaps > 0 ? before.closes : input.body.closes;
+      if (before.gaps > 0 && closes !== before.closes) {
+        throw deps.refuse(409, atlasMessages.stageInUse);
+      }
       const left = (await stages(tx)).filter((stage) => stage.id !== stageId && !stage.archived);
       if (!archived) left.push({ ...before, closes });
       if (!left.some((stage) => stage.closes) || left.every((stage) => stage.closes)) {

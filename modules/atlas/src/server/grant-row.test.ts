@@ -71,6 +71,30 @@ describe('grantRow', () => {
     ).toBe('E12000003');
   });
 
+  it.each([
+    ['E92000001', 'E92000001'],
+    ['S92000003', 'S92000003'],
+    ['W92000004', 'W92000004'],
+    ['N92000002', 'N92000002'],
+    ['K02000001', 'UK'],
+    ['KE', 'XX'],
+  ])('reads %s, given as a country, as %s', (geoCode, region) => {
+    const place = { geoCode, geoCodeType: 'CTRY' };
+    expect(row({ beneficiaryLocation: [place] }).region_code).toBe(region);
+    expect(row({ recipientOrganization: [{ name: 'A', location: [place] }] }).region_code).toBe(
+      region,
+    );
+  });
+
+  it('puts nobody abroad for a country written out in words', () => {
+    for (const countryCode of ['United Kingdom', 'GB-SCT', 'GB', 'uk']) {
+      expect(row({ beneficiaryLocation: [{ name: 'Scotland', countryCode }] }).region_code).toBe(
+        'S92000003',
+      );
+    }
+    expect(row({ beneficiaryLocation: [{ countryCode: 'KE' }] }).region_code).toBe('XX');
+  });
+
   it('keeps what staff need to place one it cannot', () => {
     expect(
       row({ beneficiaryLocation: [{ name: 'Harbour Ward' }], recipientOrganization: [] }),

@@ -75,9 +75,18 @@ export async function readSettings(tx: Tx) {
       };
 }
 
-/** The view a page asks for. A theme that is not here gives a view of nothing, as a missing one does. */
-export async function viewOf(tx: Tx, deps: AtlasDependencies, query: MapQuery): Promise<View> {
-  const { currency, yearStart } = await deps.books(tx);
+/**
+ * The view a page asks for. `start` is the month its years begin in, where
+ * that is not today's. A theme that is not here gives a view of nothing, as a missing one does.
+ */
+export async function viewOf(
+  tx: Tx,
+  deps: AtlasDependencies,
+  query: MapQuery,
+  start?: number,
+): Promise<View> {
+  const { currency, yearStart: startNow } = await deps.books(tx);
+  const yearStart = start ?? startNow;
   const settings = await readSettings(tx);
   const thisYear = yearOf(await deps.today(tx), yearStart);
   const to = query.to ?? Math.max(thisYear, query.from ?? 0);

@@ -119,6 +119,8 @@ CREATE TABLE atlas.open_grant (
 );
 CREATE INDEX open_grant_awarded ON atlas.open_grant (awarded_on DESC, id);
 CREATE INDEX open_grant_funder ON atlas.open_grant (funder_id, awarded_on DESC);
+CREATE INDEX open_grant_recipient_ref ON atlas.open_grant (recipient_ref, awarded_on DESC)
+  WHERE recipient_ref IS NOT NULL;
 CREATE INDEX open_grant_ref ON atlas.open_grant (grant_ref);
 CREATE INDEX open_grant_place_key ON atlas.open_grant (place_key) WHERE place_key IS NOT NULL;
 CREATE INDEX open_grant_words ON atlas.open_grant USING gin (words);

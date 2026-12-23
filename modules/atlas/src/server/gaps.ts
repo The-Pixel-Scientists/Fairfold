@@ -37,8 +37,8 @@ import { firstDayOf, lastDayOf, named, others, totalOf, viewOf, yearOf } from '.
 export function gapHandlers(deps: AtlasDependencies) {
   const problem = fieldProblem(deps);
 
-  const figuresOf = async (tx: Tx, query: MapQuery) => {
-    const view = await viewOf(tx, deps, query);
+  const figuresOf = async (tx: Tx, query: MapQuery, start?: number) => {
+    const view = await viewOf(tx, deps, query, start);
     const { grants, amountMinor } = await totalOf(others(tx, view), view.currency);
     const own = addUp(await ownFacts(tx, deps, view));
     return { figures: { grants, amountMinor, ...own }, currency: view.currency };
@@ -121,7 +121,8 @@ export function gapHandlers(deps: AtlasDependencies) {
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     const today = await deps.today(tx);
-    const { yearStart } = await deps.books(tx);
+    // Its years stay the ones it was noted in, wherever the workspace starts a year now.
+    const yearStart = Number(row.first_year_on.slice(5, 7));
     const names = await deps.members(
       tx,
       [row.created_by, row.owner_id].filter((id) => id !== null),
@@ -131,10 +132,12 @@ export function gapHandlers(deps: AtlasDependencies) {
       ...(row.theme_id === null ? {} : { theme: row.theme_id }),
     };
     const [from, to] = [yearOf(row.first_year_on, yearStart), yearOf(row.last_year_on, yearStart)];
-    const now = await figuresOf(tx, { ...about, from, to });
+    const now = await figuresOf(tx, { ...about, from, to }, yearStart);
     const thisYear = yearOf(today, yearStart);
     const since =
-      thisYear > to ? await figuresOf(tx, { ...about, from: to + 1, to: thisYear }) : null;
+      thisYear > to
+        ? await figuresOf(tx, { ...about, from: to + 1, to: thisYear }, yearStart)
+        : null;
     const comparable = now.currency === row.currency;
     return {
       ...summaryOf(today, names)(row),
