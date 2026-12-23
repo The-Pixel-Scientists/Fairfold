@@ -6,8 +6,9 @@ the managed service and a self-hosted install. The decisions behind it are in
 [ADR 0011](../adr/0011-backups-and-recovery.md) and
 [ADR 0027](../adr/0027-erasure-across-modules-and-audit.md).
 
-**Status on 9 November 2026.** The off-site backup job exists. The restore
-command that ADR 0011 describes does not. Where a step needs it, the step says
+**Status on 23 December 2026.** The off-site backup job exists, and so does the
+command that erases people again after a restore. The restore command that ADR
+0011 describes does not. Where a step needs it, the step says
 **no command yet** and gives the by-hand route that the merged database
 functions allow. Steps that wait for a Google staging project or a PeaSoup
 account say **Waits for staging** or **Waits for PeaSoup**. Until a rehearsal
@@ -306,13 +307,7 @@ This is the step that stops erased people coming back. Run it after every
 restore and before any user traffic. Running it again is safe: it changes
 nothing the second time.
 
-1. **List the tenants.** Every tenant, whatever its status, because a suspended
-   tenant is live again the moment it is reactivated. **No command yet:** the
-   approved list function (`app.restore_tenant_ids()`) is not built. On a
-   server where you are the superuser, `SELECT id FROM app.tenant` lists them.
-   On a managed database, **waits for staging**: the admin role may not see
-   them. Use the tenant list from your onboarding record.
-2. **Put back ledger rows found only in a copy.** Compare the live export from
+1. **Put back ledger rows found only in a copy.** Compare the live export from
    [Before any restore](#before-any-restore) (and the newest off-site copy of
    the ledger, once the job writes one: **no command yet**) with
    the restored `app.erasure_ledger`. For each row that is in the export and
@@ -336,36 +331,65 @@ nothing the second time.
    `platform.erasure_ledger.row_restored`. An unconfirmed row erases no one:
    record it as a possible planted object, and list it again on every later
    restore.
-3. **Re-apply for each tenant**, as `app_worker`, with the tenant set:
+2. **Erase everyone in the ledger again, in every tool.** Run the operator
+   command from the release you restored to, with the worker's database
+   settings (`TPS_DB_HOST`, `TPS_DB_NAME`, `TPS_DB_APP_WORKER_PASSWORD_FILE`)
+   and the operator commands' usual mail and console settings. It sends no
+   email. Bring the schema up to date first, or a backup from an older release
+   is missing the rules it needs: `node packages/db/scripts/db.ts up` ends
+   with "No pending migrations.", or on the Compose kit
+   `./fairfold compose run --rm migrate` ends without an error.
 
-   ```sql
-   SELECT set_config('app.tenant_id', '<tenant-id>', false);
-   SELECT app.reapply_erasure_ledger();
-   ```
+   | Where | Command |
+   | --- | --- |
+   | The Compose kit | `./fairfold erase-again` |
+   | Anywhere else, in the API image | `node apps/api/src/operator/erase-again.ts` |
 
-   It reports counts as JSON: ledger entries seen, people erased again, keys
-   destroyed, parties absent from the restore (kept, so they reach every later
-   backup), memberships removed, answers cleared and cases erased. It writes one
-   `platform.erasure_ledger.reapplied` event. Success: the entries seen equal
-   the tenant's ledger row count. If it stops with error `ER001`, the removal
-   would leave the tenant with no administrator: the tenant must name another
-   member as administrator in writing, you do that, and you run this step
-   again for that tenant. Other tenants are not affected, but the restore is
-   not finished until every tenant has reported.
-4. **Sweep files.** **No command yet:** the file sweep that removes objects for
+   It works through every tenant, whatever its status, because a suspended
+   tenant is live again the moment it is reactivated. For each it erases the
+   listed people and organisations, removes any membership the restore gave
+   back, destroys their keys, and then clears what each tool holds about them:
+   applications, reports, messages and documents, CRM and logged emails with
+   their attachments, Due Diligence, Payments, Governance, Forms, Data
+   Protection, cases and every other tool. It prints one line of counts for each
+   tenant, and leaves out any count of cases, which would say that somebody had
+   one.
+
+   Success: it ends with "Done for" and the number of tenants, and the ledger
+   rows it counts for a tenant equal that tenant's rows in
+   `app.erasure_ledger`. "Not in the restored data" counts people the backup
+   never held; their ledger rows are kept, so they reach every later backup.
+
+   A tenant that fails is undone and named, and the others go on. The restore
+   is not finished until a run ends with none:
+   - *An erased person is its only administrator.* The tenant must name
+     another member as administrator in writing. You make that change, then
+     run the command again with `--tenant <tenant-id>`.
+   - *Failed in a tool, with a code.* Report the line it printed, and leave
+     restore mode on.
+
+   **Do not run `SELECT app.reapply_erasure_ledger()` by hand instead.** It is
+   the command's first step only: it erases the person's own record, their
+   cases and their applications' answers and files, and leaves everything the other tools hold
+   about them. Releases up to v0.12.3 had nothing else, so if you restored on
+   one of those, upgrade, set restore mode again with the services stopped, and
+   run the command.
+3. **Sweep files.** **No command yet:** the file sweep that removes objects for
    erased or released files runs from the worker, which is stopped. Until the
    restore command runs it as a one-off process, a restore of real data is not
    complete.
 
 ### Clear restore mode
 
-Only after every tenant has its `platform.erasure_ledger.reapplied` event for
-this restore's request id, and the sweep has run. Check:
+Only after every tenant has its `platform.erasure.reapplied` event for this
+restore's request id, and the sweep has run. That event is written once every
+tool is done; `platform.erasure_ledger.reapplied` alone means only the first
+step ran. Check each tenant the command listed:
 
 ```sql
 SELECT set_config('app.tenant_id', '<tenant-id>', false);
 SELECT count(*) FROM app.audit_event
- WHERE action = 'platform.erasure_ledger.reapplied' AND request_id = '<request-id>';
+ WHERE action = 'platform.erasure.reapplied' AND request_id = '<request-id>';
 ```
 
 Each tenant must return 1 or more. Then, as `migrator`:
@@ -406,8 +430,9 @@ the restore record.
 4. **Files.** Compare the file hashes against the manifest (step 5 of the
    off-site path) and download one file through the portal. Its bytes must
    match its hash.
-5. **Audit.** Each tenant has `platform.erasure_ledger.reapplied` and, for any
-   confirmed row, `platform.erasure_ledger.row_restored` events. No audit row
+5. **Audit.** Each tenant has `platform.erasure_ledger.reapplied` and
+   `platform.erasure.reapplied`, and, for any confirmed row,
+   `platform.erasure_ledger.row_restored` events. No audit row
    was edited or deleted.
 6. **Timings.** Write down the time of each step and the total, in UTC, for
    the rehearsal log. The quarterly rehearsal alternates this path and the

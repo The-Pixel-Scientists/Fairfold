@@ -647,6 +647,14 @@ holder's request:
   Re-apply is idempotent, writes one `platform.erasure_ledger.reapplied`
   event with counts, and each re-erasure writes its own events.
 
+  The function reaches the party, the memberships, the keys and the
+  applications' answers and files. The operator command
+  `restore:erase-again` runs it for each tenant and then, in the same
+  transaction, every module's contribution for each listed party that is
+  present, and writes `platform.erasure.reapplied` with their counts by
+  table. Until v0.12.4 only the function ran, so what the other tools held
+  came back (#457).
+
 - **Keys stay out of the long tiers.** The backup leaves `app.subject_key`
   rows out of the data snapshot and writes them, still wrapped, as a
   separate key snapshot taken from the same database snapshot, stored apart

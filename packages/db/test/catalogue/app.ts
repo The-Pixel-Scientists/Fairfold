@@ -138,8 +138,13 @@ export const app: SchemaCatalogue = {
         rights: [
           'USAGE on schema app',
           ...['id', 'status'].map((column) => `SELECT on column app.tenant.${column}`),
+          // In restore mode it lists every tenant (migration 0392).
+          'SELECT on column app.restore_mode.active',
         ],
-        policies: ['app.tenant policy tenant_ids_select'],
+        policies: [
+          'app.tenant policy tenant_ids_select',
+          'app.restore_mode policy restore_mode_tenant_ids_select',
+        ],
       },
     ],
     [
@@ -417,6 +422,7 @@ export const app: SchemaCatalogue = {
           'USAGE on schema app',
           'USAGE on schema party',
           'USAGE on schema grants',
+          'USAGE on schema crm',
           'EXECUTE on function app.current_tenant_id()',
           ...['tenant_id', 'id', 'erased_at'].map(
             (column) => `SELECT on column app.file.${column}`,
@@ -438,6 +444,13 @@ export const app: SchemaCatalogue = {
           ),
           ...['tenant_id', 'id', 'applicant_person_id'].map(
             (column) => `SELECT on column grants.application.${column}`,
+          ),
+          // An email logged against the person, and its attachments (migration 0392).
+          ...['tenant_id', 'email_id', 'file_id'].map(
+            (column) => `SELECT on column crm.logged_email_file.${column}`,
+          ),
+          ...['tenant_id', 'email_id', 'party_id'].map(
+            (column) => `SELECT on column crm.logged_email_party.${column}`,
           ),
         ],
         policies: ['app.restore_mode policy restore_mode_select'],

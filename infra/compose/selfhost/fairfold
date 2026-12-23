@@ -92,6 +92,8 @@ Run
   backup [--now]                   Run the off-site backup; run it nightly from cron or a timer.
                                    Once a day is kept: --now takes another snapshot anyway
   restore-drill --identity <file>  Restore the newest backup into a throwaway database and time it
+  erase-again [--tenant <id>]      After a real restore, in restore mode: erase again everyone who
+                                   had been erased, in every tool (docs/runbooks/restore.md)
   compose <arguments>              Any Docker Compose command, such as: compose logs api
   down                             Stop everything; the data stays in its volumes
 EOF
@@ -695,6 +697,17 @@ cmd_invite_admin() {
   say "The invitation link goes to $email. They sign in at https://$(setting TPS_CONSOLE_HOST)/$slug"
 }
 
+cmd_erase_again() {
+  case ${1:-} in
+    '') ;;
+    --tenant) [ -n "${2:-}" ] || die "Give --tenant with an organisation's id." ;;
+    *) die "Unknown option $1. Run ./fairfold help." ;;
+  esac
+  require_settings
+  load_secrets
+  compose_quiet run --rm --no-deps operator node apps/api/src/operator/erase-again.ts "$@"
+}
+
 cmd_mail_test() {
   if [ "${1:-}" != --to ] || [ -z "${2:-}" ]; then
     die "Give --to with an address to send the check to."
@@ -1010,6 +1023,7 @@ main() {
     rollback) cmd_rollback ;;
     backup) cmd_backup "$@" ;;
     restore-drill) cmd_restore_drill "$@" ;;
+    erase-again) cmd_erase_again "$@" ;;
     compose)
       require_settings
       load_secrets

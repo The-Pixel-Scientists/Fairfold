@@ -197,6 +197,37 @@ a second instance.
 
 Follow the [restore runbook](../runbooks/restore.md). Its rules hold
 whatever the target: stop the API and worker first, restore, set restore
-mode, re-apply the erasure ledger, then start again. On the Compose kit,
+mode, erase people again, then start again. On the Compose kit,
 `./fairfold down` stops everything; on Google Cloud, a point-in-time
 restore goes to a new instance, which you then point the services at.
+
+### Erase people again before anyone signs in
+
+A backup taken before you erased someone still holds them, so a restore
+brings them back: their name, their applications, and what every tool knows
+about them. Fairfold keeps a list of everyone it has erased, with ids and
+dates and nothing else, and one command erases them all again.
+
+Bash, on the server, once the restored database is in place and nothing else
+is started. The first two lines bring it up to date with the release; the
+third sets restore mode, without which the command refuses to run:
+
+```bash
+./fairfold compose up --detach --wait postgres
+./fairfold compose run --rm migrate
+./fairfold compose exec postgres psql --username=postgres --dbname=tps --command \
+  "UPDATE app.restore_mode SET active = true, request_id = gen_random_uuid()"
+./fairfold erase-again
+```
+
+It prints a line for each organisation and ends with "Done for", the number
+of organisations and the restore's request id. If it names one it could not
+finish, keep everything else stopped, and follow
+[the runbook](../runbooks/restore.md#re-apply-the-erasure-ledger). On
+Kubernetes and Google Cloud, run `node apps/api/src/operator/erase-again.ts`
+in the API image with the worker's database settings.
+
+The restored list ends where the backup does. If the old database can still
+be read, export its list first, as the runbook's
+[first step](../runbooks/restore.md#before-any-restore) shows, or anyone
+erased since that backup comes back.
