@@ -11,13 +11,18 @@ import {
 import { getPublicRound, listPublicRounds } from '@pixel-scientists/grants/contracts';
 
 import type { PublicTenants } from '../database.ts';
+import type { OpenToAll } from '../modules/types.ts';
 import { route, type Route } from '../routes/register.ts';
 import { embedOriginHandlers } from './embed-origins/handlers.ts';
 import { programmeHandlers } from './programmes/handlers.ts';
 import { publicHandlers, type PublicLog } from './tenants.ts';
 
-export function publicRoutes(tenants: PublicTenants, log?: PublicLog): readonly Route[] {
-  const handlers = publicHandlers(tenants, log);
+export function publicRoutes(
+  tenants: PublicTenants,
+  log?: PublicLog,
+  openToAll: readonly OpenToAll[] = [],
+): readonly Route[] {
+  const handlers = publicHandlers(tenants, log, openToAll);
   const programmes = programmeHandlers(tenants);
   return [
     route(getPublicTenant, handlers.getPublicTenantHandler),

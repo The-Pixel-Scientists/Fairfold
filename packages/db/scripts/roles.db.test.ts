@@ -25,6 +25,7 @@ import {
   LOGIN_ROLES,
   WORKER_SET_ROLES,
   OWNER_ROLES,
+  ROLES_SCRIPT_VERSION,
   readRolePassword,
   type LoginRole,
 } from './roles.ts';
@@ -345,7 +346,7 @@ describe('roles.sql', () => {
   );
 
   it.each(['owner_app_expire_job_request', 'owner_assure_load_reference_list'])(
-    "sets %s up as a NOLOGIN owner of version 8, with migrator's SET-only membership alone",
+    "sets %s up as a NOLOGIN owner of the current version, with migrator's SET-only membership alone",
     async (role) => {
       const { rows } = await withClient(MAINTENANCE_DATABASE, (client) =>
         client.query(
@@ -369,7 +370,7 @@ describe('roles.sql', () => {
           rolcreaterole: false,
           rolcreatedb: false,
           rolreplication: false,
-          comment: 'tps-roles-version=10',
+          comment: `tps-roles-version=${ROLES_SCRIPT_VERSION}`,
           memberships: [`migrator in ${role} admin=f inherit=f set=t`],
         },
       ]);

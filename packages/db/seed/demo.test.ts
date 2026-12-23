@@ -15,6 +15,7 @@ import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { openGrants, stages, themes } from './scenarios/demo/openGrants.ts';
 import { digitalDen, kinds, sharedContent } from './scenarios/demo/workspace.ts';
 import { dueOneMonthAfter } from './scenarios/demo/privacy.ts';
+import { buddyForm, namedVolunteers } from './scenarios/demo/volunteers.ts';
 import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
 
 /** Every account the demo seed writes, with the app its role belongs to, by address. */
@@ -134,6 +135,20 @@ describe('the demo progress report form', () => {
         'submit',
       ),
     ).toEqual([]);
+  });
+});
+
+describe('the demo digital buddy form', () => {
+  const answered = namedVolunteers.flatMap(({ name, stays }) =>
+    stays.flatMap(({ answers }) =>
+      answers === undefined ? [] : [{ name: name.join(' '), answers }],
+    ),
+  );
+
+  it.each(answered)('takes the answers of $name', ({ answers }) => {
+    const form = parseDefinition(buddyForm);
+    expect(form.success).toBe(true);
+    if (form.success) expect(validateAnswers(form.data, answers, 'submit')).toEqual([]);
   });
 });
 

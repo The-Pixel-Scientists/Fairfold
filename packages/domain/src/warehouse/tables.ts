@@ -19,9 +19,10 @@ import { passportTables } from './passport.ts';
 import { privacyTables } from './privacy.ts';
 import type { DataContractVersion } from './registry.ts';
 import { sharedTables } from './shared.ts';
+import { volunteersTables } from './volunteers.ts';
 
 /** Raised with any change to a table or column; the load script's header names it. */
-export const warehouseModelVersion = 15;
+export const warehouseModelVersion = 16;
 
 export const warehouseTables = {
   ...sharedTables,
@@ -35,6 +36,7 @@ export const warehouseTables = {
   ...privacyTables,
   ...engageTables,
   ...fundsTables,
+  ...volunteersTables,
   ...passportTables,
   ...atlasTables,
 } as const;

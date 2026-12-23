@@ -3,10 +3,11 @@
 import { randomUUID } from 'node:crypto';
 
 import { insightRoutes } from '@pixel-scientists/insight/contracts';
+import { warehouseTables } from '@pixel-scientists/domain/warehouse';
 import { describe, expect, it } from 'vitest';
 
 import { moduleDependencies } from '../modules.ts';
-import { insightComposition } from './insight.ts';
+import { insightComposition, reportContributions } from './insight.ts';
 
 const names = (composition: ReturnType<typeof insightComposition>) =>
   (composition.routes ?? []).map(({ contract }) => `${contract.method} ${contract.path}`).sort();
@@ -46,5 +47,14 @@ describe('the insight composition', () => {
     expect(jobs[1]?.queue.data.safeParse({ slot: id }).success).toBe(true);
     expect(jobs[2]?.queue.data.safeParse({ reportEmailId: id }).success).toBe(true);
     expect(jobs[2]?.queue.data.safeParse({ reportEmailId: id, to: 'a@b.c' }).success).toBe(false);
+  });
+
+  it('can read every warehouse table a report offers', () => {
+    const fed = new Set(reportContributions.flatMap(({ tables }) => Object.keys(tables)));
+    // Worked out from the other tables, not read from a tool.
+    const made = new Set(['commitment_month', 'date']);
+    expect(
+      Object.keys(warehouseTables).filter((table) => !fed.has(table) && !made.has(table)),
+    ).toEqual([]);
   });
 });

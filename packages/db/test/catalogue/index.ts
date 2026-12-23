@@ -19,6 +19,7 @@ import { party } from './party.ts';
 import { passport } from './passport.ts';
 import { pgboss } from './pgboss.ts';
 import { privacy } from './privacy.ts';
+import { volunteers } from './volunteers.ts';
 
 export { CURRENT_TENANT_ID_DEFINITION } from './app.ts';
 export { JOB_RIGHTS, SEND_COLUMNS } from './pgboss.ts';
@@ -68,6 +69,7 @@ const SCHEMAS: Readonly<Record<string, SchemaCatalogue>> = {
   forms,
   privacy,
   finance,
+  volunteers,
   atlas,
   passport,
 };

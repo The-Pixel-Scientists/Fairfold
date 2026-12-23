@@ -53,6 +53,11 @@ export const privacyFanOutQueue = defineFanOut('platform.privacy_fan_out', [
   'privacy.request_reminder_scan',
 ]);
 
+/** Migration 0411's daily fan-out, which sends each tenant the scan for volunteers' checks and training that lapse. */
+export const volunteersFanOutQueue = defineFanOut('platform.volunteers_fan_out', [
+  'volunteers.reminder_scan',
+]);
+
 /** Migration 0553's daily fan-out, which sends each tenant passport's scan for documents running out. */
 export const passportFanOutQueue = defineFanOut('platform.passport_fan_out', [
   'passport.document_reminder_scan',
@@ -73,6 +78,7 @@ export function platformHandlers(
     fanOutHandler(mailLogFanOutQueue, logger),
     fanOutHandler(reportFanOutQueue, logger),
     fanOutHandler(privacyFanOutQueue, logger),
+    fanOutHandler(volunteersFanOutQueue, logger),
     fanOutHandler(passportFanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),

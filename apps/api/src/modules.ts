@@ -179,6 +179,7 @@ import { insightComposition } from './modules/insight.ts';
 import { atlasComposition } from './modules/atlas.ts';
 import { passportComposition } from './modules/passport.ts';
 import { privacyComposition } from './modules/privacy.ts';
+import { volunteersComposition } from './modules/volunteers.ts';
 import type {
   AgentEndpoint,
   AgentPlatform,
@@ -447,6 +448,7 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   engageComposition,
   connectComposition,
   fundsComposition,
+  volunteersComposition,
   passportComposition,
   atlasComposition,
 ];
@@ -524,6 +526,10 @@ export function mergeCompositions(
       all.flatMap(({ taskOwners = [] }) => taskOwners),
       ({ kind }) => kind,
       'task owner',
+    ),
+    openToAll: byModule(
+      all.flatMap(({ openToAll = [] }) => openToAll),
+      'public page of',
     ),
   };
 }
@@ -651,7 +657,7 @@ export function composeModules(
       ...questionBankRoutes,
       ...currencyRoutes,
       ...daysOffRoutes,
-      ...publicRoutes(inputs.publicTenants, inputs.log),
+      ...publicRoutes(inputs.publicTenants, inputs.log, composed.openToAll),
       route(partyRoutes.getProfile, party.getProfile),
       route(partyRoutes.updateProfile, party.updateProfile),
       route(partyRoutes.recordConsent, party.recordConsent, {

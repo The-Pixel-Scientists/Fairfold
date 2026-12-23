@@ -80,6 +80,17 @@ and most of them are for whoever runs the install:
   who publish nothing are not on it. The demo's open grants are invented, and
   its own made-up postcodes are placed by hand.
 
+## Tools that follow v1.0
+
+These are not part of v1.0. They go into the releases after it.
+
+- **Volunteers.** Volunteers are not emailed when a shift is moved or
+  cancelled, or when their application moves on: they see it on the portal.
+  An expense claim takes no receipts, and there is no calendar feed of
+  someone's shifts. Records are kept until the person is erased, with no
+  retention period of their own. Fairfold records that a criminal record
+  check was seen, and never carries one out.
+
 ## Across the platform
 
 - **Single sign-on** works with OpenID Connect providers, such as Microsoft
