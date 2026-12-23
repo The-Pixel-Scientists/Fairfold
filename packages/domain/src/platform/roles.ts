@@ -515,8 +515,6 @@ export const plannedRoles: Readonly<Record<string, App>> = {
   fundraiser: 'console',
   gift_aid_claimer: 'console',
   membership_manager: 'console',
-  bid_manager: 'console',
-  bid_signatory: 'console',
 };
 
 /** Whether a role is offered: it belongs to no one tool, or its tool is finished. */
