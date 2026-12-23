@@ -10,6 +10,7 @@ import {
   Link,
   PageHeader,
   Panel,
+  PermittedLink,
   SummaryList,
   useCan,
   useLoad,
@@ -29,7 +30,6 @@ import { formatDay, number, shortMoney } from './words.ts';
 function Page() {
   const { state, retry } = useLoad(loadSuggestions);
   const manage = useCan('finder.bids.manage');
-  const map = useCan('atlas.map.read');
   const settings = useCan('finder.settings.manage');
   const navigate = useNavigate();
   const [adding, setAdding] = useState<Suggestion | null>(null);
@@ -41,7 +41,9 @@ function Page() {
       rowHeader: true,
       cell: (row) => (
         <span className="block max-w-96 min-w-48 whitespace-normal">
-          {map ? <Link to={openFunderPath(row.openFunderId)}>{row.name}</Link> : row.name}
+          <PermittedLink permission="atlas.map.read" to={openFunderPath(row.openFunderId)}>
+            {row.name}
+          </PermittedLink>
         </span>
       ),
     },
