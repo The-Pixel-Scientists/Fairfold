@@ -180,9 +180,37 @@ describe('the console home', () => {
   });
 
   it('tells whoever runs projects what is over budget, late or waiting for a contract', async () => {
+    const coming = (n: number, kind: string, title: string, on: string, late = false) => ({
+      kind,
+      id: `7b6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
+      recordId: ids.programme,
+      title,
+      about: 'Lunch club',
+      on,
+      late,
+      amountMinor: null,
+      currency: null,
+    });
     const overview = {
       openProjects: 4,
-      totals: [],
+      totals: [
+        {
+          currency: 'EUR',
+          projects: 1,
+          budgetMinor: 500_000,
+          spentMinor: 1_000,
+          promisedMinor: 0,
+          leftMinor: 499_000,
+        },
+        {
+          currency: 'GBP',
+          projects: 3,
+          budgetMinor: 6_000_000,
+          spentMinor: 2_345_600,
+          promisedMinor: 100_000,
+          leftMinor: 3_554_400,
+        },
+      ],
       currency: 'GBP',
       months: [],
       todo: {
@@ -197,7 +225,10 @@ describe('the console home', () => {
         contractsOver: 1,
         contractsLate: 0,
       },
-      coming: [],
+      coming: [
+        coming(1, 'payment', 'Hall hire', '2026-12-01', true),
+        coming(2, 'milestone', 'First workshop', '2027-01-08'),
+      ],
       warnDays: 30,
     };
     stubApi({
@@ -214,6 +245,16 @@ describe('the console home', () => {
     expect(titles).toHaveLength(3);
     expect(waiting.getByRole('link', { name: 'Open them' }).getAttribute('href')).toBe(
       '/northfield/activities/contracts?show=over',
+    );
+
+    const { section, tiles } = await figuresOf('Activities');
+    expect(tiles).toEqual([
+      'Projects under way4',
+      'Spent on them£23,456' + 'Of £60,000 budgeted',
+      'Next date8 January 2027' + 'Milestone: First workshop',
+    ]);
+    expect(section.getByRole('link', { name: 'Open activities' }).getAttribute('href')).toBe(
+      '/northfield/activities',
     );
   });
 

@@ -444,6 +444,7 @@ function PurchaseRecord({ loaded }: { loaded: Purchase }) {
               !purchase.project.closed &&
               ['quoting', 'ready', 'approved'].includes(state) && (
                 <Button
+                  variant="dangerOutline"
                   onClick={() => {
                     setCancelling(true);
                   }}

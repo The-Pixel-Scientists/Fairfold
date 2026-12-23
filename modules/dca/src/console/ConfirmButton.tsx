@@ -11,7 +11,7 @@ export function ConfirmButton<T>({
   detail,
   submit,
   tone = 'danger',
-  variant = 'quiet',
+  variant = tone === 'danger' ? 'dangerOutline' : 'quiet',
   action,
   onDone,
 }: {
@@ -23,7 +23,8 @@ export function ConfirmButton<T>({
   detail: string;
   submit: string;
   tone?: 'primary' | 'danger';
-  variant?: 'quiet' | 'secondary';
+  /** Outlined in red when it takes something away. The solid red is for the question's own button. */
+  variant?: 'quiet' | 'secondary' | 'dangerOutline';
   action: () => Promise<T>;
   onDone: (value: T) => void;
 }) {

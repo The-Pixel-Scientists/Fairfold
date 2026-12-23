@@ -8,6 +8,7 @@
 
 import {
   formatDay,
+  formatMoney,
   formatNumber,
   momentWords,
   readyModuleIds,
@@ -18,7 +19,7 @@ import { getMyTasks } from '@pixel-scientists/domain/tasks';
 import { listApprovals } from '@pixel-scientists/domain/workflow';
 import { listChecks, listScreeningMatches, listVisits } from '@pixel-scientists/assure/contracts';
 import { getFieldOverview } from '@pixel-scientists/field/contracts';
-import { dcaRoutes } from '@pixel-scientists/dca/contracts';
+import { comingKindLabels, dcaRoutes } from '@pixel-scientists/dca/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
@@ -689,6 +690,40 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       to: '/assure',
       action: 'Open due diligence',
       items: assure,
+    });
+  }
+
+  // Projects, for whoever runs them or buys for them. The money is in the organisation's own currency.
+  if (activities !== null && activities.openProjects > 0) {
+    const own = activities.totals.find(({ currency }) => currency === activities.currency);
+    const next = activities.coming.find((item) => !item.late);
+    figures.push({
+      key: 'activities',
+      title: 'Activities',
+      to: '/activities',
+      action: 'Open activities',
+      items: [
+        { label: 'Projects under way', value: count(activities.openProjects) },
+        ...(own === undefined
+          ? []
+          : [
+              {
+                label: 'Spent on them',
+                value: formatMoney({ amountMinor: own.spentMinor, currency: own.currency }),
+                ...(own.budgetMinor !== null && {
+                  detail: `Of ${formatMoney({ amountMinor: own.budgetMinor, currency: own.currency })} budgeted`,
+                }),
+              },
+            ]),
+        {
+          label: 'Next date',
+          value: next === undefined ? 'Nothing soon' : words(next.on),
+          detail:
+            next === undefined
+              ? `Nothing falls in the next ${count(activities.warnDays)} days`
+              : `${comingKindLabels[next.kind]}: ${next.title}`,
+        },
+      ],
     });
   }
 
