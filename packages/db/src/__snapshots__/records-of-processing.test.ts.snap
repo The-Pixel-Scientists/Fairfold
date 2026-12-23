@@ -8181,6 +8181,14 @@ exports[`the shipped map > matches the committed register 1`] = `
     "article9Condition": null,
     "columns": [
       {
+        "column": "abandoned_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "public",
+      },
+      {
         "column": "etag",
         "perField": false,
         "retention": {
@@ -8230,6 +8238,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "sha256",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "public",
+      },
+      {
+        "column": "since",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
