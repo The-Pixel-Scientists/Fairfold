@@ -328,6 +328,7 @@ function OneShare({
                 Approve and share
               </Button>
               <Button
+                variant="dangerOutline"
                 onClick={() => {
                   setOpen('refuse');
                 }}
