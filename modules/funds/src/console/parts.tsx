@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+  AccessAdvice,
   buttonClassName,
   EmptyState,
   Link,
@@ -47,7 +48,9 @@ export function FundsScreen({ title, children }: { title: string; children: Reac
         <>
           <PageHeading>{title}</PageHeading>
           <EmptyState title="You cannot see funds">
-            <p>Ask an administrator at your organisation to give you access to Fund Accounting.</p>
+            <AccessAdvice>
+              Ask an administrator at your organisation to give you access to Fund Accounting.
+            </AccessAdvice>
           </EmptyState>
         </>
       )}
