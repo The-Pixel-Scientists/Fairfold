@@ -5,8 +5,7 @@ working: outcomes, the indicators that measure them, the targets set for a
 year or a programme, and the results recorded against them. Trustees see
 progress on one page.
 
-It is a first version on synthetic data, on the demo, and part of v1.0,
-planned for 8 January 2027.
+It is part of v1.0, and on the demo.
 
 ## What this version includes
 
