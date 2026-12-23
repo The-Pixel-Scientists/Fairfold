@@ -13,6 +13,7 @@ import type { LightMyRequestResponse } from 'fastify';
 
 import { writeDemo } from '../../../../packages/db/seed/demo.ts';
 import { hollinsea } from '../../../../packages/db/seed/scenarios/demo/hollinsea.ts';
+import { digitalDen } from '../../../../packages/db/seed/scenarios/demo/workspace.ts';
 import { connectionSettings, withClient } from '../../../../packages/db/test/connect.ts';
 import {
   asMigratorIn,
@@ -37,7 +38,7 @@ import {
 import { createFileService, loadFileSettings } from '../../src/platform/files/index.ts';
 import type { Route } from '../../src/routes/register.ts';
 import { fileTestSettings, smtpTestSettings, testAuth, testSession } from '../support.ts';
-import { addMissing, STORED } from './missing.ts';
+import { addMissing, seatTrustee, STORED } from './missing.ts';
 import type { MadeRequest } from './requests.ts';
 
 export type MemberContract = Extract<RouteContract, { audience: 'console' | 'portal' }>;
@@ -180,10 +181,11 @@ export async function openWorld(port: string) {
     return signIn(tenant, app, { userId, membershipId });
   }
 
+  const run = randomBytes(4).toString('hex');
   const seeded = await withClient('migrator', (client) =>
     writeDemo(client, randomBytes(24).toString('base64url'), BANK_SECRET, {
-      ...hollinsea,
-      slug: `walk-${randomBytes(4).toString('hex')}`,
+      funder: { ...hollinsea, slug: `walk-${run}` },
+      charity: { ...digitalDen, slug: `walk-charity-${run}` },
     }),
   );
   const first: TestTenant = { id: seeded.id, slug: seeded.slug };
@@ -204,7 +206,8 @@ export async function openWorld(port: string) {
       );
     });
   const secondStaff = await join(second, 'console', everyConsoleRole);
-  const secondApplicant = await join(second, 'portal', ['applicant']);
+  const secondApplicant = await join(second, 'portal', ['applicant', 'trustee']);
+  await asMigratorIn(second.id, (client) => seatTrustee(client, second, secondApplicant));
   await restore(first);
   await restore(second);
 

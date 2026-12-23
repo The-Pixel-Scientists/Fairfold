@@ -5,6 +5,7 @@
 // it: the rest are made from the schema. An `undefined` leaves a field out.
 
 import { defaultTokens } from '@pixel-scientists/domain/platform';
+import { registerDefaults } from '@pixel-scientists/governance/contracts';
 import { suggestedSettings } from '@pixel-scientists/volunteers/contracts';
 
 import type { ByHand } from './requests.ts';
@@ -92,6 +93,11 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'PUT /console/outcome-frameworks/:frameworkId': framework,
   'POST /console/delegation-rules': delegation,
   'PUT /console/delegation-rules/:ruleId': delegation,
+  'PUT /console/governance-settings': () => ({ body: registerDefaults }),
+  'PUT /console/organisation-profile': body({ website: 'https://probe.example.org/' }),
+  'POST /console/organisation-profile/people': body({ newPerson: null }),
+  // A code of the right shape that no funder gave.
+  'POST /console/profile-shares/open': body({ code: '0'.repeat(20) }),
   'POST /console/fund-periods': period,
   'PUT /console/fund-periods/:periodId': period,
   'POST /console/volunteering/shifts': shift,

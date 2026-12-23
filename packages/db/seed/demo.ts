@@ -61,6 +61,9 @@ import { writeVolunteers } from './scenarios/demo/volunteers.ts';
 import { loadParts } from './scenarios/wave1/index.ts';
 import { partWriter, requireTenant } from './scenarios/wave1/write.ts';
 
+/** The demo's funder, and the charity it funds. */
+const demoTenants = { funder: hollinsea, charity: digitalDen };
+
 /** How long the reset waits for the API's and worker's locks on a table, each time. */
 const LOCK_TIMEOUT = '60s';
 
@@ -76,7 +79,7 @@ export async function writeDemo(
   client: pg.ClientBase,
   password: string,
   bankDetailsSecret?: string,
-  tenant: typeof hollinsea = hollinsea,
+  { funder: tenant, charity }: typeof demoTenants = demoTenants,
 ): Promise<SeededTenant> {
   const parts = await loadParts();
   await client.query('BEGIN');
@@ -121,8 +124,8 @@ export async function writeDemo(
     await writeFunds(writer);
     await writeVolunteers(writer);
     await writeField(writer);
-    const den = await writeTenant(client, digitalDen, password);
-    await writeProfiles(writer, partWriter(client, digitalDen, den, {}));
+    const den = await writeTenant(client, charity, password);
+    await writeProfiles(writer, partWriter(client, charity, den, {}));
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {

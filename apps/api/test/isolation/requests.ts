@@ -35,6 +35,7 @@ const numberOf = (value: unknown): number | undefined =>
 /** What a field of this name takes, where its schema cannot say so. */
 const KNOWN: Readonly<Record<string, unknown>> = {
   countryCode: 'GB',
+  email: 'probe@example.org',
   postcode: 'SW1A 1AA',
   scheme: 'GB-CHC',
   identifier: '1234567',

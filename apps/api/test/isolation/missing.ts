@@ -14,9 +14,24 @@ import {
   snapshotRow,
 } from '../../../../packages/db/test/assure/fixtures.ts';
 import { withClient } from '../../../../packages/db/test/connect.ts';
+import {
+  accessRow,
+  boardRow,
+  policyRow,
+  seatRow,
+  versionRow,
+} from '../../../../packages/db/test/governance/fixtures.ts';
 import { importJobRow, referenceRow } from '../../../../packages/db/test/crm/fixtures.ts';
 import { runRow } from '../../../../packages/db/test/insight/fixtures.ts';
 import { requestRow } from '../../../../packages/db/test/job-request/fixtures.ts';
+import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
+import {
+  addShareParts,
+  bankRow,
+  extraDetailRow,
+  profilePersonRow,
+  yearRow,
+} from '../../../../packages/db/test/passport/fixtures.ts';
 import {
   committedIn,
   insertRow,
@@ -39,6 +54,31 @@ type Client = Parameters<typeof insertRow>[0];
 export const STORED = Buffer.from(
   '%PDF-1.7\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
 );
+
+/**
+ * Lets a portal account into its funder's trustees' pages, with a seat on a
+ * group of its own. Without one, those pages refuse the account before they
+ * look for the record it asked for.
+ */
+export async function seatTrustee(
+  client: Client,
+  tenant: TestTenant,
+  account: { readonly userId: string; readonly membershipId: string },
+): Promise<void> {
+  const member = account.membershipId;
+  const person = await addPerson(client, tenant, { user_id: account.userId });
+  const board = await insertRow(client, 'governance.board', boardRow(tenant, member));
+  await insertRow(client, 'governance.board_member', seatRow(tenant, { member, board }, person));
+  const access = await insertRow(
+    client,
+    'governance.trustee_access',
+    accessRow(tenant, member, person),
+  );
+  await client.query(
+    "UPDATE governance.trustee_access SET status = 'active', membership_id = $2 WHERE id = $1",
+    [access, member],
+  );
+}
 
 export async function addMissing(tenant: TestTenant): Promise<void> {
   await withClient('migrator', (client) =>
@@ -129,6 +169,17 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
   };
   const onApplication = { application_id: application['id'], ...by };
 
+  // Organisation Profile. In the demo a charity keeps one, and the funder only asks for it.
+  const profile = await addShareParts(client, tenant);
+  await insertRow(
+    client,
+    'passport.profile_person',
+    profilePersonRow(tenant, member, profile.person),
+  );
+  await insertRow(client, 'passport.extra_detail', extraDetailRow(tenant, member));
+  await insertRow(client, 'passport.profile_year', yearRow(tenant, member));
+  await insertRow(client, 'passport.bank_evidence', bankRow(tenant, member));
+
   // Grants.
   // A file is added to a draft and a sign-off asked for by the member signed
   // in. What matters here is only that each row is there to ask for.
@@ -143,8 +194,16 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
     'app.workflow_definition_version',
     'app.approval_request',
     'forms.response',
+    'governance.policy_version',
   ];
   for (const table of checked) await client.query(`ALTER TABLE ${table} DISABLE TRIGGER USER`);
+  // The files a profile and a copy of one name are ones the walk's storage can send.
+  await client.query(
+    `UPDATE app.file SET sha256 = $1, size_bytes = $2
+      WHERE id IN (SELECT file_id FROM passport.document_version
+                   UNION SELECT file_id FROM passport.received_document)`,
+    [createHash('sha256').update(STORED).digest(), STORED.length],
+  );
   // No form in the demo's data asks for a file, and a published form never
   // changes, so row-level security is lifted for this one update.
   await client.query('ALTER TABLE grants.form_version NO FORCE ROW LEVEL SECURITY');
@@ -535,6 +594,23 @@ async function add(client: Client, tenant: TestTenant): Promise<void> {
       [requests[kind]],
     );
   }
+  // Governance. The demo's policies are all words on the page.
+  const policy = await insertRow(
+    client,
+    'governance.policy',
+    policyRow(tenant, member, { staff_read: true, trustees_read: true }),
+  );
+  await insertRow(
+    client,
+    'governance.policy_version',
+    versionRow(tenant, member, policy, {
+      file_id: await file(),
+      approved_at: '2026-04-01T09:00:00Z',
+      approved_by: member,
+      approved_on: '2026-04-01',
+      effective_on: '2026-04-01',
+    }),
+  );
   const provider = await make('auth.sso_provider', {
     kind: 'saml',
     name: 'Staff sign-in',

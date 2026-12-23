@@ -57,6 +57,20 @@ function volunteerOf(volunteer: string): string {
   return `(SELECT v.person_id FROM volunteers.volunteer v WHERE v.id = ${volunteer})`;
 }
 
+/** What the funder's trustee reaches in the portal, with the account that took up the invitation. */
+const ofTrustee = (from: string, param: string, where?: string): Place => ({
+  ...of(from, { [param]: 'id' }, where),
+  membership: "(SELECT membership_id FROM governance.trustee_access WHERE status = 'active')",
+});
+
+const TRUSTEE = "(SELECT person_id FROM governance.trustee_access WHERE status = 'active')";
+
+/** A policy anyone may read, and with a file where the route sends one. */
+const inForce = (file = ''): string =>
+  `retired_on IS NULL AND EXISTS (SELECT FROM governance.policy_version v
+     WHERE v.policy_id = policy.id AND v.effective_on <= current_date${file})`;
+const withFile = ' AND v.file_id IS NOT NULL';
+
 const evidence = (table: string, owner: string, column: string) =>
   of(table, { [owner]: column, fileId: 'file_id' });
 
@@ -330,7 +344,106 @@ export const places: Readonly<Record<string, Place>> = {
     'shift_id',
   ),
 
+  // Community votes.
+  '/console/votes/:voteId': of('grants.vote', { voteId: 'id' }),
+  '/console/votes/:voteId/options/:voteOptionId': of('grants.vote_option', {
+    voteId: 'vote_id',
+    voteOptionId: 'id',
+  }),
+  '/console/votes/:voteId/voters/:voterId': of('grants.vote_voter', {
+    voteId: 'vote_id',
+    voterId: 'id',
+  }),
+
+  // Organisation Profile: the funder's own, and those it asked for.
+  '/console/organisation-profile/:profileId': of('passport.profile', { profileId: 'id' }),
+  '/console/organisation-profile/extra-details/:detailId': of('passport.extra_detail', {
+    detailId: 'id',
+  }),
+  '/console/organisation-profile/people/:entryId': of('passport.profile_person', { entryId: 'id' }),
+  '/console/organisation-profile/years/:yearId': of('passport.profile_year', { yearId: 'id' }),
+  '/console/organisation-profile/bank-evidence/:accountId': of('passport.bank_evidence', {
+    accountId: 'id',
+  }),
+  '/console/organisation-profile/document-kinds/:kindId': of('passport.document_kind', {
+    kindId: 'id',
+  }),
+  '/console/organisation-profile/documents/:documentId': of('passport.document', {
+    documentId: 'id',
+  }),
+  '/console/organisation-profile/documents/:documentId/versions/:versionId': of(
+    'passport.document_version',
+    { documentId: 'document_id', versionId: 'id' },
+  ),
+  '/console/profile-shares/:shareId': of('passport.share', { shareId: 'id' }),
+  '/console/profile-connections/:connectionId': of('passport.funder_connection', {
+    connectionId: 'id',
+  }),
+  '/console/profile-requests/:requestId': of('passport.profile_request', { requestId: 'id' }),
+  '/console/received-profiles/:receivedId': of('passport.received_profile', { receivedId: 'id' }),
+  '/console/received-profiles/:receivedId/documents/:documentId': of(
+    'passport.received_document',
+    { receivedId: 'received_id', documentId: 'id' },
+    'file_id IS NOT NULL',
+  ),
+  '/console/received-profiles/:receivedId/people/:entryId': of('passport.received_person', {
+    receivedId: 'received_id',
+    entryId: 'id',
+  }),
+  '/console/profile-request-templates/:templateId': of('passport.request_template', {
+    templateId: 'id',
+  }),
+
   // Governance.
+  '/console/board-risks/:riskId': of('governance.risk', { riskId: 'id' }),
+  '/console/incidents/:incidentId': of('governance.incident', { incidentId: 'id' }),
+  '/console/incidents/:incidentId/notices/:noticeId': of('governance.incident_notice', {
+    incidentId: 'incident_id',
+    noticeId: 'id',
+  }),
+  '/console/policies/:policyId': of('governance.policy', { policyId: 'id' }),
+  '/console/policies/:policyId/versions/:versionId': of(
+    'governance.policy_version',
+    { policyId: 'policy_id', versionId: 'id' },
+    'file_id IS NOT NULL',
+  ),
+  '/console/policy-library/:policyId': of('governance.policy', { policyId: 'id' }, inForce()),
+  '/console/policy-library/:policyId/file': of(
+    'governance.policy',
+    { policyId: 'id' },
+    inForce(withFile),
+  ),
+  // Only the person who declared an interest ends it here, and staff do so in the console.
+  '/console/own-interests/:interestId': {
+    from: `governance.declared_interest i
+      JOIN party.person p ON p.id = i.person_id JOIN app.membership m ON m.user_id = p.user_id`,
+    ids: { interestId: 'i.id' },
+    where: "NOT m.roles && ARRAY['applicant', 'trustee']",
+    membership: 'm.id',
+  },
+  // An invitation nobody has taken up, so the trustee's own pages stay open.
+  '/console/trustee-access/:accessId': of(
+    'governance.trustee_access',
+    { accessId: 'id' },
+    "status = 'invited'",
+  ),
+  '/portal/board/meetings/:meetingId': ofTrustee(
+    'governance.meeting',
+    'meetingId',
+    `EXISTS (SELECT FROM governance.board_member s
+       WHERE s.board_id = meeting.board_id AND s.person_id = ${TRUSTEE})`,
+  ),
+  '/portal/board/policies/:policyId': ofTrustee('governance.policy', 'policyId', inForce()),
+  '/portal/board/policies/:policyId/file': ofTrustee(
+    'governance.policy',
+    'policyId',
+    inForce(withFile),
+  ),
+  '/portal/board/interests/:interestId': ofTrustee(
+    'governance.declared_interest',
+    'interestId',
+    `person_id = ${TRUSTEE}`,
+  ),
   '/console/boards/:boardId': of('governance.board', { boardId: 'id' }),
   '/console/board-members/:memberId': of('governance.board_member', { memberId: 'id' }),
   '/console/board-meetings/:meetingId': of('governance.meeting', { meetingId: 'id' }),
@@ -596,9 +709,12 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   goingId: 'membershipId',
   programme: 'programmeId',
   submission: 'submissionId',
+  application: 'submissionId',
   stage: 'stageId',
   interestRoundId: 'roundId',
   parentId: 'boardId',
+  board: 'boardId',
+  owner: 'membershipId',
   boardDecisionId: 'decisionId',
   processingActivityId: 'activityId',
   registrationFormId: 'formId',
@@ -627,6 +743,8 @@ export const named: Readonly<Record<string, Place>> = {
     { membershipId: 'id' },
     "roles @> ARRAY['programme_manager'] AND status = 'active'",
   ),
+  optionId: of('grants.vote_option', { optionId: 'id' }),
+  connection: of('passport.funder_connection', { connection: 'id' }),
   indicatorId: of('impact.indicator', { indicatorId: 'id' }),
   outcomeId: of('impact.outcome', { outcomeId: 'id' }),
   budgetLineId: of('grants.budget_line', { budgetLineId: 'id' }),
