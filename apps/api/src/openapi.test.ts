@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import type { FastifyInstance } from 'fastify';
@@ -98,8 +99,12 @@ describe('GET /openapi.json', () => {
   it('matches apps/api/openapi.json, so a change to the API shows in review', async () => {
     const server = await startApp();
     const response = await server.inject({ url: '/openapi.json' });
+    // Formatting tens of megabytes takes most of the time this file has, so
+    // it waits for a difference. `pnpm format:check` covers the file's layout.
+    const committed = await readFile(COMMITTED, 'utf8').catch(() => 'null');
+    if (JSON.stringify(JSON.parse(committed)) === JSON.stringify(response.json())) return;
 
     // To accept an intended change, run `pnpm test:unit -- apps/api -u` and commit the new file.
     await expect(await formatted(response.body)).toMatchFileSnapshot(COMMITTED);
-  });
+  }, 60_000);
 });
