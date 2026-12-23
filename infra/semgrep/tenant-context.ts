@@ -74,6 +74,9 @@ sql`SELECT "APP"."CREATE_TENANT"(${'northfield'}, ${'Northfield'})`;
 // ruleid: tps-create-tenant-only-in-operator
 await withTenantAt(db, 'northfield', work);
 
+// ruleid: tps-create-tenant-only-in-operator
+await currentRestore(db);
+
 // ok: tps-create-tenant-only-in-operator
 sql`SELECT app.public_tenant(${'northfield'})`;
 

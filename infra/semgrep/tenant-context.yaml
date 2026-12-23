@@ -49,17 +49,19 @@ rules:
   # Tenant creation runs as app_worker through app.create_tenant() and is
   # the operator's alone (ADR 0019): createTenant() in packages/db/src and
   # the command in apps/api/src/operator/. So is withTenantAt(), which finds
-  # a tenant by its slug for a new first invitation (#152).
+  # a tenant by its slug for a new first invitation (#152), and
+  # currentRestore(), which lists every tenant after a restore (ADR 0011).
   - id: tps-create-tenant-only-in-operator
     languages: [typescript, javascript]
     severity: ERROR
     message: >-
       Only packages/db/src and apps/api/src/operator/ may call
-      createTenant(), app.create_tenant() or withTenantAt(). Tenants are
-      created, and their first administrator invited again, by the operator
-      commands pnpm tenant:create and pnpm tenant:invite-admin (ADR 0019).
+      createTenant(), app.create_tenant(), withTenantAt() or
+      currentRestore(). Tenants are created, their first administrator
+      invited again and their people erased again after a restore by the
+      operator commands alone (ADR 0019, ADR 0011).
     pattern-either:
-      - pattern-regex: \b(?:createTenant|withTenantAt)\b
+      - pattern-regex: \b(?:createTenant|withTenantAt|currentRestore)\b
       - pattern: '"=~/(?i)\bapp[\s\x22]*\.[\s\x22]*create_tenant\b/"'
     paths:
       exclude:
