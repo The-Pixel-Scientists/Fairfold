@@ -49,7 +49,12 @@ import type {
   RubricInput,
   StagesInput,
 } from '../../contracts/index.ts';
-import { MAX_POOL_ADD, MAX_VIEW_NAME_LENGTH, reviewKinds } from '../../contracts/index.ts';
+import {
+  MAX_FILE_REVIEWERS,
+  MAX_POOL_ADD,
+  MAX_VIEW_NAME_LENGTH,
+  reviewKinds,
+} from '../../contracts/index.ts';
 import { tenantFields } from '../award/fields.ts';
 import { readPool } from '../assessment/pool.ts';
 import { flowTargets, latestQuestions } from '../flow/store.ts';
@@ -198,7 +203,12 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
       ...(setting === null ? {} : { reminders: remindersForFile(setting) }),
       ...(reviewers.length === 0
         ? {}
-        : { reviewers: reviewers.map(({ membershipId }) => membershipId).sort() }),
+        : {
+            reviewers: reviewers
+              .map(({ membershipId }) => membershipId)
+              .sort()
+              .slice(0, MAX_FILE_REVIEWERS),
+          }),
     };
   }
 

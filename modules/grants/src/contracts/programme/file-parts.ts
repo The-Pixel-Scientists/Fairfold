@@ -30,9 +30,13 @@ import { viewFilterSchema, viewInputSchema } from '../views/schemas.ts';
 import { programmeMessages } from './messages.ts';
 import { line } from './text.ts';
 
-const MAX_FILE_LABELS = 200;
-const MAX_FILE_VIEWS = 100;
-const MAX_FILE_REVIEWERS = 200;
+/**
+ * The most of each a file holds. An organisation has no limit of its own on
+ * any of them, so a download keeps to these (server/programme/file-read.ts).
+ */
+export const MAX_FILE_LABELS = 1000;
+export const MAX_FILE_VIEWS = 1000;
+export const MAX_FILE_REVIEWERS = 1000;
 
 /** A stage, by its name in the round. */
 const stageName = line(60, programmeMessages.stageName);

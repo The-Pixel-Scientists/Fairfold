@@ -9,6 +9,7 @@
 import { questionsOf, savesToOf, type FormDefinition } from '@pixel-scientists/domain/forms';
 import type { CustomField } from '@pixel-scientists/domain/platform';
 
+import { MAX_FILE_LABELS, MAX_FILE_VIEWS } from '../../contracts/index.ts';
 import type {
   Flow,
   FlowFile,
@@ -124,9 +125,9 @@ export function viewsForFile(
   rounds: readonly { readonly id: string; readonly stages: readonly NamedStage[] }[],
   names: Names,
 ): ViewsFile {
-  return views.flatMap(({ name, filter, sort, columns }) => {
+  const kept = views.flatMap(({ name, filter, sort, columns }) => {
     const { programmeId: of, roundId, stageId, labelId, ownerId, q, ...rest } = filter;
-    const { organisationId, applicantPersonId, ...kept } = rest;
+    const { organisationId, applicantPersonId, ...others } = rest;
     if ((q ?? '') !== '' || organisationId !== undefined || applicantPersonId !== undefined) {
       return [];
     }
@@ -148,7 +149,7 @@ export function viewsForFile(
         filter: {
           ...(one ? { round } : {}),
           ...(stage === undefined ? {} : { stage }),
-          ...kept,
+          ...others,
           ...(label === undefined ? {} : { label }),
           ...(ownerId === undefined ? {} : { owner: ownerId }),
         },
@@ -157,6 +158,15 @@ export function viewsForFile(
       },
     ];
   });
+  return kept.slice(0, MAX_FILE_VIEWS);
+}
+
+/** As many labels as a file holds. Those its flows and views name come first, as they need them. */
+export function labelsThatFit(labels: LabelsFile, named: ReadonlySet<string>): LabelsFile {
+  if (labels.length <= MAX_FILE_LABELS) return labels;
+  const needed = labels.filter(({ name }) => named.has(name));
+  const others = labels.filter(({ name }) => !named.has(name));
+  return [...needed, ...others].slice(0, MAX_FILE_LABELS);
 }
 
 /** The labels on the programme's submissions, and those its flows and views name, by name. */
@@ -184,9 +194,10 @@ export async function labelsForFile(
     .where('archived', '=', false)
     .orderBy((eb) => eb.fn('lower', ['name']))
     .execute();
-  return rows
+  const labels = rows
     .filter(({ id, name }) => ids.has(id) || named.has(name))
     .map(({ name, colour }) => ({ name, colour }));
+  return labelsThatFit(labels, named);
 }
 
 /** The names of the labels that flows and views in a file use. */

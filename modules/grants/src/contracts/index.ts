@@ -741,6 +741,9 @@ export {
   type ProgrammeImport,
 } from './programme/file.ts';
 export {
+  MAX_FILE_LABELS,
+  MAX_FILE_REVIEWERS,
+  MAX_FILE_VIEWS,
   type FlowFile,
   type LabelsFile,
   type RemindersFile,

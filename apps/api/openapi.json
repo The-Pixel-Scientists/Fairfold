@@ -69827,7 +69827,7 @@
                             "additionalProperties": false
                           },
                           "reviewers": {
-                            "maxItems": 200,
+                            "maxItems": 1000,
                             "type": "array",
                             "items": {
                               "type": "string",
@@ -69841,7 +69841,7 @@
                       }
                     },
                     "labels": {
-                      "maxItems": 200,
+                      "maxItems": 1000,
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -69950,7 +69950,7 @@
                       }
                     },
                     "views": {
-                      "maxItems": 100,
+                      "maxItems": 1000,
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -78581,7 +78581,7 @@
                           "additionalProperties": false
                         },
                         "reviewers": {
-                          "maxItems": 200,
+                          "maxItems": 1000,
                           "type": "array",
                           "items": {
                             "type": "string",
@@ -78595,7 +78595,7 @@
                     }
                   },
                   "labels": {
-                    "maxItems": 200,
+                    "maxItems": 1000,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -78696,7 +78696,7 @@
                     }
                   },
                   "views": {
-                    "maxItems": 100,
+                    "maxItems": 1000,
                     "type": "array",
                     "items": {
                       "type": "object",
