@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The answers of Xero's accounting API, as much of each as is read. Any
-// other field is let through and not looked at.
+// other field is dropped as the answer is read, and kept nowhere.
 
 import { z } from 'zod';
 
 const text = z.string().nullish();
-const itemSchema = z.looseObject({
+const itemSchema = z.object({
   InvoiceID: text,
   PaymentID: text,
   BankTransactionID: text,
@@ -21,8 +21,8 @@ const itemSchema = z.looseObject({
 });
 
 /** Its chart of accounts. */
-export const xeroAccountsSchema = z.array(
-  z.looseObject({
+const accountsSchema = z.array(
+  z.object({
     AccountID: z.string(),
     Code: text,
     Name: z.string(),
@@ -33,25 +33,25 @@ export const xeroAccountsSchema = z.array(
   }),
 );
 /** Its tracking categories, each with its options. */
-export const xeroCategoriesSchema = z.array(
-  z.looseObject({
+const categoriesSchema = z.array(
+  z.object({
     TrackingCategoryID: z.string(),
     Name: z.string(),
     Status: text,
     Options: z
-      .array(z.looseObject({ TrackingOptionID: z.string(), Name: z.string(), Status: text }))
+      .array(z.object({ TrackingOptionID: z.string(), Name: z.string(), Status: text }))
       .nullish(),
   }),
 );
 /** Why it refused something. */
-export const xeroErrorSchema = z.looseObject({
+export const xeroErrorSchema = z.object({
   Message: text,
   Detail: text,
   error: text,
   Elements: z
     .array(
-      z.looseObject({
-        ValidationErrors: z.array(z.looseObject({ Message: text })).nullish(),
+      z.object({
+        ValidationErrors: z.array(z.object({ Message: text })).nullish(),
       }),
     )
     .nullish(),
@@ -59,16 +59,21 @@ export const xeroErrorSchema = z.looseObject({
 
 /** An invoice, payment, bank transaction, journal or contact. */
 export type XeroItem = z.infer<typeof itemSchema>;
-export const xeroItemsSchema = z.array(itemSchema);
 
 /** The set of accounts the app opens. */
-export const xeroOrganisationsSchema = z.array(
-  z.looseObject({ Name: z.string(), BaseCurrency: z.string() }),
-);
+const organisationsSchema = z.array(z.object({ Name: z.string(), BaseCurrency: z.string() }));
+const itemsSchema = z.array(itemSchema);
 
-export const xeroTokenSchema = z.looseObject({ access_token: z.string().min(1) });
+export const xeroTokenSchema = z.object({ access_token: z.string().min(1) });
 /** Every answer is an object that holds a list under the name of what was asked for. */
-export const xeroAnswerSchema = z.record(z.string(), z.unknown());
-
-/** What reads a list out of an answer. */
-export type XeroSchema<T> = z.ZodType<T>;
+export const xeroAnswerSchema = z.object({
+  Accounts: accountsSchema.nullish(),
+  BankTransactions: itemsSchema.nullish(),
+  Contacts: itemsSchema.nullish(),
+  Invoices: itemsSchema.nullish(),
+  ManualJournals: itemsSchema.nullish(),
+  Organisations: organisationsSchema.nullish(),
+  Payments: itemsSchema.nullish(),
+  TrackingCategories: categoriesSchema.nullish(),
+});
+export type XeroAnswer = z.infer<typeof xeroAnswerSchema>;
