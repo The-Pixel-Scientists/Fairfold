@@ -225,7 +225,7 @@ key and compares row counts and file hashes.
    | Setting | Value |
    | --- | --- |
    | `TPS_DRILL_HOST` | The new server's host name, on port 5432 |
-   | `TPS_DRILL_SSLMODE` | `verify-full` for a server reached over a network; `disable` (the default) only on a private one |
+   | `TPS_DRILL_TLS_CA_FILE` | The certificate authority of a server reached over a network, whose name is then checked. Without it the connection is not encrypted, so leave it out only on a private network |
    | `TPS_DRILL_POSTGRES_PASSWORD_FILE` | A file holding the superuser's password |
    | `TPS_DRILL_IDENTITY_FILE` | The private key from step 3 |
    | `TPS_RESTORE_DATABASE` | The new database's name, where it is not `tps_restored` |

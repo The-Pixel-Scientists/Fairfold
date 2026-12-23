@@ -77,7 +77,14 @@ bin=/usr/lib/postgresql/17/bin
 connect_to() { # host database: sets $target
   printf '%s:5432:%s:postgres:%s\n' "$1" "$2" "$(cat "$TPS_DRILL_POSTGRES_PASSWORD_FILE")" >"$work/pgpass"
   export PGPASSFILE="$work/pgpass"
-  target="host=$1 port=5432 dbname=$2 user=postgres sslmode=${TPS_DRILL_SSLMODE:-disable}"
+  target="host=$1 port=5432 dbname=$2 user=postgres"
+  # The Compose kit's servers and the chart's throwaway one are on private
+  # networks or loopback. Any other is checked against its authority.
+  if [ -n "${TPS_DRILL_TLS_CA_FILE:-}" ]; then
+    target="$target sslmode=verify-full sslrootcert=$TPS_DRILL_TLS_CA_FILE"
+  else
+    target="$target sslmode=disable"
+  fi
 }
 
 query() { # psql's options
