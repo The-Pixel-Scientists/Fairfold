@@ -165,7 +165,7 @@ export function funderHandlers(deps: FinderDependencies) {
       currency,
       website: row.website,
       about: row.about,
-      openFunderId: (await deps.openData(tx)) === null ? null : row.open_funder_id,
+      openFunderId: row.open_funder_id,
       contacts: await contactsOf(tx, funderId),
       funds: await fundsOf(tx, deps, funderId),
       bids: await summaries(tx, deps, bids),

@@ -678595,6 +678595,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -678602,7 +678607,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -679996,6 +680001,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -680003,7 +680013,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -680825,6 +680835,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -680832,7 +680847,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -681637,6 +681652,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -681644,7 +681664,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -682415,6 +682435,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -682422,7 +682447,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -683569,6 +683594,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -683576,7 +683606,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -684400,6 +684430,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -684407,7 +684442,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -685364,6 +685399,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -685371,7 +685411,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -686143,6 +686183,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -686150,7 +686195,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -686879,6 +686924,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -686886,7 +686936,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -687650,6 +687700,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -687657,7 +687712,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -688386,6 +688441,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -688393,7 +688453,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -689145,6 +689205,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -689152,7 +689217,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -690247,6 +690312,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -690254,7 +690324,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -691500,6 +691570,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -691507,7 +691582,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }
@@ -692320,6 +692395,11 @@
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
                                   "name": { "type": "string" },
+                                  "versionId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
                                   "version": {
                                     "type": "integer",
                                     "minimum": 1,
@@ -692327,7 +692407,7 @@
                                   },
                                   "newer": { "type": "boolean" }
                                 },
-                                "required": ["id", "name", "version", "newer"],
+                                "required": ["id", "name", "versionId", "version", "newer"],
                                 "additionalProperties": false
                               },
                               { "type": "null" }

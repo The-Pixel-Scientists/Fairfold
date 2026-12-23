@@ -134,7 +134,13 @@ export const bid: Bid = {
       limit: { kind: 'words', count: 5 },
       answer: 'One household in five has no computer.',
       ready: false,
-      from: { id: ids.answer, name: 'Why people here are offline', version: 1, newer: true },
+      from: {
+        id: ids.answer,
+        name: 'Why people here are offline',
+        versionId: ids.version,
+        version: 1,
+        newer: true,
+      },
     },
     {
       id: ids.blank,

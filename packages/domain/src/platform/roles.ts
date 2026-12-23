@@ -447,6 +447,7 @@ export const roles = {
       'platform.tasks.use',
       'platform.lists.download',
       'platform.approvals.read',
+      'party.records.read',
       'finder.bids.read',
       'finder.bids.manage',
       'passport.profile.read',

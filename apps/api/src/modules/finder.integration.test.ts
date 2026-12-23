@@ -447,6 +447,37 @@ describe('a funder and its funds', () => {
     expect(todo.items).toMatchObject([{ kind: 'fund_closing', id: fund.id }]);
   });
 
+  it('stops asking about a fund once its funder is no longer followed', async () => {
+    const follow = (archived: boolean) =>
+      ok<Funder>('PUT', `/funders/${funder.id}`, { ...funderBody(), archived });
+    const names = async (show: string) =>
+      (await ok<FundList>('GET', `/funds?show=${show}`)).items.map(({ name }) => name);
+    await follow(true);
+    expect((await overview()).todo.items).toEqual([]);
+    expect(await names('closing')).toEqual([]);
+    expect(await names('archived')).toContain('Strong Communities');
+    await follow(false);
+    expect((await overview()).todo.items).toMatchObject([{ kind: 'fund_closing', id: fund.id }]);
+    expect(await names('archived')).toEqual([]);
+  });
+
+  it('keeps its match in open data when it is changed while the Funding Map is off', async () => {
+    const openFunderId = randomUUID();
+    await asMigratorIn(tenant.id, (client) =>
+      client.query('UPDATE finder.funder SET open_funder_id = $2 WHERE id = $1', [
+        funder.id,
+        openFunderId,
+      ]),
+    );
+    const read = await ok<Funder>('GET', `/funders/${funder.id}`);
+    expect(read.openFunderId).toBe(openFunderId);
+    const saved = await ok<Funder>('PUT', `/funders/${funder.id}`, {
+      ...funderBody({ about: 'Likes a call first.', openFunderId: read.openFunderId }),
+      archived: false,
+    });
+    expect(saved).toMatchObject({ about: 'Likes a call first.', openFunderId });
+  });
+
   it('finds nobody to suggest while the Funding Map is off, and says so', async () => {
     expect(await ok<SuggestionList>('GET', '/suggestions')).toMatchObject({
       mapOn: false,
@@ -558,7 +589,12 @@ describe('a bid', () => {
     });
     bid = await ok<Bid>('PUT', at(`/questions/${who?.id ?? ''}`), reply({}));
     expect(bid.gaps).toContain('answer_too_long');
-    expect(bid.questions[0]?.from).toMatchObject({ name: 'About us', version: 2, newer: false });
+    expect(bid.questions[0]?.from).toMatchObject({
+      name: 'About us',
+      versionId: from?.versionId,
+      version: 2,
+      newer: false,
+    });
     expect(await refused('PUT', at(`/questions/${who?.id ?? ''}`), reply({ answer: '' }))).toEqual([
       400,
       'Write an answer before you mark it ready.',
