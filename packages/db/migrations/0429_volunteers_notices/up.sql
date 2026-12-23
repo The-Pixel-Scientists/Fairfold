@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0418, up: emails to volunteers. One when staff give them a place
+-- Migration 0429, up: emails to volunteers. One when staff give them a place
 -- on a shift or take it away, when a shift they have a place on moves or is
 -- cancelled, and when there is news of their application or a claim. The row
 -- is written with the change it tells of, and the worker sends it, so a

@@ -11,5 +11,5 @@
 - A volunteer's own pages in the portal.
 - Volunteering on a person's CRM page, for staff who may read it.
 - Emails to volunteers about their shifts, applications and expense claims
-  (migration 0418), which an organisation can switch off.
+  (migration 0429), which an organisation can switch off.
 - Seven warehouse tables, at model version 14.

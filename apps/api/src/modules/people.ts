@@ -6,7 +6,7 @@
 // security keeps each answer in the caller's organisation, and the platform
 // has checked the module switch, the permission and the step-up window
 // before it runs. The public route sets no tenant: it reads through
-// people.public_vacancies() alone (migration 0416), and an organisation with
+// people.public_vacancies() alone (migration 0427), and an organisation with
 // no open job reads the same as one that does not exist.
 //
 // Names come through the party module's server and members' names from their
@@ -64,7 +64,7 @@ import {
 import { personEmails } from './person-email.ts';
 import type { ModuleFactory } from './types.ts';
 
-/** Migration 0415's queues: the daily scan holds a slot, the send one notice row's id. */
+/** Migration 0426's queues: the daily scan holds a slot, the send one notice row's id. */
 export const candidateClearQueue = defineQueue(
   'people.clear_scan',
   'tenant',

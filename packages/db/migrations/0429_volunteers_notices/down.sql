@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0418, down: volunteers are no longer emailed. It refuses, before
+-- Migration 0429, down: volunteers are no longer emailed. It refuses, before
 -- it changes anything, while the table holds a row or its queue a job, as
 -- migration 0163's does and for its reasons.
 
@@ -8,7 +8,7 @@ DO $refuse$
 BEGIN
   ALTER TABLE volunteers.notice ADD CONSTRAINT rollback_empty CHECK (false);
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0418 cannot be rolled back while volunteers.notice holds rows: they would be lost with their table.'
+  RAISE EXCEPTION 'Migration 0429 cannot be rolled back while volunteers.notice holds rows: they would be lost with their table.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

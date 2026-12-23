@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The people tables' own rules (migrations 0414 to 0416): one open
+// The people tables' own rules (migrations 0425 to 0427): one open
 // application each, scores fixed once sent, a check with nowhere to put what
 // it says, and clearing a candidate, which waits for their time to be up or
 // for their erasure and then leaves nothing that is about them.

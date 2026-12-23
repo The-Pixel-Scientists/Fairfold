@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0415, up: the people who apply (ADR 0077): their applications,
+-- Migration 0426, up: the people who apply (ADR 0077): their applications,
 -- the panel's scores, interviews, offers, equality monitoring answers and
 -- the emails that say there is news.
 --

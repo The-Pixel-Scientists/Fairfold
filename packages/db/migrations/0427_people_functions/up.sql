@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0416, up: Recruitment's two approved definer functions (ADR
+-- Migration 0427, up: Recruitment's two approved definer functions (ADR
 -- 0023, ADR 0077), each with an owner role that owns nothing else.
 --
 -- people.public_vacancies(slug) is behind reading a tenant's open jobs

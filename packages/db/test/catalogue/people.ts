@@ -9,7 +9,7 @@ const columns = (verb: string, table: string, names: readonly string[]) =>
 
 export const people: SchemaCatalogue = {
   executableBy: [
-    // An organisation's open jobs by slug, with no tenant set (ADR 0035, migration 0416).
+    // An organisation's open jobs by slug, with no tenant set (ADR 0035, migration 0427).
     ['people.public_vacancies(text)', ['app_api']],
     // Deleting what is held about a candidate whose time is up, or who is erased (ADR 0077).
     ['people.clear_candidate(uuid)', ['app_worker']],

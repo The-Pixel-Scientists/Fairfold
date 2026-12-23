@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Emails to volunteers (migration 0418): a place on a shift given or taken
+// Emails to volunteers (migration 0429): a place on a shift given or taken
 // away by staff, a shift they have a place on moved or cancelled, and news of
 // an application or a claim. The row is written with the change it tells of
 // and sent by the worker, so a change that fails sends nothing.

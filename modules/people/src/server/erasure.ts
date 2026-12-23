@@ -2,7 +2,7 @@
 //
 // The people module's contribution to erasure (ADR 0016, ADR 0027). An
 // erased person's applications are cleared at once, through the same
-// database function the organisation's own schedule uses (migration 0416):
+// database function the organisation's own schedule uses (migration 0427):
 // their files, answers, equality answers and everything written about them
 // go, with the link to them. The ids, days and scores that stay name nobody.
 //

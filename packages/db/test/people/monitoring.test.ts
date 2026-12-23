@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Who can reach people.monitoring_response (migration 0415, ADR 0032). Only
+// Who can reach people.monitoring_response (migration 0426, ADR 0032). Only
 // the API for its own module, the worker for a copy someone asks for, the
 // backup, and the function that clears a candidate, which deletes and never
 // reads. No view, foreign key or other function touches it, so no list, score

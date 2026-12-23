@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migrations 0414 and 0415 copy lists and caps from the
+// The checks in migrations 0425 and 0426 copy lists and caps from the
 // people contracts. This reads each check back from the database and
 // compares it with what it copies, so neither can change alone. packages/db
 // has no dependency on a module, so the contracts are loaded by path at run
@@ -59,7 +59,7 @@ function longest(name: string): number {
   return Number(cap);
 }
 
-describe('the people checks in migrations 0414 and 0415', () => {
+describe('the people checks in migrations 0425 and 0426', () => {
   it('copy every list the contracts name', () => {
     expect(literals('stage_kind_check')).toEqual(people.stageKinds);
     expect(literals('list_item_list_check')).toEqual(people.listNames);

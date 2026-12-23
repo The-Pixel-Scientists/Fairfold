@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0417, up: Recruitment feeds the warehouse. app_warehouse reads
+-- Migration 0428, up: Recruitment feeds the warehouse. app_warehouse reads
 -- the columns the people data contract sends, and the tenant id each table's
 -- row-level security checks. A candidate goes as a row with no name and no
 -- link to a person: only their vacancy, stage, source and dates. Nothing

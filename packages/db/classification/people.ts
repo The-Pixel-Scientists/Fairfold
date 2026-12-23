@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Field classification for the people schema, Recruitment's own (migrations
-// 0414 and 0415, ADR 0016, ADR 0077). How an organisation recruits, its
+// 0425 and 0426, ADR 0016, ADR 0077). How an organisation recruits, its
 // vacancies, what it scores and what it asks are its own words and must not
 // name a person; the screens say so beside the box. people.candidate names
 // one person in the shared record, and every other row about someone names

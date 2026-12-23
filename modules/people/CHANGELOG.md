@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The first version of Recruitment (migrations 0414 to 0417,
+- The first version of Recruitment (migrations 0425 to 0428,
   [ADR 0077](../../docs/adr/0077-recruitment.md)): vacancies with approval to
   recruit, adverts on the portal, applications through the organisation's own
   forms, shortlisting without names, scoring by several people who do not see

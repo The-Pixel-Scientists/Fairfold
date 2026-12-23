@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0415, down: remove the people who applied, in reverse order. It
+-- Migration 0426, down: remove the people who applied, in reverse order. It
 -- refuses, before it changes anything, while any of its tables holds a row,
 -- as migration 0163's does and for its reasons.
 
@@ -23,7 +23,7 @@ BEGIN
                               own_table);
   END LOOP;
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0415 cannot be rolled back while people holds rows: they would be lost with their tables.'
+  RAISE EXCEPTION 'Migration 0426 cannot be rolled back while people holds rows: they would be lost with their tables.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

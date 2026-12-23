@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Deleting what is held about a candidate once the organisation's time is
-// up (migration 0416, ADR 0077). Each morning the worker's scan finds who is
+// up (migration 0427, ADR 0077). Each morning the worker's scan finds who is
 // due and clears them through people.clear_candidate(), which checks the
 // time itself: no one, the worker included, can clear a candidate early. An
 // application nobody has settled has not ended, so it is never due; the

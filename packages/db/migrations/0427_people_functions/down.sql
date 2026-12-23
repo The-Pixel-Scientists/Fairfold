@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0416, down: remove people.clear_candidate() and
+-- Migration 0427, down: remove people.clear_candidate() and
 -- people.public_vacancies() with every right and policy their owners were
 -- given. No row changes. The owner roles stay: the roles script, not a
 -- migration, creates and removes roles.

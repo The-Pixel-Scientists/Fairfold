@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the people tests (migrations 0414 to 0416), with plainly
+// Fixtures for the people tests (migrations 0425 to 0427), with plainly
 // synthetic values. Rows are added through a client with the tenant set, as
 // migrator.
 

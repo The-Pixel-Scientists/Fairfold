@@ -61,7 +61,7 @@ export const volunteerReminderScanQueue = defineQueue(
   z.strictObject({ slot: idSchema }),
 );
 
-/** Migration 0418's queue: one notice row's id. */
+/** Migration 0429's queue: one notice row's id. */
 export const volunteerNoticeQueue = defineQueue(
   'volunteers.notice_send',
   'tenant',

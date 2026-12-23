@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The email that tells a candidate there is news of their application
-// (migration 0415). It names no job, no stage and no answer: a mailbox can
+// (migration 0426). It names no job, no stage and no answer: a mailbox can
 // be read by others, so it says to sign in and links to their applications.
 // The row is written with the change it tells of and sent by the worker, so
 // a change that fails sends nothing.

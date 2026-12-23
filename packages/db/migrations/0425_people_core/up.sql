@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0414, up: the people schema (ADR 0016, ADR 0077), the
+-- Migration 0425, up: the people schema (ADR 0016, ADR 0077), the
 -- Recruitment tool's own: how an organisation recruits, its vacancies, who
 -- sits on each one's panel, and what they score and ask.
 --

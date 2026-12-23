@@ -113,7 +113,7 @@ describe('the app schema', () => {
         'owner_crm_receive_logged_email USAGE',
         // Reading a tenant's open volunteering roles before sign-in, migration 0412.
         'owner_volunteers_public_roles USAGE',
-        // Reading a tenant's open jobs before sign-in, and clearing a candidate, migration 0416.
+        // Reading a tenant's open jobs before sign-in, and clearing a candidate, migration 0427.
         'owner_people_public_vacancies USAGE',
         'owner_people_clear_candidate USAGE',
       ].sort(),
@@ -151,7 +151,7 @@ describe('app.current_tenant_id()', () => {
         'owner_grants_clear_answer_fields',
         'owner_app_destroy_subject_key',
         'owner_party_is_erased',
-        // Clearing a candidate, migration 0416.
+        // Clearing a candidate, migration 0427.
         'owner_people_clear_candidate',
         // The tenant policies on its tables call it, migration 0040.
         'app_operator',
