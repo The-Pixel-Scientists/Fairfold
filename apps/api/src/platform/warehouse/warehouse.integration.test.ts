@@ -37,6 +37,7 @@ import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
+import { volunteersWarehouse } from '@pixel-scientists/volunteers/server';
 
 // Each request runs a few statements in a transaction, which is slow on a busy machine.
 vi.setConfig({ testTimeout: 60_000 });
@@ -639,6 +640,7 @@ describe('the classification map', () => {
             privacyWarehouse,
             engageWarehouse,
             fundsWarehouse,
+            volunteersWarehouse,
           ],
           classification: map,
           at: new Date(),

@@ -488,6 +488,31 @@ describe('the warehouse columns the classification map lets through', () => {
         'created_at',
         'settled_at',
       ],
+      volunteer: ['id', 'person_id', 'since_on', 'left_on'],
+      volunteer_booking: ['id', 'shift_id', 'volunteer_id', 'status'],
+      volunteer_expense: [
+        'id',
+        'volunteer_id',
+        'status',
+        'currency',
+        'total_minor',
+        'paid_on',
+        'created_at',
+      ],
+      volunteer_hours: ['id', 'volunteer_id', 'role_id', 'worked_on', 'minutes', 'status'],
+      volunteer_involvement: [
+        'id',
+        'volunteer_id',
+        'role_id',
+        'stage',
+        'stage_kind',
+        'source',
+        'started_on',
+        'ended_on',
+        'created_at',
+      ],
+      volunteer_role: ['id', 'title', 'status', 'places', 'closes_on', 'created_at'],
+      volunteer_shift: ['id', 'role_id', 'starts_at', 'ends_at', 'places', 'status'],
     });
   });
 });

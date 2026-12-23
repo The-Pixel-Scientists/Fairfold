@@ -620,6 +620,41 @@ export const permissions = {
     label: 'Connect an AI agent that acts for you',
     scopes: ['tenant'],
   },
+  'volunteers.records.read': {
+    app: 'console',
+    label: 'View volunteers, shifts, hours and the figures',
+    scopes: ['tenant'],
+  },
+  'volunteers.records.manage': {
+    app: 'console',
+    label: 'Work with volunteers: applications, checks, shifts, hours and thank-yous',
+    scopes: ['tenant'],
+  },
+  'volunteers.roles.manage': {
+    app: 'console',
+    label: 'Set up volunteering roles and publish them',
+    scopes: ['tenant'],
+  },
+  'volunteers.expenses.check': {
+    app: 'console',
+    label: 'Check volunteer expense claims, ask for approval and record them as paid',
+    scopes: ['tenant'],
+  },
+  'volunteers.expenses.approve': {
+    app: 'console',
+    label: 'Approve volunteer expense claims',
+    scopes: ['tenant'],
+  },
+  'volunteers.settings.manage': {
+    app: 'console',
+    label: 'Set up volunteering: stages, checks, lists and rules',
+    scopes: ['tenant'],
+  },
+  'volunteers.own.manage': {
+    app: 'portal',
+    label: 'Volunteer: apply, take shifts, log hours and claim expenses',
+    scopes: ['own_person'],
+  },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
   { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true; client?: true }
@@ -655,6 +690,9 @@ export const decidingPermissions = [
   'finance.payment_runs.approve',
   'finance.payment_runs.release',
   'funds.moves.approve',
+  // Taking someone on, turning them away and ending their volunteering are all moves between stages.
+  'volunteers.records.manage',
+  'volunteers.expenses.approve',
 ] as const satisfies readonly Permission[];
 
 /** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */

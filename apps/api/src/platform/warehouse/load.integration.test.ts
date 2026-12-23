@@ -262,6 +262,18 @@ const contributions: Contribution[] = [
     }),
   },
   {
+    module: 'volunteers',
+    tables: fed({
+      volunteer: [],
+      volunteer_booking: [],
+      volunteer_expense: [],
+      volunteer_hours: [],
+      volunteer_involvement: [],
+      volunteer_role: [],
+      volunteer_shift: [],
+    }),
+  },
+  {
     module: 'forms',
     tables: fed({ forms_form: forms, forms_response: responses, forms_answer: [] }),
   },

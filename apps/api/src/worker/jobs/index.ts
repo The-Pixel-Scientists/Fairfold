@@ -49,6 +49,11 @@ export const privacyFanOutQueue = defineFanOut('platform.privacy_fan_out', [
   'privacy.request_reminder_scan',
 ]);
 
+/** Migration 0411's daily fan-out, which sends each tenant the scan for volunteers' checks and training that lapse. */
+export const volunteersFanOutQueue = defineFanOut('platform.volunteers_fan_out', [
+  'volunteers.reminder_scan',
+]);
+
 /** The file jobs and the job request expiry run only where the worker has the file settings, and the signature jobs where it has a provider. */
 export function platformHandlers(
   logger: RunLogger,
@@ -63,6 +68,7 @@ export function platformHandlers(
     fanOutHandler(mailLogFanOutQueue, logger),
     fanOutHandler(reportFanOutQueue, logger),
     fanOutHandler(privacyFanOutQueue, logger),
+    fanOutHandler(volunteersFanOutQueue, logger),
     idempotencyPurgeHandler(),
     auditPurgeHandler(logger),
     retentionSweepHandler(logger),

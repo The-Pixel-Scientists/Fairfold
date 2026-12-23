@@ -109,7 +109,14 @@
     "handoverId": "@absent",
     "fundId": "@absent",
     "periodId": "@absent",
-    "awardId": "@absent"
+    "awardId": "@absent",
+    "claimId": "@absent",
+    "evidenceId": "@absent",
+    "hoursId": "@absent",
+    "involvementId": "@absent",
+    "shiftId": "@absent",
+    "thanksId": "@absent",
+    "volunteerId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -125,7 +132,8 @@
       "governance": "/governance",
       "engage": "/communications",
       "connect": "/integrations",
-      "funds": "/funds"
+      "funds": "/funds",
+      "volunteers": "/volunteers"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

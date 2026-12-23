@@ -32,6 +32,7 @@ const named: Readonly<Record<string, readonly [table: WarehouseTableName, name: 
   period_id: ['funds_period', 'name'],
   from_period_id: ['funds_period', 'name'],
   to_period_id: ['funds_period', 'name'],
+  role_id: ['volunteer_role', 'title'],
 };
 
 /** Whether a group column holds ids that this file can name. */
