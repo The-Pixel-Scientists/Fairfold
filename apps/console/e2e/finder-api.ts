@@ -32,6 +32,7 @@ export function stubFinder(
           'finder.bids.manage',
           'finder.settings.manage',
           'atlas.map.read',
+          'party.records.read',
         ],
       }),
     },
