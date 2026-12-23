@@ -145,7 +145,6 @@
       "funds": "/funds",
       "volunteers": "/volunteers",
       "passport": "/organisation-profile",
-      "passport": "/organisation-profile",
       "atlas": "/funding-map"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
