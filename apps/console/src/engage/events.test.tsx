@@ -238,5 +238,10 @@ describe('an event', () => {
     expect(within(table).getByText('Ada Synthetic')).toBeTruthy();
     expect(within(table).getByText('Harbour Trust')).toBeTruthy();
     expect(within(table).queryByRole('link')).toBeNull();
+    // Nor the programme or the registration form, which are also closed to an analyst.
+    expect(screen.getByText('Community Spaces Fund')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Community Spaces Fund' })).toBeNull();
+    expect(screen.getByText('Convening sign-up')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Convening sign-up' })).toBeNull();
   });
 });
