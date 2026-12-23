@@ -1,0 +1,775 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Where the record each path names is kept, so the tenant walk can fill a
+// path with a real record of the first funder's. A path that starts with one
+// here uses it, and the longest match wins. A route with a new kind of id in
+// its path needs a line here, and the walk says so.
+
+export interface Place {
+  /** The record's own table, or a query's FROM where one table is not enough. */
+  readonly from: string;
+  /** The column that holds each id in the path. */
+  readonly ids: Readonly<Record<string, string>>;
+  readonly where?: string;
+  /** The membership that may reach the record, where the route's permission is not enough. */
+  readonly membership?: string;
+  /** The person whose record it is in the portal. */
+  readonly person?: string;
+  /** Takes the row written last, where a request names two and the first is taken. */
+  readonly last?: true;
+}
+
+const of = (from: string, ids: Record<string, string>, where?: string): Place => ({
+  from,
+  ids,
+  ...(where === undefined ? {} : { where }),
+});
+
+/** A record on a submission, which staff reach through it. */
+const onSubmission = (table: string, param: string) =>
+  of(table, { [param]: 'id', submissionId: 'application_id' });
+
+/** The same record as its applicant reaches it. */
+const onApplication = (table: string, param: string): Place => ({
+  from: table,
+  ids: { [param]: 'id', applicationId: 'application_id' },
+  person: applicantOf('application_id'),
+});
+
+/** An application with a row of this table, as its applicant reaches it. */
+const ofApplication = (table: string): Place => ({
+  from: table,
+  ids: { applicationId: 'application_id' },
+  person: applicantOf('application_id'),
+});
+
+function applicantOf(application: string): string {
+  return `(SELECT a.applicant_person_id FROM grants.application a WHERE a.id = ${application})`;
+}
+
+/** A volunteer's own record, as they reach it in the portal. Many volunteers never sign in. */
+const ofVolunteer = (table: string, param: string, column = 'id'): Place => ({
+  from: table,
+  ids: { [param]: column },
+  where: `EXISTS (SELECT FROM party.person p WHERE p.id = ${volunteerOf('volunteer_id')} AND p.user_id IS NOT NULL)`,
+  person: volunteerOf('volunteer_id'),
+});
+
+function volunteerOf(volunteer: string): string {
+  return `(SELECT v.person_id FROM volunteers.volunteer v WHERE v.id = ${volunteer})`;
+}
+
+/** What the funder's trustee reaches in the portal, with the account that took up the invitation. */
+const ofTrustee = (from: string, param: string, where?: string): Place => ({
+  ...of(from, { [param]: 'id' }, where),
+  membership: "(SELECT membership_id FROM governance.trustee_access WHERE status = 'active')",
+});
+
+const TRUSTEE = "(SELECT person_id FROM governance.trustee_access WHERE status = 'active')";
+
+/** A policy anyone may read, and with a file where the route sends one. */
+const inForce = (file = ''): string =>
+  `retired_on IS NULL AND EXISTS (SELECT FROM governance.policy_version v
+     WHERE v.policy_id = policy.id AND v.effective_on <= current_date${file})`;
+const withFile = ' AND v.file_id IS NOT NULL';
+
+const evidence = (table: string, owner: string, column: string) =>
+  of(table, { [owner]: column, fileId: 'file_id' });
+
+/** A job's request, which only the member who made it reads. */
+const job = (kind: string): Place => ({
+  from: 'app.job_request',
+  ids: { requestId: 'id' },
+  where: `kind = '${kind}'`,
+  membership: 'requested_by',
+});
+
+export const places: Readonly<Record<string, Place>> = {
+  // Grants.
+  '/console/programmes/:programmeId': of('grants.programme', { programmeId: 'id' }),
+  '/console/rounds/:roundId': of('grants.round', { roundId: 'id' }),
+  '/console/rounds/:roundId/stages': of('grants.stage', { roundId: 'round_id', stageId: 'id' }),
+  '/console/rounds/:roundId/invitations/:invitationId': of('grants.round_invitation', {
+    roundId: 'round_id',
+    invitationId: 'id',
+  }),
+  '/console/rounds/:roundId/reviewers/:membershipId': of('grants.reviewer', {
+    roundId: 'round_id',
+    membershipId: 'membership_id',
+  }),
+  '/console/stages/:stageId': of('grants.stage', { stageId: 'id' }),
+  '/console/stages/:stageId/rubric': of('grants.rubric_criterion', {
+    stageId: 'stage_id',
+    criterionId: 'id',
+  }),
+  '/console/form-versions/:formVersionId': of('grants.form_version', { formVersionId: 'id' }),
+  '/console/submissions/:submissionId': of(
+    'grants.application',
+    { submissionId: 'id' },
+    "status = 'submitted'",
+  ),
+  '/console/submissions/:submissionId/conditions/:conditionId': onSubmission(
+    'grants.award_condition',
+    'conditionId',
+  ),
+  '/console/submissions/:submissionId/decision/email': of(
+    'grants.decision_email e JOIN grants.decision d ON d.id = e.decision_id',
+    { submissionId: 'd.application_id' },
+  ),
+  '/console/submissions/:submissionId/fellowship': of('grants.fellowship', {
+    submissionId: 'application_id',
+  }),
+  '/console/submissions/:submissionId/fellowship/people/:fellowshipPersonId': of(
+    'grants.fellowship_person p JOIN grants.fellowship f ON f.id = p.fellowship_id',
+    { submissionId: 'f.application_id', fellowshipPersonId: 'p.id' },
+  ),
+  '/console/submissions/:submissionId/fellowship/reviews/:fellowshipReviewId': of(
+    'grants.fellowship_review r JOIN grants.fellowship f ON f.id = r.fellowship_id',
+    { submissionId: 'f.application_id', fellowshipReviewId: 'r.id' },
+  ),
+  '/console/submissions/:submissionId/files/:fileId': of('grants.application_file', {
+    submissionId: 'application_id',
+    fileId: 'file_id',
+  }),
+  '/console/submissions/:submissionId/lifecycle/roles/:roleId': onSubmission(
+    'grants.grant_role',
+    'roleId',
+  ),
+  '/console/submissions/:submissionId/partners/:partnerId': onSubmission(
+    'grants.application_partner',
+    'partnerId',
+  ),
+  '/console/submissions/:submissionId/payments/:paymentId': onSubmission(
+    'grants.payment',
+    'paymentId',
+  ),
+  '/console/submissions/:submissionId/progress-reports/:reportId': onSubmission(
+    'grants.progress_report',
+    'reportId',
+  ),
+  '/console/submissions/:submissionId/repayments/:repaymentId': onSubmission(
+    'grants.repayment',
+    'repaymentId',
+  ),
+  '/console/submissions/:submissionId/revisions/:revisionId': onSubmission(
+    'grants.application_revision',
+    'revisionId',
+  ),
+  '/console/submissions/:submissionId/risks/:riskId': onSubmission('grants.risk', 'riskId'),
+  '/console/submissions/:submissionId/stage-moves/:moveId': onSubmission(
+    'grants.stage_move',
+    'moveId',
+  ),
+  '/console/submissions/:submissionId/variation-requests/:requestId': onSubmission(
+    'grants.variation_request',
+    'requestId',
+  ),
+  '/console/submissions/:submissionId/variations/:variationId': onSubmission(
+    'grants.variation',
+    'variationId',
+  ),
+  '/console/reviews/:assignmentId': {
+    from: 'grants.assignment',
+    ids: { assignmentId: 'id' },
+    membership: 'reviewer_membership_id',
+  },
+  '/console/assignments/:assignmentId': of('grants.assignment', { assignmentId: 'id' }),
+  '/console/adjustments/:adjustmentId': of('grants.adjustment', { adjustmentId: 'id' }),
+  '/console/application-handovers/:handoverId': of('grants.application_handover', {
+    handoverId: 'id',
+  }),
+  '/console/assisted-applications/:applicationId': of(
+    'grants.application',
+    { applicationId: 'id' },
+    "submission_route = 'assisted'",
+  ),
+  '/console/audit-samples/:sampleId': of('grants.audit_sample', { sampleId: 'id' }),
+  '/console/audit-samples/:sampleId/grants/:submissionId': of('grants.audit_sample_grant', {
+    sampleId: 'sample_id',
+    submissionId: 'application_id',
+  }),
+  '/console/documents/links/:linkId': of('grants.document_link', { linkId: 'id' }),
+  '/console/documents/files/:documentId': of(
+    'grants.historic_file',
+    { documentId: 'id' },
+    'file_id IS NOT NULL',
+  ),
+  '/console/historic-files/:documentId': of('grants.historic_file', { documentId: 'id' }),
+  '/console/historic-imports/:importId': of('grants.historic_import', { importId: 'id' }),
+  '/console/history-imports/:importId': of('grants.history_import', { importId: 'id' }),
+  '/console/labels/:labelId': of('grants.label', { labelId: 'id' }),
+  '/console/saved-views/:viewId': {
+    from: 'grants.saved_view',
+    ids: { viewId: 'id' },
+    membership: 'created_by',
+  },
+
+  // Organisations, people and CRM.
+  '/console/organisations/:organisationId': of('party.organisation', { organisationId: 'id' }),
+  '/console/organisations/:organisationId/identifiers/:identifierId': of(
+    'party.organisation_identifier',
+    { organisationId: 'organisation_id', identifierId: 'id' },
+  ),
+  '/console/organisation-change-requests/:requestId': of('party.organisation_change_request', {
+    requestId: 'id',
+  }),
+  '/console/people/:personId': of('party.person', { personId: 'id' }),
+  '/console/parties/:partyId': of('party.organisation', { partyId: 'id' }),
+  '/console/relationships/:relationshipId': of('party.relationship', { relationshipId: 'id' }),
+  '/console/crm/organisations/:organisationId': of('party.organisation', { organisationId: 'id' }),
+  '/console/crm/people/:personId': of('party.person', { personId: 'id' }),
+  '/console/crm/grants/:applicationId': of(
+    'grants.application',
+    { applicationId: 'id' },
+    "status = 'submitted'",
+  ),
+  '/console/crm/parties/:partyId': of('party.organisation', { partyId: 'id' }),
+  '/console/crm/parties/:partyId/external-references/:referenceId': of('crm.external_reference', {
+    partyId: 'party_id',
+    referenceId: 'id',
+  }),
+  '/console/crm/parties/:partyId/relationships/:relationshipId': of('crm.relationship', {
+    partyId: 'from_party_id',
+    relationshipId: 'id',
+  }),
+  '/console/crm/emails/:emailId': of('crm.logged_email', { emailId: 'id' }),
+  '/console/crm/emails/:emailId/files/:fileId': evidence(
+    'crm.logged_email_file',
+    'emailId',
+    'email_id',
+  ),
+  '/console/crm/imports/:importId': of('crm.import_job', { importId: 'id' }),
+  '/console/crm/lists/:listId': of('crm.list', { listId: 'id' }),
+  '/console/crm/merges/:mergeRecordId': of('crm.merge_record', { mergeRecordId: 'id' }),
+  '/console/crm/relationship-kinds/:kindId': of('crm.relationship_kind', { kindId: 'id' }),
+  '/console/crm/segments/:segmentId': of('crm.segment', { segmentId: 'id' }),
+
+  // Due Diligence.
+  '/console/applications/:applicationId': of(
+    'grants.application',
+    { applicationId: 'id' },
+    "status = 'submitted'",
+  ),
+  '/console/applications/:applicationId/checklists/:checklistId': of('assure.checklist_response', {
+    applicationId: 'application_id',
+    checklistId: 'checklist_id',
+  }),
+  '/console/applications/:applicationId/checklists/:checklistId/files/:fileId': of(
+    'assure.checklist_response r JOIN assure.checklist_response_file f ON f.response_id = r.id',
+    { applicationId: 'r.application_id', checklistId: 'r.checklist_id', fileId: 'f.file_id' },
+  ),
+  '/console/checklists/:checklistId': of('assure.checklist', { checklistId: 'id' }),
+  '/console/duplicate-flags/:flagId': of('assure.duplicate_flag', { flagId: 'id' }),
+  '/console/lookups/:snapshotId': of('assure.lookup_snapshot', { snapshotId: 'id' }),
+  '/console/lookup-officers/:officerId': of('assure.lookup_officer', { officerId: 'id' }),
+  '/console/screening-matches/:matchId': of('assure.screening_match', { matchId: 'id' }),
+  '/console/screening-runs/:runId': of('assure.screening_run', { runId: 'id' }),
+  '/console/visits/:visitId': of('assure.monitoring_visit', { visitId: 'id' }),
+  '/console/visits/:visitId/evidence/:fileId': evidence(
+    'assure.visit_evidence',
+    'visitId',
+    'visit_id',
+  ),
+
+  // Field App. A phone, and what is out on it, are only for the member who set it up.
+  '/console/my-phones/:deviceId': {
+    from: 'field.device',
+    ids: { deviceId: 'id' },
+    where: 'stopped_at IS NULL',
+    membership: 'membership_id',
+  },
+  '/console/field-phones/:deviceId': of('field.device', { deviceId: 'id' }),
+  '/console/field-packets/:packetId': {
+    from: 'field.packet',
+    ids: { packetId: 'id' },
+    where: 'closed_at IS NULL',
+    membership: 'membership_id',
+  },
+  '/console/field-sends/:submissionId': of('field.submission', { submissionId: 'id' }),
+
+  // Payments.
+  '/console/payments/bank-details/:versionId': of('finance.bank_account_version', {
+    versionId: 'id',
+  }),
+  '/console/payments/payees/:partyId': of('finance.payment_request', { partyId: 'payee_party_id' }),
+  '/console/payments/requests/:requestId': of('finance.payment_request', { requestId: 'id' }),
+  '/console/payments/runs/:runId': of('finance.payment_run', { runId: 'id' }),
+
+  // Fund Accounting.
+  '/console/fund-periods/:periodId': of('funds.period', { periodId: 'id' }),
+  '/console/funds/:fundId': of('funds.fund', { fundId: 'id' }),
+  '/console/funds/:fundId/budgets/:periodId': of('funds.budget', {
+    fundId: 'fund_id',
+    periodId: 'period_id',
+  }),
+  // An award's own id is its submission's.
+  '/console/award-funds/:awardId': of('grants.payment', { awardId: 'application_id' }),
+  '/console/award-funds/:awardId/payments/:paymentId': of('grants.payment', {
+    awardId: 'application_id',
+    paymentId: 'id',
+  }),
+  '/console/fund-moves/:moveId': of('funds.budget_move', { moveId: 'id' }),
+
+  // Volunteers.
+  '/console/volunteering/claims/:claimId': of('volunteers.expense_claim', { claimId: 'id' }),
+  '/console/volunteering/hours/:hoursId': of('volunteers.hours', {
+    hoursId: 'id',
+    volunteerId: 'volunteer_id',
+    roleId: 'role_id',
+  }),
+  '/console/volunteering/involvements/:involvementId': of('volunteers.involvement', {
+    involvementId: 'id',
+  }),
+  '/console/volunteering/roles/:roleId': of('volunteers.role', { roleId: 'id' }),
+  '/console/volunteering/shifts/:shiftId': of('volunteers.shift', { shiftId: 'id' }),
+  '/console/volunteering/volunteers/:volunteerId': of('volunteers.volunteer', {
+    volunteerId: 'id',
+  }),
+  '/console/volunteering/volunteers/:volunteerId/evidence/:evidenceId': of('volunteers.evidence', {
+    volunteerId: 'volunteer_id',
+    evidenceId: 'id',
+  }),
+  '/console/volunteering/volunteers/:volunteerId/thanks/:thanksId': of('volunteers.thanks', {
+    volunteerId: 'volunteer_id',
+    thanksId: 'id',
+  }),
+  '/portal/volunteering/claims/:claimId': ofVolunteer('volunteers.expense_claim', 'claimId'),
+  '/portal/volunteering/hours/:hoursId': ofVolunteer('volunteers.hours', 'hoursId'),
+  '/portal/volunteering/involvements/:involvementId': ofVolunteer(
+    'volunteers.involvement',
+    'involvementId',
+  ),
+  '/portal/volunteering/roles/:roleId': of('volunteers.role', { roleId: 'id' }, "status = 'open'"),
+  '/portal/volunteering/shifts/:shiftId/place': ofVolunteer(
+    'volunteers.booking',
+    'shiftId',
+    'shift_id',
+  ),
+
+  // Community votes.
+  '/console/votes/:voteId': of('grants.vote', { voteId: 'id' }),
+  '/console/votes/:voteId/options/:voteOptionId': of('grants.vote_option', {
+    voteId: 'vote_id',
+    voteOptionId: 'id',
+  }),
+  '/console/votes/:voteId/voters/:voterId': of('grants.vote_voter', {
+    voteId: 'vote_id',
+    voterId: 'id',
+  }),
+
+  // Organisation Profile: the funder's own, and those it asked for.
+  '/console/organisation-profile/:profileId': of('passport.profile', { profileId: 'id' }),
+  '/console/organisation-profile/extra-details/:detailId': of('passport.extra_detail', {
+    detailId: 'id',
+  }),
+  '/console/organisation-profile/people/:entryId': of('passport.profile_person', { entryId: 'id' }),
+  '/console/organisation-profile/years/:yearId': of('passport.profile_year', { yearId: 'id' }),
+  '/console/organisation-profile/bank-evidence/:accountId': of('passport.bank_evidence', {
+    accountId: 'id',
+  }),
+  '/console/organisation-profile/document-kinds/:kindId': of('passport.document_kind', {
+    kindId: 'id',
+  }),
+  '/console/organisation-profile/documents/:documentId': of('passport.document', {
+    documentId: 'id',
+  }),
+  '/console/organisation-profile/documents/:documentId/versions/:versionId': of(
+    'passport.document_version',
+    { documentId: 'document_id', versionId: 'id' },
+  ),
+  '/console/profile-shares/:shareId': of('passport.share', { shareId: 'id' }),
+  '/console/profile-connections/:connectionId': of('passport.funder_connection', {
+    connectionId: 'id',
+  }),
+  '/console/profile-requests/:requestId': of('passport.profile_request', { requestId: 'id' }),
+  '/console/received-profiles/:receivedId': of('passport.received_profile', { receivedId: 'id' }),
+  '/console/received-profiles/:receivedId/documents/:documentId': of(
+    'passport.received_document',
+    { receivedId: 'received_id', documentId: 'id' },
+    'file_id IS NOT NULL',
+  ),
+  '/console/received-profiles/:receivedId/people/:entryId': of('passport.received_person', {
+    receivedId: 'received_id',
+    entryId: 'id',
+  }),
+  '/console/profile-request-templates/:templateId': of('passport.request_template', {
+    templateId: 'id',
+  }),
+
+  // Governance.
+  '/console/board-risks/:riskId': of('governance.risk', { riskId: 'id' }),
+  '/console/incidents/:incidentId': of('governance.incident', { incidentId: 'id' }),
+  '/console/incidents/:incidentId/notices/:noticeId': of('governance.incident_notice', {
+    incidentId: 'incident_id',
+    noticeId: 'id',
+  }),
+  '/console/policies/:policyId': of('governance.policy', { policyId: 'id' }),
+  '/console/policies/:policyId/versions/:versionId': of(
+    'governance.policy_version',
+    { policyId: 'policy_id', versionId: 'id' },
+    'file_id IS NOT NULL',
+  ),
+  '/console/policy-library/:policyId': of('governance.policy', { policyId: 'id' }, inForce()),
+  '/console/policy-library/:policyId/file': of(
+    'governance.policy',
+    { policyId: 'id' },
+    inForce(withFile),
+  ),
+  // Only the person who declared an interest ends it here, and staff do so in the console.
+  '/console/own-interests/:interestId': {
+    from: `governance.declared_interest i
+      JOIN party.person p ON p.id = i.person_id JOIN app.membership m ON m.user_id = p.user_id`,
+    ids: { interestId: 'i.id' },
+    where: "NOT m.roles && ARRAY['applicant', 'trustee']",
+    membership: 'm.id',
+  },
+  // An invitation nobody has taken up, so the trustee's own pages stay open.
+  '/console/trustee-access/:accessId': of(
+    'governance.trustee_access',
+    { accessId: 'id' },
+    "status = 'invited'",
+  ),
+  '/portal/board/meetings/:meetingId': ofTrustee(
+    'governance.meeting',
+    'meetingId',
+    `EXISTS (SELECT FROM governance.board_member s
+       WHERE s.board_id = meeting.board_id AND s.person_id = ${TRUSTEE})`,
+  ),
+  '/portal/board/policies/:policyId': ofTrustee('governance.policy', 'policyId', inForce()),
+  '/portal/board/policies/:policyId/file': ofTrustee(
+    'governance.policy',
+    'policyId',
+    inForce(withFile),
+  ),
+  '/portal/board/interests/:interestId': ofTrustee(
+    'governance.declared_interest',
+    'interestId',
+    `person_id = ${TRUSTEE}`,
+  ),
+  '/console/boards/:boardId': of('governance.board', { boardId: 'id' }),
+  '/console/board-members/:memberId': of('governance.board_member', { memberId: 'id' }),
+  '/console/board-meetings/:meetingId': of('governance.meeting', { meetingId: 'id' }),
+  '/console/board-decisions/:decisionId': of('governance.decision_record', { decisionId: 'id' }),
+  '/console/declared-interests/:interestId': of('governance.declared_interest', {
+    interestId: 'id',
+  }),
+  '/console/delegation-rules/:ruleId': of('governance.delegation_rule', { ruleId: 'id' }),
+
+  // Data Protection.
+  '/console/breaches/:breachId': of('privacy.breach', { breachId: 'id' }),
+  '/console/dpias/:dpiaId': of('privacy.dpia', { dpiaId: 'id' }),
+  '/console/processing-activities/:activityId': of('privacy.processing_activity', {
+    activityId: 'id',
+  }),
+  '/console/processors/:processorId': of('privacy.processor', { processorId: 'id' }),
+  '/console/rights-requests/:requestId': of('privacy.rights_request', { requestId: 'id' }),
+  '/console/rights-requests/:requestId/erasure': of(
+    'privacy.rights_request',
+    { requestId: 'id' },
+    'erasure_job_request_id IS NOT NULL',
+  ),
+  '/console/rights-requests/:requestId/export': of(
+    'privacy.rights_request',
+    { requestId: 'id' },
+    'export_job_request_id IS NOT NULL',
+  ),
+  '/console/rights-requests/:requestId/tasks/:taskId': of('privacy.request_task', {
+    requestId: 'request_id',
+    taskId: 'id',
+  }),
+  '/console/subject-access-requests/:requestId': job('subject_access'),
+  '/console/erasure-requests/:requestId': job('erasure'),
+
+  // Communications.
+  '/console/mailings/:mailingId': of('engage.mailing', { mailingId: 'id' }),
+  '/console/mailing-templates/:templateId': of('engage.mailing_template', { templateId: 'id' }),
+  '/console/events/:eventId': of('engage.event', { eventId: 'id' }),
+  '/console/events/:eventId/attendees/:attendeeId': of('engage.event_attendee', {
+    eventId: 'event_id',
+    attendeeId: 'id',
+  }),
+  '/console/stories/:storyId': of('engage.story', { storyId: 'id' }),
+  '/console/stories/:storyId/consents/:consentId': of('engage.story_consent', {
+    storyId: 'story_id',
+    consentId: 'id',
+  }),
+
+  // Forms.
+  '/console/forms/:formId': of('forms.form', { formId: 'id' }),
+  '/console/forms/:formId/versions/:formVersionId': of('forms.form_version', {
+    formId: 'form_id',
+    formVersionId: 'id',
+  }),
+  '/console/form-responses/:responseId': of(
+    'forms.response',
+    { responseId: 'id' },
+    "status = 'submitted'",
+  ),
+  '/portal/forms/:formId': of(
+    'forms.form_version v JOIN forms.form f ON f.id = v.form_id',
+    { formId: 'f.id' },
+    `v.status = 'published' AND f.respondents <> 'anonymous' AND f.archived_at IS NULL
+     AND coalesce(f.opens_at, now()) <= now() AND coalesce(f.closes_at, 'infinity') > now()`,
+  ),
+  '/portal/form-responses/:responseId': {
+    from: 'forms.response',
+    ids: { responseId: 'id' },
+    where: 'respondent_person_id IS NOT NULL',
+    person: 'respondent_person_id',
+  },
+
+  // Impact.
+  '/console/outcome-frameworks/:frameworkId': of('impact.framework', { frameworkId: 'id' }),
+  '/console/indicator-results/:resultId': of('impact.result', { resultId: 'id' }),
+  '/console/indicator-results/:resultId/evidence/:fileId': evidence(
+    'impact.result_evidence',
+    'resultId',
+    'result_id',
+  ),
+  '/console/indicator-targets/:targetId': of('impact.target', { targetId: 'id' }),
+  '/console/learning-notes/:noteId': of('impact.learning_note', { noteId: 'id' }),
+  '/console/reported-figures/:figureId': of('impact.reported_figure', { figureId: 'id' }),
+  '/console/reported-figures/:figureId/evidence/:fileId': evidence(
+    'impact.reported_figure_evidence',
+    'figureId',
+    'figure_id',
+  ),
+
+  // Reporting.
+  '/console/dashboards/:dashboardId': of('insight.dashboard', { dashboardId: 'id' }),
+  '/console/reports/:reportId': of('insight.report_definition', { reportId: 'id' }),
+  '/console/reports/:reportId/schedule': {
+    from: 'insight.report_schedule',
+    ids: { reportId: 'report_id' },
+    membership: 'created_by',
+  },
+  '/console/report-runs/:runId': of('insight.report_run', { runId: 'id' }, "kind = 'warehouse'"),
+  '/console/monitoring-report-runs/:runId': of(
+    'insight.report_run',
+    { runId: 'id' },
+    "kind = 'monitoring'",
+  ),
+  '/console/publication-runs/:runId': of('insight.publication_run', { runId: 'id' }),
+  '/console/publication-runs/:runId/download': of(
+    'insight.publication_run',
+    { runId: 'id' },
+    'output_file_id IS NOT NULL',
+  ),
+
+  // Funding Map.
+  '/console/funding-map/gaps/:gapId': of('atlas.gap', { gapId: 'id' }),
+  '/console/funding-map/stages/:stageId': of('atlas.gap_stage', { stageId: 'id' }),
+  '/console/funding-map/themes/:themeId': of('atlas.theme', { themeId: 'id' }),
+  '/console/funding-map/views/:viewId': {
+    from: 'atlas.saved_view',
+    ids: { viewId: 'id' },
+    membership: 'created_by',
+  },
+
+  // Integrations.
+  '/console/api-clients/:clientId': of('connect.api_client', { clientId: 'id' }),
+  '/console/api-clients/:clientId/secrets/:secretId': of('connect.api_client_secret', {
+    clientId: 'client_id',
+    secretId: 'id',
+  }),
+  '/console/agent-clients/:agentClientId': of('connect.agent_client', { agentClientId: 'id' }),
+  '/console/agent-connections/:connectionId': of('connect.agent_connection', {
+    connectionId: 'id',
+  }),
+  '/console/my-agent-connections/:connectionId': {
+    from: 'connect.agent_connection',
+    ids: { connectionId: 'id' },
+    membership: 'membership_id',
+  },
+  '/console/my-agent-drafts/:draftId': {
+    from: 'connect.agent_draft',
+    ids: { draftId: 'id' },
+    membership: 'membership_id',
+  },
+  '/console/webhooks/:webhookId': of('connect.webhook', { webhookId: 'id' }),
+  '/console/webhooks/:webhookId/deliveries/:deliveryId': of('connect.webhook_delivery', {
+    webhookId: 'webhook_id',
+    deliveryId: 'id',
+  }),
+
+  // The platform.
+  '/console/approvals/:requestId': of('app.approval_request', { requestId: 'id' }),
+  '/console/approvals/:requestId/withdraw': {
+    from: 'app.approval_request',
+    ids: { requestId: 'id' },
+    membership: 'requested_by',
+  },
+  '/console/audit-events/exports/:requestId': job('audit_log_export'),
+  '/console/csv-exports/:requestId': job('view_csv_export'),
+  '/console/files/:fileId': {
+    from: 'app.job_request',
+    ids: { fileId: 'output_file_id' },
+    where: 'output_file_id IS NOT NULL',
+    membership: 'requested_by',
+  },
+  '/console/question-bank/:questionId': of('app.question_bank', { questionId: 'id' }),
+  '/console/settings/embed-origins/:originId': of('app.embed_origin', { originId: 'id' }),
+  '/console/sso/providers/:providerId': of('auth.sso_provider', { providerId: 'id' }),
+  '/console/sso/providers/:providerId/domains/:domainId': of('auth.sso_domain', {
+    providerId: 'provider_id',
+    domainId: 'id',
+  }),
+  '/console/tasks/:taskId': of('app.task', { taskId: 'id' }),
+  '/console/team/invitations/:invitationId': of('app.invitation', { invitationId: 'id' }),
+  '/console/team/members/:membershipId': of(
+    'app.membership',
+    { membershipId: 'id' },
+    "roles = ARRAY['analyst']",
+  ),
+  '/console/team/roles/:roleId': of('app.tenant_role', { roleId: 'id' }, "key LIKE 'custom\\_%'"),
+  '/console/teams/:teamId': of('app.team', { teamId: 'id' }),
+  '/console/teams/:teamId/members/:membershipId': of('app.team_member', {
+    teamId: 'team_id',
+    membershipId: 'membership_id',
+  }),
+  '/console/warehouse/feeds/:feedId': of('app.warehouse_feed', { feedId: 'id' }),
+
+  // The portal.
+  '/portal/applications/:applicationId': {
+    from: 'grants.application',
+    ids: { applicationId: 'id' },
+    where: "status = 'submitted'",
+    person: 'applicant_person_id',
+  },
+  '/portal/applications/:applicationId/agreement': ofApplication('grants.agreement'),
+  '/portal/applications/:applicationId/fellowship': ofApplication('grants.fellowship'),
+  '/portal/applications/:applicationId/spend': {
+    ...ofApplication('grants.budget_line'),
+    ids: { applicationId: 'application_id', budgetLineId: 'id' },
+  },
+  '/portal/applications/:applicationId/monitoring': ofApplication('grants.monitoring_response'),
+  '/portal/applications/:applicationId/monitoring-form': ofApplication(
+    'grants.monitoring_response',
+  ),
+  '/portal/applications/:applicationId/figures': ofApplication('impact.reported_figure'),
+  '/portal/applications/:applicationId/colleagues/:colleagueId': onApplication(
+    'grants.application_colleague',
+    'colleagueId',
+  ),
+  '/portal/applications/:applicationId/fields/:fieldId': {
+    from: "grants.application, (VALUES ('f_accounts')) AS field (name)",
+    ids: { applicationId: 'id', fieldId: 'field.name' },
+    // An applicant never sees a draft staff are filling in for them.
+    where: "status = 'draft' AND submission_route = 'portal'",
+    person: 'applicant_person_id',
+  },
+  '/portal/applications/:applicationId/figures/:figureId': onApplication(
+    'impact.reported_figure',
+    'figureId',
+  ),
+  '/portal/applications/:applicationId/figures/:figureId/evidence/:fileId': {
+    from: 'impact.reported_figure f JOIN impact.reported_figure_evidence e ON e.figure_id = f.id',
+    ids: { applicationId: 'f.application_id', figureId: 'f.id', fileId: 'e.file_id' },
+    person: applicantOf('f.application_id'),
+  },
+  '/portal/applications/:applicationId/files/:fileId': {
+    from: 'grants.application_file',
+    ids: { applicationId: 'application_id', fileId: 'file_id' },
+    person: applicantOf('application_id'),
+  },
+  '/portal/applications/:applicationId/progress-reports/:reportId': onApplication(
+    'grants.progress_report',
+    'reportId',
+  ),
+  '/portal/applications/:applicationId/variation-requests/:requestId': onApplication(
+    'grants.variation_request',
+    'requestId',
+  ),
+  '/portal/organisations/:organisationId': {
+    from: 'party.relationship',
+    ids: { organisationId: 'object_id' },
+    where: "type = 'contact_for' AND ends_on IS NULL",
+    person: 'subject_id',
+  },
+  '/portal/rounds/:roundId': of(
+    'grants.round r JOIN grants.programme p ON p.id = r.programme_id',
+    { roundId: 'r.id' },
+    "p.status = 'open' AND r.opens_at <= now() AND r.closes_at > now()",
+  ),
+};
+
+/** What a body or a query calls an id that a path does not, by the name a path has for it. */
+export const alsoCalled: Readonly<Record<string, string>> = {
+  theme: 'themeId',
+  ownFunderId: 'funder',
+  organisation: 'organisationId',
+  hostOrganisationId: 'organisationId',
+  person: 'personId',
+  applicantPersonId: 'personId',
+  contactPersonId: 'personId',
+  attendeePersonId: 'personId',
+  payee: 'partyId',
+  subjectPartyId: 'partyId',
+  loserId: 'partyId',
+  by: 'membershipId',
+  byMembershipId: 'membershipId',
+  assigneeMembershipId: 'membershipId',
+  ownerId: 'membershipId',
+  assigneeId: 'membershipId',
+  mention: 'membershipId',
+  officer: 'membershipId',
+  add: 'labelId',
+  remove: 'labelId',
+  entityId: 'submissionId',
+  subjectId: 'submissionId',
+  sponsorId: 'membershipId',
+  budgetHolderId: 'membershipId',
+  member: 'membershipId',
+  goingId: 'membershipId',
+  programme: 'programmeId',
+  submission: 'submissionId',
+  application: 'submissionId',
+  stage: 'stageId',
+  interestRoundId: 'roundId',
+  parentId: 'boardId',
+  board: 'boardId',
+  owner: 'membershipId',
+  boardDecisionId: 'decisionId',
+  processingActivityId: 'activityId',
+  registrationFormId: 'formId',
+  donorId: 'organisationId',
+  fund: 'fundId',
+  fromFundId: 'fundId',
+  period: 'periodId',
+  fromPeriodId: 'periodId',
+  toPeriodId: 'periodId',
+  volunteer: 'volunteerId',
+  role: 'roleId',
+  applicationFormId: 'formId',
+  leadId: 'membershipId',
+  requirement: 'requirementId',
+  receiptsSeen: 'claimItemId',
+};
+
+/** Records a body or a query names, where a path's would not do or there is none. */
+export const named: Readonly<Record<string, Place>> = {
+  // Someone a grant can be given to, whom no route in the walk suspends or removes.
+  membershipId: of(
+    'app.membership',
+    { membershipId: 'id' },
+    "roles @> ARRAY['programme_manager'] AND status = 'active'",
+  ),
+  optionId: of('grants.vote_option', { optionId: 'id' }),
+  connection: of('passport.funder_connection', { connection: 'id' }),
+  indicatorId: of('impact.indicator', { indicatorId: 'id' }),
+  outcomeId: of('impact.outcome', { outcomeId: 'id' }),
+  budgetLineId: of('grants.budget_line', { budgetLineId: 'id' }),
+  criterionId: of('grants.rubric_criterion', { criterionId: 'id' }),
+  templateVersionId: of('grants.email_template_version', { templateVersionId: 'id' }),
+  survivorId: { from: 'party.organisation', ids: { survivorId: 'id' }, last: true },
+  otherPartyId: { from: 'party.organisation', ids: { otherPartyId: 'id' }, last: true },
+  toFundId: { from: 'funds.fund', ids: { toFundId: 'id' }, last: true },
+  itemId: of('assure.checklist_response_file', { itemId: 'item_id' }),
+  requirementId: of('volunteers.requirement', { requirementId: 'id' }),
+  reasonId: of('volunteers.list_item', { reasonId: 'id' }, "list = 'leaving_reason'"),
+  bookingId: of('volunteers.booking', { bookingId: 'id' }),
+  claimItemId: of('volunteers.expense_item', { claimItemId: 'id' }),
+  // A funder in open grants data, which every workspace on the install shares.
+  funder: of('atlas.setting', { funder: 'own_funder_id' }, 'own_funder_id IS NOT NULL'),
+  bankQuestion: of('app.question_bank', { bankQuestion: 'id' }),
+};
