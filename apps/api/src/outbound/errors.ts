@@ -17,6 +17,8 @@ const MESSAGES = {
   body_too_large: 'The response to an outbound request was too large.',
   encoding_refused: 'The response to an outbound request was compressed.',
   destination_refused: 'A client for a fixed destination was asked to reach another one.',
+  host_not_allowed: "The outgoing proxy's list does not hold the host of an outbound request.",
+  unreachable: 'The outgoing proxy could not connect to the host of an outbound request.',
   timeout: 'An outbound request took too long.',
 } as const;
 

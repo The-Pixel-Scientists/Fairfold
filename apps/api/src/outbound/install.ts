@@ -8,7 +8,8 @@
 // Three things change: undici's global dispatcher, which carries every
 // `fetch`; and the global agents of `node:http` and `node:https`. Each is then
 // locked, so a later `setGlobalDispatcher` or `http.globalAgent = ...` cannot
-// replace it. The process refuses to run with a proxy variable set.
+// replace it. The process refuses to run with a proxy variable set, and sends
+// everything through the install's own outgoing proxy when it has one.
 
 import { writeSync } from 'node:fs';
 import http from 'node:http';
@@ -19,6 +20,7 @@ import { setGlobalDispatcher } from 'undici';
 import { OutboundHttpAgent, OutboundHttpsAgent } from './agents.ts';
 import { createOutboundDispatcher } from './dispatcher.ts';
 import { proxyProblems } from './proxy.ts';
+import { egressProblems, egressProxy, PUBLIC_PORT } from './tunnel.ts';
 
 const INSTALLED = Symbol.for('tps.outbound.installed');
 /** undici's global dispatcher slots: the current one and the legacy one Node.js's own fetch reads. */
@@ -39,7 +41,7 @@ function pinAgent(module: typeof http | typeof https, agent: http.Agent): void {
 }
 
 function install(): void {
-  const problems = proxyProblems(process.env);
+  const problems = [...proxyProblems(process.env), ...egressProblems(process.env)];
   if (problems.length > 0) {
     // Synchronous, because the process exits before a pipe would flush.
     writeSync(
@@ -56,10 +58,11 @@ function install(): void {
   const target = globalThis as Record<PropertyKey, unknown>;
   if (target[INSTALLED] === true) return;
 
-  setGlobalDispatcher(createOutboundDispatcher());
+  const proxy = egressProxy(PUBLIC_PORT);
+  setGlobalDispatcher(createOutboundDispatcher({ proxy }));
   for (const slot of DISPATCHER_SLOTS) lock(globalThis, slot, target[slot]);
   pinAgent(http, new OutboundHttpAgent());
-  pinAgent(https, new OutboundHttpsAgent());
+  pinAgent(https, new OutboundHttpsAgent({ proxy }));
   lock(globalThis, INSTALLED, true);
 }
 

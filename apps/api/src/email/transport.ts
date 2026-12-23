@@ -2,13 +2,15 @@
 //
 // The SMTP client behind MailTransport (ADR 0010). It connects to the
 // configured host and port and nowhere else, verifies the server's
-// certificate, uses no proxy, and gives up after a time limit at each stage.
+// certificate, uses no proxy but the install's own, and gives up after a time limit at each stage.
 // Nothing is logged here: the SMTP client's logs hold addresses and text.
 
 import { createTransport } from 'nodemailer';
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
 
 import type { SmtpSettings } from '../config.ts';
+import { FIXED_PORT, egressProxy, openTunnel } from '../outbound/tunnel.ts';
+import type { Destination } from '../outbound/pinned.ts';
 import type { MailMessage, MailTransport } from './sender.ts';
 
 export interface SmtpTimeouts {
@@ -26,11 +28,34 @@ export const SMTP_TIMEOUTS: SmtpTimeouts = {
   socketMs: 30_000,
 };
 
+/**
+ * Opens the connection through the install's outgoing proxy (outbound/tunnel.ts).
+ * TLS starts inside it, with the relay's certificate checked as ever.
+ */
+function throughProxy(
+  { host, port }: Pick<SmtpSettings, 'host' | 'port'>,
+  timeouts: SmtpTimeouts,
+  proxy: Destination,
+): NonNullable<SMTPTransport.Options['getSocket']> {
+  return (_options, callback) => {
+    openTunnel(proxy, { host, port }, timeouts.connectionMs).then(
+      (connection) => {
+        callback(null, { connection });
+      },
+      (error: unknown) => {
+        callback(Object.assign(error as Error, { code: 'ECONNECTION' }), false);
+      },
+    );
+  };
+}
+
 export function smtpOptions(
   settings: SmtpSettings,
   timeouts: SmtpTimeouts = SMTP_TIMEOUTS,
+  proxy?: Destination,
 ): SMTPTransport.Options {
   return {
+    ...(proxy === undefined ? {} : { getSocket: throughProxy(settings, timeouts, proxy) }),
     host: settings.host,
     port: settings.port,
     // starttls: upgrade or fail. tls: encrypted from the first byte. none: never upgrade.
@@ -73,8 +98,9 @@ function withCode(error: unknown): unknown {
 export function createSmtpTransport(
   settings: SmtpSettings,
   timeouts: SmtpTimeouts = SMTP_TIMEOUTS,
+  proxy = egressProxy(FIXED_PORT),
 ): MailTransport {
-  const transporter = createTransport(smtpOptions(settings, timeouts));
+  const transporter = createTransport(smtpOptions(settings, timeouts, proxy));
   const relay = settings.mailingRelay;
   // Mailings go to their own relay when there is one, with its login or the main one.
   const mailings =
@@ -88,6 +114,7 @@ export function createSmtpTransport(
               ...(relay.auth === undefined ? {} : { auth: relay.auth }),
             },
             timeouts,
+            proxy,
           ),
         );
   return {
