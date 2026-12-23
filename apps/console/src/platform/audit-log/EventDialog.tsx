@@ -84,11 +84,11 @@ export function EventDialog({ event, zone, onClose }: EventDialogProps) {
               { term: 'When', value: formatWhen(event.occurredAt, zone ?? undefined) },
               { term: 'Who', value: actorName(event.actor) },
               {
-                term: 'Entity',
+                term: 'Record',
                 value: `${entityLabel(event.entityType)} (${entityModule(event.entityType)})`,
               },
               {
-                term: 'Entity ID',
+                term: 'Record ID',
                 value: <span className="font-mono text-sm break-all">{event.entityId}</span>,
               },
               {
