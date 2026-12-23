@@ -82,10 +82,7 @@ describe('the fundraising checks in migration 0427', () => {
       expect(literals(name), name).toEqual([fundraising.KEY_PATTERN.source]);
     }
     for (const name of ['gift_reference', 'claim_hmrc_reference']) {
-      expect(
-        literals(name).map((source) => new RegExp(source).source),
-        name,
-      ).toEqual([fundraising.REFERENCE_PATTERN.source]);
+      expect(literals(name), name).toEqual([fundraising.REFERENCE_PATTERN.source]);
     }
   });
 
