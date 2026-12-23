@@ -74,7 +74,7 @@ SET LOCAL lock_timeout = '30s';
 
 DO $roles$
 DECLARE
-  roles_version CONSTANT text := '10';
+  roles_version CONSTANT text := '11';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
