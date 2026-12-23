@@ -6,7 +6,7 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 
-import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
+import { MAX_LARGE_FILE_BYTES } from '@pixel-scientists/domain/files';
 import type pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -237,9 +237,9 @@ describe('app.file', { timeout: 30_000 }, () => {
     ['refuses an SVG image', { content_type: 'image/svg+xml' }, '23514'],
     ['refuses an HTML page', { content_type: 'text/html' }, '23514'],
     ['refuses a type in capitals', { content_type: 'APPLICATION/PDF' }, '23514'],
-    ['takes a file of MAX_FILE_BYTES', { size_bytes: MAX_FILE_BYTES }, 'ok'],
+    ['takes a file of MAX_LARGE_FILE_BYTES', { size_bytes: MAX_LARGE_FILE_BYTES }, 'ok'],
     ['refuses an empty file', { size_bytes: 0 }, '23514'],
-    ['refuses a file over MAX_FILE_BYTES', { size_bytes: MAX_FILE_BYTES + 1 }, '23514'],
+    ['refuses a file over MAX_LARGE_FILE_BYTES', { size_bytes: MAX_LARGE_FILE_BYTES + 1 }, '23514'],
     ['takes a name of 200 characters', { name: '🌱'.repeat(200) }, 'ok'],
     ['takes accents, brackets and symbols', { name: 'Café plan (draft) #2.docx' }, 'ok'],
     ['refuses an empty name', { name: '' }, '23514'],

@@ -7,7 +7,8 @@ the name and type, scans the bytes, stores a clean file and records it in
 `app.file`. Your module links the file to its own record.
 
 The design is in [ADR 0047](../adr/0047-file-uploads.md) and
-[ADR 0030](../adr/0030-files-and-reverse-proxy.md), both accepted.
+[ADR 0030](../adr/0030-files-and-reverse-proxy.md), both accepted, and
+[ADR 0065](../adr/0065-larger-uploads.md) for files of more than 10 MB.
 
 ## Today
 
@@ -62,6 +63,30 @@ storage only if the scan is clean. The verdict and the audit event
 transaction. The limits are 10 MiB a file, and no SVG, HTML, archives or
 programs. `allowedTypes` and `maxBytes` can only narrow them.
 
+### Upload more than 10 MB
+
+A larger file is sent in parts, scanned by the worker, and attached once it has
+passed. Offer it beside the ordinary upload, never instead of it:
+
+1. In your contracts, call `largeUploadRoutes(member, path, params)` with your
+   own audience, permission and scope, and a path that ends in `/uploads`. Add
+   one more route of your own, `POST <path>/:uploadId/attach`.
+2. On your server, one handler begins an upload with
+   `context.files.uploads.begin()`, after the same checks as a small file. The
+   attach handler makes those checks again, calls
+   `context.files.uploads.take()`, and links the file it answers.
+3. Give both the same `target`, a string naming the record by id, such as
+   `grants.historic_file:<id>`. An upload is reached only at the target it was
+   begun for.
+4. In `apps/api/src/modules.ts`, `uploadRoutes(contracts, { target, begin })`
+   serves everything between the two.
+5. In the browser, `uploadInParts()` from `@pixel-scientists/domain/api` sends
+   the parts, waits for the scan and resolves to the id to attach.
+
+`modules/grants/src/server/attachments/upload.ts` is the example. The most a
+file can be is `largestOfType(type)`: 100 MB, or 50 MB for a Word, Excel or
+OpenDocument file.
+
 ### Link
 
 Your module never stores the file. It links `app.file` through its own join
@@ -113,7 +138,7 @@ return context.files.send(fileId, { audit: true });
 
 | State      | Meaning                                                                            | Served |
 | ---------- | ---------------------------------------------------------------------------------- | ------ |
-| `pending`  | Being checked during the upload request                                            | No     |
+| `pending`  | Being checked, during the request or by the worker                                 | No     |
 | `clean`    | Passed                                                                             | Yes    |
 | `withheld` | A later scan flagged it. A new scan can return it to clean, or staff can delete it | No     |
 | `infected` | Virus found. Final                                                                 | No     |
@@ -157,7 +182,7 @@ What breaks if you go around it:
 - [ ] You check ownership and room before `context.files.store()`.
 - [ ] A refusal from `store()` becomes a problem the person can act on.
 - [ ] The join table has composite foreign keys and `UNIQUE (tenant_id,
-    file_id)`, and is classified, with RLS and a cross-tenant denial test.
+file_id)`, and is classified, with RLS and a cross-tenant denial test.
 - [ ] The join trigger calls `app.link_file()` and your release path calls
       `app.release_file()`.
 - [ ] Every download goes through `context.files.send()`, after a check that

@@ -24,6 +24,8 @@
     "applicationId": "applicationId",
     "fieldId": "fieldId",
     "fileId": "fileId",
+    "uploadId": "@absent",
+    "partId": "@absent",
     "organisationId": "organisationId",
     "personId": "personId",
     "membershipId": "reviewerMembershipId",

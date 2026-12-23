@@ -5,7 +5,7 @@
 import { z } from 'zod';
 
 import { idSchema } from '../id.ts';
-import { MAX_FILE_BYTES, storedFileTypes } from './types.ts';
+import { MAX_LARGE_FILE_BYTES, storedFileTypes } from './types.ts';
 
 /**
  * A file as the console and portal see it. Strict, and never more: no
@@ -17,15 +17,15 @@ export const fileViewSchema = z.strictObject({
   name: z.string(),
   /** The type sniffStoredFileType() found, never the one the browser declared. */
   type: z.enum(storedFileTypes),
-  bytes: z.int().min(1).max(MAX_FILE_BYTES),
+  bytes: z.int().min(1).max(MAX_LARGE_FILE_BYTES),
   uploadedAt: z.iso.datetime(),
 });
 
 export type FileView = z.infer<typeof fileViewSchema>;
 
 /**
- * A file is `pending` only while its upload request runs, then gets one
- * verdict. A clean file a later scan flags is `withheld` until a scan
+ * A file is `pending` only while its upload request runs, or while a file
+ * sent in parts arrives and is scanned (ADR 0065), then gets one verdict. A clean file a later scan flags is `withheld` until a scan
  * passes it again or a person deletes it (ADR 0030).
  */
 export const scanStates = ['pending', 'clean', 'withheld', 'infected', 'error'] as const;

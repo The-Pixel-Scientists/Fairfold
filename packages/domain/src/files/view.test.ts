@@ -9,6 +9,7 @@ import {
   fileTypes,
   importFileTypes,
   MAX_FILE_BYTES,
+  MAX_LARGE_FILE_BYTES,
   storedFileTypes,
 } from './types.ts';
 import { fileViewSchema, isDownloadable, scanStateLabels, scanStates } from './view.ts';
@@ -63,7 +64,7 @@ describe('fileViewSchema', () => {
       { type: 'image/svg+xml' },
       { type: 'text/html' },
       { bytes: 0 },
-      { bytes: MAX_FILE_BYTES + 1 },
+      { bytes: MAX_LARGE_FILE_BYTES + 1 },
       { bytes: 1.5 },
       { uploadedAt: 'yesterday' },
     ]) {

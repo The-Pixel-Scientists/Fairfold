@@ -4,11 +4,14 @@
 // the operations a handler uses, bound to one request. Only this folder
 // imports the signer's code or reads the storage keys.
 
-import { cachedVersion, scan, signatureVersion } from './clamd.ts';
+import type { JobSender } from '@pixel-scientists/db/jobs';
+
+import { cachedVersion, scan, scanStream, signatureVersion } from './clamd.ts';
 import { jobCopies, type JobCopies } from './job-copy.ts';
 import { jobOutputs, type JobOutputs } from './job-output.ts';
 import { jobFiles, type JobFiles } from './job-read.ts';
 import { publicFiles, type PublicFiles } from './public-read.ts';
+import { LARGE_SCAN_TIMEOUT_MS, type ScanStream } from './large.ts';
 import type { FileSettings } from './settings.ts';
 import { sendJobOutput, sendStoredFile } from './send.ts';
 import { createSlots } from './slots.ts';
@@ -17,40 +20,81 @@ import {
   createRemovalStorage,
   createScannerStorage,
   createStorage,
+  createUploadStorage,
   type Storage,
+  type UploadStorage,
 } from './storage.ts';
 import type { RecheckDependencies } from './recheck.ts';
 import type { SweepStorage } from './sweep.ts';
 import type { FileService } from './types.ts';
+import { createUploads } from './uploads.ts';
+import type { UploadScanDependencies } from './upload-scan.ts';
 import { deleteWithheld } from './withhold.ts';
 
 export { loadFileSettings, type FileSettings } from './settings.ts';
-export { createScannerStorage, createStorage } from './storage.ts';
+export {
+  createScannerStorage,
+  createStorage,
+  createUploadStorage,
+  type UploadStorage,
+} from './storage.ts';
+export { uploadRoutes, type UploadPlace } from './upload-routes.ts';
 export { uploadGate, type Admission, type UploadGate } from './upload-gate.ts';
 export type {
   FileReply,
   FileRequest,
   FileService,
   RequestFiles,
+  RequestUploads,
   StoreInput,
   StoreResult,
+  TakeResult,
+  UploadRef,
 } from './types.ts';
+
+/** clamd for a file too large to hold, with longer to send and scan it. */
+const largeScan =
+  (settings: FileSettings): ScanStream =>
+  (content) =>
+    scanStream(settings.clamd, content, LARGE_SCAN_TIMEOUT_MS);
 
 export function createFileService(
   settings: FileSettings,
   storage: Storage = createStorage(settings.storage),
   scanner: Storage = createScannerStorage(settings.storage),
+  /** What files in parts need: where they wait, and the queue their scan goes on. */
+  parts: { readonly storage?: UploadStorage; readonly jobs?: JobSender } = {},
 ): FileService {
   const slots = createSlots(settings.maxStores);
   const version = cachedVersion(() => signatureVersion(settings.clamd));
   const scanBytes = (bytes: Uint8Array) => scan(settings.clamd, bytes);
   const store = createStore({ storage, scan: scanBytes, slots, version });
-  const sending = { storage, scanner, scan: scanBytes, version, slots };
+  const sending = {
+    storage,
+    scanner,
+    scan: scanBytes,
+    scanStream: largeScan(settings),
+    version,
+    slots,
+  };
+  const uploads = createUploads({
+    storage: parts.storage ?? createUploadStorage(settings.storage),
+    ...(parts.jobs === undefined ? {} : { jobs: parts.jobs }),
+  });
   return (request) => ({
     store: (input) => store(request, input),
     send: (fileId, options) => sendStoredFile(sending, request, fileId, options),
     sendOutput: (fileId) => sendJobOutput(sending, request, fileId),
     deleteWithheld: (fileId) => deleteWithheld(request, fileId),
+    uploads: {
+      begin: (input) => uploads.begin(request, input),
+      plan: (ref) => uploads.plan(request, ref),
+      sendPart: (ref, bytes) => uploads.sendPart(request, ref, bytes),
+      finish: (ref) => uploads.finish(request, ref),
+      status: (ref) => uploads.status(request, ref),
+      cancel: (ref) => uploads.cancel(request, ref),
+      take: (ref) => uploads.take(request, ref),
+    },
   });
 }
 
@@ -64,6 +108,8 @@ export { jobCopies, type JobCopies } from './job-copy.ts';
 export { downloadJobFileHandler } from './download.ts';
 export { jobFiles, type JobFileDependencies, type JobFiles } from './job-read.ts';
 export { recheckTenant, type RecheckCounts, type RecheckDependencies } from './recheck.ts';
+export { scanUpload, type UploadScanDependencies } from './upload-scan.ts';
+export { uploadScanQueue } from './uploads.ts';
 export { sweepTenant, type SweepCounts, type SweepStorage } from './sweep.ts';
 
 export { publicFiles, type PublicFiles } from './public-read.ts';
@@ -104,7 +150,7 @@ export const createJobCopies = (
 ): JobCopies => jobCopies(createStorage(settings.storage, fetchImpl));
 
 /** What the worker's tenant files job uses: the removal, scanner and write keys, and clamd. */
-export type FilesJobDependencies = SweepStorage & RecheckDependencies;
+export type FilesJobDependencies = SweepStorage & RecheckDependencies & UploadScanDependencies;
 
 export function createFilesJob(
   settings: FileSettings,
@@ -114,8 +160,11 @@ export function createFilesJob(
     removal: createRemovalStorage(settings.storage, fetchImpl),
     scanner: createScannerStorage(settings.storage, fetchImpl),
     restore: createStorage(settings.storage, fetchImpl),
+    uploads: createUploadStorage(settings.storage, fetchImpl),
+    scanStream: largeScan(settings),
     scan: (bytes) => scan(settings.clamd, bytes),
     version: cachedVersion(() => signatureVersion(settings.clamd)),
+    versionNow: () => signatureVersion(settings.clamd),
   };
 }
 export type { Verdict } from './clamd.ts';

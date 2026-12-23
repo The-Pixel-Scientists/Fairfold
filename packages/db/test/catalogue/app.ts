@@ -375,6 +375,9 @@ export const app: SchemaCatalogue = {
           ...['tenant_id', 'id', 'scan_state', 'scanned_at', 'linked_at', 'released_at'].map(
             (column) => `SELECT on column app.file.${column}`,
           ),
+          ...['tenant_id', 'id', 'created_at'].map(
+            (column) => `SELECT on column app.file_upload.${column}`,
+          ),
           'DELETE on app.file',
         ],
         policies: ['app.file policy sweep_delete'],

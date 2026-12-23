@@ -7,7 +7,8 @@
 // stored on its own. A page closed halfway loses nothing: rows already sent
 // are kept, and the files still waiting are the ones to choose again.
 
-import { call, upload } from '@pixel-scientists/domain/api';
+import { call, upload, uploadInParts } from '@pixel-scientists/domain/api';
+import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import {
   PermittedLink,
   asProblem,
@@ -32,9 +33,11 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   addManifestRows,
+  historicFileUploads,
   historicStates,
   MANIFEST_PAGE,
   parseManifest,
+  storeHistoricUpload,
   uploadHistoricFile,
 } from '../../contracts/index.ts';
 import type {
@@ -243,12 +246,17 @@ function FilesStep({ summary, onSent }: { summary: HistoricImport; onSent: () =>
       if (stopped()) break;
       setProgress({ done: index, total: jobs.length, refused: failed.length, note });
       try {
-        const row = await upload(
-          uploadHistoricFile,
-          { params: { documentId: job.row.id } },
-          job.file,
-          { signal: controller.signal },
-        );
+        const params = { documentId: job.row.id };
+        const { signal } = controller;
+        const row =
+          job.file.size > MAX_FILE_BYTES
+            ? await call(storeHistoricUpload, {
+                params: {
+                  ...params,
+                  uploadId: await uploadInParts(historicFileUploads, params, job.file, { signal }),
+                },
+              })
+            : await upload(uploadHistoricFile, { params }, job.file, { signal });
         if (row.state === 'refused') {
           failed.push({ name: job.file.name, why: refusalWords(row.refusal) });
         }

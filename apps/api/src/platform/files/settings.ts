@@ -34,7 +34,7 @@ export interface FileSettings {
   readonly maxStores: number;
 }
 
-/** ADR 0047: clamd's MaxScanTime is 20 seconds, and the API gives up at 25. */
+/** ADR 0047: a request waits at most 25 seconds for a scan. clamd's own MaxScanTime is 110, for large files (ADR 0065). */
 export const MAX_CLAMD_TIMEOUT_MS = 25_000;
 const MAX_STORES_LIMIT = 9;
 

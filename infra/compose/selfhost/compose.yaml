@@ -85,7 +85,7 @@ x-origins: &origins
 x-clamd: &clamd
   TPS_CLAMD_HOST: clamd
   TPS_CLAMD_PORT: '3310'
-  # ADR 0047: 5 seconds after clamd's MaxScanTime.
+  # ADR 0047: how long one request waits for a scan. Larger files wait longer, in the worker (ADR 0065).
   TPS_CLAMD_TIMEOUT_MS: '25000'
   TPS_FILES_MAX_STORES: '4'
 
@@ -465,7 +465,7 @@ services:
       CLAMD_CONF_StreamMaxLength: 100M
       CLAMD_CONF_MaxFileSize: 100M
       CLAMD_CONF_MaxScanSize: 400M
-      CLAMD_CONF_MaxScanTime: '20000'
+      CLAMD_CONF_MaxScanTime: '110000'
       CLAMD_CONF_SelfCheck: '600'
     volumes:
       - clamav-signatures:/var/lib/clamav

@@ -9,6 +9,7 @@ import { esignHandlers, type EsignJobDependencies } from '../../platform/documen
 import type { FilesJobDependencies } from '../../platform/files/index.ts';
 import { defineFanOut, fanOutHandler } from './fan-out.ts';
 import { filesHandler } from './files.ts';
+import { uploadScanHandler } from './upload-scan.ts';
 import type { RunLogger } from '../job-logger.ts';
 import { idempotencyPurgeHandler } from './idempotency-purge.ts';
 import { jobRequestExpiryHandler } from './job-request-expiry.ts';
@@ -100,6 +101,7 @@ export function platformHandlers(
       : [
           fanOutHandler(fileFanOutQueue, logger),
           filesHandler(files),
+          uploadScanHandler(files),
           jobRequestExpiryHandler(files, logger),
         ]),
     ...(esign === undefined ? [] : esignHandlers(esign)),

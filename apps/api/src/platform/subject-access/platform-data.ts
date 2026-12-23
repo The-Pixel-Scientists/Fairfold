@@ -33,6 +33,9 @@ export const excludedTables: Readonly<Record<string, string>> = {
   'app.audit_event': 'Read as the export audit events, which name each actor by kind only.',
   'app.break_glass':
     "A grant names a restricted record, so under ADR 0037 it is held back with that record by the module's contribution, never exported through the platform.",
+  'app.file_upload':
+    'How the parts of a large file travelled, and the question it was for. The file itself is read, with its name, type and size.',
+  'app.file_upload_part': 'Which parts of a large file have arrived. The file itself is read.',
   'app.idempotency_key': 'A one-way digest of a request, which names no one.',
   'app.message':
     'A message belongs to an application, so the grants module reads it through the application.',

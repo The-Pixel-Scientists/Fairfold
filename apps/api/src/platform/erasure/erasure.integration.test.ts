@@ -39,6 +39,7 @@ import {
   type ProgrammeApi,
 } from '../../../test/programme-api.ts';
 import { addMember, type Member } from '../../../test/settings-api.ts';
+import { noUploadStorage } from '../../../test/uploads.ts';
 import { composeModules, erasureContributions } from '../../modules.ts';
 import { workerModuleJobs } from '../../worker/module-jobs.ts';
 import { schedules } from '../../worker/schedules.ts';
@@ -505,7 +506,7 @@ describe('the erasure', () => {
       },
     };
     await withTenant(worker, trustedTenantId(t.tenantA.id), (trx) =>
-      sweepTenant(trx, { removal }, t.tenantA.id),
+      sweepTenant(trx, { removal, uploads: noUploadStorage }, t.tenantA.id),
     );
 
     expect(deleted).toEqual([key]);

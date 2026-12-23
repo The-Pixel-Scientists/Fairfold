@@ -329,7 +329,7 @@ export function developmentValues(
     TPS_STORAGE_REMOVAL_SECRET_ACCESS_KEY: removalKey.secretKey,
     TPS_CLAMD_HOST: clamdPort.host_ip ?? '127.0.0.1',
     TPS_CLAMD_PORT: clamdPort.published ?? '',
-    // ADR 0047: the API gives up 5 seconds after clamd's MaxScanTime.
+    // ADR 0047: how long one request waits for a scan.
     TPS_CLAMD_TIMEOUT_MS: '25000',
     TPS_FILES_MAX_STORES: '4',
     TPS_DB_HOST: postgresPort.host_ip ?? '127.0.0.1',

@@ -122,7 +122,8 @@ function secret(secrets: Readonly<Record<string, string>>, name: string): string
 
 /**
  * SeaweedFS's S3 identities (ADR 0030, 0047): admin may only create the
- * bucket, write may only write under clean/, read may only read there,
+ * bucket, write writes under clean/ and holds files sent in parts under
+ * quarantine/ until their scan (ADR 0065), read may only read clean/,
  * scanner reads clean/ and reads and writes withheld/, and removal (the
  * worker's) lists and deletes under clean/ and withheld/. The access key ids
  * match compose.stack.yaml.
@@ -138,7 +139,11 @@ export function storageIdentities(secrets: Readonly<Record<string, string>>): st
   return JSON.stringify({
     identities: [
       identity('tps-admin', 'ADMIN', `Admin:${STACK_BUCKET}`),
-      identity('tps-write', 'WRITE', `Write:${STACK_BUCKET}/clean/*`),
+      identity('tps-write', 'WRITE', [
+        `Write:${STACK_BUCKET}/clean/*`,
+        `Read:${STACK_BUCKET}/quarantine/*`,
+        `Write:${STACK_BUCKET}/quarantine/*`,
+      ]),
       identity('tps-read', 'READ', `Read:${STACK_BUCKET}/clean/*`),
       identity('tps-scanner', 'SCANNER', [
         `Read:${STACK_BUCKET}/clean/*`,

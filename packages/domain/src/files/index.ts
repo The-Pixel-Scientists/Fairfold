@@ -25,6 +25,7 @@ export {
   encodeFileNameHeader,
   fileNameHeader,
   fileNameMatchesType,
+  fileTypeOfName,
   fileNameSchema,
   MAX_FILE_NAME_LENGTH,
 } from './name.ts';
@@ -35,16 +36,25 @@ export {
   SIGNATURE_VERSION_TTL_SECONDS,
   signatureVersionSchema,
 } from './scan.ts';
-export { sniffFileType, sniffStoredFileType } from './sniff.ts';
+export {
+  SNIFF_WINDOW_BYTES,
+  sniffFileType,
+  sniffLargeFileType,
+  sniffStoredFileType,
+} from './sniff.ts';
 export {
   fileTypeExtensions,
   fileTypeLabels,
   fileTypes,
   importFileTypes,
   jobOutputTypes,
+  largestOfType,
   MAX_FILE_BYTES,
   MAX_FILES_PER_FIELD,
+  MAX_LARGE_FILE_BYTES,
+  MAX_ZIPPED_FILE_BYTES,
   storedFileTypes,
+  UPLOAD_PART_BYTES,
   type FileType,
   type ImportFileType,
   type JobOutputType,
@@ -58,6 +68,21 @@ export {
   type PictureType,
 } from './picture.ts';
 export { downloadJobFile, fileRoutes } from './routes.ts';
+export {
+  beginUploadBodySchema,
+  largeUploadRoutes,
+  partCount,
+  partLength,
+  uploadPlanSchema,
+  uploadRefusals,
+  uploadRefusalMessages,
+  uploadStates,
+  uploadStatusSchema,
+  type UploadPlan,
+  type UploadRefusal,
+  type UploadState,
+  type UploadStatus,
+} from './large.ts';
 export {
   fileViewSchema,
   isDownloadable,

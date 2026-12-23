@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { fileTypeLabels, sniffFileType } from '@pixel-scientists/domain/files';
+import {
+  fileTypeLabels,
+  largestOfType,
+  SNIFF_WINDOW_BYTES,
+  sniffFileType,
+  sniffLargeFileType,
+  type FileType,
+} from '@pixel-scientists/domain/files';
 import {
   checkFile,
   countCharacters,
@@ -22,5 +29,8 @@ export const helpers: FormHelpers & FileHelpers = {
   tableTotals,
   fileTypeLabels,
   sniffFileType,
+  sniffLargeFileType,
+  largestOfType: (type) => largestOfType(type as FileType),
+  SNIFF_WINDOW_BYTES,
   checkFile,
 };

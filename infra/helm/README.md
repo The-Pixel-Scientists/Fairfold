@@ -51,8 +51,24 @@ virus scanner.
   (`database.adminMode: managed`).
 - **S3-compatible storage**, with one key pair for each purpose: write, read,
   scanner and removal ([ADR 0047](../../docs/adr/0047-file-uploads.md)).
+  Limit each key to the prefixes it needs:
+
+  | Key     | `clean/`           | `withheld/`        | `quarantine/`           |
+  | ------- | ------------------ | ------------------ | ----------------------- |
+  | write   | create             |                    | create, read and delete |
+  | read    | read               |                    |                         |
+  | scanner | read               | read and create    |                         |
+  | removal | list, head, delete | list, head, delete |                         |
+
+  `quarantine/` holds files of more than 10 MB until they are scanned
+  ([ADR 0065](../../docs/adr/0065-larger-uploads.md)). A lifecycle rule that
+  drops unfinished multipart uploads after three days is a sensible backstop.
+  The bucket must not keep versions.
+
 - **An SMTP relay** that offers STARTTLS or TLS.
-- **clamd**, with ADR 0047's limits.
+- **clamd**, with ADR 0047's limits and a `MaxScanTime` of 110000. With a
+  shorter one, a large Word or Excel file may be refused as "could not be
+  checked".
 - **The images**, by digest. Set the repository and `sha256:` digest of
   each; a tag alone is refused. The edge image is built from
   `infra/proxy/Dockerfile`.

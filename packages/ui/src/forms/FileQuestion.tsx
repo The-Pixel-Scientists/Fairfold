@@ -109,12 +109,27 @@ export function FileQuestion({
 
   /** The words for a file the browser can tell the server will refuse, or undefined. */
   async function refusal(file: File): Promise<string | undefined> {
-    const { sniffFileType, checkFile } = helpers;
+    const { sniffFileType, sniffLargeFileType, SNIFF_WINDOW_BYTES, checkFile } = helpers;
     if (sniffFileType === undefined || checkFile === undefined) return undefined;
     try {
-      // A file over the limit is refused without being read.
-      const type =
-        file.size > field.maxBytes ? null : sniffFileType(new Uint8Array(await file.arrayBuffer()));
+      const read = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
+      let type: string | null;
+      if (file.size > field.maxBytes) {
+        // Refused for its size, without being read.
+        type = null;
+      } else if (
+        sniffLargeFileType !== undefined &&
+        SNIFF_WINDOW_BYTES !== undefined &&
+        file.size > 2 * SNIFF_WINDOW_BYTES
+      ) {
+        type = sniffLargeFileType(
+          await read(file.slice(0, SNIFF_WINDOW_BYTES)),
+          await read(file.slice(-SNIFF_WINDOW_BYTES)),
+          file.size,
+        );
+      } else {
+        type = sniffFileType(await read(file));
+      }
       return checkFile(field, { bytes: file.size, type });
     } catch {
       return TRY_AGAIN;
@@ -237,8 +252,16 @@ export function FileQuestion({
     );
   }
 
+  // Some types have a lower limit of their own than a question may allow.
+  const lower = field.allowedTypes.filter(
+    (type) => (helpers.largestOfType?.(type) ?? field.maxBytes) < field.maxBytes,
+  );
+  const lowest = Math.min(...lower.map((type) => helpers.largestOfType?.(type) ?? Infinity));
   const accepted =
     `${typesInWords(field.allowedTypes, helpers.fileTypeLabels)}, up to ${fileSize(field.maxBytes, Math.floor)}.` +
+    (lower.length > 0 && lower.length < field.allowedTypes.length
+      ? ` ${typesInWords(lower, helpers.fileTypeLabels)}: up to ${fileSize(lowest, Math.floor)}.`
+      : '') +
     (field.maxFiles > 1 ? ` You can attach up to ${countFiles(field.maxFiles)}.` : '');
   // The list stands in the same place whichever of the two comes first, so a button in it keeps focus.
   return (

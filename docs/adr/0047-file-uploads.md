@@ -139,6 +139,8 @@ Options 2, 4, 7 and 9.
 
 ### Limits and types
 
+- [ADR 0065](0065-larger-uploads.md) amends these limits: a larger file is
+  sent in parts and scanned by the worker.
 - At most 10 MB (10 MiB, 10,485,760 bytes) per file. No tenant or form can
   raise it. A file question may set a lower limit, and from 1 to 10 files
   (1 by default).
@@ -148,14 +150,14 @@ Options 2, 4, 7 and 9.
   that breaks a rule is refused, never changed.
 - Allowed types, each checked by its structure:
 
-  | Type | Check |
-  | --- | --- |
-  | PDF | Starts with `%PDF-` |
-  | Word (`.docx`) | A ZIP whose central directory has `[Content_Types].xml` and `word/document.xml` |
-  | Excel (`.xlsx`) | A ZIP whose central directory has `[Content_Types].xml` and `xl/workbook.xml` |
-  | OpenDocument text and spreadsheet | A ZIP whose first entry is an uncompressed `mimetype` holding exactly the type |
-  | JPEG | Starts with `FF D8 FF` |
-  | PNG | Starts with the 8-byte PNG signature |
+  | Type                              | Check                                                                           |
+  | --------------------------------- | ------------------------------------------------------------------------------- |
+  | PDF                               | Starts with `%PDF-`                                                             |
+  | Word (`.docx`)                    | A ZIP whose central directory has `[Content_Types].xml` and `word/document.xml` |
+  | Excel (`.xlsx`)                   | A ZIP whose central directory has `[Content_Types].xml` and `xl/workbook.xml`   |
+  | OpenDocument text and spreadsheet | A ZIP whose first entry is an uncompressed `mimetype` holding exactly the type  |
+  | JPEG                              | Starts with `FF D8 FF`                                                          |
+  | PNG                               | Starts with the 8-byte PNG signature                                            |
 
 - A file's name must end with one of its type's extensions (`.pdf`,
   `.docx`, `.xlsx`, `.odt`, `.ods`, `.jpg` or `.jpeg`, `.png`), in any case,
@@ -291,14 +293,14 @@ The recommendation is to keep scanning in the request for files up to 10 MB.
 
 ## Dependency check
 
-| Package | Version | Licence | Released | Notes |
-| --- | --- | --- | --- | --- |
-| @smithy/signature-v4 | 5.7.4 | Apache-2.0 | 2026-09-25 | AWS's signer for its SDK; depends on @smithy/core 3.36.0 and @smithy/types 4.19.0 (Apache-2.0) and tslib 2.8.1 (0BSD); no install scripts; no advisories in GitHub's database on 5 October 2026 |
-| @aws-sdk/client-s3 (not chosen) | 3.1146.0 | Apache-2.0 | 2026-10-02 | Active; large tree, including a credential chain |
-| aws4fetch (not chosen) | 1.0.20 | MIT | 2024-08-28 | No release since |
-| aws4 (not chosen) | 1.13.2 | MIT | 2024-08-28 | No release since |
-| minio (not chosen) | 8.0.7 | Apache-2.0 | 2026-02-27 | 13 dependencies, including two XML parsers |
-| ClamAV, SeaweedFS | As ADR 0005 | | | Separate containers, already pinned |
+| Package                         | Version     | Licence    | Released   | Notes                                                                                                                                                                                           |
+| ------------------------------- | ----------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| @smithy/signature-v4            | 5.7.4       | Apache-2.0 | 2026-09-25 | AWS's signer for its SDK; depends on @smithy/core 3.36.0 and @smithy/types 4.19.0 (Apache-2.0) and tslib 2.8.1 (0BSD); no install scripts; no advisories in GitHub's database on 5 October 2026 |
+| @aws-sdk/client-s3 (not chosen) | 3.1146.0    | Apache-2.0 | 2026-10-02 | Active; large tree, including a credential chain                                                                                                                                                |
+| aws4fetch (not chosen)          | 1.0.20      | MIT        | 2024-08-28 | No release since                                                                                                                                                                                |
+| aws4 (not chosen)               | 1.13.2      | MIT        | 2024-08-28 | No release since                                                                                                                                                                                |
+| minio (not chosen)              | 8.0.7       | Apache-2.0 | 2026-02-27 | 13 dependencies, including two XML parsers                                                                                                                                                      |
+| ClamAV, SeaweedFS               | As ADR 0005 |            |            | Separate containers, already pinned                                                                                                                                                             |
 
 The clamd client, type checks and storage calls are our own code on Node.js
 built-ins. Versions are pinned under the 7-day rule in

@@ -2,8 +2,9 @@
 //
 // ctx.files.send() (ADR 0047, ADR 0030): a clean file of the caller's tenant.
 // The row is read under row-level security, so another tenant's file is a
-// missing one, and so is a file that is not clean. The bytes are read whole
-// (10 MiB at most) and must match the row's SHA-256 before anything is sent.
+// missing one, and so is a file that is not clean. Up to 10 MiB the bytes are
+// read whole and must match the row's SHA-256 before anything is sent; a
+// larger file is checked as it streams (ADR 0065).
 // If clamd's signatures are newer than the file's last scan, the bytes are
 // scanned again first: a clean result is recorded, a match withholds the
 // file, and a scanner that cannot answer is a 503 that sends nothing. A job's
@@ -17,6 +18,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import {
   fileTypes,
   jobOutputTypes,
+  MAX_FILE_BYTES,
   needsRescan,
   type FileType,
   type JobOutputType,
@@ -24,6 +26,14 @@ import {
 
 import { ApiError } from '../../problems.ts';
 import type { Verdict } from './clamd.ts';
+import {
+  allowScanTime,
+  copyObject,
+  inspect,
+  verified,
+  type Expected,
+  type ScanStream,
+} from './large.ts';
 import type { Slots } from './slots.ts';
 import { readAll, type Storage } from './storage.ts';
 import type { FileReply, FileRequest, FileTables } from './types.ts';
@@ -55,6 +65,8 @@ export interface SendDependencies {
   /** clamd's signature version, kept for a minute, or null if it cannot say. */
   readonly version: () => Promise<number | null>;
   readonly slots: Slots;
+  /** clamd for a file too large to hold (ADR 0065). */
+  readonly scanStream: ScanStream;
 }
 
 /** Whether the bytes hash to the stored SHA-256. */
@@ -82,6 +94,55 @@ export function sendJobOutput(
   return sendFile(deps, request, fileId, { audit: true, types: jobOutputTypes, output: true });
 }
 
+/** A stored object: checked, scanned again, copied and read, however large it is. */
+interface StoredObject {
+  readonly scan: () => Promise<Verdict>;
+  /** Writes the withheld/ copy. */
+  readonly copy: (key: string) => Promise<void>;
+  readonly body: () => Promise<Readable>;
+}
+
+/** Up to 10 MiB: read whole, and matched to its hash before anything else happens. */
+async function wholeObject(
+  deps: SendDependencies,
+  key: string,
+  expected: Expected,
+): Promise<StoredObject> {
+  const object = await deps.storage.get(key);
+  if (object === null) throw notFound('object_missing');
+  const bytes = await readAll(object, expected.bytes);
+  if (bytes === null || !sameHash(bytes, expected.sha256)) throw notFound('object_changed');
+  return {
+    scan: () => deps.scan(bytes),
+    copy: (to) => deps.scanner.put(to, bytes),
+    body: () => Promise.resolve(Readable.from(bytes)),
+  };
+}
+
+/**
+ * Over 10 MiB (ADR 0065): never held whole. A rescan reads it through once,
+ * against its hash. What is sent is checked as it goes, with the last piece
+ * kept back until the rest has matched, so a changed object never arrives whole.
+ */
+function largeObject(deps: SendDependencies, key: string, expected: Expected): StoredObject {
+  const open = async () => {
+    const object = await deps.storage.get(key);
+    if (object === null) throw notFound('object_missing');
+    return object;
+  };
+  return {
+    async scan() {
+      const found = await inspect(await open(), deps.scanStream, expected.bytes);
+      if (found.verdict === 'clean' && !found.sha256.equals(expected.sha256)) {
+        throw notFound('object_changed');
+      }
+      return found.verdict;
+    },
+    copy: (to) => copyObject(deps.storage, key, deps.scanner, to, expected),
+    body: async () => Readable.from(verified(await open(), expected), { objectMode: false }),
+  };
+}
+
 async function sendFile<T extends FileType | JobOutputType>(
   deps: SendDependencies,
   request: FileRequest,
@@ -104,24 +165,20 @@ async function sendFile<T extends FileType | JobOutputType>(
     throw notFound('file_not_found');
   }
 
-  const object = await deps.storage.get(row.storage_key);
-  if (object === null) throw notFound('object_missing');
-  const bytes = await readAll(object, Number(row.size_bytes));
-  if (bytes === null || !sameHash(bytes, row.sha256)) throw notFound('object_changed');
+  const { storage_key: key, sha256: hash } = row;
+  const stored =
+    Number(row.size_bytes) > MAX_FILE_BYTES
+      ? largeObject(deps, key, { bytes: Number(row.size_bytes), sha256: hash })
+      : await wholeObject(deps, key, { bytes: Number(row.size_bytes), sha256: hash });
 
   const version = await deps.version();
   if (version === null) throw unavailable('scanner_unavailable');
   if (needsRescan(row.scan_version, version)) {
-    const verdict = await deps.slots.run(() => deps.scan(bytes));
+    if (Number(row.size_bytes) > MAX_FILE_BYTES) await allowScanTime(request.tx);
+    const verdict = await deps.slots.run(() => stored.scan());
     if (verdict === 'error') throw unavailable('scanner_unavailable');
     if (verdict === 'infected') {
-      await withhold(deps.scanner, request, {
-        id: fileId,
-        key: row.storage_key,
-        hash: row.sha256,
-        bytes,
-        version,
-      });
+      await withhold(request, { id: fileId, key, hash, copy: stored.copy, version });
       // Answered after the commit, so the withheld state and its event are kept.
       request.afterCommit(() => Promise.reject(notFound('file_withheld')));
       return undefined as never;
@@ -135,12 +192,14 @@ async function sendFile<T extends FileType | JobOutputType>(
       .execute();
   }
 
+  // Opened before the audit event, so a missing object is a 404 and not a read.
+  const body = await stored.body();
   if (options.audit) {
     await request.audit.read({ action: 'platform.file.downloaded', entityId: fileId });
   }
   return {
     type,
-    body: Readable.from(bytes),
+    body,
     headers: {
       'content-disposition': contentDisposition(row.name),
       'content-length': row.size_bytes,

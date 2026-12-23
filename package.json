@@ -20,7 +20,7 @@
     "dev": "node scripts/dev.ts",
     "stack": "node scripts/stack.ts",
     "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test:unit",
-    "typecheck": "tsc -b",
+    "typecheck": "node --max-old-space-size=8192 node_modules/typescript/bin/tsc -b",
     "lint": "node scripts/lint.ts",
     "format": "prettier --write \"**/*.{js,mjs,cjs,ts,tsx,json,yaml,yml,css,html}\" \"!pnpm-lock.yaml\" \"!infra/semgrep/**\"",
     "format:check": "prettier --check \"**/*.{js,mjs,cjs,ts,tsx,json,yaml,yml,css,html}\" \"!pnpm-lock.yaml\" \"!infra/semgrep/**\"",

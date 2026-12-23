@@ -24,6 +24,7 @@ export {
   type UploadRequest,
   type UploadSignal,
 } from './call.ts';
+export { uploadInParts, type SliceableFile, type UploadInPartsOptions } from './upload-parts.ts';
 export { rawUploadRequestBody } from './json-schema.ts';
 export {
   fieldProblemSchema,

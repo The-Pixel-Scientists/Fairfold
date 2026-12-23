@@ -226,6 +226,8 @@ export {
 } from './attachments/answers.ts';
 export {
   attachmentRoutes,
+  attachmentUploads,
+  attachUpload,
   downloadAttachment,
   downloadSubmissionAttachment,
   listAttachments,

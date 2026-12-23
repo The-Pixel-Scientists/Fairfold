@@ -197,11 +197,22 @@ const FILE_NAME_DETAIL =
 const UPLOAD_CONTENT_TYPE =
   'Send the file as its bytes, with the content type application/octet-stream.';
 
+const withoutStorage = () => Promise.reject(new Error('The API was built without file storage.'));
+
 const noFiles: FileService = () => ({
-  store: () => Promise.reject(new Error('The API was built without file storage.')),
-  send: () => Promise.reject(new Error('The API was built without file storage.')),
-  sendOutput: () => Promise.reject(new Error('The API was built without file storage.')),
-  deleteWithheld: () => Promise.reject(new Error('The API was built without file storage.')),
+  store: withoutStorage,
+  send: withoutStorage,
+  sendOutput: withoutStorage,
+  deleteWithheld: withoutStorage,
+  uploads: {
+    begin: withoutStorage,
+    plan: withoutStorage,
+    sendPart: withoutStorage,
+    finish: withoutStorage,
+    status: withoutStorage,
+    cancel: withoutStorage,
+    take: withoutStorage,
+  },
 });
 
 const withoutWorkflow = (): never => {
@@ -463,6 +474,7 @@ export function registerRoutes(
         request,
         membershipId,
         isRawBody(contract.body) ? contract.body.maxBytes : MAX_FILE_BYTES,
+        isRawBody(contract.body) && 'part' in contract.body,
       );
       admissions.set(request, admission);
       request.raw.once('close', admission.bodyRead);
@@ -565,6 +577,7 @@ export function registerRoutes(
                 tenant: caller.session.tenant,
                 membershipId: caller.membership.id,
                 audit: caller.audit,
+                requestId: caller.requestId,
                 afterCommit: (work) => {
                   caller.afterCommit(work);
                 },
