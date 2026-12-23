@@ -15,6 +15,7 @@ import { governanceTables } from './governance.ts';
 import { grantsTables } from './grants.ts';
 import { impactTables } from './impact.ts';
 import type { WarehouseColumn } from './model.ts';
+import { passportTables } from './passport.ts';
 import { privacyTables } from './privacy.ts';
 import type { DataContractVersion } from './registry.ts';
 import { sharedTables } from './shared.ts';
@@ -37,6 +38,7 @@ export const warehouseTables = {
   ...fundsTables,
   ...volunteersTables,
   ...fieldTables,
+  ...passportTables,
 } as const;
 
 export type WarehouseTableName = keyof typeof warehouseTables;

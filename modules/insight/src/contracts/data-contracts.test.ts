@@ -23,6 +23,7 @@ describe('the data contracts', () => {
       ['funds', 1],
       ['volunteers', 1],
       ['field', 1],
+      ['passport', 1],
     ]);
     const impact = list.contracts.find(({ module }) => module === 'impact');
     const result = impact?.tables.find(({ name }) => name === 'impact_result');

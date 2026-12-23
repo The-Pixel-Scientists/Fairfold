@@ -6,6 +6,7 @@
 // under the production Content Security Policy, which the test fixture holds
 // every page to.
 
+import { applicantCodeSchema, applicantShareSchema } from '@pixel-scientists/passport/contracts';
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../../../scripts/e2e/fixtures.ts';
@@ -223,6 +224,40 @@ const states: State[] = [
     open: async (page) => {
       await page.goto(home);
       await expect(page.getByText('You cannot apply with your answers.').first()).toBeVisible();
+    },
+  },
+  {
+    name: 'the application, with a code to send a profile',
+    options: {
+      applications: [draft({ answers: eligible })],
+      more: {
+        [`GET /portal/applications/${APPLICATION_ID}/profile-request`]: {
+          status: 200,
+          body: applicantShareSchema.parse({
+            offered: true,
+            sections: ['details', 'people', 'bank'],
+            documents: [
+              { code: 'safeguarding_policy', name: 'Safeguarding policy', needed: true },
+              { code: null, name: 'Letter from a partner', needed: false },
+            ],
+            state: 'received',
+            opened: true,
+            closesOn: null,
+          }),
+        },
+        [`POST /portal/applications/${APPLICATION_ID}/profile-request`]: {
+          status: 200,
+          body: applicantCodeSchema.parse({
+            code: '01234-56789-ABCDE-FGHJK',
+            closesOn: '2026-12-31',
+          }),
+        },
+      },
+    },
+    open: async (page) => {
+      await page.goto(home);
+      await page.getByRole('button', { name: 'Get a code for a newer profile' }).click();
+      await expect(page.getByText('01234-56789-ABCDE-FGHJK')).toBeVisible();
     },
   },
   {

@@ -36,12 +36,13 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Thirteen tools fill their contract today: the people and organisations tool
+Fourteen tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
-Fund Accounting (`funds`), Volunteers (`volunteers`) and the Field App
-(`field`). Other tools join as their contributions are built.
+Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`)
+and Organisation Profile (`passport`). Other tools join as their contributions
+are built.
 
 ### `party`, version 1
 
@@ -275,6 +276,24 @@ column is internal. The tables are empty if you do not use Communications.
 clock, and `created_at` when it reached the server. Who sent it, on which
 phone, about which record and what it said never reach the warehouse. Every
 column is internal.
+
+### `passport`, version 1
+
+| Table               | One row for                                                                                            | Columns                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `passport_document` | Every document on the profile at its newest version, archived ones included, without its title or file | `id`, `kind`, `needed`, `versions`, `approved_on`, `expires_on`, `created_at`, `archived_at`                                    |
+| `passport_year`     | Every financial year on the profile, with the organisation's own figures for it                        | `id`, `ended_on`, `currency`, `income_minor`, `spending_minor`, `reserves_minor`, `employees`, `volunteers`, `accounts_checked` |
+| `passport_share`    | Every share a funder asked for and how it ended, without what was shared                               | `id`, `funder`, `purpose`, `status`, `opened_at`, `closes_on`, `decided_at`, `documents`                                        |
+| `passport_request`  | Every profile asked of an organisation, and how far it has got, without what came back                 | `id`, `organisation_id`, `application_id`, `purpose`, `status`, `created_at`, `closes_on`, `opened_at`, `answered_at`           |
+
+The first three are an organisation's own side of Organisation Profile, and
+the last is a funder's, so most workspaces fill one or the other. No person
+goes, and nor does anything a profile says: its details, contacts, extra
+answers and bank evidence, a document's title and file, what was shared or
+came back, and why a share was refused stay behind. `documents` counts the
+documents that went with a share, not those answered "not held". Every
+column is internal. The tables are empty if you do not use Organisation
+Profile.
 
 ### `impact`, version 1
 

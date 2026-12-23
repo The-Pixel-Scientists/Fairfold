@@ -34,6 +34,7 @@ const permissions = {
   funds: 'funds.records.read',
   volunteers: 'volunteers.records.read',
   field: 'field.work.use',
+  passport: 'passport.profile.read',
 } as const;
 
 const contracts = readyModuleIds.map((module) =>
