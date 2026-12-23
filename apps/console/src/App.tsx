@@ -122,6 +122,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     {
       path: `${QUESTION_BANK_PATH}/:questionId`,
       title: 'Question bank',
+      named: true,
       load: () => import('./platform/questions/QuestionPage.tsx'),
     },
     {
@@ -166,6 +167,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     {
       path: `${TEAMS_PATH}/:teamId`,
       title: 'Team',
+      named: true,
       load: () => import('./platform/team/TeamDetailPage.tsx'),
     },
     {

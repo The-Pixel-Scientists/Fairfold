@@ -45,12 +45,14 @@ export const engageConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/communications/stories/:storyId',
     title: 'Story',
+    named: true,
     params: ids,
     load: () => import('./StoryPage.tsx'),
   },
   {
     path: '/communications/stories/:storyId/edit',
     title: 'Edit story',
+    named: true,
     params: ids,
     load: () => import('./EditStoryPage.tsx'),
   },
@@ -67,12 +69,14 @@ export const engageConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/communications/events/:eventId',
     title: 'Event',
+    named: true,
     params: ids,
     load: () => import('./EventPage.tsx'),
   },
   {
     path: '/communications/events/:eventId/edit',
     title: 'Edit event',
+    named: true,
     params: ids,
     load: () => import('./EditEventPage.tsx'),
   },
@@ -84,12 +88,14 @@ export const engageConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/communications/:mailingId',
     title: 'Mailing',
+    named: true,
     params: ids,
     load: () => import('./MailingPage.tsx'),
   },
   {
     path: '/communications/:mailingId/edit',
     title: 'Edit mailing',
+    named: true,
     params: ids,
     load: () => import('./EditMailingPage.tsx'),
   },

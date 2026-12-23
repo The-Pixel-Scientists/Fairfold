@@ -73,6 +73,7 @@ export const crmConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/crm/change-requests/:requestId',
     title: 'Organisation change',
+    named: true,
     params: ids,
     load: () => import('./changes/ChangeRequestPage.tsx'),
   },
@@ -91,6 +92,7 @@ export const crmConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/crm/lists/:listId',
     title: 'List members',
+    named: true,
     params: ids,
     load: () => import('./lists/ListPage.tsx'),
   },
@@ -98,6 +100,7 @@ export const crmConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/crm/segments/:segmentId',
     title: 'Segment',
+    named: true,
     params: ids,
     load: () => import('./lists/SegmentPage.tsx'),
   },
@@ -109,6 +112,7 @@ export const crmConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/crm/imports/:importId',
     title: 'Import',
+    named: true,
     params: ids,
     load: () => import('./import/ImportPage.tsx'),
   },

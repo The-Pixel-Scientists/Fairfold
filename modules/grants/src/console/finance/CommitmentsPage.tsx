@@ -13,11 +13,13 @@ import {
   Select,
   Stats,
   Tag,
+  useAnnounce,
+  useAnnounceResult,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { CommitmentMonth, CommitmentSchedule } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
@@ -195,6 +197,14 @@ const instalmentColumnsIn = (currency: string): readonly Column<Instalment>[] =>
   },
 ];
 
+/** "3 instalments worth £12,000." */
+function worthOf({ instalments, currency }: CommitmentMonth): string {
+  if (instalments.length === 0) return 'nothing is due or was paid.';
+  const total = instalments.reduce((sum, row) => sum + row.amountMinor, 0);
+  const count = `${String(instalments.length)} ${instalments.length === 1 ? 'instalment' : 'instalments'}`;
+  return `${count} worth ${pounds(total, currency)}.`;
+}
+
 function MonthDetail({
   monthKey,
   month,
@@ -205,6 +215,13 @@ function MonthDetail({
   close: () => void;
 }) {
   const { state, retry } = useLoad(loadMonth, monthKey);
+  const detail = state.status === 'ready' ? state.value : null;
+  const announce = useAnnounce();
+  const summary = detail && `Payments in ${monthName(month)}: ${worthOf(detail)}`;
+  // The panel opens away from the button that asked for it, so what is in it is said.
+  useEffect(() => {
+    if (summary !== null) announce(summary);
+  }, [announce, summary]);
   return (
     <Panel
       title={`Payments in ${monthName(month)}`}
@@ -223,15 +240,8 @@ function MonthDetail({
           ) : (
             <>
               <p className="text-body text-muted">
-                {detail.instalments.length === 1
-                  ? '1 instalment'
-                  : `${String(detail.instalments.length)} instalments`}{' '}
-                worth{' '}
-                {pounds(
-                  detail.instalments.reduce((sum, row) => sum + row.amountMinor, 0),
-                  detail.currency,
-                )}
-                . Unpaid instalments that fell due earlier count in the first month shown.
+                {worthOf(detail)} Unpaid instalments that fell due earlier count in the first month
+                shown.
               </p>
               <DataTable
                 caption={`Instalments in ${monthName(month)}`}
@@ -257,6 +267,12 @@ function Schedule({
   programme: string;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  // The button that opened the month, in the chart or the table, to go back to when it is closed.
+  const [opener, setOpener] = useState<Element | null>(null);
+  const show = (month: string) => {
+    setOpener(document.activeElement);
+    setOpen(month);
+  };
   const total = (pick: (row: Omit<Row, 'month' | 'paidMinor'>) => number) =>
     schedule.months.reduce((sum, row) => sum + pick(row), 0) + pick(schedule.later);
   const first = schedule.months[0]?.month ?? schedule.thisMonth;
@@ -330,7 +346,7 @@ function Schedule({
           nameMonth={monthName}
           now={showsHistory ? schedule.thisMonth : undefined}
           selected={open}
-          onSelect={setOpen}
+          onSelect={show}
           selectLabel="Show the payments in"
         />
         <p className="text-sm text-muted">
@@ -344,6 +360,7 @@ function Schedule({
           month={open}
           close={() => {
             setOpen(null);
+            if (opener instanceof HTMLElement) opener.focus();
           }}
         />
       )}
@@ -356,7 +373,7 @@ function Schedule({
       )}
       <DataTable
         caption="Commitments by month"
-        columns={monthColumns(schedule.currency, setOpen)}
+        columns={monthColumns(schedule.currency, show)}
         rows={schedule.months}
         rowKey={(row) => row.month}
       />
@@ -371,6 +388,15 @@ function Commitments() {
   const [programme, setProgramme] = useState('');
   const programmes = useLoad(loadProgrammes);
   const { state, retry } = useLoad(loadSchedule, scheduleKey(thisMonthHere(), period, programme));
+  const schedule = state.status === 'ready' ? state.value : null;
+  const chosen =
+    programmes.state.status === 'ready'
+      ? programmes.state.value.find(({ id }) => id === programme)?.title
+      : undefined;
+  useAnnounceResult(
+    schedule,
+    schedule && `Commitments for ${chosen ?? 'every programme'}. ${periods[period].label}.`,
+  );
   return (
     <>
       <PageHeader

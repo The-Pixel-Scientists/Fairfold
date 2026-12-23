@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { Button } from '../Button.tsx';
@@ -22,13 +22,22 @@ export interface BulkActionBarProps {
  */
 export function BulkActionBar({ count, noun, onClear, children }: BulkActionBarProps) {
   const status = useRef<HTMLParagraphElement>(null);
+  // Until something is selected the line is only a hint, and a list that is
+  // filtered draws it again each time: it must not be read over the results.
+  const [used, setUsed] = useState(count > 0);
+  if (count > 0 && !used) setUsed(true);
   return (
     <div
       role="group"
       aria-label="Bulk actions"
       className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-divider bg-sunken/60 px-3 py-2"
     >
-      <p ref={status} tabIndex={-1} aria-live="polite" className="text-body text-muted">
+      <p
+        ref={status}
+        tabIndex={-1}
+        aria-live={used ? 'polite' : 'off'}
+        className="text-body text-muted"
+      >
         {count === 0 ? (
           `Select ${noun.other} to act on several at once.`
         ) : (

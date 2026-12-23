@@ -44,6 +44,12 @@ export function crumbs(application: Application, page?: string): BreadcrumbItem[
   ];
 }
 
+/** Where a page about an application sits, and which application it is. */
+export const placeOf = (application: Application, page?: string) => ({
+  breadcrumbs: crumbs(application, page),
+  about: nameOf(application),
+});
+
 const applicationsLink = (
   <Link to={APPLICATIONS_PATH} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
     Go to your applications
@@ -80,7 +86,7 @@ export function notDraft(application: Application): View {
   return {
     heading: {
       title: 'Your application',
-      breadcrumbs: crumbs(application),
+      ...placeOf(application),
       intro: <p>You cannot change this application, because you have sent it or withdrawn it.</p>,
     },
     body: (
@@ -124,7 +130,7 @@ export function statusView(application: Application): View {
   return {
     heading: {
       title: 'Your application',
-      breadcrumbs: crumbs(application),
+      ...placeOf(application),
       intro: (
         <p>
           {nameOf(application)}:{' '}

@@ -47,6 +47,7 @@ export const assureConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/assure/checklists/:checklistId',
     title: 'Edit checklist',
+    named: true,
     params: ids,
     load: () => import('./checklists/EditorPage.tsx'),
   },
@@ -66,12 +67,14 @@ export const assureConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/assure/visits/:visitId',
     title: 'Monitoring visit',
+    named: true,
     params: ids,
     load: () => import('./visits/VisitFormPage.tsx'),
   },
   {
     path: '/assure/applications/:applicationId',
     title: 'Due diligence',
+    named: true,
     params: ids,
     load: () => import('./ApplicationPage.tsx'),
   },

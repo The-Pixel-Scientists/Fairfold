@@ -28,6 +28,7 @@ export const connectConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/integrations/webhooks/:webhookId/deliveries',
     title: 'Webhook deliveries',
+    named: true,
     params: ids,
     load: () => import('./DeliveriesPage.tsx'),
   },

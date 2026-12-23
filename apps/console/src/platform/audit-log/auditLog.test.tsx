@@ -272,7 +272,8 @@ describe('the audit log', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(rows()[3]);
     });
-    expect(screen.getByText('Showing all 5 events, newest first.')).toBeTruthy();
+    // On the page, and said by the router's live region.
+    expect(screen.getAllByText('Showing all 5 events, newest first.')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: /Load more events/ })).toBeNull();
   });
 

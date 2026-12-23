@@ -488,9 +488,9 @@ describe('TableQuestion', () => {
       const summary = screen.getByRole('alert', { name: 'There is a problem' });
       const links = within(summary).getAllByRole('link');
       expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-        ['Fill in cost 3 or remove it.', '#f_budget'],
-        ['Enter the amount for cost 2 in pounds.', '#f_budget-2-c_cost'],
-        ['Enter an answer for cost 2.', '#f_budget-2-c_item'],
+        ['Budget: Fill in cost 3 or remove it.', '#f_budget'],
+        ['Budget: Enter the amount for cost 2 in pounds.', '#f_budget-2-c_cost'],
+        ['Budget: Enter an answer for cost 2.', '#f_budget-2-c_item'],
       ]);
 
       await user.click(links[1] as HTMLElement);

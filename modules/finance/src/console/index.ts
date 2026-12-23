@@ -29,18 +29,21 @@ export const financeConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: `${PAYEES_PATH}/:partyId`,
     title: 'Payee bank details',
+    named: true,
     params: ids,
     load: () => import('./PayeePage.tsx'),
   },
   {
     path: '/payments/runs/:runId',
     title: 'Payment run',
+    named: true,
     params: ids,
     load: () => import('./RunPage.tsx'),
   },
   {
     path: '/payments/runs/:runId/remittance',
     title: 'Remittance advice',
+    named: true,
     params: ids,
     load: () => import('./RemittancePage.tsx'),
   },
