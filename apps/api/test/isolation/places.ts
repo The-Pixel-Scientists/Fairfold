@@ -15,6 +15,8 @@ export interface Place {
   readonly membership?: string;
   /** The person whose record it is in the portal. */
   readonly person?: string;
+  /** Takes the row written last, where a request names two and the first is taken. */
+  readonly last?: true;
 }
 
 const of = (from: string, ids: Record<string, string>, where?: string): Place => ({
@@ -784,9 +786,6 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   receiptsSeen: 'claimItemId',
 };
 
-/** A second organisation, for a request that names two. */
-const ANOTHER = '(SELECT id FROM party.organisation ORDER BY ctid DESC LIMIT 1) AS another';
-
 /** Records a body or a query names, where a path's would not do or there is none. */
 export const named: Readonly<Record<string, Place>> = {
   // Someone a grant can be given to, whom no route in the walk suspends or removes.
@@ -802,11 +801,9 @@ export const named: Readonly<Record<string, Place>> = {
   budgetLineId: of('grants.budget_line', { budgetLineId: 'id' }),
   criterionId: of('grants.rubric_criterion', { criterionId: 'id' }),
   templateVersionId: of('grants.email_template_version', { templateVersionId: 'id' }),
-  survivorId: of(ANOTHER, { survivorId: 'id' }),
-  otherPartyId: of(ANOTHER, { otherPartyId: 'id' }),
-  toFundId: of('(SELECT id FROM funds.fund ORDER BY ctid DESC LIMIT 1) AS another', {
-    toFundId: 'id',
-  }),
+  survivorId: { from: 'party.organisation', ids: { survivorId: 'id' }, last: true },
+  otherPartyId: { from: 'party.organisation', ids: { otherPartyId: 'id' }, last: true },
+  toFundId: { from: 'funds.fund', ids: { toFundId: 'id' }, last: true },
   itemId: of('assure.checklist_response_file', { itemId: 'item_id' }),
   requirementId: of('volunteers.requirement', { requirementId: 'id' }),
   reasonId: of('volunteers.list_item', { reasonId: 'id' }, "list = 'leaving_reason'"),
