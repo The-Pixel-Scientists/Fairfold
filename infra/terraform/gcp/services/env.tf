@@ -75,7 +75,7 @@ locals {
       TPS_PORTAL_ORIGIN                 = local.origin.portal
       TPS_SUBJECT_KEK_VERSION           = "1"
       TPS_STORAGE_REMOVAL_ACCESS_KEY_ID = google_storage_hmac_key.files["removal"].access_id
-    }, var.sanctions_list_url == "" ? {} : { TPS_SANCTIONS_LIST_URL = var.sanctions_list_url }, local.charity_register_env,
+      }, var.sanctions_list_url == "" ? {} : { TPS_SANCTIONS_LIST_URL = var.sanctions_list_url }, local.charity_register_env,
       length(var.open_grants_sources) == 0 ? {} : {
         # An unset first date is left out, as the worker takes no null.
         TPS_OPEN_GRANTS_SOURCES = jsonencode([
