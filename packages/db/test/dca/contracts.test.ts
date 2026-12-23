@@ -80,9 +80,7 @@ describe('the dca checks in migration 0425', () => {
       'contract_reference',
       'contract_payment_reference',
     ]) {
-      expect(literals(name).map((source) => new RegExp(source).source)).toEqual([
-        dca.REFERENCE_PATTERN.source,
-      ]);
+      expect(literals(name), name).toEqual([dca.REFERENCE_PATTERN.source]);
     }
   });
 
