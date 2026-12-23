@@ -199,6 +199,21 @@ export interface AssureReferenceList {
   superseded_at: Timestamp | null;
 }
 
+export interface AssureRegisterEntry {
+  accounts_period_end: Timestamp | null;
+  currency: Generated<string>;
+  expenditure_minor: Int8 | null;
+  id: Generated<string>;
+  identifier: string;
+  income_minor: Int8 | null;
+  list_id: string;
+  name: string;
+  registered_on: Timestamp | null;
+  removed_on: Timestamp | null;
+  scheme: string;
+  status: string;
+}
+
 export interface AssureRiskSetting {
   check_valid_months: number | null;
   check_warning_days: Generated<number>;
@@ -312,6 +327,7 @@ export interface DB {
   'assure.organisation_income': AssureOrganisationIncome;
   'assure.organisation_rating': AssureOrganisationRating;
   'assure.reference_list': AssureReferenceList;
+  'assure.register_entry': AssureRegisterEntry;
   'assure.risk_setting': AssureRiskSetting;
   'assure.sanctions_entry': AssureSanctionsEntry;
   'assure.screening_match': AssureScreeningMatch;

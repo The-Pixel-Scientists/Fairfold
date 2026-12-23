@@ -167,6 +167,21 @@ variable "sanctions_list_url" {
   }
 }
 
+variable "charity_register_urls" {
+  description = "The charity register downloads the worker reads each morning (ADR 0031): Scotland's register, its former charities, and Northern Ireland's. Empty: no lookups on that register."
+  type = object({
+    oscr        = optional(string, "")
+    oscr_former = optional(string, "")
+    ccni        = optional(string, "")
+  })
+  default = {}
+
+  validation {
+    condition     = alltrue([for url in values(var.charity_register_urls) : url == "" || startswith(url, "https://")])
+    error_message = "Each of charity_register_urls must be an https address, or empty."
+  }
+}
+
 variable "worker_memory" {
   description = "Memory of the worker's one instance: 1Gi for staging and production; 512Mi for a demo."
   type        = string

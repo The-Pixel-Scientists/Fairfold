@@ -17,6 +17,7 @@
 
 export {
   contactDetails,
+  personAccounts,
   ensurePersonForUser,
   isCurrentContact,
   firstContacts,
@@ -27,6 +28,7 @@ export {
   type PersonLabel,
 } from './people.ts';
 export {
+  applicantNameRows,
   applicantsMatching,
   organisationDetails,
   organisationIds,

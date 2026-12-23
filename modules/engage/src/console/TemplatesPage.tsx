@@ -25,7 +25,7 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 import { createTemplate, MAX_BODY, removeTemplate, updateTemplate } from '../contracts/index.ts';
 import type { Template, TemplateInput } from '../contracts/index.ts';
 import { loadTemplates } from './loaders.ts';
-import { ConfirmDialog, FormDialog, Gate, LinkButton, None } from './Page.tsx';
+import { ConfirmDialog, FormDialog, Gate, LinkButton, None, EngageSections } from './Page.tsx';
 import { ENGAGE_PATH, NEW_MAILING_PATH } from './paths.ts';
 import { naming, topField } from './problems.ts';
 import { formatMoment } from './words.ts';
@@ -198,7 +198,9 @@ function TemplateList({ initial }: { initial: readonly Template[] }) {
             </>
           )
         }
-      />
+      >
+        <EngageSections />
+      </PageHeader>
       {templates.length === 0 ? (
         <EmptyState title="No templates yet" headingLevel="h2">
           <p>

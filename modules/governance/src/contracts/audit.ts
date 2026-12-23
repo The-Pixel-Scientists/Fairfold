@@ -34,6 +34,33 @@ export const governanceAuditActions = defineAuditActions('governance', [
   'governance.declared_interest.recorded',
   'governance.declared_interest.changed',
   'governance.declared_interest.removed',
+  // The registers (migration 0417). Each event holds ids, codes, dates and
+  // numbers; wording is named and never kept.
+  'governance.register_setting.changed',
+  'governance.risk.added',
+  'governance.risk.changed',
+  'governance.risk.reviewed',
+  'governance.risk.closed',
+  'governance.risk.reopened',
+  'governance.policy.added',
+  'governance.policy.changed',
+  'governance.policy.draft_saved',
+  'governance.policy.draft_discarded',
+  'governance.policy.approved',
+  'governance.policy.retired',
+  'governance.policy.read_confirmed',
+  // A read of an incident writes one, as other sensitive reads do.
+  'governance.incident.viewed',
+  'governance.incident.recorded',
+  'governance.incident.changed',
+  'governance.incident.closed',
+  'governance.incident.reopened',
+  'governance.incident.notice_added',
+  'governance.incident.notice_removed',
+  'governance.interest_confirmation.recorded',
+  'governance.trustee_access.invited',
+  'governance.trustee_access.accepted',
+  'governance.trustee_access.ended',
 ]);
 
 export type GovernanceAuditAction = (typeof governanceAuditActions)[number];

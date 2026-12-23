@@ -50,7 +50,7 @@ describe('the assure composition', () => {
     assureComposition(moduleDependencies({ log: { warn } }));
     expect(warn).toHaveBeenCalledWith(
       { code: 'registers_off' },
-      'Registers not set up: charity_commission, companies_house, oscr, ccni.',
+      'Registers not set up: charity_commission, companies_house.',
     );
 
     const keyed = vi.fn();
@@ -70,7 +70,7 @@ describe('the assure composition', () => {
     );
     expect(keyed).toHaveBeenCalledWith(
       { code: 'registers_off' },
-      'Registers not set up: companies_house, oscr, ccni.',
+      'Registers not set up: companies_house.',
     );
   });
 });

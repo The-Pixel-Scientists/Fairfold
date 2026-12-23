@@ -24,7 +24,7 @@ import {
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
-import { SettingsSections } from '../settings/SettingsFrame.tsx';
+import { SettingsLayout } from '../settings/SettingsFrame.tsx';
 import { personPath } from './paths.ts';
 
 const statusWords = {
@@ -53,12 +53,11 @@ export default function FindPage() {
   });
 
   return (
-    <div className="flex max-w-4xl flex-col gap-stack">
+    <SettingsLayout wide>
       <PageHeader
         title="Subject access and erasure"
         description="Find a person, then export everything held about them or erase their personal data. Both ask you to confirm it is you first."
       />
-      <SettingsSections />
       <form
         noValidate
         onSubmit={form.onSubmit}
@@ -133,6 +132,6 @@ export default function FindPage() {
           />
         </>
       )}
-    </div>
+    </SettingsLayout>
   );
 }

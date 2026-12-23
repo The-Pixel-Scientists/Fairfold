@@ -603,7 +603,7 @@ describe('loadModuleSettings', () => {
       crm: undefined,
       marketing: undefined,
       forms: undefined,
-      assure: { registryKeys: {}, sanctionsListUrl: undefined },
+      assure: { registryKeys: {}, sanctionsListUrl: undefined, registerUrls: {} },
       warehouse: { secret: undefined, hostingIdentity: false, privateNetwork: false },
     });
   });
@@ -793,6 +793,21 @@ describe('loadModuleSettings', () => {
       ]);
       expect(problemsOfModules({ TPS_SANCTIONS_LIST_URL: 'not a url' })).toEqual([
         'TPS_SANCTIONS_LIST_URL must be an https:// address.',
+      ]);
+    });
+
+    it("reads the charity registers' addresses, and refuses former charities with no register", () => {
+      const url = 'https://registers.example.org/download';
+      const { assure } = loadModuleSettings(
+        { TPS_OSCR_REGISTER_URL: url, TPS_CCNI_REGISTER_URL: url },
+        readFile,
+      );
+      expect(assure.registerUrls).toEqual({ oscr: new URL(url), ccni: new URL(url) });
+      expect(problemsOfModules({ TPS_OSCR_FORMER_REGISTER_URL: url })).toEqual([
+        'TPS_OSCR_FORMER_REGISTER_URL needs TPS_OSCR_REGISTER_URL to be set as well.',
+      ]);
+      expect(problemsOfModules({ TPS_CCNI_REGISTER_URL: 'http://registers.example.org' })).toEqual([
+        'TPS_CCNI_REGISTER_URL must be an https:// address with no user name.',
       ]);
     });
   });

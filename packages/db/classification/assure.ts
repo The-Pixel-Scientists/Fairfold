@@ -15,7 +15,8 @@
 // default): snapshots, runs, matches and decisions are kept a fixed 6
 // years; officer rows 12 months from the lookup, ADR 0027's limit for names
 // of people the tenant may not hold as parties; list entries 90 days after
-// their list version is replaced. Checklists are tenant configuration.
+// their list version is replaced, and a charity register's rows as soon as the
+// next download replaces them, since a lookup copies what it needs. Checklists are tenant configuration.
 // Answers and visits stay with the application or organisation they belong
 // to, as those do. Duplicate flags (migration 0110) hold party ids and
 // codes only, and stay as long as the parties. Erasure anonymises in place
@@ -48,6 +49,8 @@ const personal = asPersonal(internal);
 const list = kept('internal', { kind: 'tenant_lifetime' });
 const entry = kept('public', { kind: 'fixed', days: 90, from: 'superseded_at' });
 const listed = asPersonal(entry);
+/** A charity register's row goes when the next download replaces it (migration 0418). */
+const charity = kept('public', { kind: 'tenant_lifetime' });
 
 const looked = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'fetched_at' });
 const officer = kept('internal', { kind: 'fixed', days: 365, from: 'created_at' });
@@ -80,6 +83,20 @@ export const assure = {
     nationalities: listed,
     country: entry,
     superseded_at: entry,
+  },
+  'assure.register_entry': {
+    id: charity,
+    list_id: charity,
+    scheme: charity,
+    identifier: charity,
+    name: charity,
+    status: charity,
+    registered_on: charity,
+    removed_on: charity,
+    accounts_period_end: charity,
+    income_minor: charity,
+    expenditure_minor: charity,
+    currency: charity,
   },
   'assure.lookup_snapshot': {
     tenant_id: looked,
@@ -379,6 +396,7 @@ const monitoring: ProcessingEntry = {
 export const assureProcessing: ProcessingRegistry<typeof assure> = {
   'assure.reference_list': screening([]),
   'assure.sanctions_entry': screening(['listed_person']),
+  'assure.register_entry': dueDiligence([]),
   'assure.lookup_snapshot': dueDiligence(['applicant']),
   'assure.lookup_officer': dueDiligence(['organisation_officer']),
   'assure.screening_run': screening(screenedPeople),

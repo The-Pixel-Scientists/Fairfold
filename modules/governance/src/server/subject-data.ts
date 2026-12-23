@@ -2,7 +2,8 @@
 //
 // The governance module's contribution to subject access (ADR 0016, ADR
 // 0027): the person's seats on boards, the interests they declared, how
-// they voted and which meetings they attended, each classified column keyed by its field id with its
+// they voted, which meetings they attended, when they confirmed their
+// interests and their access to the trustees' pages, each classified column keyed by its field id with its
 // sensitivity. Minutes, agenda notes and a decision's wording link to no
 // party, so none is included: the module's README says to search those by
 // hand. The column lists copy the classification map, which a module may
@@ -23,6 +24,11 @@ type Columns = readonly (readonly [string, Cell['sensitivity']])[];
 
 const internal = (...names: string[]): Columns => names.map((name) => [name, 'internal']);
 const stamps = internal('created_at', 'created_by', 'updated_at', 'updated_by');
+
+/** Classified columns the export leaves out, each with why. */
+export const withheldColumns: Readonly<Record<string, string>> = {
+  'governance.trustee_access.token_hash': 'A credential digest, not data about the person.',
+};
 
 /** Each table and its classified columns. Every one names the person in `person_id`. */
 export const subjectTables: Readonly<Record<string, Columns>> = {
@@ -64,6 +70,20 @@ export const subjectTables: Readonly<Record<string, Columns>> = {
     'recorded_by',
     'created_at',
   ),
+  'governance.interest_confirmation': internal(
+    'tenant_id',
+    'id',
+    'person_id',
+    'confirmed_on',
+    'created_at',
+    'confirmed_by',
+  ),
+  'governance.trustee_access': [
+    ...internal('tenant_id', 'id', 'person_id', 'status'),
+    ['email', 'personal'],
+    ...internal('expires_at', 'membership_id', 'accepted_at', 'ended_at'),
+    ...stamps,
+  ],
 };
 
 type Tables = Record<string, Record<string, unknown>>;

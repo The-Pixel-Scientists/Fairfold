@@ -23,8 +23,11 @@ import {
 } from '../contracts/index.ts';
 import { openBoard, readBoardRow } from './boards.ts';
 import {
+  addDays,
+  daysBetween,
   fieldProblem,
   governanceDb,
+  todayFor,
   type Args,
   type BoardParams,
   type GovernanceDependencies,
@@ -34,16 +37,8 @@ import { delegationsEnding } from './delegations.ts';
 import { lockMeeting, type MeetingParams } from './meetings.ts';
 import { selectMembers, toMember } from './members.ts';
 
-const DAY = 86_400_000;
-
 /** How many decisions the register reads before its search narrows them. */
 const SCAN = 5000;
-
-const daysBetween = (from: string, to: string) =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
-
-const addDays = (date: string, days: number) =>
-  new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 
 /** The same date a year earlier; 29 February becomes 28 February. */
 const yearBefore = (date: string) => {
@@ -55,10 +50,7 @@ const yearBefore = (date: string) => {
 
 export function oversightHandlers(deps: GovernanceDependencies) {
   const field = fieldProblem(deps);
-  const today = (tx: Tx) =>
-    deps.today === undefined
-      ? Promise.resolve(new Date().toISOString().slice(0, 10))
-      : deps.today(tx);
+  const today = (tx: Tx) => todayFor(deps, tx);
 
   async function getDecisionRegister({
     tx,

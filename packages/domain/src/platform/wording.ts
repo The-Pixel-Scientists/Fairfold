@@ -16,75 +16,92 @@
 import { z } from 'zod';
 
 import { messages } from './messages.ts';
+import { type ModuleId } from './modules.ts';
 import { offeredRole, roles, type Role } from './roles.ts';
 
-/** The headings the settings page lists words under, in order. */
+/** The headings the settings page lists words under, in order, and the tool each belongs to. `platform` is every tool. */
 export const wordingGroups = {
   roles: {
+    tool: 'platform',
     title: 'Roles',
     hint: 'What you call the people who use Fairfold. A role keeps its permissions whatever it is called.',
   },
   outcomes: {
+    tool: 'grants',
     title: 'Decisions',
     hint: 'What your team calls the outcome of an application.',
   },
   statuses: {
+    tool: 'grants',
     title: 'What applicants are told',
     hint: 'The status an applicant sees beside their application.',
   },
   applicants: {
+    tool: 'grants',
     title: 'Who applies',
     hint: 'How applicants are asked about the organisation they apply for. Write these in lower case, as they appear inside a sentence.',
   },
   awards: {
+    tool: 'grants',
     title: 'After the award',
     hint: 'What your team and grantees call the steps after a grant is awarded.',
   },
   kinds: {
+    tool: 'grants',
     title: 'Kinds of programme',
     hint: 'What each kind of programme is called, what a prize or a challenge calls an entry it awards, and the stages a new round of each kind starts with. Staff can still rename, add and remove the stages of any round.',
   },
   forms: {
+    tool: 'forms',
     title: 'Kinds of form',
     hint: 'What your team calls each kind of standalone form. Application and progress report forms are made in Programmes.',
   },
   grantStatuses: {
+    tool: 'grants',
     title: 'Where a grant stands',
     hint: 'The statuses your team gives a grant as it moves from offer to close. Each change is dated and kept.',
   },
   grantRoles: {
+    tool: 'grants',
     title: 'Roles on a grant',
     hint: 'What your team calls the people who look after a grant. Who held each role, and when, is kept.',
   },
   reviews: {
+    tool: 'grants',
     title: 'Kinds of review',
     hint: 'What your team calls each kind of review a stage can hold. A kind you add yourself on a rubric keeps the name you give it there.',
   },
   risks: {
+    tool: 'grants',
     title: 'Kinds of risk',
     hint: 'How your team sorts the risks it records on applications and grants.',
   },
   partners: {
+    tool: 'grants',
     title: 'Partner roles',
     hint: 'What your team calls the part each partner organisation or person plays on an application or grant.',
   },
   fellowships: {
+    tool: 'grants',
     title: 'Fellowships',
     hint: 'What your team and fellows call the people, reviews and changes in a fellowship.',
   },
   events: {
+    tool: 'engage',
     title: 'Events',
     hint: 'What your team calls each kind of event and each step from invitation to the day itself.',
   },
   risk: {
+    tool: 'assure',
     title: 'Risk ratings',
     hint: 'What your team calls each risk rating it gives an organisation in due diligence.',
   },
   relationships: {
+    tool: 'crm',
     title: 'Kinds of relationship',
     hint: 'What your team calls each kind of link between a person or an organisation and an organisation. Add kinds of your own on any organisation or person record.',
   },
-} as const;
+} as const satisfies Record<string, { tool: ModuleId; title: string; hint: string }>;
 
 export type WordingGroup = keyof typeof wordingGroups;
 

@@ -147,11 +147,12 @@ function Queue() {
   const [status, setStatus] = useState<MatchQuery['status']>(remembered);
   return (
     <>
-      <SectionNav current="matches" />
       <PageHeader
         title="Possible matches"
         description="Names that look like a listed name. Each is advisory: a member reviews it and decides."
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <FormField label="Show" id={STATUS_FILTER_ID} className="max-w-64">
         <Select
           value={status ?? ''}

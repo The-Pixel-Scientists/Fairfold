@@ -40,6 +40,8 @@ export const scopeRules = {
    * version, its opening time has passed and its closing time has not.
    */
   open_form: { module: 'forms', app: 'portal' },
+  /** A group the caller holds an open seat on, once staff have let them in (ADR 0069). */
+  own_board: { module: 'governance', app: 'portal' },
   /**
    * A restrictable record that is not restricted, or is restricted and names
    * the caller or one of their teams. On the record's own read routes, an
@@ -577,6 +579,58 @@ export const permissions = {
     label: 'Approve moves between budgets',
     scopes: ['tenant'],
   },
+  'governance.interests.declare': {
+    app: 'console',
+    label: 'Declare interests of your own',
+    scopes: ['tenant'],
+  },
+  'governance.settings.manage': {
+    app: 'console',
+    label: 'Set the words, categories and rules of the risk, policy and incident registers',
+    scopes: ['tenant'],
+  },
+  'governance.risks.manage': {
+    app: 'console',
+    label: 'Add, change, review and close risks',
+    scopes: ['tenant'],
+  },
+  'governance.policies.read': {
+    app: 'console',
+    label: 'Read the policies in force and say you have read them',
+    scopes: ['tenant'],
+  },
+  'governance.policies.manage': {
+    app: 'console',
+    label: 'Write policies, record their approval and see who has read them',
+    scopes: ['tenant'],
+  },
+  'governance.incidents.read': {
+    app: 'console',
+    label: 'View incidents',
+    scopes: ['tenant'],
+  },
+  'governance.incidents.manage': {
+    app: 'console',
+    label: 'Record, change and close incidents',
+    scopes: ['tenant'],
+  },
+  // It gives an account access, as an invitation to the team does.
+  'governance.trustees.manage': {
+    app: 'console',
+    label: 'Invite trustees to the portal and end their access',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'governance.boards.join': {
+    app: 'portal',
+    label: "Take up an invitation to the trustees' pages",
+    scopes: ['own_person'],
+  },
+  'governance.boards.attend': {
+    app: 'portal',
+    label: 'See your own board meetings, packs, decisions and policies, and declare your interests',
+    scopes: ['own_board'],
+  },
   'engage.mailings.read': {
     app: 'console',
     label: 'View mailings, who they went to, stories and events',
@@ -701,6 +755,8 @@ export const decidingPermissions = [
   'platform.break_glass.use',
   'assure.screening.decide',
   'connect.clients.manage',
+  // Letting a person into the trustees' pages of the portal.
+  'governance.trustees.manage',
   // Paying: approving the account money goes to, approving a run and releasing its file.
   'finance.bank_details.approve',
   'finance.payment_runs.approve',

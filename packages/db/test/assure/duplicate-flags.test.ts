@@ -95,7 +95,8 @@ describe(TABLE, { timeout: 60_000 }, () => {
   it('is raised undismissed, for two parties and a signal from the list, once', async () => {
     expect(await insert(flagRow(tenant, parts))).toBe('ok');
     expect(await insert(flagRow(tenant, { ...parts, other: parts.party }))).toBe('23514');
-    expect(await insert(flagRow(tenant, parts, { signal: 'shared_bank_details' }))).toBe('23514');
+    expect(await insert(flagRow(tenant, parts, { signal: 'same_street' }))).toBe('23514');
+    expect(await insert(flagRow(tenant, parts, { signal: 'shared_bank_details' }))).toBe('ok');
     expect(await insert(flagRow(tenant, parts, { dismiss_reason: 'duplicate_allowed' }))).toBe(
       '42501',
     );
@@ -118,6 +119,8 @@ describe(TABLE, { timeout: 60_000 }, () => {
       addMember(client, tenant, ['programme_manager']),
     );
     expect(await dismiss('not_a_reason', parts.member)).toBe('23514');
+    // A shared account explains a flag for one, and no other flag.
+    expect(await dismiss('shared_account', parts.member)).toBe('23514');
     expect(await dismiss('different_person', parts.member, other)).toBe('23514');
     expect(await dismiss('different_person', stranger.member)).toBe('23503');
     expect(

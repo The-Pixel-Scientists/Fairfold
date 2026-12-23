@@ -5,7 +5,8 @@
 // platform queues can be scheduled, one schedule each, and no payload names
 // a tenant. The nightly retention job runs at 03:30, clear of the hour a clock
 // change repeats or skips. The sanctions list download runs each morning at
-// 06:15, so screening that day works from a list no more than a day old.
+// 06:15, so screening that day works from a list no more than a day old, and
+// the charity register downloads follow at 06:30, for the same reason.
 // Warehouse feeds are looked at hourly at 40 minutes past, clear of the
 // hour's other jobs; a daily feed runs at the first look a day after its last.
 // Logged email is sent its job as it arrives; every 15 minutes each tenant is
@@ -29,6 +30,7 @@ import {
   volunteersFanOutQueue,
 } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
+import { registerQueue } from './jobs/registers.ts';
 import { sanctionsListQueue } from './jobs/sanctions-list.ts';
 
 export const schedules: readonly JobSchedule[] = [
@@ -41,6 +43,7 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(auditPurgeQueue, '30 3 * * *', { target: retentionSweepQueue.name }),
   defineSchedule(connectFanOutQueue, '20 4 * * *', { target: 'connect.sweep' }),
   defineSchedule(sanctionsListQueue, '15 6 * * *', {}),
+  defineSchedule(registerQueue, '30 6 * * *', {}),
   defineSchedule(warehouseFanOutQueue, '*/5 * * * *', { target: 'platform.warehouse_scan' }),
   defineSchedule(mailLogFanOutQueue, '*/15 * * * *', { target: 'crm.mail_log' }),
   defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),

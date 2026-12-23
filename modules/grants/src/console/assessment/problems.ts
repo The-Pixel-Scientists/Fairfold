@@ -10,3 +10,15 @@ export function problemLines(error: unknown): string[] {
   if (problem === null) return [UNEXPECTED];
   return [...new Set([problem.detail, ...problem.errors.map(({ message }) => message)])];
 }
+
+/**
+ * Who among the chosen reviewers has declared an interest, when the server
+ * asks for that to be confirmed, or null when it refused for another reason.
+ */
+export function interestedAmong(error: unknown, chosen: readonly string[]): string[] | null {
+  const problem = asProblem(error);
+  if (!problem?.errors.some(({ field }) => field === 'body.interestsConfirmed')) return null;
+  return chosen.filter((_, index) =>
+    problem.errors.some(({ field }) => field === `body.membershipIds.${String(index)}`),
+  );
+}
