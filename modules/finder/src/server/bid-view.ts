@@ -108,13 +108,15 @@ export async function readBudget(tx: Tx, bidId: string): Promise<BudgetLine[]> {
 
 /** What a bid says now, to put forward or to hold against what was. Null while it asks for no amount. */
 export function putForward(
-  bid: Pick<Bid, 'currency' | 'askedMinor'>,
+  bid: Pick<Bid, 'currency' | 'askedMinor' | 'funder' | 'fund'>,
   questions: readonly BidQuestion[],
   budget: readonly BudgetLine[],
 ): PutForward | null {
-  const { currency, askedMinor } = bid;
+  const { currency, askedMinor, funder, fund } = bid;
   if (askedMinor === null) return null;
   return {
+    funderId: funder.id,
+    fundId: fund?.id ?? null,
     currency,
     askedMinor,
     questions: questions.map(({ question, answer }) => ({ question, answer })),

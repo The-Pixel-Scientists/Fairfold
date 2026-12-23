@@ -59,6 +59,7 @@ async function addFixture(): Promise<Fixture> {
           funder_id: funder,
           person_id: id,
           role: 'Grants officer',
+          is_main: id === person,
           created_by: member,
           updated_by: member,
         });
@@ -153,6 +154,11 @@ describe('finderRepoint', { timeout: 60_000 }, () => {
     // Both were at the first funder, so only the second's place moves.
     expect(result.ok && result.rows.map(({ table }) => table)).toEqual([TABLE]);
     expect(await people(b)).toEqual([b.bystander, b.bystander]);
+    // The loser was the main contact at both, so whoever they are now still is.
+    const main = await asMigratorIn(b.tenant.id, (client) =>
+      client.query<{ is_main: boolean }>(`SELECT is_main FROM ${TABLE}`),
+    );
+    expect(main.rows).toEqual([{ is_main: true }, { is_main: true }]);
     expect(await people(a)).toEqual([a.person, a.person, a.bystander].sort());
   });
 

@@ -59,9 +59,10 @@ result carry on. A bid put back to an earlier stage opens again.
   Any bid can be put forward even when the rule does not ask for it.
 - It is a workflow of the platform's approval engine, so each organisation can
   ask for more than one approver.
-- Putting a bid forward keeps a copy of what it asks for, its questions and
-  answers and its budget. If any of it changes afterwards the sign-off no
-  longer counts, and the bid says it needs doing again.
+- Putting a bid forward keeps a copy of whom it asks and for how much, its
+  questions and answers and its budget. If any of it changes afterwards the sign-off no
+  longer counts, and the bid says it needs doing again. A bid that was dropped
+  before it was sent needs its sign-off as any other does when it comes back.
 - The person who writes bids cannot change the rule, and whoever keeps the
   rule does not sign bids off by virtue of that. Signing off is a role of its
   own, given to a member by name.

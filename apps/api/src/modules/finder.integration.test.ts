@@ -693,9 +693,31 @@ describe('a bid', () => {
     ).toEqual([409, 'This bid must be signed off as it stands before it is sent.']);
     // Put back as it was, it is what was signed off.
     expect((await change(2_000_000)).signOff.state).toBe('signed_off');
+    // Signed off for one funder, it is not signed off for another.
+    const other = await ok<Funder>('POST', '/funders', funderBody({ name: 'Another funder' }));
+    const moved = bidBody(other.id, { askedMinor: 2_000_000 });
+    expect((await ok<Bid>('PUT', at(), moved)).signOff.state).toBe('changed');
+    expect((await change(2_000_000)).signOff.state).toBe('signed_off');
     // An amount up to the line needs nobody.
     expect((await change(1_000_000)).signOff.required).toBe(false);
     await change(2_000_000);
+  });
+
+  it('cannot get round its sign-off by being dropped and brought back', async () => {
+    const asked = await ok<Funder>('POST', '/funders', funderBody({ name: 'A third funder' }));
+    const { id } = await ok<Bid>('POST', '/bids', bidBody(asked.id));
+    await move(id, 'dropped');
+    for (const kind of ['sent', 'won'] as const) {
+      expect(
+        await refused('POST', `/bids/${id}/move`, {
+          ...nothingYet,
+          stageId: await stageOf(kind),
+          sentOn: day(0),
+          decidedOn: kind === 'won' ? day(0) : null,
+          awardedMinor: kind === 'won' ? 1 : null,
+        }),
+      ).toEqual([409, 'This bid must be signed off as it stands before it is sent.']);
+    }
   });
 
   it('stays as it was sent, and waits for an answer', async () => {

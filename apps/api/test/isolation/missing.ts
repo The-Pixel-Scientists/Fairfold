@@ -438,6 +438,8 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
       bidWorkflow,
     ),
     put_forward: JSON.stringify({
+      funderId: bidding.funder,
+      fundId: null,
       currency: 'GBP',
       askedMinor: 500_000,
       questions: [],

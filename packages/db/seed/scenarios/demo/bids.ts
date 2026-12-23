@@ -1253,6 +1253,8 @@ export async function writeBids(
             bid_id: bidId,
             approval_request_id: request,
             put_forward: JSON.stringify({
+              funderId: id(funderIds, bid.funder),
+              fundId: bid.fund === undefined ? null : id(fundIds, bid.fund),
               currency: 'GBP',
               askedMinor: minor(bid.asked),
               questions: (bid.questions ?? []).map(({ ask, answer }) => ({

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Signing a bid off through the platform's approvals (ADR 0038, ADR 0087).
-// Asking puts the bid forward as it stands and keeps a copy: the amount, the
-// questions with their answers, and the budget. A bid counts as signed off
+// Asking puts the bid forward as it stands and keeps a copy: whom it asks and
+// for how much, the questions with their answers, and the budget. A bid counts as signed off
 // only while it still says what was put forward, so a change afterwards
 // needs doing again, and nobody has to remember that it does.
 
@@ -27,6 +27,8 @@ import {
 
 /** What a bid says, as it was put forward to be signed off. */
 export interface PutForward {
+  readonly funderId: string;
+  readonly fundId: string | null;
   readonly currency: string;
   readonly askedMinor: number;
   readonly questions: readonly { readonly question: string; readonly answer: string | null }[];
@@ -34,8 +36,10 @@ export interface PutForward {
 }
 
 /** The same words and figures in the same order, whatever order jsonb keeps its keys in. */
-const said = ({ currency, askedMinor, questions, budget }: PutForward): string =>
+const said = ({ funderId, fundId, currency, askedMinor, questions, budget }: PutForward): string =>
   JSON.stringify([
+    funderId,
+    fundId,
     currency,
     askedMinor,
     questions.map(({ question, answer }) => [question, answer]),

@@ -36,15 +36,14 @@ import {
   finderDb,
   num,
   type Args,
-  type FinderContext,
   type FinderDependencies,
   type Reading,
   type Tx,
 } from './context.ts';
 import { fileReady } from './files.ts';
 import { decodeCursor, PAGE_SIZE, toPage } from './page.ts';
-import { readSettings, readStages } from './setup.ts';
-import { latestRequest, readSignOff, requestSignOff, signOffRequired } from './sign-off.ts';
+import { readStages } from './setup.ts';
+import { latestRequest, requestSignOff } from './sign-off.ts';
 
 type OnBid<B = unknown> = Args<{ params: { bidId: string }; body: B }>;
 
@@ -190,15 +189,12 @@ export function bidHandlers(deps: FinderDependencies) {
   } as const;
 
   /** Whether a bid may leave the organisation as it stands. */
-  const checkCanSend = async (tx: Tx, context: FinderContext, bid: Held) => {
+  const checkCanSend = async (args: Pick<Args<unknown>, 'tx' | 'context'>, bid: Held) => {
+    const { tx } = args;
     await refuseWaiting(tx, bid.id);
     if (bid.asked_minor === null) throw deps.refuse(409, finderMessages.noAmount);
-    const says = { currency: bid.currency, askedMinor: bid.asked_minor };
-    const required = signOffRequired(await readSettings(tx), says, (await deps.books(tx)).currency);
-    if (!required) return;
-    const now = putForward(says, await readQuestions(tx, bid.id), await readBudget(tx, bid.id));
-    const { state } = await readSignOff(tx, deps, context.membership, bid, now, required);
-    if (state !== 'signed_off') throw deps.refuse(409, finderMessages.needsSignOff);
+    const { required, state } = (await refresh(args, bid.id)).signOff;
+    if (required && state !== 'signed_off') throw deps.refuse(409, finderMessages.needsSignOff);
   };
 
   const refresh = ({ tx, context }: Pick<Args<unknown>, 'tx' | 'context'>, bidId: string) =>
@@ -404,7 +400,8 @@ export function bidHandlers(deps: FinderDependencies) {
       if (kind === 'preparing') sent = null;
       else if (kind === 'dropped') await refuseWaiting(tx, bidId);
       else {
-        if (before.state === 'preparing') await checkCanSend(tx, context, before);
+        // One dropped before it was sent has not been through this, whatever its stage says now.
+        if (before.sent_on === null) await checkCanSend(args, before);
         sent = sentOn ?? before.sent_on;
         if (sent === null || sent > (await deps.today(tx))) {
           throw problem('sentOn', finderMessages.sentOn);

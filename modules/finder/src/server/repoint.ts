@@ -2,7 +2,8 @@
 //
 // finder's part of a party merge (ADR 0025): somebody at a funder is moved to
 // the record that is kept. Where that record is listed for the same funder
-// already, the loser's row goes, as one funder lists a person once.
+// already, the loser's row goes, as one funder lists a person once, and the
+// one that stays is the main contact where either was.
 
 import type { RepointInput, RepointParty, RepointResult } from '@pixel-scientists/party/contracts';
 
@@ -15,7 +16,7 @@ async function repoint(
   if (kind === 'organisation') return { ok: true, rows: [] };
   const db = finderDb(tx);
   const table = 'finder.funder_contact';
-  await db
+  const gone = await db
     .deleteFrom(`${table} as gone`)
     .where('gone.person_id', '=', loserId)
     .where((eb) =>
@@ -27,7 +28,17 @@ async function repoint(
           .where('kept.person_id', '=', survivorId),
       ),
     )
+    .returning(['gone.funder_id', 'gone.is_main'])
     .execute();
+  const main = gone.filter((row) => row.is_main).map((row) => row.funder_id);
+  if (main.length > 0) {
+    await db
+      .updateTable(table)
+      .set({ is_main: true })
+      .where('person_id', '=', survivorId)
+      .where('funder_id', 'in', main)
+      .execute();
+  }
   const moved = await db
     .updateTable(table)
     .set({ person_id: survivorId })
