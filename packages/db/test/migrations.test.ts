@@ -189,13 +189,13 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE funds.settings, funds.period, funds.fund, funds.fund_programme,
                          funds.budget, funds.allocation, funds.budget_move,
                          funds.fund_task`.execute(trx);
-      // And 0425's down refuses while any dca table holds a row, which the
+      // And 0444's down refuses while any dca table holds a row, which the
       // dca tests leave behind.
       await sql`TRUNCATE dca.settings, dca.project, dca.milestone, dca.team_member, dca.partner,
                          dca.budget_line, dca.cost, dca.purchase, dca.quote,
                          dca.purchase_approval, dca.contract, dca.contract_payment, dca.document,
                          dca.support, dca.shared_cost, dca.project_task`.execute(trx);
-      // And 0427's down refuses while any fundraising table holds a row, which
+      // And 0446's down refuses while any fundraising table holds a row, which
       // the fundraising tests leave behind, or while a thank-you waits to go.
       await sql`TRUNCATE fundraising.settings, fundraising.campaign, fundraising.ask,
                          fundraising.promise, fundraising.promise_date, fundraising.legacy,

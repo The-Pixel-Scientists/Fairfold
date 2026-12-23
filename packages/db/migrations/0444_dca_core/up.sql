@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0425, up: the dca schema (ADR 0016, ADR 0074, issue 395): a
+-- Migration 0444, up: the dca schema (ADR 0016, ADR 0074, issue 395): a
 -- charity's own work beside its grants. Lists and caps copy the contracts
 -- in modules/dca/src/contracts; test/dca/contracts.test.ts reads them back.
 --

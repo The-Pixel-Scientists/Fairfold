@@ -43,7 +43,7 @@ import { switchedOn } from './switched-on.ts';
 import { transactionalSender } from './transactional-email.ts';
 import type { ModuleDependencies } from './types.ts';
 
-/** One thank-you (migration 0427): the letter's id and nothing else. */
+/** One thank-you (migration 0446): the letter's id and nothing else. */
 export const letterEmailQueue = defineQueue(
   'fundraising.letter_email',
   'tenant',

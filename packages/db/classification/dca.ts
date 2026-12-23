@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the dca schema (migration 0425, ADR 0016, ADR
+// Field classification for the dca schema (migration 0444, ADR 0016, ADR
 // 0074): the charity's own work beside its grants. The projects, what they
 // cost and what they buy are the organisation's own. Three things are about
 // a party of the shared record, who may be a person: who works on a project

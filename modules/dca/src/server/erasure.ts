@@ -7,7 +7,7 @@
 //
 // It runs as the erasure job, after the party module's contribution. The
 // worker holds the right to write the notes and nothing else (migration
-// 0425), and the database refuses new words about an erased party. A party
+// 0444), and the database refuses new words about an erased party. A party
 // that party.is_erased() does not call erased in this transaction's tenant
 // is skipped, so nothing is cleared early and nothing of another tenant is
 // touched. It runs whether or not the tenant has the module switched on,
