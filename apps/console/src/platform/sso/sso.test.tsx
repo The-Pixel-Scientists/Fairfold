@@ -12,6 +12,9 @@ import { STEP_UP_NEEDED } from '../team/change.ts';
 
 setUpConsoleTests();
 
+/** Not a key: the word "secret" between a key's first and last lines. */
+const MADE_UP_KEY = '-----BEGIN PRIVATE KEY-----\nc2VjcmV0\n-----END PRIVATE KEY-----';
+
 const LIST = 'GET /console/sso/providers';
 const STEP_UP = 'POST /auth/step-up';
 const OIDC_ID = '11111111-1111-4111-8111-111111111111';
@@ -356,7 +359,7 @@ describe('a SAML provider on the single sign-on page', () => {
 
     await user.click(form.getByRole('radio', { name: /^Sign requests/ }));
     await user.click(form.getByLabelText('Private key'));
-    await user.paste('-----BEGIN PRIVATE KEY-----\nc2VjcmV0\n-----END PRIVATE KEY-----');
+    await user.paste(MADE_UP_KEY);
     await user.click(form.getByLabelText('Certificate for that key'));
     await user.paste(certificate(NOW, 'T3Vycw==').pem);
     await user.click(form.getByRole('radio', { name: /Ask for a code from this service/ }));
@@ -370,7 +373,7 @@ describe('a SAML provider on the single sign-on page', () => {
       certificates: [next.pem],
       mfaContexts: [],
       spSigning: {
-        privateKey: '-----BEGIN PRIVATE KEY-----\nc2VjcmV0\n-----END PRIVATE KEY-----',
+        privateKey: MADE_UP_KEY,
         certificate: certificate(NOW, 'T3Vycw==').pem,
       },
     });
