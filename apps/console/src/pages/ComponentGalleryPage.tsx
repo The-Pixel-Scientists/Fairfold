@@ -213,6 +213,7 @@ export default function ComponentGalleryPage() {
           <Button variant="primary">Save programme</Button>
           <Button>Add reviewer</Button>
           <Button variant="danger">Delete draft</Button>
+          <Button variant="dangerOutline">Remove reviewer</Button>
           <Button variant="quiet">Cancel changes</Button>
           <Button disabled>Release decisions</Button>
           <Link to="/" className={buttonClassName('secondary')}>

@@ -6,7 +6,7 @@
 import { sessionSchema } from '@pixel-scientists/domain/auth';
 import type { Session } from '@pixel-scientists/domain/auth';
 import { DEFAULT_FORMATS, permissionsFor } from '@pixel-scientists/domain/platform';
-import type { ReadyModuleId } from '@pixel-scientists/domain/platform';
+import type { ReadyModuleId, Role } from '@pixel-scientists/domain/platform';
 import { vi } from 'vitest';
 
 export const northfield = {
@@ -25,6 +25,8 @@ interface SessionOptions {
   email?: string;
   /** The tools switched on for the funder. Defaults to grants. */
   modules?: ReadyModuleId[];
+  /** Whether the person has been let into the trustees' pages. */
+  trustee?: boolean;
   /** Minutes until the session ends. */
   minutes?: number;
   /** `complete` once the applicant has an authenticator app; `verify` while sign-in waits for its code. */
@@ -39,8 +41,9 @@ export function applicantSession(options: SessionOptions = {}): Session {
     minutes = 60,
     modules = ['grants'],
     mfa = 'not_required',
+    trustee = false,
   } = options;
-  const roles = ['applicant'] as const;
+  const roles: Role[] = trustee ? ['applicant', 'trustee'] : ['applicant'];
   const withRoles = (membership: typeof northfield | typeof eastmere) => ({
     ...membership,
     roles,

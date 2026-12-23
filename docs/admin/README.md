@@ -64,7 +64,15 @@ looks after your servers.
 18. [Funds and budgets](funds.md): what each fund has to spend, and which
     funds each award draws on.
 19. [Volunteers](volunteers.md): roles, checks, shifts, hours and expenses.
-20. [Recruitment](recruitment.md): vacancies, shortlisting without names,
+20. [Field App](field-app.md): visits on a phone with no signal, what a phone
+    may hold, and a lost phone.
+21. [Community votes](community-votes.md): rounds where local people or
+    members say what they would fund, from the register to the results.
+22. [Risks, policies, incidents and trustees' access](governance-registers.md):
+    the registers your board answers for, and the trustees' own pages.
+23. [Organisation Profile](organisation-profile.md): keep your details once and
+    share them by choice, or ask organisations for theirs.
+24. [Recruitment](recruitment.md): vacancies, shortlisting without names,
     interviews, offers and how long records are kept.
 
 ## What is not available yet
@@ -74,12 +82,12 @@ available". Search for that phrase to list every gap.
 
 These are coming. The guide is updated when each one is released:
 
-| Page                                    | Changes when this arrives                                                               |
-| --------------------------------------- | --------------------------------------------------------------------------------------- |
-| [Team and roles](team-and-roles.md)     | Teams with access to chosen records                                                     |
-| [Single sign-on](single-sign-on.md)     | SAML providers, and enforced single sign-on, so staff at a domain cannot use a password |
-| [Account security](account-security.md) | A list of your signed-in sessions, to sign them out one by one                          |
-| [Audit log](audit-log.md)               | Search by person's name and by text                                                     |
+| Page                                    | Changes when this arrives                                           |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| [Team and roles](team-and-roles.md)     | Teams with access to chosen records                                 |
+| [Single sign-on](single-sign-on.md)     | Enforced single sign-on, so staff at a domain cannot use a password |
+| [Account security](account-security.md) | A list of your signed-in sessions, to sign them out one by one      |
+| [Audit log](audit-log.md)               | Search by person's name and by text                                 |
 
 ## How the guide is written
 

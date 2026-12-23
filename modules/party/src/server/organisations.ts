@@ -489,6 +489,25 @@ export function decodeCursor(cursor: string): string | null {
 export const MAX_NAMED_APPLICANTS = 2000;
 
 /**
+ * Organisations' ids and names, and people's ids with the name a list shows
+ * for them, as queries another tool's list can order by without reading
+ * party's tables. They stay two queries: look each up by id, because a
+ * union of them is read whole for every row of the list.
+ */
+export function applicantNameRows(tx: Tx) {
+  const db = partyDb(tx);
+  return {
+    organisations: db.selectFrom('party.organisation as o').select(['o.id', 'o.name']),
+    people: db
+      .selectFrom('party.person as r')
+      .select((eb) => [
+        'r.id',
+        eb.fn<string>('concat_ws', [eb.val(' '), 'r.given_name', 'r.family_name']).as('name'),
+      ]),
+  };
+}
+
+/**
  * Organisations whose name holds the words, or with an identifier that is
  * them (a charity number, say), and people whose name holds them, for
  * another tool's list to filter on. Merged and erased records are left out.

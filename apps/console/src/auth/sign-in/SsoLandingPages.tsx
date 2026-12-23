@@ -19,6 +19,8 @@ import { takeSsoReturn } from '../stepUp.ts';
 
 const reasons: Record<string, string> = {
   expired: 'The sign-in took too long to finish. Try again.',
+  not_started_here:
+    "Start from this service's sign-in page. Signing in from a tile or link at your organisation does not work here.",
   mfa_required:
     'Your organisation did not confirm multi-factor authentication. Try again or ask your administrator.',
   not_invited:

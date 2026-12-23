@@ -1,0 +1,16 @@
+# Changelog
+
+## Unreleased
+
+- The organisation's side: a profile with its details, people, yearly
+  figures, bank evidence and extra details; documents with versions, kinds,
+  dates and email reminders; and a list of what needs doing (#364).
+- Sharing: a funder's request with a one-time code, an approval that shows
+  exactly what goes, a copy the funder keeps unchanged, asking again, and
+  stopping a funder.
+- The funder's side: requests, sets of questions, received profiles, and
+  panels on an organisation in CRM and on an application in Grants.
+- Applicants can get a code from their own application, where the funder
+  offers a set of questions there.
+- Subject access, erasure and merging on both sides, and counts, dates and
+  statuses for the data warehouse.

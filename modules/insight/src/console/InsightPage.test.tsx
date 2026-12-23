@@ -454,9 +454,8 @@ describe('insight disclosure rule', () => {
 
     expect(await screen.findByRole('button', { name: 'Change threshold' })).toBeTruthy();
     expect(screen.queryByText('You cannot open this page')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Disclosure rule' }).getAttribute('aria-current')).toBe(
-      'page',
-    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Disclosure rule' })).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Insight' })).toBeNull();
   });
 
   it('refuses a threshold below the platform floor before sending anything', async () => {

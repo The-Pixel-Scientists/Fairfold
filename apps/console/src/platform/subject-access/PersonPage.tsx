@@ -18,7 +18,7 @@ import {
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
-import { SettingsSections } from '../settings/SettingsFrame.tsx';
+import { SettingsLayout } from '../settings/SettingsFrame.tsx';
 import { useStepUp } from '../team/useStepUp.tsx';
 import { NotFound, useIdParam } from './common.tsx';
 import { loadPerson } from './person.ts';
@@ -83,7 +83,7 @@ function Actions({ partyId, name }: { partyId: string; name: string }) {
             what happens before anything is erased.
           </p>
           <div>
-            <Link to={erasurePath(partyId)} className={buttonClassName('danger')}>
+            <Link to={erasurePath(partyId)} className={buttonClassName('dangerOutline')}>
               Erase personal data
             </Link>
           </div>
@@ -97,7 +97,7 @@ function Actions({ partyId, name }: { partyId: string; name: string }) {
 function Person({ partyId }: { partyId: string }) {
   const { state, retry } = useLoad(loadPerson, partyId);
   return (
-    <div className="flex max-w-3xl flex-col gap-stack">
+    <SettingsLayout>
       <WhenLoaded state={state} label="Loading this person" retry={retry}>
         {(person) =>
           person.status === 'notFound' ? (
@@ -118,13 +118,12 @@ function Person({ partyId }: { partyId: string }) {
                   { label: person.name },
                 ]}
               />
-              <SettingsSections />
               <Actions partyId={partyId} name={person.name} />
             </>
           )
         }
       </WhenLoaded>
-    </div>
+    </SettingsLayout>
   );
 }
 

@@ -42,6 +42,7 @@ describe('platform subject tables', () => {
       'app.invitation': 'accepted_membership_id',
       'app.job_request': 'requested_by',
       'app.list_download': 'created_by',
+      'governance.policy_reading': 'membership_id',
     });
   });
 

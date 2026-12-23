@@ -95,6 +95,15 @@ describe('readSettings', () => {
     refused({ TPS_BACKUP_STORE_CA_FILE: 'ca.pem' }, /absolute/);
   });
 
+  it('reaches the backup store through a proxy only when one is named', () => {
+    assert.equal(readSettings(ENV).store.proxy, null);
+    const settings = readSettings({ ...ENV, TPS_BACKUP_STORE_PROXY: 'http://egress:3129' });
+    assert.equal(settings.store.proxy, 'http://egress:3129');
+    assert.equal(settings.source.proxy, null);
+    refused({ TPS_BACKUP_STORE_PROXY: 'egress:3129' }, /TPS_BACKUP_STORE_PROXY/);
+    refused({ TPS_BACKUP_STORE_PROXY: 'http://me:pw@egress:3129' }, /TPS_BACKUP_STORE_PROXY/);
+  });
+
   it('refuses a tool path that is not absolute', () => {
     refused({ TPS_BACKUP_PG_DUMP: 'pg_dump' }, /absolute/);
   });

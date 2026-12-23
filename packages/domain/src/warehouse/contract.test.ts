@@ -395,6 +395,64 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  passport: {
+    1: {
+      passport_document: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal passport.document.id',
+          kind: 'text internal passport.document_kind.name',
+          needed: 'boolean internal passport.document_kind.needed',
+          versions: 'integer internal passport.document_version.number',
+          approved_on: 'date? internal passport.document_version.approved_on',
+          expires_on: 'date? internal passport.document_version.expires_on',
+          created_at: 'timestamptz internal passport.document.created_at',
+          archived_at: 'timestamptz? internal passport.document.archived_at',
+        },
+      },
+      passport_year: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal passport.profile_year.id',
+          ended_on: 'date internal passport.profile_year.ended_on',
+          currency: 'text internal passport.profile_year.currency',
+          income_minor: 'bigint internal passport.profile_year.income_minor',
+          spending_minor: 'bigint internal passport.profile_year.spending_minor',
+          reserves_minor: 'bigint? internal passport.profile_year.reserves_minor',
+          employees: 'integer? internal passport.profile_year.employees',
+          volunteers: 'integer? internal passport.profile_year.volunteers',
+          accounts_checked: 'text internal passport.profile_year.accounts_checked',
+        },
+      },
+      passport_share: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal passport.share.id',
+          funder: 'text internal passport.funder_connection.funder_name',
+          purpose: 'text internal passport.share.purpose',
+          status: 'text internal passport.share.status',
+          opened_at: 'timestamptz internal passport.share.opened_at',
+          closes_on: 'date internal passport.share.closes_on',
+          decided_at: 'timestamptz? internal passport.share.decided_at',
+          documents: 'integer internal passport.share_document.document_id',
+        },
+      },
+      passport_request: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal passport.profile_request.id',
+          organisation_id: 'uuid internal passport.profile_request.organisation_id',
+          application_id: 'uuid? internal passport.profile_request.application_id',
+          purpose: 'text internal passport.profile_request.purpose',
+          status: 'text internal passport.profile_request.status',
+          created_at: 'timestamptz internal passport.profile_request.created_at',
+          closes_on: 'date internal passport.profile_request.closes_on',
+          opened_at: 'timestamptz? internal passport.profile_request.opened_at',
+          answered_at: 'timestamptz? internal passport.profile_request.answered_at',
+        },
+      },
+    },
+  },
   engage: {
     1: {
       engage_mailing: {
@@ -533,6 +591,23 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
           total_minor: 'bigint internal volunteers.expense_claim.total_minor',
           paid_on: 'date? internal volunteers.expense_claim.paid_on',
           created_at: 'timestamptz internal volunteers.expense_claim.created_at',
+        },
+      },
+    },
+  },
+  field: {
+    1: {
+      field_submission: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal field.submission.id',
+          record_kind: 'text internal field.submission.record_kind',
+          status: 'text internal field.submission.status',
+          clash_count: 'integer internal field.submission.clashed',
+          photo_count: 'integer internal field.submission.photo_count',
+          captured_at: 'timestamptz internal field.submission.captured_at',
+          created_at: 'timestamptz internal field.submission.created_at',
+          settled_at: 'timestamptz? internal field.submission.settled_at',
         },
       },
     },
@@ -876,7 +951,12 @@ const additions: Record<string, Record<number, string[]>> = {
       'grants_variation',
       'grants_closeout',
       'grants_fellowship',
+      'grants_vote',
     ],
+  },
+  // The registers of risks, policies and incidents (#394).
+  governance: {
+    1: ['governance_risk', 'governance_risk_rating', 'governance_policy', 'governance_incident'],
   },
   // Answers to questions classified public or internal, one row each.
   forms: { 1: ['forms_answer'] },
@@ -967,7 +1047,7 @@ describe('the data contract registry', () => {
     }
   });
 
-  it('holds party, grants, forms, impact, finance, governance and funds at version 1, and the later slots empty', () => {
+  it('holds party, grants, forms, impact, finance, governance, funds and the Field App at version 1, and the later slots empty', () => {
     expect(dataContracts.party.version).toBe(1);
     expect(dataContracts.grants.version).toBe(1);
     expect(dataContracts.forms.version).toBe(1);
@@ -997,6 +1077,7 @@ describe('the data contract registry', () => {
       'grants_variation',
       'grants_closeout',
       'grants_fellowship',
+      'grants_vote',
     ]);
     expect(dataContracts.finance.version).toBe(1);
     expect(Object.keys(dataContracts.finance.tables)).toEqual([
@@ -1014,6 +1095,10 @@ describe('the data contract registry', () => {
       'governance_vote',
       'governance_decision_organisation',
       'governance_delegation_rule',
+      'governance_risk',
+      'governance_risk_rating',
+      'governance_policy',
+      'governance_incident',
     ]);
     expect(dataContracts.funds.version).toBe(1);
     expect(Object.keys(dataContracts.funds.tables)).toEqual([
@@ -1023,6 +1108,8 @@ describe('the data contract registry', () => {
       'funds_allocation',
       'funds_budget_move',
     ]);
+    expect(dataContracts.field.version).toBe(1);
+    expect(Object.keys(dataContracts.field.tables)).toEqual(['field_submission']);
     expect(dataContracts.impact.version).toBe(1);
     expect(Object.keys(dataContracts.impact.tables)).toEqual([
       'impact_framework',
@@ -1065,6 +1152,13 @@ describe('the data contract registry', () => {
       'engage_story',
       'engage_event',
       'engage_event_attendee',
+    ]);
+    expect(dataContracts.passport.version).toBe(1);
+    expect(Object.keys(dataContracts.passport.tables)).toEqual([
+      'passport_document',
+      'passport_year',
+      'passport_share',
+      'passport_request',
     ]);
     const later = switchableModuleIds.filter((id) => !moduleReady(id));
     for (const module of ['insight', 'connect', ...later] as const) {

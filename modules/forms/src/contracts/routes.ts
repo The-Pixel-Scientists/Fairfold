@@ -8,11 +8,13 @@ import { libraryRoutes } from './library.ts';
 import { portalFormRoutes } from './portal.ts';
 import { publicFormRoutes } from './public.ts';
 import { consoleResponseRoutes } from './responses.ts';
+import { sharingRoutes } from './sharing.ts';
 import { templateRoutes } from './templates.ts';
 
 export const formsRoutes = {
   ...formRoutes,
   ...libraryRoutes,
+  ...sharingRoutes,
   ...templateRoutes,
   ...consoleResponseRoutes,
   ...portalFormRoutes,

@@ -1,8 +1,8 @@
 # Hardening checklist
 
 Fairfold ships locked down: secrets only as files, every container without
-privileges, internal networks for the database, files and scanner, HSTS,
-rate limits at the proxy, and images you can verify. This list is what is
+privileges, internal networks for the database, files and scanner, encrypted
+connections to the database, HSTS, rate limits at the proxy, and images you can verify. This list is what is
 left to whoever runs the server. Work through it before real data goes in,
 and again once a year.
 
@@ -46,6 +46,16 @@ not about your server.
       and must see it. If it cannot, it sends X-Forwarded-For and its
       addresses are in `TPS_TRUSTED_PROXIES`, and nothing else is
       ([install.md](install.md#behind-another-proxy)).
+- [ ] If forms are shown on other websites, their host is on a domain that
+      serves nothing else of yours, so no cookie of another service reaches it
+      ([install.md](install.md#forms-on-other-websites)).
+- [ ] You have decided whether Fairfold may call any public host or only the
+      ones you list. The outgoing proxy is off by default
+      ([install.md](install.md#choose-which-hosts-fairfold-may-call)).
+- [ ] The firewall stops containers reaching the cloud provider's metadata
+      address (169.254.169.254) and your own network, unless the mail relay
+      or backup store is there. Fairfold refuses those addresses itself, and
+      this is the second lock.
 
 ## Accounts
 
@@ -53,6 +63,9 @@ not about your server.
       and the organisation has at least two administrators.
 - [ ] Single sign-on, if the organisation uses it, is set up and tested
       ([single sign-on](../admin/single-sign-on.md)).
+- [ ] SAML is off unless an organisation needs it (`TPS_AUTH_SAML`, or
+      `api.saml` on Kubernetes): it has had no independent review yet
+      ([install.md](install.md#saml-single-sign-on)).
 - [ ] Leavers are removed on their last day
       ([team and roles](../admin/team-and-roles.md)).
 

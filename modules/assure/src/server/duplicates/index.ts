@@ -9,4 +9,5 @@ export {
   flagId,
   type DuplicateContext,
   type DuplicateDependencies,
+  type NamedParty,
 } from './flags.ts';

@@ -33,6 +33,8 @@ const permissions = {
   connect: 'connect.clients.read',
   funds: 'funds.records.read',
   volunteers: 'volunteers.records.read',
+  field: 'field.work.use',
+  passport: 'passport.profile.read',
   people: 'people.vacancies.read',
 } as const;
 

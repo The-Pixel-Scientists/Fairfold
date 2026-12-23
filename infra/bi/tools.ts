@@ -170,6 +170,7 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
         grants_variation: [],
         grants_closeout: [],
         grants_fellowship: [],
+        grants_vote: [],
       }),
     },
     {
@@ -197,6 +198,10 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
         governance_vote: [],
         governance_decision_organisation: [],
         governance_delegation_rule: [],
+        governance_risk: [],
+        governance_risk_rating: [],
+        governance_policy: [],
+        governance_incident: [],
       }),
     },
     {
@@ -233,6 +238,15 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
       }),
     },
     {
+      module: 'passport',
+      tables: fed({
+        passport_document: [],
+        passport_year: [],
+        passport_share: [],
+        passport_request: [],
+      }),
+    },
+    {
       module: 'engage',
       tables: fed({
         engage_mailing: [],
@@ -252,6 +266,19 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
         funds_budget_move: [],
       }),
     },
+    {
+      module: 'volunteers',
+      tables: fed({
+        volunteer_role: [],
+        volunteer: [],
+        volunteer_involvement: [],
+        volunteer_shift: [],
+        volunteer_booking: [],
+        volunteer_hours: [],
+        volunteer_expense: [],
+      }),
+    },
+    { module: 'field', tables: fed({ field_submission: [] }) },
     {
       module: 'forms',
       tables: fed({ forms_form: [], forms_response: [], forms_answer: [] }),

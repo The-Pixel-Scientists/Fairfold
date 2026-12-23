@@ -3,7 +3,7 @@
 // Saved views on the submissions list (E7): choose one to filter the list as
 // it was saved, save the list's filters as a new view, and export the chosen
 // view as CSV. A view is shared by the whole funder. The address keeps only
-// the list's own filters, so the chosen view is held here; once the filters
+// the list's own filters and order, so the chosen view is held here; once the filters
 // differ from the view's, the export says it uses the saved version. A
 // view saved through the API with an owner or label filter exports with it,
 // though the list here cannot show that filter.
@@ -20,8 +20,16 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
-import type { SavedView, SubmissionQuery, ViewColumn } from '../../../contracts/index.ts';
+import { submissionSorts } from '../../../contracts/index.ts';
+import type {
+  SavedView,
+  SubmissionQuery,
+  SubmissionSort,
+  ViewColumn,
+  ViewSort,
+} from '../../../contracts/index.ts';
 import { ExportCsv } from '../../export/ExportCsv.tsx';
+import { sortOf, withSort } from '../query.ts';
 import { addView, loadViews } from './loaders.ts';
 
 /** The columns a view saved here shows: every one of the list's own, in its order. */
@@ -38,10 +46,30 @@ export const DEFAULT_COLUMNS: ViewColumn[] = [
   'labels',
 ].map((id) => ({ kind: 'column', id }) as ViewColumn);
 
-/** The list's query for a view: its own filters, a stored flag back as address text. */
-export function queryOf(view: Pick<SavedView, 'filter'>): SubmissionQuery {
-  const { programmeId, roundId, stageId, status, eligibility, late } = view.filter;
+/** The list's sorts and what a view calls each. */
+const VIEW_SORTS = {
+  organisation: 'organisation',
+  round: 'round',
+  stage: 'stage',
+  submitted: 'submittedAt',
+} as const satisfies Record<SubmissionSort, ViewSort['by']>;
+
+/** The order the list shows, as a view keeps it. */
+export function viewSortOf(query: SubmissionQuery): ViewSort {
+  const { direction } = sortOf(query);
   return {
+    by: VIEW_SORTS[query.sort ?? 'submitted'],
+    direction: direction === 'ascending' ? 'asc' : 'desc',
+  };
+}
+
+/**
+ * The list's query for a view: its own filters and order, a stored flag back
+ * as address text. An order the list has no heading for leaves the usual one.
+ */
+export function queryOf(view: Pick<SavedView, 'filter' | 'sort'>): SubmissionQuery {
+  const { programmeId, roundId, stageId, status, eligibility, late } = view.filter;
+  const filters = {
     ...(programmeId !== undefined && { programmeId }),
     ...(roundId !== undefined && { roundId }),
     ...(stageId !== undefined && { stageId }),
@@ -49,6 +77,13 @@ export function queryOf(view: Pick<SavedView, 'filter'>): SubmissionQuery {
     ...(eligibility !== undefined && { eligibility }),
     ...(late !== undefined && { late }),
   };
+  const key = submissionSorts.find((sort) => VIEW_SORTS[sort] === view.sort.by);
+  return key === undefined
+    ? filters
+    : withSort(filters, {
+        key,
+        direction: view.sort.direction === 'asc' ? 'ascending' : 'descending',
+      });
 }
 
 /** The view's filters for the list's query: the page is not a filter. */
@@ -67,7 +102,10 @@ export function filterOf(query: SubmissionQuery): SavedView['filter'] {
 const KEYS = ['programmeId', 'roundId', 'stageId', 'status', 'eligibility', 'late'] as const;
 
 /** True when the list shows the view's own filters. */
-export function showsView(query: SubmissionQuery, view: Pick<SavedView, 'filter'>): boolean {
+export function showsView(
+  query: SubmissionQuery,
+  view: Pick<SavedView, 'filter' | 'sort'>,
+): boolean {
   const saved = queryOf(view);
   return KEYS.every((key) => query[key] === saved[key]);
 }
@@ -84,7 +122,7 @@ function SaveForm({ query, onSaved }: SaveFormProps) {
       await addView({
         name: typeof name === 'string' ? name : '',
         filter: filterOf(query),
-        sort: { by: 'submittedAt', direction: 'desc' },
+        sort: viewSortOf(query),
         columns: DEFAULT_COLUMNS,
       }),
     );
@@ -166,7 +204,7 @@ export function SavedViews({ query, onOpen }: SavedViewsProps) {
             setSaving(true);
           }}
         >
-          Save these filters as a view
+          Save this list as a view
         </Button>
         {state.status === 'failed' && <Button onClick={retry}>Load saved views again</Button>}
       </div>
@@ -186,7 +224,7 @@ export function SavedViews({ query, onOpen }: SavedViewsProps) {
         open={saving}
         onOpenChange={setSaving}
         title="Save view"
-        description="Saves the filters the list shows now, with every column, so anyone at your funder can open them again."
+        description="Saves the filters and the order the list shows now, with every column, so anyone at your funder can open them again."
       >
         {saving && (
           <SaveForm

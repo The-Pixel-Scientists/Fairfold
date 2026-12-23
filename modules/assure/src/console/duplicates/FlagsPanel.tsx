@@ -3,30 +3,28 @@
 import {
   Button,
   DataTable,
-  Dialog,
-  ErrorSummary,
   Link,
   Notice,
   Panel,
-  RadioGroup,
   Tag,
   WhenLoaded,
   useCan,
   useLoad,
-  useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { flagDismissReasons } from '../../contracts/index.ts';
 import type { DuplicateFlag } from '../../contracts/index.ts';
-import { dismissFlag, loadFlags } from '../loaders.ts';
+import { loadFlags } from '../loaders.ts';
+import { SHARED_DETAILS_PATH } from '../paths.ts';
 import { dismissReasonWords, formatMoment, signalWords } from '../words.ts';
+import { DismissDialog } from './DismissDialog.tsx';
 
 const ADVISORY =
   'These are possible duplicates. Nothing has been blocked or held. Check each one in the records.';
 
-const describe = (flag: DuplicateFlag) => `${signalWords[flag.signal]} another record`;
+const describe = (flag: DuplicateFlag) =>
+  `${signalWords[flag.signal]} ${flag.otherParty?.name ?? 'another record'}`;
 
 /**
  * The flags' columns. Only someone who can review duplicates in CRM gets a
@@ -63,7 +61,9 @@ const columnsFor = (
     header: 'Check it',
     cell: (flag) => (
       <span className="flex flex-wrap items-center gap-2">
-        {reviewsInCrm ? (
+        {flag.signal === 'shared_bank_details' ? (
+          <Link to={SHARED_DETAILS_PATH}>See shared bank details</Link>
+        ) : reviewsInCrm ? (
           <Link to="/crm/duplicates">Review in duplicates</Link>
         ) : (
           'Someone who reviews duplicates in CRM can check it'
@@ -82,58 +82,6 @@ const columnsFor = (
     ),
   },
 ];
-
-const FIELDS = ['reason'] as const;
-
-function DismissDialog({
-  flag,
-  onClose,
-  onDismissed,
-}: {
-  flag: DuplicateFlag | null;
-  onClose: () => void;
-  onDismissed: (flag: DuplicateFlag) => void;
-}) {
-  const [reason, setReason] = useState('');
-  const form = useSubmit(FIELDS, async () => {
-    if (flag === null) return;
-    onDismissed(await dismissFlag(flag.id, reason));
-    setReason('');
-    onClose();
-  });
-  return (
-    <Dialog
-      open={flag !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title="Dismiss flag"
-      description="Say why this needs no action. The flag stays listed, marked as dismissed under your name, whenever these two records match in the same way. Dismissing changes neither record."
-    >
-      <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
-        <ErrorSummary key={form.attempt} errors={form.errors} />
-        <RadioGroup
-          legend="Why dismiss it?"
-          name="reason"
-          id="reason"
-          value={reason}
-          onValueChange={setReason}
-          options={flagDismissReasons.map((value) => ({
-            value,
-            label: dismissReasonWords[value],
-          }))}
-          error={form.errorFor('reason')}
-        />
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
-            Dismiss flag
-          </Button>
-        </div>
-      </form>
-    </Dialog>
-  );
-}
 
 /** The advisory flags for one application. It shows only what the server returns. */
 export function FlagsPanel({ applicationId }: { applicationId: string }) {

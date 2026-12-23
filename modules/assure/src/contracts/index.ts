@@ -27,11 +27,15 @@ export {
   saveChecklistResponse,
   uploadChecklistFile,
   downloadChecklistFile,
+  visitAnswersInputSchema,
+  visitAnswersSchema,
   yesNoValues,
+  type Checklist,
   type ChecklistInput,
   type ChecklistResponse,
   type ChecklistResponseInput,
   type ChecklistVersion,
+  type VisitAnswers,
 } from './checklists.ts';
 export {
   dismissDuplicateFlag,
@@ -43,7 +47,12 @@ export {
   flagDismissReasons,
   listApplicationDuplicateFlags,
   listPartyDuplicateFlags,
+  listSharedBankDetails,
+  MAX_SHARED,
+  reasonsFor,
+  sharedBankDetailsSchema,
   type DuplicateFlag,
+  type SharedBankDetailsList,
 } from './duplicates.ts';
 export { screeningMatchFound } from './events.ts';
 export {
@@ -164,9 +173,13 @@ export {
   listVisits,
   createVisit,
   getVisit,
+  getVisitChoices,
+  MAX_VISIT_FILES,
+  MAX_VISIT_MEMBERS,
   uploadVisitFile,
   downloadVisitEvidence,
   updateVisit,
+  visitChoicesSchema,
   visitInputSchema,
   visitPageSchema,
   visitQuerySchema,
@@ -176,5 +189,6 @@ export {
   visitUpdateSchema,
   type Visit,
   type VisitInput,
+  type Visitor,
   type VisitUpdate,
 } from './visits.ts';

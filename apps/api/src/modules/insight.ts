@@ -53,6 +53,7 @@ import {
   publicationFigures,
   publicationThreeSixtyGiving,
 } from '@pixel-scientists/grants/server';
+import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
 import { fundsWarehouse } from '@pixel-scientists/funds/server';
 import { governanceWarehouse } from '@pixel-scientists/governance/server';
@@ -60,6 +61,7 @@ import { crmWarehouse } from '@pixel-scientists/crm/server';
 import { assureWarehouse } from '@pixel-scientists/assure/server';
 import { privacyWarehouse } from '@pixel-scientists/privacy/server';
 import { engageWarehouse } from '@pixel-scientists/engage/server';
+import { passportWarehouse } from '@pixel-scientists/passport/server';
 import { impactWarehouse } from '@pixel-scientists/impact/server';
 import { partyWarehouse } from '@pixel-scientists/party/server';
 import {
@@ -100,6 +102,8 @@ export const reportContributions: readonly Contribution[] = [
   engageWarehouse,
   fundsWarehouse,
   volunteersWarehouse,
+  fieldWarehouse,
+  passportWarehouse,
   peopleWarehouse,
 ];
 

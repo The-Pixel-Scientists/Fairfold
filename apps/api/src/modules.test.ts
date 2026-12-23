@@ -84,6 +84,8 @@ import {
   messageRoutes,
   colleagueRoutes,
   fellowshipRoutes,
+  publicVoteRoutes,
+  voteRoutes,
   variationRequestRoutes,
   monitoringRoutes,
   financeRoutes,
@@ -118,6 +120,7 @@ import {
   libraryRoutes as formsLibraryRoutes,
   portalFormRoutes,
   publicFormRoutes,
+  sharingRoutes as formsSharingRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
 import { engageRoutes } from '@pixel-scientists/engage/contracts';
@@ -138,6 +141,7 @@ import { peopleSubjectRules } from '@pixel-scientists/people/server';
 import { volunteersSubjectRules } from '@pixel-scientists/volunteers/server';
 import { financeRoutes as paymentsRoutes } from '@pixel-scientists/finance/contracts';
 import { financeSubjectRules } from '@pixel-scientists/finance/server';
+import { fieldAuditActions, fieldRoutes } from '@pixel-scientists/field/contracts';
 import { governanceRoutes } from '@pixel-scientists/governance/contracts';
 import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import {
@@ -147,6 +151,7 @@ import {
   partyRoutes,
 } from '@pixel-scientists/party/contracts';
 import { partyResolvers } from '@pixel-scientists/party/server';
+import { passportSubjectRules } from '@pixel-scientists/passport/server';
 import { privacySubjectRules } from '@pixel-scientists/privacy/server';
 import { assureRoutes } from '@pixel-scientists/assure/contracts';
 import { defineQueue } from '@pixel-scientists/db/jobs';
@@ -200,6 +205,7 @@ describe('composeModules', () => {
             contract.module !== 'insight' &&
             contract.module !== 'connect' &&
             contract.module !== 'volunteers' &&
+            contract.module !== 'passport' &&
             contract.module !== 'people',
         ),
     ).toEqual([
@@ -290,6 +296,8 @@ describe('composeModules', () => {
       ...Object.values(colleagueRoutes),
       ...Object.values(variationRequestRoutes),
       ...Object.values(fellowshipRoutes),
+      ...Object.values(voteRoutes),
+      ...Object.values(publicVoteRoutes),
       ...Object.values(reportRoutes),
       ...Object.values(awardRoutes),
       triageRoutes.setOwner,
@@ -317,6 +325,7 @@ describe('composeModules', () => {
       ...Object.values(assureRoutes),
       ...Object.values(formsFormRoutes),
       ...Object.values(formsLibraryRoutes),
+      ...Object.values(formsSharingRoutes),
       ...Object.values(formsTemplateRoutes),
       ...formsResponseRoutes,
       ...Object.values(portalFormRoutes),
@@ -324,6 +333,7 @@ describe('composeModules', () => {
       ...Object.values(paymentsRoutes),
       ...Object.values(engageRoutes),
       ...Object.values(fundsRoutes),
+      ...Object.values(fieldRoutes),
     ]);
   });
 
@@ -353,6 +363,7 @@ describe('composeModules', () => {
         ...Object.values(decisionRoutes),
         ...Object.values(reminderRoutes),
         ...Object.values(portalFormRoutes),
+        ...Object.values(governanceRoutes),
       ].map((contract) => contract.scope),
     );
 
@@ -417,10 +428,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers and Recruitment', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile and Recruitment', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(12);
+    expect(compositions).toHaveLength(14);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -516,6 +527,8 @@ describe('the module compositions', () => {
       'privacy',
       'finance',
       'volunteers',
+      'field',
+      'passport',
       'people',
     ]);
     expect(workerModuleJobs(mail).map(({ queue }) => queue.name)).toEqual([
@@ -523,6 +536,8 @@ describe('the module compositions', () => {
       'grants.message_notification',
       'grants.reminder_scan',
       'grants.reminder_send',
+      'grants.vote_links',
+      'grants.vote_link',
       'platform.erasure',
       'platform.subject_access_export',
       'platform.audit_log_export',
@@ -547,6 +562,9 @@ describe('the module compositions', () => {
       'volunteers.reminder_scan',
       'volunteers.reminder_send',
       'volunteers.notice_send',
+      'passport.document_reminder_scan',
+      'passport.document_reminder_send',
+      'passport.document_copy',
       'people.clear_scan',
       'people.notice_send',
     ]);
@@ -664,6 +682,8 @@ describe('the module compositions', () => {
       'engage',
       'funds',
       'volunteers',
+      'field',
+      'passport',
       'people',
     ]);
     expect(composed.repoints.map(({ module }) => module)).toEqual([
@@ -678,6 +698,8 @@ describe('the module compositions', () => {
       'engage',
       'funds',
       'volunteers',
+      'field',
+      'passport',
       'people',
     ]);
     expect(Object.keys(composed.subjectRules)).toEqual([
@@ -687,6 +709,8 @@ describe('the module compositions', () => {
       ...connectAuditActions,
       ...Object.keys(fundsSubjectRules),
       ...Object.keys(volunteersSubjectRules),
+      ...fieldAuditActions,
+      ...Object.keys(passportSubjectRules),
       ...Object.keys(peopleSubjectRules),
     ]);
     expect(composeModules({ publicTenants }).subjectRules).toEqual(composed.subjectRules);

@@ -13,9 +13,11 @@
   "dependencies": {
     "@pixel-scientists/domain": "workspace:*",
     "@pixel-scientists/forms": "workspace:*",
+    "@pixel-scientists/governance": "workspace:*",
     "@pixel-scientists/grants": "workspace:*",
     "@pixel-scientists/impact": "workspace:*",
     "@pixel-scientists/party": "workspace:*",
+    "@pixel-scientists/passport": "workspace:*",
     "@pixel-scientists/people": "workspace:*",
     "@pixel-scientists/ui": "workspace:*",
     "@pixel-scientists/volunteers": "workspace:*",

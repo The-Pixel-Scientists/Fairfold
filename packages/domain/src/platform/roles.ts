@@ -64,6 +64,14 @@ export const roles = {
       'funds.funds.manage',
       'funds.uses.manage',
       'funds.moves.request',
+      'governance.interests.declare',
+      'governance.settings.manage',
+      'governance.risks.manage',
+      'governance.policies.read',
+      'governance.policies.manage',
+      'governance.incidents.read',
+      'governance.incidents.manage',
+      'governance.trustees.manage',
       'connect.clients.read',
       'connect.clients.manage',
       'connect.agents.authorise',
@@ -73,6 +81,13 @@ export const roles = {
       'volunteers.expenses.check',
       'volunteers.expenses.approve',
       'volunteers.settings.manage',
+      'field.settings.manage',
+      'passport.profile.read',
+      'passport.profile.manage',
+      'passport.shares.approve',
+      'passport.settings.manage',
+      'passport.requests.manage',
+      'passport.received.read',
       'people.vacancies.read',
       'people.vacancies.manage',
       'people.vacancies.approve',
@@ -137,6 +152,15 @@ export const roles = {
       'engage.stories.manage',
       'engage.events.manage',
       'connect.agents.authorise',
+      'field.work.use',
+      'field.sends.oversee',
+      'governance.policies.read',
+      'governance.interests.declare',
+      'governance.risks.manage',
+      'governance.policies.manage',
+      'passport.profile.read',
+      'passport.requests.manage',
+      'passport.received.read',
       'people.panel.score',
     ],
   },
@@ -147,6 +171,8 @@ export const roles = {
       'platform.files.download',
       'grants.reviews.score',
       'platform.search.use',
+      'governance.policies.read',
+      'governance.interests.declare',
       'people.panel.score',
     ],
   },
@@ -170,6 +196,14 @@ export const roles = {
       'assure.checklists.complete',
       'assure.visits.manage',
       'connect.agents.authorise',
+      'field.work.use',
+      'field.sends.oversee',
+      'governance.policies.read',
+      'governance.interests.declare',
+      'governance.incidents.read',
+      'governance.incidents.manage',
+      'passport.requests.manage',
+      'passport.received.read',
     ],
   },
   /**
@@ -199,6 +233,8 @@ export const roles = {
       'funds.records.read',
       'engage.mailings.read',
       'connect.agents.authorise',
+      'governance.policies.read',
+      'governance.interests.declare',
     ],
   },
   // The three payments roles are templates named for a duty, not a job (ADR
@@ -218,6 +254,8 @@ export const roles = {
       'finance.payments.read',
       'finance.payment_runs.prepare',
       'platform.rates.manage',
+      'governance.policies.read',
+      'governance.interests.declare',
     ],
   },
   payments_approver: {
@@ -236,6 +274,8 @@ export const roles = {
       'finance.payments.read',
       'finance.payment_runs.approve',
       'platform.rates.manage',
+      'governance.policies.read',
+      'governance.interests.declare',
     ],
   },
   payments_releaser: {
@@ -249,6 +289,8 @@ export const roles = {
       'finance.payees.read',
       'finance.payments.read',
       'finance.payment_runs.release',
+      'governance.policies.read',
+      'governance.interests.declare',
     ],
   },
   // Fund Accounting's two, named for the duty as Payments' are (ADR 0072).
@@ -339,8 +381,19 @@ export const roles = {
       'forms.responses.submit',
       'impact.figures.report',
       'volunteers.own.manage',
+      'governance.boards.join',
+      'passport.requests.open',
       'people.applications.own',
     ],
+  },
+  /**
+   * A person staff let into the portal's pages for a board they sit on (ADR
+   * 0069). What they reach there comes from their seats, not from the role.
+   */
+  trustee: {
+    label: 'Trustee',
+    app: 'portal',
+    permissions: ['party.profile.manage', 'governance.boards.join', 'governance.boards.attend'],
   },
 } as const satisfies Record<
   string,
@@ -367,7 +420,6 @@ export const plannedRoles: Readonly<Record<string, App>> = {
   safeguarding_lead: 'console',
   bid_manager: 'console',
   bid_signatory: 'console',
-  trustee: 'portal',
 };
 
 /** Whether a role is offered: it belongs to no one tool, or its tool is finished. */
@@ -385,12 +437,13 @@ export const offeredConsoleRoles = (Object.keys(roles) as Role[]).filter(
  * Shipped roles a funder never changes (issue 90): the administrator, so it
  * cannot lock itself out of its own settings; the data protection lead,
  * who holds the equality monitoring answers and nothing else (ADR 0032);
- * and the applicant, who is never staff.
+ * and the applicant and the trustee, who are never staff.
  */
 export const fixedRoles = [
   'tenant_admin',
   'data_protection_lead',
   'applicant',
+  'trustee',
 ] as const satisfies readonly Role[];
 
 /** The shipped console roles whose permissions a funder may change. */

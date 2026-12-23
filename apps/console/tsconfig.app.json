@@ -55,6 +55,9 @@
       "path": "../../modules/governance/tsconfig.web.json"
     },
     {
+      "path": "../../modules/passport/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/engage/tsconfig.web.json"
     },
     {
@@ -65,6 +68,9 @@
     },
     {
       "path": "../../modules/connect/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/field/tsconfig.web.json"
     }
   ]
 }

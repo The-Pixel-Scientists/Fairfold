@@ -44,6 +44,35 @@ const interest: SubjectRule = {
     )?.person_id ?? null,
 };
 
+/** The person who confirmed their own declarations. */
+const confirmation: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await governanceDb(tx)
+        .selectFrom('governance.interest_confirmation')
+        .select('person_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
+
+/** The person let into the trustees' pages. */
+const access: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await governanceDb(tx)
+        .selectFrom('governance.trustee_access')
+        .select('person_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.person_id ?? null,
+};
+
+const register: SubjectRule = { none: "The organisation's own risks, policies and settings." };
+const incident: SubjectRule = {
+  none: 'An incident links to nobody on the shared record, though its words may name someone.',
+};
+
 export const governanceSubjectRules: Readonly<Record<GovernanceAuditAction, SubjectRule>> = {
   'governance.board.created': structure,
   'governance.board.changed': structure,
@@ -68,4 +97,28 @@ export const governanceSubjectRules: Readonly<Record<GovernanceAuditAction, Subj
   'governance.declared_interest.recorded': interest,
   'governance.declared_interest.changed': interest,
   'governance.declared_interest.removed': interest,
+  'governance.register_setting.changed': register,
+  'governance.risk.added': register,
+  'governance.risk.changed': register,
+  'governance.risk.reviewed': register,
+  'governance.risk.closed': register,
+  'governance.risk.reopened': register,
+  'governance.policy.added': register,
+  'governance.policy.changed': register,
+  'governance.policy.draft_saved': register,
+  'governance.policy.draft_discarded': register,
+  'governance.policy.approved': register,
+  'governance.policy.retired': register,
+  'governance.policy.read_confirmed': register,
+  'governance.incident.viewed': incident,
+  'governance.incident.recorded': incident,
+  'governance.incident.changed': incident,
+  'governance.incident.closed': incident,
+  'governance.incident.reopened': incident,
+  'governance.incident.notice_added': incident,
+  'governance.incident.notice_removed': incident,
+  'governance.interest_confirmation.recorded': confirmation,
+  'governance.trustee_access.invited': access,
+  'governance.trustee_access.accepted': access,
+  'governance.trustee_access.ended': access,
 };

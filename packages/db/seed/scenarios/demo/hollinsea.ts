@@ -27,6 +27,7 @@
 //   Coast Code Prize and Net Zero Coast Challenge: a prize and a staged
 //     challenge, judged by an outside panel, each with a winner (prizes.ts).
 //   Coast Fellowships: two cohorts of people paid for a year (fellowships.ts).
+//   Harbour Community Pot: small projects the coast votes on (votes.ts).
 //
 // Every application answers the full form in form.ts, as a real group would:
 // its organisation and board, the project and the evidence for it, who it
@@ -45,6 +46,7 @@ import type { Wave1Tenant } from '../wave1/write.ts';
 import { answersFor, upToSection, type Detail } from './answers.ts';
 import { OFFICER } from './desk.ts';
 import { coastFellowships } from './fellowships.ts';
+import { harbourPot } from './votes.ts';
 import { applicationForm, type Focus } from './form.ts';
 import { coastCodePrize, netZeroChallenge } from './prizes.ts';
 
@@ -2325,6 +2327,8 @@ export const hollinsea: Wave1Tenant = {
     'connect',
     'funds',
     'volunteers',
+    'field',
+    'passport',
     'people',
   ],
   staff: [
@@ -2383,5 +2387,6 @@ export const hollinsea: Wave1Tenant = {
     coastCodePrize,
     netZeroChallenge,
     coastFellowships,
+    harbourPot,
   ],
 };

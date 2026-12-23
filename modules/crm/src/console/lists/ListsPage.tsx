@@ -24,6 +24,7 @@ import { usePaged } from '../paged.ts';
 import { PagedTable } from '../PagedTable.tsx';
 import { listPath } from '../paths.ts';
 import { archive, loadLists, makeList, renameList } from './api.ts';
+import { SectionNav } from '../SectionNav.tsx';
 
 type Editing =
   { kind: 'create' } | { kind: 'rename'; list: List } | { kind: 'archive'; list: List };
@@ -210,7 +211,9 @@ function Lists() {
             </Button>
           ) : undefined
         }
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <PagedTable
         paged={paged}
         label="Loading lists"

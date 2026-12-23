@@ -5,10 +5,11 @@
 // of its addresses is first opened.
 
 import { modules, permissions } from '@pixel-scientists/domain/platform';
-import type { ReadyModuleId } from '@pixel-scientists/domain/platform';
+import type { Permission, ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { hasPermission } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 
+import { BOARD_PATH } from '../board/paths.ts';
 import {
   APPLICATIONS_PATH,
   FORM_RESPONSES_PATH,
@@ -25,6 +26,8 @@ export interface PortalModule {
   description: string;
   /** Where the section opens, inside the funder's address. */
   path: string;
+  /** Shows the section only to someone who holds this. Without it, any of the tool's portal permissions will do. */
+  permission?: Permission;
   /** Imports the tool's portal package. */
   load: () => Promise<unknown>;
 }
@@ -43,6 +46,16 @@ export const formsModule: PortalModule = {
   description: 'Read the forms you have answered.',
   path: FORM_RESPONSES_PATH,
   load: () => import('@pixel-scientists/forms/portal'),
+};
+
+/** For people who sit on one of the funder's groups (#394, ADR 0069). Every applicant may take up an invitation, so that alone does not show it. */
+export const boardModule: PortalModule = {
+  id: 'governance',
+  label: 'Your board',
+  description: 'Read your meeting packs, minutes and policies, and keep your interests up to date.',
+  path: BOARD_PATH,
+  permission: 'governance.boards.attend',
+  load: () => import('@pixel-scientists/governance/portal'),
 };
 
 export const volunteersModule: PortalModule = {
@@ -72,6 +85,7 @@ export const portalModules: readonly PortalModule[] = [
   },
   grantsModule,
   formsModule,
+  boardModule,
   volunteersModule,
   peopleModule,
 ];
@@ -82,11 +96,12 @@ type FrontDoorSession = SessionData & { readonly modules?: readonly string[] };
 /**
  * Whether the person sees a section: the tool is switched on for the funder
  * (party always is; a missing list means off, ADR 0024) and they hold one of
- * its portal permissions. This only decides what to show; the server refuses
+ * its portal permissions, or the one the section names. This only decides what to show; the server refuses
  * the rest.
  */
-export function isVisible(session: FrontDoorSession, { id }: PortalModule): boolean {
+export function isVisible(session: FrontDoorSession, { id, permission }: PortalModule): boolean {
   const on = id === 'party' || (session.modules ?? []).includes(id);
+  if (permission !== undefined) return on && hasPermission(session, permission);
   return (
     on &&
     Object.entries(permissions).some(

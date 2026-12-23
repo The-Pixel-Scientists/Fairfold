@@ -189,6 +189,7 @@ const contributions: Contribution[] = [
       grants_variation: [],
       grants_closeout: [],
       grants_fellowship: [],
+      grants_vote: [],
     }),
   },
   {
@@ -206,8 +207,13 @@ const contributions: Contribution[] = [
       governance_vote: [],
       governance_decision_organisation: [],
       governance_delegation_rule: [],
+      governance_risk: [],
+      governance_risk_rating: [],
+      governance_policy: [],
+      governance_incident: [],
     }),
   },
+  { module: 'field', tables: fed({ field_submission: [] }) },
   {
     module: 'crm',
     tables: fed({
@@ -239,6 +245,15 @@ const contributions: Contribution[] = [
       privacy_dpia: [],
       privacy_activity: [],
       privacy_processor: [],
+    }),
+  },
+  {
+    module: 'passport',
+    tables: fed({
+      passport_document: [],
+      passport_year: [],
+      passport_share: [],
+      passport_request: [],
     }),
   },
   {

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Duplicate flags (ADR 0025, ADR 0031, rule 9). A flag asks staff to look at
-// two parties that may be one. It is worked out when asked for, from party's
-// own candidates, with party's thresholds: nothing is stored, and nothing
+// two parties that may be one, or that are paid into one bank account. It is
+// worked out when asked for, from party's own candidates, with party's
+// thresholds, and from the pairs Payments finds by fingerprint. Nothing
 // here changes, holds, scores or links a party or an application. A flag
 // holds two party ids and a signal, never a name, identifier, email or
-// phone. Nothing here reads payment details (wave 2).
+// phone, and nothing about an account.
 //
 // A flag's id is derived from its two parties, in a fixed order, and its
 // signal, so the same flag has the same id whichever party it is listed
@@ -23,10 +24,16 @@ import type { PartyRequest } from '@pixel-scientists/party/server';
 import {
   duplicateSignals,
   flagDismissalInputSchema,
+  MAX_SHARED,
+  reasonsFor,
   type DuplicateFlag,
+  type SharedBankDetailsList,
 } from '../../contracts/index.ts';
 import type { Applicant, ChecklistContext, Tx } from '../checklists/context.ts';
 import { dismiss, lockFlag, recordFlags, type FlagKey, type StoredFlag } from './store.ts';
+
+/** Who a party is, for a list that names it. */
+export type NamedParty = NonNullable<DuplicateFlag['otherParty']>;
 
 type FlagSignal = (typeof duplicateSignals)[number];
 
@@ -58,6 +65,15 @@ export interface DuplicateDependencies {
   readonly parties: Pick<PartyMerges<PartyRequest>, 'duplicateCandidates' | 'resolveParty'>;
   /** The application's organisation and applicant, through grants' server; null when missing, a draft or grants is off. */
   readonly readApplicant: (tx: Tx, applicationId: string) => Promise<Applicant | null>;
+  /** The pairs of payees with one bank account, or one payee's, through Payments' server; none while it is off. */
+  readonly readSharedDetails: (
+    tx: Tx,
+    ask: { readonly partyId?: string; readonly limit: number },
+  ) => Promise<
+    readonly { readonly partyId: string; readonly otherPartyId: string; readonly since: string }[]
+  >;
+  /** Who each party is, by id, through party's server; one that is gone is left out. */
+  readonly readNames: (tx: Tx, ids: readonly string[]) => Promise<ReadonlyMap<string, NamedParty>>;
   /** SHA-256 of a text, in lower-case hex, which this module may not compute itself. */
   readonly digest: (text: string) => string;
 }
@@ -99,6 +115,7 @@ export function duplicateHandlers(deps: DuplicateDependencies) {
     partyId: string,
     otherPartyId: string,
     applicationId: string | null,
+    otherParty: NamedParty | null = null,
   ): DuplicateFlag => ({
     id: stored.id,
     partyId,
@@ -106,11 +123,12 @@ export function duplicateHandlers(deps: DuplicateDependencies) {
     applicationId,
     otherApplicationId: null,
     signal: stored.signal,
+    otherParty,
     raisedAt: stored.raisedAt,
     dismissal: stored.dismissal,
   });
 
-  /** The flags raised for one party, from party's candidates, recorded as listed. */
+  /** The flags raised for one party, from party's candidates and Payments' pairs, recorded as listed. */
   async function flagsFor(
     request: PartyRequest,
     partyId: string,
@@ -122,6 +140,17 @@ export function duplicateHandlers(deps: DuplicateDependencies) {
         signal === null ? [] : [{ otherPartyId, key: keyOf(partyId, otherPartyId, signal) }],
       ),
     );
+    const shared = await deps.readSharedDetails(request.tx, { partyId, limit: MAX_SHARED });
+    for (const pair of shared) {
+      const otherPartyId = pair.partyId === partyId ? pair.otherPartyId : pair.partyId;
+      raised.push({ otherPartyId, key: keyOf(partyId, otherPartyId, 'shared_bank_details') });
+    }
+    const names = await deps.readNames(
+      request.tx,
+      raised.flatMap(({ otherPartyId, key }) =>
+        key.signal === 'shared_bank_details' ? [otherPartyId] : [],
+      ),
+    );
     const stored = await recordFlags(
       request.tx,
       request.membership.id,
@@ -129,7 +158,9 @@ export function duplicateHandlers(deps: DuplicateDependencies) {
     );
     return raised.flatMap(({ otherPartyId, key }) => {
       const flag = stored.get(key.id);
-      return flag === undefined ? [] : [shown(flag, partyId, otherPartyId, applicationId)];
+      if (flag === undefined) return [];
+      const name = key.signal === 'shared_bank_details' ? (names.get(otherPartyId) ?? null) : null;
+      return [shown(flag, partyId, otherPartyId, applicationId, name)];
     });
   }
 
@@ -180,6 +211,9 @@ export function duplicateHandlers(deps: DuplicateDependencies) {
     const flag = await lockFlag(tx, id);
     if (flag === undefined) throw deps.notFound();
     if (flag.dismissal !== null) throw deps.refuse(409, 'This flag has already been dismissed.');
+    if (!reasonsFor(flag.signal).includes(body.data.reason)) {
+      throw deps.refuse(400, 'Choose a reason from the list.');
+    }
     const dismissed = await dismiss(tx, id, body.data.reason, context.membership.id);
     await context.audit.record({
       action: 'assure.duplicate_flag.dismissed',
@@ -187,8 +221,61 @@ export function duplicateHandlers(deps: DuplicateDependencies) {
       subjectPartyId: dismissed.partyId,
       changes: { 'assure.duplicate_flag.dismiss_reason': { after: body.data.reason } },
     });
-    return shown(dismissed, dismissed.partyId, dismissed.otherPartyId, null);
+    const names =
+      dismissed.signal === 'shared_bank_details'
+        ? await deps.readNames(tx, [dismissed.otherPartyId])
+        : undefined;
+    return shown(
+      dismissed,
+      dismissed.partyId,
+      dismissed.otherPartyId,
+      null,
+      names?.get(dismissed.otherPartyId) ?? null,
+    );
   }
 
-  return { listApplicationDuplicateFlags, listPartyDuplicateFlags, dismissDuplicateFlag };
+  /** Every pair of payees with one account, each with its flag, recorded as listed. */
+  async function listSharedBankDetails({
+    tx,
+    context,
+  }: Omit<Args<unknown>, 'input'>): Promise<SharedBankDetailsList> {
+    const found = await deps.readSharedDetails(tx, { limit: MAX_SHARED + 1 });
+    const pairs = found.slice(0, MAX_SHARED).map((pair) => ({
+      pair,
+      key: keyOf(pair.partyId, pair.otherPartyId, 'shared_bank_details'),
+    }));
+    const stored = await recordFlags(
+      tx,
+      context.membership.id,
+      pairs.map(({ key }) => key),
+    );
+    const names = await deps.readNames(
+      tx,
+      pairs.flatMap(({ key }) => [key.partyId, key.otherPartyId]),
+    );
+    return {
+      pairs: pairs.flatMap(({ pair, key }) => {
+        const flag = stored.get(key.id);
+        const [party, otherParty] = [names.get(key.partyId), names.get(key.otherPartyId)];
+        // A payee that has been merged or erased since has no name, and nothing to look into.
+        if (flag === undefined || party === undefined || otherParty === undefined) return [];
+        return [
+          {
+            flag: shown(flag, key.partyId, key.otherPartyId, null, otherParty),
+            party: { id: key.partyId, ...party },
+            otherParty: { id: key.otherPartyId, ...otherParty },
+            since: pair.since,
+          },
+        ];
+      }),
+      truncated: found.length > MAX_SHARED,
+    };
+  }
+
+  return {
+    listApplicationDuplicateFlags,
+    listPartyDuplicateFlags,
+    dismissDuplicateFlag,
+    listSharedBankDetails,
+  };
 }

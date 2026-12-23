@@ -12,6 +12,7 @@ import type { ExpressionBuilder } from '@pixel-scientists/db';
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import type { PersonName } from '@pixel-scientists/party/contracts';
 import {
+  applicantNameRows,
   applicantsMatching,
   contactDetails,
   organisationDetails,
@@ -36,6 +37,7 @@ import {
   type SubmissionPage,
   type SubmissionQuery,
   type SubmissionRoute,
+  type SubmissionSort,
   type SubmissionSummary,
 } from '../../contracts/index.ts';
 import { answersWithFiles } from '../applications/read.ts';
@@ -51,7 +53,7 @@ const STATUSES = Object.keys(submissionStatuses) as [
   ...(keyof typeof submissionStatuses)[],
 ];
 
-type Filters = Omit<SubmissionQuery, 'cursor' | 'q'> & {
+type Filters = Omit<SubmissionQuery, 'cursor' | 'q' | 'sort' | 'dir'> & {
   /** A search: its words, and the applicants whose names or identifiers match them. */
   readonly named?: { readonly words: string; readonly applicants: readonly string[] };
 };
@@ -62,12 +64,20 @@ const escapeLike = (value: string): string => value.replace(/[\\%_]/g, (char) =>
 /** The filters with a search's words looked up: in applicants' names, identifiers and import references. */
 async function lookedUp(
   tx: Tx,
-  { q, ...filters }: Omit<SubmissionQuery, 'cursor'>,
+  { q, ...filters }: Omit<SubmissionQuery, 'cursor' | 'sort' | 'dir'>,
 ): Promise<Filters> {
   const words = q?.trim() ?? '';
   if (words === '') return filters;
   return { ...filters, named: { words, applicants: await applicantsMatching(tx, words) } };
 }
+
+/** The tables `matching` joins, by the names its queries use. */
+type ListTables = SubmissionTables & {
+  a: SubmissionTables['grants.application'];
+  r: SubmissionTables['grants.round'];
+  p: SubmissionTables['grants.programme'];
+  s: SubmissionTables['grants.stage'];
+};
 
 /** Submissions with their round, programme and stage, narrowed by the filters. */
 function matching(tx: Tx, filters: Filters) {
@@ -236,21 +246,60 @@ function toSummary(
 }
 
 /**
- * A page of submissions, the latest submitted first. Returns null if the
- * cursor does not name a submission in this tenant.
+ * What a submission sorts by. Names sort without regard to case, and an
+ * individual by the name the list shows for them.
+ */
+function sortValue(
+  tx: Tx,
+  eb: ExpressionBuilder<ListTables, 'a' | 'r' | 'p' | 's'>,
+  sort: SubmissionSort,
+) {
+  switch (sort) {
+    case 'submitted':
+      // Only ever compared in the database, so its type here does not matter.
+      return eb.ref('a.submitted_at').$castTo<string>();
+    case 'round':
+      return eb.fn<string>('lower', ['r.title']);
+    case 'stage':
+      return eb.fn<string>('lower', ['s.name']);
+    case 'organisation': {
+      const { organisations, people } = applicantNameRows(tx);
+      return eb.fn<string>('lower', [
+        eb.fn.coalesce(
+          eb
+            .selectFrom(organisations.as('o'))
+            .select('o.name')
+            .whereRef('o.id', '=', 'a.organisation_id'),
+          eb
+            .selectFrom(people.as('n'))
+            .select('n.name')
+            .whereRef('n.id', '=', 'a.applicant_person_id'),
+          eb.val(''),
+        ),
+      ]);
+    }
+  }
+}
+
+/**
+ * A page of submissions in the order asked for, the latest submitted first
+ * unless told otherwise. Rows that sort alike keep one order, by id. Returns
+ * null if the cursor does not name a submission in this tenant.
  */
 export async function readSubmissions(
   tx: Tx,
-  { cursor, ...asked }: SubmissionQuery,
+  { cursor, sort: given, dir, ...asked }: SubmissionQuery,
 ): Promise<SubmissionPage | null> {
   const filters = await lookedUp(tx, asked);
+  const sort = given ?? 'submitted';
+  const direction = dir ?? (given === undefined ? 'desc' : 'asc');
   let query = matching(tx, filters)
     .select(summaryColumns)
     .select((eb) => latestEligibility(eb).as('eligibility'))
     .select((eb) => latestDecision(eb).select('d.outcome').as('decision_outcome'))
     .select((eb) => latestDecision(eb).select('d.released_at').as('decision_released_at'))
-    .orderBy('a.submitted_at', 'desc')
-    .orderBy('a.id', 'desc')
+    .orderBy((eb) => sortValue(tx, eb, sort), direction)
+    .orderBy('a.id', direction)
     .limit(PAGE_SIZE + 1);
 
   if (cursor !== undefined) {
@@ -265,16 +314,17 @@ export async function readSubmissions(
             .where('status', 'in', STATUSES)
             .executeTakeFirst();
     if (found === undefined) return null;
-    query = query.where((eb) => {
-      const submittedAt = eb
-        .selectFrom('grants.application as c')
-        .select('c.submitted_at')
-        .where('c.id', '=', found.id);
-      return eb.or([
-        eb('a.submitted_at', '<', submittedAt),
-        eb.and([eb('a.submitted_at', '=', submittedAt), eb('a.id', '<', found.id)]),
-      ]);
-    });
+    // The value is worked out in the database, where a time keeps its microseconds.
+    const last = matching(tx, {})
+      .select((eb) => sortValue(tx, eb, sort).as('value'))
+      .where('a.id', '=', found.id);
+    const past = direction === 'asc' ? '>' : '<';
+    query = query.where((eb) =>
+      eb.or([
+        eb(sortValue(tx, eb, sort), past, last),
+        eb.and([eb(sortValue(tx, eb, sort), '=', last), eb('a.id', past, found.id)]),
+      ]),
+    );
   }
 
   const rows = await query.execute();

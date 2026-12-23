@@ -32,6 +32,7 @@ import {
   PersonApplicationsPanel,
   PersonPartnershipsPanel,
 } from '@pixel-scientists/grants/console';
+import { ProfileRequestsPanel } from '@pixel-scientists/passport/console';
 import { PersonConsentPanel } from '@pixel-scientists/privacy/console';
 import { PersonRecruitmentPanel } from '@pixel-scientists/people/console';
 import { PersonVolunteeringPanel } from '@pixel-scientists/volunteers/console';
@@ -114,24 +115,36 @@ function onlyWhenOn(
 export const organisationExtensions: readonly OrganisationExtension[] = [
   {
     key: 'grants',
-    Summary: onlyWhen('grants', 'grants.applications.read', OrganisationFunding),
-    Panels: onlyWhen('grants', 'grants.applications.read', GrantsPanels),
+    Summary: onlyWhen<RecordPartProps>('grants', 'grants.applications.read', OrganisationFunding),
+    Panels: onlyWhen<RecordPartProps>('grants', 'grants.applications.read', GrantsPanels),
   },
   {
     key: 'finance',
-    Panels: onlyWhen('finance', 'finance.payments.read', OrganisationPaymentsPanel),
+    Panels: onlyWhen<RecordPartProps>(
+      'finance',
+      'finance.payments.read',
+      OrganisationPaymentsPanel,
+    ),
   },
   {
     key: 'assure',
     Panels: onlyWhenOn('assure', OrganisationChecksPanel),
   },
   {
+    key: 'passport',
+    Panels: onlyWhen<RecordPartProps>('passport', 'passport.received.read', ProfileRequestsPanel),
+  },
+  {
     key: 'governance',
-    Panels: onlyWhen('governance', 'governance.records.read', OrganisationDecisionsPanel),
+    Panels: onlyWhen<RecordPartProps>(
+      'governance',
+      'governance.records.read',
+      OrganisationDecisionsPanel,
+    ),
   },
   {
     key: 'engage',
-    Panels: onlyWhen('engage', 'engage.mailings.read', OrganisationEventsPanel),
+    Panels: onlyWhen<RecordPartProps>('engage', 'engage.mailings.read', OrganisationEventsPanel),
   },
 ];
 

@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# The outgoing proxy (ADR 0010, "Outgoing proxy"): ./fairfold adds this file
+# when fairfold.env sets TPS_EGRESS_PROXY=on (docs/self-hosting/install.md,
+# "Choose which hosts Fairfold may call").
+#
+# It adds one service, `egress`: the API's own release image running the
+# proxy, so there is no other image to verify. Every other service loses its
+# way out. The API, the worker, the operator commands and the backup job
+# reach the internet only through `egress`, which connects to the hosts on
+# TPS_EGRESS_ALLOW, the mail relay, the backup store, the breached-password
+# service and the virus signatures, and refuses the rest. What passes through
+# it is TLS from end to end, so it holds no secret and reads nothing.
+#
+# Networks, both without a way out:
+# - `egress`: the proxy and the services that call out through it.
+# - `egress-updates`: the proxy and freshclam, which stays apart from them.
+# `outbound`, which has a way out, then holds the proxy alone.
+
+services:
+  egress:
+    image: ${TPS_IMAGE_API:?Run ./fairfold pull first}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    command: [node, apps/api/src/egress/main.ts]
+    environment:
+      TPS_EGRESS_ALLOW: ${TPS_EGRESS_ALLOW:-}
+      TPS_SMTP_HOST: ${TPS_SMTP_HOST:?Set TPS_SMTP_HOST in fairfold.env}
+      TPS_SMTP_PORT: ${TPS_SMTP_PORT:-587}
+      TPS_SMTP_MAILING_HOST: ${TPS_SMTP_MAILING_HOST:-}
+      TPS_BACKUP_STORE_ENDPOINT: ${TPS_BACKUP_STORE_ENDPOINT:-}
+    networks: [egress, egress-updates, outbound]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --eval
+        - "Promise.all([3128, 3129].map((port) => fetch('http://127.0.0.1:' + port + '/health'))).then((all) => process.exit(all.every((r) => r.ok) ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    environment: &through-egress
+      TPS_EGRESS_PROXY_HOST: egress
+    networks: !override [database, web, files, scan, egress]
+    depends_on: &after-egress
+      egress:
+        condition: service_healthy
+
+  worker:
+    environment: *through-egress
+    networks: !override [database, files, scan, egress]
+    depends_on: *after-egress
+
+  operator:
+    environment: *through-egress
+    networks: !override [database, egress]
+
+  backup:
+    environment:
+      TPS_BACKUP_STORE_PROXY: http://egress:3129
+    networks: !override [database, files, drill, egress]
+
+  # It asks the DNS for the newest version first, which it cannot reach here;
+  # it reads the version over HTTPS instead.
+  freshclam:
+    environment:
+      FRESHCLAM_CONF_HTTPProxyServer: egress
+      FRESHCLAM_CONF_HTTPProxyPort: '3128'
+      FRESHCLAM_CONF_DNSDatabaseInfo: 'no'
+    networks: !override [egress-updates]
+    depends_on: *after-egress
+
+networks:
+  egress:
+    internal: true
+  egress-updates:
+    internal: true

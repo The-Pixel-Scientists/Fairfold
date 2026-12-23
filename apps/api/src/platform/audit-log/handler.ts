@@ -14,7 +14,7 @@ import {
   type listAuditEvents,
   type searchAuditEvents,
 } from '@pixel-scientists/domain/platform/audit-log';
-import { roles, type Permission } from '@pixel-scientists/domain/platform';
+import { isRoleOf, type Permission, type Role } from '@pixel-scientists/domain/platform';
 import type { AuditChanges } from '@pixel-scientists/db';
 import { peopleByUserIds } from '@pixel-scientists/party/server';
 
@@ -46,13 +46,14 @@ type AuditTables = {
   'app.tenant': { timezone: string };
 };
 
-const isRole = (name: string): name is keyof typeof roles => Object.hasOwn(roles, name);
+const APPLICANT = 'applicant' satisfies Role;
 
-/** Staff hold a console role and no portal role; every other member is an applicant. */
-export function isStaff(memberRoles: readonly string[]): boolean {
-  const apps = memberRoles.filter(isRole).map((name) => roles[name].app);
-  return apps.includes('console') && !apps.includes('portal');
-}
+/**
+ * Staff hold a console role, one of the funder's own included, and do not apply for its funding.
+ * Somebody on the team who is also a trustee is still staff. Every other member is an applicant.
+ */
+export const isStaff = (memberRoles: readonly string[]): boolean =>
+  memberRoles.some((role) => isRoleOf(role, 'console')) && !memberRoles.includes(APPLICANT);
 
 /** The day after a `YYYY-MM-DD` date. */
 const nextDay = (date: string): string =>

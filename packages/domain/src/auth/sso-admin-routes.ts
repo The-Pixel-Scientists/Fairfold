@@ -15,6 +15,8 @@ import {
   addProviderSchema,
   changeProviderSchema,
   domainNameSchema,
+  readSamlMetadataSchema,
+  samlMetadataSchema,
   ssoDomainSchema,
   ssoProviderListSchema,
   ssoProviderSchema,
@@ -38,6 +40,16 @@ export const listSsoProviders = defineRoute({
   path: '/console/sso/providers',
   summary: 'List the single sign-on providers',
   responses: { 200: ssoProviderListSchema },
+});
+
+/** Reads a pasted document and answers what it says. It saves nothing, so it is not audited. */
+export const readSamlMetadata = defineRoute({
+  ...change,
+  method: 'POST',
+  path: '/console/sso/saml-metadata',
+  summary: "Read a SAML provider's metadata document",
+  body: samlMetadataSchema,
+  responses: { 200: readSamlMetadataSchema },
 });
 
 export const getSsoProvider = defineRoute({
@@ -111,6 +123,7 @@ export const removeSsoDomain = defineRoute({
 /** Every SSO administration route, walked by the same rules as authRoutes. */
 export const ssoAdminRoutes = {
   listSsoProviders,
+  readSamlMetadata,
   getSsoProvider,
   addSsoProvider,
   changeSsoProvider,

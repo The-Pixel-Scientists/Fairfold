@@ -16,6 +16,7 @@ import * as authFile from './classification/auth.ts';
 import * as connectFile from './classification/connect.ts';
 import * as crmFile from './classification/crm.ts';
 import * as engageFile from './classification/engage.ts';
+import * as fieldFile from './classification/field.ts';
 import * as formsFile from './classification/forms.ts';
 import * as governanceFile from './classification/governance.ts';
 import * as grantsFile from './classification/grants.ts';
@@ -24,6 +25,7 @@ import * as fundsFile from './classification/funds.ts';
 import * as impactFile from './classification/impact.ts';
 import * as insightFile from './classification/insight.ts';
 import * as partyFile from './classification/party.ts';
+import * as passportFile from './classification/passport.ts';
 import * as pgbossFile from './classification/pgboss.ts';
 import * as peopleFile from './classification/people.ts';
 import * as privacyFile from './classification/privacy.ts';
@@ -285,6 +287,8 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   funds: fundsFile.funds,
   people: peopleFile.people,
   volunteers: volunteersFile.volunteers,
+  field: fieldFile.field,
+  passport: passportFile.passport,
 });
 
 export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
@@ -303,7 +307,9 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   funds: fundsFile.fundsSubjects,
   people: peopleFile.peopleSubjects,
   volunteers: volunteersFile.volunteersSubjects,
+  passport: passportFile.passportSubjects,
   forms: formsFile.formsSubjects,
+  field: fieldFile.fieldSubjects,
 });
 
 /** A schema file's `<schema>Processing` export, which a file with no tables yet does not have. */
@@ -333,6 +339,8 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   funds: fundsFile,
   people: peopleFile,
   volunteers: volunteersFile,
+  field: fieldFile,
+  passport: passportFile,
 };
 
 export const processing: ProcessingMap = mergeSchemaMaps(

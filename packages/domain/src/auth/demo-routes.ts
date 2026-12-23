@@ -16,7 +16,7 @@ export interface DemoPersona {
   /** What the sign-in route takes to name the persona. */
   readonly id: string;
   readonly app: App;
-  /** The funder whose console or portal the persona signs in to. */
+  /** The workspace whose console or portal the persona signs in to. */
   readonly tenant: string;
   /** Where in the funder's pages the persona starts, such as /reviews. */
   readonly path: string;
@@ -52,6 +52,17 @@ export const demoPersonas = [
     title: 'Applicant who was turned down',
     summary:
       'Runs a gaming collective in Coldwell Staithes. Their Digital Inclusion application was declined, with feedback, and there is another fund open.',
+  },
+  {
+    id: 'trustee',
+    path: '/board',
+    app: 'portal',
+    tenant: 'hollinsea',
+    email: 'aileen.forsyth@board.hollinsea.example',
+    name: 'Aileen Forsyth',
+    title: 'Chair of trustees',
+    summary:
+      'Chairs the board. A meeting is coming up with its pack to read, and there are policies to read and interests to confirm.',
   },
   {
     id: 'programme-manager',
@@ -107,6 +118,17 @@ export const demoPersonas = [
     title: 'Analyst',
     summary:
       'Builds the reports and dashboards the team reads, and prepares the open data file of grants for a named person to check and publish.',
+  },
+  {
+    id: 'charity-manager',
+    path: '/organisation-profile',
+    app: 'console',
+    tenant: 'digitalden',
+    email: 'priya.ramsden@digitalden.example',
+    name: 'Priya Ramsden',
+    title: 'Charity manager',
+    summary:
+      'Keeps the records of Brantmoor Digital Den, the charity Jordan applies for. Hollinsea has asked for its profile, and one policy is about to run out.',
   },
 ] as const satisfies readonly DemoPersona[];
 

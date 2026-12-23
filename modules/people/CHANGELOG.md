@@ -14,4 +14,4 @@
   application ends.
 - Equality monitoring totals for a year of recruitment, in Reporting.
 - A person's applications on their CRM page, for staff who may see them.
-- Five warehouse tables, at model version 15.
+- Five warehouse tables, at model version 19.

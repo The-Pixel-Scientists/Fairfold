@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The way between Governance's own pages is a row of tabs under the title.
 - Registered the module, with four permissions and a switch under Settings,
   Tools.
 - Boards and groups, meetings with an agenda and minutes, and decisions.
@@ -12,3 +13,11 @@
   decision, and the register of interests with two permissions of its own.
   All three link to the shared record of people, and are covered by subject
   access, erasure and merging.
+- Registers of risks, policies and incidents, with settings for their words,
+  categories and review times (#394, ADR 0069).
+- Trustees' pages in the portal, by invitation: meetings, packs, minutes,
+  decisions, policies to read and their own interests.
+- Everyone on the team can declare and confirm their own interests, and read
+  the policies they are asked to.
+- Grants asks whether a reviewer has declared an interest in an applicant
+  before assigning them.

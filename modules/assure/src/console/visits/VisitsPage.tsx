@@ -161,7 +161,6 @@ function Screen() {
   const { state, retry } = useLoad(first);
   return (
     <>
-      <SectionNav current="visits" />
       <PageHeader
         title="Visits"
         description="Monitoring visits: those booked, soonest first, then those made, newest first."
@@ -170,7 +169,9 @@ function Screen() {
             Record a visit
           </Link>
         }
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading visits" retry={retry}>
         {(page) => <List first={page} />}
       </WhenLoaded>

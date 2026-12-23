@@ -18,9 +18,17 @@
 //   TPS_CONSOLE_PATH_PREFIX                   only when both apps share one
 //                                             host: the console's fixed path
 //                                             prefix, such as /console
+//   TPS_EMBED_ORIGIN                          the embed host's origin, or unset:
+//                                             forms on a funder's own website
+//                                             (ADR 0035). Must be another site
+//                                             than both apps
 //   TPS_AUTH_BREACH_CHECK                     on (the default) or off: the
 //                                             breached-password check; off
 //                                             only for offline installs
+//   TPS_AUTH_SAML                             on or off (the default): SAML
+//                                             single sign-on, beside OpenID
+//                                             Connect (ADR 0010). Off until its
+//                                             independent review
 //   TPS_DEMO                                  1 for a hosted demo, or unset:
 //                                             persona sign-in with no
 //                                             password (ADR 0051), only on a
@@ -33,7 +41,7 @@ import { isLoopbackHost, readSecret, type Env } from '@pixel-scientists/db';
 import type { App } from '@pixel-scientists/domain/platform';
 
 import { ConfigError, Secret } from '../config.ts';
-import { normaliseHost } from './hosts.ts';
+import { normaliseHost, sharesSite } from './hosts.ts';
 
 /** The auth secret by key version (ADR 0010, "Secrets at rest"). */
 export interface AuthSecrets {
@@ -52,10 +60,17 @@ export interface AuthSettings {
   readonly databasePassword: Secret;
   /** Each app's origin, as a browser sends it in `Origin`. */
   readonly origins: Readonly<Record<App, string>>;
+  /**
+   * The origin forms are framed from on a funder's own website (ADR 0035).
+   * Unset when this install serves none.
+   */
+  readonly embedOrigin?: string;
   /** Set exactly when both apps share one host: the console is served under it. */
   readonly consolePathPrefix?: string;
   /** Whether new and pending passwords are checked against known breaches (ADR 0010). */
   readonly breachCheck: boolean;
+  /** Whether SAML providers may be set up and used (ADR 0010). */
+  readonly saml: boolean;
   /** TPS_DEMO=1: persona sign-in, for a hosted demo on a marked database (ADR 0051). */
   readonly demo?: boolean;
 }
@@ -214,10 +229,27 @@ export function loadAuthSettings(env: Env, readFile?: (path: string) => string):
     );
   }
 
+  const embed = env['TPS_EMBED_ORIGIN'] || undefined;
+  const embedOrigin = embed === undefined ? undefined : parseOrigin('TPS_EMBED_ORIGIN', embed);
+  if (typeof embedOrigin === 'object') problems.push(embedOrigin.problem);
+  else if (embedOrigin !== undefined) {
+    for (const origin of [consoleOrigin, portalOrigin]) {
+      if (typeof origin !== 'string' || !sharesSite(embedOrigin, origin)) continue;
+      problems.push(
+        'TPS_EMBED_ORIGIN must be on a domain of its own, not beside or under the console or ' +
+          "portal's: browsers treat names under one domain as one site.",
+      );
+      break;
+    }
+  }
+
   const breachCheck = env['TPS_AUTH_BREACH_CHECK'] || 'on';
   if (breachCheck !== 'on' && breachCheck !== 'off') {
     problems.push('TPS_AUTH_BREACH_CHECK must be on or off.');
   }
+
+  const saml = env['TPS_AUTH_SAML'] || 'off';
+  if (saml !== 'on' && saml !== 'off') problems.push('TPS_AUTH_SAML must be on or off.');
 
   const demo = env['TPS_DEMO'] || undefined;
   if (demo !== undefined && demo !== '1') problems.push('TPS_DEMO must be 1, or unset.');
@@ -229,8 +261,10 @@ export function loadAuthSettings(env: Env, readFile?: (path: string) => string):
     secrets,
     databasePassword: new Secret(password as string),
     origins: { console: consoleOrigin as string, portal: portalOrigin as string },
+    ...(embedOrigin === undefined ? {} : { embedOrigin: embedOrigin as string }),
     ...(prefix === undefined ? {} : { consolePathPrefix: prefix }),
     breachCheck: breachCheck === 'on',
+    saml: saml === 'on',
     ...(demo === '1' ? { demo: true } : {}),
   };
 }

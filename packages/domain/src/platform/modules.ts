@@ -75,7 +75,7 @@ export const modules = {
     switchable: true,
     ready: true,
   },
-  field: { label: toolNames.field, schemas: ['field'], switchable: true, ready: false },
+  field: { label: toolNames.field, schemas: ['field'], switchable: true, ready: true },
   finder: { label: toolNames.finder, schemas: ['finder'], switchable: true, ready: false },
   fundraising: {
     label: toolNames.fundraising,
@@ -92,7 +92,7 @@ export const modules = {
   },
   assist: { label: toolNames.assist, schemas: ['assist'], switchable: true, ready: false },
   atlas: { label: toolNames.atlas, schemas: ['atlas'], switchable: true, ready: false },
-  passport: { label: toolNames.passport, schemas: ['passport'], switchable: true, ready: false },
+  passport: { label: toolNames.passport, schemas: ['passport'], switchable: true, ready: true },
 } as const satisfies Record<
   ModuleId,
   { label: string; schemas: readonly string[]; switchable: boolean; ready: boolean }

@@ -30,6 +30,7 @@ import { refuse } from './forms.ts';
 import { loadInterests } from './loaders.ts';
 import { FormDialog, Gate, RemoveDialog, RowButton } from './Page.tsx';
 import { GOVERNANCE_PATH } from './paths.ts';
+import { SectionNav } from './SectionNav.tsx';
 import { OrganisationField, PersonField } from './PersonPicker.tsx';
 import type { FoundPerson } from './PersonPicker.tsx';
 import { naming, topField } from './problems.ts';
@@ -267,7 +268,9 @@ function Register({ initial, manage }: { initial: readonly Interest[]; manage: b
             </Button>
           )
         }
-      />
+      >
+        <SectionNav />
+      </PageHeader>
       {interests.length === 0 ? (
         <EmptyState title="No interests declared yet">
           <p>

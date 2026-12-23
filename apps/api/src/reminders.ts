@@ -5,18 +5,22 @@
 // else. The scan writes an outbox row for each reminder due and sends the
 // send job for it in the same transaction, holding the row's id and nothing
 // else. Both run as app_worker in the payload's tenant. A reminder only
-// reminds (rule 9): no job here changes an application or an assignment.
+// reminds (rule 9): no job here changes an application or an assignment. The
+// scan also deletes the voters of votes past their time to keep them.
 
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import {
   databaseNow,
+  forgetVoters,
   scanReminders,
   sendReminder,
   type ReminderSendDependencies,
 } from '@pixel-scientists/grants/server';
 import { z } from 'zod';
 
+import { recordAudit } from './audit/writer.ts';
+import { jobActor } from './worker/job-actor.ts';
 import type { ModuleJob } from './worker/registry.ts';
 
 export const reminderScanQueue = defineQueue(
@@ -44,6 +48,13 @@ export function reminderScanJob(): ModuleJob {
           singletonOn: ['reminderEmailId'],
         });
       });
+      // The same hourly pass deletes the registers of votes whose time is up (ADR 0068).
+      for (const voteId of await forgetVoters(trx)) {
+        await recordAudit(trx, jobActor(job), {
+          action: 'grants.vote.voters_deleted',
+          entityId: voteId,
+        });
+      }
     },
   };
 }

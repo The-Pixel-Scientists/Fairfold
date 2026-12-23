@@ -14,7 +14,9 @@
 // - The register of interests has its own two permissions: one to read it
 //   and one to record, change and remove entries.
 
+import { registerRoutes } from './register-routes.ts';
 import { meetingTaskRoutes } from './tasks.ts';
+import { trusteeRoutes } from './trustee-routes.ts';
 
 export { addMeetingTask, listMeetingTasks } from './tasks.ts';
 import { idSchema } from '@pixel-scientists/domain';
@@ -485,4 +487,6 @@ export const governanceRoutes = {
   listTermsEnding,
   getGovernanceOverview,
   ...meetingTaskRoutes,
+  ...registerRoutes,
+  ...trusteeRoutes,
 } as const;
