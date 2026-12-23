@@ -127,6 +127,7 @@ export function BidFiles({ bid, onChanged }: { bid: Bid; onChanged: Changed }) {
               </div>
               {manage && (
                 <RowButton
+                  variant="dangerOutline"
                   about={each.what}
                   onClick={() => {
                     setOpen(each);
@@ -318,6 +319,7 @@ export function BidReports({ bid, onChanged }: { bid: Bid; onChanged: Changed })
                   Edit
                 </RowButton>
                 <RowButton
+                  variant="dangerOutline"
                   about={row.name}
                   onClick={() => {
                     setOpen({ kind: 'remove', report: row });

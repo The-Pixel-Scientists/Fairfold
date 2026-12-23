@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the atlas tests (migrations 0423 and 0424), with plainly
+// Fixtures for the atlas tests (migrations 0550 and 0551), with plainly
 // synthetic values. A workspace's rows are added as migrator with the
 // tenant set. Open grants data has one copy for every test at once, so the
 // tests that load it do so as app_worker in a transaction that is undone.

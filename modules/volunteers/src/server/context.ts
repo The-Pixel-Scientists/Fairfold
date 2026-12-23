@@ -86,6 +86,7 @@ export interface VolunteersContext {
       readonly changes?: AuditChanges;
     }): Promise<void>;
   };
+  readonly requestId: string;
   readonly membership: { readonly id: string; readonly permissions: ReadonlySet<string> };
   readonly session: { readonly userId: string; readonly email: () => Promise<string> };
   /** The platform's approval service, bound to this request (ADR 0038). */
@@ -147,6 +148,12 @@ export interface VolunteersDependencies {
     /** The person's latest answers to the form, by response id. */
     readonly latestResponse: (tx: Tx, formId: string, personId: string) => Promise<string | null>;
   };
+  /** Queues the email a notice row is for. */
+  readonly queueNotice: (
+    tx: Tx,
+    noticeId: string,
+    by: { readonly requestId: string; readonly membershipId: string },
+  ) => Promise<void>;
   /** Keeps the next version of the module's configuration (rule 10). */
   readonly recordConfig: (
     tx: Tx,

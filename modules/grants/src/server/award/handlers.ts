@@ -129,7 +129,7 @@ const shapeOf = (payments: readonly Omit<StoredPayment, 'id' | 'paidOn'>[]) =>
 
 export function awardHandlers(
   deps: Pick<MessageDependencies, 'notFound' | 'refuse' | 'notes' | 'queueNotification'> &
-    Pick<GrantsDependencies, 'tasks'> & {
+    Pick<GrantsDependencies, 'tasks' | 'payments'> & {
       readonly schedule: ScheduleFunctions;
     },
 ) {
@@ -1018,6 +1018,9 @@ export function awardHandlers(
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     if (row.status !== 'recorded') throw deps.refuse(409, awardMessages.repaymentVoided);
+    if ((await deps.payments?.holdsRepayment(tx, row.id)) === true) {
+      throw deps.refuse(409, awardMessages.repaymentInPayments);
+    }
     await db
       .updateTable('grants.repayment')
       .set({ status: 'voided', voided_by: context.membership.id })

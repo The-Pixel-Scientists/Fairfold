@@ -57,6 +57,7 @@ export const navigationPages = {
   atlas: 'insight',
   governance: 'running',
   funds: 'running',
+  people: 'running',
   my_tasks: 'running',
   approvals: 'running',
   field: 'running',

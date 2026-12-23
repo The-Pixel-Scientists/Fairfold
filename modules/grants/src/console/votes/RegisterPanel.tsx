@@ -331,7 +331,6 @@ function voterColumns(vote: VoteDetail, remove: (voter: Voter) => void): readonl
       cell: (voter) =>
         started && voter.email === null && voter.name === '' ? null : (
           <Button
-            variant="quiet"
             onClick={() => {
               remove(voter);
             }}

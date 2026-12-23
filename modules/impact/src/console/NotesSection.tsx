@@ -137,7 +137,6 @@ export function NotesSection({
               {canChange && (
                 <div>
                   <Button
-                    variant="quiet"
                     onClick={() => {
                       setOpen(note);
                     }}

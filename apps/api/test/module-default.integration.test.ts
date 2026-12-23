@@ -37,6 +37,7 @@ const permissions = {
   atlas: 'atlas.map.read',
   finder: 'finder.bids.read',
   passport: 'passport.profile.read',
+  people: 'people.vacancies.read',
 } as const;
 
 const contracts = readyModuleIds.map((module) =>

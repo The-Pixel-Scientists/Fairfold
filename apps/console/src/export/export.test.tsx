@@ -7,8 +7,8 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MAX_BOARD_PACK_APPLICATIONS } from '@pixel-scientists/grants/contracts';
-import { CreateBoardPack } from '../../../../modules/grants/src/console/export/CreateBoardPack.tsx';
 import { ExportCsv } from '../../../../modules/grants/src/console/export/ExportCsv.tsx';
+import { useBoardPack } from '../../../../modules/grants/src/console/export/useBoardPack.tsx';
 
 const view = '5d1c2b9a-3e4f-4a6b-8c7d-9e0f1a2b3c4d';
 const request = '0b8f7c1e-7a3d-4c55-9a52-2f6f1a9d4e10';
@@ -293,12 +293,23 @@ describe('Export as CSV', () => {
   });
 });
 
+/** The action and its progress as the submissions list places them: the action only while something is selected. */
+function BoardPack({ selectedIds }: { selectedIds: readonly string[] }) {
+  const { action, progress } = useBoardPack(selectedIds);
+  return (
+    <>
+      {selectedIds.length > 0 && action}
+      {progress}
+    </>
+  );
+}
+
 describe('Create board pack', () => {
   const ids = [uuid(11), uuid(12), uuid(13)];
 
   it('sends the selected ids only and announces the start', async () => {
     const sent = stub({ [PACK_START]: [accepted], [PACK_STATUS]: [status(ready)] });
-    await show(<CreateBoardPack selectedIds={ids} />);
+    await show(<BoardPack selectedIds={ids} />);
     await click('Create board pack');
 
     expect(sent.find((item) => item.key === PACK_START)?.body).toEqual({ applicationIds: ids });
@@ -309,20 +320,28 @@ describe('Create board pack', () => {
   it('refuses a selection over the cap before sending, and says how many to deselect', async () => {
     const sent = stub({});
     const many = Array.from({ length: MAX_BOARD_PACK_APPLICATIONS + 3 }, (_, n) => uuid(n + 1));
-    await show(<CreateBoardPack selectedIds={many} />);
+    await show(<BoardPack selectedIds={many} />);
     await click('Create board pack');
 
     expect(screen.getByRole('alert').textContent).toContain('Deselect 3');
     expect(sent).toEqual([]);
   });
 
-  it('is disabled with nothing selected, and absent without the permission', async () => {
-    stub({});
-    await show(<CreateBoardPack selectedIds={[]} />);
-    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Create board pack' });
-    expect(button.disabled).toBe(true);
+  it('keeps the finished pack in reach when the selection is cleared', async () => {
+    stub({ [PACK_START]: [accepted], [PACK_STATUS]: [status(ready)] });
+    const data = session();
+    await show(<BoardPack selectedIds={ids} />, data);
+    await click('Create board pack');
     cleanup();
-    await show(<CreateBoardPack selectedIds={ids} />, session(['grants.applications.read']));
+
+    await show(<BoardPack selectedIds={[]} />, data);
+    expect(screen.queryByRole('button', { name: 'Create board pack' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Download board pack' })).toBeTruthy();
+  });
+
+  it('is absent without the permission', async () => {
+    stub({});
+    await show(<BoardPack selectedIds={ids} />, session(['grants.applications.read']));
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

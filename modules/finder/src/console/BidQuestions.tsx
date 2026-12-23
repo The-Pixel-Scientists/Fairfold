@@ -485,6 +485,7 @@ export function BidQuestions({
                         </RowButton>
                       )}
                       <RowButton
+                        variant="dangerOutline"
                         about={question.question}
                         onClick={() => {
                           setOpen({ kind: 'remove', question });

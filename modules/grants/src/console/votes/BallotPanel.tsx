@@ -256,7 +256,6 @@ function Moves({
     <>
       {index > 0 && (
         <Button
-          variant="quiet"
           aria-disabled={busy || undefined}
           onClick={() => {
             if (!busy) swap(index - 1);
@@ -267,7 +266,6 @@ function Moves({
       )}
       {index < vote.options.length - 1 && (
         <Button
-          variant="quiet"
           aria-disabled={busy || undefined}
           onClick={() => {
             if (!busy) swap(index + 1);
@@ -348,7 +346,6 @@ export function BallotPanel(props: PartProps) {
                       {editable && (
                         <span className="flex flex-wrap gap-2">
                           <Button
-                            variant="quiet"
                             data-opens={`option-${option.id}`}
                             onClick={() => {
                               setOpen(`option-${option.id}`);
@@ -358,7 +355,6 @@ export function BallotPanel(props: PartProps) {
                           </Button>
                           <Moves {...props} option={option} index={index} />
                           <Button
-                            variant="quiet"
                             aria-disabled={busy || undefined}
                             onClick={() => {
                               if (busy) return;

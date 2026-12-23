@@ -95,7 +95,6 @@ function Pairs({ list }: { list: SharedBankDetailsList }) {
       cell: (pair) =>
         pair.flag.dismissal === null ? (
           <Button
-            variant="quiet"
             onClick={() => {
               setSaid('');
               setDismissing(pair.flag);

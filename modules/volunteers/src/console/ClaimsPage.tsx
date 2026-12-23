@@ -11,18 +11,26 @@ import {
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import {
+  FilterSelect,
+  LinkButton,
+  PagedTable,
+  anId,
+  count,
+  money,
+  oneOf,
+  useFilters,
+  usePaged,
+} from '@pixel-scientists/ui/tool';
 
 import { claimStatuses, formatDay, formatInstantDay } from '../contracts/index.ts';
 import type { ClaimSummary } from '../contracts/index.ts';
-import { anId, FilterSelect, oneOf, useFilters } from './filters.tsx';
 import { pageOfClaims } from './loaders.ts';
-import { usePaged } from './paged.ts';
-import { PagedTable } from './PagedTable.tsx';
-import { Gate, LinkButton } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { claimPath, CLAIMS_PATH, NEW_CLAIM_PATH } from './paths.ts';
 import { nameOf } from './PersonName.tsx';
 import { SectionNav } from './SectionNav.tsx';
-import { claimWords, count, money } from './words.ts';
+import { claimWords } from './words.ts';
 
 const known = { status: oneOf(claimStatuses), volunteer: anId };
 

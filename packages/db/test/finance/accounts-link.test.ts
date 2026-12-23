@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The link to the accounts package (migration 0424): each table refuses
+// another tenant's rows, a tenant has one open link, the web server never
+// reads a sealed secret, and a record that was sent keeps what was sent.
+
+import { randomBytes, randomUUID } from 'node:crypto';
+
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { asMember, attempt, type Member } from '../app/workflow-fixtures.ts';
+import { expectCrossTenantDenial, type RowFactory } from '../cross-tenant.ts';
+import { addOrganisation } from '../party/fixtures.ts';
+import {
+  addMember,
+  asMigratorIn,
+  asRoleIn,
+  createTestTenant,
+  insertRow,
+  insertStatement,
+  type Row,
+  type TestTenant,
+} from '../tenants.ts';
+import { addStaff } from './fixtures.ts';
+import { linkRow, recordRow } from './owed-fixtures.ts';
+
+const staff = (...[client, tenant]: Parameters<RowFactory>): Promise<string> =>
+  addMember(client, tenant, ['programme_manager']);
+
+/** The tenant's one open link, made the first time it is asked for. */
+const linked = async (...[client, tenant]: Parameters<RowFactory>) => {
+  const { rows } = await client.query<{ id: string; created_by: string }>(
+    'SELECT id, created_by FROM finance.accounts_link',
+  );
+  if (rows[0] !== undefined) return { member: rows[0].created_by, link: rows[0].id };
+  const member = await staff(client, tenant);
+  const link = await insertRow(client, 'finance.accounts_link', linkRow(tenant, member));
+  return { member, link };
+};
+
+const FACTORIES: Readonly<Record<string, RowFactory>> = {
+  'finance.accounts_link': async (client, tenant) => linkRow(tenant, await staff(client, tenant)),
+  'finance.accounts_item': async (client, tenant) => ({
+    tenant_id: tenant.id,
+    link_id: (await linked(client, tenant)).link,
+    kind: 'account',
+    external_id: '300',
+    name: 'Grants',
+  }),
+  'finance.accounts_mapping': async (client, tenant) => {
+    const { member, link } = await linked(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      link_id: link,
+      subject: 'owed_kind',
+      subject_key: 'unspent',
+      account_code: '300',
+      updated_by: member,
+    };
+  },
+  'finance.accounts_contact': async (client, tenant) => ({
+    tenant_id: tenant.id,
+    link_id: (await linked(client, tenant)).link,
+    party_id: await addOrganisation(client, tenant),
+    external_id: 'contact-1',
+  }),
+  'finance.accounts_record': async (client, tenant) => {
+    const { member, link } = await linked(client, tenant);
+    // Left out, so that it may also be put back.
+    return recordRow(tenant, member, link, randomUUID(), {
+      status: 'left_out',
+      reason: 'Synthetic reason.',
+      lines: '[]',
+    });
+  },
+};
+
+describe('accounts link cross-tenant denial', { timeout: 180_000 }, () => {
+  it.each(Object.keys(FACTORIES))('%s', (table) =>
+    expectCrossTenantDenial(table, FACTORIES[table] as RowFactory),
+  );
+});
+
+describe('the rules of the link', { timeout: 60_000 }, () => {
+  let tenant: TestTenant;
+  let clerk: Member;
+  let link: string;
+
+  beforeAll(async () => {
+    tenant = await createTestTenant();
+    clerk = await addStaff(tenant);
+    link = await asMigratorIn(tenant.id, (client) =>
+      insertRow(
+        client,
+        'finance.accounts_link',
+        linkRow(tenant, clerk.id, {
+          package: 'xero',
+          account_name: 'SYNTHETICCLIENTID',
+          sealed_secret: randomBytes(60),
+          key_version: 1,
+        }),
+      ),
+    );
+  }, 60_000);
+
+  type Client = Parameters<Parameters<typeof asMember>[2]>[0];
+  const add = (client: Client, table: string, row: Row, keep = false): Promise<string> => {
+    const { text, values } = insertStatement(client, table, row);
+    return attempt(client, text, values, keep);
+  };
+
+  it('lets the web server keep a secret and never read one', async () => {
+    await asMember(tenant.id, clerk, async (client) => {
+      expect(await attempt(client, 'SELECT sealed_secret FROM finance.accounts_link')).toBe(
+        '42501',
+      );
+      expect(
+        await attempt(client, 'UPDATE finance.accounts_link SET sealed_secret = $1', [
+          randomBytes(60),
+        ]),
+      ).toBe('ok');
+    });
+  });
+
+  it('has one link open, which loses its secret when it ends and never opens again', async () => {
+    await asMember(tenant.id, clerk, async (client) => {
+      expect(await add(client, 'finance.accounts_link', linkRow(tenant, clerk.id))).toBe(
+        '23505 accounts_link_open',
+      );
+      const end =
+        "UPDATE finance.accounts_link SET status = 'ended', ended_at = now(), ended_by = $2";
+      expect(await attempt(client, `${end} WHERE id = $1`, [link, clerk.id])).toBe(
+        '23514 accounts_link_ended',
+      );
+      expect(
+        await attempt(
+          client,
+          `${end}, sealed_secret = NULL, key_version = NULL WHERE id = $1`,
+          [link, clerk.id],
+          true,
+        ),
+      ).toBe('ok');
+      expect(
+        await attempt(client, "UPDATE finance.accounts_link SET status = 'new' WHERE id = $1", [
+          link,
+        ]),
+      ).toBe('23514 accounts_link_ended_fixed');
+      expect(await add(client, 'finance.accounts_link', linkRow(tenant, clerk.id))).toBe('ok');
+    });
+  });
+
+  it('sends a record once, and the web server cannot say that one was sent', async () => {
+    const source = randomUUID();
+    const id = await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'finance.accounts_record', recordRow(tenant, clerk.id, link, source)),
+    );
+    await asMember(tenant.id, clerk, async (client) => {
+      expect(
+        await add(client, 'finance.accounts_record', recordRow(tenant, clerk.id, link, source)),
+      ).toBe('23505 accounts_record_once');
+      expect(
+        await attempt(
+          client,
+          "UPDATE finance.accounts_record SET external_id = 'x' WHERE id = $1",
+          [id],
+        ),
+      ).toBe('42501');
+      expect(await attempt(client, 'DELETE FROM finance.accounts_record WHERE id = $1', [id])).toBe(
+        '23514 accounts_record_kept',
+      );
+      expect(
+        await add(
+          client,
+          'finance.accounts_record',
+          recordRow(tenant, clerk.id, link, randomUUID(), { status: 'left_out', lines: '[]' }),
+        ),
+      ).toBe('23514 accounts_record_sent');
+    });
+    await asRoleIn('app_worker', tenant.id, async (client) => {
+      expect(
+        await attempt(
+          client,
+          "UPDATE finance.accounts_record SET status = 'sent', external_id = 'x', sent_at = now() WHERE id = $1",
+          [id],
+          true,
+        ),
+      ).toBe('ok');
+      expect(
+        await attempt(
+          client,
+          "UPDATE finance.accounts_record SET status = 'waiting', external_id = NULL, sent_at = NULL WHERE id = $1",
+          [id],
+        ),
+      ).toBe('23514 accounts_record_sent_fixed');
+      expect(
+        await attempt(client, 'UPDATE finance.accounts_record SET amount_minor = 1 WHERE id = $1', [
+          id,
+        ]),
+      ).toBe('42501');
+      expect(
+        await attempt(
+          client,
+          "UPDATE finance.accounts_record SET ledger_status = 'paid', checked_at = now() WHERE id = $1",
+          [id],
+        ),
+      ).toBe('ok');
+    });
+  });
+});

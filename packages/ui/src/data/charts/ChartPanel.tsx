@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cx } from '../../cx.ts';
+import { Disclosure } from '../../layout/Disclosure.tsx';
 import { Panel } from '../../layout/Panel.tsx';
 import type { ReactNode } from 'react';
 
@@ -50,29 +50,9 @@ export function ChartPanel({
         </div>
       )}
       {footnote && <p className="-mt-1 text-sm text-muted">{footnote}</p>}
-      <details className="group border-t border-divider pt-3">
-        <summary
-          className={cx(
-            'flex min-h-target w-fit cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium text-muted',
-            'list-none marker:hidden hover:text-ink [&::-webkit-details-marker]:hidden',
-          )}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            className="size-3.5 transition-transform duration-(--motion-fast) ease-standard group-open:rotate-90"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m6 3.5 4.5 4.5L6 12.5" />
-          </svg>
-          Show the numbers
-        </summary>
-        <div className="pt-3">{numbers}</div>
-      </details>
+      <Disclosure label="Show the numbers" className="border-t border-divider pt-3">
+        {numbers}
+      </Disclosure>
     </Panel>
   );
 }

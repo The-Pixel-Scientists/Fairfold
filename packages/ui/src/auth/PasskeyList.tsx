@@ -43,7 +43,6 @@ export function PasskeyList({ passkeys, label, empty, onRemove }: PasskeyListPro
             </p>
           </div>
           <Button
-            variant="quiet"
             aria-label={`Remove passkey ${passkey.name}`}
             onClick={() => {
               onRemove(passkey);

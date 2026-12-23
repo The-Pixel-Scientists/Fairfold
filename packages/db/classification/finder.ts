@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the finder schema (migrations 0425 and 0426, ADR
+// Field classification for the finder schema (migrations 0552 and 0553, ADR
 // 0016, ADR 0087). A bid is the organisation's own account of its work and
 // its money, written for a funder to read, so every column is internal. The
 // words of a bid, an answer, a note or a funder's feedback must not name the

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A five by five grid of likelihood against impact, each cell holding how
-// many live risks sit there, shaded by band. The same numbers are a table to
-// a screen reader, so nothing is shown only by colour. On the register a
+// many live risks sit there, shaded by band. Every cell keeps its band's
+// colour, and one with risks in it has a border too, so the grid reads as a
+// grid with nothing in it. The same numbers are a table to a screen reader,
+// so nothing is shown only by colour. On the register a
 // cell with risks in it opens the register filtered to them (#317).
 
 import { cx, Link } from '@pixel-scientists/ui';
@@ -87,9 +89,9 @@ export function RiskMatrix({
                   <td
                     key={impact}
                     className={cx(
-                      'h-10 w-14 rounded text-center align-middle font-semibold tabular-nums',
+                      'h-10 w-14 rounded border text-center align-middle font-semibold tabular-nums',
                       cellTones[riskBand(likelihood * impact)],
-                      here === 0 && 'opacity-40',
+                      here === 0 ? 'border-divider' : 'border-current',
                       shown && 'outline-2 outline-offset-1 outline-current',
                     )}
                   >

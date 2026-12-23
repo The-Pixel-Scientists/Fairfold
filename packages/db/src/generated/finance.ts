@@ -11,9 +11,114 @@ export type Generated<T> =
 
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
 
+export type Json = JsonValue;
+
+export type JsonArray = JsonValue[];
+
+export type JsonObject = {
+  [x: string]: JsonValue | undefined;
+};
+
+export type JsonPrimitive = boolean | number | string | null;
+
+export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
+
 export type Numeric = ColumnType<string, number | string, number | string>;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
+
+export interface FinanceAccountsContact {
+  created_at: Generated<Timestamp>;
+  external_id: string;
+  id: Generated<string>;
+  link_id: string;
+  party_id: string;
+  tenant_id: string;
+}
+
+export interface FinanceAccountsItem {
+  class: string | null;
+  external_id: string;
+  id: Generated<string>;
+  kind: string;
+  link_id: string;
+  name: string;
+  parent_id: string | null;
+  tenant_id: string;
+}
+
+export interface FinanceAccountsLink {
+  account_name: string | null;
+  accounts: Generated<Json>;
+  arrive_as: string;
+  checked_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  fund_category_id: string | null;
+  id: Generated<string>;
+  key_version: number | null;
+  organisation_currency: string | null;
+  organisation_name: string | null;
+  package: string;
+  payments_as: string;
+  problem: string | null;
+  programme_category_id: string | null;
+  refreshed_at: Timestamp | null;
+  sealed_secret: Buffer | null;
+  sends: string[];
+  start_on: Timestamp;
+  status: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface FinanceAccountsMapping {
+  account_code: string | null;
+  id: Generated<string>;
+  link_id: string;
+  option_id: string | null;
+  subject: string;
+  subject_key: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface FinanceAccountsRecord {
+  amount_minor: Int8;
+  attempts: Generated<number>;
+  checked_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  dated: Timestamp;
+  detail: Generated<string>;
+  down: Generated<boolean>;
+  due_on: Timestamp | null;
+  external_id: string | null;
+  id: Generated<string>;
+  kind: string;
+  ledger_paid_on: Timestamp | null;
+  ledger_status: string | null;
+  lines: Generated<Json>;
+  link_id: string;
+  number: string;
+  party_id: string | null;
+  path: string | null;
+  problem: string | null;
+  problem_detail: string | null;
+  reason: Generated<string>;
+  sent_at: Timestamp | null;
+  settles_id: string | null;
+  source_id: string;
+  status: string;
+  tenant_id: string;
+  turn: Generated<number>;
+  updated_at: Generated<Timestamp>;
+}
 
 export interface FinanceBankAccountVerification {
   id: Generated<string>;
@@ -71,6 +176,113 @@ export interface FinanceLedgerLayout {
   tenant_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string;
+}
+
+export interface FinanceOwed {
+  agreed_on: Timestamp;
+  amount_minor: Int8;
+  close_reason: Generated<string>;
+  closed_at: Timestamp | null;
+  closed_by: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  id: Generated<string>;
+  kind_key: string;
+  payer_party_id: string;
+  reason: string;
+  reference: string;
+  source_id: string | null;
+  source_kind: string | null;
+  source_module: string | null;
+  status: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface FinanceOwedChase {
+  body: string | null;
+  chased_on: Timestamp;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  outcome_code: string | null;
+  owed_id: string;
+  payer_party_id: string;
+  person_id: string | null;
+  status: string;
+  subject: string | null;
+  template_key: string | null;
+  tenant_id: string;
+  way: string;
+}
+
+export interface FinanceOwedDue {
+  amount_minor: Int8;
+  due_on: Timestamp;
+  id: Generated<string>;
+  plan_id: string;
+  tenant_id: string;
+}
+
+export interface FinanceOwedPlan {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  owed_id: string;
+  reason: Generated<string>;
+  tenant_id: string;
+  version: number;
+}
+
+export interface FinanceOwedReceipt {
+  amount_minor: Int8;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  linked_id: string | null;
+  note: Generated<string>;
+  owed_id: string;
+  received_on: Timestamp;
+  reference: string | null;
+  status: Generated<string>;
+  tenant_id: string;
+  voided_at: Timestamp | null;
+  voided_by: string | null;
+}
+
+export interface FinanceOwedSettings {
+  chase_days: number;
+  id: Generated<string>;
+  kinds: Json;
+  templates: Json;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface FinanceOwedTask {
+  id: Generated<string>;
+  owed_id: string;
+  task_id: string;
+  tenant_id: string;
+}
+
+export interface FinanceOwedWriteOff {
+  amount_minor: Int8;
+  approval_request_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  definition_key: Generated<string>;
+  id: Generated<string>;
+  owed_id: string;
+  reason: string;
+  settled_at: Timestamp | null;
+  settled_by: string | null;
+  status: Generated<string>;
+  step_id: Generated<string>;
+  tenant_id: string;
 }
 
 export interface FinancePaymentRequest {
@@ -159,10 +371,23 @@ export interface FinanceReference {
 }
 
 export interface DB {
+  'finance.accounts_contact': FinanceAccountsContact;
+  'finance.accounts_item': FinanceAccountsItem;
+  'finance.accounts_link': FinanceAccountsLink;
+  'finance.accounts_mapping': FinanceAccountsMapping;
+  'finance.accounts_record': FinanceAccountsRecord;
   'finance.bank_account_verification': FinanceBankAccountVerification;
   'finance.bank_account_version': FinanceBankAccountVersion;
   'finance.bank_account_version_approval': FinanceBankAccountVersionApproval;
   'finance.ledger_layout': FinanceLedgerLayout;
+  'finance.owed': FinanceOwed;
+  'finance.owed_chase': FinanceOwedChase;
+  'finance.owed_due': FinanceOwedDue;
+  'finance.owed_plan': FinanceOwedPlan;
+  'finance.owed_receipt': FinanceOwedReceipt;
+  'finance.owed_settings': FinanceOwedSettings;
+  'finance.owed_task': FinanceOwedTask;
+  'finance.owed_write_off': FinanceOwedWriteOff;
   'finance.payment_request': FinancePaymentRequest;
   'finance.payment_run': FinancePaymentRun;
   'finance.payment_run_approval': FinancePaymentRunApproval;

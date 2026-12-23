@@ -544,6 +544,31 @@ describe('a monitoring run', () => {
     expect(asked).toEqual([]);
   });
 
+  it('counts a year of recruitment as totals, with no breakdown, while Recruitment is on', async () => {
+    const t = await staff();
+    const counted = group(['marker_one', 40], ['marker_two', 30]);
+    if (counted.status !== 'counted') throw new Error('Nothing was counted.');
+    const year = {
+      ...counted,
+      rounds: counted.rounds.map((one) => ({ ...one, settled: true, totalsOnly: true as const })),
+    };
+    answer = year;
+    const { report } = await made(t);
+    expect(
+      await call(t, 'runMonitoringReport', { params: { reportId: report.id } }).run(),
+    ).toMatchObject({ result: { status: 'shown' } });
+
+    const split = await made(t, monitoringBody({ groupBy: { [randomUUID()]: 'outcome' } }));
+    const run = call(t, 'runMonitoringReport', { params: { reportId: split.report.id } });
+    await expect(run.run()).rejects.toThrow(serverRefusals.totalsOnly);
+    expect(run.wrote.audit).toEqual([]);
+
+    answer = { status: 'recruitment_off' };
+    await expect(
+      call(t, 'runMonitoringReport', { params: { reportId: report.id } }).run(),
+    ).rejects.toThrow(serverRefusals.needsRecruitment);
+  });
+
   it('is refused with a breakdown while an applicant waits to hear, and records no run', async () => {
     const t = await staff();
     answer = group(['marker_one', 40], ['marker_two', 30]);

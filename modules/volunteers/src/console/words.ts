@@ -3,12 +3,6 @@
 // The words and colours the pages use for what the code knows by kind. The
 // organisation's own stage, check and list names are shown as it wrote them.
 
-import {
-  currencySchema,
-  formatDay,
-  formatMoney,
-  formatNumber,
-} from '@pixel-scientists/domain/platform';
 import type { TagTone } from '@pixel-scientists/ui';
 
 import type {
@@ -97,22 +91,3 @@ export const claimWords: Readonly<Record<ClaimStatus, Said>> = {
   paid: { label: 'Paid', tone: 'success' },
   withdrawn: { label: 'Withdrawn', tone: 'neutral' },
 };
-
-export const count = (n: number): string => formatNumber(n);
-
-/** "1 person", "24 people". */
-export const counted = (n: number, one: string, other: string): string =>
-  `${count(n)} ${n === 1 ? one : other}`;
-
-export function money(amountMinor: number, currency: string): string {
-  const known = currencySchema.safeParse(currency);
-  return known.success ? formatMoney({ amountMinor, currency: known.data }) : count(amountMinor);
-}
-
-const month = (value: string, how: 'short' | 'long') =>
-  formatDay(`${value}-01`, { month: how, ...(how === 'long' ? { year: 'numeric' } : {}) });
-
-/** "Mar". */
-export const shortMonth = (value: string): string => month(value, 'short');
-/** "March 2027". */
-export const longMonth = (value: string): string => month(value, 'long');

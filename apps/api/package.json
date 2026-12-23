@@ -37,6 +37,7 @@
     "@pixel-scientists/insight": "workspace:*",
     "@pixel-scientists/party": "workspace:*",
     "@pixel-scientists/passport": "workspace:*",
+    "@pixel-scientists/people": "workspace:*",
     "@pixel-scientists/privacy": "workspace:*",
     "@pixel-scientists/volunteers": "workspace:*",
     "@smithy/signature-v4": "5.7.5",

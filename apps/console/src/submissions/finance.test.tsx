@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -439,10 +439,9 @@ describe('an award after it is made', () => {
     expect(region.getByText('Nothing has been paid back.')).toBeTruthy();
     await user.click(region.getByRole('button', { name: 'Record a repayment' }));
     await user.type(region.getByRole('textbox', { name: /Amount paid back/ }), '250');
-    const arrived = region.getByRole('group', { name: /Date the money arrived/ });
-    await user.type(within(arrived).getByRole('textbox', { name: 'Day' }), '2');
-    await user.type(within(arrived).getByRole('textbox', { name: 'Month' }), '5');
-    await user.type(within(arrived).getByRole('textbox', { name: 'Year' }), '2027');
+    fireEvent.change(region.getByLabelText(/Date the money arrived/), {
+      target: { value: '2027-05-02' },
+    });
     await user.type(region.getByRole('textbox', { name: /Reference/ }), 'BACS 1');
     await user.click(region.getByRole('button', { name: 'Record the repayment' }));
 

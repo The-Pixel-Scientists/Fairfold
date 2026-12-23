@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The platform's queues (migrations 0029, 0043, 0053, 0061, 0063, 0089, 0098,
-// 0102, 0118, 0185, 0294, 0295, 0312 and 0423): each is registered with its kind and a dead-letter queue
+// 0102, 0118, 0185, 0294, 0295, 0312 and 0550): each is registered with its kind and a dead-letter queue
 // <queue>.dead of the same kind, each can be defined in code under its
 // registered name, and no other queue is registered but pg-boss's cron queue
 // (migration 0036) and the job tests' own.
@@ -28,6 +28,8 @@ const PLATFORM = [
   'platform.privacy_fan_out',
   'platform.volunteers_fan_out',
   'platform.passport_fan_out',
+  'platform.finance_fan_out',
+  'platform.people_fan_out',
   'atlas.open_grants_refresh',
 ];
 const TENANT = [
@@ -61,6 +63,9 @@ const TENANT = [
   'passport.document_reminder_scan',
   'passport.document_reminder_send',
   'passport.document_copy',
+  'finance.owed_email',
+  'finance.accounts_scan',
+  'finance.accounts_work',
   'platform.outbox_tenant',
   'outbox.probe',
   'outbox.webhooks',
@@ -69,8 +74,11 @@ const TENANT = [
   'platform.warehouse_scan',
   'platform.warehouse_feed',
   'crm.mail_log',
+  'volunteers.notice_send',
   'volunteers.reminder_scan',
   'volunteers.reminder_send',
+  'people.clear_scan',
+  'people.notice_send',
 ];
 const EVENTS = ['crm', 'assure'] as const;
 

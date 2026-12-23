@@ -19,7 +19,14 @@ totals only, and hides any number small enough to point at a person.
   applications and answers are still coming in.
 - **One question, one round and at most one breakdown.** The two breakdowns
   are **outcome** and **stage reached**. Questions are never set against each
-  other, and a report cannot yet cover a programme or a year.
+  other, and a report cannot yet cover a programme or a year of
+  rounds.
+- **Recruitment is counted by the year.** If you use
+  [Recruitment](../../../docs/admin/recruitment.md), choose a year of
+  recruitment in place of a round. One job has too few candidates to report on
+  alone, so a year covers every job whose shortlisting finished in it, and is
+  there once the year has ended. It has a total for each answer and no
+  breakdown.
 - **Counts, with a share beside them on a breakdown.** The share is of the
   people who gave that answer, so "18%" beside women in the accepted column
   means 18% of the women who answered were accepted. It appears only where

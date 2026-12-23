@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What the finder tables themselves refuse (migrations 0425 and 0426): a bid
+// What the finder tables themselves refuse (migrations 0552 and 0553): a bid
 // says it was sent or won only in a stage of that kind and with what that
 // needs, what it asked for stays as it was sent, a fit check and an answer's
 // earlier words are never rewritten, and the worker writes nothing but what

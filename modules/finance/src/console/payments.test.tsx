@@ -352,9 +352,18 @@ describe('a payment run', () => {
     });
     open(`/payments/runs/${RUN}`, releaser);
     await userEvent.click(
-      await screen.findByRole('button', { name: 'It came back: Riverside Trust' }),
+      await screen.findByRole('button', { name: 'Record a payment that came back' }),
     );
+    expect(screen.queryByRole('button', { name: /^Undo/u })).toBeNull();
     const dialog = await screen.findByRole('dialog', { name: 'Record a payment that came back' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Record it came back' }));
+    expect(await within(dialog).findAllByText('Choose which payment came back.')).not.toHaveLength(
+      0,
+    );
+    await userEvent.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Which payment came back?' }),
+      within(dialog).getByRole('option', { name: /^Riverside Trust, £/u }),
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Record it came back' }));
     expect(
       await within(dialog).findAllByText('Choose why the bank sent the payment back.'),
@@ -385,7 +394,7 @@ describe('a payment run', () => {
         "The return of Riverside Trust's payment is undone. It counts as paid again, and the payment made again is cancelled.",
       ),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'It came back: Riverside Trust' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Record a payment that came back' })).toBeTruthy();
   });
 
   it('asks before cancelling a run whose payment file is saved, and keeps it on second thoughts', async () => {

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FieldDefinition, Packet } from '../../contracts/index.ts';
 import { badDates, hasWork, missing, newHeld, sendBody, withAnswer } from './held.ts';
-import { fitted } from './photos.ts';
+import { fitted } from './redraw.ts';
 import { passcodeProblem } from './vault.ts';
 
 const field = (id: string, change: Partial<FieldDefinition>): FieldDefinition => ({

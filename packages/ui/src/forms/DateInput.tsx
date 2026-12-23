@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 
 import { FieldGroup } from '../FieldGroup.tsx';
-import { Input } from '../FormField.tsx';
+import { FormField, Input } from '../FormField.tsx';
 import { cx } from '../cx.ts';
-import { dateAnswer, dateParts } from './dates.ts';
+import { dateAnswer, dateParts, isIsoDate } from './dates.ts';
 import type { DateParts } from './dates.ts';
 import { useDraft } from './useDraft.ts';
 
 export interface DateInputProps {
-  /** The question, which names the group. */
+  /** The question, which names the picker or the group of boxes. */
   legend: ReactNode;
-  /** The id of the day box; the month and year boxes add `-month` and `-year`. */
+  /** The id of the picker or the day box; the month and year boxes add `-month` and `-year`. */
   id: string;
   hint?: ReactNode;
   error?: ReactNode;
@@ -27,11 +28,52 @@ const BOXES = [
   { part: 'year', label: 'Year', suffix: '-year', width: 'w-24' },
 ] as const;
 
+/** How dates are asked for: three boxes, or the browser's own date picker. */
+export type DateEntry = 'boxes' | 'picker';
+
+const DateEntryContext = createContext<DateEntry>('boxes');
+
 /**
- * A date in three boxes, for day, month and year. It is easier to get right
- * than a calendar picker, and it works the same with every screen reader.
+ * Sets how every DateInput inside asks for its date. The console asks for the
+ * picker: staff enter many dates, most of them near today, and one control in
+ * every form means nothing to learn twice (#420). The portal keeps the boxes.
  */
-export function DateInput({ legend, id, hint, error, value, onChange }: DateInputProps) {
+export function DateEntryProvider({ entry, children }: { entry: DateEntry; children: ReactNode }) {
+  return <DateEntryContext value={entry}>{children}</DateEntryContext>;
+}
+
+/** A date, asked for the way the app asks for all of them: see DateEntryProvider. */
+export function DateInput(props: DateInputProps) {
+  return useContext(DateEntryContext) === 'picker' ? (
+    <DatePicker {...props} />
+  ) : (
+    <DateBoxes {...props} />
+  );
+}
+
+function DatePicker({ legend, id, hint, error, value, onChange }: DateInputProps) {
+  return (
+    <FormField id={id} label={legend} hint={hint} error={error}>
+      <Input
+        type="date"
+        className="w-44"
+        value={typeof value === 'string' && isIsoDate(value) ? value : ''}
+        onChange={(event) => {
+          const picked = event.currentTarget.value;
+          onChange(picked === '' ? null : picked);
+        }}
+      />
+    </FormField>
+  );
+}
+
+/**
+ * A date in three boxes, for day, month and year. For someone filling in a
+ * form once, it is easier to get right than a calendar picker, and it works
+ * the same with every screen reader. An applicant's form always asks this
+ * way, wherever it is shown.
+ */
+export function DateBoxes({ legend, id, hint, error, value, onChange }: DateInputProps) {
   const [parts, setDraft] = useDraft<DateParts>(value, dateParts);
 
   function change(part: keyof DateParts, typed: string) {

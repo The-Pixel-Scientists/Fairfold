@@ -192,7 +192,8 @@ function Decisions({
           }}
         >
           <Button
-            disabled={!chosen.some((row) => !isReleased(row))}
+            // Every one chosen may have been released already, and those keep their decision.
+            disabled={chosen.every(isReleased)}
             onClick={() => {
               setOpen({ kind: 'many' });
             }}

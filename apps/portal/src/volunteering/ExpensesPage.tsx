@@ -37,17 +37,9 @@ import { useState } from 'react';
 import { callApi } from '../api.ts';
 import { Block } from '../apply/parts.tsx';
 import { useRead } from '../party/useRead.ts';
-import {
-  AskFirst,
-  Card,
-  Said,
-  VolunteerPage,
-  VolunteerScreen,
-  naming,
-  refuseFields,
-  useChange,
-} from './parts.tsx';
-import type { Change } from './parts.tsx';
+import { AskFirst, Card, Said, OwnScreen, naming, refuseFields, useChange } from '../own/parts.tsx';
+import { VolunteerPage } from './parts.tsx';
+import type { Change } from '../own/parts.tsx';
 
 const readClaims = () => callApi(listMyClaims, {});
 
@@ -312,8 +304,8 @@ function MyExpenses() {
 
 export default function ExpensesPage() {
   return (
-    <VolunteerScreen>
+    <OwnScreen>
       <MyExpenses />
-    </VolunteerScreen>
+    </OwnScreen>
   );
 }

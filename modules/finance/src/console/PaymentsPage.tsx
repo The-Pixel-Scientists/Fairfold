@@ -34,6 +34,8 @@ import {
   returnReasons,
 } from '../contracts/index.ts';
 import type {
+  AccountsOverview,
+  OwedOverview,
   PaymentRequest,
   PaymentRunGroup,
   PaymentRunList,
@@ -218,6 +220,8 @@ function Payments({
     open: PaymentRunSummary[];
     paid: PaymentRunList['totals'];
     requests: PaymentRequest[];
+    owed: OwedOverview | null;
+    accounts: AccountsOverview | null;
   };
 }) {
   const [requests, setRequests] = useState(loaded.requests);
@@ -281,7 +285,6 @@ function Payments({
       header: 'Tasks',
       cell: (request) => (
         <Button
-          variant="quiet"
           aria-pressed={tasksOn?.id === request.id}
           onClick={() => {
             setTasksOn((now) => (now?.id === request.id ? null : request));
@@ -298,7 +301,6 @@ function Payments({
             header: 'Cancel',
             cell: (request: PaymentRequest) => (
               <Button
-                variant="quiet"
                 onClick={() =>
                   void action.run(
                     () => cancelRequest(request.id),
@@ -377,7 +379,13 @@ function Payments({
   return (
     <>
       <Said action={action} />
-      <PaymentsOverview requests={requests} runs={loaded.open} paid={loaded.paid} />
+      <PaymentsOverview
+        requests={requests}
+        runs={loaded.open}
+        paid={loaded.paid}
+        owed={loaded.owed}
+        accounts={loaded.accounts}
+      />
       <Panel title="Waiting to be paid">
         {requests.length > 0 && view.toolbar}
         {requests.length === 0 ? (

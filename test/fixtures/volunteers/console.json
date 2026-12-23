@@ -1522,7 +1522,8 @@
       "hoursNeedConfirming": true,
       "cancelNoticeHours": 24,
       "remindDays": 30,
-      "takesExpenses": true
+      "takesExpenses": true,
+      "emailsVolunteers": true
     },
     "stages": [
       {

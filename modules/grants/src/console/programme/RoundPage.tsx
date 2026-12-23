@@ -19,6 +19,7 @@ import type { ReminderSetting, Round, Stage } from '../../contracts/index.ts';
 import { reviewersPath, spreadPath } from '../assessment/paths.ts';
 import { decisionsPath } from '../decisions/paths.ts';
 import { dashboardPath } from '../finance/paths.ts';
+import { RoundAtAGlance } from '../finance/RoundFigures.tsx';
 import { formPath } from '../forms/paths.ts';
 import { submissionsPath } from '../submissions/paths.ts';
 import { newVotePath } from '../votes/words.ts';
@@ -113,35 +114,44 @@ function RoundWork({ round }: { round: Round }) {
   );
 }
 
+/** The round's first tab: how it is going, the work on it, then how it is set up. */
 function RoundDetails({ round }: { round: Round }) {
   return (
-    <div className="flex max-w-4xl flex-col gap-8">
-      <SummaryList
-        items={[
-          { term: 'Opens', value: formatLocal(round.opensAt) },
-          { term: 'Closes', value: formatLocal(round.closesAt) },
-          { term: 'Time zone', value: round.timeZone },
-          { term: 'Budget', value: formatMoney(round.budget) },
-          { term: 'Smallest award', value: formatMoney(round.awardMinimum) },
-          { term: 'Largest award', value: formatMoney(round.awardMaximum) },
-          {
-            term: 'Late applications',
-            value: (
-              <span className="flex flex-col">
-                {latePolicies[round.latePolicy].label}
-                <span className="text-sm text-muted">{latePolicies[round.latePolicy].hint}</span>
-              </span>
-            ),
-          },
-          { term: 'Project budget', value: budgetRequests[round.budgetRequest].label },
-          { term: 'Countries', value: countriesRequests[round.countriesRequest].label },
-          {
-            term: 'Progress reports',
-            value: `Due soon ${String(round.reportDueSoonDays)} days before the due date; escalated ${String(round.reportEscalateAfterDays)} days late`,
-          },
-        ]}
-      />
-      <RoundWork round={round} />
+    <div className="flex flex-col gap-8">
+      {wallClockIn(round.timeZone) >= round.opensAt && <RoundAtAGlance roundId={round.id} />}
+      <div className="max-w-4xl">
+        <RoundWork round={round} />
+      </div>
+      <section aria-labelledby="round-set-up" className="flex max-w-4xl flex-col gap-3">
+        <h2 id="round-set-up" className="text-lg font-semibold tracking-tight text-ink">
+          Set-up
+        </h2>
+        <SummaryList
+          items={[
+            { term: 'Opens', value: formatLocal(round.opensAt) },
+            { term: 'Closes', value: formatLocal(round.closesAt) },
+            { term: 'Time zone', value: round.timeZone },
+            { term: 'Budget', value: formatMoney(round.budget) },
+            { term: 'Smallest award', value: formatMoney(round.awardMinimum) },
+            { term: 'Largest award', value: formatMoney(round.awardMaximum) },
+            {
+              term: 'Late applications',
+              value: (
+                <span className="flex flex-col">
+                  {latePolicies[round.latePolicy].label}
+                  <span className="text-sm text-muted">{latePolicies[round.latePolicy].hint}</span>
+                </span>
+              ),
+            },
+            { term: 'Project budget', value: budgetRequests[round.budgetRequest].label },
+            { term: 'Countries', value: countriesRequests[round.countriesRequest].label },
+            {
+              term: 'Progress reports',
+              value: `Due soon ${String(round.reportDueSoonDays)} days before the due date; escalated ${String(round.reportEscalateAfterDays)} days late`,
+            },
+          ]}
+        />
+      </section>
     </div>
   );
 }
@@ -404,7 +414,7 @@ function RoundOverview({ roundId }: { roundId: string }) {
   );
 }
 
-/** One round: its dates, budget and awards, its stages and rubrics, and who changed them and when. */
+/** One round: how it is going, its dates, budget and awards, its stages and rubrics, and who changed them and when. */
 export default function RoundPage() {
   return (
     <ManagePage title="Round">

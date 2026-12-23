@@ -79,7 +79,7 @@ test.describe('on the round dashboard', () => {
 
   test('@gallery the numbers behind a chart open from the keyboard', async ({ page }) => {
     await page.goto('/dev/preview/insight');
-    const disclosure = page.getByText('Show the numbers').first();
+    const disclosure = page.locator('summary', { hasText: 'Show the numbers' }).first();
     await disclosure.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('table', { name: 'Applications at each step' })).toBeVisible();

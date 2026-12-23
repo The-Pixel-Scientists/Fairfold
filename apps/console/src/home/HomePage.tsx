@@ -4,6 +4,7 @@ import {
   Link,
   Meter,
   Notice,
+  NoticeMark,
   PageHeader,
   Stats,
   useLoad,
@@ -51,16 +52,20 @@ function Tasks({ tasks, grants }: { tasks: readonly Task[]; grants: boolean }) {
             : 'Nothing in the tools you use needs you today.'}
         </Notice>
       ) : (
-        <ul className="flex flex-col gap-2">
+        // One line each, so the figures below are still on the first screen (#420).
+        <ul className="divide-y divide-divider rounded-lg border border-divider bg-surface">
           {tasks.map((task) => (
-            <li key={task.key}>
-              <Notice
-                tone={task.tone}
-                title={`${formatNumber(task.count)} ${task.count === 1 ? task.one : task.other}`}
-                action={<Link to={task.to}>{task.action}</Link>}
-              >
-                {task.detail}
-              </Notice>
+            <li key={task.key} className="flex items-start gap-3 px-3 py-2 sm:px-4">
+              <NoticeMark tone={task.tone} />
+              <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-body">
+                <p className="font-semibold text-ink">
+                  {`${formatNumber(task.count)} ${task.count === 1 ? task.one : task.other}`}
+                </p>
+                <p className="min-w-0 text-muted max-sm:basis-full lg:flex-1">{task.detail}</p>
+                <Link to={task.to} className="max-sm:basis-full lg:text-right">
+                  {task.action}
+                </Link>
+              </div>
             </li>
           ))}
         </ul>

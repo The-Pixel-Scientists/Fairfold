@@ -188,8 +188,9 @@ function Figures({ grant, today }: { grant: Grant; today: string }) {
   );
 }
 
+/** The way to change what a panel shows, which is done on the application. It looks like every other panel's Change. */
 const manage = (submissionId: string, place: StepPlace, what: string) => (
-  <Link to={placePath(submissionId, place)}>
+  <Link to={placePath(submissionId, place)} className={buttonClassName()}>
     Change<span className="sr-only"> {what}</span>
   </Link>
 );

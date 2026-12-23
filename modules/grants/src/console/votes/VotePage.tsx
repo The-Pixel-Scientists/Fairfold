@@ -242,7 +242,6 @@ function DetailsPanel({ vote, open, setOpen, canManage, onSaved }: PartProps) {
       actions={
         canManage && vote.state === 'draft' ? (
           <Button
-            variant="quiet"
             data-opens="details"
             onClick={() => {
               setOpen('details');

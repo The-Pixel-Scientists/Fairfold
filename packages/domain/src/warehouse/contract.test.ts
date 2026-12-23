@@ -164,6 +164,44 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
           currency: 'text internal finance.payment_run_item.currency',
         },
       },
+      finance_owed: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finance.owed.id',
+          payer_party_id: 'uuid internal finance.owed.payer_party_id',
+          kind: 'text internal finance.owed.kind_key,finance.owed_settings.kinds',
+          amount_minor: 'bigint internal finance.owed.amount_minor',
+          currency: 'text internal finance.owed.currency',
+          agreed_on: 'date internal finance.owed.agreed_on',
+          source_module: 'text? internal finance.owed.source_module',
+          source_kind: 'text? internal finance.owed.source_kind',
+          source_id: 'uuid? internal finance.owed.source_id',
+          status: 'text internal finance.owed.status',
+          closed_at: 'timestamptz? internal finance.owed.closed_at',
+          created_at: 'timestamptz internal finance.owed.created_at',
+        },
+      },
+      finance_owed_due: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finance.owed_due.id',
+          owed_id: 'uuid internal finance.owed_plan.owed_id',
+          due_on: 'date internal finance.owed_due.due_on',
+          amount_minor: 'bigint internal finance.owed_due.amount_minor',
+          currency: 'text internal finance.owed.currency',
+        },
+      },
+      finance_owed_receipt: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal finance.owed_receipt.id',
+          owed_id: 'uuid internal finance.owed_receipt.owed_id',
+          received_on: 'date internal finance.owed_receipt.received_on',
+          amount_minor: 'bigint internal finance.owed_receipt.amount_minor',
+          currency: 'text internal finance.owed.currency',
+          created_at: 'timestamptz internal finance.owed_receipt.created_at',
+        },
+      },
     },
   },
   crm: {
@@ -943,6 +981,70 @@ const published: Record<string, Record<number, PublishedDataContract>> = {
       },
     },
   },
+  people: {
+    1: {
+      vacancy: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.vacancy.id',
+          title: 'text internal people.vacancy.title',
+          reference: 'text internal people.vacancy.reference',
+          status: 'text internal people.vacancy.status',
+          posts: 'integer internal people.vacancy.posts',
+          contract: 'text? internal people.list_item.name',
+          closes_at: 'timestamptz? internal people.vacancy.closes_at',
+          opened_at: 'timestamptz? internal people.vacancy.opened_at',
+          closed_at: 'timestamptz? internal people.vacancy.closed_at',
+          created_at: 'timestamptz internal people.vacancy.created_at',
+        },
+      },
+      job_application: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.candidate.id',
+          vacancy_id: 'uuid internal people.candidate.vacancy_id',
+          source: 'text internal people.candidate.source',
+          heard: 'text? internal people.list_item.name',
+          stage: 'text internal people.stage.name',
+          stage_kind: 'text internal people.stage.kind',
+          applied_at: 'timestamptz internal people.candidate.applied_at',
+          ended_at: 'timestamptz? internal people.candidate.ended_at',
+        },
+      },
+      job_application_move: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.stage_move.id',
+          application_id: 'uuid internal people.stage_move.candidate_id',
+          stage: 'text internal people.stage.name',
+          stage_kind: 'text internal people.stage.kind',
+          reason: 'text? internal people.list_item.name',
+          created_at: 'timestamptz internal people.stage_move.created_at',
+        },
+      },
+      job_interview: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.slot.id',
+          vacancy_id: 'uuid internal people.slot.vacancy_id',
+          application_id: 'uuid? internal people.slot.candidate_id',
+          starts_at: 'timestamptz internal people.slot.starts_at',
+          outcome: 'text? internal people.slot.outcome',
+        },
+      },
+      job_offer: {
+        key: 'id',
+        columns: {
+          id: 'uuid internal people.offer.id',
+          application_id: 'uuid internal people.offer.candidate_id',
+          status: 'text internal people.offer.status',
+          starts_on: 'date? internal people.offer.starts_on',
+          replied_at: 'timestamptz? internal people.offer.answered_at',
+          created_at: 'timestamptz internal people.offer.created_at',
+        },
+      },
+    },
+  },
 };
 
 /** Tables and columns a version took after it was published, by module and version. */
@@ -1093,6 +1195,9 @@ describe('the data contract registry', () => {
       'finance_payment',
       'finance_payment_run',
       'finance_payment_run_item',
+      'finance_owed',
+      'finance_owed_due',
+      'finance_owed_receipt',
     ]);
     expect(dataContracts.governance.version).toBe(1);
     expect(Object.keys(dataContracts.governance.tables)).toEqual([

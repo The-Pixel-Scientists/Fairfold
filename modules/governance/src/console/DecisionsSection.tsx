@@ -465,7 +465,6 @@ export function DecisionsSection({
                 {open_(decision) && (
                   <div className="flex flex-wrap gap-2">
                     <Button
-                      variant="quiet"
                       onClick={() => {
                         setOpen({ change: decision });
                       }}
@@ -473,7 +472,6 @@ export function DecisionsSection({
                       Correct <span className="sr-only">{decision.title}</span>
                     </Button>
                     <Button
-                      variant="quiet"
                       onClick={() => {
                         setOpen({ remove: decision });
                       }}

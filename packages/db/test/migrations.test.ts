@@ -128,8 +128,9 @@ describe('migrations', { timeout: 300_000 }, () => {
       // any forms table holds a row, which the forms tests leave behind; form
       // versions refer to configuration versions, so they go in the same
       // TRUNCATE, with the events (0285) that name a form for sign-ups and
-      // every volunteers table: a role (0410) names a form, and 0410's and
-      // 0411's downs refuse while any of theirs holds a row.
+      // every volunteers and people table: a role (0410) and a vacancy (0425)
+      // name a form, and the downs of 0410, 0411, 0425 and 0426 refuse while
+      // any of theirs holds a row.
       await sql`TRUNCATE app.tenant_module, app.config_version, forms.form, forms.form_version,
                          forms.response, forms.respondent_token, engage.event,
                          engage.event_attendee,
@@ -138,9 +139,16 @@ describe('migrations', { timeout: 300_000 }, () => {
                          volunteers.volunteer, volunteers.involvement, volunteers.stage_move,
                          volunteers.evidence, volunteers.thanks, volunteers.shift,
                          volunteers.booking, volunteers.hours, volunteers.expense_claim,
-                         volunteers.expense_item, volunteers.reminder`.execute(trx);
-      // And 0411's refuses while a reminder job waits, with no worker to run it.
-      await sql`DELETE FROM pgboss.job WHERE name LIKE '%volunteers%'`.execute(trx);
+                         volunteers.expense_item, volunteers.reminder, volunteers.notice,
+                         people.setting, people.stage, people.list_item, people.vacancy,
+                         people.panel_member, people.criterion, people.wanted_document,
+                         people.question, people.candidate, people.stage_move, people.sheet,
+                         people.score, people.slot, people.offer, people.offer_check,
+                         people.document, people.monitoring_response, people.notice`.execute(trx);
+      // And 0411's and 0426's refuse while a job of theirs waits, with no worker to run it.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE '%volunteers%' OR name LIKE '%people%'`.execute(
+        trx,
+      );
       // And 0021's while a membership holds a wave 1 role, which the wave 1
       // seed's tests leave behind. Empty the memberships and every table
       // that refers to them.
@@ -179,6 +187,11 @@ describe('migrations', { timeout: 300_000 }, () => {
                          impact.result, impact.result_evidence,
                          impact.reported_figure, impact.reported_figure_evidence,
                          impact.learning_note`.execute(trx);
+      // And 0423's and 0424's downs refuse while a job of theirs waits, which
+      // the money owed and accounts link tests leave behind. Their rows went
+      // with party and membership.
+      await sql`DELETE FROM pgboss.job
+                 WHERE name LIKE 'finance.%' OR name LIKE 'platform.finance_%'`.execute(trx);
       // And 0409's down refuses while any funds table holds a row, which the
       // funds tests leave behind.
       await sql`TRUNCATE funds.settings, funds.period, funds.fund, funds.fund_programme,
@@ -214,13 +227,13 @@ describe('migrations', { timeout: 300_000 }, () => {
                  WHERE name LIKE 'passport.%' OR name LIKE 'platform.passport_fan_out%'`.execute(
         trx,
       );
-      // And 0424's down refuses while a workspace keeps anything on the
-      // Funding Map, which the atlas tests leave behind, and 0423's while a
+      // And 0551's down refuses while a workspace keeps anything on the
+      // Funding Map, which the atlas tests leave behind, and 0550's while a
       // load is queued.
       await sql`TRUNCATE atlas.setting, atlas.theme, atlas.place_choice, atlas.gap_stage,
                          atlas.gap, atlas.gap_note, atlas.saved_view`.execute(trx);
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'atlas.%'`.execute(trx);
-      // And 0425's and 0426's downs refuse while Bid Manager keeps anything,
+      // And 0552's and 0553's downs refuse while Bid Manager keeps anything,
       // which the finder tests leave behind.
       await sql`TRUNCATE finder.setting, finder.stage, finder.choice, finder.fit_question,
                          finder.funder, finder.funder_contact, finder.fund, finder.fit_check,

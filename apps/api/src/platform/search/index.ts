@@ -32,6 +32,7 @@ export function searchHandler(
       audit: context.audit,
       term: input.body.term,
       modules: input.body.modules,
+      limit: input.body.limit,
       entries,
     });
 }

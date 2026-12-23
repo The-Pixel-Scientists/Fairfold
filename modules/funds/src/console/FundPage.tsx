@@ -251,7 +251,6 @@ function Budgets({
             cell: (row: Budget) =>
               row.period.closedAt === null ? (
                 <Button
-                  variant="quiet"
                   onClick={() => {
                     setEditing(row);
                   }}

@@ -147,6 +147,19 @@ export const starTables = {
   finance_payment: { kind: 'fct', entity: 'payment', at: 'requested_at' },
   finance_payment_run: { kind: 'fct', entity: 'payment_run', at: 'created_at' },
   finance_payment_run_item: { kind: 'brg', entity: 'payment_run_item' },
+  finance_owed: { kind: 'dim', entity: 'owed' },
+  finance_owed_due: {
+    kind: 'fct',
+    entity: 'owed_due',
+    refs: { owed_id: 'finance_owed' },
+    at: 'due_on',
+  },
+  finance_owed_receipt: {
+    kind: 'fct',
+    entity: 'owed_receipt',
+    refs: { owed_id: 'finance_owed' },
+    at: 'received_on',
+  },
   governance_board: { kind: 'dim', entity: 'board' },
   governance_seat: {
     kind: 'brg',
@@ -342,6 +355,21 @@ export const starTables = {
     refs: { organisation_id: 'organisation' },
     at: 'created_at',
   },
+  vacancy: { kind: 'dim', entity: 'vacancy' },
+  job_application: {
+    kind: 'fct',
+    entity: 'job_application',
+    refs: { vacancy_id: 'vacancy' },
+    at: 'applied_at',
+  },
+  job_application_move: { kind: 'fct', entity: 'job_application_move', refs: {}, at: 'created_at' },
+  job_interview: {
+    kind: 'fct',
+    entity: 'job_interview',
+    refs: { vacancy_id: 'vacancy' },
+    at: 'starts_at',
+  },
+  job_offer: { kind: 'fct', entity: 'job_offer', refs: {}, at: 'created_at' },
   atlas_gap: { kind: 'fct', entity: 'funding_gap', at: 'created_at' },
   finder_opportunity: { kind: 'dim', entity: 'opportunity' },
   finder_bid: {

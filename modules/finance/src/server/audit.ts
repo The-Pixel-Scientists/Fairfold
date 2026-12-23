@@ -47,6 +47,41 @@ const referencePayee: SubjectRule = {
     )?.payee ?? null,
 };
 
+const owedPayer: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await financeDb(tx)
+        .selectFrom('finance.owed')
+        .select('payer_party_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.payer_party_id ?? null,
+};
+
+/** The party a record sent to the accounts package names, where it names one. */
+const recordParty: SubjectRule = {
+  subject: async (tx, { entityId }) =>
+    (
+      await financeDb(tx)
+        .selectFrom('finance.accounts_record')
+        .select('party_id')
+        .where('id', '=', entityId)
+        .executeTakeFirst()
+    )?.party_id ?? null,
+};
+
+const unnamedRecord: SubjectRule = {
+  none: 'The person it was for has been erased, so the record names nobody.',
+};
+
+type RecordAction = Extract<FinanceAuditAction, `finance.accounts_record.${string}`>;
+
+/** The action to record against an accounts record: its own, unless the record names nobody. */
+export const accountsRecordAction = (action: RecordAction, partyId: string | null): RecordAction =>
+  partyId === null ? 'finance.accounts_record.unnamed_changed' : action;
+
+const link: SubjectRule = { none: "The tenant's link to its accounts package, about no one." };
+
 const run: SubjectRule = { none: 'A payment run pays many payees; each request names its own.' };
 
 export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRule>> = {
@@ -69,4 +104,32 @@ export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRul
   'finance.reference.changed': referencePayee,
   'finance.ledger_layout.changed': { none: "The layout of the tenant's export, about no one." },
   'finance.ledger.exported': { none: 'An export lists many payees; its event holds counts alone.' },
+  'finance.owed.created': owedPayer,
+  'finance.owed.changed': owedPayer,
+  'finance.owed.planned': owedPayer,
+  'finance.owed.received': owedPayer,
+  'finance.owed.receipt_voided': owedPayer,
+  'finance.owed.chased': owedPayer,
+  'finance.owed.reminder_sent': owedPayer,
+  'finance.owed.reminder_not_sent': owedPayer,
+  'finance.owed.write_off_requested': owedPayer,
+  'finance.owed.write_off_rejected': owedPayer,
+  'finance.owed.write_off_withdrawn': owedPayer,
+  'finance.owed.written_off': owedPayer,
+  'finance.owed.cancelled': owedPayer,
+  'finance.owed.reopened': owedPayer,
+  'finance.owed_settings.changed': { none: "The tenant's own kinds and wording, about no one." },
+  'finance.accounts_link.created': link,
+  'finance.accounts_link.credentials_changed': link,
+  'finance.accounts_link.changed': link,
+  'finance.accounts_link.ended': link,
+  'finance.accounts_link.stopped': link,
+  'finance.accounts_mapping.changed': link,
+  'finance.accounts_record.queued': recordParty,
+  'finance.accounts_record.left_out': recordParty,
+  'finance.accounts_record.put_back': recordParty,
+  'finance.accounts_record.sent': recordParty,
+  'finance.accounts_record.refused': recordParty,
+  'finance.accounts_record.unnamed_changed': unnamedRecord,
+  'finance.accounts_record.status_read': recordParty,
 };

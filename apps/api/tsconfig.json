@@ -54,6 +54,9 @@
       "path": "../../modules/volunteers/tsconfig.server.json"
     },
     {
+      "path": "../../modules/people/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/connect/tsconfig.server.json"
     },
     {

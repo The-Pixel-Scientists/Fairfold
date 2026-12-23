@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the finder tests (migrations 0425 and 0426), with plainly
+// Fixtures for the finder tests (migrations 0552 and 0553), with plainly
 // synthetic values. Rows are added through a client with the tenant set, as
 // migrator, except a sign-off, which a member's session asks for.
 

@@ -28,6 +28,10 @@ const sources: Record<string, Record<string, string>> = {
     organisation_name: 'party.organisation.name',
     organisation_identifier: 'party.organisation_identifier.identifier',
   },
+  'grants.award': {
+    organisation_name: 'party.organisation.name',
+    organisation_identifier: 'party.organisation_identifier.identifier',
+  },
 };
 
 const rank = (level: Sensitivity): number => SENSITIVITIES.indexOf(level);

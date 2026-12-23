@@ -1,0 +1,257 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// One record in the accounts package: what was sent, where it stands there
+// and, when it was refused or the two disagree, what to do about it.
+
+import {
+  Button,
+  formatTime,
+  Link,
+  LongText,
+  Notice,
+  PageHeader,
+  Panel,
+  RecordHistory,
+  SummaryList,
+  Tag,
+  useAction,
+  useCan,
+  useLoad,
+  useNavigate,
+  useRecordTitle,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
+import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
+import { useCallback, useState } from 'react';
+
+import {
+  accountsDifferences,
+  accountsKinds,
+  accountsPackages,
+  accountsProblems,
+  ledgerStatuses,
+  recordStatuses,
+} from '../contracts/index.ts';
+import type { AccountsRecordDetail } from '../contracts/index.ts';
+import { LineTable, useWatch } from './accounts-parts.tsx';
+import {
+  loadAccountsRecord,
+  loadAccountsRecordHistory,
+  putBackRecord,
+  retryRecord,
+} from './loaders.ts';
+import { PaymentsScreen, useParam } from './owed-parts.tsx';
+import {
+  ACCOUNTS_PATH,
+  ACCOUNTS_RECORDS_PATH,
+  accountsRecordPath,
+  PAYMENTS_PATH,
+} from './paths.ts';
+import { formatDate, ledgerTones, pounds, recordTones } from './words.ts';
+
+function Problem({ record }: { record: AccountsRecordDetail }) {
+  if (record.status !== 'failed' || record.problem === null) return null;
+  return (
+    <Notice tone="danger" title={`${accountsPackages[record.package].label} did not take this`}>
+      <p>{accountsProblems[record.problem]}</p>
+      {record.problemDetail !== null && <p className="mt-1">It said: {record.problemDetail}</p>}
+    </Notice>
+  );
+}
+
+function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
+  const [record, setRecord] = useState(loaded);
+  const [saves, setSaves] = useState(0);
+  const canSend = useCan('finance.accounts.send');
+  const navigate = useNavigate();
+  const action = useAction();
+  const { id } = record;
+  useRecordTitle(record.number);
+  const again = useCallback(async () => {
+    setRecord(await loadAccountsRecord(id));
+  }, [id]);
+  useWatch(record.status === 'waiting', again);
+  const history = useCallback(
+    (query: RecordHistoryQuery) => loadAccountsRecordHistory(id, query),
+    [id],
+  );
+  const label = accountsPackages[record.package].label;
+  return (
+    <>
+      <PageHeader
+        title={`${accountsKinds[record.kind]} of ${pounds(record.amountMinor, record.currency)}`}
+        eyebrow={<Tag tone={recordTones[record.status]}>{recordStatuses[record.status]}</Tag>}
+        breadcrumbs={[
+          { label: 'Payments', to: PAYMENTS_PATH },
+          { label: 'Your accounts package', to: ACCOUNTS_PATH },
+          { label: 'Records sent', to: ACCOUNTS_RECORDS_PATH },
+          { label: record.number },
+        ]}
+        actions={
+          <>
+            {canSend && record.status === 'failed' && (
+              <Button
+                variant="primary"
+                onClick={() =>
+                  void action.run(
+                    () => retryRecord(id),
+                    (next) => {
+                      setRecord(next);
+                      setSaves((n) => n + 1);
+                      return 'On its way again, with the accounts it goes to now.';
+                    },
+                  )
+                }
+              >
+                Try again
+              </Button>
+            )}
+            {canSend && (record.status === 'failed' || record.status === 'left_out') && (
+              <Button
+                onClick={() =>
+                  void action.run(
+                    async () => {
+                      await putBackRecord(id);
+                      navigate(ACCOUNTS_PATH);
+                    },
+                    () => 'Put back.',
+                  )
+                }
+              >
+                Put it back on the list
+              </Button>
+            )}
+          </>
+        }
+      />
+      {action.said}
+      <Problem record={record} />
+      {record.difference !== null && (
+        <Notice tone="warning" title="Fairfold and your accounts disagree">
+          {accountsDifferences[record.difference]}
+        </Notice>
+      )}
+      <Panel title="What it is">
+        <SummaryList
+          items={[
+            { term: 'Number', value: record.number },
+            { term: 'Who', value: record.partyName ?? 'Unknown' },
+            {
+              term: 'For',
+              value:
+                record.path === null ? (
+                  record.detail
+                ) : (
+                  <Link to={record.path}>{record.detail}</Link>
+                ),
+            },
+            { term: 'Dated', value: formatDate(record.dated) },
+            ...(record.dueOn === null ? [] : [{ term: 'Due', value: formatDate(record.dueOn) }]),
+            ...(record.settles === null
+              ? []
+              : [
+                  {
+                    term: 'Settles',
+                    value: (
+                      <Link to={accountsRecordPath(record.settles.id)}>
+                        {record.settles.number}
+                      </Link>
+                    ),
+                  },
+                ]),
+            ...(record.settledBy.length === 0
+              ? []
+              : [
+                  {
+                    term: 'Settled by',
+                    value: (
+                      <ul>
+                        {record.settledBy.map((each) => (
+                          <li key={each.id}>
+                            <Link to={accountsRecordPath(each.id)}>{each.number}</Link>{' '}
+                            <span className="text-muted">{formatDate(each.dated)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ),
+                  },
+                ]),
+            ...(record.status === 'left_out'
+              ? [{ term: 'Why it was left out', value: <LongText>{record.reason}</LongText> }]
+              : []),
+          ]}
+        />
+      </Panel>
+      {record.status !== 'left_out' && (
+        <Panel title={`In ${label}`}>
+          <SummaryList
+            items={[
+              {
+                term: 'Sent',
+                value:
+                  record.sentAt === null
+                    ? 'Not yet'
+                    : `${formatTime(record.sentAt)}${record.sentBy === null ? '' : ` by ${record.sentBy}`}`,
+              },
+              {
+                term: `What ${label} says`,
+                value:
+                  record.ledgerStatus === null ? (
+                    'Not read yet'
+                  ) : (
+                    <>
+                      <Tag tone={ledgerTones[record.ledgerStatus]}>
+                        {ledgerStatuses[record.ledgerStatus]}
+                      </Tag>
+                      {record.ledgerPaidOn !== null && ` on ${formatDate(record.ledgerPaidOn)}`}
+                      {record.checkedAt !== null && (
+                        <span className="block text-sm text-muted">
+                          Read {formatTime(record.checkedAt)}
+                        </span>
+                      )}
+                    </>
+                  ),
+              },
+              ...(record.link === null
+                ? []
+                : [
+                    {
+                      term: 'Open it',
+                      value: (
+                        <a
+                          href={record.link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-link underline"
+                        >
+                          {record.number} in {label}
+                          <span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      ),
+                    },
+                  ]),
+            ]}
+          />
+          <LineTable
+            lines={record.lines}
+            currency={record.currency}
+            journal={record.kind === 'award'}
+          />
+        </Panel>
+      )}
+      <RecordHistory key={saves} load={history} what="this record" />
+    </>
+  );
+}
+
+export default function AccountsRecordPage() {
+  const recordId = useParam('recordId');
+  const { state, retry } = useLoad(loadAccountsRecord, recordId);
+  return (
+    <PaymentsScreen title="Record in your accounts">
+      <WhenLoaded state={state} label="Loading this record" retry={retry}>
+        {(loaded) => <RecordDetail key={loaded.id} loaded={loaded} />}
+      </WhenLoaded>
+    </PaymentsScreen>
+  );
+}

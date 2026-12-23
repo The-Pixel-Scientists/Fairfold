@@ -93,7 +93,6 @@ export function ReferenceEditor({
       <span className={reference === null ? 'text-muted' : 'text-ink'}>{reference ?? 'None'}</span>
       {canChange && (
         <Button
-          variant="quiet"
           onClick={() => {
             setValue(reference ?? '');
             setEditing(true);

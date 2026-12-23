@@ -29,6 +29,7 @@ import * as insightFile from './classification/insight.ts';
 import * as partyFile from './classification/party.ts';
 import * as passportFile from './classification/passport.ts';
 import * as pgbossFile from './classification/pgboss.ts';
+import * as peopleFile from './classification/people.ts';
 import * as privacyFile from './classification/privacy.ts';
 import * as volunteersFile from './classification/volunteers.ts';
 
@@ -150,6 +151,7 @@ export const PROCESSING_PURPOSES = [
   'communications',
   'fund_accounting',
   'volunteering',
+  'recruitment',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -202,6 +204,7 @@ export const DATA_SUBJECTS = [
   'listed_person',
   'donor',
   'volunteer',
+  'candidate',
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
 
@@ -284,6 +287,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   engage: engageFile.engage,
   connect: connectFile.connect,
   funds: fundsFile.funds,
+  people: peopleFile.people,
   volunteers: volunteersFile.volunteers,
   field: fieldFile.field,
   finder: finderFile.finder,
@@ -305,6 +309,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   engage: engageFile.engageSubjects,
   connect: connectFile.connectSubjects,
   funds: fundsFile.fundsSubjects,
+  people: peopleFile.peopleSubjects,
   volunteers: volunteersFile.volunteersSubjects,
   finder: finderFile.finderSubjects,
   atlas: atlasFile.atlasSubjects,
@@ -338,6 +343,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   engage: engageFile,
   connect: connectFile,
   funds: fundsFile,
+  people: peopleFile,
   volunteers: volunteersFile,
   field: fieldFile,
   finder: finderFile,

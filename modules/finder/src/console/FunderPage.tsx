@@ -245,6 +245,7 @@ function Contacts({
                       Edit
                     </RowButton>
                     <RowButton
+                      variant="dangerOutline"
                       about={name}
                       onClick={() => {
                         setOpen({ kind: 'remove', contact });

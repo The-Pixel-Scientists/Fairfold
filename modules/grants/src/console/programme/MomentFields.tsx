@@ -5,7 +5,7 @@ import { DateInput, FormField, Input } from '@pixel-scientists/ui';
 import type { Moment } from './roundDraft.ts';
 
 interface MomentFieldsProps {
-  /** Such as `opensAt`: the id of the date's first box, and the start of the time's id. */
+  /** Such as `opensAt`: the id of the date, and the start of the time's id. */
   id: string;
   /** Which moment it is, before "date" and "time": "Opening". */
   word: string;
@@ -17,7 +17,7 @@ interface MomentFieldsProps {
   zone: string;
 }
 
-/** A date in three boxes and a time. */
+/** A date and a time, side by side with their controls level. */
 export function MomentFields({
   id,
   word,
@@ -28,7 +28,7 @@ export function MomentFields({
   zone,
 }: MomentFieldsProps) {
   return (
-    <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+    <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
       <DateInput
         id={id}
         legend={`${word} date`}

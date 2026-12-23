@@ -20,6 +20,7 @@ export const FILTER_KEYS = [
   'byMembershipId',
   'from',
   'to',
+  'views',
 ] as const;
 
 export type FilterKey = (typeof FILTER_KEYS)[number];
@@ -49,6 +50,7 @@ export const draftOf = (filters: AuditFilters): Draft => ({
   byMembershipId: filters.byMembershipId ?? '',
   from: filters.from ?? '',
   to: filters.to ?? '',
+  views: filters.views ?? '',
 });
 
 const MESSAGES: Partial<Record<FilterKey, string>> = {

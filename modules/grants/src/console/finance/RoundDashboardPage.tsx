@@ -9,14 +9,13 @@ import {
   HorizontalBars,
   Link,
   PageHeader,
-  Stats,
   buttonClassName,
   kept,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, FunnelStep } from '@pixel-scientists/ui';
-import { LANGUAGE, dateFormatOf, formatNumber } from '@pixel-scientists/domain/platform';
+import { LANGUAGE, dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import type { RoundDashboard } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
@@ -31,10 +30,9 @@ import {
   loadRoundDashboard,
   narrowestStep,
   percent,
-  ONE_PLACE,
 } from './dashboards.ts';
 import { programmeDashboardPath } from './paths.ts';
-import { pounds } from './drafts.ts';
+import { RoundFigures } from './RoundFigures.tsx';
 
 const LAST_DAYS = 3;
 const TOP_COUNTRIES = 10;
@@ -90,54 +88,6 @@ const countryColumns: readonly Column<CountryRow>[] = [
   { key: 'country', header: 'Country', rowHeader: true, cell: (row) => countryName(row.code) },
   { key: 'applications', header: 'Applications', align: 'end', cell: (row) => row.applications },
 ];
-
-/** "1 grant", "3 grants". */
-const counted = (count: number, one: string, other: string) =>
-  `${String(count)} ${count === 1 ? one : other}`;
-const grantCount = (count: number) => counted(count, 'grant', 'grants');
-
-function Figures({ dashboard }: { dashboard: RoundDashboard }) {
-  const { figures, round } = dashboard;
-  const budget = round.budgetMinor;
-  return (
-    <Stats
-      label="Round summary"
-      items={[
-        {
-          label: 'Sent',
-          value: figures.submitted,
-          detail: `of ${String(figures.started)} started${figures.withdrawn > 0 ? `, ${String(figures.withdrawn)} withdrawn` : ''}`,
-        },
-        {
-          label: 'Eligible',
-          value: figures.eligible,
-          detail: `${percent(figures.eligible, figures.submitted)} of those sent`,
-        },
-        {
-          label: 'Asked for',
-          value: pounds(figures.askedMinor, dashboard.currency),
-          detail:
-            budget > 0 && figures.askedMinor > 0
-              ? `${formatNumber(figures.askedMinor / budget, ONE_PLACE)} times the ${pounds(budget, dashboard.currency)} budget, from ${counted(figures.asking, 'budget', 'budgets')}`
-              : `${counted(figures.asking, 'application', 'applications')} gave a budget`,
-        },
-        {
-          label: 'Awarded',
-          value: pounds(figures.awardedMinor, dashboard.currency),
-          detail:
-            budget > 0
-              ? `${percent(figures.awardedMinor, budget)} of the budget, ${grantCount(figures.awarded)}`
-              : grantCount(figures.awarded),
-        },
-        {
-          label: 'Decided',
-          value: figures.decided,
-          detail: `${String(Math.max(0, figures.submitted - figures.withdrawn - figures.decided))} still to decide`,
-        },
-      ]}
-    />
-  );
-}
 
 function FunnelPanel({ dashboard }: { dashboard: RoundDashboard }) {
   const steps = funnelOf(dashboard);
@@ -286,7 +236,7 @@ function DashboardView({ dashboard }: { dashboard: RoundDashboard }) {
   }
   return (
     <div className="flex flex-col gap-8">
-      <Figures dashboard={dashboard} />
+      <RoundFigures dashboard={dashboard} />
       <div className="grid gap-6 xl:grid-cols-5">
         <FunnelPanel dashboard={dashboard} />
         <DaysPanel dashboard={dashboard} />

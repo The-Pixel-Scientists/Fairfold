@@ -74,7 +74,7 @@ SET LOCAL lock_timeout = '30s';
 
 DO $roles$
 DECLARE
-  roles_version CONSTANT text := '13';
+  roles_version CONSTANT text := '14';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
@@ -121,6 +121,8 @@ DECLARE
     'owner_passport_deliver_share',            -- passport.deliver_share() (ADR 0084)
     'owner_passport_copy_shared_file',         -- passport.copy_shared_file() (ADR 0084)
     'owner_passport_ask_again',                -- passport.ask_again() (ADR 0084)
+    'owner_people_public_vacancies',           -- people.public_vacancies() (ADR 0077)
+    'owner_people_clear_candidate',             -- people.clear_candidate() (ADR 0077)
     'owner_atlas_set_open_sources',            -- atlas.set_open_sources() (ADR 0086)
     'owner_atlas_start_open_load',             -- atlas.start_open_load() (ADR 0086)
     'owner_atlas_add_open_grants',             -- atlas.add_open_grants() (ADR 0086)

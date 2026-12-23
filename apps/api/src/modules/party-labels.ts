@@ -4,7 +4,7 @@
 // Payments or a donor in Fund Accounting: an organisation's name, or a
 // person's, through the party module's own server.
 
-import { organisationNames, partyNames } from '@pixel-scientists/party/server';
+import { organisationNames, peopleByIds } from '@pixel-scientists/party/server';
 
 import type { TenantTransaction } from '../database.ts';
 
@@ -15,10 +15,12 @@ export async function partyLabels(
 ): Promise<ReadonlyMap<string, string>> {
   const ids = [...new Set(partyIds)];
   const names = new Map(await organisationNames(tx, ids));
-  for (const id of ids) {
-    if (names.has(id)) continue;
-    const own = (await partyNames.names(tx, id))?.find((name) => name.partyId === id);
-    if (own !== undefined) names.set(id, own.name);
+  const people = await peopleByIds(
+    tx,
+    ids.filter((id) => !names.has(id)),
+  );
+  for (const [id, { name, current }] of people) {
+    if (current && name !== null) names.set(id, name);
   }
   return names;
 }

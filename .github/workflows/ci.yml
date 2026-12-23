@@ -226,8 +226,10 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           # Playwright reads this but does not document it. It stops with an
-          # error if the number of weights is not the number of shards.
-          PWTEST_SHARD_WEIGHTS: ${{ github.event.pull_request.draft == true && '' || '70:75:84:114:152:117:98:95:90:106' }}
+          # error if the number of weights is not the number of shards, so a
+          # draft's six get none. The weights come first because an expression
+          # counts '' as false and would go on to what follows it.
+          PWTEST_SHARD_WEIGHTS: ${{ github.event.pull_request.draft != true && '70:75:84:114:152:117:98:95:90:106' || '' }}
           TPS_E2E_CHROMIUM_ONLY: ${{ github.event.pull_request.draft == true && '1' || '' }}
         run: pnpm test:e2e --shard="$SHARD"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -241,9 +243,11 @@ jobs:
 
   # The stack's specs took longer than one job may, so they are split. The
   # specs that need only the configured scenario run in three shards, each on
-  # its own stack, a whole file at a time. The manager journeys run in three
-  # more parts, one for each scenario they need, so none has to reseed, and
-  # the wave 1 journeys in one more, on their own seed (e2e/wave1/). The
+  # its own stack, a whole file at a time, shared out by how long each part
+  # takes: with equal shards the third finished in half the time of the others
+  # (medians of five runs up to 23 December 2026). The manager journeys run in
+  # three more parts, one for each scenario they need, so none has to reseed,
+  # and the wave 1 journeys in one more, on their own seed (e2e/wave1/). The
   # release images are scanned once, in the specs' first shard. Every journey
   # runs again in Firefox and in WebKit (Safari's engine), except on a draft
   # pull request, which runs them in Chromium only.
@@ -333,6 +337,7 @@ jobs:
         env:
           SCENARIO: ${{ matrix.scenario }}
           SHARD: ${{ matrix.shard }}
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.shard && '87:83:130' || '' }}
           JOURNEYS: ${{ matrix.journeys }}
           TPS_E2E_WAVE1: ${{ matrix.scenario == 'wave1' && '1' || '' }}
           TPS_E2E_BROWSER: ${{ matrix.browser || 'chromium' }}
@@ -347,6 +352,7 @@ jobs:
               --volume "$PWD:$PWD" --workdir "$PWD" \
               --volume "$HOME/.tps:/root/.tps:ro" \
               --env CI --env TPS_E2E_STACK=1 --env TPS_E2E_WAVE1 --env TPS_E2E_BROWSER \
+              --env PWTEST_SHARD_WEIGHTS \
               --env-file "$RUNNER_TEMP/e2e-manager" \
               "$PLAYWRIGHT_IMAGE" \
               node node_modules/@playwright/test/cli.js test "$@" 2>&1 |

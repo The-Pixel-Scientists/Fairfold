@@ -13,6 +13,7 @@ import { expectCrossTenantDenial } from '../cross-tenant.ts';
 import { addApplication } from '../grants/application-fixtures.ts';
 import { addRound, addStage } from '../grants/fixtures.ts';
 import { addPayee, addRequest, addStaff } from '../finance/fixtures.ts';
+import { addOwed } from '../finance/owed-fixtures.ts';
 import { addFund } from '../funds/fixtures.ts';
 import { addGovernanceParts, incidentRow, riskRow } from '../governance/fixtures.ts';
 import { addOrganisation } from '../party/fixtures.ts';
@@ -108,6 +109,13 @@ describe('the task tables', { timeout: 30_000 }, () => {
       payment_request_id: await addStaff(on).then(async (staff) =>
         addRequest(on, await addPayee(on), staff),
       ),
+    })));
+
+  it('denies finance.owed_task across tenants', () =>
+    expectCrossTenantDenial('finance.owed_task', async (client, on) => ({
+      tenant_id: on.id,
+      task_id: await addTask(client, on),
+      owed_id: (await addOwed(client, on, await addMember(client, on, ['programme_manager']))).owed,
     })));
 
   it('denies governance.meeting_task across tenants', () =>

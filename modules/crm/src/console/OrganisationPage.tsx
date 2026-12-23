@@ -3,10 +3,11 @@
 import { countryName, legalForms, rorDisplay } from '@pixel-scientists/party/contracts';
 import type { ConsoleOrganisation } from '@pixel-scientists/party/contracts';
 import {
-  CustomFieldsPanel,
   Button,
+  CustomFieldsPanel,
   DataTable,
   NotFoundPage,
+  OnThisPage,
   PageHeader,
   Panel,
   RecordTasksPanel,
@@ -196,108 +197,111 @@ function Loaded({ organisationId }: { organisationId: string }) {
                     />
                   ),
               )}
-              <Details organisation={organisation} changing={changing} />
-              <CustomFieldsPanel
-                id={organisation.id}
-                load={loadOrganisationFields}
-                save={saveOrganisationFields}
-                canEdit={may && record.status === 'active'}
-              />
-              <RecordTasksPanel
-                routes={{
-                  list: crmRoutes.listOrganisationTasks,
-                  add: crmRoutes.addOrganisationTask,
-                }}
-                params={{ organisationId: organisation.id }}
-                record="this organisation"
-              />
-              <Panel
-                title="Identifiers"
-                actions={
-                  may && editing === null && organisation.identifiers.length < 5 ? (
-                    <Button
-                      onClick={() => {
-                        changing.open('identifier');
-                      }}
-                    >
-                      Add identifier
-                    </Button>
-                  ) : undefined
-                }
-              >
-                <DataTable
-                  caption="Identifiers of this organisation"
-                  captionHidden
-                  columns={
-                    may && editing === null
-                      ? [
-                          ...identifierColumns,
-                          {
-                            key: 'actions',
-                            header: <span className="sr-only">Actions</span>,
-                            cell: (row) => (
-                              <IdentifierActions
-                                organisationId={organisation.id}
-                                row={row}
-                                onDone={changing.saved}
-                              />
-                            ),
-                          },
-                        ]
-                      : identifierColumns
-                  }
-                  rows={organisation.identifiers}
-                  rowKey={(row) => row.id}
-                  empty={<p className="text-muted">This organisation has no identifiers yet.</p>}
+              <OnThisPage>
+                <Details organisation={organisation} changing={changing} />
+                <CustomFieldsPanel
+                  id={organisation.id}
+                  load={loadOrganisationFields}
+                  save={saveOrganisationFields}
+                  canEdit={may && record.status === 'active'}
                 />
-                {editing === 'identifier' && (
-                  <AddIdentifierForm
-                    organisationId={organisation.id}
-                    taken={organisation.identifiers.map((row) => row.scheme)}
-                    onSaved={() => {
-                      changing.saved('Identifier added.');
-                    }}
-                    onCancel={() => {
-                      changing.open(null);
-                    }}
-                  />
+                <ContactsPanel
+                  organisation={organisation}
+                  may={may && editing === null && record.status === 'active'}
+                  onChanged={changing.saved}
+                />
+                <RecordTasksPanel
+                  routes={{
+                    list: crmRoutes.listOrganisationTasks,
+                    add: crmRoutes.addOrganisationTask,
+                  }}
+                  params={{ organisationId: organisation.id }}
+                  record="this organisation"
+                />
+                {extensions.map(
+                  ({ key, Panels }) =>
+                    Panels !== undefined && (
+                      <Panels
+                        key={key}
+                        organisationId={organisation.id}
+                        organisationName={organisation.name}
+                      />
+                    ),
                 )}
-              </Panel>
-              <ContactsPanel
-                organisation={organisation}
-                may={may && editing === null && record.status === 'active'}
-                onChanged={changing.saved}
-              />
-              <ExternalReferences
-                partyId={organisation.id}
-                kind="organisation"
-                references={record.externalReferences}
-                onChanged={retry}
-              />
-              <RelationshipsPanel partyId={organisation.id} partyKind="organisation" />
-              {extensions.map(
-                ({ key, Panels }) =>
-                  Panels !== undefined && (
-                    <Panels
-                      key={key}
+                <RelationshipsPanel partyId={organisation.id} partyKind="organisation" />
+                {record.lists.length > 0 && (
+                  <Panel title="Lists">
+                    <ul className="flex flex-col gap-1">
+                      {record.lists.map((list) => (
+                        <li key={list.id}>{list.name}</li>
+                      ))}
+                    </ul>
+                  </Panel>
+                )}
+                <EmailsPanel partyId={organisation.id} />
+                <Timeline partyId={organisation.id} active={record.status === 'active'} />
+                {/* What the record is matched on, and how it came to be: needed now and then, so it comes last. */}
+                <Panel
+                  title="Identifiers"
+                  actions={
+                    may && editing === null && organisation.identifiers.length < 5 ? (
+                      <Button
+                        onClick={() => {
+                          changing.open('identifier');
+                        }}
+                      >
+                        Add identifier
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  <DataTable
+                    caption="Identifiers of this organisation"
+                    captionHidden
+                    columns={
+                      may && editing === null
+                        ? [
+                            ...identifierColumns,
+                            {
+                              key: 'actions',
+                              header: <span className="sr-only">Actions</span>,
+                              cell: (row) => (
+                                <IdentifierActions
+                                  organisationId={organisation.id}
+                                  row={row}
+                                  onDone={changing.saved}
+                                />
+                              ),
+                            },
+                          ]
+                        : identifierColumns
+                    }
+                    rows={organisation.identifiers}
+                    rowKey={(row) => row.id}
+                    empty={<p className="text-muted">This organisation has no identifiers yet.</p>}
+                  />
+                  {editing === 'identifier' && (
+                    <AddIdentifierForm
                       organisationId={organisation.id}
-                      organisationName={organisation.name}
+                      taken={organisation.identifiers.map((row) => row.scheme)}
+                      onSaved={() => {
+                        changing.saved('Identifier added.');
+                      }}
+                      onCancel={() => {
+                        changing.open(null);
+                      }}
                     />
-                  ),
-              )}
-              {record.lists.length > 0 && (
-                <Panel title="Lists">
-                  <ul className="flex flex-col gap-1">
-                    {record.lists.map((list) => (
-                      <li key={list.id}>{list.name}</li>
-                    ))}
-                  </ul>
+                  )}
                 </Panel>
-              )}
-              <Merges kind="organisation" id={organisation.id} onUndone={changing.saved} />
-              <ValueHistory kind="organisation" id={organisation.id} />
-              <EmailsPanel partyId={organisation.id} />
-              <Timeline partyId={organisation.id} active={record.status === 'active'} />
+                <ExternalReferences
+                  partyId={organisation.id}
+                  kind="organisation"
+                  references={record.externalReferences}
+                  onChanged={retry}
+                />
+                <Merges kind="organisation" id={organisation.id} onUndone={changing.saved} />
+                <ValueHistory kind="organisation" id={organisation.id} />
+              </OnThisPage>
             </>
           );
         }}
@@ -306,7 +310,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
   );
 }
 
-/** One organisation: what other tools add, details, identifiers, contacts, lists, value history and timeline. */
+/** One organisation: details, contacts, what other tools add, lists and timeline, then its identifiers and history. */
 export default function OrganisationPage() {
   const id = useParam('organisationId');
   return (

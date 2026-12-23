@@ -155,6 +155,8 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     governance,
     funds,
     profile,
+    owed,
+    accounts,
     fundingMap,
     bids,
     dashboards,
@@ -197,6 +199,13 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       : null,
     // Only a member who looks after the organisation's own profile is asked to mend it.
     on('passport') && can('passport.profile.manage') ? settle(callApi(getProfile, {})) : null,
+    // Money owed is chased by whoever looks after it, and records are sent by whoever may.
+    on('finance') && can('finance.payments.read') && can('finance.owed.manage')
+      ? settle(callApi(financeRoutes.getOwedOverview, {}))
+      : null,
+    on('finance') && can('finance.payments.read') && can('finance.accounts.send')
+      ? settle(callApi(financeRoutes.getAccountsOverview, {}))
+      : null,
     on('atlas') && can('atlas.map.read') ? settle(callApi(getAtlasTodo, {})) : null,
     // Bids waiting to be signed off are already among the approvals above.
     on('finder') && can('finder.bids.manage') ? settle(callApi(getFinderTodo, {})) : null,
@@ -417,6 +426,30 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         action: 'Choose funds',
       });
     }
+  }
+  if (owed !== null) {
+    add({
+      key: 'owed',
+      tone: 'warning',
+      count: owed.counts.readyToChase,
+      one: 'late payment to chase',
+      other: 'late payments to chase',
+      detail: 'Money owed to you, late, and nobody has been in touch lately.',
+      to: '/payments/owed?show=chase',
+      action: 'Chase them',
+    });
+  }
+  if (accounts?.link) {
+    add({
+      key: 'accounts_refused',
+      tone: 'warning',
+      count: accounts.counts.failed,
+      one: 'record refused by your accounts package',
+      other: 'records refused by your accounts package',
+      detail: 'It did not take them. Each says why.',
+      to: '/payments/accounts/records?show=failed',
+      action: 'Put them right',
+    });
   }
   if (field !== null) {
     add({

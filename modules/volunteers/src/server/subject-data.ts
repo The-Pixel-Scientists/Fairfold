@@ -165,6 +165,23 @@ export const subjectTables: Readonly<Record<string, SubjectTable>> = {
     ],
     personal: ['detail'],
   },
+  'volunteers.notice': {
+    through: 'volunteer_id',
+    parent: VOLUNTEER,
+    internal: [
+      'tenant_id',
+      'id',
+      'volunteer_id',
+      'kind',
+      'shift_id',
+      'shifts',
+      'status',
+      'outcome_code',
+      'created_at',
+      'updated_at',
+    ],
+    personal: [],
+  },
 };
 
 type Tables = Record<string, Record<string, unknown>>;

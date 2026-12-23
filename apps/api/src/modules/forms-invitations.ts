@@ -8,6 +8,11 @@
 
 import type { Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/forms';
+import {
+  formDefinitionSchema,
+  type Answers,
+  type FormDefinition,
+} from '@pixel-scientists/domain/forms';
 import type { FormInvitations } from '@pixel-scientists/engage/server';
 
 type Tables = Pick<DB, 'forms.form' | 'forms.form_version' | 'forms.response'> & {
@@ -72,6 +77,44 @@ export async function latestResponse(
     .limit(1)
     .executeTakeFirst();
   return row?.id ?? null;
+}
+
+/** A form's newest published questions, whether or not it still takes answers. */
+export async function formQuestions(
+  tx: Transaction<unknown>,
+  formId: string,
+): Promise<FormDefinition | null> {
+  if (!(await formsOn(tx))) return null;
+  const row = await db(tx)
+    .selectFrom('forms.form_version')
+    .select('definition')
+    .where('form_id', '=', formId)
+    .where('status', '=', 'published')
+    .orderBy('version', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  return row === undefined ? null : formDefinitionSchema.parse(row.definition);
+}
+
+/** One response's answers, with the questions as they were when it was sent. */
+export async function formResponse(
+  tx: Transaction<unknown>,
+  responseId: string,
+): Promise<{ readonly definition: FormDefinition; readonly answers: Answers } | null> {
+  if (!(await formsOn(tx))) return null;
+  const row = await db(tx)
+    .selectFrom('forms.response as r')
+    .innerJoin('forms.form_version as v', 'v.id', 'r.form_version_id')
+    .select(['r.answers', 'v.definition'])
+    .where('r.id', '=', responseId)
+    .where('r.status', '=', 'submitted')
+    .executeTakeFirst();
+  return row === undefined
+    ? null
+    : {
+        definition: formDefinitionSchema.parse(row.definition),
+        answers: row.answers as Answers,
+      };
 }
 
 export const formInvitations: FormInvitations = {

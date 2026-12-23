@@ -27,6 +27,7 @@
     "@pixel-scientists/impact": "workspace:*",
     "@pixel-scientists/insight": "workspace:*",
     "@pixel-scientists/passport": "workspace:*",
+    "@pixel-scientists/people": "workspace:*",
     "@pixel-scientists/privacy": "workspace:*",
     "@pixel-scientists/ui": "workspace:*",
     "@pixel-scientists/volunteers": "workspace:*",

@@ -31,7 +31,7 @@ function RowAction({
   onClick: () => void;
 }): ReactNode {
   return (
-    <Button variant="quiet" onClick={onClick}>
+    <Button onClick={onClick}>
       {verb} <span className="sr-only">for {who}</span>
     </Button>
   );
@@ -244,7 +244,7 @@ export function InvitationsTable({ invitations, zone, empty, onRevoke }: Invitat
       align: 'end',
       cell: (invitation) => (
         <Button
-          variant="quiet"
+          variant="dangerOutline"
           onClick={() => {
             onRevoke(invitation);
           }}

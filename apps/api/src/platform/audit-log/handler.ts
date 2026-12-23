@@ -13,6 +13,7 @@ import {
   type AuditSearchPage,
   type listAuditEvents,
   type searchAuditEvents,
+  VIEW_ACTION_PATTERN,
 } from '@pixel-scientists/domain/platform/audit-log';
 import { isRoleOf, type Permission, type Role } from '@pixel-scientists/domain/platform';
 import type { AuditChanges } from '@pixel-scientists/db';
@@ -113,6 +114,8 @@ export async function readAuditPage(
               ),
             ]),
         ...(query.action === undefined ? [] : [eb('action', '=', query.action)]),
+        // One pattern for the log, its search and its export, shared with the apps.
+        ...(query.views === undefined ? [] : [eb('action', '!~', VIEW_ACTION_PATTERN)]),
         ...(query.entityType === undefined ? [] : [eb('entity_type', '=', query.entityType)]),
         ...(query.entityId === undefined
           ? []

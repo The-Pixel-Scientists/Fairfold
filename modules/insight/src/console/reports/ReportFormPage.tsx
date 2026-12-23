@@ -68,7 +68,9 @@ function Form({ before }: { before: ReportDefinition | null }) {
       throw new ProblemError(400, 'Choose what to count and try again.', {
         errors: [
           ...(draft.source === '' ? [{ field: 'source', message: 'Choose a question.' }] : []),
-          ...(draft.round === '' ? [{ field: 'filters', message: 'Choose a round.' }] : []),
+          ...(draft.round === ''
+            ? [{ field: 'filters', message: 'Choose a round, or a year of recruitment.' }]
+            : []),
         ],
       });
     }
@@ -223,7 +225,7 @@ function Form({ before }: { before: ReportDefinition | null }) {
             legend="Break down by"
             name="breakdown"
             id="groupBy"
-            hint="A breakdown can be run once every applicant in the round has been told the decision."
+            hint="A breakdown can be run once every applicant in the round has been told the decision. A year of recruitment has totals only."
             error={form.errorFor('groupBy')}
             value={draft.breakdown}
             onValueChange={(chosen) => {
@@ -272,18 +274,19 @@ function RoundField({
 }) {
   const { state, retry } = useLoad(loadMonitoringRounds);
   return (
-    <WhenLoaded state={state} label="Loading the rounds" retry={retry}>
+    <WhenLoaded state={state} label="Loading what can be counted" retry={retry}>
       {({ rounds }) =>
         rounds.length === 0 && value === '' ? (
-          <Notice tone="neutral" title="No round asks the questions yet">
+          <Notice tone="neutral" title="There is nothing to count yet">
             A round's equality monitoring form is chosen on the round's page. Once a round has one,
-            and has closed, a report can count its answers.
+            and has closed, a report can count its answers. Recruitment asks its own questions, and
+            a report can count them once a financial year is over.
           </Notice>
         ) : (
           <FormField
-            label="Round"
+            label="Round, or year of recruitment"
             id="filters"
-            hint="The report counts this round's answers once the round has closed."
+            hint="The report counts the answers once the round has closed or the year is over."
             error={error}
           >
             <Select
@@ -293,14 +296,14 @@ function RoundField({
                 onChange(event.target.value);
               }}
             >
-              <option value="">Choose a round</option>
+              <option value="">Choose what to count</option>
               {rounds.map((round) => (
                 <option key={round.id} value={round.id}>
                   {round.programmeTitle}: {round.title}
                 </option>
               ))}
               {value !== '' && !rounds.some((round) => round.id === value) && (
-                <option value={value}>A round that no longer asks the questions</option>
+                <option value={value}>One that no longer asks the questions</option>
               )}
             </Select>
           </FormField>
