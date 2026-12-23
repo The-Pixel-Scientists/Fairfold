@@ -13,7 +13,8 @@ Open the programme and choose **Download set-up**. The file holds:
 
 - the programme's title, summary, description and kind, and its decision
   emails;
-- each round, with its dates, budget and stages;
+- its rounds, with their dates, budgets and stages. A file holds the newest ten,
+  and the page says so when it is full;
 - each stage's criteria and questions for reviewers;
 - the application form, the equality monitoring form and the progress report
   form;
@@ -27,7 +28,7 @@ Open the programme and choose **Download set-up**. The file holds:
 - the saved views of the programme's submissions, if you may read submissions.
 
 A file holds up to 1,000 labels, 1,000 saved views and 1,000 reviewers a round.
-Any past that stay behind.
+Any past that stay behind, as do saved views of a round that is not in it.
 
 It holds no applications and nobody's name. A saved view that looks for one
 applicant or organisation, or that has words in its search, stays behind,
@@ -51,15 +52,15 @@ hand.
 Labels, teams and fields are matched to what you have by name or key. Nothing
 of yours is changed.
 
-| In the file                                  | What happens                                                                                             |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| A label you do not have                      | It is added. One you have archived stays archived                                                        |
-| A field you do not have                      | It is added if you may also change your organisation's settings. Otherwise it is left out                |
-| A field you have, set up in another way      | Yours stays as it is, and whatever in the file uses it is left out                                       |
-| A team                                       | It is matched by name. Teams are never added                                                             |
-| A reviewer, or an owner in a flow or a view  | They are found again only in the organisation the file came from. The file holds a reference, not a name |
-| A report question that measures an indicator | The question is kept. The link to the indicator is kept only if you have that indicator                  |
-| A saved view with a name you use already     | It is added with the programme's title after its name                                                    |
+| In the file | What happens |
+| --- | --- |
+| A label you do not have | It is added. One you have archived stays archived |
+| A field you do not have | It is added if you may also change your organisation's settings. Otherwise it is left out |
+| A field you have, set up in another way | Yours stays as it is, and whatever in the file uses it is left out |
+| A team | It is matched by name. Teams are never added |
+| A reviewer, or an owner in a flow or a view | They are found again only in the organisation the file came from. The file holds a reference, not a name |
+| A report question that measures an indicator | The question is kept. The link to the indicator is kept only if you have that indicator |
+| A saved view with a name you use already | It is added with the programme's title after its name |
 
 A flow never ends up looser than it was. If a path or a rule depends on
 something you do not have, the whole path or rule is left out. If only the

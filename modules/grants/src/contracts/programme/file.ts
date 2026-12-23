@@ -31,7 +31,7 @@ import { programmeMessages } from './messages.ts';
 import { line } from './text.ts';
 import { emailTemplatesInputSchema } from './templates.ts';
 
-/** The most rounds one file holds. */
+/** The most rounds one file holds. A programme with more has its newest in the file. */
 export const MAX_FILE_ROUNDS = 10;
 
 /** The largest file the import route reads. */
