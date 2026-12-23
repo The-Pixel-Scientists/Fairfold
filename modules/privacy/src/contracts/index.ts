@@ -91,6 +91,52 @@ export {
   type DpiaInput,
   type DpiaUpdate,
 } from './dpias.ts';
+export {
+  getLegalHold,
+  getLegalHoldHistory,
+  holdReasons,
+  holdStates,
+  legalHoldInputSchema,
+  legalHoldPageSchema,
+  legalHoldQuerySchema,
+  legalHoldRoutes,
+  legalHoldSchema,
+  legalHoldUpdateSchema,
+  liftLegalHold,
+  listLegalHolds,
+  placeLegalHold,
+  updateLegalHold,
+  type LegalHold,
+  type LegalHoldInput,
+  type LegalHoldQuery,
+  type LegalHoldUpdate,
+} from './holds.ts';
+export {
+  getPortalRequest,
+  getPortalSetting,
+  listPortalRequests,
+  listRequestMessages,
+  MAX_REQUEST_MESSAGES,
+  portalRequestInputSchema,
+  portalRequestListSchema,
+  portalRequestRoutes,
+  portalRequestSchema,
+  portalSettingSchema,
+  requestMessageInputSchema,
+  sendPortalRequest,
+  staffRequestMessageListSchema,
+  updatePortalSetting,
+  withdrawPortalRequest,
+  writePortalMessage,
+  writeRequestMessage,
+  type PortalRequest,
+  type PortalRequestInput,
+  type PortalRequestList,
+  type PortalSetting,
+  type RequestMessage,
+  type RequestMessageInput,
+  type StaffRequestMessages,
+} from './portal-requests.ts';
 export { privacyMessages, type PrivacyMessage } from './messages.ts';
 export {
   createProcessingActivity,
@@ -129,8 +175,10 @@ export {
   extensionInputSchema,
   extensionReasons,
   getRightsRequest,
+  getRightsRequestHistory,
   identityChecks,
   listRightsRequests,
+  loggedChannels,
   pauseInputSchema,
   pauseReasons,
   pauseRightsRequest,
@@ -181,12 +229,14 @@ export {
 } from './overview.ts';
 export { privacyRoutes } from './routes.ts';
 export {
+  getErasurePreview,
   getRequestErasure,
   getRequestExport,
   requestErasureInputSchema,
   startRequestErasure,
   startRequestExport,
   subjectActionRoutes,
+  type ErasurePreview,
 } from './subject-actions.ts';
 export {
   completeRequestTask,

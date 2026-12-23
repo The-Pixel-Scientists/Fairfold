@@ -3,7 +3,7 @@
 // The form's outline: its sections, and the questions of the one that is
 // showing. Selecting an item shows its settings beside them.
 
-import type { FormField } from '@pixel-scientists/domain/forms';
+import { measuresOf, type FormField } from '@pixel-scientists/domain/forms';
 import { Button, cx, Tag } from '../index.ts';
 
 import type { Section } from './draft.ts';
@@ -106,6 +106,7 @@ function notesOf(field: FormField): string {
     field.identity ? 'Hidden from blind reviewers' : '',
     'eligibility' in field && field.eligibility !== undefined ? 'Stops some applicants' : '',
     field.savesTo === undefined ? '' : 'One of your fields',
+    measuresOf(field) === undefined ? '' : 'An indicator',
   ]
     .filter(Boolean)
     .join(' · ');

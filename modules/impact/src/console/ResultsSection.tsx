@@ -24,6 +24,7 @@ import { createResult, removeResult, updateResult } from '../contracts/index.ts'
 import type {
   Framework,
   ProgrammeChoiceList,
+  ReportChoiceList,
   Result,
   ResultPage,
   ResultSource,
@@ -33,6 +34,7 @@ import { saveText } from './download.ts';
 import {
   exportTheResults,
   loadGrantChoices,
+  loadReportChoices,
   loadResult,
   loadResults,
   MAX_GRANT_CHOICES,
@@ -85,6 +87,30 @@ function useGrantChoices(programmeId: string, wanted: boolean): Grants {
   return found?.programmeId === programmeId ? found.grants : { state: 'loading' };
 }
 
+type Reports = ReportChoiceList['reports'];
+const noReports: Reports = [];
+
+/** The progress reports the chosen application has sent; none while they load or if they cannot be read. */
+function useReportChoices(applicationId: string, wanted: boolean): Reports {
+  const [found, setFound] = useState<{ applicationId: string; reports: Reports } | null>(null);
+  useEffect(() => {
+    if (!wanted || applicationId === '') return;
+    let current = true;
+    loadReportChoices(applicationId).then(
+      ({ reports }) => {
+        if (current) setFound({ applicationId, reports });
+      },
+      () => {
+        if (current) setFound({ applicationId, reports: noReports });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [applicationId, wanted]);
+  return wanted && found?.applicationId === applicationId ? found.reports : noReports;
+}
+
 /** `body.evidence.1.caption` is the caption box of the second file. */
 function boxFor(field: string): string {
   const index = /^body\.evidence\.(\d+)\./.exec(field)?.[1];
@@ -118,8 +144,10 @@ function ResultDialog({
   const [programmeId, setProgrammeId] = useState(scope);
   const [source, setSource] = useState<ResultSource>('manual');
   const [applicationId, setApplicationId] = useState('');
+  const [reportId, setReportId] = useState('');
   const reported = offersReports && source === 'monitoring_report';
   const grants = useGrantChoices(programmeId, reported);
+  const reports = useReportChoices(applicationId, reported);
   const [periodStart, setPeriodStart] = useState(result?.periodStart ?? '');
   const [periodEnd, setPeriodEnd] = useState(result?.periodEnd ?? '');
   const indicator = framework.indicators[indicatorId];
@@ -139,6 +167,7 @@ function ResultDialog({
       'periodEnd',
       'source',
       'applicationId',
+      'reportId',
       'value',
       'note',
       ...evidence.map((_, index) => captionBox(index)),
@@ -172,6 +201,7 @@ function ResultDialog({
             indicatorId,
             programmeId: programmeId === '' ? null : programmeId,
             applicationId: reported ? applicationId : null,
+            reportId: reported && reportId !== '' ? reportId : null,
             periodStart,
             periodEnd,
             value: figure,
@@ -230,6 +260,7 @@ function ResultDialog({
                 onChange={(event) => {
                   setProgrammeId(event.currentTarget.value);
                   setApplicationId('');
+                  setReportId('');
                 }}
               >
                 <option value="">All programmes</option>
@@ -301,6 +332,7 @@ function ResultDialog({
                 value={applicationId}
                 onChange={(event) => {
                   setApplicationId(event.currentTarget.value);
+                  setReportId('');
                 }}
               >
                 <option value="">Choose an application</option>
@@ -310,6 +342,28 @@ function ResultDialog({
                       {label}
                     </option>
                   ))}
+              </Select>
+            </FormField>
+          )}
+          {reports.length > 0 && (
+            <FormField
+              id="reportId"
+              label="Progress report it was in"
+              optional
+              error={form.errorFor('reportId')}
+            >
+              <Select
+                value={reportId}
+                onChange={(event) => {
+                  setReportId(event.currentTarget.value);
+                }}
+              >
+                <option value="">None of these</option>
+                {reports.map(({ id, title }) => (
+                  <option key={id} value={id}>
+                    {title}
+                  </option>
+                ))}
               </Select>
             </FormField>
           )}
@@ -543,13 +597,13 @@ export function ResultsSection({
       cell: (row) =>
         row.applicationId !== null && canReadGrants ? (
           <Link to={submissionPath(row.applicationId)}>
-            {sourceWords[row.source]}
+            {row.report ?? sourceWords[row.source]}
             <span className="sr-only">
               , the application for {nameOf(row)}, {formatPeriod(row.periodStart, row.periodEnd)}
             </span>
           </Link>
         ) : (
-          sourceWords[row.source]
+          (row.report ?? sourceWords[row.source])
         ),
     },
     // Shown once a listed result has a file, so a funder that attaches none has no column of noughts.

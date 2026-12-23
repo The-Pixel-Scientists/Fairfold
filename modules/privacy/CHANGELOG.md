@@ -10,6 +10,7 @@ Planned as `privacy-v0.1.0`, the first release, for the wave 1 launch in March
 
 ### Added
 
+- The way between Data Protection's own pages is a row of tabs under the title.
 - Rights requests with deadline tracking, extensions and a clock you can stop.
 - Export and erasure of a person's data across every tool, each started by a
   named person.
@@ -22,12 +23,24 @@ Planned as `privacy-v0.1.0`, the first release, for the wave 1 launch in March
   settings, such as bank holidays, as well as weekends.
 - Everyone who may manage rights requests gets an email when a request is due
   within 7 days and again if it becomes overdue. The email names no one.
+- People send a request from the applicant portal, after confirming it is
+  them, follow it there, write to you about it and withdraw it. You choose
+  whether the portal takes requests and what the page says.
+- Legal holds: nobody can erase a person while one is open, and their closed
+  requests, form responses and job applications are not deleted for their age.
+- Before anyone erases a person, the request shows what the law keeps, until
+  when, and why.
+- Closed requests, lifted holds and breaches are deleted after six years, or
+  the period you set under Data retention.
+- Each request shows who changed it and when.
 - Rights requests, breaches, assessments, activities and processors reach the
   warehouse as codes, counts and dates, without whose request it was
   (migration 0405, #370).
 
 ### Changed
 
+- Recording a request picks the person from a search instead of asking for
+  the id of their record.
 - A breach whose current assessment says the ICO need not be told no longer
   counts down to, or past, the 72-hour deadline.
 - Records of processing lists your own activities and processors first, and

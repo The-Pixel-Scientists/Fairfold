@@ -4,6 +4,8 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { reportMessages } from '@pixel-scientists/grants/contracts';
+
 import { stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import { api, detail, manager, ok, page, programmes, stages, summary, uuid } from './fixtures.ts';
@@ -24,6 +26,7 @@ const report = (n: number, change: object = {}) => ({
   opensOn: '2027-06-16',
   writable: false,
   returnNotes: [],
+  covers: null,
   daysLate: -30,
   body: null,
   definition: null,
@@ -228,7 +231,32 @@ describe('a submission’s progress reports', () => {
     expect(calls.find(({ key }) => key === `POST ${REPORTS}`)?.body).toEqual({
       title: 'Final report',
       dueOn: '2028-03-31',
+      covers: null,
     });
+  });
+
+  it('asks for both days of the period a report covers, or neither', async () => {
+    const covers = { from: '2027-04-01', to: '2028-03-31' };
+    const calls = reads({
+      [`POST ${REPORTS}`]: () => ({
+        status: 201,
+        body: report(3, { title: 'Final report', dueOn: '2028-03-31', covers }),
+      }),
+    });
+    const { user, panel } = await openTab();
+    await user.type(await panel.findByRole('textbox', { name: /^Report title/ }), 'Final report');
+    const date = (name: string, value: string) =>
+      fireEvent.change(panel.getByLabelText(name), { target: { value } });
+    date('Due on', '2028-03-31');
+    date('First day', '2027-04-01');
+    await user.click(panel.getByRole('button', { name: 'Add the report' }));
+    expect(await panel.findAllByText(reportMessages.coversBoth)).not.toHaveLength(0);
+    expect(calls.some(({ key }) => key === `POST ${REPORTS}`)).toBe(false);
+
+    date('Last day', '2028-03-31');
+    await user.click(panel.getByRole('button', { name: 'Add the report' }));
+    expect(await panel.findByText('Final report added.')).toBeTruthy();
+    expect(calls.find(({ key }) => key === `POST ${REPORTS}`)?.body).toMatchObject({ covers });
   });
 });
 

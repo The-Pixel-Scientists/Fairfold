@@ -32,8 +32,9 @@ end.
 5. Choose **Save period**.
 
 The page says the period is saved. The kinds with a changeable period are the
-audit log (minimum 365 days), contact import rows (minimum 30 days) and contact
-import jobs (minimum 90 days). You can make a period longer or shorter, but
+audit log (minimum 365 days), contact import rows (minimum 30 days), contact
+import jobs (minimum 90 days), rights requests and lifted legal holds, and data
+breaches (both kept for 2,190 days, six years, with a minimum of 365). You can make a period longer or shorter, but
 never shorter than its platform minimum. The longest you can enter is 36,500
 days.
 
@@ -86,8 +87,10 @@ Who can do what:
   deleted. Find the person and create a new one.
 - If the export fails, the page says no file was made. Create it again.
 
-The software does not keep your record of the request. Your own notes are that
-record.
+If you use [Data Protection](../../modules/privacy/docs/rights-requests.md), log
+the request there and start the export from it: that keeps your record. The
+person can also send it themselves from the applicant portal. Without that
+tool, your own notes are the record.
 
 ## When a person asks you to erase their data
 
@@ -120,6 +123,8 @@ What happens:
   details a payment went to are kept, with the payment, as the record of where
   the money went: the law expects that record for at least 6 years, and
   Fairfold keeps payments for 7. With the person erased, they name nobody.
+- If Data Protection holds a [legal hold](../../modules/privacy/docs/legal-holds.md)
+  on the person, the erasure is refused until somebody lifts it.
 - The erasure is recorded. If the operator restores a backup, the restore
   re-applies the erasure, so the data does not come back.
 

@@ -60,6 +60,13 @@ export {
   type JobOutputType,
   type StoredFileType,
 } from './types.ts';
+export {
+  cleanPicture,
+  MAX_PICTURE_SIDE,
+  pictureTypes,
+  type CleanPicture,
+  type PictureType,
+} from './picture.ts';
 export { downloadJobFile, fileRoutes } from './routes.ts';
 export {
   beginUploadBodySchema,

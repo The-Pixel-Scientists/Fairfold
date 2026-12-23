@@ -18,7 +18,13 @@ import type { ButtonVariant, UseSubmit } from '@pixel-scientists/ui';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
-import { ENGAGE_PATH, EVENTS_PATH, STORIES_PATH, TEMPLATES_PATH } from './paths.ts';
+import {
+  ENGAGE_PATH,
+  EVENTS_PATH,
+  PUBLIC_PAGE_PATH,
+  STORIES_PATH,
+  TEMPLATES_PATH,
+} from './paths.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
 export function useParam(name: string): string {
@@ -37,6 +43,10 @@ const denied = {
   'engage.stories.manage': {
     title: 'You cannot write stories',
     advice: 'Ask an administrator at your funder to let you write stories.',
+  },
+  'engage.page.manage': {
+    title: 'You cannot change the public page',
+    advice: 'Ask an administrator at your funder to let you look after the public page.',
   },
   'engage.events.manage': {
     title: 'You cannot make events',
@@ -74,7 +84,13 @@ const sections = [
 
 /** The way between Communications' own pages, under the title of each. */
 export function EngageSections() {
-  return <SectionTabs label="Communications sections" sections={sections} />;
+  const page = useCan('engage.page.manage');
+  return (
+    <SectionTabs
+      label="Communications sections"
+      sections={page ? [...sections, { to: PUBLIC_PAGE_PATH, label: 'Public page' }] : sections}
+    />
+  );
 }
 
 /** A link that looks like a button, for going to another page. */

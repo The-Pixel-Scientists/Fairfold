@@ -11,13 +11,20 @@ export const privacyMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
   hiddenCharactersText: 'Remove hidden characters.',
   listedOnce: 'List each item once.',
+  /** For the person asking, who need not know what each right is called. */
+  portalKind: 'Choose what you want.',
   requestKind:
     'Choose the kind of request: access, rectification, erasure, restriction, portability, objection, automated decision or complaint.',
   requestChannel:
-    'Choose how the request arrived: email, post, phone, in person, web form, social media or another way.',
+    'Choose how the request arrived: email, post, phone, in person, web form, social media, the portal or another way.',
   identityCheck:
     'Choose where the identity check is: not started, proof asked for, verified, not needed or failed.',
   summary: 'Enter a short summary of what the person asked for.',
+  requestSummary: 'Say what you are asking for.',
+  requestMessage: 'Write your message.',
+  holdReason:
+    'Choose why their records are held: a legal claim, an investigation, a regulator, safeguarding or another reason.',
+  holdReview: 'Enter a review date after today.',
   clockState: 'Choose a status: running, paused, extended, overdue or closed.',
   dueWithinDays: 'Enter a whole number of days from 0 to 366.',
   pauseReason: 'Choose why the clock stops: to confirm identity or to clarify the request.',

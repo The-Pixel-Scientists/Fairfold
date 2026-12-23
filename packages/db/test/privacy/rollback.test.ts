@@ -28,6 +28,8 @@ describe('the privacy migrations down', { timeout: 30_000 }, () => {
   ])("%s refuses while its tables hold a row, even another tenant's", async (folder, what) => {
     const down = await readFile(join(MIGRATIONS_FOLDER, folder, 'down.sql'), 'utf8');
     await asRoleIn('migrator', other.id, async (client) => {
+      // Emails other test files left waiting stop 0089 sooner, for its other reason.
+      await client.query("DELETE FROM pgboss.job WHERE name LIKE 'privacy.%'");
       await expect(client.query(down)).rejects.toThrow(
         `Migration ${folder.slice(0, 4)} cannot be rolled back while ${what} hold rows`,
       );

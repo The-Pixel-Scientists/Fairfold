@@ -12789,6 +12789,130 @@ exports[`the shipped map > matches the committed register 1`] = `
     "article9Condition": null,
     "columns": [
       {
+        "column": "awards_from",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "created_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "heading",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "public",
+      },
+      {
+        "column": "id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "include_individuals",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "introduction",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "public",
+      },
+      {
+        "column": "published",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "show_amounts",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "show_awards",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "show_stories",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "updated_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "updated_by",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+    ],
+    "dataCategories": [],
+    "dataSubjects": [],
+    "highestSensitivity": "internal",
+    "legalBasis": "legitimate_interests",
+    "processors": [
+      "hosting",
+      "backup",
+      "email",
+    ],
+    "purpose": "communications",
+    "subjectPath": {
+      "kind": "none",
+      "reason": "The funder's own words and choices.",
+    },
+    "table": "engage.public_page",
+  },
+  {
+    "article9Condition": null,
+    "columns": [
+      {
         "column": "body",
         "perField": false,
         "retention": {
@@ -12921,6 +13045,14 @@ exports[`the shipped map > matches the committed register 1`] = `
     "article9Condition": null,
     "columns": [
       {
+        "column": "covers_pictures",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "created_at",
         "perField": false,
         "retention": {
@@ -13037,6 +13169,280 @@ exports[`the shipped map > matches the committed register 1`] = `
       "kind": "party",
     },
     "table": "engage.story_consent",
+  },
+  {
+    "article9Condition": null,
+    "columns": [
+      {
+        "column": "alt_text",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "caption",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "created_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "created_by",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "credit",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "file_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "removed_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "shows_people",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "story_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "updated_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "updated_by",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "usage_right",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+    ],
+    "dataCategories": [],
+    "dataSubjects": [],
+    "highestSensitivity": "internal",
+    "legalBasis": "consent",
+    "processors": [
+      "hosting",
+      "backup",
+      "email",
+    ],
+    "purpose": "communications",
+    "subjectPath": {
+      "kind": "none",
+      "reason": "A picture in a story; who can be recognised in it is each story picture person row.",
+    },
+    "table": "engage.story_picture",
+  },
+  {
+    "article9Condition": null,
+    "columns": [
+      {
+        "column": "consent_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "created_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "picture_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "story_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+    ],
+    "dataCategories": [
+      "other",
+    ],
+    "dataSubjects": [
+      "applicant",
+      "applicant_contact",
+    ],
+    "highestSensitivity": "internal",
+    "legalBasis": "consent",
+    "processors": [
+      "hosting",
+      "backup",
+      "email",
+    ],
+    "purpose": "communications",
+    "subjectPath": {
+      "column": "consent_id",
+      "kind": "join",
+      "table": "engage.story_consent",
+    },
+    "table": "engage.story_picture_person",
+  },
+  {
+    "article9Condition": null,
+    "columns": [
+      {
+        "column": "application_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "created_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "created_by",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "reason",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+    ],
+    "dataCategories": [],
+    "dataSubjects": [],
+    "highestSensitivity": "internal",
+    "legalBasis": "legitimate_interests",
+    "processors": [
+      "hosting",
+      "backup",
+      "email",
+    ],
+    "purpose": "communications",
+    "subjectPath": {
+      "kind": "none",
+      "reason": "The funder's choice about an award, with staff's reason; the grant is its own record.",
+    },
+    "table": "engage.unlisted_award",
   },
   {
     "article9Condition": null,
@@ -25133,6 +25539,22 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "covers_from",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "covers_to",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "created_at",
         "perField": false,
         "retention": {
@@ -29251,6 +29673,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "report_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "reported_by",
         "perField": false,
         "retention": {
@@ -29476,6 +29906,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "recorded_by",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "report_id",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
@@ -37390,7 +37828,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "approx_records",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37398,7 +37839,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "approx_subjects",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37406,7 +37850,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "became_aware_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37414,7 +37861,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "consequences",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "special_category",
       },
@@ -37422,7 +37872,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37430,7 +37883,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "data_categories",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37438,7 +37894,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "description",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "special_category",
       },
@@ -37446,7 +37905,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "discovered_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37454,7 +37916,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "ico_late_reason",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37462,7 +37927,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "ico_notified_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37470,7 +37938,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "ico_recorded_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37478,7 +37949,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "ico_recorded_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37486,7 +37960,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "ico_reference",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "personal",
       },
@@ -37494,7 +37971,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37502,7 +37982,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "measures",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "personal",
       },
@@ -37510,7 +37993,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "recorded_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37518,7 +38004,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "subjects_notice_method",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37526,7 +38015,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "subjects_notified_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37534,7 +38026,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "subjects_recorded_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37542,7 +38037,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "subjects_recorded_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37550,7 +38048,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "tenant_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37558,7 +38059,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37566,7 +38070,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37600,7 +38107,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "assessed_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37608,7 +38118,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "breach_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37616,7 +38129,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37624,7 +38140,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37632,7 +38151,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "notify_ico",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37640,7 +38162,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "notify_subjects",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37648,7 +38173,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "rationale",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "special_category",
       },
@@ -37656,7 +38184,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "risk_level",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37664,7 +38195,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "tenant_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_breach",
         },
         "sensitivity": "internal",
       },
@@ -37895,6 +38429,247 @@ exports[`the shipped map > matches the committed register 1`] = `
       "reason": "It records the tenant's processing, not a person.",
     },
     "table": "privacy.dpia_processing_activity",
+  },
+  {
+    "article9Condition": "legal_claims",
+    "columns": [
+      {
+        "column": "created_at",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "created_by",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "details",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "special_category",
+      },
+      {
+        "column": "id",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "lifted_at",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "lifted_by",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "person_id",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "reason",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "review_on",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "updated_at",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "updated_by",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+    ],
+    "dataCategories": [
+      "other",
+    ],
+    "dataSubjects": [
+      "applicant",
+      "applicant_contact",
+      "staff_member",
+      "reviewer",
+    ],
+    "highestSensitivity": "special_category",
+    "legalBasis": "legal_obligation",
+    "processors": [
+      "hosting",
+      "backup",
+    ],
+    "purpose": "data_protection",
+    "subjectPath": {
+      "column": "person_id",
+      "kind": "party",
+    },
+    "table": "privacy.legal_hold",
+  },
+  {
+    "article9Condition": null,
+    "columns": [
+      {
+        "column": "created_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "introduction",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "staff_check",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "takes_requests",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "updated_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "updated_by",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+    ],
+    "dataCategories": [],
+    "dataSubjects": [],
+    "highestSensitivity": "internal",
+    "legalBasis": "legal_obligation",
+    "processors": [
+      "hosting",
+      "backup",
+    ],
+    "purpose": "data_protection",
+    "subjectPath": {
+      "kind": "none",
+      "reason": "It records the tenant's processing, not a person.",
+    },
+    "table": "privacy.portal_setting",
   },
   {
     "article9Condition": null,
@@ -38240,7 +39015,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38248,7 +39026,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38256,7 +39037,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "kind",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38264,7 +39048,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "months",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38272,7 +39059,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "occurred_on",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38280,7 +39070,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "reason_code",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38288,7 +39081,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "recorded_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38296,7 +39092,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "request_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38304,7 +39103,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "tenant_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38333,21 +39135,38 @@ exports[`the shipped map > matches the committed register 1`] = `
     "table": "privacy.request_clock_event",
   },
   {
-    "article9Condition": null,
+    "article9Condition": "legal_claims",
     "columns": [
       {
-        "column": "created_at",
+        "column": "author_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
       {
-        "column": "due_on",
+        "column": "body",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "special_category",
+      },
+      {
+        "column": "created_at",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38355,31 +39174,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
-        },
-        "sensitivity": "internal",
-      },
-      {
-        "column": "kind",
-        "perField": false,
-        "retention": {
-          "kind": "tenant_lifetime",
-        },
-        "sensitivity": "internal",
-      },
-      {
-        "column": "outcome_code",
-        "perField": false,
-        "retention": {
-          "kind": "tenant_lifetime",
-        },
-        "sensitivity": "internal",
-      },
-      {
-        "column": "recipient_membership_id",
-        "perField": false,
-        "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38387,15 +39185,21 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "request_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
       {
-        "column": "status",
+        "column": "side",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38403,7 +39207,137 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "tenant_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+    ],
+    "dataCategories": [
+      "identity",
+      "other",
+    ],
+    "dataSubjects": [
+      "applicant",
+      "applicant_contact",
+      "staff_member",
+      "reviewer",
+    ],
+    "highestSensitivity": "special_category",
+    "legalBasis": "legal_obligation",
+    "processors": [
+      "hosting",
+      "backup",
+    ],
+    "purpose": "data_protection",
+    "subjectPath": {
+      "column": "request_id",
+      "kind": "join",
+      "table": "privacy.rights_request",
+    },
+    "table": "privacy.request_message",
+  },
+  {
+    "article9Condition": null,
+    "columns": [
+      {
+        "column": "created_at",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "due_on",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "id",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "kind",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "outcome_code",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "recipient_membership_id",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "request_id",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "status",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38411,7 +39345,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38439,7 +39376,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "assigned_to",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38447,7 +39387,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "completed_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38455,7 +39398,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "completed_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38463,7 +39409,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38471,7 +39420,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38479,7 +39431,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "due_on",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38487,7 +39442,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38495,7 +39453,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "module_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38503,7 +39464,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "request_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38511,7 +39475,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "tenant_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38519,7 +39486,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "title",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "personal",
       },
@@ -38527,7 +39497,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38535,7 +39508,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38570,7 +39546,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "channel",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38578,7 +39557,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "clock_state",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38586,7 +39568,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38594,7 +39579,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "created_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38602,7 +39590,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "due_on",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38610,7 +39601,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "erasure_job_request_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38618,7 +39612,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "export_job_request_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38626,7 +39623,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38634,7 +39634,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "identity_check",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38642,7 +39645,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "kind",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38650,7 +39656,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "received_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38658,7 +39667,21 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "received_on",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "sent_by",
+        "perField": false,
+        "retention": {
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38666,7 +39689,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "subject_person_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38674,7 +39700,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "summary",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "special_category",
       },
@@ -38682,7 +39711,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "tenant_id",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38690,7 +39722,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_at",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },
@@ -38698,7 +39733,10 @@ exports[`the shipped map > matches the committed register 1`] = `
         "column": "updated_by",
         "perField": false,
         "retention": {
-          "kind": "tenant_lifetime",
+          "defaultDays": 2190,
+          "kind": "tenant_policy",
+          "minimumDays": 365,
+          "policy": "privacy_rights_request",
         },
         "sensitivity": "internal",
       },

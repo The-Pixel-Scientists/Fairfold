@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Emailed reminders of a rights request's due date (migration 0390). Home
+// Emails about a rights request. First, reminders of its due date (migration 0390): Home
 // shows the requests that are due or late, but only to someone who signs in;
 // a statutory deadline should not hang on that. Each morning the worker's
 // scan writes one row for each member who may manage requests, for each open
@@ -8,6 +8,10 @@
 // and queues the send for each row in the same transaction. A row's key is
 // the request, the kind, the due date and the member, so a repeat scan adds
 // nothing and a request whose due date moves is reminded about the new one.
+//
+// Two more kinds are written as they happen (migration 0433, notices.ts):
+// `received` when a request arrives from the portal, and `message` when one
+// side has written to the other or the request's dates have changed.
 //
 // The email names the kind of request, its due date and a link to it. It
 // never names the person the request is about or what they asked: a
@@ -21,6 +25,9 @@ import { privacyDb, type Tx } from '../context.ts';
 export const REMIND_DAYS = 7;
 
 export type RequestReminderKind = 'due_soon' | 'overdue';
+
+/** Every kind of email about a request. */
+export type RequestEmailKind = RequestReminderKind | 'received' | 'message';
 
 const DAY = 86_400_000;
 
@@ -112,9 +119,10 @@ const WEEKDAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric
 
 /** The email, in the words of docs/CONTENT-STYLE.md. It names no person and nothing they asked. */
 export function requestReminderEmail(input: {
-  readonly kind: RequestReminderKind;
+  readonly kind: RequestEmailKind;
   readonly requestKind: string;
-  readonly dueOn: string;
+  /** Null while its clock is stopped, or once it is closed. */
+  readonly dueOn: string | null;
   readonly givenName: string | null;
   /** The request's page, or null where the console's address is not set. */
   readonly link: string | null;
@@ -123,20 +131,33 @@ export function requestReminderEmail(input: {
 }): { subject: string; text: string } {
   const what = `${kindNames[input.requestKind] ?? 'rights'} request`;
   const a = /^[aeiou]/.test(what) ? 'An' : 'A';
-  const day = formatDay(input.dueOn, WEEKDAY, input.formats);
-  const lead =
-    input.kind === 'overdue'
-      ? `${a} ${what} was due on ${day} and is still open. That is past the time the law allows, so please answer it as soon as you can.`
-      : `${a} ${what} is due on ${day}. Please answer it by then, or record an extension if the law allows one.`;
+  const day = input.dueOn === null ? null : formatDay(input.dueOn, WEEKDAY, input.formats);
+  const due = day === null ? '' : ` It is due on ${day}.`;
+  const words: Readonly<Record<RequestEmailKind, { subject: string; lead: string }>> = {
+    overdue: {
+      subject: `Rights request overdue since ${day ?? 'its due date'}`,
+      lead: `${a} ${what} was due on ${day ?? 'its due date'} and is still open. That is past the time the law allows, so please answer it as soon as you can.`,
+    },
+    due_soon: {
+      subject: `Rights request due on ${day ?? 'its due date'}`,
+      lead: `${a} ${what} is due on ${day ?? 'its due date'}. Please answer it by then, or record an extension if the law allows one.`,
+    },
+    received: {
+      subject: 'New rights request from the portal',
+      lead: `${a} ${what} has arrived from the portal, and its clock has started.${due}`,
+    },
+    message: {
+      subject: 'News on a rights request',
+      lead: `The person who sent ${a.toLowerCase()} ${what} has written to you about it, or withdrawn it.${due}`,
+    },
+  };
+  const { subject, lead } = words[input.kind];
   const open =
     input.link === null
       ? 'Sign in to Fairfold and open it from Data Protection, under Requests.'
       : `Open it here: ${input.link}`;
   return {
-    subject:
-      input.kind === 'overdue'
-        ? `Rights request overdue since ${day}`
-        : `Rights request due on ${day}`,
+    subject,
     text: [
       `Hello ${input.givenName ?? 'there'},`,
       '',
@@ -149,6 +170,27 @@ export function requestReminderEmail(input: {
   };
 }
 
+/** The email to the person who sent a request from the portal. It says nothing of what was asked or written. */
+export function senderUpdateEmail(input: {
+  readonly funder: string;
+  readonly givenName: string | null;
+  /** The request's page in the portal. */
+  readonly link: string;
+}): { subject: string; text: string } {
+  return {
+    subject: `Your request to ${input.funder} about your data`,
+    text: [
+      `Hello ${input.givenName ?? 'there'},`,
+      '',
+      `There is an update on the request you sent ${input.funder} about your personal data. Sign in to read it:`,
+      '',
+      input.link,
+      '',
+      'If you did not send a request, please tell them.',
+    ].join('\n'),
+  };
+}
+
 /** What the send needs from the platform. */
 export interface RequestReminderDependencies {
   /** The member's own address and given name, if they are active and may still manage requests. */
@@ -156,6 +198,17 @@ export interface RequestReminderDependencies {
     tx: Tx,
     membershipId: string,
   ) => Promise<{ readonly email: string; readonly givenName: string | null } | null>;
+  /** The address, given name and portal page for the person who sent a request, with the funder's name, if their account may still send one. */
+  readonly sender: (
+    tx: Tx,
+    membershipId: string,
+    requestId: string,
+  ) => Promise<{
+    readonly email: string;
+    readonly givenName: string | null;
+    readonly funder: string;
+    readonly link: string;
+  } | null>;
   /** The console page of a request, or null where the console's address is not set. */
   readonly requestLink: (tx: Tx, requestId: string) => Promise<string | null>;
   readonly send: (email: {
@@ -190,6 +243,7 @@ export function sendRequestReminder(deps: RequestReminderDependencies) {
         'm.recipient_membership_id',
         'm.request_id',
         'r.kind as request_kind',
+        'r.sent_by',
         'r.clock_state',
         eb.cast<string | null>('r.due_on', 'text').as('request_due_on'),
       ])
@@ -206,28 +260,45 @@ export function sendRequestReminder(deps: RequestReminderDependencies) {
         .where('id', '=', job.reminderId)
         .execute();
 
-    if (row.clock_state === 'closed') {
+    const toSender = row.kind === 'message' && row.recipient_membership_id === row.sent_by;
+    const dated = row.kind === 'due_soon' || row.kind === 'overdue';
+
+    // Closing a request is itself news to either side; every other email is about an open one.
+    if (row.clock_state === 'closed' && row.kind !== 'message') {
       await finish('skipped', 'request_closed');
       return 'done';
     }
-    if (row.request_due_on !== row.reminder_due_on) {
+    if (dated && row.request_due_on !== row.reminder_due_on) {
       await finish('skipped', 'date_moved');
       return 'done';
     }
-    const recipient = await deps.recipient(tx, row.recipient_membership_id);
-    if (recipient === null || recipient.email === '') {
-      await finish('skipped', 'no_recipient');
-      return 'done';
+    let to: string;
+    let email: { subject: string; text: string };
+    if (toSender) {
+      const sender = await deps.sender(tx, row.recipient_membership_id, row.request_id);
+      if (sender === null || sender.email === '') {
+        await finish('skipped', 'no_recipient');
+        return 'done';
+      }
+      to = sender.email;
+      email = senderUpdateEmail(sender);
+    } else {
+      const recipient = await deps.recipient(tx, row.recipient_membership_id);
+      if (recipient === null || recipient.email === '') {
+        await finish('skipped', 'no_recipient');
+        return 'done';
+      }
+      to = recipient.email;
+      email = requestReminderEmail({
+        formats: await funderFormats(tx),
+        kind: row.kind as RequestEmailKind,
+        requestKind: row.request_kind,
+        dueOn: dated ? row.reminder_due_on : row.request_due_on,
+        givenName: recipient.givenName,
+        link: await deps.requestLink(tx, row.request_id),
+      });
     }
-    const email = requestReminderEmail({
-      formats: await funderFormats(tx),
-      kind: row.kind as RequestReminderKind,
-      requestKind: row.request_kind,
-      dueOn: row.reminder_due_on,
-      givenName: recipient.givenName,
-      link: await deps.requestLink(tx, row.request_id),
-    });
-    const sent = await deps.send({ to: recipient.email, ...email, requestId: job.requestId });
+    const sent = await deps.send({ to, ...email, requestId: job.requestId });
     if (!sent.sent && deps.transient(sent.code)) return 'retry';
     await (sent.sent ? finish('sent', null) : finish('failed', 'delivery_failed'));
     return 'done';

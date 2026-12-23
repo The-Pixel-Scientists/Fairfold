@@ -67,6 +67,13 @@ Enter when and how: email, post, phone or in person.
 Recording, changing, assessing and telling each write an audit event, as does
 opening a breach. The event holds ids and codes, never the description.
 
+## How long it is kept
+
+A breach is deleted, with its assessments, six years after anyone last changed
+or assessed it. You can set another period, from a year upwards, under
+**Settings**, **Data retention**. Article 33(5) says to document every breach
+but not for how long, so check the period with your adviser.
+
 ## Next
 
 - Your incident runbook, for the steps to contain and investigate. If you host

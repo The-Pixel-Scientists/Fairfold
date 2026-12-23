@@ -31,6 +31,7 @@ const entry = (n: number, step: string, daysLate: number, state = 'due') => ({
   organisation: { id: uuid(300 + n), name: 'Larkspur Community Hall' },
   title: `Year ${String(n)} report`,
   dueOn: '2027-01-31',
+  covers: { from: '2026-08-01', to: '2027-01-31' },
   state,
   step,
   daysLate,

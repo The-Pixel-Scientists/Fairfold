@@ -259,6 +259,8 @@ export const subjectTables: Readonly<
         'application_id',
         'title',
         'due_on',
+        'covers_from',
+        'covers_to',
         'state',
         'submitted_at',
         'submitted_message_id',

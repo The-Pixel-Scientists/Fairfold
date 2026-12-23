@@ -131,6 +131,13 @@ describe('grants.progress_report', { timeout: 30_000 }, () => {
     ['refuses an untrimmed title', { title: 'Year 1 report ' }, '23514'],
     ['refuses a title with a line break', { title: 'Year 1\nreport' }, '23514'],
     ['refuses a title of 121 characters', { title: 'a'.repeat(121) }, '23514'],
+    ['accepts the period it covers', { covers_from: '2026-07-01', covers_to: '2027-06-30' }, 'ok'],
+    ['refuses half a period', { covers_from: '2026-07-01' }, '23514'],
+    [
+      'refuses a period that ends before it starts',
+      { covers_from: '2027-07-01', covers_to: '2027-06-30' },
+      '23514',
+    ],
     ['refuses a state it does not know', { state: 'late' }, '23514'],
     ['refuses a sent report with no time sent', { state: 'submitted' }, '23514'],
     [

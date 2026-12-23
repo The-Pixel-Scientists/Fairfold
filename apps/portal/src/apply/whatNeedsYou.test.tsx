@@ -34,6 +34,7 @@ const report = (n: number, change: object) => ({
   step: 'upcoming',
   submittedAt: null,
   opensOn: `2026-1${String(n)}-01`,
+  covers: null,
   writable: true,
   returnNotes: [],
   ...change,

@@ -17,6 +17,7 @@ import {
 } from '../../contracts/index.ts';
 import {
   changedColumns,
+  isDuplicate,
   isMissingReference,
   isRefusedByState,
   privacyDb,
@@ -32,6 +33,7 @@ import {
   readEventRows,
   readRequestRow,
   selectRequests,
+  SENT_ONCE,
   toClockEvent,
   toRightsRequest,
 } from './read.ts';
@@ -63,13 +65,14 @@ export function requestHandlers(deps: PrivacyDependencies) {
     requests: Summary[];
     nextCursor: string | null;
   }> {
-    const { kind, state, dueWithinDays, cursor } = input.query;
+    const { kind, state, channel, dueWithinDays, cursor } = input.query;
     const offset = decodeCursor(cursor);
     if (offset === null) throw deps.refuse(400, refusals.page);
     const env = await clockEnv(deps, tx, context);
 
     let query = selectRequests(privacyDb(tx));
     if (kind !== undefined) query = query.where('r.kind', '=', kind);
+    if (channel !== undefined) query = query.where('r.channel', '=', channel);
     if (state === 'paused' || state === 'closed') query = query.where('r.clock_state', '=', state);
     if (state === 'running' || state === 'extended') {
       query = query.where('r.clock_state', '=', state).where('r.due_on', '>=', env.today);
@@ -207,6 +210,10 @@ export function requestHandlers(deps: PrivacyDependencies) {
     const { kind, channel, summary, identityCheck } = input.body;
     const found = await readRequestRow(tx, requestId, 'update');
     if (found === undefined) throw deps.notFound();
+    if (found.channel !== channel && (found.channel === 'portal' || channel === 'portal')) {
+      const message = refusals.portalChannel;
+      throw deps.refuse(400, message, [{ field: 'body.channel', message }]);
+    }
     const after = { kind, channel, identity_check: identityCheck };
     const changes = changedColumns(
       TABLE,
@@ -230,6 +237,7 @@ export function requestHandlers(deps: PrivacyDependencies) {
           .execute();
       } catch (error) {
         if (isRefusedByState(error)) throw deps.refuse(409, refusals.erased);
+        if (isDuplicate(error, SENT_ONCE)) throw deps.refuse(409, refusals.sameKindOpen);
         throw error;
       }
       await context.audit.record({

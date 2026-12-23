@@ -428,6 +428,16 @@ export const permissions = {
     scopes: ['tenant'],
     stepUp: true,
   },
+  'privacy.holds.manage': {
+    app: 'console',
+    label: "Hold a person's records for a legal reason",
+    scopes: ['tenant'],
+  },
+  'privacy.requests.send': {
+    app: 'portal',
+    label: 'Send requests about their own data',
+    scopes: ['own_person'],
+  },
   'privacy.breaches.manage': {
     app: 'console',
     label: 'Record personal data breaches',
@@ -711,6 +721,12 @@ export const permissions = {
   'engage.events.manage': {
     app: 'console',
     label: 'Make events and record who was invited and who came',
+    scopes: ['tenant'],
+  },
+  // It decides what anyone on the internet can read about the funder's awards.
+  'engage.page.manage': {
+    app: 'console',
+    label: 'Set up the public page of what you fund, and choose which awards it shows',
     scopes: ['tenant'],
   },
   'connect.clients.read': {

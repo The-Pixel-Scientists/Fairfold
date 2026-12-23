@@ -14,6 +14,8 @@
 //     total, and a table controls no condition (it is no choice question);
 //   - a file question lists each type once, is never aggregate only, and
 //     controls no condition or eligibility rule;
+//   - each of the funder's own fields, questions from the bank and indicators
+//     is asked once, and an indicator of money in pounds;
 //   - identity and file questions are personal or above, and a question is
 //     special category exactly when it is aggregate only (ADRs 0030, 0032).
 
@@ -145,6 +147,7 @@ export function definitionProblems(definition: DefinitionShape): Problem[] {
   const ids = new Set<string>();
   const earlier = new Map<string, FormField>();
   const saved = new Set<string>();
+  const measured = new Set<string>();
   const useId = (id: string, path: Path) => {
     if (ids.has(id)) problems.push({ path: [...path, 'id'], message: m.idUsedTwice });
     ids.add(id);
@@ -185,6 +188,15 @@ export function definitionProblems(definition: DefinitionShape): Problem[] {
         if (saved.has(target))
           problems.push({ path: [...here, 'savesTo'], message: m.savesToTwice });
         saved.add(target);
+      }
+      if ((field.type === 'number' || field.type === 'currency') && field.measures !== undefined) {
+        if (measured.has(field.measures.indicatorId)) {
+          problems.push({ path: [...here, 'measures'], message: m.measuresTwice });
+        }
+        measured.add(field.measures.indicatorId);
+        if (field.type === 'currency' && field.currency !== 'GBP') {
+          problems.push({ path: [...here, 'currency'], message: m.measuresCurrency });
+        }
       }
       earlier.set(field.id, field);
     });

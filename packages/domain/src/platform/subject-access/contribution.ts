@@ -9,6 +9,7 @@
 
 import type { ModuleId } from '../modules.ts';
 import type { ErasureCounts } from './erasure.ts';
+import type { ErasureKept } from './keep.ts';
 import type { SubjectData } from './schemas.ts';
 
 /**
@@ -46,4 +47,18 @@ export interface ErasureSubject {
 export interface ErasureContribution<M extends ModuleId, Tx> {
   readonly module: M;
   readonly erase: (tx: Tx, subjects: readonly ErasureSubject[]) => Promise<ErasureCounts>;
+  /**
+   * What `erase` leaves about these parties because the law says to keep it
+   * (ADR 0070): counts and dates by basis, read before or after the erasure
+   * as the API's own role, for staff to see before they start one.
+   * Left out by a module that keeps nothing.
+   */
+  readonly kept?: (tx: Tx, partyIds: readonly string[]) => Promise<readonly ErasureKept[]>;
 }
+
+/**
+ * Whether anything stops these parties being erased today, such as a legal
+ * hold (ADR 0070). It also makes anyone placing a hold wait until the
+ * caller's transaction ends, so a hold and an erasure never cross.
+ */
+export type ErasureHold<Tx> = (tx: Tx, partyIds: readonly string[]) => Promise<boolean>;

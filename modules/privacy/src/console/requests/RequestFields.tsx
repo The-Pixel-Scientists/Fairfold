@@ -2,11 +2,17 @@
 
 import { FormField, Select, Textarea } from '@pixel-scientists/ui';
 
+import { loggedChannels } from '../../contracts/index.ts';
 import type { RightsRequestUpdate } from '../../contracts/index.ts';
 import { Options } from '../parts.tsx';
 import { channelWords, identityWords, kindWords } from '../words.ts';
 
 export const REQUEST_FIELDS = ['kind', 'channel', 'identityCheck', 'summary'] as const;
+
+/** Only the person can send a request from the portal, so nobody logs one as from there. */
+const loggedWords = Object.fromEntries(
+  loggedChannels.map((channel) => [channel, channelWords[channel]]),
+);
 
 interface Props {
   errorFor: (field: string) => string | undefined;
@@ -22,11 +28,15 @@ export function RequestFields({ errorFor, initial }: Props) {
           <Options words={kindWords} />
         </Select>
       </FormField>
-      <FormField label="How it arrived" id="channel" error={errorFor('channel')}>
-        <Select name="channel" defaultValue={initial?.channel ?? 'email'}>
-          <Options words={channelWords} />
-        </Select>
-      </FormField>
+      {initial?.channel === 'portal' ? (
+        <input type="hidden" name="channel" value="portal" />
+      ) : (
+        <FormField label="How it arrived" id="channel" error={errorFor('channel')}>
+          <Select name="channel" defaultValue={initial?.channel ?? 'email'}>
+            <Options words={loggedWords} />
+          </Select>
+        </FormField>
+      )}
       <FormField
         label="Identity check"
         id="identityCheck"

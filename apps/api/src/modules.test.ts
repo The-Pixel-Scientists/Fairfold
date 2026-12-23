@@ -125,7 +125,7 @@ import {
   sharingRoutes as formsSharingRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
-import { engageRoutes } from '@pixel-scientists/engage/contracts';
+import { engageRoutes, publicPageRoutes } from '@pixel-scientists/engage/contracts';
 import { engageSubjectRules } from '@pixel-scientists/engage/server';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { fundsSubjectRules } from '@pixel-scientists/funds/server';
@@ -340,6 +340,7 @@ describe('composeModules', () => {
       ...Object.values(partyPreferenceRoutes),
       ...Object.values(paymentsRoutes),
       ...Object.values(engageRoutes),
+      ...Object.values(publicPageRoutes),
       ...Object.values(fundsRoutes),
       ...Object.values(fieldRoutes),
     ]);
@@ -534,6 +535,7 @@ describe('the module compositions', () => {
       'forms',
       'privacy',
       'finance',
+      'engage',
       'volunteers',
       'field',
       'passport',

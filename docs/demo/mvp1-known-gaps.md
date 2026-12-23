@@ -29,11 +29,10 @@ and most of them are for whoever runs the install:
 
 ## By tool
 
-- **Grants.** A programme's set-up file holds its texts, emails, rounds,
-  stages, rubrics and forms, but not its flow, labels, saved views,
-  reminders, reviewer assignments or own fields: those are set up again by
-  hand. A ranked community vote is counted by points; transferable votes are
-  not offered.
+- **Grants.** A programme's set-up file does not hold the settings of a
+  community vote, or the programme's business case, risks and partners: those
+  are set up again by hand. A ranked community vote is counted by points;
+  transferable votes are not offered.
 - **CRM.** It links to no other system, such as Twenty or Salesforce.
 - **Due Diligence.** No politically exposed person or adverse-media checks.
   Filling in a visit with no signal comes with the Field App. Screening reads
@@ -44,16 +43,18 @@ and most of them are for whoever runs the install:
 - **Forms.** A form on a funder's own website takes no files, and only a form
   that needs no sign-in can go there. The Compose kit and the Helm chart serve
   it; the Google Cloud module and the demo do not yet.
-- **Data Protection.** Requests arrive by hand, not from the applicant
-  portal.
-  Statutory retention periods for privacy records are not set. The request
-  clock counts weekends and the days off a funder records in settings.
+- **Data Protection.** People send a request from the applicant portal, but
+  the export does not come back to them there: staff check it and send it.
+  Closed requests and breaches go after six years unless a funder sets its
+  own period; that length is our judgement, so ask your adviser. Impact
+  assessments and records of processing are kept for good.
 - **Reporting.** Personal data goes to a funder's warehouse only if it
-  chooses, and then only names, contact details and addresses, without anyone's
-  choices about being contacted. A feed to BigQuery or PostgreSQL can run within about ten minutes of a change, not the instant one
-  happens, and the demo sends to neither. An equality
-  monitoring report counts one question for one round, not a programme or a
-  year, and in a small round a breakdown hides most of its figures.
+  chooses, and then only names, contact details and addresses, without
+  anyone's choices about being contacted. A feed to BigQuery or PostgreSQL
+  can run within about ten minutes of a change, not the instant one happens,
+  and the demo sends to neither. An equality monitoring report counts one
+  question for one round, not a programme or a year, and in a small round a
+  breakdown hides most of its figures.
 - **Payments.** The link to Xero was tested against a stand-in, not a live
   organisation, and no other accounts package can be linked yet. Money owed
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
@@ -63,16 +64,16 @@ and most of them are for whoever runs the install:
   charity's own activities. It holds no income and no fund balances. The
   funds an award draws on choose its accounts in the accounts package, but
   moves between budgets are not sent. A fund has one currency.
-- **Impact.** A result links to the application but not to the monitoring
-  report it came from, and indicators are not yet a question type in Forms.
+- **Impact.** A progress report's form can ask for indicators; a survey or a
+  public form in Forms cannot yet.
 - **Governance.** Trustees read their papers in the portal and cannot vote or
   comment there. An interest somebody declares in their own words is checked
   against applications only once staff link it to the organisation's record.
   Safeguarding concerns have no register yet: they wait for records that only
   named people may open.
-- **Communications.** A mailing's purposes are the shared record's own list,
-  not the funder's. There is no public page of what a funder funds, and
-  stories take no pictures.
+- **Communications.** The public page of what a funder funds is one page in a
+  fixed layout, with the funder's own words, look and choice of what it shows.
+  Stories take pictures and not video.
 - **Integrations.** API clients read and do not change. Agents read, and
   save drafts for a person to use; no tool proposes a change to a record.
   There is no software development kit, and nothing brings data in from the
@@ -132,9 +133,9 @@ The demo at [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) runs an
 invented funder on made-up data, wiped every night. Three things there are
 thinner than they look:
 
-- **Communications.** Until the demo's mail relay is set up, a new mailing
-  ends with every delivery failed. The mailing marked as sent was never
-  sent.
+- **Communications.** Everyone in the demo has an email address on a domain
+  reserved for examples. Mail to one is counted as sent and never handed to a
+  mail server, so a mailing there reads as sent and reaches nobody.
 - **Integrations.** The seeded API client's secret was shown to no one, so
   it cannot be used: make a new client to try the API. The seeded webhook
   is paused and points under example.org, so the demo calls no outside

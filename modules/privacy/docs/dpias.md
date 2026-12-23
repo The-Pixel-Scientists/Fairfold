@@ -59,9 +59,9 @@ signing off again.
 ## Review dates
 
 The register shows each DPIA's status: Draft, In review, Signed off or Review
-due. A signed-off DPIA should become Review due when its review date comes. At
-the time of writing the software does not do this on its own, and sends no
-reminder. Look at the review dates in the register each month.
+due. The **Overview** lists every signed-off DPIA whose review date is within
+60 days or has passed, soonest first, so look there. The status itself stays
+Signed off when the date comes, and nobody is sent a reminder.
 
 ## Copy a template
 

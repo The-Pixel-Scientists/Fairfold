@@ -586,6 +586,7 @@ export {
   remindReport,
   removeReport,
   reportInputSchema,
+  reportPeriodSchema,
   reportListSchema,
   reportReturnSchema,
   returnNoteSchema,
@@ -620,6 +621,7 @@ export {
   type LadderStep,
   type Report,
   type ReportInput,
+  type ReportPeriod,
   type ReportList,
   type ReportReturn,
   type ReportAnswers,
@@ -740,6 +742,15 @@ export {
   type ProgrammeFileInput,
   type ProgrammeImport,
 } from './programme/file.ts';
+export {
+  MAX_FILE_LABELS,
+  MAX_FILE_REVIEWERS,
+  MAX_FILE_VIEWS,
+  type FlowFile,
+  type LabelsFile,
+  type RemindersFile,
+  type ViewsFile,
+} from './programme/file-parts.ts';
 export {
   exportProgrammeFile,
   importProgrammeFile,
