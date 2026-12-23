@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the fundraising schema (migration 0414, ADR
+// Field classification for the fundraising schema (migration 0427, ADR
 // 0016, ADR 0075): what supporters give, promise and are asked for, and the
 // Gift Aid claimed on it. Every record about a supporter names a party of
 // the shared record, and subject access includes it.
@@ -12,7 +12,7 @@
 // The name and home address on a Gift Aid declaration, and on the lines of
 // a claim, are kept for as long as HMRC asks: six years after the end of
 // the financial year of the last gift claimed on. The nightly sweep then
-// empties them (migration 0415). A declaration nothing was claimed on has
+// empties them (migration 0428). A declaration nothing was claimed on has
 // no such day, and an erasure empties it at once.
 
 import type {

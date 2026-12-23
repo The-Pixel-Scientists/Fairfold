@@ -17,7 +17,7 @@
 // a time each row holds, so no tenant setting applies
 // (test/forms/retention.test.ts). The map names the policy on those fixed
 // rules, so the policies the function accepts are exactly the map's, which
-// the retention sweep calls. Migration 0415 adds gift_aid_records, which
+// the retention sweep calls. Migration 0428 adds gift_aid_records, which
 // empties a claim's names and addresses and deletes nothing
 // (test/fundraising/retention.test.ts).
 

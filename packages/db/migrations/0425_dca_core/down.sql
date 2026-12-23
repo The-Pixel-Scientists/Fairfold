@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0412, down: remove the dca schema, in reverse order. Dropping
+-- Migration 0425, down: remove the dca schema, in reverse order. Dropping
 -- it would lose every project, purchase and contract (switching the tool
 -- off, by contrast, keeps them), so this refuses, before it changes anything,
 -- while any dca table holds a row. Row-level security hides every
@@ -20,7 +20,7 @@ BEGIN
                               dca_table);
   END LOOP;
 EXCEPTION WHEN check_violation THEN
-  RAISE EXCEPTION 'Migration 0412 cannot be rolled back while dca holds rows: they would be lost with the schema.'
+  RAISE EXCEPTION 'Migration 0425 cannot be rolled back while dca holds rows: they would be lost with the schema.'
     USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
 END
 $refuse$;

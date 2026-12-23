@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0413, up: a result may come from one of the charity's own
+-- Migration 0426, up: a result may come from one of the charity's own
 -- projects (ADR 0074), so what direct work achieved is reported against the
 -- same frameworks as what grants achieved. Such a result names the project
 -- and its source is project. Like a result from a grantee's report, the pair

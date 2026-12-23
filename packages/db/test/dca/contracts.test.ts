@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migration 0412 copy lists and caps from the dca contracts.
+// The checks in migration 0425 copy lists and caps from the dca contracts.
 // This reads each check back from the database and compares it with what it
 // copies, so neither can change alone. packages/db has no dependency on a
 // module, so the contracts are loaded by path at run time rather than
@@ -51,7 +51,7 @@ function check(name: string): string {
 const literals = (name: string) =>
   [...check(name).matchAll(/'((?:[^']|'')*)'::text/g)].map((match) => match[1] ?? '');
 
-describe('the dca checks in migration 0412', () => {
+describe('the dca checks in migration 0425', () => {
   it('copy the states of an approval, its workflow and the ways to share a cost', () => {
     expect(literals('purchase_approval_status')).toEqual(dca.purchaseApprovalStatuses);
     expect(literals('purchase_approval_key')).toEqual([dca.PURCHASE_WORKFLOW]);

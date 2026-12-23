@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the fundraising tests (migrations 0414 and 0415), with
+// Fixtures for the fundraising tests (migrations 0427 and 0428), with
 // plainly synthetic values. Rows are added as migrator with the tenant set.
 
 import { randomUUID } from 'node:crypto';

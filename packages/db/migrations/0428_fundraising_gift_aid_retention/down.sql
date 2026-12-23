@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0415, down: put back app.apply_retention() as migration 0113
+-- Migration 0428, down: put back app.apply_retention() as migration 0113
 -- wrote it, and remove its owner's Gift Aid rights and policies. What the
 -- function emptied stays empty.
 

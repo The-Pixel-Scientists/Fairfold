@@ -2,7 +2,7 @@
 //
 // Fundraising's routes through the whole API against the test database, as
 // app_api: sessions proved to the database, the policy, the module switch,
-// step-up, row-level security, the triggers of migration 0414 and the audit
+// step-up, row-level security, the triggers of migration 0427 and the audit
 // log, for two organisations. Supporters are people and organisations on
 // the shared record, a restricted gift names a fund in Fund Accounting, a
 // thank-you goes out through the worker's own job, and a Gift Aid claim

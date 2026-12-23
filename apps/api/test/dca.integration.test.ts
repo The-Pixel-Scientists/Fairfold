@@ -2,7 +2,7 @@
 //
 // Activities' routes through the whole API against the test database, as
 // app_api: sessions proved to the database, the policy, the module switch,
-// the approval service, row-level security, the triggers of migration 0412
+// the approval service, row-level security, the triggers of migration 0425
 // and the audit log, for two organisations. Payments are asked for in
 // Payments itself, awards released in the grant tool, and a project draws
 // on a fund in Fund Accounting, each through its own routes.
