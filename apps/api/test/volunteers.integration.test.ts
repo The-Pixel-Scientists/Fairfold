@@ -1146,7 +1146,13 @@ describe('expenses', () => {
     await refused(send('PUT', path, claimBody()), 'claimAsked');
     const list = await get<ClaimPage>(`/claims?volunteer=${volunteer.id}`);
     expect(list.items.map(({ status }) => status)).toEqual(['paid']);
-    expect(JSON.stringify(await events(t.tenantA, 'volunteers.claim.paid'))).not.toContain('890');
+    // The log says that it was paid, and leaves out how much and to whom.
+    const logged = await events(t.tenantA, 'volunteers.expense_claim.paid');
+    expect(logged.filter((event) => event.entity_id === claim.id)).toEqual([
+      expect.objectContaining({
+        changes: { 'volunteers.expense_claim.status': { before: 'approved', after: 'paid' } },
+      }),
+    ]);
   });
 
   it('is taken back, sent back with what needs changing, claimed again and withdrawn on the portal', async () => {
