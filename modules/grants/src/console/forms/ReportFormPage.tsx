@@ -37,6 +37,7 @@ import {
   saveReportForm,
 } from '../../contracts/index.ts';
 import type { Programme, ReportForm, Round } from '../../contracts/index.ts';
+import { useReportIndicators } from '../extensions.tsx';
 import { loadRound } from '../programme/loaders.ts';
 import { grantFormRecords, loadFieldLibrary } from './loaders.ts';
 import { LinkButton, ManagePage, useParam } from '../programme/Page.tsx';
@@ -74,6 +75,7 @@ function Editor({ round, programme, form }: Page) {
   const questionBank = useCan('platform.questions.manage');
   useHeadingFocus();
   const library = useFieldLibrary(loadFieldLibrary, grantFormRecords);
+  const { state: indicators } = useLoad(useReportIndicators());
   const start = form.definition ?? form.defaultDefinition;
   const [definition, setDefinition] = useState<FormDefinition>(start);
   const [own, setOwn] = useState(form.definition !== null);
@@ -221,6 +223,7 @@ function Editor({ round, programme, form }: Page) {
                 onImport={(file) => void importFile(file)}
                 purpose="report"
                 library={library}
+                {...(indicators.status === 'ready' ? { indicators: indicators.value } : {})}
               />
             ),
           },

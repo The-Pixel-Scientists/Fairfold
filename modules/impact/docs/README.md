@@ -50,9 +50,7 @@ also need to be able to read applications in Grants.
 
 ## What is not in this release
 
-- Grantees entering their own figures. Staff record a figure from a
-  grantee's report for them.
-- Uploading evidence files from these screens.
+- Indicators as questions in Forms. A progress report's form can ask for them.
 - Outcomes for anything other than grants programmes.
 - Currencies other than pounds for an indicator that measures money.
 

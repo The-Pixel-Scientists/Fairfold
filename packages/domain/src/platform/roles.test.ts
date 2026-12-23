@@ -113,6 +113,7 @@ describe('permissionsFor', () => {
       'impact.figures.report',
       'volunteers.own.manage',
       'governance.boards.join',
+      'privacy.requests.send',
       'passport.requests.open',
       'people.applications.own',
     ]);

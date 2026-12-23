@@ -4,7 +4,11 @@
 // removing them, and finding them on the check page and after sending. A
 // file's name is shown on screen and sent in one header, and nowhere else.
 
-import { fileRefusalMessages } from '@pixel-scientists/domain/files';
+import {
+  fileRefusalMessages,
+  MAX_LARGE_FILE_BYTES,
+  UPLOAD_PART_BYTES,
+} from '@pixel-scientists/domain/files';
 import { formDefinitionSchema } from '@pixel-scientists/domain/forms';
 import type { Application, AttachmentView } from '@pixel-scientists/grants/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -20,6 +24,7 @@ import {
   applicationServer,
   attachment,
   completeAnswers,
+  definition,
 } from '../testing/apply.ts';
 import { signedIn } from '../testing/party.ts';
 import { openPortal, setUpPortalTests } from '../testing/render.tsx';
@@ -130,6 +135,72 @@ describe('a section with a file question', () => {
     expect(window.location.href).not.toMatch(/trustees/i);
     expect(JSON.stringify(sent)).not.toMatch(/trustees/i);
     expect(upload?.url).not.toMatch(/trustees/i);
+  });
+
+  it('sends a file of more than 10 MB in parts, waits for its scan, then attaches it', async () => {
+    const user = userEvent.setup();
+    const start = application({
+      answers: { f_charity: true },
+      form: {
+        ...eligible.form,
+        definition: formDefinitionSchema.parse({
+          ...definition,
+          sections: definition.sections.map((section) => ({
+            ...section,
+            fields: section.fields.map((field) =>
+              field.id === 'f_accounts' ? { ...field, maxBytes: MAX_LARGE_FILE_BYTES } : field,
+            ),
+          })),
+        }),
+      },
+    });
+    const at = `/portal/applications/${APPLICATION_ID}/fields/f_accounts/uploads`;
+    const parts = ['0b7f4a52-2f0c-4d0e-9a57-9a1f0f0c1d01', '0b7f4a52-2f0c-4d0e-9a57-9a1f0f0c1d02'];
+    const large = new File(
+      ['%PDF-1.7 ', new Uint8Array(UPLOAD_PART_BYTES), new Uint8Array(4_000_000)],
+      'site plans.pdf',
+      { type: 'application/pdf' },
+    );
+    const status = (state: string): Reply => ({
+      status: 200,
+      body: { id: NEW_ID, state, refusal: null },
+    });
+    const { uploads, sent } = open(budget, {
+      start,
+      more: {
+        [`POST ${at}`]: {
+          status: 201,
+          body: { id: NEW_ID, partBytes: UPLOAD_PART_BYTES, parts },
+        },
+        [`POST ${at}/${NEW_ID}/finish`]: status('checking'),
+        [`GET ${at}/${NEW_ID}`]: status('ready'),
+        [`POST ${at}/${NEW_ID}/attach`]: {
+          status: 201,
+          body: attachment({ id: NEW_ID, name: large.name, bytes: large.size }),
+        },
+      },
+    });
+    await h1('Budget');
+    expect(await screen.findByText(/up to 100 MB\. .*Word document.*: up to 50 MB\./)).toBeTruthy();
+
+    await choose(user, large);
+    for (const [index, part] of parts.entries()) {
+      await waitFor(() => {
+        expect(uploads).toHaveLength(index + 1);
+      });
+      expect(uploads[index]?.url).toBe(`/api${at}/${NEW_ID}/parts/${part}/files`);
+      expect(uploads[index]?.file?.size).toBe(
+        index === 0 ? UPLOAD_PART_BYTES : large.size - UPLOAD_PART_BYTES,
+      );
+      await uploads[index]?.reply(status('receiving'));
+    }
+    expect(await screen.findAllByText('Checking site plans.pdf for viruses')).toHaveLength(2);
+
+    expect(
+      await screen.findByRole('link', { name: /^Download site plans\.pdf, PDF, /u }, enough),
+    ).toBeTruthy();
+    // Its name goes in the first request's body, as a small file's goes in a header, and in no address.
+    expect(sent.map(({ key }) => key).join()).not.toMatch(/plans/);
   });
 
   it('keeps saving other answers while a file goes up', async () => {

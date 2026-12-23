@@ -28,6 +28,7 @@ const heading = [
   'Unit',
   'Programme',
   'Grant',
+  'Report',
   'Period start',
   'Period end',
   'Value',
@@ -65,6 +66,7 @@ export function resultExportHandlers(deps: ImpactDependencies) {
         'r.indicator_id',
         'r.programme_id',
         'r.application_id',
+        'r.report_id',
         eb.cast<string>('r.period_start', 'text').as('period_start'),
         eb.cast<string>('r.period_end', 'text').as('period_end'),
         'r.value',
@@ -98,6 +100,10 @@ export function resultExportHandlers(deps: ImpactDependencies) {
     const grants =
       grantIds.length === 0 ? new Map<string, string>() : await deps.grantLabels(tx, grantIds);
 
+    const reports = await deps.reportTitles(tx, [
+      ...new Set(rows.flatMap((row) => (row.report_id === null ? [] : [row.report_id]))),
+    ]);
+
     const lines = rows.map((row): CsvCell[] => {
       const indicator = indicators[row.indicator_id];
       const value = figure(row.value);
@@ -107,6 +113,7 @@ export function resultExportHandlers(deps: ImpactDependencies) {
         indicator === undefined ? '' : unitWord(indicator),
         row.programme_id === null ? 'All programmes' : (programmes.get(row.programme_id) ?? ''),
         row.application_id === null ? '' : (grants.get(row.application_id) ?? ''),
+        row.report_id === null ? '' : (reports.get(row.report_id) ?? ''),
         row.period_start,
         row.period_end,
         indicator === undefined ? value : figureText(indicator.unit, value),

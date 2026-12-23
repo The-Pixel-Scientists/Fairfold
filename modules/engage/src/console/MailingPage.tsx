@@ -37,6 +37,7 @@ import {
   UNSUBSCRIBE_WINDOW_DAYS,
 } from '../contracts/index.ts';
 import type { AudienceEstimate, DeliveryOutcome, Mailing } from '../contracts/index.ts';
+import { MailingHistory } from './History.tsx';
 import { hasAudience, loadEstimate, loadMailingPage } from './loaders.ts';
 import type { MailingPageData } from './loaders.ts';
 import { MailingRecipients } from './MailingRecipients.tsx';
@@ -378,6 +379,7 @@ function MailingView({ initial }: { initial: MailingPageData }) {
             )}
             {draft && manage && (
               <Button
+                variant="dangerOutline"
                 onClick={() => {
                   setAsking('remove');
                 }}
@@ -532,6 +534,7 @@ function MailingView({ initial }: { initial: MailingPageData }) {
           }}
         />
       )}
+      <MailingHistory mailingId={mailing.id} />
       {asking === 'send' && (
         <SendDialog
           description={`It goes to ${audience ?? 'its audience'} by email, to each person who has agreed to hear about ${(purpose ?? 'this').toLowerCase()}. Once it is queued you cannot change the words.`}

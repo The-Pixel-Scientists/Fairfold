@@ -141,7 +141,7 @@ describe('checkRoute for raw responses', () => {
   const message = 'Only a public, console or portal GET route answers a raw body.';
 
   it('passes each content type on its own or together', () => {
-    const images = { 200: { raw: ['image/png', 'image/webp'] } };
+    const images = { 200: { raw: ['image/jpeg', 'image/png', 'image/webp'] } };
     expect(problemsWith({ responses: images }, stylesheet)).toEqual([]);
     expect(checkRoute(download)).toEqual([]);
     const portal = {

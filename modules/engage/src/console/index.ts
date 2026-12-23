@@ -14,6 +14,7 @@ import {
   NEW_EVENT_PATH,
   NEW_MAILING_PATH,
   NEW_STORY_PATH,
+  PUBLIC_PAGE_PATH,
   STORIES_PATH,
   TEMPLATES_PATH,
 } from './paths.ts';
@@ -53,6 +54,11 @@ export const engageConsoleRoutes: readonly RouteDefinition[] = [
     title: 'Edit story',
     params: ids,
     load: () => import('./EditStoryPage.tsx'),
+  },
+  {
+    path: PUBLIC_PAGE_PATH,
+    title: 'Public page',
+    load: () => import('./public-page/PublicPagePage.tsx'),
   },
   {
     path: EVENTS_PATH,

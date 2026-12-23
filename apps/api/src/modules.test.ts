@@ -75,6 +75,7 @@ import {
   assistedRoutes,
   assignReviewersAutomatically,
   attachmentRoutes,
+  attachmentUploads,
   decisionRoutes,
   exportJobRoutes,
   exportRoutes,
@@ -99,6 +100,7 @@ import {
   programmeCaseRoutes,
   roundEntryRoutes,
   documentRoutes,
+  historicFileUploads,
   historyRoutes,
   grantsTaskRoutes,
   reportRoutes,
@@ -123,7 +125,7 @@ import {
   sharingRoutes as formsSharingRoutes,
   templateRoutes as formsTemplateRoutes,
 } from '@pixel-scientists/forms/contracts';
-import { engageRoutes } from '@pixel-scientists/engage/contracts';
+import { engageRoutes, publicPageRoutes } from '@pixel-scientists/engage/contracts';
 import { engageSubjectRules } from '@pixel-scientists/engage/server';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { fundsSubjectRules } from '@pixel-scientists/funds/server';
@@ -276,7 +278,9 @@ describe('composeModules', () => {
       ...Object.values(programmeFileRoutes),
       ...Object.values(formRoutes),
       ...Object.values(applicationRoutes),
-      ...Object.values(attachmentRoutes),
+      attachmentRoutes.uploadAttachment,
+      ...Object.values(attachmentUploads),
+      ...Object.values(attachmentRoutes).slice(1),
       ...Object.values(submissionRoutes),
       ...Object.values(revisionRoutes),
       ...Object.values(adjustmentRoutes),
@@ -291,7 +295,11 @@ describe('composeModules', () => {
       ...Object.values(partnerRoutes),
       ...Object.values(programmeCaseRoutes),
       ...Object.values(roundEntryRoutes),
-      ...Object.values(documentRoutes),
+      ...Object.values(documentRoutes).filter(
+        (contract) => contract !== documentRoutes.storeHistoricUpload,
+      ),
+      ...Object.values(historicFileUploads),
+      documentRoutes.storeHistoricUpload,
       ...Object.values(historyRoutes),
       ...Object.values(grantsTaskRoutes),
       ...Object.values(messageRoutes),
@@ -334,6 +342,7 @@ describe('composeModules', () => {
       ...Object.values(partyPreferenceRoutes),
       ...Object.values(paymentsRoutes),
       ...Object.values(engageRoutes),
+      ...Object.values(publicPageRoutes),
       ...Object.values(fundsRoutes),
       ...Object.values(fieldRoutes),
     ]);
@@ -528,6 +537,7 @@ describe('the module compositions', () => {
       'forms',
       'privacy',
       'finance',
+      'engage',
       'volunteers',
       'field',
       'passport',

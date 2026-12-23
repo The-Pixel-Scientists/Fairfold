@@ -318,7 +318,7 @@ column is internal. The table is empty if you do not use Funding Map.
 | `impact_outcome`   | Every outcome of every framework                                                               | `id`, `framework_id`, `name`, `position`                                                                                               |
 | `impact_indicator` | Every indicator of every framework                                                             | `id`, `framework_id`, `outcome_id`, `name`, `unit`, `unit_label`, `direction`, `aggregation`, `position`                               |
 | `impact_target`    | Every target: the figure an indicator should reach over a period                               | `id`, `framework_id`, `indicator_id`, `programme_id`, `period_start`, `period_end`, `baseline`, `target`                               |
-| `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
+| `impact_result`    | Every result: the figure recorded for an indicator over a period, without its note or evidence | `id`, `framework_id`, `indicator_id`, `programme_id`, `application_id`, `report_id`, `period_start`, `period_end`, `value`, `source`, `recorded_at` |
 
 What the less obvious columns mean:
 
@@ -335,7 +335,9 @@ What the less obvious columns mean:
   about your work as a whole.
 - `source` is `manual` for your own measurement and `monitoring_report` for a
   figure from a grantee's report. `application_id` then joins to
-  `grants_application`, and is empty otherwise.
+  `grants_application`, and is empty otherwise. `report_id` is the same for
+  every result that came in one progress report, and is empty where none is
+  recorded.
 
 All of these columns are internal. A result goes as you recorded it, small
 figures included: it is your own total about your work, not a count the

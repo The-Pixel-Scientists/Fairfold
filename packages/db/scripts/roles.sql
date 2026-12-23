@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Fairfold Grants database roles, version 11 (ADR 0003), part 1 of 2: the roles.
+-- Fairfold Grants database roles, version 14 (ADR 0003), part 1 of 2: the roles.
 --
 -- Creates the login roles and the function-owner roles, and resets their
 -- attributes, memberships, settings and passwords. Roles belong to the
@@ -122,7 +122,11 @@ DECLARE
     'owner_passport_copy_shared_file',         -- passport.copy_shared_file() (ADR 0084)
     'owner_passport_ask_again',                -- passport.ask_again() (ADR 0084)
     'owner_people_public_vacancies',           -- people.public_vacancies() (ADR 0077)
-    'owner_people_clear_candidate',             -- people.clear_candidate() (ADR 0077)
+    'owner_people_clear_candidate',            -- people.clear_candidate() (ADR 0077)
+    'owner_engage_public_funding',             -- engage.public_funding() (ADR 0071)
+    'owner_engage_public_stories',             -- engage.public_stories() (ADR 0071)
+    'owner_engage_public_story_picture',       -- engage.public_story_picture() (ADR 0071)
+    'owner_engage_erase_subject',              -- engage.erase_subject() (ADR 0071)
     'owner_atlas_set_open_sources',            -- atlas.set_open_sources() (ADR 0086)
     'owner_atlas_start_open_load',             -- atlas.start_open_load() (ADR 0086)
     'owner_atlas_add_open_grants',             -- atlas.add_open_grants() (ADR 0086)

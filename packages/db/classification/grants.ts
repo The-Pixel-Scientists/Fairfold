@@ -479,6 +479,8 @@ export const grants = {
     application_id: internal,
     title: internal,
     due_on: internal,
+    covers_from: internal,
+    covers_to: internal,
     state: internal,
     submitted_at: internal,
     submitted_message_id: internal,

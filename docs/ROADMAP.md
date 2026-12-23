@@ -96,9 +96,15 @@ comes out in v1.1:
 - **Community votes** on a round: who may vote, one secret ballot each, four
   ways of voting, the count and its checks, and results published once every
   applicant has heard ([guide](admin/community-votes.md)).
+- **A public page of what a funder funds**, made from released awards and
+  published stories, and pictures in stories with the consent of whoever is in
+  them ([guide](admin/public-page.md)).
 - **Number and date formats**: each funder chooses the country whose formats it
   uses, and each person can choose their own
   ([guide](admin/settings-and-theme.md)).
+- **Larger uploads**: a question can take files of up to 100 MB, sent in parts
+  that carry on after a lost connection
+  ([guide](admin/first-round.md)).
 - **Forms on a funder's own website**: a form can be shown inside a page of
   the funder's site, on the websites the funder lists
   ([guide](../modules/forms/docs/embedding.md)).
@@ -121,7 +127,7 @@ cover what is planned but not in v1.0. The first of it is built for v1.1:
 [Field App](../modules/field), which takes monitoring visits out on a phone and
 works with no signal. Still to come are the wave 3 and wave 4 tools for
 charities that run services, raise money and manage members (each tool's
-folder in [`modules/`](../modules) says what it will do), and larger uploads.
+folder in [`modules/`](../modules) says what it will do).
 
 Real personal data waits for an independent penetration test, Cyber
 Essentials Plus, an accessibility audit and a data protection impact

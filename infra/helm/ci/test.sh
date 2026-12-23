@@ -298,7 +298,7 @@ jq --null-input \
   def identity($name; $key; $actions): {name: $name, credentials: [{accessKey: $name, secretKey: $key}], actions: $actions};
   {identities: [
     identity("tps-admin"; $admin; ["Admin:tps-files"]),
-    identity("tps-write"; $write; ["Write:tps-files/clean/*"]),
+    identity("tps-write"; $write; ["Write:tps-files/clean/*", "Read:tps-files/quarantine/*", "Write:tps-files/quarantine/*"]),
     identity("tps-read"; $read; ["Read:tps-files/clean/*"]),
     identity("tps-scanner"; $scanner; ["Read:tps-files/clean/*", "Read:tps-files/withheld/*", "Write:tps-files/withheld/*"]),
     identity("tps-removal"; $removal; ["List:tps-files/clean/*", "Delete:tps-files/clean/*", "List:tps-files/withheld/*", "Delete:tps-files/withheld/*"])

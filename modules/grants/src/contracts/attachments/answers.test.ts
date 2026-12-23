@@ -48,9 +48,9 @@ describe('attachment views', () => {
 });
 
 describe('the limit on an application', () => {
-  it('is 100 MiB, and its refusal says what went wrong and what to do', () => {
-    expect(MAX_ATTACHMENT_BYTES).toBe(104_857_600);
+  it('is 500 MiB, and its refusal says what went wrong and what to do', () => {
+    expect(MAX_ATTACHMENT_BYTES).toBe(524_288_000);
     expect(attachmentMessages.applicationFull).toMatch(/^[A-Z][^.]*\.( [A-Z][^.]*[.])+$/);
-    expect(attachmentMessages.applicationFull).toContain('100 MB');
+    expect(attachmentMessages.applicationFull).toContain('500 MB');
   });
 });

@@ -8,7 +8,12 @@
 
 import { z } from 'zod';
 
-import { fileTypes, MAX_FILE_BYTES, MAX_FILES_PER_FIELD } from '../files/types.ts';
+import {
+  fileTypes,
+  MAX_FILE_BYTES,
+  MAX_FILES_PER_FIELD,
+  MAX_LARGE_FILE_BYTES,
+} from '../files/types.ts';
 import { customFieldKeySchema } from '../platform/fields.ts';
 import { catalogueParams } from '../platform/messages.ts';
 import { currencies } from '../platform/money.ts';
@@ -74,6 +79,11 @@ export const savesToSchema = z.strictObject({
 });
 
 export type SavesTo = z.output<typeof savesToSchema>;
+
+/** Marks a question as asking for one of the funder's indicators, whose answer goes to Impact (measures.ts). */
+const measuresSchema = z.strictObject({ frameworkId: z.uuid(), indicatorId: z.uuid() });
+
+export type Measures = Readonly<z.output<typeof measuresSchema>>;
 
 const question = {
   id: fieldIdSchema,
@@ -152,8 +162,18 @@ export const fieldSchema = z.discriminatedUnion('type', [
     maxWords: limit(5000),
     maxCharacters: limit(LONG_TEXT_MAX_CHARACTERS),
   }),
-  z.strictObject({ ...question, type: z.literal('number'), ...numberLimits }),
-  z.strictObject({ ...question, type: z.literal('currency'), ...currencyLimits }),
+  z.strictObject({
+    ...question,
+    type: z.literal('number'),
+    ...numberLimits,
+    measures: measuresSchema.optional(),
+  }),
+  z.strictObject({
+    ...question,
+    type: z.literal('currency'),
+    ...currencyLimits,
+    measures: measuresSchema.optional(),
+  }),
   z.strictObject({ ...question, type: z.literal('date') }),
   z.strictObject({ ...question, type: z.literal('email') }),
   z.strictObject({ ...question, type: z.literal('phone') }),
@@ -206,7 +226,7 @@ export const fieldSchema = z.discriminatedUnion('type', [
       .min(1)
       .max(fileTypes.length)
       .default([...fileTypes]),
-    maxBytes: z.int().min(1024).max(MAX_FILE_BYTES).default(MAX_FILE_BYTES),
+    maxBytes: z.int().min(1024).max(MAX_LARGE_FILE_BYTES).default(MAX_FILE_BYTES),
     maxFiles: z.int().min(1).max(MAX_FILES_PER_FIELD).default(1),
   }),
   /** Text for the applicant to read. It takes no answer. */

@@ -658,6 +658,8 @@ export interface GrantsProgressReport {
   answers: Generated<Json>;
   answers_saved_at: Timestamp | null;
   application_id: string;
+  covers_from: Timestamp | null;
+  covers_to: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: string;
   definition: Json | null;

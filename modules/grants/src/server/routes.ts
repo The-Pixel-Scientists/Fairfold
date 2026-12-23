@@ -71,6 +71,7 @@ export type {
   GrantsContext,
   GrantsDependencies,
   GrantsPayments,
+  ReportFigures,
 } from './programme/context.ts';
 
 /** The scope rules the module resolves. */

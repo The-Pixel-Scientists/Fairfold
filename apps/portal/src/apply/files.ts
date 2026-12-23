@@ -5,8 +5,11 @@
 // name is shown as text and travels only in the upload's File-Name header: it
 // is never put in an address, a page title or any other request.
 
-import { apiBasePath, upload } from '@pixel-scientists/domain/api';
+import { apiBasePath, upload, uploadInParts } from '@pixel-scientists/domain/api';
+import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import {
+  attachmentUploads,
+  attachUpload,
   downloadAttachment,
   removeAttachment,
   uploadAttachment,
@@ -28,8 +31,12 @@ export function downloadHref(applicationId: string, fileId: string): string {
 export const useFiles = (applicationId: string, initial: readonly AttachmentView[]): Files =>
   useOwnFiles(
     {
-      send: (fieldId, file, options) =>
-        upload(uploadAttachment, { params: { applicationId, fieldId } }, file, options),
+      send: async (fieldId, file, options) => {
+        const params = { applicationId, fieldId };
+        if (file.size <= MAX_FILE_BYTES) return upload(uploadAttachment, { params }, file, options);
+        const uploadId = await uploadInParts(attachmentUploads, params, file, options);
+        return callApi(attachUpload, { params: { ...params, uploadId } });
+      },
       remove: (fileId) => callApi(removeAttachment, { params: { applicationId, fileId } }),
       hrefFor: (fileId) => downloadHref(applicationId, fileId),
     },

@@ -4,7 +4,8 @@
 // it, only for a party already erased in the transaction's tenant. Erasing
 // a person anonymises them in place, so their rights requests survive with
 // their kind, dates and clock; the function clears each request's summary
-// and its tasks' titles, deletes nothing, and after a restore clears the
+// its tasks' titles, its messages and a lifted hold's details (migrations
+// 0433 and 0434), deletes nothing, and after a restore clears the
 // restored rows again. Once the person is erased, app_api may clear a
 // summary but write no new text or request about them.
 
@@ -23,7 +24,18 @@ import {
   type Row,
   type TestTenant,
 } from '../tenants.ts';
-import { eventRow, insertOutcome, requestRow, SUMMARY, taskRow, TITLE } from './fixtures.ts';
+import {
+  eventRow,
+  HOLD_DETAILS,
+  holdRow,
+  insertOutcome,
+  MESSAGE,
+  messageRow,
+  requestRow,
+  SUMMARY,
+  taskRow,
+  TITLE,
+} from './fixtures.ts';
 
 const ERASE_PRIVACY = 'SELECT privacy.erase_subject($1) AS counts';
 
@@ -50,15 +62,24 @@ beforeAll(async () => {
     task = await insertRow(client, 'privacy.request_task', taskRow(tenant, request, member));
     kept = await insertRow(client, 'privacy.rights_request', requestRow(tenant, live, member));
     await insertRow(client, 'privacy.request_task', taskRow(tenant, kept, member));
+    for (const about of [
+      { id: request, party: person },
+      { id: kept, party: live },
+    ]) {
+      await insertRow(client, 'privacy.request_message', messageRow(tenant, about.id, member));
+      await insertRow(client, 'privacy.legal_hold', holdRow(tenant, about.party, member));
+    }
   });
 }, 60_000);
 
 const eraseSubject = (party: string, inTenant: TestTenant | null = tenant) =>
   callAs('app_worker', inTenant ?? undefined, ERASE_PRIVACY, [party]);
 
-const counts = (requests: number, tasks: number) => ({
-  'privacy.rights_request': requests,
-  'privacy.request_task': tasks,
+const counts = (rows: 0 | 1) => ({
+  'privacy.rights_request': rows,
+  'privacy.request_task': rows,
+  'privacy.request_message': rows,
+  'privacy.legal_hold': rows,
 });
 
 async function state(): Promise<Row[]> {
@@ -67,7 +88,11 @@ async function state(): Promise<Row[]> {
       `SELECT r.id, r.kind, r.subject_person_id, r.received_on, r.summary,
               array_agg(t.title ORDER BY t.title) AS titles,
               (SELECT count(*)::int FROM privacy.request_clock_event e
-                WHERE e.tenant_id = r.tenant_id AND e.request_id = r.id) AS events
+                WHERE e.tenant_id = r.tenant_id AND e.request_id = r.id) AS events,
+              (SELECT array_agg(m.body) FROM privacy.request_message m
+                WHERE m.tenant_id = r.tenant_id AND m.request_id = r.id) AS messages,
+              (SELECT array_agg(h.details) FROM privacy.legal_hold h
+                WHERE h.tenant_id = r.tenant_id AND h.person_id = r.subject_person_id) AS holds
          FROM privacy.rights_request r
          JOIN privacy.request_task t ON t.tenant_id = r.tenant_id AND t.request_id = r.id
         WHERE r.id = ANY ($1)
@@ -88,6 +113,8 @@ const cleared = () =>
       summary: null,
       titles: ['erased'],
       events: 1,
+      messages: [null],
+      holds: [null],
     },
     {
       id: kept,
@@ -97,13 +124,17 @@ const cleared = () =>
       summary: SUMMARY,
       titles: [TITLE],
       events: 0,
+      messages: [MESSAGE],
+      holds: [HOLD_DETAILS],
     },
   ].sort((a, b) => (a.id < b.id ? -1 : 1));
+
+const CLEARED = ['rights_request', 'request_task', 'legal_hold'] as const;
 
 /** Put the pre-erasure values back, as a restore from backup would, past the guards. */
 async function restorePreErasure() {
   await asMigratorIn(tenant.id, async (client: pg.ClientBase) => {
-    for (const table of ['rights_request', 'request_task']) {
+    for (const table of CLEARED) {
       await client.query(`ALTER TABLE privacy.${table} DISABLE TRIGGER refuse_erased_text`);
     }
     await client.query('UPDATE privacy.rights_request SET summary = $1 WHERE id = $2', [
@@ -111,7 +142,17 @@ async function restorePreErasure() {
       request,
     ]);
     await client.query('UPDATE privacy.request_task SET title = $1 WHERE id = $2', [TITLE, task]);
-    for (const table of ['rights_request', 'request_task']) {
+    await client.query('UPDATE privacy.legal_hold SET details = $1 WHERE person_id = $2', [
+      HOLD_DETAILS,
+      person,
+    ]);
+    await client.query('ALTER TABLE privacy.request_message DISABLE TRIGGER USER');
+    await client.query('UPDATE privacy.request_message SET body = $1 WHERE request_id = $2', [
+      MESSAGE,
+      request,
+    ]);
+    await client.query('ALTER TABLE privacy.request_message ENABLE TRIGGER USER');
+    for (const table of CLEARED) {
       await client.query(`ALTER TABLE privacy.${table} ENABLE TRIGGER refuse_erased_text`);
     }
   });
@@ -133,9 +174,9 @@ describe('privacy.erase_subject', { timeout: 60_000 }, () => {
 
     const { row, code } = await eraseSubject(person);
     expect(code).toBeUndefined();
-    expect(row?.['counts']).toEqual(counts(1, 1));
+    expect(row?.['counts']).toEqual(counts(1));
     expect(await state()).toEqual(cleared());
-    expect((await eraseSubject(person)).row?.['counts']).toEqual(counts(0, 0));
+    expect((await eraseSubject(person)).row?.['counts']).toEqual(counts(0));
   });
 
   it('lets app_api clear a summary, and refuses any new text or request about the person', async () => {
@@ -170,11 +211,27 @@ describe('privacy.erase_subject', { timeout: 60_000 }, () => {
         taskRow(tenant, request, member),
       ),
     ).toBe('55000');
+    expect(
+      await insertOutcome(
+        'app_api',
+        tenant,
+        'privacy.request_message',
+        messageRow(tenant, request, member),
+      ),
+    ).toBe('55000');
+    expect(
+      await insertOutcome(
+        'app_api',
+        tenant,
+        'privacy.legal_hold',
+        holdRow(tenant, person, member, { details: null }),
+      ),
+    ).toBe('55000');
   });
 
   it('clears the pre-erasure rows again after a restore', async () => {
     await restorePreErasure();
-    expect((await eraseSubject(person)).row?.['counts']).toEqual(counts(1, 1));
+    expect((await eraseSubject(person)).row?.['counts']).toEqual(counts(1));
     expect(await state()).toEqual(cleared());
   });
 

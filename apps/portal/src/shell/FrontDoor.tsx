@@ -16,7 +16,7 @@ export function FrontDoor() {
   const sections = visibleSections(state.status === 'ready' ? state.session : null);
   const shown = new Set<string>(sections.map(({ id }) => id));
   // Applying for a grant is one of several things to do here where another tool is on.
-  const more = sections.some(({ id }) => !['party', 'grants', 'forms'].includes(id));
+  const more = sections.some(({ id }) => !['party', 'grants', 'forms', 'privacy'].includes(id));
   // A trustee who applies for nothing is not asked to get ready to apply.
   const trusteeOnly = shown.has('governance') && !shown.has('grants');
   return (

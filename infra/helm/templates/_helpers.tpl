@@ -193,7 +193,7 @@ each Secret holds its value under `value`.
   value: {{ .Values.clamd.host | quote }}
 - name: TPS_CLAMD_PORT
   value: {{ .Values.clamd.port | quote }}
-# ADR 0047: 5 seconds after clamd's MaxScanTime.
+# ADR 0047: how long one request waits for a scan. Larger files wait longer, in the worker (ADR 0065).
 - name: TPS_CLAMD_TIMEOUT_MS
   value: '25000'
 - name: TPS_FILES_MAX_STORES

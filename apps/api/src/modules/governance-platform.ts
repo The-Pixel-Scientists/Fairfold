@@ -13,16 +13,13 @@ import {
   type GovernanceDependencies,
   type MemberLabel,
 } from '@pixel-scientists/governance/server';
-import {
-  ensurePersonForUser,
-  peopleByUserIds,
-  personAccounts,
-} from '@pixel-scientists/party/server';
+import { peopleByUserIds, personAccounts } from '@pixel-scientists/party/server';
 
 import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { ApiError } from '../problems.ts';
+import { ownPerson } from './own-person.ts';
 import type { Mail } from './types.ts';
 
 type Tables = {
@@ -81,23 +78,7 @@ async function openTasks(tx: TenantTransaction, taskIds: readonly string[]): Pro
 
 function trustees(mail: Mail): GovernanceDependencies['trustees'] {
   return {
-    async ownPerson(tx, { session, requestId, membership }) {
-      const email = await session.email();
-      const person = await ensurePersonForUser(tx, { userId: session.userId, email });
-      if (person.created) {
-        await recordAudit(
-          tx,
-          { kind: 'user', membershipId: membership.id, requestId },
-          {
-            action: 'party.person.created',
-            entityId: person.personId,
-            subjectPartyId: person.personId,
-            changes: { 'party.person.email': {}, 'party.person.user_id': {} },
-          },
-        );
-      }
-      return person.personId;
-    },
+    ownPerson,
     async membershipOf(tx, personId) {
       const userId = (await personAccounts(tx, [personId])).get(personId)?.userId ?? null;
       return userId === null ? null : activeMembership(tx, userId);

@@ -33,7 +33,7 @@ type FlowTables = {
   'app.membership': { id: string; status: string; user_id: string };
   'app.team': { id: string; name: string; archived_at: Date | null };
   'app.team_member': { team_id: string; membership_id: string; removed_at: Date | null };
-  'grants.round': { id: string; flow: Json };
+  'grants.round': { id: string; flow: Json; monitoring_form_version_id: string | null };
   'grants.stage': { id: string; round_id: string; name: string; position: number };
   'grants.label': { id: string; name: string; archived: boolean };
   'grants.application': {
@@ -50,6 +50,7 @@ type FlowTables = {
   'grants.form_version': {
     id: string;
     round_id: string;
+    version: number;
     definition: unknown;
     status: string;
     created_at: Date;
@@ -115,14 +116,28 @@ export async function factsFor(tx: Tx, applicationId: string): Promise<Facts> {
   };
 }
 
-/** The questions of the round's latest form, newest version first. */
+/**
+ * The questions of the round's latest application form, newest version first. Its equality
+ * monitoring form is never one a flow can read.
+ */
 export async function latestQuestions(tx: Tx, roundId: string) {
   const row = await flowDb(tx)
     .selectFrom('grants.form_version')
     .select('definition')
     .where('round_id', '=', roundId)
     .where('definition', 'is not', null)
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('grants.round as r')
+            .select('r.id')
+            .whereRef('r.monitoring_form_version_id', '=', 'grants.form_version.id'),
+        ),
+      ),
+    )
     .orderBy('created_at', 'desc')
+    .orderBy('version', 'desc')
     .limit(1)
     .executeTakeFirst();
   const definition = row?.definition as FormDefinition | null | undefined;

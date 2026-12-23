@@ -140,7 +140,7 @@ export const formsComposition: ModuleFactory = ({
       route(
         getFormHistory,
         recordHistory('forms.form', 'formId', {
-          parts: { table: 'forms.form_version', column: 'form_id' },
+          parts: [{ table: 'forms.form_version', column: 'form_id' }],
         }),
       ),
       route(updateFormSettings, staff.updateFormSettings),

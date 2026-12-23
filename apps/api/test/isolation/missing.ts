@@ -420,6 +420,39 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
       WHERE id = (SELECT id FROM grants.historic_file ORDER BY ${order('grants.historic_file')} LIMIT 1)`,
     [await file(), member],
   );
+  /** A file on its way in parts, none of which has arrived. */
+  const upload = async (target: string, began: string): Promise<void> => {
+    const id = await make('app.file', {
+      name: 'Building plans.pdf',
+      content_type: 'application/pdf',
+      size_bytes: 12_000_000,
+      created_by: began,
+    });
+    await make('app.file_upload', {
+      id,
+      created_by: began,
+      target,
+      storage_upload_id: 'walk-upload',
+      part_bytes: 8_388_608,
+      parts: 2,
+    });
+    for (const part of [1, 2]) await make('app.file_upload_part', { file_id: id, part });
+  };
+  const draft = await one(
+    `SELECT a.id, m.id AS member FROM grants.application a
+       JOIN party.person p ON p.id = a.applicant_person_id
+       JOIN app.membership m ON m.user_id = p.user_id
+      WHERE a.status = 'draft' AND a.submission_route = 'portal'`,
+    'grants.application a',
+    'party.person p',
+    'app.membership m',
+  );
+  await upload(`grants.application:${draft['id'] ?? ''}:f_accounts`, draft['member'] ?? '');
+  const { id: waiting = '' } = await one(
+    'SELECT id FROM grants.historic_file WHERE file_id IS NULL',
+    'grants.historic_file',
+  );
+  await upload(`grants.historic_file:${waiting}`, member);
 
   // Forms.
   await make('forms.response', {
@@ -612,6 +645,19 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     ...figure,
     file_id: await file(),
     added_by: member,
+  });
+
+  // Communications. The demo's stories have no pictures.
+  await make('engage.story_picture', {
+    story_id: (await one("SELECT id FROM engage.story WHERE state = 'draft'", 'engage.story'))[
+      'id'
+    ],
+    file_id: await file({ name: 'Garden.jpg', content_type: 'image/jpeg' }),
+    alt_text: 'A garden with nobody in it',
+    usage_right: 'own',
+    shows_people: false,
+    ...by,
+    updated_by: member,
   });
 
   // Reporting.

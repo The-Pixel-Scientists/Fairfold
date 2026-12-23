@@ -6,6 +6,7 @@ import { FormField, Input } from '@pixel-scientists/ui';
 import { createRightsRequest } from '../../contracts/index.ts';
 import { useNow, useZone } from '../hooks.ts';
 import { ActionDialog, refuse, text } from '../parts.tsx';
+import { PersonField } from '../PersonField.tsx';
 import { instantFrom, localInput } from '../words.ts';
 import { REQUEST_FIELDS, RequestFields } from './RequestFields.tsx';
 
@@ -31,11 +32,13 @@ export function RecordRequestDialog({ open, onClose, onRecorded }: Props) {
       submit="Record request"
       fields={FIELDS}
       action={async (data, idempotencyKey) => {
+        const personId = text(data, 'personId');
+        if (personId === '') throw refuse('personId', 'Choose the person who asked.');
         const receivedAt = instantFrom(text(data, 'receivedAt'), zone);
         if (receivedAt === null) throw refuse('receivedAt', 'Enter the date and time it arrived.');
         await call(createRightsRequest, {
           body: {
-            personId: text(data, 'personId').trim(),
+            personId,
             receivedAt,
             kind: text(data, 'kind'),
             channel: text(data, 'channel'),
@@ -50,14 +53,7 @@ export function RecordRequestDialog({ open, onClose, onRecorded }: Props) {
     >
       {(errorFor) => (
         <>
-          <FormField
-            label="Person's record ID"
-            id="personId"
-            hint="Copy it from the person's record. The server checks that it exists."
-            error={errorFor('personId')}
-          >
-            <Input name="personId" autoComplete="off" spellCheck={false} />
-          </FormField>
+          <PersonField error={errorFor('personId')} />
           <FormField label="Received" id="receivedAt" error={errorFor('receivedAt')}>
             <Input
               name="receivedAt"

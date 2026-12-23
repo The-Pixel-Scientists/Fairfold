@@ -4,7 +4,7 @@
 // test database. Subject access lists a person's requests with their clock
 // events and tasks, each cell with its sensitivity, and nothing of another
 // person or tenant. Erasure runs as app_worker after the party is erased: it
-// clears the summary and the task titles in place, keeps the record of the
+// clears the summary, task titles, messages and hold details in place, keeps the record of the
 // request, and a repeat changes nothing. Both run whether or not privacy is
 // switched on for the tenant, since neither reads the module's switch. The
 // subject access export runs as app_worker, so it is tested as app_worker. It
@@ -20,6 +20,10 @@ import { addErasureRequest } from '../../../../packages/db/test/erasure/fixtures
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   eventRow,
+  HOLD_DETAILS,
+  holdRow,
+  MESSAGE,
+  messageRow,
   requestRow,
   SUMMARY,
   taskRow,
@@ -74,6 +78,8 @@ async function addTenant(): Promise<Tenant> {
     );
     await insertRow(client, 'privacy.request_clock_event', eventRow(tenant, request, member));
     const task = await insertRow(client, 'privacy.request_task', taskRow(tenant, request, member));
+    await insertRow(client, 'privacy.request_message', messageRow(tenant, request, member));
+    await insertRow(client, 'privacy.legal_hold', holdRow(tenant, person, member));
     const bystanderRequest = await insertRow(
       client,
       'privacy.rights_request',
@@ -155,6 +161,8 @@ describe('privacySubjectData', () => {
       'privacy.request_clock_event',
       'privacy.request_task',
       'privacy.request_reminder',
+      'privacy.request_message',
+      'privacy.legal_hold',
     ]);
     expect(result['privacy.rights_request']).toHaveLength(1);
     expect(result['privacy.rights_request']?.[0]).toMatchObject({
@@ -167,6 +175,13 @@ describe('privacySubjectData', () => {
     });
     expect(result['privacy.request_task']?.[0]).toMatchObject({
       'privacy.request_task.title': { value: TITLE, sensitivity: 'personal' },
+    });
+    expect(result['privacy.request_message']?.[0]).toMatchObject({
+      'privacy.request_message.body': { value: MESSAGE, sensitivity: 'special_category' },
+    });
+    expect(result['privacy.legal_hold']?.[0]).toMatchObject({
+      'privacy.legal_hold.details': { value: HOLD_DETAILS, sensitivity: 'special_category' },
+      'privacy.legal_hold.review_on': { value: '2027-06-30' },
     });
     expect(JSON.stringify(result)).not.toContain(a.bystanderRequest);
   });
@@ -220,7 +235,17 @@ describe('privacyErasure', () => {
       return privacyErasure.erase(tx, subjects);
     });
 
-    expect(counts).toEqual({ 'privacy.rights_request': 1, 'privacy.request_task': 1 });
+    expect(counts).toEqual({
+      'privacy.rights_request': 1,
+      'privacy.request_task': 1,
+      'privacy.request_message': 1,
+      'privacy.legal_hold': 1,
+    });
+    expect(
+      await inWorker(a, async (tx) => (await privacyErasure.kept?.(tx, [a.person])) ?? []),
+    ).toEqual([
+      { basis: 'request_records', table: 'privacy.rights_request', count: 1, until: null },
+    ]);
     const after = await stored(a);
     expect(after.requests.find((row) => row.id === a.request)).toMatchObject({
       summary: null,
@@ -233,7 +258,12 @@ describe('privacyErasure', () => {
 
     const target = await inWorker(a, (tx) => partyErasureTarget(tx, a.person));
     const again = await inWorker(a, (tx) => privacyErasure.erase(tx, target?.subjects ?? []));
-    expect(again).toEqual({ 'privacy.rights_request': 0, 'privacy.request_task': 0 });
+    expect(again).toEqual({
+      'privacy.rights_request': 0,
+      'privacy.request_task': 0,
+      'privacy.request_message': 0,
+      'privacy.legal_hold': 0,
+    });
   });
 
   it('leaves an erased person’s request unchangeable by text, with a plain refusal', async () => {

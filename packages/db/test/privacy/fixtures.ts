@@ -73,6 +73,39 @@ export const taskRow = (
   ...change,
 });
 
+export const MESSAGE = 'Synthetic question about which records they mean';
+export const HOLD_DETAILS = 'Synthetic claim about a decision';
+
+export const messageRow = (
+  tenant: TestTenant,
+  request: string,
+  member: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  request_id: request,
+  side: 'staff',
+  body: MESSAGE,
+  author_id: member,
+  ...change,
+});
+
+export const holdRow = (
+  tenant: TestTenant,
+  person: string,
+  member: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  person_id: person,
+  reason: 'legal_claim',
+  details: HOLD_DETAILS,
+  review_on: '2027-06-30',
+  created_by: member,
+  updated_by: member,
+  ...change,
+});
+
 export const breachRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
   tenant_id: tenant.id,
   became_aware_at: '2026-11-02T09:00:00Z',

@@ -22,6 +22,11 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { fileViewSchema, MAX_FILE_BYTES, pictureTypes } from '@pixel-scientists/domain/files';
+import {
+  auditEventPageSchema,
+  recordHistoryQuerySchema,
+} from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
 import {
@@ -56,6 +61,21 @@ import {
   storyListSchema,
   storySchema,
 } from './stories.ts';
+import { engageOverviewSchema } from './overview.ts';
+import {
+  fundingQuerySchema,
+  fundingSchema,
+  holdBackSchema,
+  pageAwardPageSchema,
+  pageAwardQuerySchema,
+  pageSettingsSchema,
+  publicPageSchema,
+  publicStoriesQuerySchema,
+  publicStoryPageSchema,
+  publicStoryReadSchema,
+  slugParams,
+} from './page.ts';
+import { pictureChangeSchema, pictureInputSchema } from './pictures.ts';
 import { templateInputSchema, templateListSchema, templateSchema } from './templates.ts';
 
 const base = { audience: 'console', module: 'engage', scope: 'tenant' } as const;
@@ -64,12 +84,17 @@ const manage = { ...base, permission: 'engage.mailings.manage' } as const;
 const send = { ...base, permission: 'engage.mailings.send' } as const;
 const stories = { ...base, permission: 'engage.stories.manage' } as const;
 const events = { ...base, permission: 'engage.events.manage' } as const;
+const page = { ...base, permission: 'engage.page.manage' } as const;
 
 const mailing = { params: z.strictObject({ mailingId: idSchema }) } as const;
 const story = { params: z.strictObject({ storyId: idSchema }) } as const;
 const consent = {
   params: z.strictObject({ storyId: idSchema, consentId: idSchema }),
 } as const;
+const picture = {
+  params: z.strictObject({ storyId: idSchema, pictureId: idSchema }),
+} as const;
+const award = { params: z.strictObject({ applicationId: idSchema }) } as const;
 const event = { params: z.strictObject({ eventId: idSchema }) } as const;
 const attendee = {
   params: z.strictObject({ eventId: idSchema, attendeeId: idSchema }),
@@ -302,6 +327,223 @@ export const withdrawStory = defineRoute({
   responses: { 200: storySchema },
 });
 
+export const getStoryHistory = defineRoute({
+  ...read,
+  ...story,
+  method: 'GET',
+  path: '/console/stories/:storyId/history',
+  summary: 'Read the changes to a story, its consents and its pictures, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
+export const uploadStoryPicture = defineRoute({
+  ...stories,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/story-picture-files',
+  summary:
+    'Upload a picture to add to a story, stripped of hidden details and scanned before it is stored',
+  body: { raw: ['application/octet-stream'], maxBytes: MAX_FILE_BYTES },
+  responses: { 201: fileViewSchema },
+});
+
+export const addStoryPicture = defineRoute({
+  ...stories,
+  ...story,
+  method: 'POST',
+  path: '/console/stories/:storyId/pictures',
+  summary: 'Add an uploaded picture to a draft story, with what it shows and who is in it',
+  body: pictureInputSchema,
+  responses: { 200: storySchema },
+});
+
+export const updateStoryPicture = defineRoute({
+  ...stories,
+  ...picture,
+  method: 'PUT',
+  path: '/console/stories/:storyId/pictures/:pictureId',
+  summary: "Change what a draft story's picture says about itself",
+  body: pictureChangeSchema,
+  responses: { 200: storySchema },
+});
+
+export const removeStoryPicture = defineRoute({
+  ...stories,
+  ...picture,
+  method: 'DELETE',
+  path: '/console/stories/:storyId/pictures/:pictureId',
+  summary: 'Take a picture away from a story and delete its file, published or not',
+  responses: { 200: storySchema },
+});
+
+export const getStoryPicture = defineRoute({
+  ...read,
+  ...picture,
+  method: 'GET',
+  path: '/console/stories/:storyId/pictures/:pictureId',
+  summary: "Read one of a story's pictures",
+  responses: { 200: { raw: pictureTypes } },
+});
+
+export const getEngageOverview = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/communications-overview',
+  summary: 'Read what needs doing in Communications, and what went out in the last twelve months',
+  responses: { 200: engageOverviewSchema },
+});
+
+export const getMailingHistory = defineRoute({
+  ...read,
+  ...mailing,
+  method: 'GET',
+  path: '/console/mailings/:mailingId/history',
+  summary: 'Read the changes to a mailing, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
+export const getEventHistory = defineRoute({
+  ...read,
+  ...event,
+  method: 'GET',
+  path: '/console/events/:eventId/history',
+  summary: 'Read the changes to an event and who was recorded against it, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
+// The public page. Its awards list has the page's own permission and not the
+// read one, because it names the awards staff keep out of sight and why.
+
+export const getPublicPage = defineRoute({
+  ...page,
+  method: 'GET',
+  path: '/console/public-page',
+  summary: 'Read how the public page of what the funder funds is set up',
+  responses: { 200: publicPageSchema },
+});
+
+export const updatePublicPage = defineRoute({
+  ...page,
+  method: 'PUT',
+  path: '/console/public-page',
+  summary: "Change the public page's words and what it shows",
+  body: pageSettingsSchema,
+  responses: { 200: publicPageSchema },
+});
+
+export const publishPublicPage = defineRoute({
+  ...page,
+  method: 'POST',
+  path: '/console/public-page/publish',
+  summary: 'Publish the page, so anyone can read it',
+  responses: { 200: publicPageSchema },
+});
+
+export const unpublishPublicPage = defineRoute({
+  ...page,
+  method: 'POST',
+  path: '/console/public-page/unpublish',
+  summary: 'Take the page down, so nobody outside can read it',
+  responses: { 200: publicPageSchema },
+});
+
+export const getPublicPageHistory = defineRoute({
+  ...page,
+  method: 'GET',
+  path: '/console/public-page/history',
+  summary: 'Read the changes to the public page and the awards kept off it, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
+export const listPageAwards = defineRoute({
+  ...page,
+  method: 'GET',
+  path: '/console/public-page/awards',
+  summary: 'List the awards the public page shows, or the ones kept off it with why',
+  query: pageAwardQuerySchema,
+  responses: { 200: pageAwardPageSchema },
+});
+
+export const holdBackAward = defineRoute({
+  ...page,
+  ...award,
+  method: 'POST',
+  path: '/console/public-page/awards/:applicationId/hold-back',
+  summary: 'Keep an award off the public page, saying why',
+  body: holdBackSchema,
+  responses: { 204: null },
+});
+
+export const listAwardAgain = defineRoute({
+  ...page,
+  ...award,
+  method: 'POST',
+  path: '/console/public-page/awards/:applicationId/list',
+  summary: 'Put an award back on the public page',
+  responses: { 204: null },
+});
+
+// What anyone reads, with no session (ADR 0019, ADR 0071). The API answers
+// these only through engage's three public functions, which find the tenant
+// from the slug themselves. An unknown funder, one that is suspended and one
+// with Communications off are the same not found; a page that is not
+// published is said to be so, because the portal's front page asks.
+
+const anyone = {
+  audience: 'public',
+  module: 'engage',
+  permission: null,
+  scope: null,
+  method: 'GET',
+} as const;
+const publicStory = { params: slugParams.extend({ storyId: idSchema }) } as const;
+
+export const getFunding = defineRoute({
+  ...anyone,
+  path: '/public/tenants/:slug/funding',
+  summary: "Read a funder's published page of what it funds, with the awards a filter finds",
+  params: slugParams,
+  query: fundingQuerySchema,
+  responses: { 200: fundingSchema },
+});
+
+export const listPublicStories = defineRoute({
+  ...anyone,
+  path: '/public/tenants/:slug/stories',
+  summary: 'List the stories a funder has published on its page, newest first',
+  params: slugParams,
+  query: publicStoriesQuerySchema,
+  responses: { 200: publicStoryPageSchema },
+});
+
+export const getPublicStory = defineRoute({
+  ...anyone,
+  ...publicStory,
+  path: '/public/tenants/:slug/stories/:storyId',
+  summary: 'Read one published story',
+  responses: { 200: publicStoryReadSchema },
+});
+
+export const getPublicStoryPicture = defineRoute({
+  ...anyone,
+  path: '/public/tenants/:slug/stories/:storyId/pictures/:pictureId',
+  summary: 'Read a picture in a published story',
+  params: slugParams.extend({ storyId: idSchema, pictureId: idSchema }),
+  responses: { 200: { raw: pictureTypes } },
+});
+
+/** Every route with no permission here, for the API's checks and review. */
+export const publicPageRoutes = {
+  getFunding,
+  listPublicStories,
+  getPublicStory,
+  getPublicStoryPicture,
+} as const;
+
 export const listEvents = defineRoute({
   ...read,
   method: 'GET',
@@ -481,6 +723,23 @@ export const engageRoutes = {
   withdrawStoryConsent,
   publishStory,
   withdrawStory,
+  getStoryHistory,
+  uploadStoryPicture,
+  addStoryPicture,
+  updateStoryPicture,
+  removeStoryPicture,
+  getStoryPicture,
+  getEngageOverview,
+  getMailingHistory,
+  getEventHistory,
+  getPublicPage,
+  updatePublicPage,
+  publishPublicPage,
+  unpublishPublicPage,
+  getPublicPageHistory,
+  listPageAwards,
+  holdBackAward,
+  listAwardAgain,
   listEvents,
   listEventChoices,
   listAttendance,

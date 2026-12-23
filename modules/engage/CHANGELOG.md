@@ -1,5 +1,17 @@
 ## Unreleased
 
+- The way between mailings, events, stories, templates and the public page is a
+  row of tabs under the title.
+- A public page of what the funder funds, on the portal: released awards and
+  published stories, set up and published by staff, who can keep an award off
+  it (migration 0436, ADR 0071).
+- Pictures in stories, each with the words that say what it shows, why the
+  funder may use it, and the consent of everybody who can be recognised.
+- What needs doing and the emails sent each month on the first page, filters
+  on the list of stories, and the history of each mailing, story and event.
+- Erasing a person takes down the stories they are in and clears their words.
+  Before this, a published story dropped out of the public list and its words
+  stayed on record.
 - Mailings and what became of each email, stories and events reach the
   warehouse as counts, dates and codes, without who they were for (migration
   0405, #370).

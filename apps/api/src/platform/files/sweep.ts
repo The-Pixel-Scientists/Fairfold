@@ -8,14 +8,16 @@
 // UPDATE), checked again under the lock and aged with a HEAD before it is
 // deleted, so the sweep never removes the object a row points at: a withhold
 // or restore takes the same lock before it writes its copy and keeps it to
-// commit. Nothing is deleted outside the two prefixes, and nothing runs if
-// the bucket keeps versions.
+// commit. An upload in parts left unfinished or unattached for a day goes too,
+// with what it left under quarantine/ (ADR 0065). Nothing is deleted outside
+// those three prefixes, and nothing runs if the bucket keeps versions.
 
 import type { Transaction } from '@pixel-scientists/db';
 import { idSchema } from '@pixel-scientists/domain';
 
 import { SafeError } from '../../serialize-error.ts';
-import type { ObjectClient } from './storage.ts';
+import type { ObjectClient, UploadStorage } from './storage.ts';
+import { giveUpUploads } from './upload-scan.ts';
 
 /** Objects younger than this may belong to an upload still committing. */
 const MIN_AGE_MS = 60 * 60 * 1000;
@@ -43,6 +45,8 @@ export type WorkerFileTables = {
 };
 
 export interface SweepStorage {
+  /** Holds what is left of uploads in parts nobody finished (ADR 0065). */
+  readonly uploads: Pick<UploadStorage, 'abort' | 'delete'>;
   readonly removal: Pick<ObjectClient, 'head' | 'delete' | 'list' | 'versioned'>;
 }
 
@@ -54,7 +58,7 @@ export interface SweepCounts {
 
 export async function sweepTenant(
   trx: Transaction<unknown>,
-  { removal }: SweepStorage,
+  { removal, uploads }: SweepStorage,
   tenant: string,
   now: () => number = Date.now,
 ): Promise<SweepCounts> {
@@ -98,6 +102,9 @@ export async function sweepTenant(
     .limit(SWEEP_LIMIT)
     .execute();
   for (const { id } of refusedRows) if (await drop(id)) refused++;
+
+  // Uploads in parts nobody finished or attached within a day.
+  released += await giveUpUploads(trx, { uploads, drop }, tenant, now);
 
   let objects = 0;
   for (const prefix of ['clean', 'withheld']) {

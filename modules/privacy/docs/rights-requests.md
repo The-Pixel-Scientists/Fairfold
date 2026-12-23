@@ -6,13 +6,45 @@ what you hold about them, or to object, or to complain. You need the
 have one month to answer. Confirm the details with your own data protection
 adviser.
 
+## Requests from the portal
+
+Anyone who can sign in to your applicant portal can ask about their own data,
+under **Your data and your rights**. They choose what they want in plain words,
+say more about it, and confirm their password (and their code, if they use
+one) as they send it. That is the identity check: the request arrives as
+**Verified**, with the clock running from that day.
+
+You get an email each time one arrives. It names the kind of request and links
+to it. It does not name the person.
+
+The person follows the request on the portal: whether it is being looked at,
+when to expect an answer, and what you have written. They can withdraw it
+while it is open. They can have one open request of each kind.
+
+On the request, use **Messages** to write to them. They get an email that a
+message is waiting, at most one a day, without its words. They see your
+organisation's name, never yours. When they write back, everyone who may
+manage requests is told the same way, and the overview counts the people
+waiting for a reply.
+
+Under **Data protection**, then **Settings**, you can:
+
+- stop taking requests on the portal. The page then says to ask you another
+  way, so make sure your privacy notice says how. Requests already sent stay
+  open;
+- check who they are yourselves as well. The request then arrives as **Not
+  started**, and nothing can be exported or erased until you record the check.
+  The ICO expects a check to be reasonable, so ask for more only when you have
+  a real doubt;
+- write your own introduction to the page.
+
 ## Log a request
 
 1. Open **Data Protection**, then **Requests**.
 2. Choose **Record request**. The dialog says "Starts the clock from the day it
    arrived."
-3. Enter **Person's record ID**. Copy it from the person's record. The server
-   checks that the person exists.
+3. Search for the **Person** by name or email and choose them. If they have
+   no record yet, add one first.
 4. Enter **Received**: when the request arrived, which may be before today. A
    time in the future is refused.
 5. Choose the kind, how it arrived and where the identity check stands, and
@@ -34,7 +66,7 @@ received time cannot change. If either is wrong, log a new request.
 ## Read the list
 
 The **Data protection requests** list shows the soonest due date first. Stopped
-clocks come last. Filter by kind, status or due within the next 7, 14, 30 or 90
+clocks come last. Filter by kind, status, how it arrived, or due within the next 7, 14, 30 or 90
 days. Every status is also written as text, not only shown by colour.
 
 ## Read the clock
@@ -110,9 +142,16 @@ Fairfold. The link opens the request after you sign in.
 ## What is recorded
 
 Every change to the clock, and every time someone opens a request, writes an
-audit event. The event holds ids and codes only, never the summary. The
-request, its dates, clock changes and outcome stay as your record, even after
-the person's data is erased.
+audit event. The event holds ids and codes only, never the summary. **History**
+on the request shows who changed it and when. The request, its dates, clock
+changes and outcome stay as your record, even after the person's data is
+erased.
+
+A closed request is deleted, with its tasks and messages, six years after it
+closed. You can set another period, from a year upwards, under **Settings**,
+**Data retention**. No law we found sets a period for these records. Six years
+is our judgement, from how long a claim can usually be brought, so check it
+with your adviser.
 
 ## Next
 

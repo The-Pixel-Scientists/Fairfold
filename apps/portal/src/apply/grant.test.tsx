@@ -7,6 +7,7 @@
 // outcome. "See your application" opens what was sent, not a status line.
 
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { problem, stubApi } from '../testing/api.ts';
@@ -35,6 +36,7 @@ const report = (n: number, change: object = {}) => ({
   opensOn: `2027-0${String(n * 3)}-14`,
   writable: false,
   returnNotes: [],
+  covers: null,
   ...change,
 });
 
@@ -121,6 +123,8 @@ const figures = {
       indicatorId: '00000000-0000-4000-8000-000000000b01',
       applicationId: APPLICATION_ID,
       programmeId: '00000000-0000-4000-8000-000000000d01',
+      reportId: null,
+      report: null,
       periodStart: '2026-10-01',
       periodEnd: '2026-11-30',
       value: 42,
@@ -151,6 +155,8 @@ function open(path: string, extra: object = {}) {
     [`GET ${base}/agreement`]: ok(agreement()),
     [`GET ${base}/spend`]: ok(spend),
     [`GET ${base}/figures`]: ok(figures),
+    [`GET ${base}/variation-requests`]: problem(404, 'Not found.'),
+    [`GET ${base}/fellowship`]: problem(404, 'Not found.'),
     [`GET /portal/applications`]: ok({
       applications: [
         {
@@ -226,6 +232,23 @@ describe('the grant page', () => {
     expect(screen.queryByRole('heading', { name: 'Payments' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Spending' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Figures' })).toBeNull();
+  });
+
+  it('does not say that nothing is waiting when a part could not be read, and tries again', async () => {
+    let down = true;
+    open(`${home}/grant`, {
+      [`GET ${base}/progress-reports`]: () => (down ? problem(500, 'Down.') : ok({ reports: [] })),
+      [`GET ${base}/agreement`]: ok(agreement({ agreement: null, conditions: [], payments: [] })),
+      [`GET ${base}/spend`]: problem(404, 'Not found.'),
+      [`GET ${base}/figures`]: problem(404, 'Not found.'),
+    });
+    expect(await screen.findByText('Some of this page did not load')).toBeTruthy();
+    expect(screen.queryByText(/Nothing is waiting for you/)).toBeNull();
+
+    down = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/Nothing is waiting for you/)).toBeTruthy();
+    expect(screen.queryByText('Some of this page did not load')).toBeNull();
   });
 
   it('says when the grantee’s bank sent a payment back, to be paid again (#285)', async () => {

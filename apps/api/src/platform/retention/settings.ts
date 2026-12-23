@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // How long each kind of data is kept (ADR 0003, rule 5). A tenant with no
-// row keeps the platform minimum. A change writes the setting, a
+// row keeps the policy's default, which is the platform minimum unless the
+// classification map says longer. A change writes the setting, a
 // configuration version and `platform.retention_policy.changed` in one
 // transaction. It takes effect at the next nightly sweep, and a changed audit
 // period applies only to events written afterwards. This file never deletes:
@@ -18,7 +19,7 @@ import {
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
-import { offeredPolicies } from './policies.ts';
+import { offeredPolicies, type PolicyPeriod } from './policies.ts';
 
 type Generated<T> = {
   readonly __select__: T;
@@ -41,14 +42,14 @@ const tables = (tx: TenantTransaction) => tx.$extendTables<RetentionTables>();
 
 const view = (
   policyId: string,
-  minimumDays: number,
+  { minimumDays, defaultDays }: PolicyPeriod,
   days: number | undefined,
 ): RetentionPolicy => ({
   policyId,
   labelKey: policyId,
-  days: days ?? minimumDays,
+  days: days ?? defaultDays,
   minimumDays,
-  defaultDays: minimumDays,
+  defaultDays,
   changed: days !== undefined,
 });
 
@@ -58,7 +59,7 @@ async function readPolicies(tx: TenantTransaction) {
     .select(['policy', 'days'])
     .execute();
   const set = new Map(rows.map((row) => [row.policy, row.days]));
-  return [...offeredPolicies].map(([id, minimum]) => view(id, minimum, set.get(id)));
+  return [...offeredPolicies].map(([id, period]) => view(id, period, set.get(id)));
 }
 
 export const listRetentionPoliciesHandler: Handler<typeof listRetentionPolicies> = async ({
@@ -72,11 +73,11 @@ export const changeRetentionPolicyHandler: Handler<typeof changeRetentionPolicy>
 }) => {
   const { policyId } = input.query;
   const { days } = input.body;
-  const minimum = offeredPolicies.get(policyId);
-  if (minimum === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
-  if (days < minimum) {
+  const period = offeredPolicies.get(policyId);
+  if (period === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
+  if (days < period.minimumDays) {
     throw new ApiError(400, 'Check the retention period and try again.', {
-      errors: [retentionDaysProblem(minimum)],
+      errors: [retentionDaysProblem(period.minimumDays)],
       reason: 'refused',
     });
   }
@@ -88,8 +89,8 @@ export const changeRetentionPolicyHandler: Handler<typeof changeRetentionPolicy>
     .where('policy', '=', policyId)
     .forUpdate()
     .executeTakeFirst();
-  const before = current?.days ?? minimum;
-  if (before === days) return view(policyId, minimum, current?.days);
+  const before = current?.days ?? period.defaultDays;
+  if (before === days) return view(policyId, period, current?.days);
 
   const by = context.membership.id;
   const saved = await db
@@ -117,5 +118,5 @@ export const changeRetentionPolicyHandler: Handler<typeof changeRetentionPolicy>
       'app.retention_policy.days': { before, after: days },
     },
   });
-  return view(policyId, minimum, days);
+  return view(policyId, period, days);
 };

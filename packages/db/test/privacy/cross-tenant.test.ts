@@ -28,7 +28,9 @@ import {
   breachRow,
   dpiaRow,
   eventRow,
+  holdRow,
   insertOutcome,
+  messageRow,
   processorRow,
   requestRow,
   taskRow,
@@ -66,6 +68,18 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       recipient_membership_id: member,
     };
   },
+  'privacy.request_message': async (client, tenant) => {
+    const member = await memberOf(client, tenant);
+    return messageRow(tenant, await newRequest(client, tenant, member), member);
+  },
+  'privacy.legal_hold': async (client, tenant) =>
+    holdRow(tenant, await addPerson(client, tenant), await memberOf(client, tenant)),
+  'privacy.portal_setting': async (client, tenant) => ({
+    tenant_id: tenant.id,
+    takes_requests: true,
+    staff_check: false,
+    updated_by: await memberOf(client, tenant),
+  }),
   'privacy.breach': async (client, tenant) => breachRow(tenant, await memberOf(client, tenant)),
   'privacy.breach_assessment': async (client, tenant) => {
     const member = await memberOf(client, tenant);
@@ -143,6 +157,15 @@ describe('privacy foreign keys across tenants', { timeout: 60_000 }, () => {
       'privacy.request_task',
       taskRow(a, own.request, own.member, { assigned_to: other.member }),
     ],
+    [
+      'sender',
+      'privacy.rights_request',
+      requestRow(a, own.person, own.member, { channel: 'portal', sent_by: other.member }),
+    ],
+    ['request', 'privacy.request_message', messageRow(a, other.request, own.member)],
+    ['membership', 'privacy.request_message', messageRow(a, own.request, other.member)],
+    ['person', 'privacy.legal_hold', holdRow(a, other.person, own.member)],
+    ['membership', 'privacy.legal_hold', holdRow(a, own.person, other.member)],
     ['membership', 'privacy.breach', breachRow(a, other.member)],
     ['breach', 'privacy.breach_assessment', assessmentRow(a, other.breach, own.member)],
     ['membership', 'privacy.breach_assessment', assessmentRow(a, own.breach, other.member)],

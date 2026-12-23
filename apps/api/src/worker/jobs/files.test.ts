@@ -7,6 +7,7 @@ vi.mock('../../audit/writer.ts', () => ({ recordAudit: audit }));
 vi.mock('../../platform/files/index.ts', () => ({
   sweepTenant: () => Promise.resolve({ released: 3, refused: 2, objects: 5 }),
   recheckTenant: () => Promise.resolve({ restored: 4, stillWithheld: 1 }),
+  uploadScanQueue: { name: 'platform.upload_scan', kind: 'tenant' },
 }));
 
 import type { FilesJobDependencies } from '../../platform/files/index.ts';
@@ -39,7 +40,10 @@ describe('the tenant files job', () => {
     );
     expect(without).not.toContain(filesQueue.name);
     expect(without).not.toContain(fileFanOutQueue.name);
-    expect(withFiles).toEqual(expect.arrayContaining([filesQueue.name, fileFanOutQueue.name]));
+    expect(without).not.toContain('platform.upload_scan');
+    expect(withFiles).toEqual(
+      expect.arrayContaining([filesQueue.name, fileFanOutQueue.name, 'platform.upload_scan']),
+    );
   });
 });
 

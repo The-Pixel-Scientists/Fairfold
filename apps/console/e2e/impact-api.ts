@@ -57,6 +57,9 @@ interface Stored {
   updatedAt: string;
 }
 
+/** The one progress report the grant has sent. */
+export const report = { id: uuid(50), title: 'Year 1 report', dueOn: '2026-07-31' };
+
 export interface ImpactStub {
   sent: SentRequest[];
   /** What the framework holds now, or null before one is made. */
@@ -126,6 +129,7 @@ export async function stubImpact(
     [`GET /console/outcome-frameworks/${frameworkId}/learning-notes`]: ok({ notes: [] }),
     'GET /console/outcome-programmes': ok({ programmes: [programme] }),
     'GET /console/submissions': ok({ submissions: [submission], total: 1, nextCursor: null }),
+    'GET /console/outcome-reports': ok({ reports: [report] }),
     'POST /console/indicator-targets': (body) => {
       const target = {
         ...(body as Body),
@@ -156,6 +160,7 @@ export async function stubImpact(
           rest.applicationId === null || rest.applicationId === undefined
             ? 'manual'
             : 'monitoring_report',
+        report: rest.reportId === report.id ? report.title : null,
         recordedAt: STAMP,
         updatedAt: STAMP,
         evidenceCount: evidence.length,

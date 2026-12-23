@@ -213,3 +213,16 @@ export async function nameSessionToken<DB>(
     trx,
   );
 }
+
+/**
+ * Lets this transaction, and no other, sit idle for up to `millis` before the
+ * database ends it: for work that waits on another service, such as the scan
+ * of a large file (ADR 0065), with no query in between.
+ */
+export async function allowLongWaits<DB>(trx: Transaction<DB>, millis: number): Promise<void> {
+  if (!Number.isSafeInteger(millis) || millis <= 0)
+    throw new Error('A longest wait is a whole number of milliseconds above 0.');
+  await sql`SELECT pg_catalog.set_config('idle_in_transaction_session_timeout', ${String(millis)}, true)`.execute(
+    trx,
+  );
+}

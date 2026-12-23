@@ -38,6 +38,8 @@ type ReportTables = {
     application_id: string;
     title: string;
     due_on: string;
+    covers_from: string | null;
+    covers_to: string | null;
     state: Generated<ReportState>;
     submitted_at: Date | null;
     submitted_message_id: string | null;
@@ -69,6 +71,7 @@ type ReportTables = {
   };
   'grants.round': {
     id: string;
+    programme_id: string;
     report_due_soon_days: number;
     report_escalate_after_days: number;
     report_form: Json<FormDefinition | null> | null;
@@ -76,6 +79,7 @@ type ReportTables = {
   'grants.decision': {
     application_id: string;
     outcome: Outcome;
+    released_at: Date | null;
   };
 };
 

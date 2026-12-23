@@ -23,7 +23,7 @@ export const eastmere: Membership = {
   tenant: { slug: 'eastmere', name: 'Eastmere Trust' },
 };
 
-const programmeManager = [
+export const programmeManager = [
   'party.records.read',
   'grants.programmes.manage',
   'grants.applications.read',

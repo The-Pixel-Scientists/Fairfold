@@ -71,6 +71,8 @@ privacy.overview.read (console; tenant)
 privacy.requests.manage (console; tenant)
 privacy.requests.export (console; tenant, step-up for changes)
 privacy.requests.erase (console; tenant, step-up for changes)
+privacy.holds.manage (console; tenant)
+privacy.requests.send (portal; own_person)
 privacy.breaches.manage (console; tenant)
 privacy.dpias.manage (console; tenant)
 privacy.processing.manage (console; tenant)
@@ -131,6 +133,7 @@ engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
 engage.stories.manage (console; tenant)
 engage.events.manage (console; tenant)
+engage.page.manage (console; tenant)
 connect.clients.read (console; tenant)
 connect.clients.manage (console; tenant, step-up for changes)
 connect.agents.authorise (console; tenant)
@@ -185,6 +188,7 @@ tenant_admin (console, "Administrator"):
   privacy.requests.manage
   privacy.requests.export
   privacy.requests.erase
+  privacy.holds.manage
   privacy.breaches.manage
   privacy.dpias.manage
   privacy.processing.manage
@@ -285,6 +289,7 @@ programme_manager (console, "Programme manager"):
   engage.mailings.send
   engage.stories.manage
   engage.events.manage
+  engage.page.manage
   connect.agents.authorise
   field.work.use
   field.sends.oversee
@@ -463,6 +468,7 @@ applicant (portal, "Applicant"):
   impact.figures.report
   volunteers.own.manage
   governance.boards.join
+  privacy.requests.send
   passport.requests.open
   people.applications.own
 
@@ -470,3 +476,4 @@ trustee (portal, "Trustee"):
   party.profile.manage
   governance.boards.join
   governance.boards.attend
+  privacy.requests.send

@@ -418,6 +418,7 @@ describe('the privacy functions', () => {
       'set_archived_at',
       'stamp_breach_notices',
       'stamp_completion',
+      'stamp_lifting',
     ]);
     for (const { name, source } of rows) {
       expect(source, name).not.toMatch(
@@ -431,7 +432,12 @@ describe('the privacy functions', () => {
         name,
       ).toEqual(
         name === 'erase_subject'
-          ? ['privacy.rights_request.summary', 'privacy.request_task.title']
+          ? [
+              'privacy.rights_request.summary',
+              'privacy.request_task.title',
+              'privacy.request_message.body',
+              'privacy.legal_hold.details',
+            ]
           : [],
       );
     }

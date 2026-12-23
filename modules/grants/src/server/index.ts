@@ -17,6 +17,7 @@ export {
   type GrantsContext,
   type GrantsDependencies,
   type GrantsPayments,
+  type ReportFigures,
   type MailSender,
   type MessageDependencies,
   type NoteDependencies,
@@ -46,6 +47,8 @@ export {
   type MessageNotificationJob,
   type MessageNotificationOutcome,
 } from './messages/job.ts';
+export { attachmentTarget } from './attachments/upload.ts';
+export { historicTarget } from './documents/handlers.ts';
 export { databaseNow, scanReminders, type QueueReminder } from './reminders/scan.ts';
 export {
   sendReminder,
@@ -85,7 +88,14 @@ export {
 export { grantsSearch } from './search/index.ts';
 // For a module that keeps a programme's id, such as impact: whether the tenant has the programme, and the programmes to choose from.
 export { programmeExists, programmeTitles } from './programme/read.ts';
+export {
+  countPublicAwards,
+  listPublicAwards,
+  type PublicAward,
+  type PublicAwardFilter,
+} from './export/public-awards.ts';
 // For a module that keeps an application's id, such as impact: the programme of a submission the tenant has.
+export { reportTitles, sentReports, type SentReport } from './reports/published.ts';
 export { submissionProgramme } from './submissions/programme.ts';
 export { applicationForProfile } from './applications/for-profile.ts';
 export { grantLabels, ownGrant, type OwnGrant } from './award/grantee.ts';

@@ -26,9 +26,11 @@ describe('the privacy composition', () => {
     }
   });
 
-  it('puts every route behind a privacy permission, for staff in the console', () => {
+  it('puts every route behind a privacy permission, for staff in the console or the person themselves in the portal', () => {
     for (const { contract } of composition.routes ?? []) {
-      expect(contract.audience).toBe('console');
+      const portal = contract.path.startsWith('/portal/');
+      expect(contract.audience).toBe(portal ? 'portal' : 'console');
+      if (portal) expect(contract.scope).toBe('own_person');
       expect(contract.module).toBe('privacy');
       expect(contract.permission, contract.path).toMatch(/^privacy\./);
     }
