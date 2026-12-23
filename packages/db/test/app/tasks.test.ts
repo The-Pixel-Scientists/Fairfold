@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// app.task, its four join tables and grants.task_template (migration 0305,
+// app.task, its join tables and grants.task_template (migration 0305,
 // issue 179): denied across tenants; a task keeps who made it and when, and
 // the database sets when it was finished; no app role deletes a task or its
 // link; a link names one record, once; a template made on entering a stage
@@ -14,7 +14,7 @@ import { addApplication } from '../grants/application-fixtures.ts';
 import { addRound, addStage } from '../grants/fixtures.ts';
 import { addPayee, addRequest, addStaff } from '../finance/fixtures.ts';
 import { addFund } from '../funds/fixtures.ts';
-import { addGovernanceParts } from '../governance/fixtures.ts';
+import { addGovernanceParts, incidentRow, riskRow } from '../governance/fixtures.ts';
 import { addOrganisation } from '../party/fixtures.ts';
 import {
   addMember,
@@ -122,6 +122,28 @@ describe('the task tables', { timeout: 30_000 }, () => {
       tenant_id: on.id,
       task_id: await addTask(client, on),
       fund_id: await addFund(client, on, await addMember(client, on, ['programme_manager'])),
+    })));
+
+  it('denies governance.risk_task across tenants', () =>
+    expectCrossTenantDenial('governance.risk_task', async (client, on) => ({
+      tenant_id: on.id,
+      task_id: await addTask(client, on),
+      risk_id: await insertRow(
+        client,
+        'governance.risk',
+        riskRow(on, await addMember(client, on, ['programme_manager'])),
+      ),
+    })));
+
+  it('denies governance.incident_task across tenants', () =>
+    expectCrossTenantDenial('governance.incident_task', async (client, on) => ({
+      tenant_id: on.id,
+      task_id: await addTask(client, on),
+      incident_id: await insertRow(
+        client,
+        'governance.incident',
+        incidentRow(on, await addMember(client, on, ['programme_manager'])),
+      ),
     })));
 
   it('denies grants.task_template across tenants', () =>

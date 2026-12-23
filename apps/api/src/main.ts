@@ -180,6 +180,7 @@ async function main(): Promise<void> {
         database,
         files,
         settings: moduleSettings,
+        limitKey: limitSettings.key,
         agents: {
           consoleBase: `${authSettings.origins.console}${authSettings.consolePathPrefix ?? ''}`,
           accessLostSince: (userId, tenantId, since) =>

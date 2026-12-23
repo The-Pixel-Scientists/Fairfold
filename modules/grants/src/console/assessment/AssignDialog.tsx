@@ -3,12 +3,15 @@
 import {
   Button,
   buttonClassName,
+  Checkbox,
   CheckboxGroup,
   Dialog,
   Link,
+  Notice,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
@@ -16,7 +19,7 @@ import { MAX_REVIEWERS_PER_SUBMISSION } from '../../contracts/index.ts';
 import type { ReviewerPool } from '../../contracts/index.ts';
 import { assign, loadPool } from './loaders.ts';
 import { reviewersPath } from './paths.ts';
-import { problemLines } from './problems.ts';
+import { interestedAmong, problemLines } from './problems.ts';
 import type { AssignTarget } from './target.ts';
 import { countOf, nameOf } from './words.ts';
 
@@ -36,10 +39,21 @@ interface FormProps {
   onAssigned: (result: Assigned) => void;
 }
 
+const names = new Intl.ListFormat(LANGUAGE, { type: 'conjunction' });
+
+const interestedNames = (pool: ReviewerPool['reviewers'], ids: readonly string[]) =>
+  names.format(
+    pool.filter(({ membershipId }) => ids.includes(membershipId)).map(({ name }) => nameOf(name)),
+  );
+
 function AssignForm({ target, submissionIds, exclude, pool, onClose, onAssigned }: FormProps) {
   const [chosen, setChosen] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<readonly string[]>([]);
+  /** Those the server says have declared an interest, once it has asked. */
+  const [interested, setInterested] = useState<readonly string[]>([]);
+  const [confirmed, setConfirmed] = useState(false);
+  const asked = interested.length > 0;
   const offered = pool.filter((reviewer) => !exclude.has(reviewer.membershipId));
   const tooMany = chosen.length > MAX_REVIEWERS_PER_SUBMISSION;
 
@@ -65,14 +79,16 @@ function AssignForm({ target, submissionIds, exclude, pool, onClose, onAssigned 
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || chosen.length === 0 || tooMany) return;
+    if (pending || chosen.length === 0 || tooMany || (asked && !confirmed)) return;
     setPending(true);
     setFailure([]);
     try {
-      const result = await assign(target.stageId, submissionIds, chosen);
+      const result = await assign(target.stageId, submissionIds, chosen, confirmed);
       onAssigned(result);
     } catch (error) {
-      setFailure(problemLines(error));
+      const found = interestedAmong(error, chosen);
+      if (found === null) setFailure(problemLines(error));
+      else setInterested(found);
     } finally {
       setPending(false);
     }
@@ -109,7 +125,11 @@ function AssignForm({ target, submissionIds, exclude, pool, onClose, onAssigned 
             submissionIds.length === 1 ? '' : ' Each one reviews every submission you chose.'
           }`}
           values={chosen}
-          onValuesChange={setChosen}
+          onValuesChange={(values) => {
+            setChosen(values);
+            setInterested([]);
+            setConfirmed(false);
+          }}
           options={offered.map((reviewer) => ({
             value: reviewer.membershipId,
             label: (
@@ -128,12 +148,33 @@ function AssignForm({ target, submissionIds, exclude, pool, onClose, onAssigned 
           }
         />
       )}
+      <div role="status">
+        {asked && (
+          <Notice tone="warning" title="A reviewer has declared an interest">
+            <div className="flex flex-col items-start gap-3">
+              <p>
+                {interestedNames(pool, interested)} declared an interest in{' '}
+                {submissionIds.length === 1 ? 'this applicant' : 'one of these applicants'}. Choose
+                someone else, or say that you have considered it.
+              </p>
+              <Checkbox
+                id="interests-confirmed"
+                label="I have considered this and they should still review it"
+                checked={confirmed}
+                onCheckedChange={setConfirmed}
+              />
+            </div>
+          </Notice>
+        )}
+      </div>
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onClose}>Cancel</Button>
         <Button
           type="submit"
           variant="primary"
-          aria-disabled={chosen.length === 0 || tooMany || pending || undefined}
+          aria-disabled={
+            chosen.length === 0 || tooMany || pending || (asked && !confirmed) || undefined
+          }
         >
           {chosen.length === 0
             ? 'Assign reviewers'

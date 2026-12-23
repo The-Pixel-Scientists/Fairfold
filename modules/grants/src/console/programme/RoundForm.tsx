@@ -4,7 +4,6 @@ import { call } from '@pixel-scientists/domain/api';
 import { currencyName, minorDigitsOf, type Currency } from '@pixel-scientists/domain/platform';
 import {
   CurrencyInput,
-  DateInput,
   ErrorSummary,
   FormField,
   Input,
@@ -33,10 +32,11 @@ import type {
   Round,
 } from '../../contracts/index.ts';
 import { FormFooter } from './FormFooter.tsx';
+import { MomentFields } from './MomentFields.tsx';
 import { programmePath, roundPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
 import { roundBody, roundDraft } from './roundDraft.ts';
-import type { Moment, RoundDraft } from './roundDraft.ts';
+import type { RoundDraft } from './roundDraft.ts';
 
 const FIELDS = [
   'title',
@@ -79,53 +79,6 @@ const countriesRequestOptions = (Object.keys(countriesRequests) as CountriesRequ
 );
 
 const same = (a: RoundDraft, b: RoundDraft) => JSON.stringify(a) === JSON.stringify(b);
-
-interface MomentFieldsProps {
-  /** `opensAt` or `closesAt`: the id of the date's first box, and the start of the time's id. */
-  id: 'opensAt' | 'closesAt';
-  word: 'Opening' | 'Closing';
-  value: Moment;
-  onChange: (value: Moment) => void;
-  dateError: string | undefined;
-  timeError: string | undefined;
-  /** Says which time zone the time is in. */
-  zone: string;
-}
-
-/** A date in three boxes and a time. */
-function MomentFields({
-  id,
-  word,
-  value,
-  onChange,
-  dateError,
-  timeError,
-  zone,
-}: MomentFieldsProps) {
-  return (
-    <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-      <DateInput
-        id={id}
-        legend={`${word} date`}
-        value={value.date}
-        error={dateError}
-        onChange={(date) => {
-          onChange({ ...value, date });
-        }}
-      />
-      <FormField id={`${id}Time`} label={`${word} time`} hint={zone} error={timeError}>
-        <Input
-          type="time"
-          value={value.time}
-          className="w-40"
-          onChange={(event) => {
-            onChange({ ...value, time: event.currentTarget.value });
-          }}
-        />
-      </FormField>
-    </div>
-  );
-}
 
 /**
  * Adds a round to a programme or, given a round, changes it. A new round

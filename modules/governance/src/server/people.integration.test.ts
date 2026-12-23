@@ -16,8 +16,10 @@ import { trustedTenantId, withTenant } from '../../../../packages/db/src/tenant-
 import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { addErasureRequest } from '../../../../packages/db/test/erasure/fixtures.ts';
 import {
+  accessRow,
   addGovernanceParts,
   attendanceRow,
+  confirmationRow,
   decisionRow,
   interestRow,
   seatRow,
@@ -34,7 +36,7 @@ import {
 import type { Tx } from './context.ts';
 import { governanceErasure } from './erasure.ts';
 import { governanceRepoint } from './repoint.ts';
-import { governanceSubjectData, subjectTables } from './subject-data.ts';
+import { governanceSubjectData, subjectTables, withheldColumns } from './subject-data.ts';
 
 interface Fixture {
   readonly tenant: TestTenant;
@@ -48,6 +50,8 @@ interface Fixture {
   readonly interest: string;
   readonly vote: string;
   readonly attendance: string;
+  readonly confirmation: string;
+  readonly access: string;
 }
 
 type Database = ReturnType<typeof createDatabase<unknown>>;
@@ -96,7 +100,37 @@ async function addFixture(): Promise<Fixture> {
       'governance.meeting_attendance',
       attendanceRow(tenant, parts, bystander, { status: 'apologies' }),
     );
-    return { tenant, parts, decision, person, bystander, seat, interest, vote, attendance };
+    const [confirmation, access] = [
+      await insertRow(
+        client,
+        'governance.interest_confirmation',
+        confirmationRow(tenant, parts.member, person),
+      ),
+      await insertRow(client, 'governance.trustee_access', accessRow(tenant, parts.member, person)),
+    ];
+    await insertRow(
+      client,
+      'governance.interest_confirmation',
+      confirmationRow(tenant, parts.member, bystander),
+    );
+    await insertRow(
+      client,
+      'governance.trustee_access',
+      accessRow(tenant, parts.member, bystander),
+    );
+    return {
+      tenant,
+      parts,
+      decision,
+      person,
+      bystander,
+      seat,
+      interest,
+      vote,
+      attendance,
+      confirmation,
+      access,
+    };
   });
 }
 
@@ -166,7 +200,10 @@ describe('governanceSubjectData', { timeout: 60_000 }, () => {
           [table],
         );
         expect(columns.map(([name]) => name).sort()).toEqual(
-          rows.map((row) => row.column_name).sort(),
+          rows
+            .map((row) => row.column_name)
+            .filter((column) => !(`${table}.${column}` in withheldColumns))
+            .sort(),
         );
         for (const [column] of columns) {
           const answer = await client.query<{ ok: boolean }>(
@@ -220,6 +257,8 @@ describe('governanceRepoint', { timeout: 60_000 }, () => {
         { table: 'governance.declared_interest', rowId: b.interest, change: 'repointed' },
         { table: 'governance.vote', rowId: b.vote, change: 'repointed' },
         { table: 'governance.meeting_attendance', rowId: b.attendance, change: 'repointed' },
+        { table: 'governance.interest_confirmation', rowId: b.confirmation, change: 'repointed' },
+        { table: 'governance.trustee_access', rowId: b.access, change: 'repointed' },
       ],
     });
     for (const table of Object.keys(subjectTables)) {
@@ -244,10 +283,11 @@ describe('governanceRepoint', { timeout: 60_000 }, () => {
     const result = await inApi(b, (tx) =>
       governanceRepoint.repoint(tx, { loserId: b.bystander, survivorId: survivor, kind: 'person' }),
     );
-    // Both hold an open seat on the board, voted on the decision and are
-    // recorded at the meeting.
+    // Both hold an open seat on the board, voted on the decision, are
+    // recorded at the meeting and have been let into the trustees' pages.
     expect(result.ok && result.rows.map((row) => row.table)).toEqual([
       'governance.declared_interest',
+      'governance.interest_confirmation',
     ]);
     expect(await stored(b, 'governance.vote')).toEqual(before);
     expect(
@@ -325,15 +365,17 @@ describe('governanceErasure', { timeout: 60_000 }, () => {
   it('clears nothing until the party is erased, and nothing for another tenant', async () => {
     expect(await inWorker(a, (tx) => governanceErasure.erase(tx, [subject(a.person)]))).toEqual({
       'governance.declared_interest': 0,
+      'governance.trustee_access': 0,
     });
     expect(await inWorker(b, (tx) => governanceErasure.erase(tx, [subject(a.person)]))).toEqual({
       'governance.declared_interest': 0,
+      'governance.trustee_access': 0,
     });
     const interests = await stored(a, 'governance.declared_interest');
     expect(interests.every((row) => row['summary'] !== 'erased')).toBe(true);
   });
 
-  it("overwrites an erased person's interest, keeps their seat and vote, and a repeat clears nothing", async () => {
+  it("overwrites an erased person's interest, ends their access, keeps their seat and vote, and a repeat clears nothing", async () => {
     await asMigratorIn(a.tenant.id, (client) =>
       addErasureRequest(client, a.tenant, a.parts.member, a.person),
     );
@@ -344,7 +386,17 @@ describe('governanceErasure', { timeout: 60_000 }, () => {
       return governanceErasure.erase(tx, subjects);
     });
 
-    expect(counts).toEqual({ 'governance.declared_interest': 1 });
+    expect(counts).toEqual({
+      'governance.declared_interest': 1,
+      'governance.trustee_access': 1,
+    });
+    const access = await stored(a, 'governance.trustee_access');
+    expect(access.find((row) => row.id === a.access)).toMatchObject({
+      status: 'ended',
+      email: null,
+      token_hash: null,
+    });
+    expect(access.find((row) => row.person_id === a.bystander)?.['status']).toBe('invited');
     const interests = await stored(a, 'governance.declared_interest');
     expect(interests.find((row) => row.id === a.interest)).toMatchObject({
       nature: 'erased',
@@ -357,7 +409,10 @@ describe('governanceErasure', { timeout: 60_000 }, () => {
     expect((await stored(a, 'governance.vote')).map((row) => row.id)).toContain(a.vote);
 
     const again = await inWorker(a, (tx) => governanceErasure.erase(tx, [subject(a.person)]));
-    expect(again).toEqual({ 'governance.declared_interest': 0 });
+    expect(again).toEqual({
+      'governance.declared_interest': 0,
+      'governance.trustee_access': 0,
+    });
   });
 
   it("lets nobody rewrite an erased person's interest or give them a new one", async () => {

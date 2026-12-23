@@ -17,6 +17,7 @@
 
 export {
   contactDetails,
+  personAccounts,
   ensurePersonForUser,
   isCurrentContact,
   firstContacts,

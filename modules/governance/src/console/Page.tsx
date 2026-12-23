@@ -8,7 +8,6 @@ import {
   ErrorSummary,
   Link,
   PageHeading,
-  SectionTabs,
   useCan,
   useSubmit,
   useParams,
@@ -16,8 +15,6 @@ import {
 import type { ButtonVariant, UseSubmit } from '@pixel-scientists/ui';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
-
-import { DELEGATIONS_PATH, GOVERNANCE_PATH, INTERESTS_PATH, REGISTER_PATH } from './paths.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
 export function useParam(name: string): string {
@@ -33,6 +30,31 @@ const denied = {
     title: 'You cannot see the register of interests',
     advice:
       'The register is kept to the people who need it. Ask an administrator at your organisation if you should be one of them.',
+  },
+  'governance.policies.manage': {
+    title: 'You cannot change policies',
+    advice: 'You can read the policies in force under Policies to read.',
+  },
+  'governance.policies.read': {
+    title: 'You cannot read policies here',
+    advice: 'Ask an administrator at your organisation to give you access.',
+  },
+  'governance.incidents.read': {
+    title: 'You cannot see incidents',
+    advice:
+      'Incidents are kept to the people who deal with them. Ask an administrator at your organisation if you should be one of them.',
+  },
+  'governance.interests.declare': {
+    title: 'You cannot declare interests here',
+    advice: 'Tell whoever keeps the register of interests at your organisation.',
+  },
+  'governance.trustees.manage': {
+    title: "You cannot manage trustees' access",
+    advice: 'Ask an administrator at your organisation.',
+  },
+  'governance.settings.manage': {
+    title: "You cannot change the registers' settings",
+    advice: 'Ask an administrator at your organisation.',
   },
 } as const;
 
@@ -54,22 +76,6 @@ export function Gate({
         <p>{denied[permission].advice}</p>
       </EmptyState>
     </div>
-  );
-}
-
-/** The way between Governance's own pages, under the title of each. */
-export function GovernanceSections() {
-  const interests = useCan('governance.interests.read');
-  return (
-    <SectionTabs
-      label="Governance sections"
-      sections={[
-        { to: GOVERNANCE_PATH, label: 'Boards and groups' },
-        { to: REGISTER_PATH, label: 'Decision register' },
-        ...(interests ? [{ to: INTERESTS_PATH, label: 'Register of interests' }] : []),
-        { to: DELEGATIONS_PATH, label: 'Delegated authority' },
-      ]}
-    />
   );
 }
 
@@ -187,17 +193,19 @@ export function FormDialog({
   );
 }
 
-/** Asks before something is removed. `action` removes it; the page closes the dialog and reloads. */
+/** Asks before something is removed or opened again. `action` does it; the page closes the dialog and reloads. */
 export function RemoveDialog({
   title,
   description,
   submit,
+  tone = 'danger',
   action,
   onClose,
 }: {
   title: string;
   description: ReactNode;
   submit: string;
+  tone?: 'primary' | 'danger';
   action: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -207,7 +215,7 @@ export function RemoveDialog({
       title={title}
       description={description}
       submit={submit}
-      tone="danger"
+      tone={tone}
       form={form}
       onClose={onClose}
     />

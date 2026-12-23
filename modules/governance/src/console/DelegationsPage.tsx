@@ -41,8 +41,9 @@ import type {
 import { refuse } from './forms.ts';
 import { loadDelegations } from './loaders.ts';
 import type { DelegationsData } from './loaders.ts';
-import { FormDialog, Gate, None, RemoveDialog, RowButton, GovernanceSections } from './Page.tsx';
+import { FormDialog, Gate, None, RemoveDialog, RowButton } from './Page.tsx';
 import { GOVERNANCE_PATH } from './paths.ts';
+import { SectionNav } from './SectionNav.tsx';
 import { naming, topField } from './problems.ts';
 import {
   approversText,
@@ -380,7 +381,7 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
           )
         }
       >
-        <GovernanceSections />
+        <SectionNav />
       </PageHeader>
       <Notice
         tone="info"

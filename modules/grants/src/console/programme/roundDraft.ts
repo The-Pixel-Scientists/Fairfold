@@ -46,7 +46,7 @@ export interface RoundDraft {
 
 const emptyMoment: Moment = { date: null, time: '' };
 
-function momentOf(local: string): Moment {
+export function momentOf(local: string): Moment {
   const parts = splitLocal(local);
   return parts === null ? emptyMoment : parts;
 }
@@ -70,7 +70,8 @@ export function roundDraft(round?: Round, base: Currency = 'GBP'): RoundDraft {
   };
 }
 
-function at(
+/** A date and time as the contract takes them, with a problem for each box that cannot become part of one. */
+export function localFrom(
   field: 'opensAt' | 'closesAt',
   word: 'opening' | 'closing',
   { date, time }: Moment,
@@ -145,8 +146,8 @@ export function roundBody(draft: RoundDraft) {
   const problems: FieldProblem[] = [];
   const body = {
     title: draft.title,
-    opensAt: at('opensAt', 'opening', draft.opens, problems),
-    closesAt: at('closesAt', 'closing', draft.closes, problems),
+    opensAt: localFrom('opensAt', 'opening', draft.opens, problems),
+    closesAt: localFrom('closesAt', 'closing', draft.closes, problems),
     budget: amount('budget', 'budget', 150_000, draft.budget, draft.currency, problems),
     awardMinimum: amount(
       'awardMinimum',

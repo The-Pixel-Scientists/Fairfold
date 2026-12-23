@@ -2,15 +2,15 @@
 //
 // governance's part of a party merge (ADR 0025), run in the merge's own
 // transaction whether or not governance is switched on for the tenant. The
-// seats, declared interests, votes and attendance that name the loser now
-// name the survivor, and nothing else about them changes. In an
+// seats, declared interests, votes, attendance, confirmations and access to
+// the trustees' pages that name the loser now name the survivor, and nothing else about them changes. In an
 // organisation merge, the interests declared in the loser and the decisions
 // about it now name the survivor (migration 0219). An erased person's
 // interest stays put: it changes no more.
 //
 // Where the survivor already holds what the loser's row would give them, an
-// open seat on the same board, a vote on the same decision or attendance at
-// the same meeting, the loser's row stays where it is: both were recorded,
+// open seat on the same board, a vote on the same decision, attendance at
+// the same meeting or access of their own, the loser's row stays where it is: both were recorded,
 // and choosing between them is not the merge's to do. The tenant is the
 // transaction's.
 
@@ -127,6 +127,32 @@ async function repoint(
     )
     .returning('id')
     .execute();
+  const confirmed = await db
+    .updateTable('governance.interest_confirmation')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .returning('id')
+    .execute();
+  const access = await db
+    .updateTable('governance.trustee_access')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .where((eb) =>
+      eb.or([
+        eb('status', '=', 'ended'),
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('governance.trustee_access as kept')
+              .select('kept.id')
+              .where('kept.person_id', '=', survivorId)
+              .where('kept.status', '<>', 'ended'),
+          ),
+        ),
+      ]),
+    )
+    .returning('id')
+    .execute();
   return {
     ok: true,
     rows: [
@@ -134,6 +160,8 @@ async function repoint(
       ...repointed('governance.declared_interest', interests),
       ...repointed('governance.vote', votes),
       ...repointed('governance.meeting_attendance', attended),
+      ...repointed('governance.interest_confirmation', confirmed),
+      ...repointed('governance.trustee_access', access),
     ],
   };
 }

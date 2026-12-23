@@ -11,6 +11,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { DuplicateSignal } from '@pixel-scientists/party/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
+import { MAX_SHARED } from '../../contracts/index.ts';
 import { duplicateHandlers, flagId as flagIdWith, type DuplicateContext } from './index.ts';
 import * as store from './store.ts';
 
@@ -38,7 +39,13 @@ const idBetween = (one: string, two: string, signal: string) =>
   one < two ? flagId(one, two, signal) : flagId(two, one, signal);
 const application = randomUUID();
 
-function handlersFor(signals: readonly DuplicateSignal[]) {
+interface Shared {
+  readonly partyId: string;
+  readonly otherPartyId: string;
+  readonly since: string;
+}
+
+function handlersFor(signals: readonly DuplicateSignal[], shared: readonly Shared[] = []) {
   const duplicateCandidates = vi.fn((_request: unknown, partyId: string) =>
     Promise.resolve(partyId === organisation ? [{ partyId: other, signals: [...signals] }] : []),
   );
@@ -55,6 +62,16 @@ function handlersFor(signals: readonly DuplicateSignal[]) {
     readApplicant: (_tx, id) =>
       Promise.resolve(
         id === application ? { organisationId: organisation, applicantPersonId: applicant } : null,
+      ),
+    readSharedDetails: (_tx, { partyId, limit }) =>
+      Promise.resolve(
+        shared
+          .filter((pair) => [undefined, pair.partyId, pair.otherPartyId].includes(partyId))
+          .slice(0, limit),
+      ),
+    readNames: (_tx, ids) =>
+      Promise.resolve(
+        new Map(ids.map((id) => [id, { kind: 'organisation', name: `Name of ${id}` }])),
       ),
     digest,
   });
@@ -90,6 +107,7 @@ describe('the signals', () => {
         applicationId: application,
         otherApplicationId: null,
         signal: raised,
+        otherParty: null,
         raisedAt: RAISED,
         dismissal: null,
       },
@@ -106,6 +124,65 @@ describe('the signals', () => {
     expect(
       (await both.listPartyDuplicateFlags({ tx, context, input: { params } })).flags,
     ).toHaveLength(1);
+  });
+});
+
+describe('shared bank details', () => {
+  const pair = (one: string, two: string) => ({
+    ...(one < two ? { partyId: one, otherPartyId: two } : { partyId: two, otherPartyId: one }),
+    since: RAISED,
+  });
+
+  it("raises one flag for the applicant's organisation, first, and names the other payee", async () => {
+    const { handlers } = handlersFor(['name'], [pair(organisation, other)]);
+    const { flags } = await handlers.listApplicationDuplicateFlags({
+      tx,
+      context,
+      input: { params: { applicationId: application } },
+    });
+    expect(flags.map(({ signal, otherParty }) => [signal, otherParty?.name ?? null])).toEqual([
+      ['shared_bank_details', `Name of ${other}`],
+      ['similar_name', null],
+    ]);
+    expect(flags[0]?.id).toBe(idBetween(organisation, other, 'shared_bank_details'));
+  });
+
+  it('lists every pair with the same flag, and says when there are more than it shows', async () => {
+    const { handlers } = handlersFor([], [pair(organisation, other)]);
+    const { pairs, truncated } = await handlers.listSharedBankDetails({ tx, context });
+    expect(truncated).toBe(false);
+    expect(pairs).toHaveLength(1);
+    expect(pairs[0]?.flag.id).toBe(idBetween(organisation, other, 'shared_bank_details'));
+    expect([pairs[0]?.party.id, pairs[0]?.otherParty.id].sort()).toEqual(
+      [organisation, other].sort(),
+    );
+
+    const many = Array.from({ length: MAX_SHARED + 1 }, () => pair(organisation, randomUUID()));
+    const listed = await handlersFor([], many).handlers.listSharedBankDetails({ tx, context });
+    expect(listed.pairs).toHaveLength(MAX_SHARED);
+    expect(listed.truncated).toBe(true);
+  });
+
+  it.each([
+    ['shared_bank_details', 'different_person'],
+    ['similar_name', 'shared_account'],
+  ] as const)('refuses to dismiss %s as %s', async (signal, reason) => {
+    vi.mocked(store.lockFlag).mockResolvedValueOnce({
+      id: randomUUID(),
+      partyId: organisation,
+      otherPartyId: other,
+      signal,
+      raisedAt: RAISED,
+      dismissal: null,
+    });
+    await expect(
+      handlersFor([]).handlers.dismissDuplicateFlag({
+        tx,
+        context,
+        input: { params: { flagId: randomUUID() }, body: { reason } },
+      }),
+    ).rejects.toThrow('Choose a reason from the list.');
+    expect(store.dismiss).not.toHaveBeenCalled();
   });
 });
 

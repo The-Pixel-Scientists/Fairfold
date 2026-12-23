@@ -51,6 +51,7 @@ import { templateHandlers, type TemplateDependencies } from './templates/test-se
 import { triageHandlers } from './triage/handlers.ts';
 import type { ViewDependencies } from './views/context.ts';
 import { viewHandlers } from './views/handlers.ts';
+import { voteHandlers, type VoteDependencies } from './votes/handlers.ts';
 
 export type { AssessmentDependencies } from './assessment/context.ts';
 export type { DecisionDependencies, MailSender } from './decisions/context.ts';
@@ -62,6 +63,7 @@ export { applicationTasksAbout } from './tasks/handlers.ts';
 export type { ReminderDependencies } from './reminders/handlers.ts';
 export type { TemplateDependencies } from './templates/test-send.ts';
 export type { ViewDependencies } from './views/context.ts';
+export type { VoteDependencies } from './votes/handlers.ts';
 export type { FormDependencies } from './forms/context.ts';
 export type { BoardDecisions, CaseDependencies } from './programme/case.ts';
 export type {
@@ -84,6 +86,7 @@ export function grantsHandlers(
     ViewDependencies &
     TemplateDependencies &
     ReminderDependencies &
+    VoteDependencies &
     CaseDependencies,
 ) {
   const finance = financeHandlers(deps);
@@ -117,6 +120,7 @@ export function grantsHandlers(
     ...exportHandlers(deps),
     ...reminderHandlers(deps),
     ...riskHandlers(deps),
+    ...voteHandlers(deps),
     ...auditHandlers(deps),
     ...partnerHandlers(deps),
     ...programmeCaseHandlers(deps),

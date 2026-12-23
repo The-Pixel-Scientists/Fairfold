@@ -58,10 +58,10 @@ const fieldChangeSchema = z.object({
 });
 
 /**
- * Who acted. `staff` is a membership that holds a console role and no portal
- * role, named from its person record (null when it has none; the console
- * then shows "Team member"). Every other membership is an `applicant` and is
- * never named, so a reader without access to applicants cannot learn from
+ * Who acted. `staff` is a membership that holds a console role and is not an
+ * applicant's, named from its person record (null when it has none; the
+ * console then shows "Team member"). Every other membership, a trustee's who
+ * is not on the team among them, is an `applicant` and is never named, so a reader without access to applicants cannot learn from
  * the log who they are or what they did. `client` is an API client, by its
  * id; the Integrations screen shows which.
  */

@@ -40,6 +40,8 @@ export type PoolAddInput = z.infer<typeof poolAddInputSchema>;
 export const assignInputSchema = z.strictObject({
   submissionIds: idList(MAX_ASSIGN_SUBMISSIONS),
   membershipIds: idList(MAX_REVIEWERS_PER_SUBMISSION),
+  /** That the person choosing knows a reviewer has declared an interest in an applicant (ADR 0069). */
+  interestsConfirmed: z.boolean().default(false),
 });
 
 export type AssignInput = z.infer<typeof assignInputSchema>;

@@ -6,7 +6,7 @@
 // from the module's hand-written fixture and the sanctions list is a fixture
 // row; nothing calls a live one. The handlers' own rules are tested with assure.
 
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import { readRegistryKeys } from '@pixel-scientists/assure/server';
@@ -695,6 +695,111 @@ describe('dismissing a duplicate flag', () => {
     expect([a.organisation, twin]).toContain(event?.subject_party_id);
     expect(JSON.stringify(event)).toContain('different_organisation');
     expect(await auditRows(b.tenant, 'assure.duplicate_flag.dismissed')).toHaveLength(0);
+  });
+});
+
+describe('shared bank details', () => {
+  const PATH = '/console/shared-bank-details';
+  interface List {
+    pairs: {
+      flag: { id: string; signal: string; dismissal: unknown };
+      party: { id: string; name: string };
+      otherParty: { id: string; name: string };
+    }[];
+    truncated: boolean;
+  }
+  const list = (member: Member) => answer<List>(send(member, 'GET', PATH));
+  let sharer: string;
+  let refused: string;
+
+  beforeAll(async () => {
+    const account = randomBytes(32);
+    for (const funder of [a, b]) {
+      await asMigratorIn(funder.tenant.id, async (client) => {
+        const [first, second] = [
+          await addOrganisation(client, funder.tenant, { name: 'Wexcombe Allotments' }),
+          await addOrganisation(client, funder.tenant, { name: 'Marlhope Band' }),
+        ];
+        if (funder === a) [sharer, refused] = [first, second];
+        // Entered as the owner, so no approval workflow is needed for a test of the comparison.
+        await client.query(
+          'ALTER TABLE finance.bank_account_version DISABLE TRIGGER check_bank_account_version_insert',
+        );
+        const details = (payee: string, change: object = {}) =>
+          insertRow(client, 'finance.bank_account_version', {
+            tenant_id: funder.tenant.id,
+            id: randomUUID(),
+            payee_party_id: payee,
+            account_name: randomBytes(40),
+            sort_code: randomBytes(40),
+            account_number: randomBytes(40),
+            key_version: 1,
+            account_last4: '4321',
+            fingerprint: account,
+            proposed_by: funder.officer.membershipId,
+            ...change,
+          });
+        await details(funder.organisation);
+        if (funder === a) {
+          await details(first);
+          await details(second, {
+            status: 'rejected',
+            closed_by: funder.officer.membershipId,
+            closed_at: new Date(),
+          });
+        }
+        await client.query(
+          'ALTER TABLE finance.bank_account_version ENABLE TRIGGER check_bank_account_version_insert',
+        );
+      });
+    }
+  });
+
+  it('says nothing while Payments is off', async () => {
+    expect(await list(a.officer)).toEqual({ pairs: [], truncated: false });
+  });
+
+  it("names the two payees with one account, leaves out details turned down, and never another funder's", async () => {
+    await switchModule(a.tenant, 'finance');
+    await switchModule(b.tenant, 'finance');
+    const { pairs } = await list(a.officer);
+    expect(pairs).toHaveLength(1);
+    const [pair] = pairs;
+    expect([pair?.party.name, pair?.otherParty.name].sort()).toEqual([
+      'Quillfeather Trust',
+      'Wexcombe Allotments',
+    ]);
+    expect(pair?.flag).toMatchObject({ signal: 'shared_bank_details', dismissal: null });
+    expect(JSON.stringify(pairs)).not.toMatch(/4321|sort|last4/i);
+    // The same account at another funder is that funder's, and is never compared.
+    expect((await list(b.officer)).pairs).toEqual([]);
+    expect((await send(reviewerA, 'GET', PATH)).statusCode).toBe(403);
+    expect((await send(off, 'GET', PATH)).statusCode).toBe(404);
+  });
+
+  it("shows on each payee's own flags under one id, and is dismissed with a reason of its own", async () => {
+    const flagsOf = async (party: string) =>
+      (
+        await answer<{
+          flags: { id: string; signal: string; otherParty: { name: string } | null }[];
+        }>(send(a.officer, 'GET', `/console/parties/${party}/duplicate-flags`))
+      ).flags.filter(({ signal }) => signal === 'shared_bank_details');
+    const [mine] = await flagsOf(sharer);
+    expect(mine?.otherParty?.name).toBe('Quillfeather Trust');
+    expect((await flagsOf(a.organisation))[0]?.id).toBe(mine?.id);
+    expect(await flagsOf(refused)).toEqual([]);
+
+    const dismissal = `/console/duplicate-flags/${mine?.id ?? ''}/dismissal`;
+    const wrong = await send(a.officer, 'POST', dismissal, { reason: 'different_person' });
+    expect(wrong.statusCode).toBe(400);
+    await answer(send(a.officer, 'POST', dismissal, { reason: 'shared_account' }));
+    expect((await list(a.officer)).pairs[0]?.flag.dismissal).toMatchObject({
+      reason: 'shared_account',
+      dismissedBy: a.officer.membershipId,
+    });
+    const events = await auditRows(a.tenant, 'assure.duplicate_flag.dismissed');
+    expect(events.filter(({ entity_id }) => entity_id === mine?.id)).toHaveLength(1);
+    expect(JSON.stringify(events)).not.toMatch(/Quillfeather|Wexcombe|4321/);
   });
 });
 

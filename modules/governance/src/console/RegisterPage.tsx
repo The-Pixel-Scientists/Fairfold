@@ -22,8 +22,9 @@ import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import { getDecisionRegister } from '../contracts/index.ts';
 import type { DecisionRegister, RegisterEntry } from '../contracts/index.ts';
-import { Gate, GovernanceSections } from './Page.tsx';
+import { Gate } from './Page.tsx';
 import { boardPath, GOVERNANCE_PATH, meetingPath } from './paths.ts';
+import { SectionNav } from './SectionNav.tsx';
 import { formatDay } from './words.ts';
 
 const loadRegister = () => call(getDecisionRegister, { query: {} });
@@ -191,7 +192,7 @@ function LoadedRegister() {
         title="Decision register"
         description="Every decision of every board, committee and panel, latest first. Open one for its meeting, minutes and how each member voted."
       >
-        <GovernanceSections />
+        <SectionNav />
       </PageHeader>
       <WhenLoaded state={state} label="Loading the decision register" retry={retry}>
         {(register) => <Register register={register} />}
