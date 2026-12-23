@@ -158,7 +158,8 @@
       "required": ["console", "portal"],
       "properties": {
         "console": { "$ref": "#/definitions/host" },
-        "portal": { "$ref": "#/definitions/host" }
+        "portal": { "$ref": "#/definitions/host" },
+        "embed": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/host" }] }
       }
     },
     "database": {
@@ -302,6 +303,7 @@
         "smtpPassword": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "smtpMailingPassword": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "edgeTls": { "$ref": "#/definitions/name" },
+        "embedTls": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "crmPreviewSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "suppressionSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "unsubscribeSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
@@ -391,6 +393,7 @@
     "worker": { "$ref": "#/definitions/workload" },
     "console": { "$ref": "#/definitions/workload" },
     "portal": { "$ref": "#/definitions/workload" },
+    "embed": { "$ref": "#/definitions/workload" },
     "edge": {
       "type": "object",
       "additionalProperties": false,

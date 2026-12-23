@@ -21,6 +21,7 @@ images:
 hosts:
   console: console.tps.test
   portal: portal.tps.test
+  embed: forms.embeds.test
 
 database:
   host: postgres.tps-fixtures.svc.cluster.local
@@ -92,5 +93,5 @@ openGrants:
       credit: Contains made-up data from Example Open Grants.
 
 api:
-  # kind's pod network, where the edge runs.
+  # kind's pod network, where the edge and the embed server run.
   trustProxy: [10.244.0.0/16]

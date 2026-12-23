@@ -36,7 +36,7 @@ import { getThemeHandler, updateThemeHandler } from './theme.ts';
 import { removeThemeTokensHandler, updateThemeTokensHandler } from './tokens.ts';
 import { getWordingHandler, updateWordingHandler } from './wording.ts';
 
-export const settingsRoutes: readonly Route[] = [
+export const settingsRoutes = (options: { servesEmbeds: boolean }): readonly Route[] => [
   route(getSettings, getSettingsHandler),
   route(updateSettings, updateSettingsHandler),
   route(getWording, getWordingHandler),
@@ -55,5 +55,5 @@ export const settingsRoutes: readonly Route[] = [
   route(removeLogo, removeLogoHandler),
   route(listModules, listModulesHandler),
   route(switchModule, switchModuleHandler),
-  ...embedOriginRoutes,
+  ...embedOriginRoutes(options),
 ];

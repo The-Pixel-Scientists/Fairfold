@@ -96,6 +96,9 @@ comes out in v1.1:
 - **Number and date formats**: each funder chooses the country whose formats it
   uses, and each person can choose their own
   ([guide](admin/settings-and-theme.md)).
+- **Forms on a funder's own website**: a form can be shown inside a page of
+  the funder's site, on the websites the funder lists
+  ([guide](../modules/forms/docs/embedding.md)).
 - **Fund Accounting** has its first version: restricted and unrestricted
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.

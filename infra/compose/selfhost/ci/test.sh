@@ -15,7 +15,9 @@
 #      the data kept: the slug stays taken, the mail check arrives, and a
 #      new organisation's invitation arrives. Check a certificate
 #      challenge is served.
-#   5. ./fairfold backup to a store with object lock over TLS from a
+#   5. Turn on forms on other websites with TPS_EMBED_HOST: the embed host
+#      answers for one organisation's public routes and nothing else.
+#   6. ./fairfold backup to a store with object lock over TLS from a
 #      private authority, then ./fairfold restore-drill, whose row and
 #      organisation counts must match the live database's. A second backup
 #      the same day does nothing; ./fairfold backup --now takes another.
@@ -35,6 +37,8 @@ https_port=18443
 http_port=18080
 console=console.fairfold.test
 portal=portal.fairfold.test
+# A site of its own: the embed host may not share the others' domain.
+embed=forms.embeds.test
 
 cleanup() {
   if [ -x "$kit/fairfold" ]; then
@@ -210,6 +214,28 @@ answer=$(curl --silent --fail --resolve "$console:$http_port:127.0.0.1" \
   "http://$console:$http_port/.well-known/acme-challenge/$token") || fail "The challenge was not served."
 [ "$answer" = challenge-answer ] || fail "The challenge answered: $answer"
 
+step "Forms on other websites"
+[ "$(https "$embed" / --insecure --output /dev/null --write-out '%{http_code}' 2>/dev/null || true)" != 200 ] ||
+  fail "The embed host answered before it was turned on."
+echo "TPS_EMBED_HOST=forms.fairfold.test" >>"$kit/fairfold.env"
+if (cd "$kit" && ./fairfold up) >/dev/null 2>"$work/embed.err"; then fail "An embed host on the console's own domain was accepted."; fi
+grep -q 'must be on a different domain' "$work/embed.err" || fail "The embed host failed for another reason: $(cat "$work/embed.err")"
+sed -i "s/^TPS_EMBED_HOST=.*/TPS_EMBED_HOST=$embed/" "$kit/fairfold.env"
+(cd "$kit" && ./fairfold check --skip-backup --disk-percent 100) >"$work/embed-check.out" &&
+  fail "./fairfold check passed a certificate without the embed host."
+grep -q "^FAIL  Certificate: it does not name $embed" "$work/embed-check.out" || fail "./fairfold check did not say the embed host is missing."
+rm "$kit/certs/"*.pem
+(cd "$kit" && ./fairfold certificate self-signed && ./fairfold up) || fail "./fairfold up with an embed host"
+https "$embed" /ci-trust --head >"$work/embed.headers" || fail "The embed host did not answer."
+grep -qi "^content-security-policy: .*frame-ancestors 'none'" "$work/embed.headers" ||
+  fail "The embed page may be framed though no website is listed: $(cat "$work/embed.headers")"
+[ "$(https "$embed" /embed.js --output /dev/null --write-out '%{http_code}')" = 200 ] || fail "The resize script was not served."
+https "$embed" /api/public/tenants/ci-trust --fail --output /dev/null || fail "The embed host does not reach the API's public routes."
+for path in /api/auth/session /api/console/forms /api/public/tenants/ci-trust/rounds; do
+  [ "$(https "$embed" "$path" --output /dev/null --write-out '%{http_code}')" = 404 ] || fail "The embed host answered $path."
+done
+(cd "$kit" && ./fairfold status >/dev/null) || fail "./fairfold status with an embed host"
+
 step "Off-site backup and the restore drill"
 # A throwaway age key pair, made with the backup image's own age-keygen.
 docker run --rm --entrypoint /usr/bin/age-keygen "$project/backup:current" >"$work/backup-key" 2>/dev/null
@@ -280,4 +306,4 @@ quiet=$(cd "$kit" && ./fairfold check --quiet --disk-percent 100) || fail "./fai
 grep -q '^FAIL  Certificate: expires' "$work/check-cert.out" || fail "./fairfold check did not say why it failed."
 echo "Backed up and restored $live_rows rows for $live_tenants organisations; the second backup did nothing and --now took a fresh one."
 
-step "Passed: install, first run, upgrade from ${previous:-this commit}, challenges, backup and restore drill"
+step "Passed: install, first run, upgrade from ${previous:-this commit}, challenges, embedded forms, backup and restore drill"

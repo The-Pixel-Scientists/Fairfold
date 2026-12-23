@@ -32,15 +32,18 @@ const toRow = (row: { id: string; origin: string; created_at: Date }) => ({
 const refuse = (detail: string, cause: unknown, reason: string): Error =>
   new ApiError(409, detail, { reason, cause });
 
-export const listEmbedOriginsHandler: Handler<typeof listEmbedOrigins> = async ({ tx }) => {
-  const rows = await originsOf(tx)
-    .selectFrom('app.embed_origin')
-    .select(['id', 'origin', 'created_at'])
-    .orderBy('created_at')
-    .orderBy('id')
-    .execute();
-  return { origins: rows.map(toRow) };
-};
+/** `served` is whether this install has an embed host, without which the list has no effect. */
+export const listEmbedOriginsHandler =
+  (served: boolean): Handler<typeof listEmbedOrigins> =>
+  async ({ tx }) => {
+    const rows = await originsOf(tx)
+      .selectFrom('app.embed_origin')
+      .select(['id', 'origin', 'created_at'])
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+    return { served, origins: rows.map(toRow) };
+  };
 
 export const addEmbedOriginHandler: Handler<typeof addEmbedOrigin> = async ({
   tx,

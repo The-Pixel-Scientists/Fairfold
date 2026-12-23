@@ -27,6 +27,11 @@ imagePullSecrets: []
 hosts:
   console: ''
   portal: ''
+  # Only to let organisations show their published forms on their own
+  # websites (ADR 0035): a third host name, on a different domain from the
+  # two above, such as forms.example.net. Empty: nothing can be embedded,
+  # and no embed server runs.
+  embed: ''
 
 # A named service is reached through one of these network policy peers:
 #   { namespace: <namespace>, podLabels: { ... }, port: <pod port> }   in this cluster
@@ -98,8 +103,8 @@ extraCaCertificates: { configMap: '', key: ca.crt }
 # The version of secrets.subjectKek (ADR 0027).
 subjectKekVersion: 1
 
-# Existing Secrets, one value each under the key `value`, except edgeTls,
-# which is a kubernetes.io/tls Secret. Each pod mounts only its own.
+# Existing Secrets, one value each under the key `value`, except edgeTls
+# and embedTls, which are kubernetes.io/tls Secrets. Each pod mounts only its own.
 secrets:
   # The superuser's password, or the managed admin's.
   databaseAdminPassword: ''
@@ -119,6 +124,9 @@ secrets:
   smtpPassword: ''
   smtpMailingPassword: ''
   edgeTls: ''
+  # A kubernetes.io/tls Secret for hosts.embed alone. Empty: edgeTls serves
+  # it, so its certificate must name that host too.
+  embedTls: ''
   # The modules' features, each off while its Secrets are left empty, and
   # each mounted by the API alone unless it says otherwise. Every value is
   # at least 32 random bytes.
@@ -183,8 +191,9 @@ openGrants:
 
 api:
   replicas: 1
-  # The pod address ranges the edge runs in. The API believes forwarding
-  # headers from these alone, and only the edge may reach it.
+  # The pod address ranges the edge runs in, and the embed server while
+  # hosts.embed is set. The API believes forwarding headers from these
+  # alone, and only those pods may reach it.
   trustProxy: []
   resources:
     requests: { cpu: 250m, memory: 512Mi }
@@ -203,6 +212,14 @@ console:
     limits: { cpu: 500m, memory: 256Mi }
 
 portal:
+  replicas: 1
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+# The server of embedded forms (ADR 0035): the portal's image in embed mode,
+# run only while hosts.embed is set.
+embed:
   replicas: 1
   resources:
     requests: { cpu: 50m, memory: 64Mi }

@@ -11,6 +11,7 @@ export const RETENTION_PATH = '/forms/retention';
 export const templatePath = (templateId: string) => `/forms/templates/${templateId}`;
 export const formPath = (formId: string) => `/forms/${formId}`;
 export const settingsPath = (formId: string) => `/forms/${formId}/settings`;
+export const sharePath = (formId: string) => `/forms/${formId}/share`;
 export const responsesPath = (formId: string) => `/forms/${formId}/responses`;
 export const responsePath = (formId: string, responseId: string) =>
   `/forms/${formId}/responses/${responseId}`;

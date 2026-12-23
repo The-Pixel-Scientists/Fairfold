@@ -187,6 +187,24 @@ const states: SettingsState[] = [
     },
   },
   {
+    name: 'websites that can show forms',
+    open: async (page) => {
+      await page.goto('/northfield/settings/websites');
+      await expect(
+        page.getByRole('rowheader', { name: 'https://www.northfield.example' }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: 'websites after an address that is not one',
+    open: async (page) => {
+      await page.goto('/northfield/settings/websites');
+      await page.getByRole('textbox', { name: 'Website address' }).fill('http://*.example.org');
+      await page.getByRole('button', { name: 'Add website' }).click();
+      await expect(page.getByRole('alert').first()).toBeVisible();
+    },
+  },
+  {
     name: 'modules with Grants on',
     open: async (page) => {
       await page.goto('/northfield/settings/modules');

@@ -70,6 +70,8 @@ an IPv4 address or stand for one.
     - { protocol: TCP, port: 53 }
 {{- end }}
 {{- $edge := dict "root" . "component" "edge" }}
+{{- $embed := dict "root" . "component" "embed" }}
+{{- $embeds := include "tps.embeds" . }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -117,6 +119,9 @@ spec:
   ingress:
     - from:
         {{- include "tps.from" $edge | nindent 8 }}
+        {{- if $embeds }}
+        {{- include "tps.from" $embed | nindent 8 }}
+        {{- end }}
       ports:
         - { protocol: TCP, port: 3000 }
   egress:
@@ -236,9 +241,36 @@ spec:
   egress:
     {{- include "tps.dns" $ | nindent 4 }}
 {{- end }}
+{{- if $embeds }}
+---
+# The embed server (ADR 0035): served to the edge alone, and reaches the API
+# alone, for the websites each organisation allows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: embed
+  labels:
+    {{- include "tps.labels" $embed | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "tps.selector" $embed | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- include "tps.from" $edge | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 8080 }
+  egress:
+    {{- include "tps.dns" . | nindent 4 }}
+    - to:
+        {{- include "tps.from" (dict "root" . "component" "api") | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 3000 }
+{{- end }}
 ---
 # The way in: from anywhere to the edge's two ports, and from the edge to
-# the API and the two web servers alone.
+# the API and the web servers alone.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -263,5 +295,8 @@ spec:
     - to:
         {{- include "tps.from" (dict "root" . "component" "console") | nindent 8 }}
         {{- include "tps.from" (dict "root" . "component" "portal") | nindent 8 }}
+        {{- if $embeds }}
+        {{- include "tps.from" $embed | nindent 8 }}
+        {{- end }}
       ports:
         - { protocol: TCP, port: 8080 }
