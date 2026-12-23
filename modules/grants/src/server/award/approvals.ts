@@ -93,15 +93,24 @@ export const grantsApprovalKinds = [
     // release that follows is its own person's action.
     definition: awardWorkflow,
     subjects: {
+      // An award still waiting when its applicant withdraws can never be
+      // released, so nobody is asked for it, as for a stage move above.
       async reach(tx: Tx, _reader: Reader, requestIds: readonly string[]) {
         if (requestIds.length === 0) return new Map<string, string>();
         const rows = await tx
           .$extendTables<{
             'grants.decision': { approval_request_id: string | null; application_id: string };
+            'grants.application': { id: string; status: string };
+            'app.approval_request': { id: string; status: string };
           }>()
-          .selectFrom('grants.decision')
-          .select(['approval_request_id', 'application_id'])
-          .where('approval_request_id', 'in', [...requestIds])
+          .selectFrom('grants.decision as d')
+          .innerJoin('grants.application as a', 'a.id', 'd.application_id')
+          .innerJoin('app.approval_request as r', 'r.id', 'd.approval_request_id')
+          .select(['d.approval_request_id', 'd.application_id'])
+          .where('d.approval_request_id', 'in', [...requestIds])
+          .where((eb) =>
+            eb.or([eb('r.status', '<>', 'pending'), eb('a.status', '<>', 'withdrawn')]),
+          )
           .execute();
         return new Map(
           rows.flatMap((row) =>

@@ -232,6 +232,7 @@ async function scanReviews(
     .selectFrom('grants.assignment as a')
     .innerJoin('app.membership as m', 'm.id', 'a.reviewer_membership_id')
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .innerJoin('grants.application as p', 'p.id', 'a.application_id')
     .select([
       'a.id',
       'a.round_id',
@@ -241,6 +242,8 @@ async function scanReviews(
       'm.status as member_status',
     ])
     .where('a.status', '=', 'assigned')
+    // Once the applicant withdraws, there is nothing left to review.
+    .where('p.status', '=', 'submitted')
     .where(
       'a.round_id',
       'in',

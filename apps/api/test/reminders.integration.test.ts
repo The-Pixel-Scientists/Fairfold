@@ -512,7 +512,7 @@ describe('the review reminder', () => {
       'SELECT created_at FROM grants.assignment WHERE id = $1',
       [assignmentId],
     );
-    return { r, assignmentId, email, createdAt: row?.created_at as Date };
+    return { r, submissionId, assignmentId, email, createdAt: row?.created_at as Date };
   }
 
   it('is written for an assignment past its delay, repeats at the interval, and goes to the reviewer’s person', async () => {
@@ -537,6 +537,24 @@ describe('the review reminder', () => {
     expect(mine).toHaveLength(1);
     expect(mine[0]?.text).toContain('Dear Grace,');
     expect(mine[0]?.text).not.toMatch(/score|Need|Impact/i);
+  });
+
+  it('stops once the applicant withdraws, and one already queued is not sent', async () => {
+    const { r, submissionId, assignmentId, email, createdAt } = await overdue();
+    await saved(r);
+    const after = (days: number) => new Date(createdAt.getTime() + days * DAY);
+    await scan(t.tenantA, after(15));
+    const [first] = await outbox(t.tenantA, 'assignment_id', assignmentId);
+
+    await answer(t.send(t.ann, 'POST', t.path(submissionId, '/withdraw')));
+
+    t.sent.length = 0;
+    await send(t.tenantA, first?.id ?? '', after(15));
+    expect(t.sent.filter((message) => message.to === email)).toEqual([]);
+    await scan(t.tenantA, after(22));
+    const rows = await outbox(t.tenantA, 'assignment_id', assignmentId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: 'skipped', outcome_code: 'not_needed' });
   });
 
   it('is skipped at send time when the reviewer is no longer an active member', async () => {

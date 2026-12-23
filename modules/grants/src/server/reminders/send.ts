@@ -152,9 +152,11 @@ async function reviewValues(
     .selectFrom('grants.assignment as a')
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
     .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
+    .innerJoin('grants.application as s', 's.id', 'a.application_id')
     .innerJoin('app.membership as m', 'm.id', 'a.reviewer_membership_id')
     .select([
       'a.status',
+      's.status as submission_status',
       'a.round_id',
       'a.created_at',
       'r.title as round_title',
@@ -165,7 +167,13 @@ async function reviewValues(
     ])
     .where('a.id', '=', row.assignment_id ?? '')
     .executeTakeFirst();
-  if (found === undefined || found.status !== 'assigned') return { skip: 'not_needed' };
+  if (
+    found === undefined ||
+    found.status !== 'assigned' ||
+    found.submission_status !== 'submitted'
+  ) {
+    return { skip: 'not_needed' };
+  }
 
   const setting = await db
     .selectFrom('grants.reminder_setting')
