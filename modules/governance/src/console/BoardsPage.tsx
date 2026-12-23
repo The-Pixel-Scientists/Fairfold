@@ -319,8 +319,9 @@ function Boards() {
         title="Governance"
         description="The boards, committees and other groups that make decisions, with their meetings, minutes and decisions, and the registers your board keeps an eye on."
         actions={manage && add}
-      />
-      <SectionNav current="overview" />
+      >
+        <SectionNav />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading boards and groups" retry={retry}>
         {({ boards, seats, overview }) => (
           <>

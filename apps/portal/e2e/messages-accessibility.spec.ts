@@ -22,6 +22,22 @@ interface State {
   open: (page: Page) => Promise<void>;
 }
 
+/**
+ * The same thread, with its new messages staying new however often the page
+ * reads it. Opening the page marks the thread read, and Firefox can be sent the
+ * first navigation twice (see the fixtures), so the second read would find
+ * nothing new and the state under test would be gone.
+ */
+function keepingNew(stub: MessagesStub): MessagesStub {
+  return {
+    ...stub,
+    handlers: {
+      ...stub.handlers,
+      [`POST /portal/applications/${APPLICATION_ID}/messages/read`]: () => ({ status: 204 }),
+    },
+  };
+}
+
 const states: State[] = [
   {
     name: 'messages, none yet',
@@ -34,11 +50,13 @@ const states: State[] = [
   {
     name: 'messages, with new ones',
     thread: () =>
-      stubMessages(
-        APPLICATION_ID,
-        message({ side: 'applicant', body: 'Can we change the start date?' }),
-        message({ body: 'Yes, that is fine.', unread: true }),
-        message({ body: 'Please send a bank letter.', unread: true }),
+      keepingNew(
+        stubMessages(
+          APPLICATION_ID,
+          message({ side: 'applicant', body: 'Can we change the start date?' }),
+          message({ body: 'Yes, that is fine.', unread: true }),
+          message({ body: 'Please send a bank letter.', unread: true }),
+        ),
       ),
     open: async (page) => {
       await page.goto(path);

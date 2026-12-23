@@ -7,6 +7,7 @@ import type { DataContractList } from '../../contracts/index.ts';
 import { loadDataContracts } from '../api.ts';
 import { moduleName } from '../format.ts';
 import { insightPath } from '../paths.ts';
+import { InsightSections } from '../InsightSections.tsx';
 
 type Contract = DataContractList['contracts'][number];
 
@@ -37,7 +38,9 @@ export default function ContractsPage() {
       <PageHeader
         title="Data contracts"
         description="The data each module contributes to the warehouse. This lists the structure only; it holds none of your data."
-      />
+      >
+        <InsightSections current="contracts" />
+      </PageHeader>
       <WhenLoaded state={state} label="Loading data contracts" retry={retry}>
         {({ contracts }) => (
           <DataTable

@@ -17,7 +17,7 @@ import { useCallback } from 'react';
 
 import { callApi } from '../../api.ts';
 import { formatWhen } from '../audit-log/words.ts';
-import { SettingsSections } from '../settings/SettingsFrame.tsx';
+import { SettingsLayout } from '../settings/SettingsFrame.tsx';
 import { NotFound, useIdParam, usePolled } from './common.tsx';
 import { SUBJECT_ACCESS_PATH, downloadPath } from './paths.ts';
 
@@ -94,12 +94,11 @@ function Export({ requestId }: { requestId: string }) {
 
   if (state.status === 'notFound') return <NotFound />;
   return (
-    <div className="flex max-w-3xl flex-col gap-stack">
+    <SettingsLayout>
       <PageHeader
         title="Subject access export"
         description="Everything your funder stores about one person, as one JSON file."
       />
-      <SettingsSections />
       <p role="status" className="sr-only">
         {state.status === 'ready' && state.changed ? finalWords[state.value.status] : ''}
       </p>
@@ -115,7 +114,7 @@ function Export({ requestId }: { requestId: string }) {
         </EmptyState>
       )}
       {state.status === 'ready' && <Status request={state.value} />}
-    </div>
+    </SettingsLayout>
   );
 }
 

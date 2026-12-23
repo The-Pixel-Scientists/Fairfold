@@ -71,8 +71,9 @@ export function MemberHome() {
       <PageHeader
         title="Governance"
         description="The policies you work to, and what you have declared."
-      />
-      <SectionNav current="overview" />
+      >
+        <SectionNav />
+      </PageHeader>
       {!library && !own && !incidents ? (
         <EmptyState title="You cannot see governance records">
           <p>Ask an administrator at your organisation to give you access to Governance.</p>
