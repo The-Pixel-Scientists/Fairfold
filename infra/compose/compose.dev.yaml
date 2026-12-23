@@ -155,12 +155,19 @@ configs:
           {
             "name": "dev-removal",
             "credentials": [{ "accessKey": "dev-removal", "secretKey": "dev-removal-secret-key-not-a-secret" }],
-            "actions": ["List:tps-*/clean/*", "Delete:tps-*/clean/*", "List:tps-*/withheld/*", "Delete:tps-*/withheld/*"]
+            "actions": [],
+            "policyNames": ["files-removal"]
           },
           {
             "name": "dev-downloads",
             "credentials": [{ "accessKey": "dev-downloads", "secretKey": "dev-downloads-secret-key-not-a-secret" }],
             "actions": ["Read:tps-*/clean/*"]
+          }
+        ],
+        "policies": [
+          {
+            "name": "files-removal",
+            "content": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\",\"s3:DeleteObject\"],\"Resource\":[\"arn:aws:s3:::tps-*/clean/*\",\"arn:aws:s3:::tps-*/withheld/*\"]},{\"Effect\":\"Allow\",\"Action\":[\"s3:ListBucket\",\"s3:GetBucketVersioning\"],\"Resource\":[\"arn:aws:s3:::tps-*\"]}]}"
           }
         ]
       }

@@ -301,8 +301,12 @@ jq --null-input \
     identity("tps-write"; $write; ["Write:tps-files/clean/*", "Read:tps-files/quarantine/*", "Write:tps-files/quarantine/*"]),
     identity("tps-read"; $read; ["Read:tps-files/clean/*"]),
     identity("tps-scanner"; $scanner; ["Read:tps-files/clean/*", "Read:tps-files/withheld/*", "Write:tps-files/withheld/*"]),
-    identity("tps-removal"; $removal; ["List:tps-files/clean/*", "Delete:tps-files/clean/*", "List:tps-files/withheld/*", "Delete:tps-files/withheld/*"])
-  ]}' > "$work/storage-identities"
+    identity("tps-removal"; $removal; []) + {policyNames: ["files-removal"]}
+  ], policies: [{name: "files-removal", content: ({Version: "2012-10-17", Statement: [
+    {Effect: "Allow", Action: ["s3:GetObject", "s3:DeleteObject"],
+     Resource: ["arn:aws:s3:::tps-files/clean/*", "arn:aws:s3:::tps-files/withheld/*"]},
+    {Effect: "Allow", Action: ["s3:ListBucket", "s3:GetBucketVersioning"], Resource: ["arn:aws:s3:::tps-files"]}
+  ]} | tojson)}]}' > "$work/storage-identities"
 kubectl create secret generic tps-ci-storage-identities --namespace "$fixtures" \
   --from-file=value="$work/storage-identities" > /dev/null
 

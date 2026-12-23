@@ -20,7 +20,10 @@ Every command block says which shell it is for.
   (`database.adminMode: superuser`); a managed service's admin role
   (`managed`) works for everything else.
 - S3-compatible storage with four access keys (write, read, scanner,
-  removal), clamd, and a mail relay with STARTTLS or TLS.
+  removal), clamd, and a mail relay with STARTTLS or TLS. The removal key
+  must be able to list the bucket, read whether it keeps versions, and get
+  and delete objects under `clean/` and `withheld/`. Without all four, the
+  files of people you erase stay in the store.
 - Helm 4 and cosign 3 or later on your machine (the version the releases
   are signed with), and a certificate for the
   two host names, as a `kubernetes.io/tls` Secret.

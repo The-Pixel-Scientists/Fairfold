@@ -276,6 +276,14 @@ export_certificate() { # name certificate key
   fi
 }
 
+# What the worker's removal key may do: list, look at and delete files, and see
+# whether the bucket keeps versions. It can never write one.
+removal_policy() { # bucket
+  printf '{"Version":"2012-10-17","Statement":[%s,%s]}' \
+    '{"Effect":"Allow","Action":["s3:GetObject","s3:DeleteObject"],"Resource":["arn:aws:s3:::'"$1"'/clean/*","arn:aws:s3:::'"$1"'/withheld/*"]}' \
+    '{"Effect":"Allow","Action":["s3:ListBucket","s3:GetBucketVersioning"],"Resource":["arn:aws:s3:::'"$1"'"]}'
+}
+
 storage_identities() {
   local bucket=tps-files
   printf '{"identities":['
@@ -287,9 +295,10 @@ storage_identities() {
     "${SECRET[storage_read_secret_key]}" "$bucket"
   printf '{"name":"tps-scanner","credentials":[{"accessKey":"tps-scanner","secretKey":"%s"}],"actions":["Read:%s/clean/*","Read:%s/withheld/*","Write:%s/withheld/*"]},' \
     "${SECRET[storage_scanner_secret_key]}" "$bucket" "$bucket" "$bucket"
-  printf '{"name":"tps-removal","credentials":[{"accessKey":"tps-removal","secretKey":"%s"}],"actions":["List:%s/clean/*","Delete:%s/clean/*","List:%s/withheld/*","Delete:%s/withheld/*"]}' \
-    "${SECRET[storage_removal_secret_key]}" "$bucket" "$bucket" "$bucket" "$bucket"
-  printf ']}'
+  printf '{"name":"tps-removal","credentials":[{"accessKey":"tps-removal","secretKey":"%s"}],"actions":[],"policyNames":["files-removal"]}' \
+    "${SECRET[storage_removal_secret_key]}"
+  # SeaweedFS has no action that deletes without writing, so this key has a policy.
+  printf '],"policies":[{"name":"files-removal","content":"%s"}]}' "$(removal_policy "$bucket" | sed 's/"/\\"/g')"
 }
 
 storage_security() {
