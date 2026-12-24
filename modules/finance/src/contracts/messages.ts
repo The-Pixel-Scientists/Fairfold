@@ -181,6 +181,8 @@ export const financeRefusals = {
   accountsNotFailed: 'Only a record that was refused can be tried again. Reload to see it.',
   accountsGone:
     'What this was for has been taken back in Fairfold, so there is nothing to send. Put it back on the list to clear it.',
+  accountsAwardFirst:
+    'This is a change to an award that is itself back on the list. Put this back on the list too, and they are sent as one.',
   accountsIsFile:
     'You import a file into your accounts package, so nothing is sent to it. Make a file instead.',
   accountsNotFile: 'Your accounts package is linked, so there is no file to make.',

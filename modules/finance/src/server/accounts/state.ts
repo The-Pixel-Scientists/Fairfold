@@ -274,7 +274,7 @@ export async function readRecords(tx: Tx, linkId: string, fileId?: string): Prom
 }
 
 /** Everything of Fairfold's own that a link's records are worked out from. */
-interface Facts {
+export interface Facts {
   readonly today: string;
   readonly awards: readonly AccountsAward[];
   readonly projects: readonly AccountsProject[];
@@ -433,13 +433,15 @@ export function entriesOf(
       );
       const change = award.liabilityMinor - told;
       if (change === 0) continue;
+      // Turn 1 is the award itself, and is taken again if that was put back on
+      // the list while a change to it stands. What comes after is a change.
+      const first = !turns.some((record) => record.turn === 1);
       add({
         kind: 'award',
         sourceId: award.id,
-        turn: turns.reduce((most, record) => Math.max(most, record.turn), 0) + 1,
+        turn: first ? 1 : turns.reduce((most, record) => Math.max(most, record.turn), 0) + 1,
         partyId: award.payeeId,
-        // The first of them is dated the day of the award, again if it was taken back.
-        dated: turns.some((record) => record.turn === 1) ? facts.today : award.awardedOn,
+        dated: first ? award.awardedOn : facts.today,
         amountMinor: Math.abs(change),
         currency: award.currency,
         down: change < 0,
