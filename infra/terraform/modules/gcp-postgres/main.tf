@@ -56,6 +56,15 @@ resource "google_sql_database_instance" "main" {
         value = tostring(database_flags.value)
       }
     }
+    # Sizes the lock table with max_connections. Dropping every table at once,
+    # as the reset of the demo in v1.0.0 does, needs more than the default 64.
+    dynamic "database_flags" {
+      for_each = var.max_locks_per_transaction == null ? [] : [var.max_locks_per_transaction]
+      content {
+        name  = "max_locks_per_transaction"
+        value = tostring(database_flags.value)
+      }
+    }
     # The roles script handles password verifiers and must keep them out of
     # pg_stat_statements; no role here may turn it off, so the flag does.
     database_flags {

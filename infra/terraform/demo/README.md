@@ -229,6 +229,11 @@ was used (or run `seed` by hand after a `wipe` that dropped the database). From 
 Scheduler runs it every night at 3am UK time (`TPS_DEMO_RESET_SCHEDULE`, as
 cron, changes when).
 
+The reset drops a table at a time. One that stops part way leaves the demo
+with some of its tables, and a release then fails at `migrate`, before it
+reaches its own reset. Run `cell.sh wipe` first: it goes on from where the
+last one stopped.
+
 ### Later releases
 
 Once the demo has its seed image and has been seeded, set the repository

@@ -77,6 +77,12 @@ variable "max_connections" {
   default     = null
 }
 
+variable "max_locks_per_transaction" {
+  description = "The max_locks_per_transaction flag, or null for PostgreSQL's 64; a demo that is wiped routinely sets it."
+  type        = number
+  default     = null
+}
+
 variable "region" {
   description = "A region other than the cell's own (europe-west2 for uk), for a demo on synthetic data only: Cloud Run maps a custom domain in europe-west1, never europe-west2. Every root of the cell must be given the same."
   type        = string
