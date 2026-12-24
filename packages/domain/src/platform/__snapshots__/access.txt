@@ -618,6 +618,7 @@ fundraiser (console, "Fundraise and look after supporters"):
   platform.tasks.use
   platform.lists.download
   party.records.read
+  crm.records.read
   crm.records.manage
   fundraising.records.read
   fundraising.gifts.manage
