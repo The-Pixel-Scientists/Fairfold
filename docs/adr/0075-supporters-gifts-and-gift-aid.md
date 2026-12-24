@@ -116,9 +116,10 @@ somebody who looks after it.
 
 - Subject access gives a supporter everything recorded about them.
 - Erasure empties notes, letters, estate names, what an ask was for and a
-  donor's words about a gift, and takes them off a claim nobody has sent. Amounts and days stay, and
-  name nobody. It stops what they promised, because no gift from them can be
-  recorded again, and takes them off a legacy they were the contact for.
+  donor's words about a gift, clears the bank's reference, which often holds the
+  payer's name, and takes them off a claim nobody has sent. Amounts and days
+  stay, and name nobody. It stops what they promised, because no gift from them
+  can be recorded again, and takes them off a legacy they were the contact for.
 - HMRC asks for Gift Aid records to be kept for **six years** after the end of
   the financial year they relate to. A claim that is sent puts that day on its
   lines and on the declarations behind it. Until then they survive an erasure.

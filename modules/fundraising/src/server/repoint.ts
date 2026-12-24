@@ -16,18 +16,25 @@ import {
 
 import type { Tx } from './context.ts';
 
-/** Each table once for each column that names a party. */
+/**
+ * Each column that names a party, and what a merge records its rows as. The
+ * second column of a table has a name of its own: a legacy can name one
+ * person as its donor and the other as its contact, and once both are the
+ * survivor only the record says which of them an unmerge gives back.
+ */
 const places = [
-  { table: 'fundraising.gift', columns: ['donor_party_id'] },
-  { table: 'fundraising.promise', columns: ['donor_party_id'] },
-  { table: 'fundraising.ask', columns: ['party_id'] },
-  { table: 'fundraising.legacy', columns: ['donor_party_id', 'contact_party_id'] },
-  { table: 'fundraising.declaration', columns: ['donor_party_id'] },
-  { table: 'fundraising.claim_line', columns: ['donor_party_id'] },
-  { table: 'fundraising.letter', columns: ['donor_party_id', 'person_id'] },
+  { as: 'fundraising.gift', table: 'fundraising.gift', column: 'donor_party_id' },
+  { as: 'fundraising.promise', table: 'fundraising.promise', column: 'donor_party_id' },
+  { as: 'fundraising.ask', table: 'fundraising.ask', column: 'party_id' },
+  { as: 'fundraising.legacy', table: 'fundraising.legacy', column: 'donor_party_id' },
+  { as: 'fundraising.legacy_contact', table: 'fundraising.legacy', column: 'contact_party_id' },
+  { as: 'fundraising.declaration', table: 'fundraising.declaration', column: 'donor_party_id' },
+  { as: 'fundraising.claim_line', table: 'fundraising.claim_line', column: 'donor_party_id' },
+  { as: 'fundraising.letter', table: 'fundraising.letter', column: 'donor_party_id' },
+  { as: 'fundraising.letter_person', table: 'fundraising.letter', column: 'person_id' },
 ] as const;
 
-const tables = places.map(({ table }) => table);
+const names = places.map((place) => place.as);
 
 /** Moves the rows of one column from one party to the other. */
 async function move(
@@ -52,27 +59,19 @@ export const fundraisingRepoint: RepointParty<Tx> = {
   module: 'fundraising',
   async repoint(tx, { loserId, survivorId }) {
     const rows: RepointRow[] = [];
-    for (const { table, columns } of places) {
-      const moved = new Set<string>();
-      for (const column of columns) {
-        const ids = await move(tx, table, column, { from: loserId, to: survivorId });
-        ids.forEach((id) => moved.add(id));
-      }
-      rows.push(...[...moved].map((rowId) => ({ table, rowId, change: 'repointed' as const })));
+    for (const { as, table, column } of places) {
+      const moved = await move(tx, table, column, { from: loserId, to: survivorId });
+      rows.push(...moved.map((rowId) => ({ table: as, rowId, change: 'repointed' as const })));
     }
     return { ok: true, rows };
   },
   async restore(tx, { loserId, survivorId, rows }) {
-    const ids = restoreIds(rows, tables);
+    const ids = restoreIds(rows, names);
     if (ids === null) return { ok: false, conflict: 'module_refused' };
     let count = 0;
-    for (const { table, columns } of places) {
-      const moved = new Set<string>();
-      for (const column of columns) {
-        const back = await move(tx, table, column, { from: survivorId, to: loserId }, ids[table]);
-        back.forEach((id) => moved.add(id));
-      }
-      count += moved.size;
+    for (const { as, table, column } of places) {
+      const back = await move(tx, table, column, { from: survivorId, to: loserId }, ids[as]);
+      count += back.length;
     }
     return restoreResult(rows, count);
   },

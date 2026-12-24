@@ -154,7 +154,7 @@ export const fundraising = {
     note: personal,
     promise_id: internal,
     received_on: internal,
-    reference: internal,
+    reference: personal,
     restriction: personal,
     status: internal,
     thanks_wanted: internal,

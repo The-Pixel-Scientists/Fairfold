@@ -26023,7 +26023,7 @@ exports[`the shipped map > matches the committed register 1`] = `
         "retention": {
           "kind": "tenant_lifetime",
         },
-        "sensitivity": "internal",
+        "sensitivity": "personal",
       },
       {
         "column": "restriction",
