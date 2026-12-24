@@ -55,7 +55,7 @@ import { isCurrentContact } from '@pixel-scientists/party/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
-import { databaseSettings } from '../../../packages/db/test/connect.ts';
+import { databaseSettings, withClient } from '../../../packages/db/test/connect.ts';
 import { addErasureRequest, erase } from '../../../packages/db/test/erasure/fixtures.ts';
 import { formRow, publishVersion, responseRow } from '../../../packages/db/test/forms/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
@@ -683,6 +683,32 @@ describe('joining', () => {
       const id = await applicationOf(memberId);
       expect((await get<Application>(`/applications/${id}`)).answers).not.toBeNull();
       await answer(decide(id, 'refuse'));
+      // Their answers go when the form's own retention says so, and the application stays.
+      await asMigratorIn(t.tenantA.id, async (client) => {
+        await client.query('ALTER TABLE forms.response DISABLE TRIGGER keep_response');
+        await client.query(
+          `UPDATE forms.response SET retain_until = now() - interval '2 days'
+            WHERE id = (SELECT response_id FROM membership.application WHERE id = $1)`,
+          [id],
+        );
+        await client.query('ALTER TABLE forms.response ENABLE TRIGGER keep_response');
+      });
+      const swept = await withClient('app_worker', async (client) => {
+        await client.query('BEGIN');
+        await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [
+          t.tenantA.id,
+        ]);
+        const { rows } = await client.query<{ target: string; deleted: number }>(
+          "SELECT target, deleted FROM app.apply_retention('forms_responses')",
+        );
+        await client.query('COMMIT');
+        return rows;
+      });
+      expect(swept).toContainEqual({ target: 'forms.response', deleted: 1 });
+      expect(await get<Application>(`/applications/${id}`)).toMatchObject({
+        status: 'refused',
+        answers: null,
+      });
       expect(await mineNow(account)).toMatchObject({
         standing: 'refused',
         application: { status: 'refused', words: 'Welcome.' },
@@ -1207,6 +1233,38 @@ describe('renewing, lapsing and leaving', () => {
     );
   });
 
+  it('starts a term tomorrow for someone who comes back the day they left with nothing paid', async () => {
+    for (const [name, price] of [
+      ['Student member', 0],
+      ['Member', 6000],
+    ] as const) {
+      const account = await anAccount('Rosalind');
+      const mine = await aMember({
+        partyId: account.personId,
+        gradeId: grade(name),
+        joinedOn: day(-100),
+        startsOn: day(-100),
+        endsOn: day(200),
+      });
+      await answer(send('POST', `/members/${mine.id}/leaving`, { reasonId: null, leftOn: today }));
+      await answer(applies(account, name));
+      const { wouldOwe } = await get<Application>(`/applications/${await applicationOf(mine.id)}`);
+      await answer(decide(await applicationOf(mine.id)));
+      const back = await get<Belongs>(`/members/${mine.id}`);
+      expect(back.standing).toBe('current');
+      expect(back.terms.map(({ startsOn }) => startsOn)).toContain(day(1));
+      const asked = (await chargesOf(mine.id)).filter(({ status }) => status === 'open');
+      expect(asked.map(({ coversFrom }) => coversFrom)).toEqual(price === 0 ? [] : [day(1)]);
+      expect(asked.map(({ amountMinor }) => amountMinor)).toEqual(
+        wouldOwe.map(({ amountMinor }) => amountMinor),
+      );
+      await scan();
+      expect((await chargesOf(mine.id)).filter(({ status }) => status === 'open')).toHaveLength(
+        asked.length,
+      );
+    }
+  });
+
   it('does not hold an old term against someone who comes back and has yet to pay', async () => {
     await save({ startsWhenPaid: true });
     try {
@@ -1421,6 +1479,16 @@ describe('events for members', () => {
       before.waiting.attendance - 1,
     );
     expect((await get<Figures>('/figures')).events.came).toBeGreaterThanOrEqual(2);
+  });
+
+  it('are booked and asked for whatever the length of their title', async () => {
+    const { account, memberId } = await joined('Celia');
+    // Cut to fit what the member is asked for, this title would end in a space.
+    const title = `${'A'.repeat(188)} ${'B'.repeat(11)}`;
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput({ title })), 201);
+    await answer(send('POST', `/events/${event.id}/place`, { memberId }, account));
+    const charge = (await chargesOf(memberId)).find(({ kind }) => kind === 'event');
+    expect(charge?.words).toBe(`A place at ${'A'.repeat(188)}`);
   });
 
   it('keep a place that is paid for at the moment it is given up', async () => {

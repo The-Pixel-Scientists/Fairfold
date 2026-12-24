@@ -13,7 +13,7 @@ import type {
   DecideApplication,
 } from '../contracts/index.ts';
 import { APPLICATION_STEP, APPLICATION_WORKFLOW } from '../contracts/index.ts';
-import { billing, chargeWords, firstCosts, recipientsOf } from './billing.ts';
+import { billing, chargeWords, firstCosts, firstDay, recipientsOf } from './billing.ts';
 import {
   constraintOf,
   helpers,
@@ -78,7 +78,12 @@ export function applicationHandlers(deps: MembershipDependencies) {
   ): Promise<Application['wouldOwe']> {
     if (!OPEN.includes(row.status) || row.kind === 'change' || grade === undefined) return [];
     const rules = await bills.rulesNow(tx);
-    const costs = firstCosts(grade, rules, await todayFor(tx), member.joined_on === null);
+    const costs = firstCosts(
+      grade,
+      rules,
+      firstDay(member, await todayFor(tx)),
+      member.joined_on === null,
+    );
     return [
       { words: chargeWords.joining(grade.name), amountMinor: costs.joining },
       { words: chargeWords.subscription(grade.name), amountMinor: costs.subscription },

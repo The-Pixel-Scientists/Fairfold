@@ -29,17 +29,26 @@ export type NoticeKind = 'application' | 'charge' | 'ended' | 'event' | 'develop
 export const chargeWords = {
   joining: (grade: string): string => `Joining fee, ${grade}`,
   subscription: (grade: string): string => `${grade} subscription`,
-  event: (title: string): string => `A place at ${title}`.slice(0, 200),
+  // Cut after a space, the words would end in one, which the database refuses.
+  event: (title: string): string => `A place at ${title}`.slice(0, 200).trimEnd(),
 } as const;
 
-/** What accepting someone into a grade asks them for. */
+/**
+ * The day a term starts for someone accepted today. Leaving ends a term on the
+ * day it happens, so someone who comes back the same day has a term today
+ * already, and a new one starts tomorrow.
+ */
+export const firstDay = (member: MemberRow, today: string): string =>
+  member.joined_on !== null && latestOf(member).endsOn === today ? addDays(today, 1) : today;
+
+/** What accepting someone into a grade asks them for, in a term from `startsOn`. */
 export function firstCosts(
   grade: GradeRow,
   rules: RulesRow,
-  today: string,
+  startsOn: string,
   isNew: boolean,
 ): { joining: number; subscription: number; span: Span } {
-  const span = termFrom(today, grade.months, rules);
+  const span = termFrom(startsOn, grade.months, rules);
   return {
     joining: isNew ? grade.joiningMinor : 0,
     subscription: priceOf(grade, span, rules),
@@ -311,7 +320,9 @@ export function billing(deps: MembershipDependencies) {
   ): Promise<void> {
     const today = await todayFor(tx);
     const isNew = member.joined_on === null;
-    const costs = firstCosts(grade, rules, today, isNew);
+    const latest = latestOf(member);
+    const startsOn = firstDay(member, today);
+    const costs = firstCosts(grade, rules, startsOn, isNew);
     const number = member.number ?? (await takeNumber(tx));
     try {
       await membershipDb(tx)
@@ -344,10 +355,9 @@ export function billing(deps: MembershipDependencies) {
       });
     }
     // Someone who comes back inside a term they had already paid for keeps it.
-    const latest = latestOf(member);
     if (latest.had && latest.endsOn === null) return;
     if (!isNew && (await resumeTerms(tx, context, member, grade, rules, today))) return;
-    if (latest.endsOn !== null && latest.endsOn >= today) return;
+    if (latest.endsOn !== null && latest.endsOn >= startsOn) return;
     const waits = rules.starts_when_paid && costs.subscription > 0;
     const termId = waits ? null : await startTerm(tx, context, member.id, grade.id, costs.span);
     if (costs.subscription > 0) {
