@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Every tool's own scheduled scan, run as app_worker for an organisation
+// with every tool on. A scan that reads something only app_api may read
+// passes its module's tests, and then fails every night where nobody looks.
+
+import { randomUUID } from 'node:crypto';
+
+import { switchableModuleIds } from '@pixel-scientists/domain/platform';
+import {
+  defineHandler,
+  startJobSender,
+  stopJobSender,
+  type JobSender,
+} from '@pixel-scientists/db/jobs';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { z } from 'zod';
+
+import { createDatabase } from '../../../../packages/db/src/database.ts';
+import { runJob } from '../../../../packages/db/src/jobs/handler.ts';
+import { databaseSettings } from '../../../../packages/db/test/connect.ts';
+import {
+  addCleanFile,
+  documentRow,
+  kindRow,
+  versionRow,
+} from '../../../../packages/db/test/passport/fixtures.ts';
+import {
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+  type TestTenant,
+} from '../../../../packages/db/test/tenants.ts';
+import { switchModule } from '../../test/modules-on.ts';
+import { addMember, type Member } from '../../test/settings-api.ts';
+import { composedFor } from '../modules.ts';
+
+vi.setConfig({ testTimeout: 60_000 });
+
+const { host, port, database: name, password } = databaseSettings('app_worker', 2);
+const worker = createDatabase<unknown>({
+  host,
+  port,
+  database: name,
+  password,
+  role: 'app_worker',
+  maxConnections: 2,
+  applicationName: 'tps-api-tests',
+});
+
+/** A scan's payload is the slot its fan-out gave it, and nothing else. */
+const slot = () => ({ slot: randomUUID() });
+const scans = composedFor({}).jobs.filter(({ queue }) => queue.data.safeParse(slot()).success);
+
+let sender: JobSender;
+let tenant: TestTenant;
+let admin: Member;
+
+beforeAll(async () => {
+  sender = await startJobSender(worker, () => undefined);
+  tenant = await createTestTenant();
+  admin = await addMember(tenant, 'console', 'tenant_admin');
+  for (const id of switchableModuleIds) await switchModule(tenant, id);
+}, 120_000);
+
+afterAll(async () => {
+  await stopJobSender(sender);
+  await worker.destroy();
+});
+
+/** Runs a scan as the worker would, and returns the errors it logged. */
+async function run(queue: string): Promise<unknown[]> {
+  const found = scans.find((job) => job.queue.name === queue);
+  if (found === undefined) throw new Error(`No scan for ${queue}.`);
+  const errors: unknown[] = [];
+  await runJob(
+    {
+      db: worker,
+      sender,
+      logger: { error: (details: { err?: unknown }) => errors.push(details.err) },
+    },
+    defineHandler<unknown, z.ZodObject, 'tenant'>(found.queue, found.handler),
+    {
+      id: randomUUID(),
+      data: { ...slot(), tenantId: tenant.id, requestId: randomUUID(), causingUserId: null },
+    },
+  );
+  return errors;
+}
+
+describe('scheduled scans', () => {
+  it('include the tools with a scan of their own', () => {
+    expect(scans.map(({ queue }) => queue.name)).toEqual(
+      expect.arrayContaining([
+        'finance.accounts_scan',
+        'membership.daily_scan',
+        'passport.document_reminder_scan',
+        'people.clear_scan',
+        'volunteers.reminder_scan',
+      ]),
+    );
+  });
+
+  it.each(scans.map(({ queue }) => queue.name))('%s runs as the worker', async (queue) => {
+    expect(await run(queue)).toEqual([]);
+  });
+
+  it('find a document of the organisation that has run out', async () => {
+    const by = admin.membershipId;
+    await asMigratorIn(tenant.id, async (client) => {
+      const kind = await insertRow(client, 'passport.document_kind', kindRow(tenant, by));
+      const document = await insertRow(
+        client,
+        'passport.document',
+        documentRow(tenant, by, kind, { title: 'Insurance certificate' }),
+      );
+      const file = await addCleanFile(client, tenant, by);
+      await insertRow(
+        client,
+        'passport.document_version',
+        versionRow(tenant, by, document, file, { number: 1, expires_on: '2026-01-31' }),
+      );
+    });
+    expect(await run('passport.document_reminder_scan')).toEqual([]);
+    const { rows } = await asMigratorIn(tenant.id, (client) =>
+      client.query('SELECT kind, recipient_membership_id FROM passport.document_reminder'),
+    );
+    expect(rows).toEqual([{ kind: 'run_out', recipient_membership_id: by }]);
+  });
+});
