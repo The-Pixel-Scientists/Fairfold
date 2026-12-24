@@ -8,8 +8,8 @@
 //   each account. Members who enter bank details propose a change, and
 //   withdraw their own while it waits. Members who approve them record how
 //   they checked the details with the payee, approve or reject, and stop
-//   approved details during the cooling-off period. Seeing a whole account
-//   number is a duty of its own.
+//   approved details, before their first use or after. Seeing a whole
+//   account number is a duty of its own.
 // - Members who read payments see the requests other tools have made.
 //   Members who prepare runs make, send for approval and cancel them.
 //   Members who approve runs approve or reject. Members who release runs
@@ -157,7 +157,7 @@ export const stopBankDetails = defineRoute({
   ...version,
   method: 'POST',
   path: '/console/payments/bank-details/:versionId/stop',
-  summary: 'Stop approved bank details before their cooling-off period ends',
+  summary: 'Stop approved bank details, before their first use or after',
   body: closeBankDetailsSchema,
   responses: { 200: bankDetailsVersionSchema },
 });

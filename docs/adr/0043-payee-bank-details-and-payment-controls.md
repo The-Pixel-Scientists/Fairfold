@@ -189,6 +189,12 @@ wave 2, and no finance code, schema or contract is added by this ADR.
 - During the period, any member with the approval permission can stop the
   version, which closes it as `withdrawn` with a reason code and an audit
   event. The previous version stays active until then.
+- A version in use can be stopped in the same way, for example when it turns
+  out to be fraudulent (migration 0393). One approver is enough, because
+  stopping a payment does less harm than making one. The payee is then left
+  with no active version, so nothing is paid until new details are approved
+  and have had their own cooling-off period. The version it replaced does not
+  become active again.
 - **Payment runs inside the period.** A run pins each payment's account
   version when the run is made, and pays only a version that is `active`.
   A payment whose payee has a version waiting in its cooling-off period is

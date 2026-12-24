@@ -349818,7 +349818,7 @@
     },
     "/console/payments/bank-details/{versionId}/stop": {
       "post": {
-        "summary": "Stop approved bank details before their cooling-off period ends",
+        "summary": "Stop approved bank details, before their first use or after",
         "tags": ["Payments"],
         "requestBody": {
           "required": true,
