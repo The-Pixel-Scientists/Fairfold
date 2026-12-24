@@ -190,7 +190,8 @@ jobs:
     name: End-to-end and accessibility tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # The slowest shard takes 45 to 75 minutes, by how fast a runner it gets.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -257,7 +258,8 @@ jobs:
       matrix.browser == 'firefox' && ', Firefox' || matrix.browser == 'webkit' && ', WebKit' || '' }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # The slowest part takes 25 to 57 minutes, by how fast a runner it gets.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
