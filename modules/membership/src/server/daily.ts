@@ -10,14 +10,14 @@
 // sent, so a scan that was missed for a week, or a tool set up with old
 // members in it, never sends several at once or one that is long out of date.
 
-import { funderToday } from '@pixel-scientists/db';
+import { funderToday, type AuditChanges } from '@pixel-scientists/db';
 import { addDays } from '@pixel-scientists/domain/platform';
 
 import { chargeWords, recipientsOf } from './billing.ts';
 import { membershipDb, tenant, type MembershipDependencies, type Tx } from './context.ts';
 import { latestOf, memberRows, type MemberRow } from './rows.ts';
 import { gradesById, readRules, type RulesRow } from './settings.ts';
-import { nextStart, termFrom } from './terms.ts';
+import { nextStart, nextTermOf } from './terms.ts';
 
 /** A reminder this many days past the day it was for is not sent. */
 const STALE_DAYS = 7;
@@ -27,6 +27,15 @@ export interface ScanInput {
   readonly isContact: MembershipDependencies['isContact'];
   /** Sends the job for one notice in the same transaction. */
   readonly queue: (tx: Tx, noticeId: string) => Promise<void>;
+  /** Records what the scan asked a member for, as the system. */
+  readonly record: (
+    tx: Tx,
+    event: {
+      readonly action: 'membership.charge.asked';
+      readonly entityId: string;
+      readonly changes: AuditChanges;
+    },
+  ) => Promise<void>;
 }
 
 /** Days from the end of a term that the organisation writes to members on, with what each is. */
@@ -80,19 +89,19 @@ export async function scanMemberships(tx: Tx, input: ScanInput): Promise<number>
     if (rules === null || grade === undefined || grade.priceMinor === 0) return;
     if (addDays(row.term_ends_on, -rules.renew_days) > today) return;
     if (addDays(row.term_ends_on, rules.grace_days) < today) return;
-    const startsOn = nextStart(latestOf(row), today, rules.grace_days);
+    const { span, priceMinor } = nextTermOf(grade, latestOf(row), today, rules);
+    const { startsOn } = span;
     if (asked.has(`${row.id}|${startsOn}`)) return;
     // Someone who came back is asked already, from another day than the one after their old term.
     if (waiting.has(row.id)) return;
-    const span = termFrom(startsOn, grade.months, rules);
-    await db
+    const made = await db
       .insertInto('membership.charge')
       .values((eb) => ({
         tenant_id: tenant(eb),
         member_id: row.id,
         kind: 'subscription',
         words: chargeWords.subscription(grade.name),
-        amount_minor: grade.priceMinor,
+        amount_minor: priceMinor,
         currency: rules.currency,
         due_on: startsOn > today ? startsOn : addDays(today, rules.pay_days),
         grade_id: grade.id,
@@ -100,7 +109,14 @@ export async function scanMemberships(tx: Tx, input: ScanInput): Promise<number>
         covers_to: span.endsOn,
       }))
       .onConflict((oc) => oc.doNothing())
-      .execute();
+      .returning('id')
+      .executeTakeFirst();
+    if (made === undefined) return;
+    await input.record(tx, {
+      action: 'membership.charge.asked',
+      entityId: made.id,
+      changes: { 'membership.charge.amount_minor': { before: null, after: priceMinor } },
+    });
   }
 
   let written = 0;

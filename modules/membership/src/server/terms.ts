@@ -93,6 +93,32 @@ export function nextStart(latest: Latest, today: string, graceDays: number): str
   return addDays(latest.endsOn, graceDays) >= today ? addDays(latest.endsOn, 1) : today;
 }
 
+/**
+ * What a member is asked for a next term: the grade's price where it follows
+ * straight on from the last, and its share from any other day.
+ */
+export function nextPrice(
+  grade: { readonly priceMinor: number; readonly months: number | null },
+  span: Span,
+  latest: Latest,
+  rules: TermRules,
+): number {
+  const follows =
+    latest.had && latest.endsOn !== null && span.startsOn === addDays(latest.endsOn, 1);
+  return follows ? grade.priceMinor : priceOf(grade, span, rules);
+}
+
+/** A member's next term if it is asked for today, and what it costs. */
+export function nextTermOf(
+  grade: { readonly priceMinor: number; readonly months: number | null },
+  latest: Latest,
+  today: string,
+  rules: TermRules & { readonly grace_days: number },
+): { readonly span: Span; readonly priceMinor: number } {
+  const span = termFrom(nextStart(latest, today, rules.grace_days), grade.months, rules);
+  return { span, priceMinor: nextPrice(grade, span, latest, rules) };
+}
+
 /** Whether a term is close enough to its end to renew. */
 export const canRenewNow = (latest: Latest, today: string, renewDays: number): boolean =>
   !latest.had || (latest.endsOn !== null && addDays(latest.endsOn, -renewDays) <= today);

@@ -53,10 +53,12 @@ import {
 } from '@pixel-scientists/membership/server';
 import { z } from 'zod';
 
+import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { route } from '../routes/register.ts';
+import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { formInvitations, formResponse, latestResponse } from './forms-invitations.ts';
 import { personEmails } from './person-email.ts';
@@ -146,6 +148,7 @@ export const membershipCompositionAt =
               singletonOn: ['noticeId'],
             });
           },
+          record: (tx, event) => recordAudit(tx, jobActor(job), event),
         });
       },
     };

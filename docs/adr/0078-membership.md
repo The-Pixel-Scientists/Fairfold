@@ -128,7 +128,7 @@ trigger refuses any other change to an erased member's rows.
 
 Members, terms, amounts, payments, places, activities and reviews go to the
 shared warehouse without anything anyone wrote. This takes the warehouse model
-to version 13.
+to version 26.
 
 ## Consequences
 
@@ -137,9 +137,13 @@ to version 13.
   members there are.
 - Payments are typed in, one by one or several together. Bringing in a bank
   statement can be added without changing how they are kept.
-- When two people's records are merged and both had terms over the same days,
-  those terms stay with the record that was merged away, because both were
-  true.
+- When two people's records are merged, the one that stays takes the better
+  standing of the two and every term that fits. Terms both had over the same
+  days stay with the record that was merged away, because both were true. That
+  record is then history and counts for nobody.
+- Prices stay in one currency once anyone has been asked to pay, so that no
+  total adds two together. An organisation that changes its own currency after
+  that goes on asking its members in the old one.
 - Someone who is not a member can still come to a members' event. They are
   booked in Communications and pay the organisation directly.
 - Card and Direct Debit payments need a provider and a decision of their own.

@@ -273,14 +273,27 @@ export function memberReads(deps: MembershipDependencies) {
 
   /** One member, held until the request ends, or the answer a missing record gets. */
   async function hold(tx: Tx, memberId: string): Promise<MemberRow> {
-    const row = await memberRows(tx).where('m.id', '=', memberId).forUpdate('m').executeTakeFirst();
+    const [row] = await holdAll(tx, [memberId]);
     if (row === undefined) throw deps.notFound();
     return row;
   }
 
-  /** Several members held in an order no two requests can lock each other in. */
-  const holdAll = (tx: Tx, memberIds: readonly string[]): Promise<MemberRow[]> =>
-    memberRows(tx).where('m.id', 'in', unique(memberIds)).orderBy('m.id').forUpdate('m').execute();
+  /**
+   * Several members held in an order no two requests can lock each other in.
+   * They are read once held: a statement that waited for the lock would still
+   * give the terms from before it, without one a payment has just started.
+   */
+  async function holdAll(tx: Tx, memberIds: readonly string[]): Promise<MemberRow[]> {
+    const ids = unique(memberIds);
+    await membershipDb(tx)
+      .selectFrom('membership.member')
+      .select('id')
+      .where('id', 'in', ids)
+      .orderBy('id')
+      .forUpdate()
+      .execute();
+    return memberRows(tx).where('m.id', 'in', ids).orderBy('m.id').execute();
+  }
 
   return { withoutContact, parties, labels, summaries, unknown, hold, holdAll };
 }

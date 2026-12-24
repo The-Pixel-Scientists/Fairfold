@@ -65,6 +65,7 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../packages/db/test/tenants.ts';
+import { recordAudit } from '../src/audit/writer.ts';
 import type { Email } from '../src/email/sender.ts';
 import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
@@ -324,6 +325,8 @@ const scan = async (): Promise<string[]> => {
         queued.push(id);
         return Promise.resolve();
       },
+      record: (own, event) =>
+        recordAudit(own, { kind: 'job', jobId: randomUUID(), originMembershipId: null }, event),
     }),
   );
   return queued;
@@ -1077,6 +1080,106 @@ describe('renewing, lapsing and leaving', () => {
     }
   });
 
+  it('does not lapse someone whose payment comes in at the same moment', async () => {
+    const member = await aMember({ startsOn: day(-400), endsOn: day(-35) }, 'Rosalind');
+    let lapsing: Promise<Done> | undefined;
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      await client.query('SELECT id FROM membership.member WHERE id = $1 FOR UPDATE', [member.id]);
+      lapsing = answer<Done>(send('POST', '/members/lapses', { memberIds: [member.id] }));
+      await vi.waitFor(async () => {
+        const waiting = await client.query(
+          `SELECT FROM pg_catalog.pg_locks WHERE NOT granted AND locktype IN ('transactionid', 'tuple')`,
+        );
+        expect(waiting.rowCount).toBeGreaterThan(0);
+      });
+      await client.query(
+        `INSERT INTO membership.term
+           (tenant_id, member_id, grade_id, starts_on, ends_on, created_by, updated_by)
+         SELECT tenant_id, id, grade_id, $2, $3, created_by, created_by
+           FROM membership.member WHERE id = $1`,
+        [member.id, today, day(364)],
+      );
+    });
+    expect(await lapsing).toEqual({ done: 0, skipped: 1 });
+    expect(await get<Belongs>(`/members/${member.id}`)).toMatchObject({
+      status: 'member',
+      endsOn: day(364),
+    });
+  });
+
+  it('gives someone who comes back the term they had paid for', async () => {
+    const account = await anAccount('Celia');
+    const mine = await aMember({
+      partyId: account.personId,
+      startsOn: day(-355),
+      endsOn: day(9),
+    });
+    await answer(send('POST', '/members/renewals', { memberIds: [mine.id] }));
+    const [renewal] = await chargesOf(mine.id);
+    await answer(pay(renewal?.id ?? '', 6000), 201);
+    await answer(send('POST', `/members/${mine.id}/leaving`, { reasonId: null, leftOn: day(-1) }));
+    await answer(applies(account));
+    await answer(decide(await applicationOf(mine.id)));
+    const back = await get<Belongs>(`/members/${mine.id}`);
+    expect(back).toMatchObject({ status: 'member', endsOn: renewal?.coversTo });
+    expect(back.terms.map(({ startsOn }) => startsOn)).toContain(today);
+    // Nothing more is asked, and the next renewal can be.
+    expect(await chargesOf(mine.id)).toHaveLength(1);
+  });
+
+  it('records what the daily job asks a member for', async () => {
+    const member = await aMember({ startsOn: day(-355), endsOn: day(9) }, 'Phebe');
+    await scan();
+    const [asked] = await chargesOf(member.id);
+    expect(
+      await rowsOf(
+        t.tenantA,
+        `SELECT actor_kind FROM app.audit_event
+          WHERE action = 'membership.charge.asked' AND entity_id = $1`,
+        [asked?.id],
+      ),
+    ).toEqual([{ actor_kind: 'system' }]);
+  });
+
+  it('asks only for the part left of a shared year when someone renews late', async () => {
+    const starts = (Number(today.slice(5, 7)) % 12) + 1;
+    await save({ yearKind: 'fixed', yearMonth: starts, partYear: true });
+    try {
+      const account = await anAccount('Audrey');
+      const late = await aMember({
+        partyId: account.personId,
+        startsOn: day(-800),
+        endsOn: day(-436),
+        joinedOn: day(-800),
+      });
+      // The shared year starts next month, so one month is left of this one.
+      expect((await mineNow(account)).renewal).toEqual({ priceMinor: 500 });
+      await answer(send('POST', '/members/renewals', { memberIds: [late.id] }));
+      expect((await chargesOf(late.id)).map(({ amountMinor }) => amountMinor)).toEqual([500]);
+    } finally {
+      await save({ yearKind: 'joined', partYear: false });
+    }
+  });
+
+  it('keeps one currency once anyone has been asked to pay', async () => {
+    const { currency } = await get<Settings>('/settings');
+    const [{ base_currency: base } = { base_currency: '' }] = await rowsOf<{
+      base_currency: string;
+    }>(t.tenantA, 'SELECT base_currency FROM app.tenant WHERE id = $1', [t.tenantA.id]);
+    await rowsOf(t.tenantA, `UPDATE app.tenant SET base_currency = 'EUR' WHERE id = $1`, [
+      t.tenantA.id,
+    ]);
+    try {
+      expect((await save()).currency).toBe(currency);
+      expect((await get<Overview>('/overview')).currency).toBe(currency);
+    } finally {
+      await rowsOf(t.tenantA, 'UPDATE app.tenant SET base_currency = $2 WHERE id = $1', [
+        t.tenantA.id,
+        base,
+      ]);
+    }
+  });
+
   it('gives everyone the same year where the organisation has one, and charges for the part left', async () => {
     const month = Number(today.slice(5, 7));
     const starts = (month % 12) + 1;
@@ -1540,5 +1643,69 @@ describe('the person or organisation behind it', () => {
         expect(rows, name).not.toMatch(/Cordelia|STMT 12|truss/);
       }
     });
+  });
+
+  it('keeps someone a member when two records with terms over the same days are merged', async () => {
+    const loser = await aMember(
+      { joinedOn: day(-700), startsOn: day(-700), endsOn: day(-336) },
+      'Edgar',
+    );
+    const term = (memberId: string, from: number, to: number) =>
+      rowsOf(
+        t.tenantA,
+        `INSERT INTO membership.term
+           (tenant_id, member_id, grade_id, starts_on, ends_on, created_by, updated_by)
+         SELECT tenant_id, id, grade_id, $2, $3, created_by, created_by
+           FROM membership.member WHERE id = $1`,
+        [memberId, day(from), day(to)],
+      );
+    await term(loser.id, -335, 29);
+    const account = await anAccount('Edmund');
+    const keeps = await aMember({
+      partyId: account.personId,
+      joinedOn: day(-690),
+      startsOn: day(-690),
+      endsOn: day(-326),
+    });
+    await answer(send('POST', '/members/lapses', { memberIds: [keeps.id] }));
+    await answer(applies(account));
+    await answer(
+      send('POST', '/applications', {
+        kind: 'person',
+        partyId: loser.party.id,
+        gradeId: grade('Student member'),
+        message: '',
+        contactIds: [],
+      }),
+      201,
+    );
+    const { ok } = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      membershipRepoint.repoint(tx, {
+        loserId: loser.party.id,
+        survivorId: account.personId,
+        kind: 'person',
+      }),
+    );
+    expect(ok).toBe(true);
+    const kept = await get<Belongs>(`/members/${keeps.id}`);
+    expect(kept).toMatchObject({ status: 'member', standing: 'current', endsOn: day(29) });
+    // The days both had stay where they were, and the rest follow on.
+    expect(kept.terms.map(({ startsOn, endsOn }) => [startsOn, endsOn])).toEqual(
+      expect.arrayContaining([
+        [day(-690), day(-326)],
+        [day(-325), day(29)],
+      ]),
+    );
+    expect((await mineNow(account)).id).toBe(keeps.id);
+    expect(
+      await rowsOf(
+        t.tenantA,
+        `SELECT m.status, m.joined_on, (SELECT count(*)::int FROM membership.term x WHERE x.member_id = m.id) AS terms,
+                (SELECT count(*)::int FROM membership.application a
+                  WHERE a.member_id IN ($1, $2) AND a.status = 'waiting') AS open
+           FROM membership.member m WHERE m.id = $1`,
+        [loser.id, keeps.id],
+      ),
+    ).toEqual([{ status: 'left', joined_on: null, terms: 1, open: 1 }]);
   });
 });

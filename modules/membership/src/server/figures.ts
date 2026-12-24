@@ -39,12 +39,14 @@ export const covers = (term: TermFacts, day: string): boolean =>
 /**
  * Terms that came to their own end in a span of days, and those followed by
  * another. A change of grade splits a term in two: the first part runs
- * straight into a second in another grade, and is not an ending.
+ * straight into a second in another grade, and is not an ending. Every
+ * grade's terms are needed to tell, also where one grade is counted.
  */
 export function endedIn(
   terms: readonly TermFacts[],
   from: string,
   to: string,
+  grade?: string,
 ): { ended: number; renewed: number } {
   const byMember = new Map<string, TermFacts[]>();
   for (const term of terms) {
@@ -54,6 +56,7 @@ export function endedIn(
   let renewed = 0;
   for (const term of terms) {
     if (term.until === null || term.until < from || term.until > to) continue;
+    if (grade !== undefined && term.grade_id !== grade) continue;
     const { until } = term;
     const next = (byMember.get(term.member_id) ?? [])
       .filter((other) => other.from > until)
@@ -105,6 +108,8 @@ export function figuresHandlers(deps: MembershipDependencies) {
         eb.cast<string | null>('m.ended_on', 'text').as('ended_on'),
       ])
       .where((eb) => eb.or([eb('t.ends_on', 'is', null), eb('t.ends_on', '>=', yearAgo)]))
+      // Terms a merge left with the record it merged away are the other record's days again.
+      .where('m.joined_on', 'is not', null)
       .execute();
     const terms = allTerms.filter((term) => grade === undefined || term.grade_id === grade);
     const membersOn = (day: string, inGrade?: string) =>
@@ -168,7 +173,7 @@ export function figuresHandlers(deps: MembershipDependencies) {
     const askedRows = await asked.execute();
     const paidRows = await paid.execute();
     const within = (day: string | null): day is string => day !== null && day >= from && day <= to;
-    const gone = memberFacts.filter((row) => within(row.ended_on));
+    const gone = memberFacts.filter((row) => row.joined_on !== null && within(row.ended_on));
 
     const reasons = new Map<string, number>();
     for (const row of gone) {
@@ -216,7 +221,7 @@ export function figuresHandlers(deps: MembershipDependencies) {
           yearAgo: membersOn(yearAgo, row.id),
         }))
         .filter((row) => row.now > 0 || row.yearAgo > 0),
-      ...endedIn(terms, from, to < today ? to : addDays(today, -1)),
+      ...endedIn(allTerms, from, to < today ? to : addDays(today, -1), grade),
       reasons: [...reasons]
         .map(([reason, members]) => ({ reason, members }))
         .sort((a, b) => b.members - a.members || a.reason.localeCompare(b.reason)),

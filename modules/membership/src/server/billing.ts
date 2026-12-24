@@ -21,7 +21,7 @@ import {
 } from './context.ts';
 import { latestOf, partyIdOf, type MemberRow } from './rows.ts';
 import { gradesById, readRules, type GradeRow, type RulesRow } from './settings.ts';
-import { nextStart, priceOf, termFrom, type Span } from './terms.ts';
+import { nextPrice, nextTermOf, priceOf, termFrom, type Span } from './terms.ts';
 
 export type NoticeKind = 'application' | 'charge' | 'ended' | 'event' | 'development';
 
@@ -270,9 +270,8 @@ export function billing(deps: MembershipDependencies) {
     rules: RulesRow,
   ): Promise<void> {
     const today = await todayFor(tx);
-    const startsOn = nextStart(latestOf(member), today, rules.grace_days);
-    const span = termFrom(startsOn, grade.months, rules);
-    if (grade.priceMinor === 0) {
+    const { span, priceMinor } = nextTermOf(grade, latestOf(member), today, rules);
+    if (priceMinor === 0) {
       await startTerm(tx, context, member.id, grade.id, span);
       return;
     }
@@ -281,9 +280,9 @@ export function billing(deps: MembershipDependencies) {
       memberId: member.id,
       kind: 'subscription',
       words: chargeWords.subscription(grade.name),
-      amount: grade.priceMinor,
+      amount: priceMinor,
       // A renewal is due the day the new term starts, unless that has gone.
-      dueOn: startsOn > today ? startsOn : soonest,
+      dueOn: span.startsOn > today ? span.startsOn : soonest,
       currency: rules.currency,
       covers: { gradeId: grade.id, span, termId: null },
     });
@@ -346,6 +345,7 @@ export function billing(deps: MembershipDependencies) {
     // Someone who comes back inside a term they had already paid for keeps it.
     const latest = latestOf(member);
     if (latest.had && (latest.endsOn === null || latest.endsOn >= today)) return;
+    if (await resumeTerm(tx, context, member.id, grade, rules, today)) return;
     const waits = rules.starts_when_paid && costs.subscription > 0;
     const termId = waits ? null : await startTerm(tx, context, member.id, grade.id, costs.span);
     if (costs.subscription > 0) {
@@ -359,6 +359,48 @@ export function billing(deps: MembershipDependencies) {
         covers: { gradeId: grade.id, span: costs.span, termId },
       });
     }
+  }
+
+  /**
+   * Gives someone who comes back the term they had paid for and never had:
+   * they left before it started, so it runs from today to the day it would
+   * have ended. One they had only paid part of stays open for the rest, and
+   * waits for it where the organisation wants the money first.
+   */
+  async function resumeTerm(
+    tx: Tx,
+    context: MembershipContext,
+    memberId: string,
+    grade: GradeRow,
+    rules: RulesRow,
+    today: string,
+  ): Promise<boolean> {
+    const db = membershipDb(tx);
+    const found = await db
+      .selectFrom('membership.charge')
+      .select('id')
+      .where('member_id', '=', memberId)
+      .where('kind', '=', 'subscription')
+      .where('status', 'in', ['open', 'paid'])
+      .where('term_id', 'is', null)
+      .where((eb) => eb.or([eb('covers_to', 'is', null), eb('covers_to', '>=', today)]))
+      .orderBy('covers_from', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    if (found === undefined) return false;
+    const [charge] = await holdCharges(tx, [found.id]);
+    if (charge === undefined) return false;
+    if (charge.status === 'open' && rules.starts_when_paid) return true;
+    const termId = await startTerm(tx, context, memberId, grade.id, {
+      startsOn: today,
+      endsOn: charge.covers_to,
+    });
+    await db
+      .updateTable('membership.charge')
+      .set({ term_id: termId, covers_from: today, updated_by: context.membership.id })
+      .where('id', '=', charge.id)
+      .execute();
+    return true;
   }
 
   /**
@@ -448,17 +490,15 @@ export function billing(deps: MembershipDependencies) {
     grade: GradeRow,
   ): Promise<void> {
     const rules = await rulesNow(tx);
-    const { had, endsOn } = latestOf(member);
     for (const charge of await holdCharges(tx, await unstarted(tx, member.id))) {
       const { id, covers_from: startsOn } = charge;
-      if (grade.priceMinor === 0) {
+      if (startsOn === null) continue;
+      const span = termFrom(startsOn, grade.months, rules);
+      const amount = nextPrice(grade, span, latestOf(member), rules);
+      if (amount === 0) {
         await cancelCharge(tx, context, id);
         continue;
       }
-      if (startsOn === null) continue;
-      const span = termFrom(startsOn, grade.months, rules);
-      const follows = had && endsOn !== null && startsOn === addDays(endsOn, 1);
-      const amount = follows ? grade.priceMinor : priceOf(grade, span, rules);
       await membershipDb(tx)
         .updateTable('membership.charge')
         .set({

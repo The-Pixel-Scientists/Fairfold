@@ -32,12 +32,13 @@ grade.
   lasts (leave it empty for life) and a joining fee if you have one. A grade can
   give letters to use after a name, ask for an amount of development each year
   and have a form of its own. A new price is for the next term: nobody who has
-  been asked already is asked again.
+  been asked already is asked again. Prices are in your organisation's currency,
+  and stay in the one they are in once you have asked anyone to pay.
 - **When a term starts and ends.** Each member's year can run from the day they
   joined, or everyone's can start in the same month. With one year for all, you
-  can ask someone who joins part way through for only the months left. Tick
-  **A new member's first term starts only once they have paid** if you want the
-  money first.
+  can ask someone who joins part way through, or renews after their days
+  allowed have run out, for only the months left. Tick **A new member's first
+  term starts only once they have paid** if you want the money first.
 - **Someone else approves each application.** The person who asks for approval
   cannot give it.
 - **Asking people to pay and to renew.** How long they have to pay, how long
@@ -79,7 +80,8 @@ membership lapse**, and it ends for those whose term is over.
 
 **Record leaving** ends a membership on the day you give. A subscription for a
 term that has not started is cancelled, and so is a change of grade they had asked
-for. What someone owes for time they had stays, and you can write it off.
+for. What someone owes for time they had stays, and you can write it off. Someone
+who comes back after paying for a term they never had is given it from that day.
 
 **Change grade** starts the new grade today. Their term ends when it was going
 to, and they pay the new price from the next term. If you have asked for that term

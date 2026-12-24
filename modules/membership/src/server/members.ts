@@ -387,12 +387,12 @@ export function memberHandlers(deps: MembershipDependencies) {
 
   /** Someone's own member row, held, or null for someone who has never had one. */
   async function heldFor(tx: Tx, kind: PartyKind, partyId: string): Promise<MemberRow | null> {
-    return (
-      (await memberRows(tx)
-        .where(kind === 'person' ? 'm.person_id' : 'm.organisation_id', '=', partyId)
-        .forUpdate('m')
-        .executeTakeFirst()) ?? null
-    );
+    const held = await membershipDb(tx)
+      .selectFrom('membership.member')
+      .select('id')
+      .where(kind === 'person' ? 'person_id' : 'organisation_id', '=', partyId)
+      .executeTakeFirst();
+    return held === undefined ? null : reads.hold(tx, held.id);
   }
 
   async function addMembershipMember({

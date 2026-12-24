@@ -15,4 +15,4 @@
   anyone.
 - A person's or an organisation's membership on its CRM page, for staff who may
   see members.
-- Nine warehouse tables, at model version 20.
+- Nine warehouse tables, at model version 26.

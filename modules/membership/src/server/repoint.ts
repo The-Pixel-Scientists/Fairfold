@@ -2,21 +2,26 @@
 //
 // membership's part of a party merge (ADR 0025), run in the merge's own
 // transaction whether or not the tool is switched on. A member row that
-// names the loser now names the survivor. Where both are members, what is
-// under one row moves to the other, which is the survivor's unless only the
-// loser ever joined, and the empty row goes.
+// names the loser now names the survivor. Where both have one, what is under
+// the loser's moves to the survivor's, which takes the better standing of the
+// two, and the empty row goes.
 //
-// Where the row that stays already has what another would give it (a term
-// over the same days, a subscription for the same term, a plan for the same
-// year, an application still open), the other stays where it is: both were
-// recorded, and choosing between them is not the merge's to do.
+// Where the survivor already has what another would give them (a term over
+// the same days, a plan for the same year), the other stays where it is: both
+// were recorded, and choosing between them is not the merge's to do. The row
+// it stays under is then history only: it has left, and counts for nobody.
+// What nobody should be asked or answer twice is settled: a second open
+// application is withdrawn, and a second unpaid amount for the same term is
+// cancelled.
 
+import { funderToday } from '@pixel-scientists/db';
 import type {
   RepointInput,
   RepointParty,
   RepointResult,
   RepointRow,
 } from '@pixel-scientists/party/contracts';
+import { addDays } from '@pixel-scientists/domain/platform';
 
 import { membershipDb, type Tx } from './context.ts';
 import type { MemberRow } from './rows.ts';
@@ -95,30 +100,95 @@ async function movePeople(tx: Tx, loserId: string, survivorId: string): Promise<
   ];
 }
 
+/**
+ * Cancels what one row was asked for a term that has not started, where
+ * nothing has been paid towards it and the other row was asked for the same.
+ * With `settled`, only where the other's has been paid towards or has started.
+ */
+async function cancelTwice(
+  tx: Tx,
+  on: string,
+  other: string,
+  today: string,
+  settled: boolean,
+): Promise<void> {
+  await membershipDb(tx)
+    .updateTable('membership.charge')
+    .set({ status: 'cancelled', settled_on: today })
+    .where('member_id', '=', on)
+    .where('kind', '=', 'subscription')
+    .where('status', '=', 'open')
+    .where('term_id', 'is', null)
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('membership.payment as p')
+            .select('p.id')
+            .whereRef('p.charge_id', '=', 'membership.charge.id'),
+        ),
+      ),
+    )
+    .where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom('membership.charge as same')
+          .select('same.id')
+          .where('same.member_id', '=', other)
+          .where('same.kind', '=', 'subscription')
+          .where('same.status', 'in', ['open', 'paid'])
+          .whereRef('same.covers_from', '=', 'membership.charge.covers_from')
+          .$if(settled, (same) =>
+            same.where((own) =>
+              own.or([
+                own('same.status', '=', 'paid'),
+                own('same.term_id', 'is not', null),
+                own.exists(
+                  own
+                    .selectFrom('membership.payment as p')
+                    .select('p.id')
+                    .whereRef('p.charge_id', '=', 'same.id'),
+                ),
+              ]),
+            ),
+          ),
+      ),
+    )
+    .execute();
+}
+
 /** Moves everything it can from one member row to another. */
-async function moveRecords(tx: Tx, from: string, to: string): Promise<RepointRow[]> {
+async function moveRecords(
+  tx: Tx,
+  gone: MemberFacts,
+  kept: MemberFacts,
+  today: string,
+): Promise<RepointRow[]> {
   const db = membershipDb(tx);
+  const [from, to] = [gone.id, kept.id];
   const moved: RepointRow[] = [];
   const set = { member_id: to };
 
+  // One application is open at a time. A member's own request comes before one to join.
+  const open = await db
+    .selectFrom('membership.application')
+    .select(['id', 'member_id'])
+    .where('member_id', 'in', [from, to])
+    .where('status', 'in', ['waiting', 'asked'])
+    .execute();
+  const second = kept.joined_on === null && gone.joined_on !== null ? to : from;
+  if (open.length > 1) {
+    await db
+      .updateTable('membership.application')
+      .set({ status: 'withdrawn', decided_at: new Date() })
+      .where('member_id', '=', second)
+      .where('status', 'in', ['waiting', 'asked'])
+      .execute();
+  }
   const applications = await db
     .updateTable('membership.application')
     .set(set)
     .where('member_id', '=', from)
-    .where((eb) =>
-      eb.or([
-        eb('status', 'not in', ['waiting', 'asked']),
-        eb.not(
-          eb.exists(
-            eb
-              .selectFrom('membership.application as kept')
-              .select('kept.id')
-              .where('kept.member_id', '=', to)
-              .where('kept.status', 'in', ['waiting', 'asked']),
-          ),
-        ),
-      ]),
-    )
     .returning('id')
     .execute();
   moved.push(...repointed('membership.application', applications));
@@ -133,30 +203,47 @@ async function moveRecords(tx: Tx, from: string, to: string): Promise<RepointRow
     ])
     .where('member_id', 'in', [from, to])
     .execute();
-  const kept = spans.filter((span) => span.member_id === to);
-  const clear = spans.filter(
-    (span) =>
-      span.member_id === from &&
-      !kept.some(
-        (other) =>
-          (other.until === null || span.from <= other.until) &&
-          (span.until === null || other.from <= span.until),
-      ),
-  );
+  const held = spans.filter((span) => span.member_id === to);
+  const overlaps = (span: (typeof spans)[number]) =>
+    held.some(
+      (other) =>
+        (other.until === null || span.from <= other.until) &&
+        (span.until === null || other.from <= span.until),
+    );
+  const theirs = spans.filter((span) => span.member_id === from);
+  const clear = theirs.filter((span) => !overlaps(span));
   const movedTerms = clear.map((span) => span.id);
   if (movedTerms.length > 0) {
-    moved.push(
-      ...repointed(
-        'membership.term',
-        await db
-          .updateTable('membership.term')
-          .set(set)
-          .where('id', 'in', movedTerms)
-          .returning('id')
-          .execute(),
-      ),
-    );
+    await db.updateTable('membership.term').set(set).where('id', 'in', movedTerms).execute();
   }
+  // A term that runs on past every other moves with the days the others do not cover.
+  const [last] = theirs
+    .filter((span) => !clear.includes(span))
+    .sort((a, b) => b.from.localeCompare(a.from));
+  const ends = [...held, ...clear].map((span) => span.until);
+  if (last !== undefined && !ends.includes(null)) {
+    const end =
+      ends
+        .filter((day) => day !== null)
+        .sort()
+        .at(-1) ?? '';
+    if (last.until === null || last.until > end) {
+      await db
+        .updateTable('membership.term')
+        .set({ ...set, starts_on: addDays(end, 1) })
+        .where('id', '=', last.id)
+        .execute();
+      movedTerms.push(last.id);
+    }
+  }
+  moved.push(
+    ...repointed(
+      'membership.term',
+      movedTerms.map((id) => ({ id })),
+    ),
+  );
+  await cancelTwice(tx, to, from, today, true);
+  await cancelTwice(tx, from, to, today, false);
   // What was asked for a term goes with it, and nothing is asked for twice.
   const charges = await db
     .updateTable('membership.charge')
@@ -352,10 +439,17 @@ async function isEmpty(tx: Tx, memberId: string): Promise<boolean> {
   return !left;
 }
 
-/** The standing a merged record has: someone who is a member under either is a member. */
+/**
+ * The standing a merged record has: someone who is a member under either is a
+ * member, and of two that have ended the later end counts.
+ */
 function mergedStatus(kept: MemberFacts, gone: MemberFacts) {
   const order = ['member', 'lapsed', 'left', 'applying', 'refused'] as const;
-  const from = order.indexOf(gone.status) < order.indexOf(kept.status) ? gone : kept;
+  const [ours, theirs] = [order.indexOf(kept.status), order.indexOf(gone.status)];
+  const from =
+    theirs < ours || (theirs === ours && (gone.ended_on ?? '') > (kept.ended_on ?? ''))
+      ? gone
+      : kept;
   const joined = [kept.joined_on, gone.joined_on].filter((day) => day !== null).sort()[0] ?? null;
   return {
     status: from.status,
@@ -410,18 +504,29 @@ async function repoint(
       .execute();
     return { ok: true, rows: [...rows, ...repointed('membership.member', moved)] };
   }
-  const [kept, gone] =
-    survivor.joined_on === null && loser.joined_on !== null ? [loser, survivor] : [survivor, loser];
-  rows.push(...(await moveRecords(tx, gone.id, kept.id)));
-  if (await isEmpty(tx, gone.id)) {
-    await db.deleteFrom('membership.member').where('id', '=', gone.id).execute();
+  const today = await funderToday(tx);
+  rows.push(...(await moveRecords(tx, loser, survivor, today)));
+  if (await isEmpty(tx, loser.id)) {
+    await db.deleteFrom('membership.member').where('id', '=', loser.id).execute();
+  } else {
+    // What stays is history: no longer a member, nor someone who joined or left a second time.
     await db
       .updateTable('membership.member')
-      .set({ ...mergedStatus(kept, gone), [party]: survivorId })
-      .where('id', '=', kept.id)
+      .set({
+        status: 'left',
+        joined_on: null,
+        ended_on: loser.ended_on ?? today,
+        note: '',
+        ...(survivor.number === null ? { number: null } : {}),
+      })
+      .where('id', '=', loser.id)
       .execute();
-    if (kept === loser) rows.push(...repointed('membership.member', [{ id: kept.id }]));
   }
+  await db
+    .updateTable('membership.member')
+    .set(mergedStatus(survivor, loser))
+    .where('id', '=', survivor.id)
+    .execute();
   return { ok: true, rows };
 }
 

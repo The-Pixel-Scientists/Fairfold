@@ -58,7 +58,7 @@ import {
   type GradeRow,
   type RulesRow,
 } from './settings.ts';
-import { inGoodStanding, yearOf } from './terms.ts';
+import { inGoodStanding, nextTermOf, yearOf } from './terms.ts';
 
 /** Past events a member reads back at once. */
 const PAST_EVENTS = 50;
@@ -185,7 +185,10 @@ export function portalHandlers(deps: MembershipDependencies) {
           ? addDays(latest.endsOn, rules.grace_days)
           : null,
       renewal: (await members.readyToRenew(tx, row, rules.renew_days))
-        ? { priceMinor: grade?.priceMinor ?? 0 }
+        ? {
+            priceMinor:
+              grade === undefined ? 0 : nextTermOf(grade, latest, today, rules).priceMinor,
+          }
         : null,
       application,
       owed: charges.filter((charge) => charge.status === 'open'),

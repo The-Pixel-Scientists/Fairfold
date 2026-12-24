@@ -196,9 +196,26 @@ type Table = 'membership.grade' | 'membership.list_item';
 export function settingsHandlers(deps: MembershipDependencies) {
   const { refuse, field } = helpers(deps);
 
+  /**
+   * What prices are in: the organisation's own currency, until someone has
+   * been asked for money. From then on it stays as it was, so that amounts
+   * which are added together are always in one currency.
+   */
+  async function pricedIn(tx: Tx, rules: RulesRow | null): Promise<string> {
+    if (rules !== null) {
+      const asked = await membershipDb(tx)
+        .selectFrom('membership.charge')
+        .select('id')
+        .limit(1)
+        .executeTakeFirst();
+      if (asked !== undefined) return rules.currency;
+    }
+    return currencyOf(tx);
+  }
+
   async function toSettings(tx: Tx): Promise<Settings> {
     const rules = await readRules(tx);
-    const currency = await currencyOf(tx);
+    const currency = await pricedIn(tx, rules);
     const forms = (await deps.forms.options(tx)).map(({ id, name }) => ({ id, name }));
     if (rules === null) {
       return {
@@ -361,7 +378,7 @@ export function settingsHandlers(deps: MembershipDependencies) {
       .updateTable('membership.setting')
       .set({
         ...ruleValues(body),
-        currency: await currencyOf(tx),
+        currency: before.currency,
         updated_by: context.membership.id,
       })
       .returning('id')
