@@ -298,6 +298,8 @@ test.describe('export and erasure', () => {
     await expect(h1(page, 'Erasure request')).toBeVisible(slow);
     await expect(page.getByText('Sam Taylor')).toBeVisible();
 
+    // Only an access or portability request can start an export.
+    await expect(page.getByRole('button', { name: "Export this person's data" })).toHaveCount(0);
     await page.getByRole('button', { name: "Erase this person's data" }).click();
     const form = dialog(page, "Erase this person's data");
     await expect(form).toContainText('cannot be undone');
@@ -370,7 +372,7 @@ test.describe('export and erasure', () => {
     await page.goto(screen('request', uid(2)));
     await expect(h1(page, 'Erasure request')).toBeVisible(slow);
 
-    await expect(page.getByRole('button', { name: "Export this person's data" })).toBeVisible();
+    await expect(page.getByText('Sam Taylor')).toBeVisible();
     await expect(page.getByRole('button', { name: "Erase this person's data" })).toHaveCount(0);
   });
 });
