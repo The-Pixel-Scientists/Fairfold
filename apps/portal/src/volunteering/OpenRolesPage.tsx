@@ -5,8 +5,11 @@
 
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { formatDay, listPublicVolunteerRoles } from '@pixel-scientists/volunteers/contracts';
-import type { PublicVolunteerRole } from '@pixel-scientists/volunteers/contracts';
-import { FormField, Input, Link, buttonLook } from '@pixel-scientists/ui';
+import type {
+  PublicVolunteerRole,
+  PublicVolunteerRoleList,
+} from '@pixel-scientists/volunteers/contracts';
+import { EmptyState, FormField, Input, Link, buttonLook } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -21,6 +24,8 @@ import { Card, startCrumb } from '../own/parts.tsx';
 
 const TITLE = 'Volunteer';
 const breadcrumbs = [startCrumb, { label: TITLE }];
+
+const NONE: PublicVolunteerRoleList = { intro: '', roles: [] };
 
 /** Enough roles that looking through them all takes a while. */
 const MANY = 8;
@@ -67,6 +72,13 @@ function Roles({ roles }: { roles: readonly PublicVolunteerRole[] }) {
   const [search, setSearch] = useState('');
   const wanted = search.trim().toLocaleLowerCase(LANGUAGE);
   const shown = wanted === '' ? roles : roles.filter((role) => matches(role, wanted));
+  if (roles.length === 0) {
+    return (
+      <EmptyState title="No volunteer roles are open now">
+        <p>New roles appear on this page as soon as they open.</p>
+      </EmptyState>
+    );
+  }
   return (
     <>
       {roles.length > MANY && (
@@ -107,17 +119,16 @@ export default function OpenRolesPage() {
   );
   const { read, retry } = useRead(readRoles);
   return (
-    <PublicRead title={TITLE} breadcrumbs={breadcrumbs} read={read} retry={retry}>
+    <PublicRead title={TITLE} breadcrumbs={breadcrumbs} read={read} retry={retry} none={NONE}>
       {({ intro, roles }) => (
         <>
           <PageIntro title={TITLE} breadcrumbs={breadcrumbs}>
-            {intro === '' ? (
+            {intro !== '' && <Paragraphs text={intro} />}
+            {intro === '' && roles.length > 0 && (
               <p>
                 These are the roles {funder ?? 'the organisation'} is looking for volunteers for
                 now. Choose one to read about it first.
               </p>
-            ) : (
-              <Paragraphs text={intro} />
             )}
           </PageIntro>
           <Roles roles={roles} />

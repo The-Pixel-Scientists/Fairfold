@@ -49,6 +49,16 @@ describe('open roles', () => {
     );
   });
 
+  it('says so when nothing is open, and not that the page is missing', async () => {
+    stub({
+      'GET /auth/session': signedOut,
+      'GET /public/tenants/northfield/volunteering': problem(404, 'Not found.'),
+    });
+    openPortal('/northfield/volunteer');
+    expect(await screen.findByText('No volunteer roles are open now')).toBeTruthy();
+    expect(screen.queryByText('Page not found')).toBeNull();
+  });
+
   it('shows the not found page for a role that has closed', async () => {
     stub({ 'GET /auth/session': signedOut, [PUBLIC_ROLE]: problem(404, 'Not found.') });
     openPortal(`/northfield/volunteer/${ROLE}`);

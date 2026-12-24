@@ -52,6 +52,13 @@ describe('the jobs open now', () => {
     );
   });
 
+  it('says so when nothing is open, and not that the page is missing', async () => {
+    stub({ 'GET /auth/session': signedOut, [JOBS]: problem(404, 'Not found.') });
+    openPortal('/northfield/jobs');
+    expect(await screen.findByText('No jobs are being advertised now')).toBeTruthy();
+    expect(screen.queryByText('Page not found')).toBeNull();
+  });
+
   it('shows the not found page for a job that has closed', async () => {
     stub({ 'GET /auth/session': signedOut, [JOBS]: ok({ ...answers[JOBS], jobs: [] }) });
     openPortal(`/northfield/jobs/${JOB}`);
