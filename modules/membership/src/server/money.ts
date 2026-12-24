@@ -528,7 +528,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
     if (entry === undefined || entry.kind === 'correction') throw deps.notFound();
     if (entry.takenBack) throw refuse('correctedAlready');
     const paid = charge.paid - entry.amountMinor;
-    if (paid < 0) throw refuse('refundTooMuch');
+    if (paid < 0) throw refuse('refundedSince');
     const today = await todayFor(tx);
     await enter(tx, context, chargeId, {
       kind: 'correction',

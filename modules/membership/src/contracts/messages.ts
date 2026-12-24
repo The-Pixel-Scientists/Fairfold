@@ -117,6 +117,7 @@ export const membershipRefusals = {
   tooMuch: 'That is more than is still to pay.',
   tooLittle: 'That is less than has been paid already.',
   refundTooMuch: 'That is more than has been paid.',
+  refundedSince: 'Some of this has been refunded since. Take back the refund first.',
   paidAhead: 'Enter a day that is not in the future.',
   correctedAlready: 'That payment has been taken back already.',
 

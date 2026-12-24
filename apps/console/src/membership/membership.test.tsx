@@ -247,6 +247,28 @@ describe('money', () => {
     });
   });
 
+  it('offers a refund to take back before the payment it gave back', async () => {
+    const at = `GET ${BASE}/charges/${CHARGE}`;
+    const entry = {
+      paidOn: '2026-12-01',
+      method: null,
+      reference: '',
+      recordedAt: '2026-12-01T10:00:00.000Z',
+      recordedBy: 'Ada Marlowe',
+      takenBack: false,
+    };
+    const payments = [
+      { ...entry, id: uuid(701), kind: 'payment', amountMinor: 1200 },
+      { ...entry, id: uuid(702), kind: 'refund', amountMinor: -1200 },
+    ];
+    stub({ [at]: ok({ ...answer(at), paidMinor: 0, payments }) });
+    openConsole(`/northfield/membership/money/${CHARGE}`);
+
+    expect(await screen.findByRole('button', { name: /^Take back\s*refund/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Take back\s*payment/ })).toBeNull();
+    expect(screen.getByText('Take back the refund first')).toBeTruthy();
+  });
+
   it('puts a refused amount beside its box and keeps the dialog open', async () => {
     const user = userEvent.setup();
     stub({

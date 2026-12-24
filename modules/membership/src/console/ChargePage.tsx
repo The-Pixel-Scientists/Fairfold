@@ -101,6 +101,8 @@ function Payments({ charge, onTakeBack }: { charge: Charge; onTakeBack: (p: Paym
             cell: (row: Payment) =>
               row.kind === 'correction' || row.takenBack ? (
                 <None words="Nothing to do" />
+              ) : row.amountMinor > charge.paidMinor ? (
+                <None words="Take back the refund first" />
               ) : (
                 <Button
                   onClick={() => {
