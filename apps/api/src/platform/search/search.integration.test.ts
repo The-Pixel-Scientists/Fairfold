@@ -312,10 +312,14 @@ describe('the tools that have a record of their own to find', () => {
   });
 
   it('finds nothing of a tool that is switched off', async () => {
-    await switchModule(tenantA, 'funds', false);
-    const answer = await found(admin, { term: NAME });
-    expect(answer.groups.map(({ module }) => module)).not.toContain('funds');
-    await switchModule(tenantA, 'funds');
+    // Tenant B's, as the switch names any one of its members and tenant A deletes one at the end.
+    const other = await addMember(tenantB, 'console', 'tenant_admin');
+    const answering = async () =>
+      (await found(other, { term: NAME })).groups.map(({ module }) => module);
+    expect(await answering()).toContain('funds');
+    await switchModule(tenantB, 'funds', false);
+    expect(await answering()).not.toContain('funds');
+    await switchModule(tenantB, 'funds');
   });
 });
 
