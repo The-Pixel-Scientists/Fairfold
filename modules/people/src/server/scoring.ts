@@ -62,6 +62,10 @@ const scorable = (
     ? candidate.kind === 'sift' && vacancy.sift_finished_at === null
     : candidate.kind === 'interview');
 
+/** Whether a candidate on the caller's list still waits for their scores. */
+export const isToScore = ({ standing }: MyScoring['candidates'][number]): boolean =>
+  standing === 'to_do' || standing === 'started';
+
 export function scoringHandlers(deps: PeopleDependencies) {
   const { refuse, field } = helpers(deps);
   const { hold } = moving(deps);
@@ -123,14 +127,23 @@ export function scoringHandlers(deps: PeopleDependencies) {
             blind: step === 'sift' && vacancy.blind,
             open: true,
             candidates: rows.map((row) => {
-              const own = (sheets.get(row.id) ?? []).find(
-                (sheet) => sheet.step === step && sheet.membershipId === context.membership.id,
-              );
+              const all = (sheets.get(row.id) ?? []).filter((sheet) => sheet.step === step);
+              const own = all.find((sheet) => sheet.membershipId === context.membership.id);
+              const enough =
+                step === 'sift' &&
+                all.filter((sheet) => sheet.sentAt !== null).length >= vacancy.scorers_needed;
               return {
                 id: row.id,
                 number: row.number,
                 name: known.get(row.id) ?? null,
-                standing: own === undefined ? 'to_do' : own.sentAt === null ? 'started' : 'sent',
+                standing:
+                  own === undefined
+                    ? enough
+                      ? 'enough'
+                      : 'to_do'
+                    : own.sentAt === null
+                      ? 'started'
+                      : 'sent',
                 startsAt:
                   step === 'interview'
                     ? isoOrNull(slots.get(`${row.id}:${row.stage_id}`) ?? null)
@@ -211,7 +224,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
     const list = (await listMyScoring({ tx, context, input: undefined })).scoring.find(
       (one) => one.vacancy.id === row.vacancy_id && one.step === step,
     );
-    const left = list?.candidates.filter((one) => one.standing !== 'sent' && one.id !== row.id);
+    const left = list?.candidates.filter((one) => isToScore(one) && one.id !== row.id);
     const page: ScoringPage = {
       id: row.id,
       number: row.number,

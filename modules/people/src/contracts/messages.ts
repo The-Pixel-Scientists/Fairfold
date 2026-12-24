@@ -157,3 +157,9 @@ export const peopleRefusals = {
 } as const;
 
 export type PeopleRefusal = keyof typeof peopleRefusals;
+
+/** The warning before shortlisting is finished, with how many it is about. */
+export const shortOfScores = (short: number, still: number): string =>
+  `${String(short)} of the ${String(still)} still at shortlisting ${
+    short === 1 ? 'has' : 'have'
+  } fewer scores than the job asks for. See who is missing, or say you want to go ahead.`;

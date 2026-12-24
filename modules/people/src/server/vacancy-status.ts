@@ -13,7 +13,12 @@ import type {
   VacancyStatus,
   VacancyStatusInput,
 } from '../contracts/index.ts';
-import { VACANCY_STEP, VACANCY_WORKFLOW } from '../contracts/index.ts';
+import {
+  peopleRefusals,
+  shortOfScores,
+  VACANCY_STEP,
+  VACANCY_WORKFLOW,
+} from '../contracts/index.ts';
 import {
   helpers,
   peopleDb,
@@ -190,8 +195,11 @@ export function vacancyStatusHandlers(deps: PeopleDependencies) {
     const sifting = candidates.flatMap(({ id, vacancy_id, kind }) =>
       kind === 'sift' ? [{ id, vacancy_id }] : [],
     );
-    if (!input.body.goAhead && (await tooFewScores(tx, sifting)).length > 0) {
-      throw field('goAhead', 'notScored');
+    const short = input.body.goAhead ? 0 : (await tooFewScores(tx, sifting)).length;
+    if (short > 0) {
+      throw deps.refuse(400, peopleRefusals.notScored, [
+        { field: 'body.goAhead', message: shortOfScores(short, sifting.length) },
+      ]);
     }
     await peopleDb(tx)
       .updateTable('people.vacancy')

@@ -612849,7 +612849,7 @@
                                 "name": { "type": ["string", "null"] },
                                 "standing": {
                                   "type": "string",
-                                  "enum": ["to_do", "started", "sent"]
+                                  "enum": ["to_do", "started", "enough", "sent"]
                                 },
                                 "startsAt": {
                                   "anyOf": [

@@ -93,6 +93,17 @@ interface Next {
   words: string;
 }
 
+function stillSifting({ stages }: Vacancy): string {
+  const still = stages.reduce(
+    (sum, stage) => (stage.kind === 'sift' ? sum + stage.candidates : sum),
+    0,
+  );
+  if (still === 0) return 'Nobody is still at shortlisting.';
+  return still === 1
+    ? '1 candidate is still at shortlisting.'
+    : `${count(still)} candidates are still at shortlisting.`;
+}
+
 /** What has to happen next, and who does it. */
 function nextFor(vacancy: Vacancy, now: number): Next | null {
   const { status, approval } = vacancy;
@@ -766,7 +777,7 @@ function Dialogs({
       return (
         <WarnedDialog
           title="Finish shortlisting?"
-          description="Scores are fixed, and the panel sees who everyone is. Do this once you have moved on those you want to interview."
+          description={`Scores are fixed, and the panel sees who everyone is. Do this once you have moved on those you want to interview. ${stillSifting(vacancy)}`}
           submit="Finish shortlisting"
           anyway="Finish anyway"
           onClose={onClose}

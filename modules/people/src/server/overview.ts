@@ -22,7 +22,7 @@ import {
 } from './context.ts';
 import { interviewHandlers } from './interviews.ts';
 import { candidateRows } from './moves.ts';
-import { scoringHandlers } from './scoring.ts';
+import { isToScore, scoringHandlers } from './scoring.ts';
 import { readRules } from './settings.ts';
 import { readVacancies, vacancyHandlers } from './vacancies.ts';
 
@@ -258,10 +258,7 @@ export function overviewHandlers(deps: PeopleDependencies) {
         toApprove: status('asked'),
         toAdvertise: status('approved'),
         toSift: Number(candidates.sift),
-        mine: mine.reduce(
-          (sum, row) => sum + row.candidates.filter((one) => one.standing !== 'sent').length,
-          0,
-        ),
+        mine: mine.reduce((sum, row) => sum + row.candidates.filter(isToScore).length, 0),
         siftToFinish,
         noSlot,
         attendance: Number(slots.over),
