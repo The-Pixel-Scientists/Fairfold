@@ -64,6 +64,8 @@ interface Local {
   count: number;
   /** Which window this is, so a late answer from an earlier one is not applied. */
   window: number;
+  /** Whether `end` is the store's, and not this instance's own guess. */
+  answered: boolean;
 }
 
 /** The store calls in progress for one group, and the requests waiting for a turn. */
@@ -142,13 +144,14 @@ export function registerLimits(server: FastifyInstance, options: LimitOptions) {
     const entry = track(
       keys,
       id,
-      () => ({ end: 0, count: 0, window: 0 }),
+      () => ({ end: 0, count: 0, window: 0, answered: false }),
       () => true,
     );
     if (entry !== undefined && entry.end <= time) {
       entry.end = (Math.floor(time / windowMs) + 1) * windowMs;
       entry.count = 0;
       entry.window++;
+      entry.answered = false;
     }
     return entry;
   }
@@ -218,7 +221,8 @@ export function registerLimits(server: FastifyInstance, options: LimitOptions) {
       });
     }
 
-    const entry = local(id, LIMITS[limit].windowSeconds * 1000);
+    const windowMs = LIMITS[limit].windowSeconds * 1000;
+    const entry = local(id, windowMs);
     const turns = track(
       groups,
       keyHash(options.key, limit, group).toString('hex'),
@@ -243,7 +247,16 @@ export function registerLimits(server: FastifyInstance, options: LimitOptions) {
     }
     // The store's window is the one that counts; the shared count may be ahead of ours.
     if (entry.window === window) {
-      entry.end = now() + result.retryAfter * 1000;
+      const end = now() + result.retryAfter * 1000;
+      // The store tells the end in whole seconds, rounded up, so its next window
+      // can start before ours ends. Its answer is then from that window, and the
+      // count held here from the one before: kept, it would grow every minute.
+      if (entry.answered && end - entry.end > windowMs / 2) {
+        entry.count = 0;
+        entry.window++;
+      }
+      entry.answered = true;
+      entry.end = end;
       entry.count = Math.max(entry.count, result.count);
     }
     if (result.count > max) refuse(result.retryAfter);
