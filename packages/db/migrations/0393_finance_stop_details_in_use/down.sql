@@ -1,5 +1,24 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
--- Puts back the functions of migrations 0391 and 0143.
+--
+-- Migration 0393, down: puts back the functions of migrations 0391 and 0143.
+-- They look only at approved details, so a payee whose details were stopped
+-- while in use, for suspected fraud say, would be paid at the account those
+-- replaced. This refuses, before it changes anything, while there is one.
+-- Row-level security hides every tenant's rows from migrator, but validating
+-- a check reads every row whatever the policies. Outside development the
+-- rollback is a restore from backup (ADR 0003).
+
+DO $refuse$
+BEGIN
+  ALTER TABLE finance.bank_account_version
+    ADD CONSTRAINT rollback_empty CHECK (status <> 'withdrawn' OR active_from IS NULL OR closed_at < active_from);
+EXCEPTION WHEN check_violation THEN
+  RAISE EXCEPTION 'Migration 0393 cannot be rolled back while bank details were stopped in use: the account they replaced would be paid again.'
+    USING HINT = 'Restore the database backup taken before the rollback, as ADR 0003 sets out.';
+END
+$refuse$;
+ALTER TABLE finance.bank_account_version DROP CONSTRAINT rollback_empty;
+
 CREATE OR REPLACE FUNCTION finance.check_bank_account_version_update()
   RETURNS trigger
   LANGUAGE plpgsql
