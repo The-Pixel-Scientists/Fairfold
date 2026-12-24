@@ -143,7 +143,7 @@ Every physical control is yours. On a managed host, it is your provider's.
 | 8.22 | Network segregation | Supported | The Compose stack puts the database on a private network: `infra/compose/`. |
 | 8.23 | Web filtering | Operator only | |
 | 8.24 | Use of cryptography | Supported | Password hashing, encrypted authenticator secrets and `age` encryption of backups: [ADR 0010](../adr/0010-authentication-security-rules.md), `infra/backup/README.md`. You manage keys: [Secret rotation](../runbooks/secret-rotation.md). |
-| 8.25 | Secure development life cycle | Provided | Pull-request checks, tests and review rules: `.github/workflows/ci.yml`, [CONTRIBUTING](../../CONTRIBUTING.md). |
+| 8.25 | Secure development life cycle | Provided | Pull-request checks and tests: `.github/workflows/ci.yml`, [CONTRIBUTING](../../CONTRIBUTING.md). A person does not review every change: [AI-assisted contributions](../AI-CONTRIBUTIONS.md). |
 | 8.26 | Application security requirements | Provided | [Architecture rules](../ARCHITECTURE.md); the server re-validates every input. |
 | 8.27 | Secure architecture | Provided | [Architecture rules](../ARCHITECTURE.md), [ADR 0010](../adr/0010-authentication-security-rules.md). |
 | 8.28 | Secure coding | Provided | Custom Semgrep rules in `infra/semgrep/`, and lint and type checks in CI. |

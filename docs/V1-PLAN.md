@@ -191,7 +191,7 @@ docs/             admin guide, hardening guide, evidence pack
 
 ### Pipeline on every pull request
 
-Type check, lint, unit and integration tests, Playwright end-to-end tests, axe accessibility checks, static analysis (Semgrep or CodeQL), dependency and container vulnerability scan (Trivy), secrets scan (gitleaks), licence check and SBOM generation (Syft). Merges need one approving review and a green pipeline. Releases are tagged, built once, signed and promoted through environments unchanged.
+Type check, lint, unit and integration tests, Playwright end-to-end tests, axe accessibility checks, static analysis (Semgrep or CodeQL), dependency and container vulnerability scan (Trivy), secrets scan (gitleaks), licence check and SBOM generation (Syft). Merges need a green pipeline. An approving review from a second person is the aim, and does not happen yet. Releases are tagged, built once, signed and promoted through environments unchanged.
 
 ## Core data model
 
