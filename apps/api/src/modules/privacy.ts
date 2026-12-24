@@ -98,7 +98,7 @@ async function reminderDay(tx: TenantTransaction, now: Date): Promise<string | n
  */
 export const privacyCompositionAt =
   (now: () => Date): ModuleFactory =>
-  ({ platform, jobs, mail }) => {
+  ({ platform, jobs, mail, auth }) => {
     const deps = {
       notFound: platform.notFound,
       refuse: platform.refuse,
@@ -112,7 +112,7 @@ export const privacyCompositionAt =
       ...deps,
       consent: { ...partyConsentCounts, purposes: consentPurposesIn },
     });
-    const startErasure = requestErasureHandler(jobs);
+    const startErasure = requestErasureHandler(jobs, auth);
     const startExport = startSubjectExport(jobs);
     const consent = partyConsentHistory({ forbidden: platform.forbidden });
 

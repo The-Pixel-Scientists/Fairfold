@@ -397,6 +397,8 @@ export interface ModuleInputs {
   jobFiles?: JobFiles;
   jobOutputs?: JobOutputs;
   mail?: Mail;
+  /** The auth module, for the team and single sign-on routes and to end an erased person's sign-ins. */
+  auth?: TeamAuth & Partial<SsoAuth>;
   settings?: ModuleSettings;
   log?: PublicLog;
   /** The console's address and the auth module's account check, for agent access (ADR 0056). */
@@ -412,6 +414,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     jobFiles: inputs.jobFiles ?? noJobFiles,
     jobOutputs: inputs.jobOutputs ?? noJobOutputs,
     mail: inputs.mail ?? noMail,
+    auth: inputs.auth ?? noAuth,
     outbound,
     settings: inputs.settings ?? noSettings,
     platform,
@@ -536,11 +539,7 @@ export const subjectDataContributions = (inputs: ModuleInputs = {}) =>
   composedFor(inputs).subjectData;
 
 export function composeModules(
-  inputs: ModuleInputs & {
-    publicTenants: PublicTenants;
-    /** The auth module, for the team and single sign-on routes. */
-    auth?: TeamAuth & Partial<SsoAuth>;
-  },
+  inputs: ModuleInputs & { publicTenants: PublicTenants },
   factories: readonly ModuleFactory[] = moduleCompositions,
 ): ComposedModules {
   const deps = moduleDependencies(inputs);
@@ -613,7 +612,7 @@ export function composeModules(
       ...taskRoutes(composed.taskOwners),
       ...settingsRoutes,
       ...retentionRoutes,
-      ...erasureRoutes(deps.jobs),
+      ...erasureRoutes(deps.jobs, deps.auth),
       route(getWarehouseSnapshot, warehouseSnapshotHandler({ contributions: composed.warehouse })),
       ...warehouseFeedRouteList({
         jobs: deps.jobs,
