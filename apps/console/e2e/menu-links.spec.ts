@@ -38,6 +38,10 @@ for (const role of consoleRoles) {
     const missing: string[] = [];
     const untitled: string[] = [];
     for (const href of hrefs) {
+      // The previous page's heading stays until the next page is ready. Reading it
+      // then would hide a page that was not found, or blame the link after it.
+      const heading = page.getByRole('heading', { level: 1 }).first();
+      const previous = new URL(page.url()).pathname === href ? null : await heading.elementHandle();
       await menu.locator(`a[href="${href}"]`).first().click();
       // A tool's landing page may go on to the one page the role can use, as CRM does
       // for an administrator who only manages email logging, so a page under the link counts.
@@ -45,13 +49,9 @@ for (const role of consoleRoles) {
         ({ pathname }) => pathname === href || pathname.startsWith(`${href}/`),
       );
       // Collected rather than failed at once, so a failure names every link at fault.
-      // The previous page's heading can still be there for a moment, so the
-      // text is read with a timeout of its own rather than awaited for ever.
-      const title = await page
-        .getByRole('heading', { level: 1 })
-        .first()
-        .textContent({ timeout: 10_000 })
-        .catch(() => null);
+      if (previous !== null) await previous.waitForElementState('hidden');
+      // Read with a timeout of its own rather than awaited for ever.
+      const title = await heading.textContent({ timeout: 10_000 }).catch(() => null);
       if (title === null) untitled.push(href);
       else if (title.trim() === 'Page not found') missing.push(href);
     }
