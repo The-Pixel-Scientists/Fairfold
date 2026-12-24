@@ -588,6 +588,27 @@ describe("a payee's bank details", () => {
     expect(sent.every(({ key }) => key.startsWith('GET '))).toBe(true);
   });
 
+  it('are stopped only after a question that names the account (#490)', async () => {
+    const stop = `POST /bank-details/${id(40)}/stop`;
+    const sent = stubFetch({
+      [`GET ${detailsPath}`]: { status: 200, body: list([version({ status: 'active' })]) },
+      [stop]: { status: 200, body: version({ status: 'closed' }) },
+    });
+    open(`/payments/payees/${PAYEE}`, session(['finance.bank_details.approve']));
+    const reason = await screen.findByRole('combobox', { name: /Stop these details being used/ });
+    const choice = [...reason.querySelectorAll('option')].at(-1)?.value ?? '';
+    await userEvent.selectOptions(reason, choice);
+    await userEvent.click(screen.getByRole('button', { name: 'Stop using these details' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Stop using the account ending 5678?',
+    });
+    expect(sent.every(({ key }) => key.startsWith('GET '))).toBe(true);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stop using them' }));
+    await waitFor(() => {
+      expect(sent.filter(({ key }) => key === stop)).toHaveLength(1);
+    });
+  });
+
   it('are shown whole only on request', async () => {
     const sent = stubFetch({
       [`GET ${detailsPath}`]: { status: 200, body: list([version({ status: 'active' })]) },

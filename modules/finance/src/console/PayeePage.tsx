@@ -30,6 +30,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { SummaryItem, TagTone } from '@pixel-scientists/ui';
+import { ConfirmDialog } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import { countryChoices } from '@pixel-scientists/party/contracts';
@@ -416,6 +417,7 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
   const canApprove = useCan('finance.bank_details.approve');
   const canReveal = useCan('finance.bank_details.reveal');
   const { status } = version;
+  const [stopping, setStopping] = useState<keyof typeof closeReasons | null>(null);
 
   const change = (send: () => Promise<unknown>, said: string) => async (): Promise<void> => {
     if ((await stepUp.run(send)) === null) return;
@@ -535,12 +537,28 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
             options={closeReasons}
             required="Choose why these details should not be used."
             submit="Stop using these details"
-            act={(reason) =>
-              change(
-                () => stopDetails(version.id, reason),
+            act={(reason) => {
+              setStopping(reason);
+              return Promise.resolve();
+            }}
+          />
+        )}
+        {stopping !== null && !stepUp.asking && (
+          <ConfirmDialog
+            title={`Stop using the account ${ending(version.accountLast4).toLowerCase()}?`}
+            description="Payments to this payee wait from now on. To pay them again, someone enters new details, others approve them, and their waiting period passes."
+            submit="Stop using them"
+            tone="danger"
+            action={async () => {
+              await change(
+                () => stopDetails(version.id, stopping),
                 'These bank details will not be used for payments.',
-              )()
-            }
+              )();
+              setStopping(null);
+            }}
+            onClose={() => {
+              setStopping(null);
+            }}
           />
         )}
       </div>
