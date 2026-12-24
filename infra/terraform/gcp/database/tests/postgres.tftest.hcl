@@ -124,10 +124,11 @@ run "a_demo_has_no_backups_and_more_connections" {
   }
 
   variables {
-    tier              = "db-f1-micro"
-    availability_type = "ZONAL"
-    backups           = false
-    max_connections   = 60
+    tier                      = "db-f1-micro"
+    availability_type         = "ZONAL"
+    backups                   = false
+    max_connections           = 60
+    max_locks_per_transaction = 512
   }
 
   assert {
@@ -145,9 +146,17 @@ run "a_demo_has_no_backups_and_more_connections" {
     )
     error_message = "max_connections must be set when given."
   }
+
+  assert {
+    condition = contains(
+      [for f in google_sql_database_instance.main.settings[0].database_flags : "${f.name}=${f.value}"],
+      "max_locks_per_transaction=512",
+    )
+    error_message = "max_locks_per_transaction must be set when given."
+  }
 }
 
-run "staging_keeps_the_tier_default_connections" {
+run "staging_keeps_the_default_connections_and_locks" {
   command = plan
 
   module {
@@ -156,8 +165,9 @@ run "staging_keeps_the_tier_default_connections" {
 
   assert {
     condition = alltrue([
-      for f in google_sql_database_instance.main.settings[0].database_flags : f.name != "max_connections"
+      for f in google_sql_database_instance.main.settings[0].database_flags :
+      !contains(["max_connections", "max_locks_per_transaction"], f.name)
     ])
-    error_message = "max_connections must be left to the tier unless given."
+    error_message = "max_connections and max_locks_per_transaction must be left alone unless given."
   }
 }

@@ -48,10 +48,11 @@ module "postgres" {
   admin_service_account = google_service_account.db_admin.email
   availability_type     = var.availability_type
 
-  backups                = var.backups
-  retained_backups       = var.retained_backups
-  point_in_time_recovery = var.point_in_time_recovery
-  max_connections        = var.max_connections
+  backups                   = var.backups
+  retained_backups          = var.retained_backups
+  point_in_time_recovery    = var.point_in_time_recovery
+  max_connections           = var.max_connections
+  max_locks_per_transaction = var.max_locks_per_transaction
   labels = {
     environment = var.environment
     cell        = var.cell
