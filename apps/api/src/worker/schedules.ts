@@ -16,7 +16,7 @@
 // the hour goes out within a few minutes of it. Rights requests due within a
 // week or late are looked for at 07:45, so their reminders are waiting when
 // the working day starts. Volunteers' checks and training that lapse follow at
-// 07:50. Candidates' records whose time is up are deleted at 04:40, before
+// 07:50, and bids and reports coming due at 08:05. Candidates' records whose time is up are deleted at 04:40, before
 // anyone starts work. The accounts package is asked where each record sent to
 // it stands at 05:10, before anyone is at work in either. Members are
 // asked to renew and reminded at 08:15, so an email comes at a sensible hour.
@@ -29,6 +29,7 @@ import {
   connectFanOutQueue,
   fanOutQueue,
   fileFanOutQueue,
+  finderFanOutQueue,
   financeFanOutQueue,
   mailLogFanOutQueue,
   warehouseFanOutQueue,
@@ -72,4 +73,5 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(volunteersFanOutQueue, '50 7 * * *', { target: 'volunteers.reminder_scan' }),
   // Documents running out are reminded about just after.
   defineSchedule(passportFanOutQueue, '55 7 * * *', { target: 'passport.document_reminder_scan' }),
+  defineSchedule(finderFanOutQueue, '5 8 * * *', { target: 'finder.reminder_scan' }),
 ];

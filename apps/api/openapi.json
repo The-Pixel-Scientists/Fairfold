@@ -784660,6 +784660,26 @@
                         ]
                       }
                     },
+                    "remindDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "remindAgainDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
                   },
                   "required": [
@@ -784669,6 +784689,8 @@
                     "reportDays",
                     "lookingFor",
                     "lookingIn",
+                    "remindDays",
+                    "remindAgainDays",
                     "currency"
                   ],
                   "additionalProperties": false
@@ -784917,7 +784939,9 @@
                         "XX"
                       ]
                     }
-                  }
+                  },
+                  "remindDays": { "type": ["number", "null"] },
+                  "remindAgainDays": { "type": ["number", "null"] }
                 },
                 "required": [
                   "signOff",
@@ -784981,6 +785005,26 @@
                         ]
                       }
                     },
+                    "remindDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "remindAgainDays": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
                   },
                   "required": [
@@ -784990,6 +785034,8 @@
                     "reportDays",
                     "lookingFor",
                     "lookingIn",
+                    "remindDays",
+                    "remindAgainDays",
                     "currency"
                   ],
                   "additionalProperties": false

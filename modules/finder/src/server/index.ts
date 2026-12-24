@@ -19,6 +19,7 @@ export { finderSubjectRules } from './audit.ts';
 export { bidFile } from './bids.ts';
 export { finderErasure } from './erasure.ts';
 export { uploadedBidFile } from './files.ts';
+export { scanBidReminders, sendBidReminder } from './reminders.ts';
 export { finderRepoint } from './repoint.ts';
 export { usualChoices, usualFitQuestions, usualStages } from './defaults.ts';
 export { finderApprovalKinds } from './sign-off.ts';

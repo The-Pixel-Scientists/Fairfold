@@ -37,6 +37,7 @@ import {
   type Tx,
 } from './context.ts';
 import { usualChoices, usualFitQuestions, usualStages } from './defaults.ts';
+import type { ReminderDays } from './reminders.ts';
 
 const defaults = {
   signOff: 'always',
@@ -45,10 +46,15 @@ const defaults = {
   reportDays: 28,
   lookingFor: [],
   lookingIn: [],
+  remindDays: 14,
+  remindAgainDays: 3,
 } as const satisfies SettingsInput;
 
+/** What is kept, which always says whether to email. */
+type KeptSettings = SettingsInput & ReminderDays;
+
 /** The workspace's settings, or the usual ones before anybody has saved any. */
-export async function readSettings(tx: Tx): Promise<SettingsInput & { readonly saved: boolean }> {
+export async function readSettings(tx: Tx): Promise<KeptSettings & { readonly saved: boolean }> {
   const row = await finderDb(tx)
     .selectFrom('finder.setting')
     .select([
@@ -58,6 +64,8 @@ export async function readSettings(tx: Tx): Promise<SettingsInput & { readonly s
       'report_days',
       'looking_for',
       'looking_in',
+      'remind_days',
+      'remind_again_days',
     ])
     .executeTakeFirst();
   if (row === undefined) return { ...defaults, saved: false };
@@ -68,6 +76,8 @@ export async function readSettings(tx: Tx): Promise<SettingsInput & { readonly s
     reportDays: row.report_days,
     lookingFor: row.looking_for,
     lookingIn: row.looking_in as SettingsInput['lookingIn'],
+    remindDays: row.remind_days,
+    remindAgainDays: row.remind_again_days,
     saved: true,
   };
 }
@@ -142,16 +152,17 @@ export function setupHandlers(deps: FinderDependencies) {
   };
 
   const settingsOf = async (tx: Tx): Promise<FinderSettings> => {
-    const { signOff, signOffOverMinor, closingDays, reportDays, lookingFor, lookingIn } =
-      await readSettings(tx);
     const { currency } = await deps.books(tx);
+    const kept = await readSettings(tx);
     return {
-      signOff,
-      signOffOverMinor,
-      closingDays,
-      reportDays,
-      lookingFor,
-      lookingIn,
+      signOff: kept.signOff,
+      signOffOverMinor: kept.signOffOverMinor,
+      closingDays: kept.closingDays,
+      reportDays: kept.reportDays,
+      lookingFor: kept.lookingFor,
+      lookingIn: kept.lookingIn,
+      remindDays: kept.remindDays,
+      remindAgainDays: kept.remindAgainDays,
       currency,
     };
   };
@@ -159,15 +170,18 @@ export function setupHandlers(deps: FinderDependencies) {
   const saveSettings = async (tx: Tx, context: FinderContext, body: SettingsInput) => {
     const { saved, ...before } = await readSettings(tx);
     const by = context.membership.id;
-    const columns = (from: SettingsInput) => ({
+    const columns = (from: KeptSettings) => ({
       sign_off: from.signOff,
       sign_off_over_minor: from.signOffOverMinor,
       closing_days: from.closingDays,
       report_days: from.reportDays,
       looking_for: [...from.lookingFor],
       looking_in: [...from.lookingIn],
+      remind_days: from.remindDays,
+      remind_again_days: from.remindAgainDays,
     });
-    const after = columns(body);
+    const { remindDays = before.remindDays, remindAgainDays = before.remindAgainDays } = body;
+    const after = columns({ ...body, remindDays, remindAgainDays });
     const row = await finderDb(tx)
       .insertInto('finder.setting')
       .values((eb) => ({
@@ -186,6 +200,8 @@ export function setupHandlers(deps: FinderDependencies) {
       'sign_off_over_minor',
       'closing_days',
       'report_days',
+      'remind_days',
+      'remind_again_days',
     ]);
     if (Object.keys(changes).length > 0) {
       await context.audit.record({ action: 'finder.setting.changed', entityId: row.id, changes });

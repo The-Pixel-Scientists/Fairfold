@@ -113,11 +113,11 @@ than it is. Each module's own readme has the same list for that tool, and the
   who publish nothing are not on it. The demo's open grants are invented, and
   its own made-up postcodes are placed by hand.
 - **Bid Manager** (first version). It keeps a bid and does not send it: the
-  charity sends it the way the funder asks. Nobody is emailed about a
-  deadline; Home and the tool's first page show them. Money in other currencies
-  is counted and not added up. In the demo no file is stored, so files on a bid
-  show their names and cannot be downloaded, and bids have no history from
-  before the last reset.
+  charity sends it the way the funder asks. A bid's owner is emailed before
+  its deadline and its reports; funds nobody has started a bid for show on Home
+  only. Money in other currencies is counted and not added up. In the demo no
+  file is stored, so files on a bid show their names and cannot be downloaded,
+  and bids have no history from before the last reset.
 - **Volunteers** (first version). An expense claim takes no receipts. Someone can add
   their shifts to their own calendar, and adds a shift again if it moves. Records are kept until the person is erased, with no
   retention period of their own. Fairfold records that a criminal record

@@ -126,6 +126,16 @@ export const reportRow = (tenant: TestTenant, parts: BidParts, change: Row = {})
   ...change,
 });
 
+/** A first reminder of the bid's deadline to its owner, as the worker's scan writes it. */
+export const reminderRow = (tenant: TestTenant, parts: BidParts, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  bid_id: parts.bid,
+  step: 'first',
+  due_on: '2026-12-01',
+  recipient_membership_id: parts.member,
+  ...change,
+});
+
 /** A clean file of the member's, as an upload is once it has been scanned. */
 export async function addCleanFile(
   client: pg.ClientBase,

@@ -70,6 +70,9 @@ export function WholeField({
 /** The number typed, or one the API refuses beside its box. */
 export const whole = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : -1);
 
+/** The same, or null for a box left empty. */
+export const wholeOrNone = (text: string) => (text.trim() === '' ? null : whole(text));
+
 export function AreaField({
   value,
   onChange,

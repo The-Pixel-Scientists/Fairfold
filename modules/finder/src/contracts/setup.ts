@@ -39,11 +39,25 @@ export const settingsInputSchema = z
     reportDays: whole(1, 180, finderMessages.days),
     lookingFor: z.array(searchWord).max(MAX_LOOKING_FOR),
     lookingIn: z.array(choice(regionCodes, finderMessages.choice)).max(MAX_LOOKING_IN),
+    /**
+     * How many days before a bid's deadline or a report's date its owner is
+     * emailed, and emailed again; null for no email. Left out together,
+     * they stay as they are.
+     */
+    remindDays: whole(1, 180, finderMessages.days).nullable().optional(),
+    remindAgainDays: whole(1, 179, finderMessages.days).nullable().optional(),
   })
   .refine(({ signOff, signOffOverMinor }) => (signOff === 'over') === (signOffOverMinor !== null), {
     ...says(finderMessages.signOffOver),
     path: ['signOffOverMinor'],
-  });
+  })
+  .refine(
+    ({ remindDays, remindAgainDays }) =>
+      remindDays === undefined || remindAgainDays === undefined
+        ? remindDays === remindAgainDays
+        : remindAgainDays === null || (remindDays !== null && remindAgainDays < remindDays),
+    { ...says(finderMessages.remindAgain), path: ['remindAgainDays'] },
+  );
 export type SettingsInput = z.infer<typeof settingsInputSchema>;
 
 export const settingsSchema = z.strictObject({
@@ -53,6 +67,8 @@ export const settingsSchema = z.strictObject({
   reportDays: z.int(),
   lookingFor: z.array(z.string()),
   lookingIn: z.array(z.enum(regionCodes)),
+  remindDays: z.int().nullable(),
+  remindAgainDays: z.int().nullable(),
   /** The workspace's own currency, which the amount above is in. */
   currency: currencySchema,
 });

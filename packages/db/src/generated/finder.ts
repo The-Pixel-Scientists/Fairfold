@@ -251,6 +251,20 @@ export interface FinderFunderContact {
   updated_by: string;
 }
 
+export interface FinderReminder {
+  bid_id: string;
+  created_at: Generated<Timestamp>;
+  due_on: Timestamp;
+  id: Generated<string>;
+  outcome_code: string | null;
+  recipient_membership_id: string;
+  report_id: string | null;
+  status: Generated<string>;
+  step: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface FinderSetting {
   closing_days: Generated<number>;
   created_at: Generated<Timestamp>;
@@ -258,6 +272,8 @@ export interface FinderSetting {
   id: Generated<string>;
   looking_for: Generated<string[]>;
   looking_in: Generated<string[]>;
+  remind_again_days: Generated<number | null>;
+  remind_days: Generated<number | null>;
   report_days: Generated<number>;
   sign_off: Generated<string>;
   sign_off_over_minor: Int8 | null;
@@ -296,6 +312,7 @@ export interface DB {
   'finder.fund': FinderFund;
   'finder.funder': FinderFunder;
   'finder.funder_contact': FinderFunderContact;
+  'finder.reminder': FinderReminder;
   'finder.setting': FinderSetting;
   'finder.stage': FinderStage;
 }

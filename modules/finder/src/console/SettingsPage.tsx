@@ -58,6 +58,7 @@ import {
   SelectField,
   TextField,
   whole,
+  wholeOrNone,
   WholeField,
 } from './Fields.tsx';
 import type { Typed } from './Fields.tsx';
@@ -94,12 +95,23 @@ function RulesForm({ settings, onSaved }: { settings: FinderSettings; onSaved: (
     reportDays: String(settings.reportDays),
     lookingFor: settings.lookingFor.join('\n'),
     lookingIn: settings.lookingIn,
+    remindDays: String(settings.remindDays ?? ''),
+    remindAgainDays: String(settings.remindAgainDays ?? ''),
   });
   const change = (part: Partial<typeof draft>) => {
     setDraft((before) => ({ ...before, ...part }));
   };
   const form = useSubmit(
-    ['signOff', 'signOffOverMinor', 'closingDays', 'reportDays', 'lookingFor', 'lookingIn'],
+    [
+      'signOff',
+      'signOffOverMinor',
+      'closingDays',
+      'reportDays',
+      'remindDays',
+      'remindAgainDays',
+      'lookingFor',
+      'lookingIn',
+    ],
     naming(topField, async () => {
       await call(updateSettings, {
         body: {
@@ -114,6 +126,8 @@ function RulesForm({ settings, onSaved }: { settings: FinderSettings; onSaved: (
             .map((line) => line.trim())
             .filter((line) => line !== ''),
           lookingIn: draft.lookingIn,
+          remindDays: wholeOrNone(draft.remindDays),
+          remindAgainDays: wholeOrNone(draft.remindAgainDays),
         },
       });
       onSaved();
@@ -168,6 +182,34 @@ function RulesForm({ settings, onSaved }: { settings: FinderSettings; onSaved: (
           }}
         />
       </Panel>
+      <Panel title="Reminder emails">
+        <p className="max-w-prose text-body text-muted">
+          A bid’s owner is emailed before its deadline and, once it is won, before each report is
+          due. One more email goes the day after a date is missed.
+        </p>
+        <WholeField
+          id="remindDays"
+          label="First email, how many days before"
+          hint="Leave it empty to send none."
+          optional
+          form={form}
+          value={draft.remindDays}
+          onChange={(remindDays) => {
+            change({ remindDays });
+          }}
+        />
+        <WholeField
+          id="remindAgainDays"
+          label="Second email, how many days before"
+          hint="Leave it empty to send only the first."
+          optional
+          form={form}
+          value={draft.remindAgainDays}
+          onChange={(remindAgainDays) => {
+            change({ remindAgainDays });
+          }}
+        />
+      </Panel>
       <Panel title="What you look for">
         <AreaField
           id="lookingFor"
@@ -203,6 +245,14 @@ function RulesForm({ settings, onSaved }: { settings: FinderSettings; onSaved: (
   );
 }
 
+/** When a bid's owner is emailed, in words. */
+function remindersIn({ remindDays, remindAgainDays }: FinderSettings): string {
+  if (remindDays === null) return 'None sent';
+  return `${count(remindDays, 'day')} before a date${
+    remindAgainDays === null ? '' : `, again ${count(remindAgainDays, 'day')} before`
+  }, and the day after if it is missed`;
+}
+
 function RulesShown({ settings }: { settings: FinderSettings }) {
   const { signOff, signOffOverMinor, lookingFor, lookingIn } = settings;
   return (
@@ -221,6 +271,7 @@ function RulesShown({ settings }: { settings: FinderSettings }) {
             value: `${count(settings.closingDays, 'day')} before`,
           },
           { term: 'Reports show as due', value: `${count(settings.reportDays, 'day')} before` },
+          { term: 'Emails to a bid’s owner', value: remindersIn(settings) },
           {
             term: 'Words our work goes by',
             value: lookingFor.length === 0 ? 'None given' : lookingFor.join(', '),
