@@ -25,10 +25,13 @@ const asMigrator = (work: (client: pg.Client) => Promise<void>): Promise<void> =
     await work(client);
   });
 
-const schemasOf = async (client: pg.ClientBase): Promise<string[]> => {
+/** Every schema migrator owns, and every table in one. */
+const ownedBy = async (client: pg.ClientBase): Promise<string[]> => {
   const { rows } = await client.query<{ name: string }>(
-    `SELECT nspname AS name FROM pg_namespace
-      WHERE nspowner = 'migrator'::regrole AND nspname <> 'public'`,
+    `SELECT concat_ws('.', n.nspname, c.relname) AS name
+       FROM pg_namespace n LEFT JOIN pg_class c ON c.relnamespace = n.oid AND c.relkind IN ('r', 'p')
+      WHERE n.nspowner = 'migrator'::regrole AND n.nspname <> 'public'
+      ORDER BY name`,
   );
   return rows.map(({ name }) => name);
 };
@@ -48,10 +51,10 @@ afterAll(async () => {
 describe("the demo's wipe", { timeout: 120_000 }, () => {
   it('refuses a database that is not a demo, and leaves it whole', async () => {
     await asMigrator(async (client) => {
-      const before = await schemasOf(client);
+      const before = await ownedBy(client);
       await expect(wipe(client, copy)).rejects.toThrow('it is not a demo database');
-      expect(before).toContain('app');
-      expect(await schemasOf(client)).toEqual(before);
+      expect(before).toContain('app.tenant');
+      expect(await ownedBy(client)).toEqual(before);
     });
   });
 
@@ -76,9 +79,17 @@ describe("the demo's wipe", { timeout: 120_000 }, () => {
         },
       });
       await wipe(counted, copy);
-      expect(await schemasOf(client)).toEqual([]);
+      expect(await ownedBy(client)).toEqual([]);
       expect(most).toBeGreaterThan(0);
       expect(most).toBeLessThan(SMALL_SERVER / 2);
+    });
+  });
+
+  it('refuses an empty database without the mark, before anything fills it', async () => {
+    await asMigrator(async (client) => {
+      await client.query(`COMMENT ON DATABASE ${copy} IS NULL`);
+      expect(await ownedBy(client)).toEqual([]);
+      await expect(wipe(client, copy)).rejects.toThrow('it is not a demo database');
     });
   });
 });

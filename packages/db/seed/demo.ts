@@ -188,13 +188,16 @@ const OWNED = `n.nspowner = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname =
  * the next one, which goes on from there.
  */
 export async function wipe(client: pg.ClientBase, database: string): Promise<void> {
+  const checkMark = async (): Promise<void> => {
+    if (!(await marked(client))) {
+      throw new Error(`Refusing to reset ${database}: it is not a demo database.`);
+    }
+  };
   const drop = async (statement: string): Promise<void> => {
     await client.query('BEGIN');
     try {
       await client.query(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'`);
-      if (!(await marked(client))) {
-        throw new Error(`Refusing to reset ${database}: it is not a demo database.`);
-      }
+      await checkMark();
       await client.query(statement);
       await client.query('COMMIT');
     } catch (error) {
@@ -202,6 +205,8 @@ export async function wipe(client: pg.ClientBase, database: string): Promise<voi
       throw error;
     }
   };
+  // Here too, for a database with nothing to drop.
+  await checkMark();
   const { rows: tables } = await client.query<{ name: string }>(
     `SELECT pg_catalog.format('%I.%I', n.nspname, c.relname) AS name
        FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
