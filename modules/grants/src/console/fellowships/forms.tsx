@@ -17,6 +17,7 @@ import {
   useWording,
 } from '@pixel-scientists/ui';
 import type { UseSubmit } from '@pixel-scientists/ui';
+import { refuseFields } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -332,8 +333,11 @@ export function PersonForm({
   const known = role as (typeof fellowshipRoleKeys)[number];
   const form = useFellowshipForm(
     ['personId', 'role', 'startsOn', 'endsOn'],
-    () =>
-      person === null
+    () => {
+      if (person === null && chosen === null) {
+        refuseFields([{ field: 'personId', message: 'Choose the person.' }]);
+      }
+      return person === null
         ? call(addFellowshipPerson, {
             params: { submissionId },
             body: { personId: chosen?.id ?? '', role: known, startsOn: startsOn ?? '' },
@@ -341,7 +345,8 @@ export function PersonForm({
         : call(changeFellowshipPerson, {
             params: { submissionId, fellowshipPersonId: person.id },
             body: { role: known, startsOn: startsOn ?? '', endsOn: endsOn === '' ? null : endsOn },
-          }),
+          });
+    },
     onSaved,
     person === null ? 'The person is added.' : 'The change is saved.',
   );

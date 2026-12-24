@@ -85,6 +85,20 @@ it('adds an id from a system the funder has named', async () => {
   });
 });
 
+it('says which box is wrong when an id is left out', async () => {
+  const sent = stubFetch({
+    [`GET ${path}`]: { status: 200, body: { references: [], sources: [] } },
+  });
+  await show([]);
+  await userEvent.click(screen.getByRole('button', { name: 'Add an id' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Add the id' }));
+
+  const box = await screen.findByRole('textbox', { name: 'Id' });
+  expect(box.getAttribute('aria-invalid')).toBe('true');
+  expect(screen.queryByText(/Fix the fields listed/)).toBeNull();
+  expect(sent.every(({ key }) => key.startsWith('GET '))).toBe(true);
+});
+
 it('still takes an id from any other system when the names cannot be read', async () => {
   const sent = stubFetch({
     [`GET ${path}`]: { status: 500, body: {} },

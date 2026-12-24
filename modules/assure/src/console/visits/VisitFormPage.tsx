@@ -156,10 +156,15 @@ function Form({ visit }: { visit: Visit | null }) {
   }, [done]);
 
   const form = useSubmit(fieldsFor(followUps, evidence, checklist), async () => {
-    if (type === '') {
-      throw new ProblemError(400, 'Check the visit details and try again.', {
-        errors: [{ field: 'body.type', message: assureMessages.visitType }],
-      });
+    const missing = [
+      ...(visit === null && organisation === null
+        ? [{ field: 'body.organisationId', message: assureMessages.visitOrganisation }]
+        : []),
+      ...(type === '' ? [{ field: 'body.type', message: assureMessages.visitType }] : []),
+    ];
+    // `type` is asked for again only so that what follows knows it is chosen.
+    if (missing.length > 0 || type === '') {
+      throw new ProblemError(400, 'Check the visit details and try again.', { errors: missing });
     }
     const shape = {
       visitedOn: visitedOn ?? '',
