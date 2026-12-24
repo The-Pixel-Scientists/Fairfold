@@ -31,6 +31,11 @@ function answerTo(label: string): string {
   return term.nextElementSibling?.textContent ?? '';
 }
 
+/** Every cell of a row, with the one that names the row. */
+function cellsOf(row: HTMLElement): HTMLElement[] {
+  return [...row.querySelectorAll<HTMLElement>('th, td')];
+}
+
 describe('AnswerView', () => {
   it('lists each section by title, with each question and its answer as a term and description', () => {
     show([question({ id: 'f_name', type: 'short_text', label: 'Name' })], { f_name: 'Ada' });
@@ -235,15 +240,22 @@ describe('AnswerView', () => {
       const body = table().querySelector('tbody') as HTMLElement;
       const rows = within(body)
         .getAllByRole('row')
-        .map((row) =>
-          within(row)
-            .getAllByRole('cell')
-            .map((cell) => cell.textContent),
-        );
+        .map((row) => cellsOf(row).map((cell) => cell.textContent));
       expect(rows).toEqual([
         ['Venue hire', 'Venue', '48', '£2,880'],
         ['Session leader', 'Staff', '–Not answered', '£7,200'],
       ]);
+    });
+
+    it('names each row by its first answer, for a screen reader (#464)', () => {
+      show([budget], { f_budget: answer });
+
+      const body = table().querySelector('tbody') as HTMLElement;
+      expect(
+        within(body)
+          .getAllByRole('rowheader')
+          .map((heading) => heading.textContent),
+      ).toEqual(['Venue hire', 'Session leader']);
     });
 
     it('puts the totals in the footer, under the column they add up', () => {
@@ -259,7 +271,7 @@ describe('AnswerView', () => {
       show([budget], { f_budget: answer });
 
       const [first] = within(table().querySelector('tbody') as HTMLElement).getAllByRole('row');
-      const cells = within(first as HTMLElement).getAllByRole('cell');
+      const cells = cellsOf(first as HTMLElement);
       expect(cells.map((cell) => cell.className.includes('text-end'))).toEqual([
         false,
         false,
@@ -310,7 +322,7 @@ describe('AnswerView', () => {
       });
 
       const body = table().querySelector('tbody') as HTMLElement;
-      const cells = within(body).getAllByRole('cell');
+      const cells = cellsOf(body);
       expect(cells.map((cell) => cell.textContent)).toEqual([
         'Hall',
         'moon',

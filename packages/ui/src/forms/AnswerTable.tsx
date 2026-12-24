@@ -60,11 +60,11 @@ function orNothing(text: string | null): ReactNode {
 
 /**
  * A table question's answer as a table: the question is its caption, each
- * column has a heading, each answer row is a row named by its first answer, and the totals of totalled
- * columns sit in the footer. Numbers are right-aligned. A table wider than its
- * space scrolls inside a named region that a keyboard can reach, never the
- * page. The region is positioned, so visually hidden text in a far-right cell
- * stays inside it.
+ * column has a heading, each answer row is a row named by its first answer, and
+ * the totals of totalled columns sit in the footer. Numbers are right-aligned.
+ * A table wider than its space scrolls inside a named region that a keyboard
+ * can reach, never the page. The region is positioned, so visually hidden text
+ * in a far-right cell stays inside it.
  */
 export function AnswerTable({ field, rows, helpers }: AnswerTableProps) {
   const captionId = useId();
