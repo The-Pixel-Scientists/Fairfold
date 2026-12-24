@@ -578,13 +578,13 @@ describe("a payee's bank details", () => {
     expect(screen.getByRole('button', { name: 'Stop using these details' })).toBeTruthy();
   });
 
-  it('can be stopped while they are in use, with a word about runs already released (#472)', async () => {
+  it('can be stopped while they are in use, with what to do about a payment already sent (#472)', async () => {
     const sent = stubFetch({
       [`GET ${detailsPath}`]: { status: 200, body: list([version({ status: 'active' })]) },
     });
     open(`/payments/payees/${PAYEE}`, session(['finance.bank_details.approve']));
     expect(await screen.findByRole('button', { name: 'Stop using these details' })).toBeTruthy();
-    expect(screen.getByText(/already been released is not called back/)).toBeTruthy();
+    expect(screen.getByText(/already gone to your bank, speak to the bank/)).toBeTruthy();
     expect(sent.every(({ key }) => key.startsWith('GET '))).toBe(true);
   });
 

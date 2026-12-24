@@ -529,7 +529,7 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
             label="Stop these details being used, with a reason"
             hint={
               status === 'active'
-                ? 'Payments to this payee then wait until new details are approved and their waiting period is over. A payment run that has already been released is not called back, so tell your bank.'
+                ? 'Payments to this payee then wait until new details are approved and their waiting period is over. If a payment to them has already gone to your bank, speak to the bank.'
                 : 'Payments to this payee then wait until new details are approved.'
             }
             options={closeReasons}
