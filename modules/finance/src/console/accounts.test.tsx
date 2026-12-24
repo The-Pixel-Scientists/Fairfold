@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -410,6 +410,21 @@ describe('a file for the accounts package', () => {
     expect(await screen.findByText(/Everything in it is ready again/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Download/ })).toBeNull();
     expect(sent).toHaveLength(4);
+  });
+
+  it('offers to make the first one only to someone who can', async () => {
+    const reads = {
+      'GET /accounts-link': ok(byFile()),
+      'GET /accounts-link/files?page=1': ok({ files: [], total: 0, page: 1, pageSize: 25 }),
+    };
+    stubFetch(reads);
+    open('/payments/accounts/files', manager);
+    expect(await screen.findByText(/can make one/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Make one from what is ready' })).toBeNull();
+    cleanup();
+    stubFetch(reads);
+    open('/payments/accounts/files', sender);
+    expect(await screen.findByRole('link', { name: 'Make one from what is ready' })).toBeTruthy();
   });
 
   it('gives a reader the file to look at, with nothing to press', async () => {
