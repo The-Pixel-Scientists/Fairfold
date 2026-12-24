@@ -60,7 +60,7 @@ function orNothing(text: string | null): ReactNode {
 
 /**
  * A table question's answer as a table: the question is its caption, each
- * column has a heading, each answer row is a row, and the totals of totalled
+ * column has a heading, each answer row is a row named by its first answer, and the totals of totalled
  * columns sit in the footer. Numbers are right-aligned. A table wider than its
  * space scrolls inside a named region that a keyboard can reach, never the
  * page. The region is positioned, so visually hidden text in a far-right cell
@@ -103,19 +103,25 @@ export function AnswerTable({ field, rows, helpers }: AnswerTableProps) {
         <tbody>
           {rows.map((row, index) => (
             <tr key={index} className="border-b border-divider">
-              {columns.map((column) => (
-                <td
-                  key={column.id}
-                  className={cx(
-                    cell,
-                    isNumeric(column)
-                      ? 'whitespace-nowrap text-end tabular-nums'
-                      : 'min-w-32 break-words',
-                  )}
-                >
-                  {orNothing(cellText(column, cellOf(row, column), helpers.formatMoney))}
-                </td>
-              ))}
+              {columns.map((column, at) => {
+                const text = cellText(column, cellOf(row, column), helpers.formatMoney);
+                const className = cx(
+                  cell,
+                  isNumeric(column)
+                    ? 'whitespace-nowrap text-end tabular-nums'
+                    : 'min-w-32 break-words text-start',
+                );
+                // The first answer names its row, as a budget line or a partner does.
+                return at === 0 && text !== null ? (
+                  <th key={column.id} scope="row" className={cx(className, 'font-normal')}>
+                    {text}
+                  </th>
+                ) : (
+                  <td key={column.id} className={className}>
+                    {orNothing(text)}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>

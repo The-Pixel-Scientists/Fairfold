@@ -170,14 +170,14 @@ function Lists() {
                       setEditing({ kind: 'rename', list });
                     }}
                   >
-                    Rename list
+                    Rename list <span className="sr-only">{list.name}</span>
                   </Button>
                   <Button
                     onClick={() => {
                       setEditing({ kind: 'archive', list });
                     }}
                   >
-                    Archive list
+                    Archive list <span className="sr-only">{list.name}</span>
                   </Button>
                 </span>
               ) : null,
