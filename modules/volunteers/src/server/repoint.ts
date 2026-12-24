@@ -11,11 +11,13 @@
 // where it is, with the hours from that place: both were recorded, and
 // choosing between them is not the merge's to do.
 
-import type {
-  RepointInput,
-  RepointParty,
-  RepointResult,
-  RepointRow,
+import { moveRows } from '@pixel-scientists/db';
+import {
+  givesBack,
+  type RepointInput,
+  type RepointParty,
+  type RepointResult,
+  type RepointRow,
 } from '@pixel-scientists/party/contracts';
 
 import { volunteersDb, type Tx } from './context.ts';
@@ -168,6 +170,8 @@ async function repoint(
   return {
     ok: true,
     rows: [
+      // Two rows became one, which an unmerge cannot take apart.
+      { table: 'volunteers.volunteer', rowId: loser.id, change: 'link_ended' },
       ...repointed('volunteers.involvement', involvements),
       ...repointed('volunteers.evidence', evidence),
       ...repointed('volunteers.thanks', thanks),
@@ -179,9 +183,13 @@ async function repoint(
   };
 }
 
-/** volunteers' entry in the registry the merge executor runs. An unmerge is not built here, so a restore always refuses. */
+/**
+ * volunteers' entry in the registry the merge executor runs.
+ * An unmerge gives back a volunteer whose whole row moved. Where both people
+ * volunteered, their records were joined, and it refuses.
+ */
 export const volunteersRepoint: RepointParty<Tx> = {
   module: 'volunteers',
   repoint,
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  restore: givesBack(moveRows, { person: { 'volunteers.volunteer': 'person_id' } }),
 };

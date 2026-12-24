@@ -9,7 +9,13 @@
 // the merge's to do. A merged organisation takes the funder's requests to
 // it along. The tenant is the transaction's.
 
-import type { RepointInput, RepointParty, RepointResult } from '@pixel-scientists/party/contracts';
+import { moveRows } from '@pixel-scientists/db';
+import {
+  givesBack,
+  type RepointInput,
+  type RepointParty,
+  type RepointResult,
+} from '@pixel-scientists/party/contracts';
 
 import { passportDb, type Tx } from './context.ts';
 
@@ -74,9 +80,16 @@ async function repoint(
   };
 }
 
-/** passport's entry in the registry the merge executor runs. An unmerge is not built, so a restore always refuses. */
+/** passport's entry in the registry the merge executor runs. */
 export const passportRepoint: RepointParty<Tx> = {
   module: 'passport',
   repoint,
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  restore: givesBack(moveRows, {
+    person: {
+      'passport.profile_person': 'person_id',
+      'passport.share_person': 'person_id',
+      'passport.received_person': 'person_id',
+    },
+    organisation: { 'passport.profile_request': 'organisation_id' },
+  }),
 };

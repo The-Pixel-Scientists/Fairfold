@@ -1808,11 +1808,22 @@ describe('the person or organisation behind it', () => {
         membershipRepoint.repoint(tx, { loserId, survivorId, kind: 'person' }),
       );
     expect(await merge(t.tenantB)).toEqual({ ok: true, rows: [] });
-    expect((await merge(t.tenantA)).ok).toBe(true);
+    const joined = await merge(t.tenantA);
+    expect(joined.ok).toBe(true);
     const about = await answer<PartyMembership>(
       send('POST', '/parties/search', { kind: 'person', partyId: survivorId }),
     );
     expect(about.members).toHaveLength(1);
+    // Two memberships made into one cannot be told apart again.
+    const undo = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      membershipRepoint.restore(tx, {
+        loserId,
+        survivorId,
+        kind: 'person',
+        rows: joined.ok ? joined.rows : [],
+      }),
+    );
+    expect(undo).toEqual({ ok: false, conflict: 'module_refused' });
 
     const data = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
       collectModuleData(tx, [membershipSubjectData], [survivorId]),
@@ -1829,6 +1840,31 @@ describe('the person or organisation behind it', () => {
         expect(rows, name).not.toMatch(/Cordelia|STMT 12|truss/);
       }
     });
+  });
+
+  it('is given back when a merge with somebody who was never a member is undone', async () => {
+    const member = await aMember({}, 'Viola');
+    const parties = {
+      loserId: member.party.id,
+      survivorId: (await anAccount('Sebastian')).personId,
+      kind: 'person' as const,
+    };
+    const holder = async (partyId: string) =>
+      (
+        await answer<PartyMembership>(send('POST', '/parties/search', { kind: 'person', partyId }))
+      ).members.map(({ id }) => id);
+    const merged = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      membershipRepoint.repoint(tx, parties),
+    );
+    const rows = merged.ok ? merged.rows : [];
+    expect(rows.map(({ table }) => table)).toContain('membership.member');
+    expect(await holder(parties.survivorId)).toEqual([member.id]);
+    const undo = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      membershipRepoint.restore(tx, { ...parties, rows }),
+    );
+    expect(undo).toEqual({ ok: true, rows });
+    expect(await holder(parties.loserId)).toEqual([member.id]);
+    expect(await holder(parties.survivorId)).toEqual([]);
   });
 
   it('keeps someone a member when two records with terms over the same days are merged', async () => {

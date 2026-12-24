@@ -50,6 +50,7 @@ export {
 export { asMailLogger, asOperator, asWarehouseReader, withOperator } from './operator.ts';
 export { recordsByPurpose, recordsOfProcessing } from './records-of-processing.ts';
 export { attempt } from './savepoint.ts';
+export { moveRows, type PartyColumn } from './move-rows.ts';
 export { funderFormats, funderToday } from './funder-day.ts';
 export { drawSample, randomSeed, rankOf } from './sample.ts';
 export { sessionContext, touchSession, type SessionContextRow } from './sessions.ts';

@@ -1335,12 +1335,51 @@ describe('the person behind it', () => {
         }),
       );
     expect(await merge(t.tenantB)).toEqual({ ok: true, rows: [] });
-    expect(await merge(t.tenantA)).toMatchObject({ ok: true });
+    const joined = await merge(t.tenantA);
+    expect(joined).toMatchObject({ ok: true });
     const after = await get<Volunteer>(`/volunteers/${kept.volunteer.id}`);
     expect(after.involvements).toHaveLength(2);
     expect(after.figures.minutes).toBe(60);
     expect(await get(`/person?person=${lost.volunteer.person.personId}`)).toEqual({
       volunteer: null,
+    });
+    // Two histories made into one cannot be told apart again.
+    const undo = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      volunteersRepoint.restore(tx, {
+        loserId: lost.volunteer.person.personId,
+        survivorId: kept.volunteer.person.personId,
+        kind: 'person',
+        rows: joined.ok ? joined.rows : [],
+      }),
+    );
+    expect(undo).toEqual({ ok: false, conflict: 'module_refused' });
+  });
+
+  it('is given back when a merge with somebody who never volunteered is undone', async () => {
+    const { volunteer } = await full();
+    const parties = {
+      loserId: volunteer.person.personId,
+      survivorId: await aPerson(t.tenantA, 'Synthetic'),
+      kind: 'person' as const,
+    };
+    type Tx = Parameters<typeof volunteersRepoint.restore>[0];
+    const inA = <T>(work: (tx: Tx) => Promise<T>) =>
+      withTenant(asApi, trustedTenantId(t.tenantA.id), work);
+    const merged = await inA((tx) => volunteersRepoint.repoint(tx, parties));
+    const rows = merged.ok ? merged.rows : [];
+    expect(rows).toHaveLength(1);
+    expect(await get(`/person?person=${parties.loserId}`)).toEqual({ volunteer: null });
+    expect(await inA((tx) => volunteersRepoint.restore(tx, { ...parties, rows }))).toEqual({
+      ok: true,
+      rows,
+    });
+    expect(await get(`/person?person=${parties.loserId}`)).toMatchObject({
+      volunteer: { id: volunteer.id },
+    });
+    // The rows no longer name the survivor, so undoing it twice is refused.
+    expect(await inA((tx) => volunteersRepoint.restore(tx, { ...parties, rows }))).toEqual({
+      ok: false,
+      conflict: 'rows_changed',
     });
   });
 

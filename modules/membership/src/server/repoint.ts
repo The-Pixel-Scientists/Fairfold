@@ -14,12 +14,13 @@
 // application is withdrawn, and a second unpaid amount for the same term is
 // cancelled.
 
-import { funderToday } from '@pixel-scientists/db';
-import type {
-  RepointInput,
-  RepointParty,
-  RepointResult,
-  RepointRow,
+import { funderToday, moveRows } from '@pixel-scientists/db';
+import {
+  givesBack,
+  type RepointInput,
+  type RepointParty,
+  type RepointResult,
+  type RepointRow,
 } from '@pixel-scientists/party/contracts';
 import { addDays } from '@pixel-scientists/domain/platform';
 
@@ -48,7 +49,7 @@ type MemberFacts = Pick<
 async function movePeople(tx: Tx, loserId: string, survivorId: string): Promise<RepointRow[]> {
   const db = membershipDb(tx);
   // Someone who looked after one membership under both records looks after it once.
-  await db
+  const dropped = await db
     .deleteFrom('membership.contact')
     .where('person_id', '=', loserId)
     .where('member_id', 'in', (eb) =>
@@ -57,6 +58,7 @@ async function movePeople(tx: Tx, loserId: string, survivorId: string): Promise<
         .select('kept.member_id')
         .where('kept.person_id', '=', survivorId),
     )
+    .returning('id')
     .execute();
   const contacts = await db
     .updateTable('membership.contact')
@@ -95,6 +97,11 @@ async function movePeople(tx: Tx, loserId: string, survivorId: string): Promise<
     .returning('id')
     .execute();
   return [
+    ...dropped.map(({ id }) => ({
+      table: 'membership.contact',
+      rowId: id,
+      change: 'link_ended' as const,
+    })),
     ...repointed('membership.contact', contacts),
     ...repointed('membership.booking', bookings),
     ...repointed('membership.notice', notices),
@@ -508,6 +515,8 @@ async function repoint(
     return { ok: true, rows: [...rows, ...repointed('membership.member', moved)] };
   }
   const today = await funderToday(tx);
+  // Two rows become one, which an unmerge cannot take apart.
+  rows.push({ table: 'membership.member', rowId: loser.id, change: 'link_ended' });
   rows.push(...(await moveRecords(tx, loser, survivor, today)));
   if (await isEmpty(tx, loser.id)) {
     await db.deleteFrom('membership.member').where('id', '=', loser.id).execute();
@@ -533,9 +542,22 @@ async function repoint(
   return { ok: true, rows };
 }
 
-/** membership's entry in the registry the merge executor runs. An unmerge is not built here, so a restore always refuses. */
+/**
+ * membership's entry in the registry the merge executor runs.
+ * An unmerge gives back a membership whose whole row moved, with the places
+ * and notices of its person. Where both were members, their records were
+ * joined, and it refuses.
+ */
 export const membershipRepoint: RepointParty<Tx> = {
   module: 'membership',
   repoint,
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  restore: givesBack(moveRows, {
+    person: {
+      'membership.member': 'person_id',
+      'membership.contact': 'person_id',
+      'membership.booking': 'person_id',
+      'membership.notice': 'person_id',
+    },
+    organisation: { 'membership.member': 'organisation_id' },
+  }),
 };
