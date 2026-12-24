@@ -38,6 +38,16 @@ export const loadOverview = () => call(getVolunteerOverview, {});
 
 export const loadSettings = () => call(getVolunteerSettings, {});
 
+/**
+ * The settings a list or form chooses from. Before volunteering is set up they are
+ * only suggestions, which nothing can be filed under, so there is nothing to
+ * choose. The Settings page shows the suggestions themselves.
+ */
+export async function loadInUse() {
+  const settings = await loadSettings();
+  return settings.setUp ? settings : { ...settings, stages: [], requirements: [], lists: [] };
+}
+
 export const loadRoles = () => call(listVolunteerRoles, {});
 
 export const loadRole = (roleId: string) => call(getVolunteerRole, { params: { roleId } });
@@ -52,7 +62,7 @@ export async function loadRoleForm(roleId: string) {
 
 /** The roles and settings a list or form chooses between. */
 export async function loadChoices() {
-  const [{ roles }, settings] = await Promise.all([loadRoles(), loadSettings()]);
+  const [{ roles }, settings] = await Promise.all([loadRoles(), loadInUse()]);
   return { roles, settings };
 }
 
@@ -72,7 +82,7 @@ export const loadShift = (shiftId: string) => call(getVolunteerShift, { params: 
 export async function loadClaimPage(claimId: string) {
   const [claim, settings] = await Promise.all([
     call(getExpenseClaim, { params: { claimId } }),
-    loadSettings(),
+    loadInUse(),
   ]);
   return { claim, settings };
 }

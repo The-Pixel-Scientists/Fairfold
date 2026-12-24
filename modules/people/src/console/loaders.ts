@@ -27,6 +27,16 @@ export const loadOverview = () => call(getRecruitmentOverview, {});
 
 export const loadSettings = () => call(getRecruitmentSettings, {});
 
+/**
+ * The settings a list or form chooses from. Before recruitment is set up they are
+ * only suggestions, which nothing can be filed under, so there is nothing to
+ * choose. The Settings page shows the suggestions themselves.
+ */
+export async function loadInUse() {
+  const settings = await loadSettings();
+  return settings.setUp ? settings : { ...settings, stages: [], lists: [] };
+}
+
 export const loadChoices = () => call(getVacancyChoices, {});
 
 export const loadVacancy = (vacancyId: string) => call(getVacancy, { params: { vacancyId } });
@@ -42,7 +52,7 @@ export const loadCandidate = (candidateId: string) =>
 
 /** A candidate with the stages, reasons and checks their page's dialogs offer. */
 export async function loadCandidatePage(candidateId: string) {
-  const [candidate, settings] = await Promise.all([loadCandidate(candidateId), loadSettings()]);
+  const [candidate, settings] = await Promise.all([loadCandidate(candidateId), loadInUse()]);
   return { candidate, settings };
 }
 
@@ -69,7 +79,7 @@ export const loadVacancyOptions = () => call(listVacancies, { query: {} });
 
 /** The settings and the vacancies a list or form of candidates chooses between. */
 export async function loadCandidateFilters() {
-  const [settings, vacancies] = await Promise.all([loadSettings(), loadVacancyOptions()]);
+  const [settings, vacancies] = await Promise.all([loadInUse(), loadVacancyOptions()]);
   return { settings, vacancies: vacancies.items };
 }
 

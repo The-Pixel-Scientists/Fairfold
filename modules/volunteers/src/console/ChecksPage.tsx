@@ -15,7 +15,7 @@ import {
 } from '@pixel-scientists/ui/tool';
 
 import type { Settings } from '../contracts/index.ts';
-import { loadSettings, pageOfEvidence } from './loaders.ts';
+import { loadInUse, pageOfEvidence } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { SectionNav } from './SectionNav.tsx';
 import { evidenceColumns } from './tables.tsx';
@@ -93,7 +93,7 @@ function List({ settings }: { settings: Settings }) {
 }
 
 function Body() {
-  const { state, retry } = useLoad(loadSettings);
+  const { state, retry } = useLoad(loadInUse);
   return (
     <WhenLoaded state={state} label="Loading references and checks" retry={retry}>
       {(settings) => <List settings={settings} />}

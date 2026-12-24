@@ -3,17 +3,24 @@
 import { EmptyState, PageHeader, useLoad, useNavigate, WhenLoaded } from '@pixel-scientists/ui';
 
 import { ClaimForm } from './ClaimForm.tsx';
-import { loadSettings } from './loaders.ts';
+import { loadInUse } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { claimPath, CLAIMS_PATH, VOLUNTEERS_PATH } from './paths.ts';
 
 function Body() {
   const navigate = useNavigate();
-  const { state, retry } = useLoad(loadSettings);
+  const { state, retry } = useLoad(loadInUse);
   return (
     <WhenLoaded state={state} label="Loading the form" retry={retry}>
       {(settings) =>
-        settings.rules.takesExpenses ? (
+        !settings.setUp ? (
+          <EmptyState title="Volunteering is not set up yet">
+            <p>
+              Someone who may change Volunteers’ settings needs to set it up first. Then you can
+              choose what a claim is for.
+            </p>
+          </EmptyState>
+        ) : settings.rules.takesExpenses ? (
           <ClaimForm
             settings={settings}
             onSaved={({ id }) => {

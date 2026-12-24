@@ -39,6 +39,17 @@ function stub(
 
 const heading = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name });
 
+/** The settings before anybody has set the tool up: suggestions that share one made-up id. */
+function suggestions(settings: object) {
+  const NEW = '00000000-0000-0000-0000-000000000000';
+  return Object.fromEntries(
+    Object.entries({ ...settings, setUp: false }).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? value.map((item: object) => ({ ...item, id: NEW })) : value,
+    ]),
+  );
+}
+
 beforeEach(() => {
   // The day the answers were captured, so what is past and to come is as it was.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T11:30:00Z') });
@@ -76,6 +87,24 @@ describe('the overview', () => {
     await user.click(await screen.findByRole('button', { name: 'Use the suggested set-up' }));
     expect(await screen.findByRole('link', { name: 'Hours to confirm' })).toBeTruthy();
     expect(sent.some(({ key }) => key === `POST ${BASE}/settings`)).toBe(true);
+  });
+});
+
+describe('before volunteering is set up', () => {
+  const settings = ok(suggestions(answers[`GET ${BASE}/settings`]));
+
+  it('offers no check to filter by, as none is asked for yet', async () => {
+    stub({ [`${read}/settings`]: settings });
+    openConsole('/northfield/volunteers/checks');
+    const filter = await screen.findByRole('combobox', { name: 'What is asked for' });
+    expect(within(filter).getAllByRole('option')).toHaveLength(1);
+  });
+
+  it('says a claim has to wait, instead of a form with kinds nobody has agreed', async () => {
+    stub({ [`${read}/settings`]: settings }, ['tenant_admin', 'volunteer_coordinator']);
+    openConsole('/northfield/volunteers/expenses/new');
+    expect(await screen.findByText('Volunteering is not set up yet')).toBeTruthy();
+    expect(within(screen.getByRole('main')).queryByRole('combobox')).toBeNull();
   });
 });
 
