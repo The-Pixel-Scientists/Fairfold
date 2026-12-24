@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { approvalPageSchema, approvalRequestDetailSchema } from '@pixel-scientists/domain/workflow';
+import type { WorkflowDefinition } from '@pixel-scientists/domain/workflow';
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -10,6 +11,7 @@ import type { Reply } from '../../testing/api.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../../testing/render.tsx';
 import { SESSION, heading, ok } from '../settings/testing.ts';
 import { STEP_UP_NEEDED } from '../team/change.ts';
+import { shippedStep, subjectPage } from './steps.ts';
 import { SETTINGS, STEP_UP } from '../team/testing.ts';
 
 setUpConsoleTests();
@@ -61,6 +63,13 @@ const base = {
     fiscalYearStartMonth: 4,
   }),
 };
+
+const isApprovalWorkflow = (value: unknown): value is WorkflowDefinition =>
+  typeof value === 'object' &&
+  value !== null &&
+  'approvalSteps' in value &&
+  Array.isArray(value.approvalSteps) &&
+  value.approvalSteps.length > 0;
 
 type Handlers = Record<string, Reply | ((body: unknown) => Reply)>;
 
@@ -225,6 +234,58 @@ describe('an approval request', () => {
     expect(screen.getByRole('link', { name: 'Open the bid' }).getAttribute('href')).toBe(
       `/northfield/bid-manager/bids/${summary.subjectId}`,
     );
+  });
+
+  it.each([
+    [
+      'volunteers.expense_claim',
+      'approve_claim',
+      'Approve a volunteer’s expense claim',
+      'Open the expense claim',
+      '/volunteers/expenses/',
+    ],
+    [
+      'people.vacancy',
+      'approve_vacancy',
+      'Approve recruiting for a post',
+      'Open the vacancy',
+      '/recruitment/vacancies/',
+    ],
+    [
+      'membership.application',
+      'approve_member',
+      'Approve a membership application',
+      'Open the membership application',
+      '/membership/applications/',
+    ],
+  ])('sends %s to its own page', async (definitionKey, stepId, heading, link, path) => {
+    await openRequest({
+      [SESSION]: ok(consoleSession({ roles: ['tenant_admin'] })),
+      [READ]: ok(detail({ definitionKey, stepId })),
+    });
+    expect(screen.getByRole('heading', { name: heading })).toBeTruthy();
+    expect(screen.getByRole('link', { name: link }).getAttribute('href')).toBe(
+      `/northfield${path}${summary.subjectId}`,
+    );
+    expect(screen.queryByRole('button', { name: /Approve|Reject|Refuse|Accept/ })).toBeNull();
+  });
+
+  it('has words for every approval a tool ships', () => {
+    const contracts = import.meta.glob<Record<string, unknown>>(
+      '../../../../../modules/*/src/contracts/index.ts',
+      { eager: true },
+    );
+    const workflows = Object.values(contracts)
+      .flatMap((exports) => Object.values(exports))
+      .filter(isApprovalWorkflow);
+    // An empty search would pass every check below.
+    expect(workflows.length).toBeGreaterThan(9);
+    for (const { key: definitionKey, approvalSteps } of workflows) {
+      for (const { id: stepId } of approvalSteps) {
+        expect(shippedStep({ definitionKey, stepId }), definitionKey).toBeDefined();
+      }
+      expect(subjectPage({ definitionKey, subjectId: REQUEST }), definitionKey).toBeDefined();
+    }
   });
 
   it('approves after the person confirms it is them, and says so once', async () => {
