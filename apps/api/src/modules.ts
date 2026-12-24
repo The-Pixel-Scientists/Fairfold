@@ -448,6 +448,8 @@ export interface ModuleInputs {
   mail?: Mail;
   /** The embed host's origin, where one is configured (ADR 0035). */
   embedOrigin?: string | undefined;
+  /** The auth module, for the team and single sign-on routes and to end an erased person's sign-ins. */
+  auth?: TeamAuth & Partial<SsoAuth>;
   settings?: ModuleSettings;
   /** The key the voting page's limits are counted under. Without one, a process makes its own. */
   limitKey?: Secret;
@@ -468,6 +470,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     jobCopies: inputs.jobCopies ?? noJobCopies,
     mail: inputs.mail ?? noMail,
     embedOrigin: inputs.embedOrigin ?? null,
+    auth: inputs.auth ?? noAuth,
     outbound,
     settings: inputs.settings ?? noSettings,
     platform,
@@ -625,11 +628,7 @@ export const subjectDataContributions = (inputs: ModuleInputs = {}) =>
   composedFor(inputs).subjectData;
 
 export function composeModules(
-  inputs: ModuleInputs & {
-    publicTenants: PublicTenants;
-    /** The auth module, for the team and single sign-on routes. */
-    auth?: TeamAuth & Partial<SsoAuth>;
-  },
+  inputs: ModuleInputs & { publicTenants: PublicTenants },
   factories: readonly ModuleFactory[] = moduleCompositions,
 ): ComposedModules {
   const deps = moduleDependencies(inputs);
@@ -722,7 +721,7 @@ export function composeModules(
       ...taskRoutes(composed.taskOwners),
       ...settingsRoutes({ servesEmbeds: deps.embedOrigin !== null }),
       ...retentionRoutes,
-      ...erasureRoutes(deps.jobs, heldBy(composed.holds)),
+      ...erasureRoutes(deps.jobs, heldBy(composed.holds), deps.auth),
       route(
         getWarehouseSnapshot,
         warehouseSnapshotHandler({

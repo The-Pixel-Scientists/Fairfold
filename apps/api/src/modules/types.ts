@@ -32,7 +32,10 @@ import type {
 } from '../platform/files/index.ts';
 import type { membersWith } from '../platform/members.ts';
 import type { notesPlatform } from '../platform/notes/index.ts';
-import type { Contribution as ErasureContribution } from '../platform/erasure/index.ts';
+import type {
+  Contribution as ErasureContribution,
+  ErasureAuth,
+} from '../platform/erasure/index.ts';
 import type { ErasureHold } from '@pixel-scientists/domain/platform/subject-access';
 import type { Contribution as SubjectDataContribution } from '../platform/subject-access/index.ts';
 import type { Contribution as WarehouseContribution } from '../platform/warehouse/snapshot.ts';
@@ -133,6 +136,8 @@ export interface ModuleDependencies {
   readonly mail: Mail;
   /** The origin forms are framed from on a funder's website (ADR 0035), or null when none is configured. */
   readonly embedOrigin: string | null;
+  /** Signs a person out of one tenant when an erasure ends their membership; only the API has it. */
+  readonly auth: ErasureAuth;
   readonly outbound: Outbound;
   readonly settings: ModuleSettings;
   readonly platform: PlatformHelpers;
