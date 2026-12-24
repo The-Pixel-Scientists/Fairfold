@@ -100,9 +100,11 @@ describe('the landing page', () => {
     expect(await screen.findByText('1 supporter has waited too long for a thank-you')).toBeTruthy();
     expect(screen.getByText('2 regular gifts and pledges have a payment missing')).toBeTruthy();
     expect(screen.queryByText(/legacy was expected/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'Thank them' }).getAttribute('href')).toBe(
-      '/fundraising/thanks?show=late',
-    );
+    expect(
+      screen
+        .getByRole('link', { name: '1 supporter has waited too long for a thank-you' })
+        .getAttribute('href'),
+    ).toBe('/fundraising/thanks?show=late');
     const row = within(screen.getByRole('row', { name: /Three years of the minibus/ }));
     expect(row.getByText('Late')).toBeTruthy();
     expect(row.getByText('£40,000')).toBeTruthy();

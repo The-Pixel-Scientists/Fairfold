@@ -345,10 +345,16 @@ function Actions({ member, ask }: { member: Member; ask: (asking: Asking) => voi
   ];
   return (
     <>
-      {buttons.map(([kind, label]) => (
+      {buttons.map(([kind, label], index) => (
         <Button
           key={kind}
-          variant={kind === 'lapse' ? 'dangerOutline' : 'secondary'}
+          variant={
+            kind === 'lapse'
+              ? 'dangerOutline'
+              : index === 0 && (kind === 'renew' || kind === 'money')
+                ? 'primary'
+                : 'secondary'
+          }
           onClick={() => {
             ask(kind);
           }}

@@ -55,8 +55,9 @@ export function buttonLook(variant: ButtonVariant = 'secondary', className?: str
 export interface ButtonProps extends ComponentProps<'button'> {
   /**
    * Primary for the one main action on a page. For an action that cannot be
-   * undone: dangerOutline on the page or in a row, where it opens a
-   * confirmation, and danger for the button that confirms it.
+   * undone: dangerOutline on the page, where it opens a confirmation, and
+   * danger for the button that confirms it. ConfirmButton makes it quiet
+   * beside one row of many, where a column of red would shout.
    *
    * What acts on a row or a panel ("Change", "Remove", "Mark as done") is
    * secondary, and so is a link there that leads to where it is changed. A

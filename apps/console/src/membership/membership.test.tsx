@@ -195,6 +195,21 @@ describe('an application', () => {
 });
 
 describe('money', () => {
+  it('opens on what is still to pay, and shows everything when asked', async () => {
+    const user = userEvent.setup();
+    const sent = stub();
+    openConsole('/northfield/membership/money');
+    const stands = await screen.findByLabelText('Where it stands');
+    const asked = () => sent.filter(({ key }) => key.startsWith(`POST ${BASE}/charges/search`));
+    await waitFor(() => {
+      expect(asked().at(-1)?.body).toMatchObject({ status: 'open' });
+    });
+    await user.selectOptions(stands, 'Everything');
+    await waitFor(() => {
+      expect(asked().at(-1)?.body).not.toHaveProperty('status');
+    });
+  });
+
   const pay = `POST ${BASE}/charges/${CHARGE}/payments`;
 
   it('calls a charge by its kind once its words were erased with the member', async () => {

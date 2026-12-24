@@ -21,6 +21,8 @@ export { OwnLists } from './OwnLists.tsx';
 export { PersonPicker, PersonField, PickedField } from './PersonPicker.tsx';
 export type { Found, FoundPerson } from './PersonPicker.tsx';
 export { SearchForm } from './SearchForm.tsx';
+export { TodoList } from './TodoList.tsx';
+export type { TodoItem } from './TodoList.tsx';
 export { WaitingList } from './WaitingList.tsx';
 export type { WaitingItem } from './WaitingList.tsx';
 export { keep, send, moved, Entry, wrongIn, without, typedNumber } from './entries.tsx';

@@ -4,7 +4,6 @@ import {
   DataTable,
   EmptyState,
   Link,
-  Notice,
   PagedToolbar,
   PageHeader,
   Pager,
@@ -15,7 +14,9 @@ import {
   usePagedList,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import type { Column, NoticeTone, PagedList } from '@pixel-scientists/ui';
+import type { Column, PagedList } from '@pixel-scientists/ui';
+import { TodoList } from '@pixel-scientists/ui/tool';
+import type { TodoItem } from '@pixel-scientists/ui/tool';
 
 import { fundShowLabels, fundShows } from '../contracts/index.ts';
 import type { FundRow, FundsOverview, FundType, Period } from '../contracts/index.ts';
@@ -50,76 +51,55 @@ import {
 
 const TITLE = 'Fund Accounting';
 
-interface Step {
-  key: string;
-  tone: NoticeTone;
-  title: string;
-  detail: string;
-  to: string;
-  link: string;
-}
-
 /** What the figures say someone should look at, the most pressing first. */
-function stepsFor({ todo, warnDays, period }: FundsOverview): Step[] {
-  const steps: Step[] = [];
+function stepsFor({ todo, warnDays, period }: FundsOverview): TodoItem[] {
+  const steps: TodoItem[] = [];
   if (todo.fundsOver > 0) {
     steps.push({
-      key: 'over',
       tone: 'danger',
       title: `${count(todo.fundsOver, 'fund')} over budget`,
       detail: 'More is spent and promised than the budget for this period.',
       to: `${FUNDS_PATH}?show=over`,
-      link: 'See which',
     });
   }
   if (todo.movesWaiting > 0) {
     steps.push({
-      key: 'moves',
       tone: 'warning',
       title: `${count(todo.movesWaiting, 'move')} waiting for approval`,
       detail: 'The budgets do not change until someone other than whoever asked approves.',
       to: `${MOVES_PATH}?status=requested`,
-      link: 'Open the moves',
     });
   }
   if (todo.awardsUnfunded > 0) {
     steps.push({
-      key: 'unfunded',
       tone: 'warning',
       title: `${usesCount(todo.awardsUnfunded)} with no fund`,
       detail: 'Until each one draws on a fund, no budget shows what it costs.',
       to: `${AWARDS_PATH}?show=none`,
-      link: 'Choose their funds',
     });
   }
   if (todo.awardsUneven > 0) {
     steps.push({
-      key: 'uneven',
       tone: 'warning',
       title: `${usesCount(todo.awardsUneven)} whose funds do not add up`,
       detail: 'The funds cover less than it is worth, or more, often because its amount changed.',
       to: AWARDS_PATH,
-      link: 'Put them right',
     });
   }
   if (todo.fundsEnding > 0) {
     steps.push({
-      key: 'ending',
       tone: 'info',
       title: `${count(todo.fundsEnding, 'fund')} with a last day to spend coming up`,
       detail: `The last day is within ${count(warnDays, 'day')}, or has passed, and money is left.`,
       to: `${FUNDS_PATH}?show=ending`,
-      link: 'See which',
     });
   }
   if (todo.fundsUnbudgeted > 0 && period !== null) {
     steps.push({
-      key: 'unbudgeted',
       tone: 'info',
       title: `${count(todo.fundsUnbudgeted, 'fund')} with no budget for ${period.name}`,
       detail: 'Set a budget to see what is free, even if it is zero.',
       to: BUDGETS_PATH,
-      link: 'Set budgets',
     });
   }
   return steps;
@@ -249,26 +229,7 @@ function Funds({ loaded, list }: { loaded: Loaded; list: PagedList }) {
           <FigureStats label={`Open funds in ${totals.currency}`} figures={totals} />
         </section>
       ))}
-      {steps.length > 0 && (
-        <section aria-labelledby="funds-steps" className="flex flex-col gap-3">
-          <h2 id="funds-steps" className="text-lg font-semibold tracking-tight text-ink">
-            What needs doing
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {steps.map((step) => (
-              <li key={step.key}>
-                <Notice
-                  tone={step.tone}
-                  title={step.title}
-                  action={<Link to={step.to}>{step.link}</Link>}
-                >
-                  {step.detail}
-                </Notice>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <TodoList items={steps} />
       <Panel title="Funds">
         <PagedToolbar
           list={list}
