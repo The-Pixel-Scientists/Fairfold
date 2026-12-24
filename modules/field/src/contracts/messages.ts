@@ -7,7 +7,7 @@
 // detail of a problem the server answers, and the phone shows them beside
 // the work it kept.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const fieldMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
@@ -25,7 +25,7 @@ export type FieldMessage = (typeof fieldMessages)[keyof typeof fieldMessages];
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: FieldMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }
 
 /** The detail of each problem the Field App's routes answer with 400 or 409. */

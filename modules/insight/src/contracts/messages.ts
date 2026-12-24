@@ -6,7 +6,7 @@
 // as written from a catalogue, so messageForIssue() shows them on both
 // sides. Refusals are the detail of a problem the server answers.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const insightMessages = {
   reportName: 'Enter a name for the report.',
@@ -31,7 +31,7 @@ export type InsightMessage = (typeof insightMessages)[keyof typeof insightMessag
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: InsightMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }
 
 /** What an equality monitoring report shows in place of a table with too few responses. */

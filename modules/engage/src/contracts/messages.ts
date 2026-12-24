@@ -6,7 +6,7 @@
 // messageForIssue() shows them on both sides. Refusals are the detail of a
 // problem the server answers.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const engageMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
@@ -40,7 +40,7 @@ export type EngageMessage = (typeof engageMessages)[keyof typeof engageMessages]
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: EngageMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }
 
 /** The most people one mailing goes to. */

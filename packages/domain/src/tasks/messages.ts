@@ -4,7 +4,7 @@
 // words of docs/CONTENT-STYLE.md: what is wrong and how to fix it. No
 // message repeats a title or a name.
 
-import { catalogueParams } from '../platform/messages.ts';
+import { inOurWords } from '../platform/messages.ts';
 
 export const tasksMessages = {
   title: 'Say what needs doing, such as "Chase the signed agreement".',
@@ -27,5 +27,5 @@ export type TasksMessage = (typeof tasksMessages)[keyof typeof tasksMessages];
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: TasksMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }

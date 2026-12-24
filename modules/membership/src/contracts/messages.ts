@@ -6,7 +6,7 @@
 // from a catalogue, so messageForIssue() shows them on both sides. Refusals
 // are the detail of a problem the server answers.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const membershipMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
@@ -80,7 +80,7 @@ export type MembershipMessage = (typeof membershipMessages)[keyof typeof members
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: MembershipMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }
 
 /** The detail of each problem the module's routes answer: 400 at a field or for `page`, 409 for the rest. */

@@ -6,7 +6,7 @@
 // messageForIssue() shows them on both sides. Refusals are the detail of a
 // problem the server answers.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const dcaMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
@@ -83,7 +83,7 @@ export type DcaMessage = (typeof dcaMessages)[keyof typeof dcaMessages];
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: DcaMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }
 
 /** The detail of each problem dca's routes answer with 400 or 409. */

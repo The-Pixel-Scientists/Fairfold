@@ -7,7 +7,7 @@
 // detail of a problem the server answers, and none says anything about a
 // case the caller cannot open.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const caseMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
@@ -73,7 +73,7 @@ export type CaseMessage = (typeof caseMessages)[keyof typeof caseMessages];
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: CaseMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }
 
 /** The detail of each problem Case Management's routes answer with 400 or 409. */

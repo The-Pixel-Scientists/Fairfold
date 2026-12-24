@@ -20,7 +20,7 @@ export function line(max: number, empty: FinanceMessage) {
   return z
     .string()
     .trim()
-    .max(max, says(empty))
+    .max(max)
     .refine((value) => !HIDDEN.test(value), says(financeMessages.hiddenCharacters))
     .refine((value) => value !== '', says(empty));
 }

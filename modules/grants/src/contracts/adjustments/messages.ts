@@ -8,7 +8,7 @@
 // finds itself, such as a closing time before the round's, from the same
 // list.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const adjustmentMessages = {
   closesAt: 'Enter the new closing date and time.',
@@ -29,5 +29,5 @@ export type AdjustmentMessage = (typeof adjustmentMessages)[keyof typeof adjustm
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: AdjustmentMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }

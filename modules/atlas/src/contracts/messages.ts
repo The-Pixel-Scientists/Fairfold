@@ -6,7 +6,7 @@
 // messageForIssue() shows them on both sides. Refusals are the detail of a
 // problem the server answers.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const atlasMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
@@ -42,4 +42,4 @@ export const atlasMessages = {
 export type AtlasMessage = (typeof atlasMessages)[keyof typeof atlasMessages];
 
 /** Attaches a catalogue message to a check, so both sides show it. */
-export const says = (message: AtlasMessage) => ({ error: message, params: catalogueParams });
+export const says = (message: AtlasMessage) => inOurWords(message);

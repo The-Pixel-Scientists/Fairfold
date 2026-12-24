@@ -20,7 +20,7 @@ import { z } from 'zod';
 
 import { defineRoute } from '../api/route.ts';
 import { idSchema } from '../id.ts';
-import { catalogueParams } from '../platform/messages.ts';
+import { catalogueParams, inOurWords } from '../platform/messages.ts';
 import { moduleSchema } from '../platform/modules.ts';
 
 /** Text that must match `pattern`, with words that say how. */
@@ -28,7 +28,7 @@ const matching = (pattern: RegExp, message: string) =>
   z
     .string()
     .trim()
-    .refine((value) => pattern.test(value), { error: message, params: catalogueParams });
+    .refine((value) => pattern.test(value), inOurWords(message));
 
 export const feedKinds = ['bigquery', 'postgres'] as const;
 export type FeedKind = (typeof feedKinds)[number];
