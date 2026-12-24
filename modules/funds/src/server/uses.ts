@@ -51,6 +51,8 @@ const matches = (use: Use, show: UseShow): boolean => {
   if (show === 'all') return true;
   if (show === 'attention') return needsAttention(use);
   if (show === 'warned') return use.funds.some((fund) => fund.warnings.length > 0);
+  // Closed awards need no fund now, so they are out of this list as they are out of its count.
+  if (show === 'none') return !use.closed && use.state === 'none';
   return use.state === show;
 };
 
