@@ -9,6 +9,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
+import type { Contract, Project } from '@pixel-scientists/dca/contracts';
 import {
   accountsHolds,
   financeMessages,
@@ -213,7 +214,13 @@ const schedule = (contingent: number) =>
   });
 
 /** A payment the bank has made, as a finished run leaves it. */
-const pay = (source: string, amountMinor: number, paidOn: string, payee = trust): Promise<string> =>
+const pay = (
+  source: string,
+  amountMinor: number,
+  paidOn: string,
+  payee = trust,
+  [module, kind] = ['grants', 'award_payment'],
+): Promise<string> =>
   asMigratorIn(tenantA.id, async (client) => {
     const triggers = ['check_payment_request_insert', 'check_payment_request_again'];
     for (const name of triggers) {
@@ -227,8 +234,8 @@ const pay = (source: string, amountMinor: number, paidOn: string, payee = trust)
       base_currency: 'GBP',
       currency: 'GBP',
       due_on: paidOn,
-      source_module: 'grants',
-      source_kind: 'award_payment',
+      source_module: module,
+      source_kind: kind,
       source_id: source,
       status: 'paid',
       requested_by: clerk.id,
@@ -318,7 +325,13 @@ describe('practice accounts', () => {
     const saved = await save(
       {
         sends: ['awards', 'payments', 'returns', 'repayments', 'owed'],
-        accounts: { grants: '300', payable: null, bank: 'practice-current', returned: null },
+        accounts: {
+          grants: '300',
+          work: '320',
+          payable: null,
+          bank: 'practice-current',
+          returned: null,
+        },
         programmeCategoryId: 'programme',
       },
       link,
@@ -341,7 +354,15 @@ describe('practice accounts', () => {
     expect(await send([award as ReadyRecord])).toEqual({ queued: 0, skipped: 1 });
     const { link } = await overview();
     await save(
-      { accounts: { grants: '300', payable: '840', bank: 'practice-current', returned: null } },
+      {
+        accounts: {
+          grants: '300',
+          work: '320',
+          payable: '840',
+          bank: 'practice-current',
+          returned: null,
+        },
+      },
       link,
     );
     await ok(
@@ -460,7 +481,7 @@ describe('Xero', () => {
       {
         sends: ['payments'],
         paymentsAs: 'bill',
-        accounts: { grants: '300', payable: '840', bank: standInBank, returned: null },
+        accounts: { grants: '300', work: '320', payable: '840', bank: standInBank, returned: null },
         fundCategoryId: standInCategories.fund,
       },
       link,
@@ -586,7 +607,10 @@ describe('Xero', () => {
     const [failed] = await records('?show=failed');
     expect(failed).toMatchObject({ problem: 'refused', problemDetail: 'Period is locked.' });
     const { link } = await overview();
-    await save({ accounts: { grants: null, payable: null, bank: null, returned: null } }, link);
+    await save(
+      { accounts: { grants: null, work: null, payable: null, bank: null, returned: null } },
+      link,
+    );
     await refused(
       call(clerk, 'POST', `${LINK}/records/${failed?.id ?? ''}/retry`),
       accountsHolds.no_account,
@@ -599,7 +623,7 @@ describe('Xero', () => {
       {
         sends: ['payments'],
         paymentsAs: 'spend',
-        accounts: { grants: '300', payable: '840', bank: standInBank, returned: null },
+        accounts: { grants: '300', work: '320', payable: '840', bank: standInBank, returned: null },
         fundCategoryId: null,
       },
       link,
@@ -617,5 +641,70 @@ describe('Xero', () => {
     await work('send');
     const [failed] = (await records('?show=failed')).filter((entry) => entry.sourceId === paid);
     expect(failed).toMatchObject({ problem: 'no_payee', partyName: null, problemDetail: null });
+  });
+
+  it('puts a payment for work of their own to its own account, and never to grants', async () => {
+    await switchModule(tenantA, 'dca');
+    const runner = await addActor(tenantA, ['activities_manager']);
+    const project = await ok<Project>(
+      call(runner, 'POST', '/projects', {
+        reference: 'P-001',
+        name: 'Harbour tool library',
+        summary: '',
+        kindKey: 'delivery',
+        stageKey: 'running',
+        activityKey: null,
+        leadId: null,
+        startsOn: null,
+        endsOn: null,
+        currency: 'GBP',
+        frameworkIds: [],
+      }),
+      201,
+    );
+    const contract = await ok<Contract>(
+      call(runner, 'POST', '/supplier-contracts', {
+        projectId: project.id,
+        purchaseId: null,
+        supplierId: trust,
+        reference: 'C-001',
+        title: 'Shelving',
+        categoryKey: 'materials',
+        valueMinor: 80_000,
+        signedOn: null,
+        startsOn: daysAgo(10),
+        endsOn: null,
+        noticeDays: null,
+        renews: false,
+        reason: '',
+      }),
+      201,
+    );
+    const { payments } = await ok<Contract>(
+      call(runner, 'POST', `/supplier-contracts/${contract.id}/payments`, {
+        description: '',
+        dueOn: daysAgo(1),
+        amountMinor: 80_000,
+      }),
+    );
+    const { link } = await overview();
+    const accounts = { grants: '300', payable: '840', bank: standInBank, returned: null };
+    const sends = { sends: ['payments'], paymentsAs: 'spend' } as const;
+    await save({ ...sends, sends: ['payments'], accounts: { ...accounts, work: null } }, link);
+    const paid = await pay(payments[0]?.id ?? '', 80_000, daysAgo(1), trust, [
+      'dca',
+      'contract_payment',
+    ]);
+    const theirs = async () => (await ready()).find(({ sourceId }) => sourceId === paid);
+    expect(await theirs()).toMatchObject({
+      detail: 'Harbour tool library',
+      path: `/activities/projects/${project.id}`,
+      holds: ['no_account'],
+    });
+    await save({ accounts: { ...accounts, work: '320' } }, (await overview()).link);
+    expect(await theirs()).toMatchObject({
+      holds: [],
+      lines: [{ account: '320', amountMinor: 80_000 }, { bank: true }],
+    });
   });
 });

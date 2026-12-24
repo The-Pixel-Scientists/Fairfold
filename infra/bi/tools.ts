@@ -255,6 +255,10 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
     },
     { module: 'atlas', tables: fed({ atlas_gap: [] }) },
     {
+      module: 'finder',
+      tables: fed({ finder_opportunity: [], finder_bid: [], finder_report: [] }),
+    },
+    {
       module: 'engage',
       tables: fed({
         engage_mailing: [],
@@ -289,6 +293,30 @@ async function snapshot(tenantId: string, count: number): Promise<string> {
     { module: 'field', tables: fed({ field_submission: [] }) },
     { module: 'cases', tables: fed({ case_service: [], case_month: [] }) },
     { module: 'connect', tables: fed({ agent_proposal: [] }) },
+    {
+      module: 'dca',
+      tables: fed({
+        dca_project: [],
+        dca_milestone: [],
+        dca_partner: [],
+        dca_budget_line: [],
+        dca_cost: [],
+        dca_contract: [],
+        dca_contract_payment: [],
+        dca_support: [],
+      }),
+    },
+    {
+      module: 'fundraising',
+      tables: fed({
+        fundraising_campaign: [],
+        fundraising_ask: [],
+        fundraising_promise: [],
+        fundraising_legacy: [],
+        fundraising_gift: [],
+        fundraising_claim: [],
+      }),
+    },
     {
       module: 'forms',
       tables: fed({ forms_form: [], forms_response: [], forms_answer: [] }),

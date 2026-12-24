@@ -1707,6 +1707,7 @@ export interface Routes {
       readonly indicatorId?: string;
       readonly programmeId?: string;
       readonly applicationId?: string;
+      readonly projectId?: string;
       readonly cursor?: string;
     };
     body: undefined;
@@ -1718,10 +1719,11 @@ export interface Routes {
         readonly programmeId: string | null;
         readonly applicationId: string | null;
         readonly reportId: string | null;
+        readonly projectId: string | null;
         readonly periodStart: string;
         readonly periodEnd: string;
         readonly value: number;
-        readonly source: 'manual' | 'monitoring_report';
+        readonly source: 'manual' | 'monitoring_report' | 'project';
         readonly recordedAt: string;
         readonly updatedAt: string;
         readonly evidenceCount: number;
@@ -1740,6 +1742,7 @@ export interface Routes {
       readonly programmeId: string | null;
       readonly applicationId?: string | null;
       readonly reportId?: string | null;
+      readonly projectId?: string | null;
       readonly periodStart: string;
       readonly periodEnd: string;
       readonly value: number;
@@ -1753,12 +1756,13 @@ export interface Routes {
       readonly programmeId: string | null;
       readonly applicationId: string | null;
       readonly reportId: string | null;
+      readonly projectId: string | null;
       readonly periodStart: string;
       readonly periodEnd: string;
       readonly value: number;
       readonly note: string;
       readonly evidence: readonly { readonly fileId: string; readonly caption: string }[];
-      readonly source: 'manual' | 'monitoring_report';
+      readonly source: 'manual' | 'monitoring_report' | 'project';
       readonly recordedAt: string;
       readonly updatedAt: string;
     };
@@ -1775,12 +1779,13 @@ export interface Routes {
       readonly programmeId: string | null;
       readonly applicationId: string | null;
       readonly reportId: string | null;
+      readonly projectId: string | null;
       readonly periodStart: string;
       readonly periodEnd: string;
       readonly value: number;
       readonly note: string;
       readonly evidence: readonly { readonly fileId: string; readonly caption: string }[];
-      readonly source: 'manual' | 'monitoring_report';
+      readonly source: 'manual' | 'monitoring_report' | 'project';
       readonly recordedAt: string;
       readonly updatedAt: string;
     };
@@ -1801,12 +1806,13 @@ export interface Routes {
       readonly programmeId: string | null;
       readonly applicationId: string | null;
       readonly reportId: string | null;
+      readonly projectId: string | null;
       readonly periodStart: string;
       readonly periodEnd: string;
       readonly value: number;
       readonly note: string;
       readonly evidence: readonly { readonly fileId: string; readonly caption: string }[];
-      readonly source: 'manual' | 'monitoring_report';
+      readonly source: 'manual' | 'monitoring_report' | 'project';
       readonly recordedAt: string;
       readonly updatedAt: string;
     };
@@ -1911,6 +1917,40 @@ export interface Routes {
           readonly unitLabel: string;
         };
       }[];
+    };
+  };
+  /** Read what one of the charity's own projects achieved against its frameworks */
+  'GET /console/project-outcomes': {
+    params: undefined;
+    query: { readonly projectId: string };
+    body: undefined;
+    answer: {
+      readonly name: string;
+      readonly frameworks: readonly {
+        readonly id: string;
+        readonly name: string;
+        readonly archived: boolean;
+        readonly indicators: readonly {
+          readonly id: string;
+          readonly name: string;
+          readonly outcome: string;
+          readonly unit: 'count' | 'people' | 'percentage' | 'money' | 'hours' | 'number';
+          readonly unitLabel: string;
+          readonly value: number | null;
+          readonly resultCount: number;
+          readonly latestPeriodEnd: string | null;
+        }[];
+      }[];
+      readonly results: readonly {
+        readonly id: string;
+        readonly frameworkId: string;
+        readonly indicatorId: string;
+        readonly periodStart: string;
+        readonly periodEnd: string;
+        readonly value: number;
+        readonly evidenceCount: number;
+      }[];
+      readonly more: number;
     };
   };
   /** Read an organisation with its lists, external references and timeline summary */

@@ -17,6 +17,7 @@ export { versionFile } from './documents.ts';
 export { uploadedProfileFile } from './files.ts';
 export { scanDocumentReminders, sendDocumentReminder } from './reminders.ts';
 export { passportErasure } from './erasure.ts';
+export { profileFacts, type ProfileFact } from './facts.ts';
 export { passportRepoint } from './repoint.ts';
 export { receivedFile } from './requests.ts';
 export { copySharedDocument, type CopyOutcome } from './copies.ts';

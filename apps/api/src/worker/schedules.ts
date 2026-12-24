@@ -18,9 +18,10 @@
 // the working day starts. Volunteers' checks and training that lapse follow at
 // 07:50. Candidates' records whose time is up are deleted at 04:40, before
 // anyone starts work. The accounts package is asked where each record sent to
-// it stands at 05:10, before anyone is at work in either.
-// Members who watch a form are told of its new responses every quarter of an
-// hour, off the quarters the other jobs keep.
+// it stands at 05:10, before anyone is at work in either. Members are
+// asked to renew and reminded at 08:15, so an email comes at a sensible hour.
+// Members of staff who watch a form are told of its new responses every
+// quarter of an hour, off the quarters the other jobs keep.
 
 import { defineSchedule, type JobSchedule } from '@pixel-scientists/db/jobs';
 
@@ -37,6 +38,7 @@ import {
   formsFanOutQueue,
   volunteersFanOutQueue,
   peopleFanOutQueue,
+  membershipFanOutQueue,
 } from './jobs/index.ts';
 import { auditPurgeQueue, retentionSweepQueue } from './jobs/retention.ts';
 import { openGrantsQueue } from './jobs/open-grants.ts';
@@ -53,6 +55,7 @@ export const schedules: readonly JobSchedule[] = [
   defineSchedule(auditPurgeQueue, '30 3 * * *', { target: retentionSweepQueue.name }),
   defineSchedule(connectFanOutQueue, '20 4 * * *', { target: 'connect.sweep' }),
   defineSchedule(peopleFanOutQueue, '40 4 * * *', { target: 'people.clear_scan' }),
+  defineSchedule(membershipFanOutQueue, '15 8 * * *', { target: 'membership.daily_scan' }),
   defineSchedule(financeFanOutQueue, '10 5 * * *', { target: 'finance.accounts_scan' }),
   defineSchedule(openGrantsQueue, '45 4 * * *', {}),
   defineSchedule(sanctionsListQueue, '15 6 * * *', {}),

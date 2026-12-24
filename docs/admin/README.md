@@ -88,6 +88,14 @@ looks after your servers.
     causes few others reach.
 31. [AI agents](ai-agents.md): letting an agent read, and deciding on the
     changes it proposes.
+32. [Bid Manager](bid-manager.md): for organisations that apply for grants. Find
+    funders, write bids, have them signed off, and see how they go.
+33. [Projects, buying and contracts](activities.md): run your own work beside
+    your grants, and report the two together.
+34. [Supporters, gifts and Gift Aid](fundraising.md): record what people give,
+    thank them, run campaigns and claim Gift Aid.
+35. [Membership](membership.md): grades and prices, renewals, money, events,
+    professional development and the directory.
 
 17. [Bringing data in](bringing-data-in.md): records from the system you use
     today, and later files that update them.

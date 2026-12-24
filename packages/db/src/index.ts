@@ -50,6 +50,7 @@ export { asMailLogger, asOperator, asWarehouseReader, withOperator } from './ope
 export { recordsByPurpose, recordsOfProcessing } from './records-of-processing.ts';
 export { attempt } from './savepoint.ts';
 export { funderFormats, funderToday } from './funder-day.ts';
+export { drawSample, randomSeed, rankOf } from './sample.ts';
 export { sessionContext, touchSession, type SessionContextRow } from './sessions.ts';
 export { isLoopbackHost, readSecret, readSetting, type Env } from './settings.ts';
 export {

@@ -2,7 +2,7 @@
 //
 // The downs of migrations 0183 and 0184 refuse, changing nothing, while a
 // connect table holds a row, even one that row-level security hides from
-// migrator. Migration 0442's down leaves every client reading only. Each
+// migrator. Migration 0453's down leaves every client reading only. Each
 // runs in a transaction that is always rolled back.
 
 import { readFile } from 'node:fs/promises';
@@ -27,9 +27,9 @@ describe('the connect migrations, down', { timeout: 30_000 }, () => {
     });
   });
 
-  it('0442 takes away what a client may change, and revokes one left with nothing to read', async () => {
+  it('0453 takes away what a client may change, and revokes one left with nothing to read', async () => {
     const down = await readFile(
-      join(MIGRATIONS_FOLDER, '0442_connect_client_changes', 'down.sql'),
+      join(MIGRATIONS_FOLDER, '0453_connect_client_changes', 'down.sql'),
       'utf8',
     );
     const tenant = await createTestTenant();

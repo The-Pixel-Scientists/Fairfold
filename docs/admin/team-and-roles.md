@@ -49,6 +49,8 @@ permissions whatever it is called.
 | Case worker           | Take in referrals and work on the cases they are on. Needs Case Management to be on, like the next two                                                                                                                                |
 | Case manager          | The same, and decide referrals, say who is on a case, copy or erase one, and see the figures                                                                                                                                          |
 | Safeguarding lead     | Read the cases they are on, restrict one, open one in an emergency for an hour, and check others' emergencies                                                                                                                         |
+| Bid manager           | Keep funders and funds, write bids and keep answers to use again. Needs the Bid Manager module to be on                                                                                                                               |
+| Sign off bids         | Read bids, and sign them off or turn them back. Nobody signs off a bid they put forward. Needs the Bid Manager module to be on                                                                                                        |
 
 The first three are the roles most funders use. The rest matter only when
 their module is on. [Case Management](case-management.md#who-can-do-what) says

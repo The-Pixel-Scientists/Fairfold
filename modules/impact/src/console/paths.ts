@@ -8,6 +8,9 @@ export const NEW_FRAMEWORK_PATH = '/impact/new';
 /** A submission's page in Grants, which a result from a grantee's report links to. */
 export const submissionPath = (applicationId: string) => `/submissions/${applicationId}`;
 
+/** A project's page in Activities, which a result from one links to. */
+export const projectPath = (projectId: string) => `/activities/projects/${projectId}`;
+
 export const frameworkPath = (frameworkId: string) => `/impact/${frameworkId}`;
 export const editFrameworkPath = (frameworkId: string) => `/impact/${frameworkId}/edit`;
 export const rollupPath = (frameworkId: string) => `/impact/${frameworkId}/roll-up`;

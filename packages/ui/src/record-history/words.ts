@@ -3,7 +3,7 @@
 // The log's facts in the content style's words: dates as 14 October 2026,
 // 2:05pm, codes as plain names, and values as text.
 
-import { momentWords, modules } from '@pixel-scientists/domain/platform';
+import { formatDay, momentWords, modules } from '@pixel-scientists/domain/platform';
 import { auditClientWords } from '@pixel-scientists/domain/platform/audit-log';
 import type { AuditEvent } from '@pixel-scientists/domain/platform/audit-log';
 
@@ -50,11 +50,13 @@ export function entityLabel(entityType: string): string {
 export const entityModule = (entityType: string): string =>
   moduleLabel(entityType.split('.')[0] ?? '');
 
-/** The column a field id names, as words: `party.person.family_name` is "Family name". Form fields have no name to show. */
+/** The column a field id names, as words: `party.person.family_name` is "Family name", and `finder.bid.stage_id` is "Stage". Form fields have no name to show. */
 export function fieldLabel(fieldId: string): string {
   const name = fieldId.split('.')[2];
-  return name === undefined ? 'Form answer' : spaced(name);
+  return name === undefined ? 'Form answer' : spaced(name.replace(/(?<=.)_(?:id|minor)$/, ''));
 }
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 type Kept = Exclude<AuditEvent['changes'][string]['before'], undefined>;
 
@@ -63,6 +65,7 @@ export function valueText(value: Kept): string {
   if (Array.isArray(value)) return value.length === 0 ? 'None' : value.map(valueText).join(', ');
   if (value === null) return 'Empty';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'string' && DAY.test(value)) return formatDay(value);
   return String(value);
 }
 

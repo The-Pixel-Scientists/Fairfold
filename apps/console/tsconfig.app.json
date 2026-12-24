@@ -14,6 +14,7 @@
   "include": [
     "src",
     "package.json",
+    "../../test/fixtures/membership/console.json",
     "../../test/fixtures/people/console.json",
     "../../test/fixtures/volunteers/console.json"
   ],
@@ -52,6 +53,12 @@
       "path": "../../modules/funds/tsconfig.web.json"
     },
     {
+      "path": "../../modules/dca/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/fundraising/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/governance/tsconfig.web.json"
     },
     {
@@ -61,10 +68,16 @@
       "path": "../../modules/atlas/tsconfig.web.json"
     },
     {
+      "path": "../../modules/finder/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/engage/tsconfig.web.json"
     },
     {
       "path": "../../modules/volunteers/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/membership/tsconfig.web.json"
     },
     {
       "path": "../../modules/people/tsconfig.web.json"

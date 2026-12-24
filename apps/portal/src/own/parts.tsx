@@ -190,3 +190,23 @@ export function Standing({ words }: { words: string }) {
     </p>
   );
 }
+
+export interface Fact {
+  term: string;
+  words: string;
+}
+
+/** Short facts, each under what it is. Lay them out with `className`. */
+export function Facts({ facts, className }: { facts: readonly Fact[]; className: string }) {
+  if (facts.length === 0) return null;
+  return (
+    <dl className={className}>
+      {facts.map(({ term, words }) => (
+        <div key={term} className="flex flex-col gap-0.5">
+          <dt className="text-sm font-medium text-muted">{term}</dt>
+          <dd className="text-body text-ink [overflow-wrap:anywhere]">{words}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

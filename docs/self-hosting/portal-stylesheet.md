@@ -15,8 +15,8 @@ column or a line under the header.
 
 It is on the portal's pages for finding a grant, applying, answering a form,
 reading a decision, messages, grants and progress reports, for the
-organisations a person applies for, for jobs and volunteering, and on the
-public page of what you fund.
+organisations a person applies for, for jobs and volunteering, for members'
+events, development and directory, and on the public page of what you fund.
 
 It is never on:
 
@@ -25,6 +25,8 @@ It is never on:
 - a person's own details, account safety, contact choices and requests about
   their data;
 - applying for a job or to volunteer;
+- joining, renewing or leaving as a member, and what a member lets the
+  directory show;
 - the page where an applicant checks and sends an application, a grant
   agreement, and the equality monitoring questions;
 - forms shown on another website.

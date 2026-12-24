@@ -685,8 +685,11 @@ describe('the policy before the transaction', () => {
       '/console/probes/finance-payment-runs-release',
       '/console/probes/finance-accounts-manage',
       '/console/probes/governance-trustees-manage',
+      '/console/probes/dca-purchases-approve',
+      '/console/probes/fundraising-claims-manage',
       '/console/probes/connect-clients-manage',
       '/console/probes/people-vacancies-approve',
+      '/console/probes/membership-applications-decide',
       '/console/probes/cases-records-restrict',
     ]);
     const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);

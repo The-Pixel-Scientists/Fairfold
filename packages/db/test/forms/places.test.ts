@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A form's places, one response from each person, and following responses up
-// (migration 0447): the last place goes to one of two people who ask at
+// (migration 0458): the last place goes to one of two people who ask at
 // once; a response marked as spam gives its place back; an anonymous form
 // counts signed-in responses too; a repeat of the request that took the
 // last place still gets its answer; the database sets when a response was

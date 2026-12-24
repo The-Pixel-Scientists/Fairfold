@@ -110,6 +110,7 @@ export {
   momentWords,
   numberFormatOf,
   numberMarks,
+  organisationFormats,
   plainAmount,
   plainNumber,
   setFormats,
@@ -166,7 +167,7 @@ export {
   type Money,
   splitMinor,
 } from './money.ts';
-export { addDays, todayIn } from './today.ts';
+export { addDays, addMonths, todayIn } from './today.ts';
 export { instantAt, localAt } from './clock.ts';
 export type {
   NoticeOutcome,

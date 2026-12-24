@@ -161,7 +161,7 @@ export async function readAuditPage(
   const last = rows.at(-1);
   const more = found.length > PAGE_SIZE && last !== undefined;
 
-  // A client's change names the member who approved it beside the client (migration 0442).
+  // A client's change names the member who approved it beside the client (migration 0453).
   const approverOf = (row: (typeof rows)[number]): string | null =>
     row.client_id === null ? null : row.origin_membership_id;
   const actorIds = [...new Set(rows.flatMap((row) => row.actor_id ?? approverOf(row) ?? []))];

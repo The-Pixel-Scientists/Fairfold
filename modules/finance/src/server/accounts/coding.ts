@@ -6,7 +6,8 @@
 // is ready, what is sent and what is tried again.
 //
 // A part goes to its fund's account, then its programme's, then the one
-// for grants as a whole. Where awards are sent, what an award owes sits in
+// for grants as a whole, or for a project of the organisation's own the one
+// for its own work. Where awards are sent, what an award owes sits in
 // grants payable, so a payment on it comes off there and its cost is not
 // counted twice.
 
@@ -51,8 +52,8 @@ export interface Entry extends Source {
   readonly path: string | null;
   readonly programmeId: string | null;
   readonly funds: readonly FundPart[];
-  /** Where its parts go: the cost of grants, what is owed on them, money come back, or a kind of money owed. */
-  readonly to: 'cost' | 'payable' | 'returned' | { readonly owedKind: string };
+  /** Where its parts go: the cost of grants, the cost of the organisation's own work, what is owed on them, money come back, or a kind of money owed. */
+  readonly to: 'cost' | 'work' | 'payable' | 'returned' | { readonly owedKind: string };
   readonly settles: Settles | null;
 }
 
@@ -118,11 +119,12 @@ export function codeEntry(entry: Entry, setup: Setup): Coded {
     entry.programmeId === null ? undefined : setup.mappingOf('programme', entry.programmeId);
   const owedKind =
     typeof entry.to === 'object' ? setup.mappingOf('owed_kind', entry.to.owedKind) : undefined;
-  const { grants, payable, returned } = settings.accounts;
+  const { grants, work, payable, returned } = settings.accounts;
 
   const accountFor = (fund: Mapping | undefined): string | null => {
     const cost = fund?.accountCode ?? programme?.accountCode ?? grants;
     if (entry.to === 'cost') return cost;
+    if (entry.to === 'work') return fund?.accountCode ?? work;
     if (entry.to === 'payable') return payable;
     if (entry.to === 'returned') return returned ?? cost;
     return owedKind?.accountCode ?? returned ?? cost;

@@ -53,7 +53,7 @@ export const wordingGroups = {
   },
   forms: {
     tool: 'forms',
-    title: 'Forms',
+    title: 'Kinds of form and response',
     hint: 'What your team calls each kind of standalone form, and how far it has got with a response. Application and progress report forms are made in Programmes.',
   },
   grantStatuses: {

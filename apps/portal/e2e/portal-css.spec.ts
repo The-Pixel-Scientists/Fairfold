@@ -31,6 +31,7 @@ async function open(page: Page, path: string) {
         portalCss: true,
       },
     },
+    'GET /public/tenants/northfield/rounds': { status: 200, body: { rounds: [] } },
   });
   for (const [address, width] of [
     ['portal.css', 7],

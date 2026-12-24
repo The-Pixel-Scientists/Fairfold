@@ -285,11 +285,11 @@ describe('where notes are never returned', () => {
         embedOrigins: () => Promise.resolve([]),
       },
     });
-    // Notes on a form's response, a case and a gap in the Funding Map are those modules' own, not an application's.
+    // Some tools keep notes of their own, not on an application.
     const noteRoutes = routes.filter(
       ({ contract }) =>
         /\/(notes|mentionable-members)/.test(contract.path) &&
-        !['forms', 'cases', 'atlas'].includes(contract.module),
+        !['forms', 'cases', 'atlas', 'finder'].includes(contract.module),
     );
 
     expect(noteRoutes).toHaveLength(3);

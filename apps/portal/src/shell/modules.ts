@@ -15,6 +15,7 @@ import {
   APPLICATIONS_PATH,
   FORM_RESPONSES_PATH,
   JOB_APPLICATIONS_PATH,
+  MY_MEMBERSHIP_PATH,
   PROFILE_PATH,
   VOLUNTEERING_PATH,
 } from '../paths.ts';
@@ -75,6 +76,14 @@ export const peopleModule: PortalModule = {
   load: () => import('@pixel-scientists/people/portal'),
 };
 
+export const membershipModule: PortalModule = {
+  id: 'membership',
+  label: 'Membership',
+  description: 'Join or renew, book events, and record your professional development.',
+  path: MY_MEMBERSHIP_PATH,
+  load: () => import('@pixel-scientists/membership/portal'),
+};
+
 /** For anyone signed in, about the data the funder holds on them (#398, ADR 0070). */
 export const yourDataModule: PortalModule = {
   id: 'privacy',
@@ -99,6 +108,7 @@ export const portalModules: readonly PortalModule[] = [
   boardModule,
   volunteersModule,
   peopleModule,
+  membershipModule,
   yourDataModule,
 ];
 

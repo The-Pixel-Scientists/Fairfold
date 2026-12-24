@@ -57,8 +57,8 @@ Open **Settings** on the same page.
   first and then a payment against it.
 - **How journals, bills and invoices arrive**: as drafts someone approves in
   your accounts, or ready to use.
-- **Where it goes**: an account each for grants awarded, grants payable, the
-  bank and money paid back.
+- **Where it goes**: an account each for grants awarded, work you run
+  yourselves, grants payable, the bank and money paid back.
 - **Tracking categories** for programmes and for funds, if you use them.
 
 Under **Programmes, funds and kinds** you can give any of them an account of

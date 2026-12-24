@@ -29,6 +29,10 @@ const of = (from: string, ids: Record<string, string>, where?: string): Place =>
 const onSubmission = (table: string, param: string) =>
   of(table, { [param]: 'id', submissionId: 'application_id' });
 
+/** A record of one of the charity's own projects. */
+const onProject = (table: string, param: string) =>
+  of(table, { [param]: 'id', projectId: 'project_id' });
+
 /** The same record as its applicant reaches it. */
 const onApplication = (table: string, param: string): Place => ({
   from: table,
@@ -84,6 +88,23 @@ const onPanel = (step: 'sift' | 'interview'): Place => ({
       : "s.interviews AND t.kind = 'interview' AND d.file_id IS NOT NULL",
   membership: 's.membership_id',
 });
+
+/** A member's own record, as they reach it in the portal. Few of the demo's members sign in. */
+const ofMember = (
+  from: string,
+  ids: Record<string, string>,
+  member: string,
+  where = '',
+): Place => ({
+  from,
+  ids,
+  where: `EXISTS (SELECT FROM party.person p WHERE p.id = ${memberIs(member)} AND p.user_id IS NOT NULL)${where}`,
+  person: memberIs(member),
+});
+
+function memberIs(member: string): string {
+  return `(SELECT belongs.person_id FROM membership.member belongs WHERE belongs.id = ${member})`;
+}
 
 /** What the funder's trustee reaches in the portal, with the account that took up the invitation. */
 const ofTrustee = (from: string, param: string, where?: string): Place => ({
@@ -374,6 +395,54 @@ export const places: Readonly<Record<string, Place>> = {
     recordId: 'id',
   }),
 
+  // Activities.
+  '/console/projects/:projectId': of('dca.project', { projectId: 'id' }, 'closed_at IS NULL'),
+  '/console/projects/:projectId/milestones/:milestoneId': onProject('dca.milestone', 'milestoneId'),
+  '/console/projects/:projectId/team/:teamMemberId': onProject('dca.team_member', 'teamMemberId'),
+  '/console/projects/:projectId/partners/:partnerId': onProject('dca.partner', 'partnerId'),
+  '/console/projects/:projectId/costs/:costId': onProject('dca.cost', 'costId'),
+  '/console/projects/:projectId/documents/:documentId': onProject('dca.document', 'documentId'),
+  '/console/purchases/:purchaseId': of('dca.purchase', { purchaseId: 'id' }),
+  '/console/purchases/:purchaseId/quotes/:quoteId': of('dca.quote', {
+    purchaseId: 'purchase_id',
+    quoteId: 'id',
+  }),
+  '/console/purchases/:purchaseId/approvals/:purchaseApprovalId': of('dca.purchase_approval', {
+    purchaseId: 'purchase_id',
+    purchaseApprovalId: 'id',
+  }),
+  '/console/supplier-contracts/:supplierContractId': of('dca.contract', {
+    supplierContractId: 'id',
+  }),
+  '/console/supplier-contracts/:supplierContractId/payments/:contractPaymentId': of(
+    'dca.contract_payment',
+    { supplierContractId: 'contract_id', contractPaymentId: 'id' },
+  ),
+  '/console/grantee-support/:supportId': of('dca.support', { supportId: 'id' }),
+  '/console/grantees/:granteeId': of('dca.support', { granteeId: 'grantee_party_id' }),
+  '/console/activity-shared-costs/:sharedCostId': of('dca.shared_cost', { sharedCostId: 'id' }),
+
+  // Fundraising.
+  '/console/supporters/:supporterId': of(
+    'fundraising.gift',
+    { supporterId: 'donor_party_id' },
+    'donor_party_id IS NOT NULL',
+  ),
+  '/console/gifts/:giftId': of('fundraising.gift', { giftId: 'id' }),
+  '/console/promised-gifts/:promiseId': of('fundraising.promise', { promiseId: 'id' }),
+  '/console/legacies/:legacyId': of('fundraising.legacy', { legacyId: 'id' }),
+  '/console/fundraising-campaigns/:campaignId': of('fundraising.campaign', { campaignId: 'id' }),
+  '/console/fundraising-asks/:askId': of('fundraising.ask', { askId: 'id' }),
+  '/console/gift-aid-declarations/:declarationId': of('fundraising.declaration', {
+    declarationId: 'id',
+  }),
+  '/console/gift-aid-claims/:claimId': of('fundraising.claim', { claimId: 'id' }),
+  '/console/gift-aid-claims/:claimId/lines/:claimLineId': of('fundraising.claim_line', {
+    claimId: 'claim_id',
+    claimLineId: 'id',
+  }),
+  '/console/supporter-letters/:letterId': of('fundraising.letter', { letterId: 'id' }),
+
   // Fund Accounting.
   '/console/fund-periods/:periodId': of('funds.period', { periodId: 'id' }),
   '/console/funds/:fundId': of('funds.fund', { fundId: 'id' }),
@@ -497,6 +566,97 @@ export const places: Readonly<Record<string, Place>> = {
     'people.offer',
     {},
     'candidate_id',
+  ),
+
+  // Membership.
+  '/console/membership/organisations/:organisationId/contacts': of(
+    'membership.member',
+    { organisationId: 'organisation_id' },
+    'organisation_id IS NOT NULL',
+  ),
+  '/console/membership/members/:memberId': of(
+    'membership.member',
+    { memberId: 'id' },
+    "status = 'member'",
+  ),
+  '/console/membership/members/:memberId/evidence/:fileId': of('membership.evidence', {
+    memberId: 'member_id',
+    fileId: 'file_id',
+  }),
+  '/console/membership/applications/:applicationId': of(
+    'membership.application',
+    { applicationId: 'id' },
+    "status = 'waiting'",
+  ),
+  '/console/membership/charges/:chargeId': of(
+    'membership.charge',
+    { chargeId: 'id' },
+    "status = 'open'",
+  ),
+  '/console/membership/charges/:chargeId/payments/:paymentId': of(
+    'membership.payment',
+    { chargeId: 'charge_id', paymentId: 'id' },
+    "kind = 'payment'",
+  ),
+  '/console/membership/events/:eventId': of('membership.event', { eventId: 'id' }),
+  '/console/membership/events/:eventId/bookings/:bookingId': of('membership.booking', {
+    eventId: 'event_id',
+    bookingId: 'id',
+  }),
+  '/console/membership/events/:eventId/attendance': of('membership.booking', {
+    eventId: 'event_id',
+    bookingId: 'id',
+  }),
+  '/console/membership/reviews/:reviewId': of(
+    'membership.review',
+    { reviewId: 'id' },
+    'closed_at IS NULL',
+  ),
+  '/console/membership/reviews/:reviewId/members/:memberId': of(
+    'membership.review_member',
+    { reviewId: 'review_id', memberId: 'member_id' },
+    "status = 'returned'",
+  ),
+  '/portal/membership/:memberId': ofMember(
+    'membership.member own',
+    { memberId: 'own.id' },
+    'own.id',
+  ),
+  '/portal/membership/:memberId/application': ofMember(
+    'membership.application',
+    { memberId: 'member_id' },
+    'member_id',
+    " AND status = 'waiting'",
+  ),
+  '/portal/membership/grades/:gradeId': of(
+    'membership.grade',
+    { gradeId: 'id' },
+    'open AND archived_at IS NULL',
+  ),
+  '/portal/membership/events/:eventId/place': ofMember(
+    'membership.booking',
+    { eventId: 'event_id', memberId: 'member_id' },
+    'member_id',
+  ),
+  '/portal/membership/development/activities/:activityId': ofMember(
+    'membership.activity',
+    { activityId: 'id' },
+    'member_id',
+  ),
+  '/portal/membership/development/activities/:activityId/files/:fileId': ofMember(
+    'membership.evidence',
+    { activityId: 'activity_id', fileId: 'file_id' },
+    'member_id',
+  ),
+  '/portal/membership/development/goals/:goalId': ofMember(
+    'membership.goal',
+    { goalId: 'id' },
+    'member_id',
+  ),
+  '/portal/membership/development/reviews/:reviewId': ofMember(
+    'membership.review_member',
+    { reviewId: 'review_id' },
+    'member_id',
   ),
 
   // Community votes.
@@ -733,6 +893,38 @@ export const places: Readonly<Record<string, Place>> = {
     membership: 'created_by',
   },
 
+  // Bid Manager.
+  '/console/bid-manager/funders/:funderId': of('finder.funder', { funderId: 'id' }),
+  '/console/bid-manager/funders/:funderId/contacts/:contactId': of('finder.funder_contact', {
+    funderId: 'funder_id',
+    contactId: 'id',
+  }),
+  '/console/bid-manager/funds/:fundId': of('finder.fund', { fundId: 'id' }),
+  '/console/bid-manager/answers/:answerId': of('finder.answer', { answerId: 'id' }),
+  '/console/bid-manager/bids/:bidId': of('finder.bid', { bidId: 'id' }),
+  '/console/bid-manager/bids/:bidId/sign-off/withdraw': {
+    from: 'finder.bid_approval b JOIN app.approval_request r ON r.id = b.approval_request_id',
+    ids: { bidId: 'b.bid_id' },
+    membership: 'r.requested_by',
+  },
+  '/console/bid-manager/bids/:bidId/questions/:questionId': of('finder.bid_question', {
+    bidId: 'bid_id',
+    questionId: 'id',
+  }),
+  '/console/bid-manager/bids/:bidId/files/:fileId': of('finder.bid_file', {
+    bidId: 'bid_id',
+    fileId: 'id',
+  }),
+  '/console/bid-manager/bids/:bidId/reports/:reportId': of('finder.bid_report', {
+    bidId: 'bid_id',
+    reportId: 'id',
+  }),
+  '/console/bid-manager/stages/:stageId': of('finder.stage', { stageId: 'id' }),
+  '/console/bid-manager/choices/:choiceId': of('finder.choice', { choiceId: 'id' }),
+  '/console/bid-manager/fit-questions/:fitQuestionId': of('finder.fit_question', {
+    fitQuestionId: 'id',
+  }),
+
   // Integrations.
   '/console/api-clients/:clientId': of('connect.api_client', { clientId: 'id' }),
   '/console/api-clients/:clientId/secrets/:secretId': of('connect.api_client_secret', {
@@ -875,7 +1067,9 @@ export const places: Readonly<Record<string, Place>> = {
 /** What a body or a query calls an id that a path does not, by the name a path has for it. */
 export const alsoCalled: Readonly<Record<string, string>> = {
   theme: 'themeId',
+  topic: 'topicId',
   ownFunderId: 'funder',
+  openFunderId: 'funder',
   organisation: 'organisationId',
   hostOrganisationId: 'organisationId',
   person: 'personId',
@@ -884,6 +1078,17 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   attendeePersonId: 'personId',
   payee: 'partyId',
   payer: 'partyId',
+  party: 'partyId',
+  donor: 'partyId',
+  contactId: 'partyId',
+  campaign: 'campaignId',
+  promise: 'promiseId',
+  legacy: 'legacyId',
+  ask: 'askId',
+  project: 'projectId',
+  grantee: 'granteeId',
+  supplierId: 'partyId',
+  givenById: 'membershipId',
   payerPartyId: 'partyId',
   grant: 'submissionId',
   grantId: 'submissionId',
@@ -935,6 +1140,8 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   requirement: 'requirementId',
   vacancy: 'vacancyId',
   receiptsSeen: 'claimItemId',
+  grade: 'gradeId',
+  interest: 'interestId',
 };
 
 /** Records a body or a query names, where a path's would not do or there is none. */
@@ -965,10 +1172,23 @@ export const named: Readonly<Record<string, Place>> = {
   jobReasonId: of('people.list_item', { jobReasonId: 'id' }, "list = 'reason'"),
   jobStageId: of('people.stage', { jobStageId: 'id' }, "kind = 'interview'"),
   heardId: of('people.list_item', { heardId: 'id' }, "list = 'heard'"),
+  gradeId: of('membership.grade', { gradeId: 'id' }, 'open AND archived_at IS NULL'),
+  contactId: of('membership.contact', { contactId: 'person_id' }),
+  chargeId: of('membership.charge', { chargeId: 'id' }, "status = 'open'"),
+  goalId: of('membership.goal', { goalId: 'id' }),
+  methodId: of('membership.list_item', { methodId: 'id' }, "list = 'payment_method'"),
+  interestId: of('membership.list_item', { interestId: 'id' }, "list = 'interest'"),
   formResponseId: of('forms.response', { formResponseId: 'id' }),
   correctsId: of('cases.contact', { correctsId: 'id' }),
   // A funder in open grants data, which every workspace on the install shares.
   funder: of('atlas.setting', { funder: 'own_funder_id' }, 'own_funder_id IS NOT NULL'),
+  topicId: of('finder.choice', { topicId: 'id' }, "list = 'answer_topic'"),
+  headingId: of('finder.choice', { headingId: 'id' }, "list = 'budget_heading'"),
+  resultReasonId: of('finder.choice', { resultReasonId: 'id' }, "list = 'result_reason'"),
+  fromVersionId: of('finder.answer_version', { fromVersionId: 'id' }),
+  bidQuestionId: of('finder.bid_question', { bidQuestionId: 'id' }),
+  bidStageId: of('finder.stage', { bidStageId: 'id' }, "kind = 'sent'"),
+  bidFundId: of('finder.fund', { bidFundId: 'id' }),
   bankQuestion: of('app.question_bank', { bankQuestion: 'id' }),
   importSourceId: of('app.import_source', { importSourceId: 'id' }),
   draft: of('app.portal_css', { draft: 'draft_id' }),

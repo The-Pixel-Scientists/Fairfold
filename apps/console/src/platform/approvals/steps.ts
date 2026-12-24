@@ -5,6 +5,7 @@
 // step's id. A request names its step by id alone; a step no tool here
 // ships reads as its id in words.
 
+import { purchaseWorkflow } from '@pixel-scientists/dca/contracts';
 import type {
   ApprovalRequest,
   ApprovalStep,
@@ -15,6 +16,7 @@ import {
   paymentRunWorkflow,
   writeOffWorkflow,
 } from '@pixel-scientists/finance/contracts';
+import { bidWorkflow } from '@pixel-scientists/finder/contracts';
 import { budgetMoveWorkflow } from '@pixel-scientists/funds/contracts';
 import {
   awardWorkflow,
@@ -28,8 +30,10 @@ const shipped: readonly Pick<WorkflowDefinition, 'key' | 'approvalSteps'>[] = [
   awardWorkflow,
   bankDetailsWorkflow,
   budgetMoveWorkflow,
+  bidWorkflow,
   paymentRunWorkflow,
   programmeCaseWorkflow,
+  purchaseWorkflow,
   stageMoveWorkflow,
   variationWorkflow,
   writeOffWorkflow,
@@ -93,6 +97,11 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
     decidedThere:
       'Approve or reject this on the move’s page in Fund Accounting, which changes both budgets once it is approved.',
   }),
+  [bidWorkflow.key]: (id) => ({
+    to: `/bid-manager/bids/${id}`,
+    label: 'Open the bid',
+    decidedThere: 'Sign off or turn back the bid on its own page in Bid Manager.',
+  }),
   [paymentRunWorkflow.key]: (id) => ({
     to: `/payments/runs/${id}`,
     label: 'Open the payment run',
@@ -103,6 +112,12 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
     label: 'Open the business case',
     needs: 'grants.programmes.manage',
     decidedThere: 'Approve or reject this on the business case’s own page.',
+  }),
+  [purchaseWorkflow.key]: (id) => ({
+    to: `/activities/buying/${id}`,
+    label: 'Open the purchase',
+    decidedThere:
+      'Approve or reject the supplier on the purchase’s page in Activities, beside the quotes that came in.',
   }),
   [stageMoveWorkflow.key]: (id) => ({
     to: `/submissions/${id}`,

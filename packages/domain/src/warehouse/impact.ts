@@ -88,6 +88,8 @@ export const impactTables = {
       application_id: nullable('uuid', 'impact.result.application_id'),
       // The progress report it came from, where it came from one.
       report_id: nullable('uuid', 'impact.result.report_id'),
+      // The charity's own project it is from; null for any other result.
+      project_id: nullable('uuid', 'impact.result.project_id'),
       period_start: column('date', 'impact.result.period_start'),
       period_end: column('date', 'impact.result.period_end'),
       value: column('numeric', 'impact.result.value'),

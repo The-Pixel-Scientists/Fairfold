@@ -36,7 +36,7 @@ function classify(level: string, levels: Record<string, string> = {}): Classific
 }
 
 describe('the warehouse model', () => {
-  it('has the shared tables, then the grants, forms, impact, Payments, Governance, CRM, Due Diligence, Data Protection, Communications, Fund Accounting, Volunteers, Organisation Profile, Recruitment and Funding Map tables', () => {
+  it('has the shared tables, then the grants, forms, impact, Payments, Governance, CRM, Due Diligence, Data Protection, Communications, Fund Accounting, Volunteers, Organisation Profile, Recruitment, Funding Map, Bid Manager and Membership tables', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'organisation_identifier',
@@ -130,10 +130,36 @@ describe('the warehouse model', () => {
       'job_application_move',
       'job_interview',
       'job_offer',
+      'member_grade',
+      'member',
+      'member_application',
+      'member_term',
+      'member_charge',
+      'member_payment',
+      'member_booking',
+      'member_activity',
+      'member_review',
       'case_service',
       'case_month',
       'atlas_gap',
       'agent_proposal',
+      'finder_opportunity',
+      'finder_bid',
+      'finder_report',
+      'dca_project',
+      'dca_milestone',
+      'dca_partner',
+      'dca_budget_line',
+      'dca_cost',
+      'dca_contract',
+      'dca_contract_payment',
+      'dca_support',
+      'fundraising_campaign',
+      'fundraising_ask',
+      'fundraising_promise',
+      'fundraising_legacy',
+      'fundraising_gift',
+      'fundraising_claim',
     ]);
   });
 
@@ -154,7 +180,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers|field|passport|people|cases|atlas|connect)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers|field|passport|people|cases|atlas|connect|finder|dca|fundraising|membership)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }
@@ -358,6 +384,9 @@ describe('the warehouse model', () => {
       'passport_document' | 'passport_year' | 'passport_share' | 'passport_request'
     >();
     expectTypeOf<WarehouseTableOf<'atlas'>>().toEqualTypeOf<'atlas_gap'>();
+    expectTypeOf<WarehouseTableOf<'finder'>>().toEqualTypeOf<
+      'finder_opportunity' | 'finder_bid' | 'finder_report'
+    >();
     expectTypeOf<WarehouseRow<'governance_decision'>['votes_for']>().toEqualTypeOf<number | null>();
     expectTypeOf<WarehouseRow<'grants_budget_line'>['contracted_minor']>().toEqualTypeOf<
       number | null

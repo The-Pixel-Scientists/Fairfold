@@ -139,7 +139,7 @@ const SIGNED_IN = ['signed_in', 'both'];
 /** SQLSTATE for a change to what is kept about an erased person. */
 const ERASED = '55000';
 
-/** The rules that refuse a response while two people race for a place (migration 0447). */
+/** The rules that refuse a response while two people race for a place (migration 0458). */
 const NO_ROOM: ReadonlyMap<string, 'full' | 'answered'> = new Map([
   ['response_places', 'full'],
   ['response_one_each', 'answered'],

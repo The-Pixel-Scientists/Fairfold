@@ -139,7 +139,7 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
           <FormField
             id="currency"
             label="Currency"
-            hint="It stays as it is once the fund has a budget or an award draws on it."
+            hint="It stays as it is once the fund has a budget or anything draws on it."
             error={form.errorFor('currency')}
           >
             <Select
@@ -178,7 +178,7 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
             id="restriction"
             label={bound ? 'What the donor asked for' : 'What it is set aside for'}
             optional={!bound}
-            hint="In the words of the gift or the decision. It shows at the top of the fund's page and beside every award that draws on it. Leave out names and personal details."
+            hint="In the words of the gift or the decision. It shows at the top of the fund's page and beside everything that draws on it. Leave out names and personal details."
             error={form.errorFor('restriction')}
           >
             <Textarea
@@ -237,8 +237,9 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
             error={form.errorFor('spendBy')}
           />
           <p className="text-body text-muted">
-            An award that breaks one of these limits is not stopped. Whoever chooses its funds sees
-            what is wrong and has to say why they are going ahead, and both stay on the record.
+            An award or a project that breaks one of these limits is not stopped. Whoever chooses
+            its funds sees what is wrong and has to say why they are going ahead, and both stay on
+            the record.
           </p>
         </div>
       </Panel>

@@ -67,10 +67,18 @@ and most of them are for whoever runs the install:
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, and nothing yet deletes them once that record's time is up.
-- **Fund Accounting** (new in v1.1). Only awards draw on funds so far, not a
-  charity's own activities. It holds no income and no fund balances. The
-  funds an award draws on choose its accounts in the accounts package, but
-  moves between budgets are not sent. A fund has one currency.
+- **Fund Accounting** (new in v1.1). It holds no income and no fund balances.
+  The funds an award or a project draws on choose its accounts in the accounts
+  package, but moves between budgets are not sent. A fund has one currency.
+- **Activities** (new in v1.1). It keeps no invoices and no timesheets, and a
+  project has one currency. The headings of its report on charitable
+  activities have not been checked by an accountant. Purchases are not in the
+  warehouse snapshot.
+- **Fundraising** (new in v1.1). It takes no card or Direct Debit payments and
+  sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
+  and that has not been tried with a real one. The Gift Aid Small Donations
+  Scheme is not covered. The shared record needs an email address for a person,
+  so a donor without one cannot be named on a gift or have Gift Aid claimed.
 - **Impact.** A progress report's form can ask for indicators; a survey or a
   public form in Forms cannot yet.
 - **Governance.** Trustees read their papers in the portal and cannot vote or
@@ -97,6 +105,12 @@ and most of them are for whoever runs the install:
   reads JSON and CSV, not the spreadsheets most single funders publish. Funders
   who publish nothing are not on it. The demo's open grants are invented, and
   its own made-up postcodes are placed by hand.
+- **Bid Manager** (after v1.0). It keeps a bid and does not send it: the
+  charity sends it the way the funder asks. Nobody is emailed about a
+  deadline; Home and the tool's first page show them. Money in other currencies
+  is counted and not added up. In the demo no file is stored, so files on a bid
+  show their names and cannot be downloaded, and bids have no history from
+  before the last reset.
 
 ## Tools that follow v1.0
 
@@ -116,6 +130,13 @@ These are not part of v1.0. They go into the releases after it.
   name someone wrote in it, though the portal asks people not to. References
   are recorded as seen, and are not collected here. It ends at an accepted
   offer, with no staff records.
+- **Membership.** Payments are recorded by hand, one by one or several
+  together: nothing is taken by card or Direct Debit, and a bank statement
+  cannot be brought in from a file. Prices are one amount, with no VAT worked
+  out. Someone who is not a member books a place at a members' event through
+  Communications, where there is nothing to pay. Records are kept until the
+  person is erased, with no retention period of their own. The demo has no
+  evidence files and no application waiting for a colleague to approve it.
 - **Case Management** (v1.1). Clients have no sign-in of their own, no
   reminders are sent, and appointments do not reach a calendar. Partners refer
   through a form and cannot see what came of it. A copy of a case is read and

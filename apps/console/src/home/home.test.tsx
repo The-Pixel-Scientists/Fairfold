@@ -299,10 +299,156 @@ describe('the console home', () => {
     const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
     const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
     expect(titles[0]).toContain('1 fund is over its budget');
-    expect(titles[1]).toContain('4 awards need their funds put right');
+    expect(titles[1]).toContain('4 awards or projects need their funds put right');
     expect(titles).toHaveLength(2);
     expect(waiting.getByRole('link', { name: 'Choose funds' }).getAttribute('href')).toBe(
       '/northfield/funds/awards',
+    );
+  });
+
+  it('tells whoever runs projects what is over budget, late or waiting for a contract', async () => {
+    const coming = (n: number, kind: string, title: string, on: string, late = false) => ({
+      kind,
+      id: `7b6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
+      recordId: ids.programme,
+      title,
+      about: 'Lunch club',
+      on,
+      late,
+      amountMinor: null,
+      currency: null,
+    });
+    const overview = {
+      openProjects: 4,
+      totals: [
+        {
+          currency: 'EUR',
+          projects: 1,
+          budgetMinor: 500_000,
+          spentMinor: 1_000,
+          promisedMinor: 0,
+          leftMinor: 499_000,
+        },
+        {
+          currency: 'GBP',
+          projects: 3,
+          budgetMinor: 6_000_000,
+          spentMinor: 2_345_600,
+          promisedMinor: 100_000,
+          leftMinor: 3_554_400,
+        },
+      ],
+      currency: 'GBP',
+      months: [],
+      todo: {
+        projectsLate: 2,
+        projectsOver: 1,
+        projectsUnbudgeted: 3,
+        projectsUnreported: 1,
+        purchasesQuoting: 5,
+        purchasesWaiting: 0,
+        purchasesApproved: 0,
+        contractsEnding: 0,
+        contractsOver: 1,
+        contractsLate: 0,
+      },
+      coming: [
+        coming(1, 'payment', 'Hall hire', '2026-12-01', true),
+        coming(2, 'milestone', 'First workshop', '2027-01-08'),
+      ],
+      warnDays: 30,
+    };
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['activities_manager'], modules: ['dca'] })),
+      'GET /console/activities-overview': ok(overview),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles[0]).toContain('1 project is over its budget');
+    expect(titles[1]).toContain('1 contract is past its last day');
+    expect(titles[2]).toContain('2 projects have a late milestone');
+    expect(titles).toHaveLength(3);
+    expect(waiting.getByRole('link', { name: 'Open them' }).getAttribute('href')).toBe(
+      '/northfield/activities/contracts?show=over',
+    );
+
+    const { section, tiles } = await figuresOf('Activities');
+    expect(tiles).toEqual([
+      'Projects under way4',
+      'Spent on them£23,456' + 'Of £60,000 budgeted',
+      'Next date8 January 2027' + 'Milestone: First workshop',
+    ]);
+    expect(section.getByRole('link', { name: 'Open activities' }).getAttribute('href')).toBe(
+      '/northfield/activities',
+    );
+  });
+
+  it('tells whoever looks after supporters who is waiting to hear from them', async () => {
+    const overview = {
+      currency: 'GBP',
+      today: '2026-12-22',
+      year: { startsOn: '2026-04-01', endsOn: '2027-03-31' },
+      raisedMinor: 4_812_000,
+      lastYearToDateMinor: 3_950_000,
+      gifts: 310,
+      donors: 142,
+      newDonors: 37,
+      months: [],
+      methods: [],
+      regular: { givers: 0, yearlyMinor: 0 },
+      pipeline: { asks: 0, amountMinor: 0, likelyMinor: 0 },
+      legacies: { open: 0, toComeMinor: 0 },
+      giftAid: { readyGifts: 0, readyTaxMinor: 0 },
+      campaigns: [],
+      todo: {
+        toThank: 5,
+        thanksLate: 2,
+        unnamed: 9,
+        missed: 1,
+        asksLate: 0,
+        legaciesLate: 0,
+        campaignsOver: 0,
+        unconfirmed: 0,
+        undeclared: 40,
+        lettersFailed: 0,
+      },
+      coming: [
+        {
+          kind: 'pledge',
+          recordId: ids.programme,
+          title: 'Spring pledge',
+          about: 'Rowan Ellery',
+          on: '2027-01-08',
+          late: false,
+          amountMinor: 50_000,
+          currency: 'GBP',
+        },
+      ],
+      warnDays: 30,
+    };
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['fundraiser'], modules: ['fundraising'] })),
+      'GET /console/fundraising-overview': ok(overview),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles[0]).toContain('2 supporters have waited too long for a thank-you');
+    expect(titles[1]).toContain('1 regular gift or pledge has a payment missing');
+    expect(titles[2]).toContain('3 supporters to thank');
+    expect(titles).toHaveLength(3);
+
+    const { section, tiles } = await figuresOf('Fundraising');
+    expect(tiles).toEqual([
+      'Raised this year£48,120' + '£39,500 by this day last year',
+      'Donors this year142' + '37 for the first time',
+      'Next date8 January 2027' + 'Pledge due: Spring pledge',
+    ]);
+    expect(section.getByRole('link', { name: 'Open fundraising' }).getAttribute('href')).toBe(
+      '/northfield/fundraising',
     );
   });
 
@@ -645,6 +791,38 @@ describe('the console home', () => {
     stubApi(answers('tenant_admin'));
     openConsole('/northfield/');
     expect(await screen.findByText(/1 source of open grants data did not load/)).toBeTruthy();
+  });
+
+  it('tells whoever writes bids what is late, due and about to close', async () => {
+    const counts = {
+      sign_off: 1,
+      bid_late: 1,
+      report_late: 1,
+      bid_due: 0,
+      report_due: 1,
+      answer_overdue: 0,
+      fund_closing: 2,
+      answer_review: 3,
+    };
+    const answers = (role: 'bid_manager' | 'bid_signatory') => ({
+      [SESSION]: ok(consoleSession({ roles: [role], modules: ['finder'] })),
+      'GET /console/bid-manager/todo': ok({ items: [], counts }),
+    });
+    stubApi(answers('bid_manager'));
+    const { unmount } = openConsole('/northfield/');
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles).toHaveLength(3);
+    expect(titles[0]).toContain('2 bids or reports to funders are late');
+    expect(titles[1]).toContain('1 bid or report to a funder is due soon');
+    expect(titles[2]).toContain('2 funds you meant to bid for close soon');
+    unmount();
+
+    // Somebody who only signs bids off is told by their approvals, and not twice.
+    const sent = stubApi(answers('bid_signatory'));
+    openConsole('/northfield/');
+    await screen.findByRole('heading', { name: 'Home' });
+    expect(sent.some(({ key }) => key.includes('bid-manager'))).toBe(false);
   });
 
   it('gives someone who reads reports their dashboards, latest changed first', async () => {

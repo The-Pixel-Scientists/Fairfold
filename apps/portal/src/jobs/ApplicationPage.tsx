@@ -39,12 +39,12 @@ import { callApi } from '../api.ts';
 import { helpers } from '../apply/helpers.ts';
 import { Block, PageTitle, Paragraphs } from '../apply/parts.tsx';
 import { useOwnFiles } from '../own/files.ts';
-import { AskFirst, OwnScreen, Said, Standing, useChange } from '../own/parts.tsx';
+import { AskFirst, Facts, OwnScreen, Said, Standing, useChange } from '../own/parts.tsx';
 import type { Change } from '../own/parts.tsx';
 import { SavedNotice } from '../party/Saved.tsx';
 import { useRead } from '../party/useRead.ts';
 import { JOB_APPLICATIONS_PATH, jobEqualityPath } from '../paths.ts';
-import { Facts, JobPageFrame } from './parts.tsx';
+import { JobPageFrame } from './parts.tsx';
 
 interface PartProps {
   application: MyApplication;

@@ -733,6 +733,78 @@ export const permissions = {
     label: 'Set up the Funding Map: its themes, stages, sizes and places',
     scopes: ['tenant'],
   },
+  'finder.bids.read': {
+    app: 'console',
+    label: 'View funders, bids and kept answers, and how bids have gone',
+    scopes: ['tenant'],
+  },
+  'finder.bids.manage': {
+    app: 'console',
+    label: 'Add funders and funds, write bids, and keep answers to use again',
+    scopes: ['tenant'],
+  },
+  'finder.bids.sign_off': {
+    app: 'console',
+    label: 'Sign a bid off before it is sent, or turn it back',
+    scopes: ['tenant'],
+  },
+  'finder.settings.manage': {
+    app: 'console',
+    label: 'Set up Bid Manager: its stages, fit check, lists and sign-off',
+    scopes: ['tenant'],
+  },
+  'dca.records.read': {
+    app: 'console',
+    label: 'View projects, buying, contracts, support to grantees and the activity report',
+    scopes: ['tenant'],
+  },
+  'dca.projects.manage': {
+    app: 'console',
+    label: 'Run projects, record what they cost and the support given to grantees',
+    scopes: ['tenant'],
+  },
+  'dca.buying.manage': {
+    app: 'console',
+    label: 'Buy for projects and look after their contracts',
+    scopes: ['tenant'],
+  },
+  'dca.purchases.approve': {
+    app: 'console',
+    label: 'Approve purchases',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'dca.settings.manage': {
+    app: 'console',
+    label: 'Change the words and buying rules for Activities',
+    scopes: ['tenant'],
+  },
+  'fundraising.records.read': {
+    app: 'console',
+    label: 'View supporters, donations, pledges, legacies, campaigns and Gift Aid',
+    scopes: ['tenant'],
+  },
+  'fundraising.gifts.manage': {
+    app: 'console',
+    label: 'Record donations, pledges, legacies and Gift Aid declarations, and thank donors',
+    scopes: ['tenant'],
+  },
+  'fundraising.campaigns.manage': {
+    app: 'console',
+    label: 'Plan campaigns and look after the fundraising pipeline',
+    scopes: ['tenant'],
+  },
+  'fundraising.claims.manage': {
+    app: 'console',
+    label: 'Make up Gift Aid claims and download their schedules',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'fundraising.settings.manage': {
+    app: 'console',
+    label: 'Change the words, letters and Gift Aid wording for Fundraising',
+    scopes: ['tenant'],
+  },
   'engage.mailings.read': {
     app: 'console',
     label: 'View mailings, who they went to, stories and events',
@@ -882,6 +954,52 @@ export const permissions = {
     label: 'Apply for jobs and follow your own applications',
     scopes: ['own_person'],
   },
+  'membership.records.read': {
+    app: 'console',
+    label: 'View members, applications and what members owe',
+    scopes: ['tenant'],
+  },
+  'membership.records.manage': {
+    app: 'console',
+    label: 'Work with members: add and change them, renew, lapse and record who left',
+    scopes: ['tenant'],
+  },
+  'membership.applications.decide': {
+    app: 'console',
+    label: 'Decide who becomes a member',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'membership.money.manage': {
+    app: 'console',
+    label: 'Ask members for money, and record what they paid',
+    scopes: ['tenant'],
+  },
+  'membership.events.manage': {
+    app: 'console',
+    label: "Run members' events: places, prices and who came",
+    scopes: ['tenant'],
+  },
+  'membership.development.read': {
+    app: 'console',
+    label: "View members' professional development and evidence",
+    scopes: ['tenant'],
+  },
+  'membership.development.manage': {
+    app: 'console',
+    label: 'Review professional development by sample',
+    scopes: ['tenant'],
+  },
+  'membership.settings.manage': {
+    app: 'console',
+    label: 'Set up membership: grades, prices, renewals, lists and the directory',
+    scopes: ['tenant'],
+  },
+  'membership.own.manage': {
+    app: 'portal',
+    label: 'Join, renew and use your own membership, and any you look after',
+    scopes: ['own_person'],
+  },
   // Which cases is each case's own list of people (ADR 0081), never the role's.
   'cases.cases.read': {
     app: 'console',
@@ -970,9 +1088,16 @@ export const decidingPermissions = [
   // Taking a candidate further, turning them down and offering them the job are all under one permission.
   'people.vacancies.approve',
   'people.candidates.manage',
+  'membership.applications.decide',
+  // Saying whether a member's record meets a review is under the permission that draws it.
+  'membership.development.manage',
   // Who may open a person's case, and whether their referral is taken.
   'cases.cases.allocate',
   'cases.records.restrict',
+  // Spending: which supplier the organisation buys from, and for how much.
+  'dca.purchases.approve',
+  // Tax claimed from HMRC in the organisation's name.
+  'fundraising.claims.manage',
 ] as const satisfies readonly Permission[];
 
 /** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */

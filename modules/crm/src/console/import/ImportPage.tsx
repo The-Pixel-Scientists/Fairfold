@@ -336,7 +336,7 @@ function Preview({ job, onDone }: { job: ImportJob; onDone: () => void }) {
       <Panel title="Save the changes">
         <div className="flex flex-col gap-3">
           {rows.withErrors > 0 && (
-            <p>{`${capitalised(rowsWords(rows.withErrors))} will be left out. Correct them in the file and import it again: a record already here is not added twice.`}</p>
+            <p>{`${capitalised(rowsWords(rows.withErrors))} will be left out. Correct ${rows.withErrors === 1 ? 'it' : 'them'} in the file and import it again: a record already here is not added twice.`}</p>
           )}
           <p className="text-muted">
             An import does not verify numbers, change an email address, merge records or send

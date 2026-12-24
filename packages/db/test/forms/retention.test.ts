@@ -2,7 +2,7 @@
 //
 // Retention of form responses (migration 0113): app.apply_retention(
 // 'forms_responses') deletes respondent tokens a day past their expiry and
-// staff notes a day past their end (migration 0447), then submitted
+// staff notes a day past their end (migration 0458), then submitted
 // responses a day past their retain_until that neither refers to, in the
 // tenant set alone, with one event for each target it deletes from. It keeps
 // younger responses and drafts, and what a legal hold covers. Even its owner

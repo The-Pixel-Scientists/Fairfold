@@ -332,7 +332,7 @@ test.describe('crm: find, compare and merge two organisations', () => {
     // Rows are numbered as a spreadsheet numbers them, header included.
     await expect(page.getByText('Row 4, postcode: Fill in this field in the file.')).toBeVisible();
     await expect(
-      page.getByText('Skip 1 row with errors. Correct them in the file and upload it again'),
+      page.getByText('1 row will be left out. Correct it in the file and import it again'),
     ).toBeVisible();
 
     await page.getByRole('button', { name: 'Add 2 organisations' }).click();

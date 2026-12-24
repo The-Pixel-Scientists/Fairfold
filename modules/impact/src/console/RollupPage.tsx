@@ -33,7 +33,7 @@ import { saveText } from './download.ts';
 import { loadIndicatorGrants, loadRollup, loadRollupPage } from './loaders.ts';
 import type { RollupPageData } from './loaders.ts';
 import { Gate, None, RowButton, useParam } from './Page.tsx';
-import { frameworkPath, IMPACT_PATH, submissionPath } from './paths.ts';
+import { frameworkPath, IMPACT_PATH, projectPath, submissionPath } from './paths.ts';
 import { programmeName, rollupCsv, rollupFileName } from './rollup-csv.ts';
 import { aggregationWords, formatDay, formatFigure, progressPercent } from './words.ts';
 
@@ -217,6 +217,7 @@ function GrantsBehind({
   rollup: FrameworkRollup;
 }) {
   const canReadGrants = useCan('grants.applications.read');
+  const canReadProjects = useCan('dca.records.read');
   const { state, retry } = useLoad(
     loadIndicatorGrants,
     [frameworkId, indicatorId, programmeId].join(' '),
@@ -261,6 +262,30 @@ function GrantsBehind({
             cell: (row) => formatDay(row.latestPeriodEnd),
           },
         ];
+        type ProjectRow = (typeof loaded.projects)[number];
+        const projectColumns: Column<ProjectRow>[] = [
+          {
+            key: 'project',
+            header: 'Project',
+            rowHeader: true,
+            cell: (row) => {
+              const name = row.name ?? 'A project';
+              return canReadProjects ? <Link to={projectPath(row.projectId)}>{name}</Link> : name;
+            },
+          },
+          {
+            key: 'value',
+            header: 'Result',
+            align: 'end',
+            cell: (row) => (row.value === null ? <None /> : formatFigure(indicator, row.value)),
+          },
+          { key: 'count', header: 'Results', align: 'end', cell: (row) => row.resultCount },
+          {
+            key: 'latest',
+            header: 'Latest result to',
+            cell: (row) => formatDay(row.latestPeriodEnd),
+          },
+        ];
         return (
           <div className="flex flex-col gap-2">
             <h3 className="font-semibold text-ink">Grants behind this figure</h3>
@@ -281,9 +306,29 @@ function GrantsBehind({
                 figures.
               </p>
             )}
+            {loaded.projects.length > 0 && (
+              <>
+                <h3 className="mt-2 font-semibold text-ink">
+                  Your own projects behind this figure
+                </h3>
+                <DataTable
+                  caption={`Your own projects behind ${indicator.name}`}
+                  captionHidden
+                  columns={projectColumns}
+                  rows={loaded.projects}
+                  rowKey={(row) => row.projectId}
+                />
+              </>
+            )}
+            {loaded.moreProjects > 0 && (
+              <p className="text-sm text-muted">
+                And {loaded.moreProjects} more {loaded.moreProjects === 1 ? 'project' : 'projects'}{' '}
+                with smaller figures.
+              </p>
+            )}
             {loaded.own.resultCount > 0 && loaded.own.value !== null && (
               <p className="text-sm text-muted">
-                The funder&rsquo;s own measurements, which name no grant, come to{' '}
+                The funder&rsquo;s own measurements, which name no grant or project, come to{' '}
                 {formatFigure(indicator, loaded.own.value)}.
               </p>
             )}

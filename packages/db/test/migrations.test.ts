@@ -128,9 +128,9 @@ describe('migrations', { timeout: 300_000 }, () => {
       // any forms table holds a row, which the forms tests leave behind; form
       // versions refer to configuration versions, so they go in the same
       // TRUNCATE, with the events (0285) that name a form for sign-ups and
-      // every volunteers and people table: a role (0410) and a vacancy (0425)
-      // name a form, and the downs of 0410, 0411, 0425 and 0426 refuse while
-      // any of theirs holds a row.
+      // every volunteers, people and membership table: a role (0410), a
+      // vacancy (0425) and a grade (0448) name a form, and the downs of the
+      // three tools refuse while any table of theirs holds a row.
       await sql`TRUNCATE app.tenant_module, app.config_version, forms.form, forms.form_version,
                          forms.response, forms.respondent_token, forms.response_note,
                          forms.form_watcher, engage.event, engage.event_attendee,
@@ -144,9 +144,20 @@ describe('migrations', { timeout: 300_000 }, () => {
                          people.panel_member, people.criterion, people.wanted_document,
                          people.question, people.candidate, people.stage_move, people.sheet,
                          people.score, people.slot, people.offer, people.offer_check,
-                         people.document, people.monitoring_response, people.notice`.execute(trx);
-      // And 0411's and 0426's refuse while a job of theirs waits, with no worker to run it.
-      await sql`DELETE FROM pgboss.job WHERE name LIKE '%volunteers%' OR name LIKE '%people%'`.execute(
+                         people.document, people.monitoring_response, people.notice,
+                         membership.setting, membership.grade,
+                         membership.list_item, membership.member,
+                         membership.contact, membership.application,
+                         membership.term, membership.charge,
+                         membership.payment, membership.notice,
+                         membership.event, membership.event_price,
+                         membership.booking, membership.plan,
+                         membership.goal, membership.activity,
+                         membership.evidence, membership.review,
+                         membership.review_member,
+                         membership.directory_entry`.execute(trx);
+      // And theirs refuse while a job of theirs waits, with no worker to run it.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE '%volunteers%' OR name LIKE '%people%' OR name LIKE '%membership%'`.execute(
         trx,
       );
       // And 0021's while a membership holds a wave 1 role, which the wave 1
@@ -200,6 +211,20 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE funds.settings, funds.period, funds.fund, funds.fund_programme,
                          funds.budget, funds.allocation, funds.budget_move,
                          funds.fund_task`.execute(trx);
+      // And 0444's down refuses while any dca table holds a row, which the
+      // dca tests leave behind.
+      await sql`TRUNCATE dca.settings, dca.project, dca.milestone, dca.team_member, dca.partner,
+                         dca.budget_line, dca.cost, dca.purchase, dca.quote,
+                         dca.purchase_approval, dca.contract, dca.contract_payment, dca.document,
+                         dca.support, dca.shared_cost, dca.project_task`.execute(trx);
+      // And 0446's down refuses while any fundraising table holds a row, which
+      // the fundraising tests leave behind, or while a thank-you waits to go.
+      await sql`TRUNCATE fundraising.settings, fundraising.campaign, fundraising.ask,
+                         fundraising.promise, fundraising.promise_date, fundraising.legacy,
+                         fundraising.gift_import, fundraising.gift, fundraising.declaration,
+                         fundraising.claim, fundraising.claim_line, fundraising.letter,
+                         fundraising.letter_gift, fundraising.ask_task`.execute(trx);
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'fundraising.%'`.execute(trx);
       // And 0163's and 0164's downs refuse while any governance table holds
       // a row, which the governance tests leave behind; programme cases
       // (0286) and award decisions (0387) name board decisions, and what
@@ -235,6 +260,13 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE atlas.setting, atlas.theme, atlas.place_choice, atlas.gap_stage,
                          atlas.gap, atlas.gap_note, atlas.saved_view`.execute(trx);
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'atlas.%'`.execute(trx);
+      // And 0442's and 0443's downs refuse while Bid Manager keeps anything,
+      // which the finder tests leave behind.
+      await sql`TRUNCATE finder.setting, finder.stage, finder.choice, finder.fit_question,
+                         finder.funder, finder.funder_contact, finder.fund, finder.fit_check,
+                         finder.answer, finder.answer_version, finder.bid, finder.bid_question,
+                         finder.budget_line, finder.bid_note, finder.bid_task, finder.bid_file,
+                         finder.bid_report, finder.bid_approval`.execute(trx);
       // And 0183's and 0184's downs refuse while any connect table holds a
       // row, which the connect tests leave behind.
       await sql`TRUNCATE connect.api_client, connect.api_client_secret, connect.api_token,

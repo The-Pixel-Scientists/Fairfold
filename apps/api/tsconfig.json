@@ -39,6 +39,12 @@
       "path": "../../modules/funds/tsconfig.server.json"
     },
     {
+      "path": "../../modules/dca/tsconfig.server.json"
+    },
+    {
+      "path": "../../modules/fundraising/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/governance/tsconfig.server.json"
     },
     {
@@ -48,10 +54,16 @@
       "path": "../../modules/atlas/tsconfig.server.json"
     },
     {
+      "path": "../../modules/finder/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/engage/tsconfig.server.json"
     },
     {
       "path": "../../modules/volunteers/tsconfig.server.json"
+    },
+    {
+      "path": "../../modules/membership/tsconfig.server.json"
     },
     {
       "path": "../../modules/people/tsconfig.server.json"

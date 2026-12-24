@@ -60,10 +60,10 @@ export const fundsRefusals = {
     'This period is closed, so its dates and budgets do not change. Open it again first.',
   fundClosed: 'This fund is closed, so nothing about it changes. Open it again first.',
   currencyFixed:
-    'This fund already has a budget or an award drawing on it, so its currency does not change.',
+    'This fund already has a budget or something drawing on it, so its currency does not change.',
   moveWaiting:
     'A move of money to or from this fund is waiting for approval. Settle or withdraw it first.',
-  overAward: 'The funds add up to more than the award. Lower one of the amounts.',
+  overAward: 'The funds add up to more than it is worth. Lower one of the amounts.',
   notPayment: 'The funds must add up to exactly what this payment is for.',
   warned: 'This breaks something the fund is limited to. Say why you are going ahead to save it.',
   budgetMissing: 'The fund you are moving money from has no budget in that period.',

@@ -121,11 +121,7 @@ export function MonthColumns({
               key={share}
               className="absolute inset-x-0 border-t border-divider"
               style={{ top: `${String((1 - share) * 100)}%` }}
-            >
-              <span className="absolute -top-5 left-0 text-xs tabular-nums text-muted">
-                {format(top * share)}
-              </span>
-            </div>
+            />
           ))}
         </div>
         <ol className="relative flex h-56 items-end gap-1 border-b border-edge sm:gap-2">
@@ -182,6 +178,18 @@ export function MonthColumns({
             );
           })}
         </ol>
+        {/* Over the columns, so a tall one at the left never hides the figure. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-56">
+          {[1, 0.5].map((share) => (
+            <span
+              key={share}
+              className="absolute left-0 -mt-5 rounded-sm bg-surface pr-1 text-xs tabular-nums text-muted"
+              style={{ top: `${String((1 - share) * 100)}%` }}
+            >
+              {format(top * share)}
+            </span>
+          ))}
+        </div>
         <div aria-hidden="true" className="mt-2 flex gap-1 sm:gap-2">
           {columns.map((column, index) => (
             <span

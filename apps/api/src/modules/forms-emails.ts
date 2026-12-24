@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The forms module's emails (issue 423, migration 0447), sent by the worker.
+// The forms module's emails (issue 423, migration 0458), sent by the worker.
 //
 // Every quarter of an hour the scan looks, in each tenant with forms on, for
 // watchers with something to hear: soon, whenever responses have come in

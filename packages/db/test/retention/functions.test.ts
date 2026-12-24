@@ -18,7 +18,9 @@
 // (test/forms/retention.test.ts). Migration 0435 adds the privacy policies
 // (test/privacy/retention.test.ts). The map names the policy on those fixed
 // rules, so the policies the function accepts are exactly the map's, which
-// the retention sweep calls.
+// the retention sweep calls. Migration 0447 adds gift_aid_records, which
+// empties a claim's names and addresses and deletes nothing
+// (test/fundraising/retention.test.ts).
 
 import { readFile } from 'node:fs/promises';
 
@@ -28,6 +30,12 @@ import { classification, type RetentionRule } from '../../classification.ts';
 import { APP_ROLES, withClient } from '../connect.ts';
 import { heldRights } from '../privilege-lint.ts';
 import { asRoleIn, createTestTenant, outcome } from '../tenants.ts';
+
+/** The policy, other than audit, that deletes a rule's values, if any. */
+const policyOf = (retention: RetentionRule): string | undefined =>
+  (retention.kind === 'tenant_policy' || retention.kind === 'fixed') && retention.policy !== 'audit'
+    ? retention.policy
+    : undefined;
 
 interface Target {
   readonly policy: string;
@@ -43,6 +51,16 @@ const wholeTable = (policy: string, table: string): Target => ({
   table,
   action: 'delete',
   columns: Object.keys(classification[table] ?? {}),
+});
+
+/** The columns under a policy in a table whose rows stay, which the function empties. */
+const emptied = (policy: string, table: string): Target => ({
+  policy,
+  table,
+  action: 'anonymise',
+  columns: Object.entries(classification[table] ?? {}).flatMap(([column, { retention }]) =>
+    policyOf(retention) === policy ? [column] : [],
+  ),
 });
 
 const TARGETS: readonly Target[] = [
@@ -61,13 +79,16 @@ const TARGETS: readonly Target[] = [
   ].map((table) => wholeTable('privacy_rights_request', `privacy.${table}`)),
   wholeTable('privacy_breach', 'privacy.breach_assessment'),
   wholeTable('privacy_breach', 'privacy.breach'),
+  emptied('gift_aid_records', 'fundraising.claim_line'),
+  emptied('gift_aid_records', 'fundraising.declaration'),
 ];
 
 /**
  * What the owner may touch besides its targets: the tenant's settings, read;
- * its own audit event; and the file a deleted import job releases (ADR 0030).
+ * whether a donor was erased, read; its own audit event; the file a deleted
+ * import job releases (ADR 0030); and when a Gift Aid record was emptied.
  */
-const READS = ['app.retention_policy'];
+const READS = ['app.retention_policy', 'party.party'];
 const AUDIT_INSERT = [
   'tenant_id',
   'request_id',
@@ -80,6 +101,8 @@ const AUDIT_INSERT = [
 const SIDE_WRITES = [
   ...AUDIT_INSERT.map((column) => `INSERT on column app.audit_event.${column}`),
   'UPDATE on column app.file.released_at',
+  'UPDATE on column fundraising.claim_line.emptied_at',
+  'UPDATE on column fundraising.declaration.emptied_at',
 ];
 
 const FUNCTION = 'app.apply_retention(text)';
@@ -89,12 +112,6 @@ const ADR_0003 = new URL(
   '../../../../docs/adr/0003-query-builder-and-migrations.md',
   import.meta.url,
 );
-
-/** The policy, other than audit, that deletes a rule's values, if any. */
-const policyOf = (retention: RetentionRule): string | undefined =>
-  (retention.kind === 'tenant_policy' || retention.kind === 'fixed') && retention.policy !== 'audit'
-    ? retention.policy
-    : undefined;
 
 /** "<policy> <table>.<column>" for each column under a policy other than audit. */
 const mapColumns = Object.entries(classification).flatMap(([table, columns]) =>
@@ -176,6 +193,7 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
       'crm_import_jobs',
       'crm_import_rows',
       'forms_responses',
+      'gift_aid_records',
       'privacy_breach',
       'privacy_rights_request',
     ]);

@@ -322,7 +322,7 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on column app.tenant.slug',
   // The funder's name, for the operator's new first invitation (0388).
   'SELECT on column app.tenant.formats',
-  // What an import row is compared with, and how its own fields are read (0444).
+  // What an import row is compared with, and how its own fields are read (0455).
   ...['custom_fields', 'base_currency'].map((column) => `SELECT on column app.tenant.${column}`),
   ...['website', 'custom'].map((column) => `SELECT on column party.organisation.${column}`),
   'SELECT on column app.tenant.name',

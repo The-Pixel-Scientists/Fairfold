@@ -197,7 +197,7 @@ The only way an anonymous response reaches the database:
 
 ### Closed and full forms
 
-Added December 2026, issue #423, migration `0447`. The first version answered
+Added December 2026, issue #423, migration `0458`. The first version answered
 the same 404 for a form that had closed as for one that never was. Someone
 sent a link to a sign-up that filled this morning was told that it did not
 exist, and wrote to the funder to say that the link was broken. So:

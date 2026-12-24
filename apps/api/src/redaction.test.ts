@@ -139,6 +139,13 @@ describe('sensitiveKeyMatcher', () => {
   it('reads the shipped classification map when none is given', () => {
     expect(sensitiveKeyMatcher()('authorization')).toBe(true);
   });
+
+  it('leaves the words the services log readable, whatever a tool calls its columns', () => {
+    const shipped = sensitiveKeyMatcher();
+    for (const key of ['outcome', 'target', 'port', 'reason', 'status', 'queue', 'jobId']) {
+      expect(shipped(key), key).toBe(false);
+    }
+  });
 });
 
 describe('redactLogObject', () => {

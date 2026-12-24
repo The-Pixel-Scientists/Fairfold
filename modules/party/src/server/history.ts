@@ -34,7 +34,7 @@ export function fieldChanges(kind: PartyKind, current: Values, next: Values): Fi
 /**
  * Keep the changes, naming the member who made them, or none for the system.
  * For an API client's the member is its approver, and the column's own
- * default names the client from the transaction (migration 0442).
+ * default names the client from the transaction (migration 0453).
  */
 export async function writeHistory(
   db: PartyDb,

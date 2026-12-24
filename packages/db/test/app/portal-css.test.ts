@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// app.portal_css (migration 0446, ADR 0046): one row for each tenant, kept
+// app.portal_css (migration 0457, ADR 0046): one row for each tenant, kept
 // to that tenant, with each side whole or empty, and never deleted.
 
 import { randomUUID } from 'node:crypto';

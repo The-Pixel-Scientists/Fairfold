@@ -20,7 +20,7 @@ const linkSettings = {
   sends: ['awards', 'payments'],
   paymentsAs: 'spend',
   arriveAs: 'draft',
-  accounts: { grants: '300', payable: '840', bank: 'practice-grants', returned: null },
+  accounts: { grants: '300', work: '320', payable: '840', bank: 'practice-grants', returned: null },
   programmeCategoryId: 'programme',
   fundCategoryId: null,
 };

@@ -8,6 +8,7 @@
 // pool, so the draw can be repeated and shown to be fair. Outcomes are
 // audited with keys only, never the note.
 
+import { drawSample, randomSeed } from '@pixel-scientists/db';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { applicantNames } from '../applicants.ts';
 import { AUDIT_METHOD, auditMessages, auditRulesSchema } from '../../contracts/index.ts';
@@ -79,30 +80,6 @@ const auditDb = (tx: Tx) => tx.$extendTables<AuditTables>();
 
 const OUTCOME = 'grants.audit_sample_grant.outcome';
 const SAMPLE = 'grants.audit_sample_grant.sample_id';
-
-/** The rank of a grant in a draw: the SHA-256 of the seed, a colon and its id, in hex. */
-export async function rankOf(seed: string, applicationId: string): Promise<string> {
-  const digest = await globalThis.crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(`${seed}:${applicationId}`),
-  );
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-/** The grants a draw would take, in order: the lowest ranks first. */
-export async function draw(seed: string, ids: readonly string[], size: number): Promise<string[]> {
-  const ranked = await Promise.all(ids.map(async (id) => ({ id, rank: await rankOf(seed, id) })));
-  return ranked
-    .sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0))
-    .slice(0, size)
-    .map((entry) => entry.id);
-}
-
-/** A random seed for a draw: 24 lower-case hex characters. */
-const randomSeed = () =>
-  [...globalThis.crypto.getRandomValues(new Uint8Array(12))]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
 
 interface PoolRow {
   id: string;
@@ -335,7 +312,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     const pool = (await grantsMade(tx)).filter(keeps(rules));
     if (pool.length === 0) throw deps.refuse(409, auditMessages.emptyPool);
     const seed = input.body.seed ?? randomSeed();
-    const picked = await draw(
+    const picked = await drawSample(
       seed,
       pool.map((row) => row.id),
       input.body.size,

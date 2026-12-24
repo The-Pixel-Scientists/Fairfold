@@ -4,7 +4,7 @@
 // tenant set: a published, open anonymous form answers its public fields
 // and the version asked for; every not-found case, another tenant's form
 // included, gives one identical answer; a closed or full form answers its
-// title and closed message and no question (migration 0447); a version it
+// title and closed message and no question (migration 0458); a version it
 // does not take answers form_changed alone; app_api still reads no forms row directly; only
 // app_api runs it; its owner is owner_forms_public_form and holds nothing
 // beyond its grants; a caller's search_path changes nothing; and its down
@@ -408,8 +408,8 @@ describe('forms.public_form()', { timeout: 120_000 }, () => {
   it('is removed by its down migration and restored by its up migration', () =>
     asMigratorRolledBack(async (client) => {
       const folder = join(MIGRATIONS_FOLDER, '0114_forms_public_form');
-      // Migration 0447 builds on it, so it goes first.
-      const later = join(MIGRATIONS_FOLDER, '0447_forms_places_and_follow_up');
+      // Migration 0458 builds on it, so it goes first.
+      const later = join(MIGRATIONS_FOLDER, '0458_forms_places_and_follow_up');
       await client.query(await readFile(join(later, 'down.sql'), 'utf8'));
       const state = async () =>
         (

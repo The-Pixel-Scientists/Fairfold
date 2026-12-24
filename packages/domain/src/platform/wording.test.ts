@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { modules } from './modules.ts';
 import { roles, type Role } from './roles.ts';
 import {
   capitalised,
@@ -30,6 +31,12 @@ describe('the wording catalogue', () => {
       expect(key).toMatch(/^[a-z][a-z0-9_]{0,39}(\.[a-z][a-z0-9_]{0,39}){1,3}$/);
       expect(Object.keys(wordingGroups)).toContain(wordingCatalogue[key].group);
       expect(wordSchema.parse(wordingCatalogue[key].default)).toBe(wordingCatalogue[key].default);
+    }
+  });
+
+  it('names no group as its tool, whose section it sits in on the wording page', () => {
+    for (const { tool, title } of Object.values(wordingGroups)) {
+      expect(title).not.toBe(modules[tool].label);
     }
   });
 });

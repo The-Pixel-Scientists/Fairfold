@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migrations 0183, 0184 and 0442 copy lists and caps from connect's
+// The checks in migrations 0183, 0184 and 0453 copy lists and caps from connect's
 // contracts and from the permission catalogue. This reads each one back
 // from the database and compares it with what it copies, so neither can
 // change alone. packages/db has no dependency on a module, so the contracts

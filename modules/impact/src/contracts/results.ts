@@ -14,8 +14,10 @@
 // source `monitoring_report`; one the funder measured itself names none and
 // is `manual`. The application is grants' record: impact holds its id alone
 // and the server checks it through grants (ADR 0016). It may name the
-// progress report the figure was in as well (#397). Like its indicator,
-// programme and period, a result's application and report never change.
+// progress report the figure was in as well (#397). A figure from one of the
+// charity's own projects names the project the same way, is checked through
+// Activities, and has the source `project` (ADR 0074). Like its indicator,
+// programme and period, what a result is from never changes.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
@@ -33,7 +35,7 @@ import {
   unique,
 } from './schemas.ts';
 
-export const resultSources = ['manual', 'monitoring_report'] as const;
+export const resultSources = ['manual', 'monitoring_report', 'project'] as const;
 
 export type ResultSource = (typeof resultSources)[number];
 
@@ -60,10 +62,20 @@ export const resultInputSchema = z
     applicationId: idSchema.nullable().default(null),
     /** The progress report of that grant the figure was in, where there is one. */
     reportId: idSchema.nullable().default(null),
+    /** The charity's own project the figure is from, which no programme pays for. */
+    projectId: idSchema.nullable().default(null),
     ...periodShape,
     ...resultShape,
   })
-  .refine(periodInOrder, { ...says(impactMessages.periodOrder), path: ['periodEnd'] });
+  .refine(periodInOrder, { ...says(impactMessages.periodOrder), path: ['periodEnd'] })
+  .refine((body) => body.projectId === null || body.applicationId === null, {
+    ...says(impactMessages.oneSource),
+    path: ['projectId'],
+  })
+  .refine((body) => body.projectId === null || body.programmeId === null, {
+    ...says(impactMessages.projectProgramme),
+    path: ['programmeId'],
+  });
 
 export type ResultInput = z.infer<typeof resultInputSchema>;
 
@@ -80,6 +92,7 @@ export const resultSchema = z.object({
   applicationId: idSchema.nullable(),
   /** The progress report it came from, where it came from one. */
   reportId: idSchema.nullable(),
+  projectId: idSchema.nullable(),
   ...periodShape,
   value: z.number(),
   note: z.string(),
@@ -91,12 +104,13 @@ export const resultSchema = z.object({
 
 export type Result = z.infer<typeof resultSchema>;
 
-/** A framework's results, latest period first, for one indicator, programme or application, or all. */
+/** A framework's results, latest period first, for one indicator, programme, application or project, or all. */
 export const resultQuerySchema = z.strictObject({
   frameworkId: idSchema,
   indicatorId: itemIdSchema.optional(),
   programmeId: idSchema.optional(),
   applicationId: idSchema.optional(),
+  projectId: idSchema.optional(),
   cursor: cursorSchema.optional(),
 });
 
@@ -121,6 +135,7 @@ export const MAX_RESULT_EXPORT_ROWS = 20000;
 /** A framework's results to take out as CSV: all of them, or one indicator's or programme's. */
 export const resultExportQuerySchema = resultQuerySchema.omit({
   applicationId: true,
+  projectId: true,
   cursor: true,
 });
 

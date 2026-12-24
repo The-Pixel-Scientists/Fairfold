@@ -160,7 +160,7 @@ describe('app.audit_event job_id and origin_membership_id', { timeout: 60_000 },
         [APP_ROLES],
       ),
     );
-    // Without a client beside it, the check refuses app_api's (migration 0442, connect/client-changes.test.ts).
+    // Without a client beside it, the check refuses app_api's (migration 0453, connect/client-changes.test.ts).
     expect(rows).toEqual([
       { role: 'app_api', name: 'origin_membership_id' },
       { role: 'app_worker', name: 'job_id' },

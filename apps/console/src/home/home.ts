@@ -10,6 +10,7 @@
 import { ProblemError } from '@pixel-scientists/domain/api';
 import {
   formatDay,
+  formatMoney,
   formatNumber,
   momentWords,
   readyModuleIds,
@@ -26,14 +27,20 @@ import { listChecks, listScreeningMatches, listVisits } from '@pixel-scientists/
 import { getCaseOverview } from '@pixel-scientists/cases/contracts';
 import { getProposalOverview, PROPOSAL_ENDING_DAYS } from '@pixel-scientists/connect/contracts';
 import { getFieldOverview } from '@pixel-scientists/field/contracts';
+import { comingKindLabels, dcaRoutes } from '@pixel-scientists/dca/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import { getFollowUpsWaiting } from '@pixel-scientists/forms/contracts';
+import {
+  comingKindLabels as fundraisingComingLabels,
+  fundraisingRoutes,
+} from '@pixel-scientists/fundraising/contracts';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
 import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/grants/contracts';
 import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts';
 import { listDashboards, listReportDefinitions } from '@pixel-scientists/insight/contracts';
 import { getAtlasTodo } from '@pixel-scientists/atlas/contracts';
+import { getFinderTodo } from '@pixel-scientists/finder/contracts';
 import { getProfile } from '@pixel-scientists/passport/contracts';
 import type { TodoKind } from '@pixel-scientists/passport/contracts';
 import {
@@ -159,6 +166,9 @@ const PARTS = {
   owed: { name: 'money owed', waits: true },
   accounts: { name: 'your accounts package', waits: true },
   fundingMap: { name: 'the Funding Map', waits: true },
+  bids: { name: 'your bids', waits: true },
+  activities: { name: 'your projects', waits: true },
+  fundraising: { name: 'fundraising', waits: true },
   funds: { name: 'funds', waits: true },
   checks: { name: 'due diligence checks', waits: true },
   matches: { name: 'sanctions matches', waits: true },
@@ -215,6 +225,9 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     owed,
     accounts,
     fundingMap,
+    bids,
+    activities,
+    fundraising,
     dashboards,
     field,
     casework,
@@ -277,6 +290,18 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       ? settle('accounts', callApi(financeRoutes.getAccountsOverview, {}))
       : null,
     on('atlas') && can('atlas.map.read') ? settle('fundingMap', callApi(getAtlasTodo, {})) : null,
+    // Bids waiting to be signed off are already among the approvals above.
+    on('finder') && can('finder.bids.manage') ? settle('bids', callApi(getFinderTodo, {})) : null,
+    // What projects need is for whoever runs them or buys for them.
+    on('dca') && can('dca.records.read') && (can('dca.projects.manage') || can('dca.buying.manage'))
+      ? settle('activities', callApi(dcaRoutes.getDcaOverview, {}))
+      : null,
+    // What supporters are waiting for is for whoever looks after them.
+    on('fundraising') &&
+    can('fundraising.records.read') &&
+    (can('fundraising.gifts.manage') || can('fundraising.campaigns.manage'))
+      ? settle('fundraising', callApi(fundraisingRoutes.getFundraisingOverview, {}))
+      : null,
     on('insight') && can('insight.reports.read')
       ? settle('dashboards', callApi(listDashboards, {}))
       : null,
@@ -527,11 +552,115 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         key: 'award_funds',
         tone: 'warning',
         count: awardsUnfunded + awardsUneven,
-        one: 'award needs its funds put right',
-        other: 'awards need their funds put right',
-        detail: 'No fund to be paid from, or funds that do not add up to the award.',
+        one: 'award or project needs its funds put right',
+        other: 'awards or projects need their funds put right',
+        detail: 'No fund to be paid from, or funds that do not add up to what it is worth.',
         to: '/funds/awards',
         action: 'Choose funds',
+      });
+    }
+  }
+  if (activities !== null) {
+    const { todo } = activities;
+    if (can('dca.projects.manage')) {
+      add({
+        key: 'projects_over',
+        tone: 'danger',
+        count: todo.projectsOver,
+        one: 'project is over its budget',
+        other: 'projects are over their budgets',
+        detail: 'More is spent and agreed than the budget.',
+        to: '/activities?show=over',
+        action: 'See which',
+      });
+      add({
+        key: 'projects_late',
+        tone: 'warning',
+        count: todo.projectsLate,
+        one: 'project has a late milestone',
+        other: 'projects have a late milestone',
+        detail: 'Say when it was reached, or give it a new day.',
+        to: '/activities?show=late',
+        action: 'See which',
+      });
+    }
+    if (can('dca.buying.manage')) {
+      add({
+        key: 'contracts_over',
+        tone: 'danger',
+        count: todo.contractsOver,
+        one: 'contract is past its last day',
+        other: 'contracts are past their last day',
+        detail: 'Record that it ended, or change its last day if it was extended.',
+        to: '/activities/contracts?show=over',
+        action: 'Open them',
+      });
+      add({
+        key: 'contracts_ending',
+        tone: 'info',
+        count: todo.contractsEnding,
+        one: 'contract is ending soon',
+        other: 'contracts are ending soon',
+        detail: 'Decide whether to renew or replace it while there is time.',
+        to: '/activities/contracts?show=ending',
+        action: 'Open them',
+      });
+      add({
+        key: 'purchases_approved',
+        tone: 'info',
+        count: todo.purchasesApproved,
+        one: 'approved purchase needs its contract recorded',
+        other: 'approved purchases need their contracts recorded',
+        detail: 'Until then the project does not count what it owes.',
+        to: '/activities/buying?show=approved',
+        action: 'Record them',
+      });
+    }
+  }
+  if (fundraising !== null) {
+    const { todo } = fundraising;
+    if (can('fundraising.gifts.manage')) {
+      add({
+        key: 'thanks_late',
+        tone: 'danger',
+        count: todo.thanksLate,
+        one: 'supporter has waited too long for a thank-you',
+        other: 'supporters have waited too long for a thank-you',
+        detail: 'Their gift came in longer ago than you allow for saying thank you.',
+        to: '/fundraising/thanks?show=late',
+        action: 'Thank them',
+      });
+      add({
+        key: 'promises_missed',
+        tone: 'warning',
+        count: todo.missed,
+        one: 'regular gift or pledge has a payment missing',
+        other: 'regular gifts and pledges have a payment missing',
+        detail: 'Record it if it came in, ask the donor, or stop waiting for it.',
+        to: '/fundraising/promises?show=missed',
+        action: 'See which',
+      });
+      add({
+        key: 'thanks_waiting',
+        tone: 'info',
+        count: todo.toThank - todo.thanksLate,
+        one: 'supporter to thank',
+        other: 'supporters to thank',
+        detail: 'Email or print a letter, or note that you thanked them yourself.',
+        to: '/fundraising/thanks',
+        action: 'Thank them',
+      });
+    }
+    if (can('fundraising.campaigns.manage')) {
+      add({
+        key: 'asks_late',
+        tone: 'warning',
+        count: todo.asksLate,
+        one: 'ask in the pipeline has something late',
+        other: 'asks in the pipeline have something late',
+        detail: 'A next step or a decision is past its day.',
+        to: '/fundraising/asks?show=late',
+        action: 'Open the pipeline',
       });
     }
   }
@@ -708,6 +837,39 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         action: 'See why',
       });
     }
+  }
+  if (bids !== null) {
+    const { counts } = bids;
+    add({
+      key: 'bids_late',
+      tone: 'danger',
+      count: counts.bid_late + counts.report_late,
+      one: 'bid or report to a funder is late',
+      other: 'bids or reports to funders are late',
+      detail: 'Past the day the funder asked for. Send it, or put the date right.',
+      to: '/bid-manager',
+      action: 'See which',
+    });
+    add({
+      key: 'bids_due',
+      tone: 'warning',
+      count: counts.bid_due + counts.report_due,
+      one: 'bid or report to a funder is due soon',
+      other: 'bids or reports to funders are due soon',
+      detail: 'Finish it and send it before the funder’s deadline.',
+      to: '/bid-manager',
+      action: 'See which',
+    });
+    add({
+      key: 'funds_closing',
+      tone: 'info',
+      count: counts.fund_closing,
+      one: 'fund you meant to bid for closes soon',
+      other: 'funds you meant to bid for close soon',
+      detail: 'The fit check said to bid, and nobody has started.',
+      to: '/bid-manager',
+      action: 'See which',
+    });
   }
   if (ladder !== null) {
     const late = ladder.counts.overdue + ladder.counts.escalate;
@@ -892,6 +1054,72 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
           label: 'Waiting to start',
           value: count(casework.waitingCount),
           detail: 'Accepted, not started yet',
+        },
+      ],
+    });
+  }
+
+  // Projects, for whoever runs them or buys for them. The money is in the organisation's own currency.
+  if (activities !== null && activities.openProjects > 0) {
+    const own = activities.totals.find(({ currency }) => currency === activities.currency);
+    const next = activities.coming.find((item) => !item.late);
+    figures.push({
+      key: 'activities',
+      title: 'Activities',
+      to: '/activities',
+      action: 'Open activities',
+      items: [
+        { label: 'Projects under way', value: count(activities.openProjects) },
+        ...(own === undefined
+          ? []
+          : [
+              {
+                label: 'Spent on them',
+                value: formatMoney({ amountMinor: own.spentMinor, currency: own.currency }),
+                ...(own.budgetMinor !== null && {
+                  detail: `Of ${formatMoney({ amountMinor: own.budgetMinor, currency: own.currency })} budgeted`,
+                }),
+              },
+            ]),
+        {
+          label: 'Next date',
+          value: next === undefined ? 'Nothing soon' : words(next.on),
+          detail:
+            next === undefined
+              ? `Nothing falls in the next ${count(activities.warnDays)} days`
+              : `${comingKindLabels[next.kind]}: ${next.title}`,
+        },
+      ],
+    });
+  }
+
+  // What came in, for whoever records gifts or runs campaigns.
+  if (fundraising !== null && (fundraising.gifts > 0 || fundraising.lastYearToDateMinor > 0)) {
+    const { currency } = fundraising;
+    const next = fundraising.coming.find((item) => !item.late);
+    figures.push({
+      key: 'fundraising',
+      title: 'Fundraising',
+      to: '/fundraising',
+      action: 'Open fundraising',
+      items: [
+        {
+          label: 'Raised this year',
+          value: formatMoney({ amountMinor: fundraising.raisedMinor, currency }),
+          detail: `${formatMoney({ amountMinor: fundraising.lastYearToDateMinor, currency })} by this day last year`,
+        },
+        {
+          label: 'Donors this year',
+          value: count(fundraising.donors),
+          detail: `${count(fundraising.newDonors)} for the first time`,
+        },
+        {
+          label: 'Next date',
+          value: next === undefined ? 'Nothing soon' : words(next.on),
+          detail:
+            next === undefined
+              ? `Nothing falls in the next ${count(fundraising.warnDays)} days`
+              : `${fundraisingComingLabels[next.kind]}: ${next.title}`,
         },
       ],
     });

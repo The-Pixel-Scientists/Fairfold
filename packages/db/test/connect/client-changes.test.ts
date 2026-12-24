@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Migration 0442: what an API client changes (ADR 0066). A client that may
+// Migration 0453: what an API client changes (ADR 0066). A client that may
 // change records names the member who approved it, at the database's own
 // time; its idempotency keys are its own and cover a PUT and a PATCH; and
 // its audit events name that member and no one from another tenant.

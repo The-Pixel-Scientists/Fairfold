@@ -7,6 +7,8 @@
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
+import { BID_STEP, BID_WORKFLOW, bidWorkflow } from '@pixel-scientists/finder/contracts';
+
 import {
   addList,
   matchRow,
@@ -22,6 +24,13 @@ import {
   versionRow,
 } from '../../../../packages/db/test/governance/fixtures.ts';
 import { importJobRow, referenceRow } from '../../../../packages/db/test/crm/fixtures.ts';
+import {
+  addBidParts,
+  answerRow,
+  choiceRow as finderChoiceRow,
+  questionRow as bidQuestionRow,
+  reportRow as bidReportRow,
+} from '../../../../packages/db/test/finder/fixtures.ts';
 import { runRow } from '../../../../packages/db/test/insight/fixtures.ts';
 import { requestRow } from '../../../../packages/db/test/job-request/fixtures.ts';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
@@ -165,12 +174,17 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     file({ name: 'export.json', content_type: 'application/json', job_output: true });
   const by = { created_by: member };
   /** A request for a sign-off, as the two kinds of change to a grant wait for. */
-  const approval = async (key: string, step: string, permission: string): Promise<string> => {
+  const approval = async (
+    key: string,
+    step: string,
+    permission: string,
+    shipped?: object,
+  ): Promise<string> => {
     const definition = await make('app.workflow_definition', { key, ...by });
     const version = await make('app.workflow_definition_version', {
       definition_id: definition,
       version: 1,
-      document: {
+      document: shipped ?? {
         key,
         version: 1,
         sensitiveRead: false,
@@ -216,6 +230,29 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   await insertRow(client, 'passport.extra_detail', extraDetailRow(tenant, member));
   await insertRow(client, 'passport.profile_year', yearRow(tenant, member));
   await insertRow(client, 'passport.bank_evidence', bankRow(tenant, member));
+
+  // Bid Manager. In the demo a charity writes bids, and the funder does not.
+  const bidding = await addBidParts(client, tenant);
+  const author = { created_by: bidding.member, updated_by: bidding.member };
+  await make('finder.funder_contact', {
+    funder_id: bidding.funder,
+    person_id: await addPerson(client, tenant),
+    role: 'Grants officer',
+    ...author,
+  });
+  for (const list of ['answer_topic', 'budget_heading', 'result_reason']) {
+    await insertRow(client, 'finder.choice', finderChoiceRow(tenant, bidding.member, list));
+  }
+  await make('finder.fit_question', { question: 'Synthetic question', ...author });
+  const answer = await insertRow(client, 'finder.answer', answerRow(tenant, bidding.member));
+  await make('finder.answer_version', {
+    answer_id: answer,
+    number: 1,
+    body: 'Synthetic words',
+    created_by: bidding.member,
+  });
+  await insertRow(client, 'finder.bid_question', bidQuestionRow(tenant, bidding));
+  await insertRow(client, 'finder.bid_report', bidReportRow(tenant, bidding));
 
   // Grants.
   // A file is added to a draft and a sign-off asked for by the member signed
@@ -386,6 +423,30 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     ),
   });
 
+  await make('finder.bid_file', {
+    bid_id: bidding.bid,
+    file_id: await file(),
+    what: 'Accounts',
+    ...author,
+  });
+  await make('finder.bid_approval', {
+    bid_id: bidding.bid,
+    approval_request_id: await approval(
+      BID_WORKFLOW,
+      BID_STEP,
+      'finder.bids.sign_off',
+      bidWorkflow,
+    ),
+    put_forward: JSON.stringify({
+      funderId: bidding.funder,
+      fundId: null,
+      currency: 'GBP',
+      askedMinor: 500_000,
+      questions: [],
+      budget: [],
+    }),
+  });
+
   const assisted = await one(
     `SELECT a.round_id, a.form_version_id, a.applicant_person_id, o.id AS organisation_id
        FROM grants.application a, party.organisation o
@@ -538,6 +599,37 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   await insertRow(client, 'people.document', documentRow(tenant, candidate, await file()));
   await insertRow(client, 'people.monitoring_response', monitoringRow(tenant, candidate));
   await insertRow(client, 'people.offer', offerRow(tenant, candidate));
+
+  // Membership. The demo's applicant is a member with nothing waiting, and has added no evidence.
+  const belonging = await one(
+    `SELECT m.id AS member, m.grade_id AS grade, g.id AS other, a.id AS activity
+       FROM membership.member m JOIN party.person p ON p.id = m.person_id
+       JOIN membership.activity a ON a.member_id = m.id
+       JOIN membership.grade g ON g.open AND g.id <> m.grade_id
+      WHERE p.user_id IS NOT NULL`,
+    'membership.member m',
+    'membership.activity a',
+    'membership.grade g',
+  );
+  await make('membership.application', {
+    member_id: belonging['member'],
+    kind: 'change',
+    grade_id: belonging['other'],
+    from_grade_id: belonging['grade'],
+    source: 'portal',
+    message: 'A synthetic message.',
+    ...by,
+    updated_by: member,
+  });
+  // Two, for the member to remove one and staff to read the other.
+  for (let files = 0; files < 2; files += 1) {
+    await make('membership.evidence', {
+      member_id: belonging['member'],
+      activity_id: belonging['activity'],
+      file_id: await file(),
+      created_by: member,
+    });
+  }
 
   // Organisations, people and CRM.
   await insertRow(client, 'crm.external_reference', referenceRow(tenant, organisation, member));
@@ -797,6 +889,12 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
       [requests[kind]],
     );
   }
+  // Activities. The demo's projects keep no files.
+  const { id: project = '' } = await one(
+    'SELECT id FROM dca.project WHERE closed_at IS NULL',
+    'dca.project',
+  );
+  await make('dca.document', { project_id: project, file_id: await file(), title: 'Plan', ...by });
   // Governance. The demo's policies are all words on the page.
   const policy = await insertRow(
     client,

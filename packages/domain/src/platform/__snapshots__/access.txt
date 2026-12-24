@@ -129,6 +129,20 @@ passport.received.read (console; tenant)
 atlas.map.read (console; tenant)
 atlas.gaps.manage (console; tenant)
 atlas.settings.manage (console; tenant)
+finder.bids.read (console; tenant)
+finder.bids.manage (console; tenant)
+finder.bids.sign_off (console; tenant)
+finder.settings.manage (console; tenant)
+dca.records.read (console; tenant)
+dca.projects.manage (console; tenant)
+dca.buying.manage (console; tenant)
+dca.purchases.approve (console; tenant, step-up for changes)
+dca.settings.manage (console; tenant)
+fundraising.records.read (console; tenant)
+fundraising.gifts.manage (console; tenant)
+fundraising.campaigns.manage (console; tenant)
+fundraising.claims.manage (console; tenant, step-up for changes)
+fundraising.settings.manage (console; tenant)
 engage.mailings.read (console; tenant, an API client may hold it)
 engage.mailings.manage (console; tenant)
 engage.mailings.send (console; tenant)
@@ -157,6 +171,15 @@ people.candidates.manage (console; tenant)
 people.panel.score (console; tenant)
 people.settings.manage (console; tenant)
 people.applications.own (portal; own_person)
+membership.records.read (console; tenant)
+membership.records.manage (console; tenant)
+membership.applications.decide (console; tenant, step-up for changes)
+membership.money.manage (console; tenant)
+membership.events.manage (console; tenant)
+membership.development.read (console; tenant)
+membership.development.manage (console; tenant)
+membership.settings.manage (console; tenant)
+membership.own.manage (portal; own_person)
 cases.cases.read (console; reachable, tenant)
 cases.cases.write (console; reachable, tenant)
 cases.cases.allocate (console; reachable)
@@ -220,6 +243,14 @@ tenant_admin (console, "Administrator"):
   governance.incidents.read
   governance.incidents.manage
   governance.trustees.manage
+  dca.records.read
+  dca.projects.manage
+  dca.buying.manage
+  dca.settings.manage
+  fundraising.records.read
+  fundraising.gifts.manage
+  fundraising.campaigns.manage
+  fundraising.settings.manage
   connect.clients.read
   connect.clients.manage
   connect.agents.authorise
@@ -244,11 +275,22 @@ tenant_admin (console, "Administrator"):
   people.candidates.manage
   people.panel.score
   people.settings.manage
+  membership.records.read
+  membership.records.manage
+  membership.applications.decide
+  membership.money.manage
+  membership.events.manage
+  membership.development.read
+  membership.development.manage
+  membership.settings.manage
   cases.figures.read
   cases.settings.manage
   atlas.map.read
   atlas.gaps.manage
   atlas.settings.manage
+  finder.bids.read
+  finder.bids.manage
+  finder.settings.manage
 
 programme_manager (console, "Programme manager"):
   platform.files.download
@@ -297,6 +339,12 @@ programme_manager (console, "Programme manager"):
   governance.interests.read
   funds.records.read
   funds.uses.manage
+  dca.records.read
+  dca.projects.manage
+  dca.buying.manage
+  fundraising.records.read
+  fundraising.gifts.manage
+  fundraising.campaigns.manage
   engage.mailings.read
   engage.mailings.manage
   engage.mailings.send
@@ -371,6 +419,8 @@ analyst (console, "Analyst"):
   atlas.gaps.manage
   governance.records.read
   funds.records.read
+  dca.records.read
+  fundraising.records.read
   engage.mailings.read
   connect.agents.authorise
   governance.policies.read
@@ -476,6 +526,25 @@ recruiter (console, "Recruiter"):
   people.panel.score
   people.settings.manage
 
+membership_manager (console, "Membership manager"):
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  platform.files.download
+  party.records.read
+  party.records.manage
+  crm.records.read
+  platform.approvals.read
+  platform.approvals.decide
+  membership.records.read
+  membership.records.manage
+  membership.applications.decide
+  membership.money.manage
+  membership.events.manage
+  membership.development.read
+  membership.development.manage
+  membership.settings.manage
+
 case_worker (console, "Case worker"):
   platform.search.use
   platform.tasks.use
@@ -498,6 +567,73 @@ safeguarding_lead (console, "Safeguarding lead"):
   cases.cases.read
   cases.records.restrict
 
+bid_manager (console, "Bid manager"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  platform.approvals.read
+  party.records.read
+  finder.bids.read
+  finder.bids.manage
+  passport.profile.read
+  atlas.map.read
+
+bid_signatory (console, "Sign off bids"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.approvals.read
+  platform.approvals.decide
+  finder.bids.read
+  finder.bids.sign_off
+  passport.profile.read
+
+activities_manager (console, "Run projects and buying"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  party.records.read
+  platform.approvals.read
+  dca.records.read
+  dca.projects.manage
+  dca.buying.manage
+  dca.settings.manage
+
+purchasing_approver (console, "Approve purchases"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  party.records.read
+  platform.approvals.read
+  platform.approvals.decide
+  dca.records.read
+  dca.purchases.approve
+
+fundraiser (console, "Fundraise and look after supporters"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  party.records.read
+  crm.records.manage
+  fundraising.records.read
+  fundraising.gifts.manage
+  fundraising.campaigns.manage
+  fundraising.settings.manage
+
+gift_aid_claimer (console, "Claim Gift Aid"):
+  platform.files.download
+  platform.search.use
+  platform.tasks.use
+  platform.lists.download
+  party.records.read
+  fundraising.records.read
+  fundraising.gifts.manage
+  fundraising.claims.manage
+
 applicant (portal, "Applicant"):
   party.profile.manage
   grants.applications.apply
@@ -508,6 +644,7 @@ applicant (portal, "Applicant"):
   privacy.requests.send
   passport.requests.open
   people.applications.own
+  membership.own.manage
 
 trustee (portal, "Trustee"):
   party.profile.manage

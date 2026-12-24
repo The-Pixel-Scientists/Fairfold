@@ -44,6 +44,7 @@ export const newPartyPermissions = [
   'crm.imports.run',
   'crm.records.manage',
   'passport.profile.manage',
+  'finder.bids.manage',
 ] as const;
 
 export type NewPartyPermission = (typeof newPartyPermissions)[number];

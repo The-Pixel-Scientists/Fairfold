@@ -8,6 +8,7 @@ import type { PublicJob } from '@pixel-scientists/people/contracts';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 
 import { startCrumb } from '../own/parts.tsx';
+import type { Fact } from '../own/parts.tsx';
 import { ReadPage } from '../party/parts.tsx';
 import type { ReadPageProps } from '../party/parts.tsx';
 import { JOB_APPLICATIONS_PATH } from '../paths.ts';
@@ -30,11 +31,6 @@ export function JobPageFrame<T>({
   );
 }
 
-export interface Fact {
-  term: string;
-  words: string;
-}
-
 /** An advert's facts, in the order people look for them. One the job does not give is left out. */
 export function factsOf(job: PublicJob, timeZone: string): Fact[] {
   const pay = [
@@ -52,18 +48,4 @@ export function factsOf(job: PublicJob, timeZone: string): Fact[] {
       words: job.closesAt === null ? '' : formatInstant(job.closesAt, timeZone),
     },
   ].filter(({ words }) => words !== '');
-}
-
-export function Facts({ facts, className }: { facts: readonly Fact[]; className: string }) {
-  if (facts.length === 0) return null;
-  return (
-    <dl className={className}>
-      {facts.map(({ term, words }) => (
-        <div key={term} className="flex flex-col gap-0.5">
-          <dt className="text-sm font-medium text-muted">{term}</dt>
-          <dd className="text-body text-ink [overflow-wrap:anywhere]">{words}</dd>
-        </div>
-      ))}
-    </dl>
-  );
 }

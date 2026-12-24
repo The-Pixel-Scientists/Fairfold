@@ -28,9 +28,11 @@ Last updated 21 December 2026.
   finished, polished and tested, in a signed release that an organisation can
   install on its own servers and domain.
 - **On main, for v1.1:** Organisation Profile, the first of the wave 3 and 4
-  tools: an organisation gives its details once and shares them by choice. And
+  tools: an organisation gives its details once and shares them by choice.
   Funding Map: who funds what, and where, from the grants funders publish, with
-  your own beside them.
+  your own beside them. And Bid Manager, for charities that apply: funders to
+  ask, bids and their deadlines, answers to use again, sign-off, and win rate
+  over time.
 - **After v1.0:** independent security and accessibility testing before any
   real personal data. The tools of waves 3 and 4 are being built now, for v1.1
   and the releases after it.
@@ -134,6 +136,14 @@ comes out in v1.1:
 - **Payments** keeps money owed back, such as unspent grants and recoverable
   grants, and links to the organisation's accounts package, starting with
   Xero. The Xero link still needs checking against a live organisation.
+- **Activities** has its first version: a charity's own projects with their
+  budgets, partners and milestones, buying with quotes and approval,
+  contracts, help given to grantees, outcomes in Impact, and a report that
+  puts that work beside the grants.
+- **Fundraising** has its first version: supporters on the shared record, gifts
+  recorded or imported, regular gifts, pledges and legacies, campaigns, a
+  pipeline of funders and major donors, thank-you letters, and Gift Aid claims
+  that a person sends to HMRC.
 
 ## After v1.0
 

@@ -14,8 +14,10 @@ import { cases } from './cases.ts';
 import { crm } from './crm.ts';
 import { engage } from './engage.ts';
 import { finance } from './finance.ts';
+import { finder } from './finder.ts';
 import { forms } from './forms.ts';
 import { grants } from './grants.ts';
+import { membership } from './membership.ts';
 import { migrations } from './migrations.ts';
 import { party } from './party.ts';
 import { passport } from './passport.ts';
@@ -73,8 +75,10 @@ const SCHEMAS: Readonly<Record<string, SchemaCatalogue>> = {
   privacy,
   finance,
   people,
+  membership,
   engage,
   volunteers,
+  finder,
   atlas,
   passport,
   cases,

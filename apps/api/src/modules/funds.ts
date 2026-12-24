@@ -8,10 +8,12 @@
 //
 // Fund Accounting reads no other tool's tables. What draws on its funds
 // comes through each tool that is switched on: grants tells it the awards
-// that have been released, with their payments. A donor's name comes
-// through the party module's own server.
+// that have been released, with their payments, and Activities its projects
+// with their costs. A donor's name comes through the party module's own
+// server.
 
 import { funderToday } from '@pixel-scientists/db';
+import { projectUses } from '@pixel-scientists/dca/server';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import {
   fundsHandlers,
@@ -29,12 +31,14 @@ import { recordHistory } from '../platform/audit-log/index.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
+import { dcaDependencies } from './dca-parts.ts';
 import { grantsPayments } from './grants-payments.ts';
 import { partyLabels } from './party-labels.ts';
 import { switchedOn } from './switched-on.ts';
 import type { ModuleFactory } from './types.ts';
 
 const AWARD = { module: 'grants', kind: 'award', paymentKind: 'award_payment' } as const;
+const PROJECT = { module: 'dca', kind: 'project', paymentKind: 'project_cost' } as const;
 
 const awards: FundsDependencies['uses'] = async (tx, id) => {
   if (!(await switchedOn(tx, 'grants'))) return [];
@@ -47,13 +51,28 @@ const awards: FundsDependencies['uses'] = async (tx, id) => {
   }));
 };
 
+const projects =
+  (platform: Parameters<typeof dcaDependencies>[0]): FundsDependencies['uses'] =>
+  async (tx, id) => {
+    if (!(await switchedOn(tx, 'dca'))) return [];
+    const found = await projectUses(dcaDependencies(platform), tx, id);
+    return found.map((project): SourceUse => ({
+      ...project,
+      source: PROJECT,
+      use: 'activities',
+      programme: null,
+      path: `/activities/projects/${project.id}`,
+    }));
+  };
+
 export const fundsComposition: ModuleFactory = ({ platform }) => {
+  const ofProjects = projects(platform);
   const handlers = fundsHandlers({
     notFound: platform.notFound,
     refuse: platform.refuse,
     partyNames: partyLabels,
     programmes: async (tx) => ((await switchedOn(tx, 'grants')) ? programmeTitles(tx) : []),
-    uses: awards,
+    uses: async (tx, id) => [...(await awards(tx, id)), ...(await ofProjects(tx, id))],
     memberNames,
     today: funderToday,
   });

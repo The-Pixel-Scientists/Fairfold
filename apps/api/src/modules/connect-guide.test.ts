@@ -42,9 +42,17 @@ const open: RouteContract[] = composeModules({ publicTenants: {} as never })
   .routes.map(({ contract }) => contract)
   .filter((contract) => clientReach(contract) !== null);
 
-const matches = (contract: RouteContract, { method, path }: Example): boolean =>
-  contract.method === method &&
-  new RegExp(`^/api${contract.path.replace(/:[A-Za-z]+/g, '[0-9a-f-]{36}')}$`).test(path);
+const matches = (contract: RouteContract, { method, path }: Example): boolean => {
+  const parts = path.split('/');
+  const named = `/api${contract.path}`.split('/');
+  return (
+    contract.method === method &&
+    parts.length === named.length &&
+    named.every((part, at) =>
+      part.startsWith(':') ? /^[0-9a-f-]{36}$/.test(parts[at] ?? '') : part === parts[at],
+    )
+  );
+};
 
 it('knows which changes need no personal data, so nobody makes a client that is refused everything', () => {
   const changes = open.filter(clientChange);

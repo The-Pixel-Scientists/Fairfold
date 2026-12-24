@@ -20,6 +20,7 @@ Planned as `impact-v0.1.0`, the first release, for the wave 2 launch in June
 - The progress report a result came from, on the result, in the download and
   in the warehouse.
 - Progress for each indicator against its target, for every programme or one.
+- Results from a project the charity runs itself, recorded in Activities.
 - Learning notes on a framework or an outcome.
 - Frameworks, targets and results in the warehouse snapshot and in reports.
 

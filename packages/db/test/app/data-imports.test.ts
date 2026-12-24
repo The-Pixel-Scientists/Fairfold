@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Bringing data in (migration 0443, ADR 0067): the systems a funder names
+// Bringing data in (migration 0454, ADR 0067): the systems a funder names
 // and the matchings it keeps. Both belong to one tenant, a name is used once
 // whatever its case, and a system in use stays.
 

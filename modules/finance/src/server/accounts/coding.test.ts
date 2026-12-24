@@ -11,7 +11,13 @@ const settings: AccountsLinkSettings = {
   sends: ['awards', 'payments'],
   paymentsAs: 'spend',
   arriveAs: 'draft',
-  accounts: { grants: '300', payable: '840', bank: 'practice-current', returned: null },
+  accounts: {
+    grants: '300',
+    work: '320',
+    payable: '840',
+    bank: 'practice-current',
+    returned: null,
+  },
   programmeCategoryId: 'programme',
   fundCategoryId: 'fund',
 };
@@ -101,13 +107,30 @@ describe('coding a payment', () => {
   });
 
   it('says what is missing before it can go', () => {
-    const none = { grants: null, payable: null, bank: null, returned: null };
+    const none = { grants: null, work: null, payable: null, bank: null, returned: null };
     const bare = entry({ kind: 'payment', programmeId: null, funds: [] });
     expect(codeEntry(bare, setup({ accounts: none })).holds).toEqual(['no_account', 'no_bank']);
     expect(codeEntry({ ...bare, to: 'payable' }, setup({ accounts: none })).holds).toEqual([
       'no_payable',
       'no_bank',
     ]);
+  });
+
+  it('puts work of their own to its fund’s account, or the one for that work', () => {
+    const own = entry({ kind: 'payment', programmeId: null, to: 'work' });
+    expect(amounts(own)).toEqual([
+      ['320', 501],
+      ['320', 500],
+      ['practice-current', 1001],
+    ]);
+    const { accounts } = settings;
+    expect(amounts({ ...own, funds: [] }, { accounts: { ...accounts, work: '310' } })[0]).toEqual([
+      '310',
+      1001,
+    ]);
+    expect(
+      codeEntry({ ...own, funds: [] }, setup({ accounts: { ...accounts, work: null } })).holds,
+    ).toEqual(['no_account']);
   });
 
   it('may go with no category, and says so', () => {

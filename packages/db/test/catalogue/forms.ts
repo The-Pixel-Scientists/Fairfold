@@ -190,9 +190,9 @@ export const forms: SchemaCatalogue = {
 
 /**
  * Every right app_worker holds in the forms schema: the erasure (0079), and
- * the subject access export's reads (0115, 0447), which are the columns
+ * the subject access export's reads (0115, 0458), which are the columns
  * `formsSubjectData` lists and each pinned definition, and the emails about
- * new responses (0447). Never a response's anonymous hashes.
+ * new responses (0458). Never a response's anonymous hashes.
  */
 export const FORMS_WORKER_RIGHTS: readonly string[] = [
   'USAGE on schema forms',
@@ -230,7 +230,7 @@ export const FORMS_WORKER_RIGHTS: readonly string[] = [
     'retain_until',
     'created_at',
   ]),
-  // The emails about new responses (0447): which form, and who asked.
+  // The emails about new responses (0458): which form, and who asked.
   ...columns('SELECT', 'forms.form', [
     'tenant_id',
     'id',

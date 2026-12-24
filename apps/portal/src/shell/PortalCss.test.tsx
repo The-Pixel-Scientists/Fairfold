@@ -46,7 +46,10 @@ describe('the pages a funder’s own stylesheet may be on', () => {
       'HOW_APPLYING_WORKS_PATH',
       'JOB_APPLY_PATH',
       'JOB_EQUALITY_PATH',
+      'MEMBERSHIP_JOIN_PATH',
+      'MEMBER_ENTRY_PATH',
       'MONITORING_PATH',
+      'MY_MEMBERSHIP_PATH',
       'PASSWORD_RESET_SENT_PATH',
       'PROFILE_PATH',
       'RESET_PASSWORD_PATH',
@@ -67,6 +70,8 @@ describe('the pages a funder’s own stylesheet may be on', () => {
     expect(isStyledPath('/jobs')).toBe(true);
     expect(isStyledPath('/job-applications/apply/1')).toBe(false);
     expect(isStyledPath('/job-applications/1/equality')).toBe(false);
+    expect(isStyledPath('/membership')).toBe(true);
+    expect(isStyledPath('/my-membership/join/1')).toBe(false);
     expect(isStyledPath('/sign-in')).toBe(false);
     expect(isStyledPath('/preferences')).toBe(false);
     expect(isStyledPath('/nothing-here')).toBe(false);

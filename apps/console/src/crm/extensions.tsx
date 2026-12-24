@@ -20,6 +20,7 @@ import {
 } from '@pixel-scientists/engage/console';
 import { moduleOn } from '@pixel-scientists/domain/platform';
 import { OrganisationPaymentsPanel } from '@pixel-scientists/finance/console';
+import { OrganisationGivingPanel, PersonGivingPanel } from '@pixel-scientists/fundraising/console';
 import { OrganisationDecisionsPanel, PersonSeatsPanel } from '@pixel-scientists/governance/console';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import {
@@ -34,6 +35,10 @@ import {
 } from '@pixel-scientists/grants/console';
 import { ProfileRequestsPanel } from '@pixel-scientists/passport/console';
 import { PersonConsentPanel } from '@pixel-scientists/privacy/console';
+import {
+  OrganisationMembershipPanel,
+  PersonMembershipPanel,
+} from '@pixel-scientists/membership/console';
 import { PersonRecruitmentPanel } from '@pixel-scientists/people/console';
 import { PersonVolunteeringPanel } from '@pixel-scientists/volunteers/console';
 import { hasPermission, useSession } from '@pixel-scientists/ui';
@@ -127,6 +132,14 @@ export const organisationExtensions: readonly OrganisationExtension[] = [
     ),
   },
   {
+    key: 'fundraising',
+    Panels: onlyWhen<RecordPartProps>(
+      'fundraising',
+      'fundraising.records.read',
+      OrganisationGivingPanel,
+    ),
+  },
+  {
     key: 'assure',
     Panels: onlyWhenOn('assure', OrganisationChecksPanel),
   },
@@ -146,6 +159,14 @@ export const organisationExtensions: readonly OrganisationExtension[] = [
     key: 'engage',
     Panels: onlyWhen<RecordPartProps>('engage', 'engage.mailings.read', OrganisationEventsPanel),
   },
+  {
+    key: 'membership',
+    Panels: onlyWhen<RecordPartProps>(
+      'membership',
+      'membership.records.read',
+      OrganisationMembershipPanel,
+    ),
+  },
 ];
 
 /** What the console adds to a person's page, in the order it shows. */
@@ -153,6 +174,10 @@ export const personExtensions: readonly PersonExtension[] = [
   {
     key: 'grants',
     Panels: onlyWhen<PersonPartProps>('grants', 'grants.applications.read', PersonGrantsPanels),
+  },
+  {
+    key: 'fundraising',
+    Panels: onlyWhen<PersonPartProps>('fundraising', 'fundraising.records.read', PersonGivingPanel),
   },
   {
     key: 'governance',
@@ -173,6 +198,14 @@ export const personExtensions: readonly PersonExtension[] = [
   {
     key: 'people',
     Panels: onlyWhen<PersonPartProps>('people', 'people.candidates.read', PersonRecruitmentPanel),
+  },
+  {
+    key: 'membership',
+    Panels: onlyWhen<PersonPartProps>(
+      'membership',
+      'membership.records.read',
+      PersonMembershipPanel,
+    ),
   },
   {
     key: 'privacy',
