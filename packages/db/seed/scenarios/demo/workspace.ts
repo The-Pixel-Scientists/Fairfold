@@ -25,6 +25,7 @@ import type pg from 'pg';
 import { dramaPhone, inventedIdentifier } from '../../synthetic.ts';
 import { addPerson, type PartWriter, type Wave1Tenant } from '../wave1/write.ts';
 import { writeBids } from './bids.ts';
+import { writeCharityMap } from './openGrants.ts';
 import { backdated } from './desk.ts';
 
 const DAY = 86_400_000;
@@ -744,6 +745,7 @@ export async function writeProfiles(funder: PartWriter, den: PartWriter): Promis
   await actIn(client, den.tenantId);
   const kept = await writeProfile(den);
   await writeBids(den, addFile);
+  await writeCharityMap(den);
   await actIn(client, funder.tenantId);
   const asks = await writeRequests(funder);
   if (asks === null) return;

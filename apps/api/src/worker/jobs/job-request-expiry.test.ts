@@ -79,12 +79,13 @@ function ports(
       recorded.push(event);
       return Promise.resolve();
     },
-    attempt: async (work) => {
+    attempt: async (work, dropped) => {
       try {
         await work();
         return true;
-      } catch {
+      } catch (error) {
         rolledBack.push(current);
+        dropped(error);
         return false;
       }
     },
@@ -143,7 +144,12 @@ describe('expiring a tenant’s requests', () => {
     expect(recorded.map(({ entityId }) => entityId)).not.toContain(bad);
     expect(removal.delete).toHaveBeenCalledTimes(1);
     expect(log.error).toHaveBeenCalledWith(
-      { queue: jobRequestExpiryQueue.name, jobId, code: 'internal' },
+      {
+        queue: jobRequestExpiryQueue.name,
+        jobId,
+        code: 'internal',
+        err: expect.any(Error) as Error,
+      },
       'A job request was not expired.',
     );
     // The failure is logged as a code, never the database's message.
@@ -171,7 +177,12 @@ describe('expiring a tenant’s requests', () => {
     expect(await run(port)).toBe(2);
     expect(removal.delete).toHaveBeenCalledTimes(2);
     expect(log.error).toHaveBeenCalledWith(
-      { queue: jobRequestExpiryQueue.name, jobId, code: 'internal' },
+      {
+        queue: jobRequestExpiryQueue.name,
+        jobId,
+        code: 'internal',
+        err: expect.any(Error) as Error,
+      },
       'An expired output was not removed.',
     );
     expect(JSON.stringify(log.error.mock.calls)).not.toContain('ECONNREFUSED');

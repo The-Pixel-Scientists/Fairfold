@@ -309,7 +309,7 @@ function Loaded({ overview, onSetUp }: { overview: Overview; onSetUp: () => void
         ]}
       />
       <Years overview={overview} />
-      <div className="grid items-start gap-stack xl:grid-cols-2">
+      <div className="grid items-start gap-stack xl:grid-cols-2 [&>*:only-child]:col-span-full">
         <Places overview={overview} />
         <Thinnest overview={overview} />
       </div>

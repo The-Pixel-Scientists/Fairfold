@@ -28,9 +28,11 @@ time also raise `JobFailuresHigh`, which names
    name it. Note how many jobs are dead-lettered.
 2. **Find the error code.** Read the worker logs for that queue. Managed
    service: Cloud Run logs for the worker. Self-hosted: `pnpm stack logs
-   worker`. Each failure logs the queue, the job id and a code such as a
-   timeout or a refused connection. Write down the codes, never payload
-   values.
+   worker`. Each failure logs the queue, the job id, a code, and under `err`
+   the kind of error and its cause, such as a SQLSTATE or the status the file
+   store answered. [Find out why a job
+   failed](../self-hosting/install.md#find-out-why-a-job-failed) says what the
+   common ones mean. Write down the codes, never payload values.
 3. **Fix the cause first.** A re-send into the same fault fails again. Check
    the mail server for email jobs, the database connection for any job, and
    whether a release deployed just before the first failure.

@@ -153,7 +153,7 @@ const NOTHING_SENT =
 function Members({ list }: { list: List }) {
   const listId = list.id;
   const paged = usePaged(loadMembers, listId);
-  const canManage = useCan('crm.lists.manage');
+  const canManage = useCan('crm.lists.manage') && list.archivedAt === null;
   const [problem, setProblem] = useState<string | null>(null);
   const removing = useRef(false);
 
@@ -233,7 +233,7 @@ function Members({ list }: { list: List }) {
           </EmptyState>
         }
       />
-      {canManage && list.archivedAt === null && <Finder listId={listId} onAdded={paged.retry} />}
+      {canManage && <Finder listId={listId} onAdded={paged.retry} />}
     </div>
   );
 }

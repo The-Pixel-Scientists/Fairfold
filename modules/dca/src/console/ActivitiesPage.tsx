@@ -7,7 +7,6 @@ import {
   LinkButton,
   None,
   Nothing,
-  Notice,
   PagedToolbar,
   PageHeader,
   Pager,
@@ -19,6 +18,8 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, NoticeTone, PagedList } from '@pixel-scientists/ui';
+import { TodoList } from '@pixel-scientists/ui/tool';
+import type { TodoItem } from '@pixel-scientists/ui/tool';
 
 import { comingKindLabels, projectShowLabels, projectShows } from '../contracts/index.ts';
 import type { Coming, DcaOverview, ProjectRow } from '../contracts/index.ts';
@@ -45,7 +46,6 @@ interface Step {
   other: string;
   detail: string;
   to: string;
-  link: string;
 }
 
 /** What someone may need to look at, the most pressing first. */
@@ -57,7 +57,6 @@ const steps: readonly Step[] = [
     other: 'projects are over budget',
     detail: 'More is spent and agreed than its budget.',
     to: `${ACTIVITIES_PATH}?show=over`,
-    link: 'See which',
   },
   {
     key: 'contractsOver',
@@ -66,7 +65,6 @@ const steps: readonly Step[] = [
     other: 'contracts are past their last day',
     detail: 'Record that it ended, or change its last day if it was extended.',
     to: `${CONTRACTS_PATH}?show=over`,
-    link: 'Open the contracts',
   },
   {
     key: 'projectsLate',
@@ -75,7 +73,6 @@ const steps: readonly Step[] = [
     other: 'projects have a late milestone',
     detail: 'Say when it was reached, or give it a new day.',
     to: `${ACTIVITIES_PATH}?show=late`,
-    link: 'See which',
   },
   {
     key: 'contractsLate',
@@ -84,7 +81,6 @@ const steps: readonly Step[] = [
     other: 'contracts have a late payment',
     detail: 'The day it was due has passed and it is not recorded as paid.',
     to: `${CONTRACTS_PATH}?show=late`,
-    link: 'Open the contracts',
   },
   {
     key: 'purchasesWaiting',
@@ -93,7 +89,6 @@ const steps: readonly Step[] = [
     other: 'purchases are waiting for approval',
     detail: 'Someone other than whoever asked has to approve the supplier.',
     to: `${BUYING_PATH}?show=waiting`,
-    link: 'Open buying',
   },
   {
     key: 'purchasesApproved',
@@ -102,7 +97,6 @@ const steps: readonly Step[] = [
     other: 'purchases are approved with no contract',
     detail: 'Record the contract so the project counts what it owes.',
     to: `${BUYING_PATH}?show=approved`,
-    link: 'Record the contracts',
   },
   {
     key: 'contractsEnding',
@@ -111,7 +105,6 @@ const steps: readonly Step[] = [
     other: 'contracts are ending soon',
     detail: 'Decide whether to renew, replace or let it finish while there is still time.',
     to: `${CONTRACTS_PATH}?show=ending`,
-    link: 'Open the contracts',
   },
   {
     key: 'projectsUnbudgeted',
@@ -120,7 +113,6 @@ const steps: readonly Step[] = [
     other: 'projects have no budget',
     detail: 'Until it has one, nothing shows when it spends too much.',
     to: `${ACTIVITIES_PATH}?show=unbudgeted`,
-    link: 'See which',
   },
   {
     key: 'projectsUnreported',
@@ -129,34 +121,18 @@ const steps: readonly Step[] = [
     other: 'projects have no charitable activity',
     detail: 'The report on charitable activities cannot place what it spends.',
     to: `${ACTIVITIES_PATH}?show=unreported`,
-    link: 'See which',
   },
 ];
 
-function Todo({ todo }: { todo: DcaOverview['todo'] }) {
-  const open = steps.filter((step) => todo[step.key] > 0);
-  if (open.length === 0) return null;
-  return (
-    <section aria-labelledby="activities-steps" className="flex flex-col gap-3">
-      <h2 id="activities-steps" className="text-lg font-semibold tracking-tight text-ink">
-        What needs doing
-      </h2>
-      <ul className="grid gap-2 lg:grid-cols-2">
-        {open.map((step) => (
-          <li key={step.key}>
-            <Notice
-              tone={step.tone}
-              title={count(todo[step.key], step.one, step.other)}
-              action={<Link to={step.to}>{step.link}</Link>}
-            >
-              {step.detail}
-            </Notice>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
+const todoOf = (todo: DcaOverview['todo']): readonly TodoItem[] =>
+  steps
+    .filter((step) => todo[step.key] > 0)
+    .map(({ key, tone, one, other, detail, to }) => ({
+      to,
+      tone,
+      title: count(todo[key], one, other),
+      detail,
+    }));
 
 const comingColumns: readonly Column<Coming>[] = [
   {
@@ -325,7 +301,7 @@ function Activities({
           />
         </section>
       ))}
-      <Todo todo={overview.todo} />
+      <TodoList items={todoOf(overview.todo)} />
       <Panel title="Projects">
         <PagedToolbar
           list={list}
@@ -378,6 +354,7 @@ function Activities({
         months={overview.months}
         currency={overview.currency}
         of="every open project"
+        span="These are the six months before this one and the six after it. The figures at the top of the page count every month. "
       />
       <Panel title="Coming up">
         <DataTable

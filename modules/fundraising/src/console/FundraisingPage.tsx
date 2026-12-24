@@ -11,7 +11,6 @@ import {
   Meter,
   None,
   Nothing,
-  Notice,
   PageHeader,
   Panel,
   RunningTotalChart,
@@ -22,6 +21,8 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, NoticeTone } from '@pixel-scientists/ui';
+import { TodoList } from '@pixel-scientists/ui/tool';
+import type { TodoItem } from '@pixel-scientists/ui/tool';
 
 import { comingKindLabels } from '../contracts/index.ts';
 import type { Coming, ComingKind, FundraisingOverview } from '../contracts/index.ts';
@@ -58,7 +59,6 @@ interface Step {
   other: string;
   detail: string;
   to: string;
-  link: string;
 }
 
 /** What someone may need to look at, the most pressing first. */
@@ -70,7 +70,6 @@ const steps: readonly Step[] = [
     other: 'supporters have waited too long for a thank-you',
     detail: 'Their oldest gift is past the days you set for saying thank you.',
     to: `${THANKS_PATH}?show=late`,
-    link: 'Thank them',
   },
   {
     key: 'lettersFailed',
@@ -79,7 +78,6 @@ const steps: readonly Step[] = [
     other: 'thank-you emails did not go',
     detail: 'Check the address, or print the letter instead.',
     to: `${LETTERS_PATH}?show=failed`,
-    link: 'See which',
   },
   {
     key: 'asksLate',
@@ -88,7 +86,6 @@ const steps: readonly Step[] = [
     other: 'asks have something late',
     detail: 'A next step or a decision is past its day.',
     to: `${ASKS_PATH}?show=late`,
-    link: 'Open the pipeline',
   },
   {
     key: 'missed',
@@ -97,7 +94,6 @@ const steps: readonly Step[] = [
     other: 'regular gifts and pledges have a payment missing',
     detail: 'Record it if it came in, ask the donor, or stop waiting for it.',
     to: `${PROMISES_PATH}?show=missed`,
-    link: 'See which',
   },
   {
     key: 'unconfirmed',
@@ -106,7 +102,6 @@ const steps: readonly Step[] = [
     other: 'gifts wait on a spoken declaration',
     detail: 'Confirm it to the donor in writing before you claim Gift Aid.',
     to: `${GIFTS_PATH}?aid=unconfirmed`,
-    link: 'See the gifts',
   },
   {
     key: 'legaciesLate',
@@ -115,7 +110,6 @@ const steps: readonly Step[] = [
     other: 'legacies were expected by now',
     detail: 'Ask the executor how it stands, or give it a new day.',
     to: `${LEGACIES_PATH}?show=late`,
-    link: 'See which',
   },
   {
     key: 'toThank',
@@ -124,7 +118,6 @@ const steps: readonly Step[] = [
     other: 'supporters to thank',
     detail: 'Email or print a letter for each, or note that you thanked them yourself.',
     to: THANKS_PATH,
-    link: 'Say thank you',
   },
   {
     key: 'undeclared',
@@ -133,7 +126,6 @@ const steps: readonly Step[] = [
     other: 'gifts have no Gift Aid declaration',
     detail: 'One declaration can cover everything a donor gave in the last four years.',
     to: `${GIFTS_PATH}?aid=undeclared`,
-    link: 'See the gifts',
   },
   {
     key: 'unnamed',
@@ -142,7 +134,6 @@ const steps: readonly Step[] = [
     other: 'imported gifts have no donor',
     detail: 'Name the donor and it can be thanked for and claimed on.',
     to: `${GIFTS_PATH}?show=unnamed`,
-    link: 'Name the donors',
   },
   {
     key: 'campaignsOver',
@@ -151,34 +142,18 @@ const steps: readonly Step[] = [
     other: 'campaigns are past their last day',
     detail: 'Close it, and write down what you learned while you remember.',
     to: `${CAMPAIGNS_PATH}?show=over`,
-    link: 'See which',
   },
 ];
 
-function Todo({ todo }: { todo: FundraisingOverview['todo'] }) {
-  const open = steps.filter((step) => todo[step.key] > 0);
-  if (open.length === 0) return null;
-  return (
-    <section aria-labelledby="fundraising-steps" className="flex flex-col gap-3">
-      <h2 id="fundraising-steps" className="text-lg font-semibold tracking-tight text-ink">
-        What needs doing
-      </h2>
-      <ul className="grid gap-2 lg:grid-cols-2">
-        {open.map((step) => (
-          <li key={step.key}>
-            <Notice
-              tone={step.tone}
-              title={count(todo[step.key], step.one, step.other)}
-              action={<Link to={step.to}>{step.link}</Link>}
-            >
-              {step.detail}
-            </Notice>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
+const todoOf = (todo: FundraisingOverview['todo']): readonly TodoItem[] =>
+  steps
+    .filter((step) => todo[step.key] > 0)
+    .map(({ key, tone, one, other, detail, to }) => ({
+      to,
+      tone,
+      title: count(todo[key], one, other),
+      detail,
+    }));
 
 type Month = FundraisingOverview['months'][number];
 
@@ -477,7 +452,7 @@ function Overview({ overview }: { overview: FundraisingOverview }) {
           },
         ]}
       />
-      <Todo todo={overview.todo} />
+      <TodoList items={todoOf(overview.todo)} />
       <Raised overview={overview} today={overview.today} />
       <Campaigns overview={overview} />
       <Panel title="Coming up">

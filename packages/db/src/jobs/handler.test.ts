@@ -100,4 +100,34 @@ describe('runJob', () => {
     const result = await runJob(setup(throwing), handler, { id: 'job-1', data: payload });
     expect(result).toMatchObject({ status: 'failed', output: { code: 'internal' } });
   });
+
+  it('logs a failure the job records itself, and still completes', async () => {
+    const error = postgresError();
+    const logger = { error: vi.fn() };
+    const handler = defineHandler<unknown, typeof queue.data, 'platform'>(queue, (_, job) => {
+      job.recordsFailure?.('output_failed', error);
+      return Promise.resolve();
+    });
+    const result = await runJob(setup(logger), handler, { id: 'job-1', data: payload });
+
+    expect(result).toEqual({ id: 'job-1', status: 'completed' });
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+      { err: error, queue: queue.name, jobId: 'job-1', requestId, code: 'output_failed' },
+      'A job recorded a failure.',
+    );
+  });
+
+  it('logs the code alone when the job refused what it was asked', async () => {
+    const logger = { error: vi.fn() };
+    const handler = defineHandler<unknown, typeof queue.data, 'platform'>(queue, (_, job) => {
+      job.recordsFailure?.('precondition_failed');
+      return Promise.resolve();
+    });
+    await runJob(setup(logger), handler, { id: 'job-1', data: payload });
+
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+      { queue: queue.name, jobId: 'job-1', requestId, code: 'precondition_failed' },
+      'A job refused what it was asked.',
+    );
+  });
 });

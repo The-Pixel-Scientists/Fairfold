@@ -73,6 +73,21 @@ describe('whether the profile is from the organisation that was asked', () => {
       onRecord('Quillfeather Trust', ['GB-COH', '01234567']),
       profile('Quillfeather Trust', { charity: '1123456' }),
     ],
+    [
+      'a charity on two registers that gave the number from the other one',
+      onRecord('Quillfeather Trust', ['GB-SC', 'SC012345']),
+      profile('Quillfeather Trust', { charity: '1123456' }),
+    ],
+    [
+      'a Scottish number on a charity we hold by its English one',
+      onRecord('Quillfeather Trust', ['GB-CHC', '1123456']),
+      profile('Quillfeather Trust', { charity: 'SC012345' }),
+    ],
+    [
+      'a Scottish number without its letters',
+      onRecord('Quillfeather Trust', ['GB-SC', 'SC012345']),
+      profile('Hollin Trust', { charity: '012345' }),
+    ],
     ['an organisation no longer on record', null, profile('Anybody')],
   ])('says nothing about %s', (_, asked, sent) => {
     expect(otherOrganisation(asked, sent)).toBeNull();
@@ -88,6 +103,23 @@ describe('whether the profile is from the organisation that was asked', () => {
       asked: { name: 'Stichting Hollinsea', numbers: ['12345678'] },
       sent: { name: 'Quillfeather Trust', numbers: ['1123456'] },
     });
+  });
+
+  it.each([
+    ['another Scottish number', ['GB-SC', 'SC012345'], { charity: 'SC054321' }],
+    ['the same digits on another register', ['GB-SC', 'SC123456'], { charity: 'NIC123456' }],
+    [
+      'a Scottish company’s digits without its letters',
+      ['GB-COH', 'SC123456'],
+      { company: '123456' },
+    ],
+  ] as const)('shows both sides for %s', (_, [scheme, identifier], numbers) => {
+    expect(
+      otherOrganisation(
+        onRecord('Quillfeather Trust', [scheme, identifier]),
+        profile('Hollin Trust', numbers),
+      ),
+    ).not.toBeNull();
   });
 
   it('shows both sides when the names agree and the numbers do not', () => {

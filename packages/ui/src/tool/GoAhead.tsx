@@ -11,6 +11,8 @@ export const GO_AHEAD = 'goAhead';
 /**
  * The warning the API gave the first time, and a box to say "do it anyway".
  * Nothing shows until it has warned, and then it stays while the form is open.
+ * The form's error summary says the warning the first time, so the box has no
+ * need to say it again until that has gone.
  */
 export function GoAhead({
   form,
@@ -31,7 +33,7 @@ export function GoAhead({
   if (warned === '') return null;
   return (
     <Notice tone="warning" title="Before you go on">
-      <p>{warned}</p>
+      {error === undefined && <p>{warned}</p>}
       <Checkbox id={GO_AHEAD} label={label} checked={checked} onCheckedChange={onChange} />
     </Notice>
   );

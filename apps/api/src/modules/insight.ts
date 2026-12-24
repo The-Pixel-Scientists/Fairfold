@@ -295,6 +295,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
       const outcome = await prepare(trx, {
         runId: payload.data.runId,
         audit: (event) => recordAudit(trx, jobActor(job), event),
+        recordsFailure: job.recordsFailure,
       });
       if (outcome === 'missing') throw new JobError('not_found');
     },

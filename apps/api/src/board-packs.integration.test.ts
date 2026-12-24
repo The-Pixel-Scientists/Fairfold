@@ -226,6 +226,7 @@ const status = (funder: Funder, requestId: string, member = funder.member) =>
   );
 
 const events: unknown[] = [];
+const failures: unknown[] = [];
 
 const runJob = (funder: Funder, requestId: string) =>
   withTenant(worker, trustedTenantId(funder.tenant.id), (trx) => {
@@ -236,6 +237,7 @@ const runJob = (funder: Funder, requestId: string) =>
         events.push(event);
         await recordAudit(trx, actor, event);
       },
+      recordsFailure: (code, error) => failures.push([code, error]),
     });
   });
 
@@ -536,10 +538,13 @@ describe('the job', () => {
       status: 'failed',
       failureCode: 'precondition_failed',
     });
+    // Nothing broke, so the log gets the code alone.
+    expect(failures.at(-1)).toEqual(['precondition_failed', undefined]);
   });
 
   it('ends failed with a code only, and no file, when the renderer or writer fails', async () => {
     const { requestId } = await request(a, a.applications);
+    failures.length = 0;
     storeFails = true;
     try {
       expect(await runJob(a, requestId)).toBe('done');
@@ -554,6 +559,8 @@ describe('the job', () => {
     );
     expect(event?.changes).toEqual({ 'app.job_request.failure_code': { after: 'internal' } });
     expect(JSON.stringify(event)).not.toContain('Disk full for Gwŷr');
+    // The worker's logger gets the error, and decides what of it to write.
+    expect(failures).toEqual([['internal', expect.any(Error)]]);
   });
 
   it('does nothing in another tenant, and nothing while grants is off', async () => {

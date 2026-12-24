@@ -149,7 +149,7 @@ function Ready({ overview }: { overview: Overview }) {
         ]}
       />
       {now.members === 0 && applications.length === 0 && <FirstSteps />}
-      <Panel title="Waiting for someone">
+      <Panel title="What needs doing">
         <WaitingList items={waitingOf(overview, develop)} />
       </Panel>
       {applications.length > 0 && (

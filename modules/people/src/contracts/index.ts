@@ -86,6 +86,7 @@ export {
 export {
   peopleMessages,
   peopleRefusals,
+  shortOfScores,
   says,
   type PeopleMessage,
   type PeopleRefusal,

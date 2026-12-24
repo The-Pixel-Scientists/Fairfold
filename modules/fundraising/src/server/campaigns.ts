@@ -36,7 +36,7 @@ import {
   type Tx,
 } from './context.ts';
 import { fundNames, namedOf } from './gifts.ts';
-import { isLive, readPromises } from './promises.ts';
+import { isLive, readPromises, type PromiseWork } from './promises.ts';
 import { mayUse, readSettings, wordOf } from './settings.ts';
 
 export interface CampaignParams {
@@ -52,6 +52,8 @@ const MOST_MONTHS = 24;
 export async function readCampaigns(
   deps: FundraisingDependencies,
   tx: Tx,
+  /** Every promise, where the caller has read them already. */
+  promises?: readonly PromiseWork[],
 ): Promise<{ row: CampaignRow; leadId: string | null }[]> {
   const db = fundraisingDb(tx);
   const settings = await readSettings(tx);
@@ -92,7 +94,7 @@ export async function readCampaigns(
     .execute();
   const figures = new Map(raised.map((row) => [row.id, row]));
   const pledged = new Map<string, number>();
-  for (const work of await readPromises(tx, today, settings.lateDays)) {
+  for (const work of promises ?? (await readPromises(tx, today, settings.lateDays))) {
     // What a regular gift will come to has no end to it, so only a pledge is counted.
     if (work.campaignId === null || work.facts.kind !== 'pledge' || !isLive(work)) continue;
     const left = Math.max(

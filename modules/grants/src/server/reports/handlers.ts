@@ -372,7 +372,20 @@ export function reportHandlers(
     }
     const day = await today(tx);
     const texts = sent ? await bodies(tx, application.id) : new Map<string, string>();
-    return { reports: rows.map((row) => staffView(row, day, texts)) };
+    return {
+      awarded: await isAwarded(tx, application.id),
+      reports: rows.map((row) => staffView(row, day, texts)),
+    };
+  }
+
+  /** Whether the application's decision is an award, which is what owes reports. */
+  async function isAwarded(tx: Tx, applicationId: string): Promise<boolean> {
+    const decision = await reportDb(tx)
+      .selectFrom('grants.decision')
+      .select('outcome')
+      .where('application_id', '=', applicationId)
+      .executeTakeFirst();
+    return decision?.outcome === 'accepted';
   }
 
   async function scheduleReport(
@@ -381,12 +394,7 @@ export function reportHandlers(
     const { tx, context, input } = args;
     const application = await staffApplication(tx, input.params.submissionId, true);
     const db = reportDb(tx);
-    const decision = await db
-      .selectFrom('grants.decision')
-      .select('outcome')
-      .where('application_id', '=', application.id)
-      .executeTakeFirst();
-    if (decision?.outcome !== 'accepted') throw deps.refuse(409, reportMessages.notAwarded);
+    if (!(await isAwarded(tx, application.id))) throw deps.refuse(409, reportMessages.notAwarded);
     const { count } = await db
       .selectFrom('grants.progress_report')
       .select((eb) => eb.fn.countAll<string>().as('count'))

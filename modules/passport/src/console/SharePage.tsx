@@ -342,11 +342,12 @@ function OneShare({
             Ask a member who can approve shares to look at it before {formatDay(share.closesOn)}.
           </Notice>
         ))}
-      {open === 'approve' && !stepUp.asking && (
+      {open === 'approve' && (
         <ConfirmDialog
           title={`Share this with ${funder}?`}
           description="They get a fixed copy of what is on this page. It cannot be taken back."
           submit="Approve and share"
+          paused={stepUp.asking}
           action={async () => {
             const shared = await stepUp.run(() =>
               call(approveShare, { params: { shareId: share.id } }),

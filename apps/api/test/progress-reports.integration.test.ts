@@ -196,8 +196,12 @@ describe('a progress report', () => {
     );
     expect(refused.statusCode).toBe(409);
     expect(refused.json<Problem>().detail).toBe(reportMessages.notAwarded);
+    const list = () =>
+      answer<{ awarded: boolean; reports: Report[] }>(t.send(t.managerA, 'GET', staffPath(id)));
+    expect(await list()).toEqual({ awarded: false, reports: [] });
 
     await t.recorded(id, accepted(25_000));
+    expect(await list()).toEqual({ awarded: true, reports: [] });
     const kept = await schedule(id, 'Year 1 report', fromToday(5));
     const gone = await schedule(id, 'Final report', '2032-01-01');
     expect((await t.send(t.managerA, 'DELETE', staffPath(id, `/${gone.id}`))).statusCode).toBe(204);

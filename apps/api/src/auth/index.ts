@@ -232,18 +232,15 @@ const CLIENT_TOKEN_TYPE = 'application/x-www-form-urlencoded';
 
 /**
  * Whether the request is an API client asking for a token (ADR 0044): a POST
- * with no `Origin`, as a urlencoded form, to a route whose contract is the
- * client token route. The contract's strict schema then checks the form, and
- * the route verifies the secret.
+ * with no `Origin` to a route whose contract is the client token route. It has
+ * to be a urlencoded form, which `notAForm` checks. The contract's strict
+ * schema then checks the form, and the route verifies the secret.
  */
 function isClientTokenRequest(request: FastifyRequest): boolean {
   const { config } = request.routeOptions;
-  const type = request.headers['content-type'];
   if (
     request.method !== 'POST' ||
     request.headers.origin !== undefined ||
-    type === undefined ||
-    mediaType(type) !== CLIENT_TOKEN_TYPE ||
     !isRegisteredFromContract({ config }) ||
     !('contract' in config)
   ) {
@@ -253,6 +250,16 @@ function isClientTokenRequest(request: FastifyRequest): boolean {
   return (
     contract.audience === 'public' && 'clientToken' in contract && contract.clientToken === true
   );
+}
+
+/** Whoever wrote the client sent the wrong kind of body, most often JSON: say which kind it takes. */
+function notAForm(request: FastifyRequest): ApiError | undefined {
+  const type = request.headers['content-type'];
+  return type !== undefined && mediaType(type) === CLIENT_TOKEN_TYPE
+    ? undefined
+    : new ApiError(415, `Send the request as a form, with the content type ${CLIENT_TOKEN_TYPE}.`, {
+        reason: 'not_form',
+      });
 }
 
 /**
@@ -470,7 +477,7 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     if (resolved === null) return new ApiError(404, undefined, { reason: 'unknown_host' });
     if (read) return undefined;
     if (resolved === 'portal' && isOneClickUnsubscribe(request)) return undefined;
-    if (isClientTokenRequest(request)) return undefined;
+    if (isClientTokenRequest(request)) return notAForm(request);
     if (isInboundMailRequest(request)) return undefined;
     if (settings.saml && resolved === 'console' && isSamlAcs(request)) return undefined;
     if (isAgentEndpoint(request)) {

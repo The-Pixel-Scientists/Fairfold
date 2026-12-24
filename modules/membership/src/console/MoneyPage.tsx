@@ -33,7 +33,7 @@ import { SectionNav } from './SectionNav.tsx';
 import { chargeColumns } from './tables.tsx';
 import { chargeKindWords, chargeStatusWords, chargeWords, nameOf } from './words.ts';
 
-const known = { status: oneOf(['overdue', ...chargeStatuses]), kind: oneOf(chargeKinds) };
+const known = { status: oneOf(['all', 'overdue', ...chargeStatuses]), kind: oneOf(chargeKinds) };
 
 const none: ReadonlySet<string> = new Set();
 
@@ -42,13 +42,19 @@ const columns = chargeColumns(true);
 function List({ choices }: { choices: MemberChoices }) {
   const collect = useCan('membership.money.manage');
   const [filters, change] = useFilters(known);
+  // It opens on what is still to pay, the longest due first.
+  const { status = 'open', ...others } = filters;
   const [words, setWords] = useState('');
   const [selected, setSelected] = useState(none);
   const [doing, setDoing] = useState<'pay' | 'write-off' | null>(null);
   const [said, setSaid] = useState('');
   const paged = usePaged(
     pageOfCharges,
-    JSON.stringify({ ...filters, ...(words === '' ? {} : { words }) }),
+    JSON.stringify({
+      ...others,
+      ...(status === 'all' ? {} : { status }),
+      ...(words === '' ? {} : { words }),
+    }),
   );
   const narrow = (next: Parameters<typeof change>[0]) => {
     setSelected(none);
@@ -86,17 +92,17 @@ function List({ choices }: { choices: MemberChoices }) {
       >
         <FilterSelect
           label="Where it stands"
-          all="Everything"
-          value={filters.status}
+          all={chargeStatusWords.open.label}
+          value={status === 'open' ? undefined : status}
           options={[
-            { value: 'open', label: chargeStatusWords.open.label },
             { value: 'overdue', label: 'Late' },
             ...chargeStatuses
               .filter((value) => value !== 'open')
               .map((value) => ({ value, label: chargeStatusWords[value].label })),
+            { value: 'all', label: 'Everything' },
           ]}
-          onChange={(status) => {
-            narrow({ status });
+          onChange={(next) => {
+            narrow({ status: next });
           }}
         />
         <FilterSelect
@@ -166,10 +172,12 @@ function List({ choices }: { choices: MemberChoices }) {
             }
           : {})}
         empty={
-          words !== '' || Object.keys(filters).length > 0 ? (
+          words !== '' || Object.keys(others).length > 0 || !['open', 'all'].includes(status) ? (
             <p className="text-body text-muted">Nothing matches. Try fewer filters.</p>
           ) : (
-            <EmptyState title="Nothing asked for yet">
+            <EmptyState
+              title={status === 'open' ? 'Nothing is still to pay' : 'Nothing asked for yet'}
+            >
               <p>
                 Subscriptions appear here as people join and renew. To ask for something else, tick
                 members in the Members list.

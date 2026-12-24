@@ -139,8 +139,6 @@ function Scores({
   onReturn: ((sheet: Sheet) => void) | null;
 }) {
   const top = candidate.scoreWords.length - 1;
-  // Nobody scores a shortlist again once it is over, so there is nothing to send back.
-  const shortlisted = candidate.stage.kind !== 'sift';
   return (
     <Section title="Scores">
       {candidate.sheetsHeldBack > 0 && (
@@ -158,7 +156,8 @@ function Scores({
             <li key={sheet.id} className="flex flex-col gap-3 border-b border-divider pb-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <SheetHeading sheet={sheet} top={top} />
-                {onReturn !== null && !(sheet.step === 'sift' && shortlisted) && (
+                {/* Scores go back only while the candidate is still at the step they were for. */}
+                {onReturn !== null && sheet.step === candidate.stage.kind && (
                   <Button
                     onClick={() => {
                       onReturn(sheet);

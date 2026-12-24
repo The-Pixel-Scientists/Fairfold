@@ -386,7 +386,15 @@ function noticeFor(report: Report, action?: 'reminded'): string {
   return `${report.title} added.`;
 }
 
-function Reports({ submissionId, loaded }: { submissionId: string; loaded: Report[] }) {
+function Reports({
+  submissionId,
+  awarded,
+  loaded,
+}: {
+  submissionId: string;
+  awarded: boolean;
+  loaded: Report[];
+}) {
   const [reports, setReports] = useState(loaded);
   const [notice, setNotice] = useState('');
   const canChange = useCan('grants.decisions.record');
@@ -413,7 +421,11 @@ function Reports({ submissionId, loaded }: { submissionId: string; loaded: Repor
       <Panel title="Progress reports">
         {reports.length === 0 ? (
           <EmptyState title="No reports scheduled" headingLevel="h3">
-            <p>Add the reports this award owes, each with the date it is due.</p>
+            <p>
+              {awarded
+                ? 'Add the reports this award owes, each with the date it is due.'
+                : 'Reports can be added once an award is recorded in the decision.'}
+            </p>
           </EmptyState>
         ) : (
           <ol role="list" className="flex flex-col divide-y divide-divider border-y border-divider">
@@ -429,7 +441,7 @@ function Reports({ submissionId, loaded }: { submissionId: string; loaded: Repor
           </ol>
         )}
       </Panel>
-      {canChange && (
+      {canChange && awarded && (
         <Panel title="Add a report">
           <ScheduleForm submissionId={submissionId} onDone={change} />
         </Panel>
@@ -443,7 +455,9 @@ export function ReportsTab({ submissionId }: { submissionId: string }) {
   const { state, retry } = useLoad(loadReports, submissionId);
   return (
     <WhenLoaded state={state} label="Loading the progress reports" retry={retry}>
-      {({ reports }) => <Reports submissionId={submissionId} loaded={reports} />}
+      {({ awarded, reports }) => (
+        <Reports submissionId={submissionId} awarded={awarded} loaded={reports} />
+      )}
     </WhenLoaded>
   );
 }

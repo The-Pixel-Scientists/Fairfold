@@ -28,7 +28,7 @@ export function EmptyState({
     <div
       data-part="empty"
       className={cx(
-        'flex max-w-prose flex-col items-start gap-3 rounded-lg border border-dashed border-edge/70 p-gutter sm:p-8',
+        'flex flex-col items-start gap-3 rounded-lg border border-dashed border-edge/70 p-gutter sm:p-8',
         className,
       )}
     >
@@ -50,7 +50,7 @@ export function EmptyState({
         </svg>
       </span>
       <Heading className="text-lg font-semibold tracking-tight text-ink">{title}</Heading>
-      <div className="flex flex-col gap-2 text-body text-muted">{children}</div>
+      <div className="flex max-w-prose flex-col gap-2 text-body text-muted">{children}</div>
       {action && <div className="mt-1">{action}</div>}
     </div>
   );

@@ -222,7 +222,7 @@ function Access({ initial }: { initial: TrusteeAccessList }) {
           }}
         />
       )}
-      {open !== null && 'end' in open && !stepUp.asking && (
+      {open !== null && 'end' in open && (
         <RemoveDialog
           title={
             open.end.status === 'active'
@@ -232,6 +232,7 @@ function Access({ initial }: { initial: TrusteeAccessList }) {
           description="They keep their seat and everything on record about them. You can invite them again."
           submit={open.end.status === 'active' ? 'End access' : 'Cancel invitation'}
           onClose={close}
+          paused={stepUp.asking}
           action={async () => {
             const accessId = open.end.accessId ?? '';
             const next = await stepUp.run(() => call(endTrusteeAccess, { params: { accessId } }));

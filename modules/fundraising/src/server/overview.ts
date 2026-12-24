@@ -25,7 +25,7 @@ import {
   type FundraisingDependencies,
 } from './context.ts';
 import { readLegacies, toCome } from './legacies.ts';
-import { notSent, waitingForThanks } from './letters.ts';
+import { countToThank, notSent } from './letters.ts';
 import { isLive, readPromises, yearly } from './promises.ts';
 import { readSettings, wordOf } from './settings.ts';
 import { readGiving } from './supporters.ts';
@@ -78,12 +78,11 @@ export function overviewHandlers(deps: FundraisingDependencies) {
     const legacies = await readLegacies(deps, tx, settings);
     const openLegacies = legacies.filter(({ stage }) => stage.outcome === 'open');
     const { ready, held } = await readyToClaim(deps, tx);
-    const campaigns = (await readCampaigns(deps, tx))
+    const campaigns = (await readCampaigns(deps, tx, promises))
       .map(({ row }) => row)
       .filter(({ closedAt }) => closedAt === null);
 
-    const lateBefore = daysAfter(today, -settings.thankDays);
-    const waiting = [...(await waitingForThanks(deps, tx)).values()];
+    const waiting = await countToThank(deps, tx, daysAfter(today, -settings.thankDays));
     const { unnamed } = await db
       .selectFrom('fundraising.gift')
       .select((eb) => eb.fn.countAll<string>().as('unnamed'))
@@ -185,8 +184,8 @@ export function overviewHandlers(deps: FundraisingDependencies) {
       giftAid: { readyGifts: ready.gifts, readyTaxMinor: ready.taxMinor },
       campaigns: campaigns.filter(({ parent }) => parent === null).slice(0, CAMPAIGNS_SHOWN),
       todo: {
-        toThank: waiting.length,
-        thanksLate: waiting.filter(([gift]) => (gift?.received_day ?? '') < lateBefore).length,
+        toThank: waiting.donors,
+        thanksLate: waiting.late,
         unnamed: Number(unnamed),
         missed: promises.filter(({ standing }) => standing.state === 'missed').length,
         asksLate: asks.filter(({ row }) => row.late).length,

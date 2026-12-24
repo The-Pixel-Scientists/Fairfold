@@ -12,9 +12,16 @@ const MAX_CAUSE_DEPTH = 3;
 /** An error whose message we wrote, so it is safe to log and holds no input. */
 export class SafeError extends Error {}
 
-/** Whether a value is an error, including one made in another realm, which `instanceof` misses. */
+/**
+ * Whether a value is an error, including one made in another realm, which
+ * `instanceof` misses, and one of Fastify's own, which are built on
+ * Error.prototype without the engine's mark that `Error.isError` looks for.
+ */
 export function isError(value: unknown): value is Error {
-  return (Error as unknown as { isError(value: unknown): boolean }).isError(value);
+  return (
+    value instanceof Error ||
+    (Error as unknown as { isError(value: unknown): boolean }).isError(value)
+  );
 }
 
 export interface SerializedError {

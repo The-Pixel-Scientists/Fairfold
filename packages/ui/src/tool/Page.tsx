@@ -109,6 +109,7 @@ export function ConfirmDialog({
   tone = 'primary',
   action,
   onClose,
+  paused = false,
 }: {
   title: string;
   description: ReactNode;
@@ -117,12 +118,14 @@ export function ConfirmDialog({
   tone?: 'primary' | 'danger';
   action: () => Promise<void>;
   onClose: () => void;
+  /** Out of the way, and still here to say what went wrong, while the person confirms it is them. */
+  paused?: boolean;
 }) {
   const formId = useId();
   const form = useSubmit([], action);
   return (
     <Dialog
-      open
+      open={!paused}
       wide
       onOpenChange={(open) => {
         if (!open) onClose();

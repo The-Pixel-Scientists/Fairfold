@@ -28,15 +28,25 @@ import { candidateName, standingWords, stepWords } from './words.ts';
 function Job({ scoring }: { scoring: MyScoring }) {
   const timeZone = useTenantTimeZone();
   const [now] = useState(() => Date.now());
-  const left = scoring.candidates.filter(({ standing }) => standing !== 'sent').length;
+  const left = scoring.candidates.filter(
+    ({ standing }) => standing === 'to_do' || standing === 'started',
+  ).length;
+  const enough = scoring.candidates.some(({ standing }) => standing === 'enough');
   return (
     <Panel title={`${scoring.vacancy.name}: ${stepWords[scoring.step].toLowerCase()}`}>
       <div className="flex flex-col gap-3">
         <p className="text-body text-muted">
           {[
             left === 0
-              ? 'You have scored everyone here so far.'
+              ? enough
+                ? 'Nobody here is waiting for your scores.'
+                : 'You have scored everyone here so far.'
               : `${count(left)} of ${count(scoring.candidates.length)} left to score.`,
+            ...(enough
+              ? [
+                  'Some have as many scores as the job asks for, so yours are welcome but not needed.',
+                ]
+              : []),
             ...(scoring.blind ? ['Names are hidden until shortlisting is finished.'] : []),
             ...(scoring.step === 'sift' && scoring.closesAt !== null
               ? [

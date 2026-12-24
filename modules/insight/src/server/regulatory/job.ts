@@ -49,6 +49,8 @@ export interface PrepareJob {
     readonly entityId: string;
     readonly changes: AuditChanges;
   }) => Promise<void>;
+  /** Logs the error behind a failure this job records on the run, keeping nothing that can hold a value. */
+  readonly recordsFailure?: ((code: string, error?: unknown) => void) | undefined;
 }
 
 /** `done`: the run is prepared, failed or already finished. `missing`: no such run in this tenant. */
@@ -84,6 +86,9 @@ export function preparePublication(deps: PreparationDependencies) {
       outcome.code = 'module_off';
     } else if (!(await deps.mayPrepare(tx, found.prepared_by))) {
       outcome.code = 'not_allowed';
+    }
+    if (outcome.code !== undefined) {
+      job.recordsFailure?.(outcome.code);
     } else {
       // A failure undoes the file and anything the sources wrote, and the run still records why.
       const finished = await attempt(tx, async () => {
@@ -97,6 +102,7 @@ export function preparePublication(deps: PreparationDependencies) {
             .execute();
         } catch (error) {
           outcome.code = error instanceof Failure ? error.code : 'output_failed';
+          job.recordsFailure?.(outcome.code, error);
           throw error;
         }
       });

@@ -176,7 +176,7 @@ describe('list members', () => {
     expect(screen.queryByText('Add records to this list')).toBeNull();
   });
 
-  it('names an archived list as archived and offers no adding to it', async () => {
+  it('names an archived list as archived and offers no change to it', async () => {
     stubFetch({
       [`GET /console/crm/lists/${LIST}`]: {
         status: 200,
@@ -197,6 +197,7 @@ describe('list members', () => {
     expect(screen.getByRole('heading', { level: 1, name: list.name })).toBeTruthy();
     expect(screen.getByText('Archived')).toBeTruthy();
     expect(screen.getByText(/Groups in the heritage cohort\./)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove from list' })).toBeNull();
     expect(screen.queryByText('Add records to this list')).toBeNull();
   });
 });

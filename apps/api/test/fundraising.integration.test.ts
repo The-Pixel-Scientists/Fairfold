@@ -1185,10 +1185,13 @@ describe('the landing page', () => {
     );
     const { todo } = overview;
     expect(todo.toThank).toBe((await get<ThanksList>('/supporter-thanks')).total);
+    expect(todo.thanksLate).toBe((await get<ThanksList>('/supporter-thanks?show=late')).total);
     expect(todo.missed).toBe((await get<PromiseList>('/promised-gifts?show=missed')).total);
     expect(todo.asksLate).toBe((await get<AskList>('/fundraising-asks?show=late')).total);
     expect(todo.legaciesLate).toBe((await get<LegacyList>('/legacies?show=late')).total);
     expect(todo.unnamed).toBe((await get<GiftList>('/gifts?show=unnamed')).total);
     expect(todo.undeclared).toBe((await get<GiftList>('/gifts?aid=undeclared')).total);
+    expect(todo.unconfirmed).toBe((await get<GiftList>('/gifts?aid=unconfirmed')).total);
+    expect(overview.giftAid.readyGifts).toBe((await get<GiftList>('/gifts?aid=ready')).total);
   });
 });

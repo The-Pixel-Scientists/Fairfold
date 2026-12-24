@@ -136,6 +136,7 @@ function MoveRecord({ loaded }: { loaded: Move }) {
         <ApprovalDecisionDialog
           kind={deciding}
           submit={deciding === 'approve' ? 'Approve move' : 'Reject move'}
+          about={`${money(move.amountMinor, move.currency)} from ${move.from.fundName} to ${move.to.fundName}.`}
           paused={stepUp.asking}
           onClose={() => {
             setDeciding(null);

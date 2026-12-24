@@ -135,43 +135,54 @@ export function erasureJob(deps: ErasureDependencies): ModuleJob<(typeof erasure
           changes: { 'app.job_request.failure_code': { after: code } },
         });
       };
+      /** Nothing broke: what was asked is not allowed, or is no longer there. */
+      const refuse = (code: JobErrorCode, subjectPartyId?: string): Promise<void> => {
+        job.recordsFailure?.(code);
+        return fail(code, subjectPartyId);
+      };
 
       const named = erasureRequestSchema
         .pick({ partyId: true, reason: true })
         .safeParse(request.filters);
-      if (!named.success) return fail('invalid_payload');
+      if (!named.success) return refuse('invalid_payload');
       const { partyId } = named.data;
       const target = await deps.target(trx, partyId);
-      if (target?.kind !== 'person') return fail('not_found');
+      if (target?.kind !== 'person') return refuse('not_found');
       if (!(await requesterMayErase(trx, request.requested_by, request.permission))) {
-        return fail('precondition_failed', partyId);
+        return refuse('precondition_failed', partyId);
       }
       const accounts = target.subjects.flatMap((s) => (s.accountId === null ? [] : [s.accountId]));
-      if (await holdsMembership(trx, accounts)) return fail('precondition_failed', partyId);
+      if (await holdsMembership(trx, accounts)) return refuse('precondition_failed', partyId);
       const parties = target.subjects.map((subject) => subject.partyId);
-      if (await deps.held(trx, parties)) return fail('precondition_failed', partyId);
+      if (await deps.held(trx, parties)) return refuse('precondition_failed', partyId);
 
-      const erased = await attempt(trx, async () => {
-        await db
-          .updateTable('app.job_request')
-          .set({ status: 'running' })
-          .where('id', '=', requestId)
-          .execute();
-        const counts = await runErasure(trx, deps.contributions, target.subjects);
-        for (const subject of target.subjects) {
-          await trx
-            .selectNoFrom((eb) =>
-              eb.fn('app.destroy_subject_key', [eb.val(subject.partyId)]).as('destroyed'),
-            )
+      const erased = await attempt(
+        trx,
+        async () => {
+          await db
+            .updateTable('app.job_request')
+            .set({ status: 'running' })
+            .where('id', '=', requestId)
             .execute();
-        }
-        await recordAudit(trx, actor, {
-          action: 'platform.erasure.completed',
-          entityId: requestId,
-          subjectPartyId: partyId,
-          changes: countsAsChanges(counts),
-        });
-      });
+          const counts = await runErasure(trx, deps.contributions, target.subjects);
+          for (const subject of target.subjects) {
+            await trx
+              .selectNoFrom((eb) =>
+                eb.fn('app.destroy_subject_key', [eb.val(subject.partyId)]).as('destroyed'),
+              )
+              .execute();
+          }
+          await recordAudit(trx, actor, {
+            action: 'platform.erasure.completed',
+            entityId: requestId,
+            subjectPartyId: partyId,
+            changes: countsAsChanges(counts),
+          });
+        },
+        (error) => {
+          job.recordsFailure?.('internal', error);
+        },
+      );
       if (!erased) return fail('internal', partyId);
     },
   };

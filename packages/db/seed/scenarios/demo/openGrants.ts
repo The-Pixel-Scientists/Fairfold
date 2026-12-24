@@ -418,6 +418,33 @@ const chosenPlaces = [
   ['NF7', 'E12000002'],
 ] as const;
 
+/** What setting the tool up gives an organisation: its settings, and the usual themes and stages. */
+async function writeMapSettings({ tenantId, insert, member }: PartWriter) {
+  const admin = member('tenant_admin');
+  const by = { created_by: admin, updated_by: admin };
+  await insert('atlas.setting', { tenant_id: tenantId, ...by });
+  const themeIds = new Map<string, string>();
+  for (const [name, description, words] of themes) {
+    themeIds.set(
+      name,
+      await insert('atlas.theme', { tenant_id: tenantId, name, description, words, ...by }),
+    );
+  }
+  const stageIds = new Map<string, string>();
+  for (const [name, closes] of stages) {
+    stageIds.set(
+      name,
+      await insert('atlas.gap_stage', { tenant_id: tenantId, name, closes, ...by }),
+    );
+  }
+  return { themeIds, stageIds };
+}
+
+/** A charity looking for money needs only the map itself, set up and ready to search. */
+export async function writeCharityMap(writer: PartWriter): Promise<void> {
+  await writeMapSettings(writer);
+}
+
 /** The open data, and what the funder has made of it. */
 export async function writeFundingMap(writer: PartWriter): Promise<void> {
   const { client, tenantId, insert, member } = writer;
@@ -425,7 +452,7 @@ export async function writeFundingMap(writer: PartWriter): Promise<void> {
   const admin = member('tenant_admin');
   const manager = member('programme_manager');
   const by = (who: string) => ({ created_by: who, updated_by: who });
-  await insert('atlas.setting', { tenant_id: tenantId, ...by(admin) });
+  const { themeIds, stageIds } = await writeMapSettings(writer);
   for (const [district, region] of chosenPlaces) {
     await insert('atlas.place_choice', {
       tenant_id: tenantId,
@@ -434,20 +461,6 @@ export async function writeFundingMap(writer: PartWriter): Promise<void> {
       region_code: region,
       ...by(admin),
     });
-  }
-  const themeIds = new Map<string, string>();
-  for (const [name, description, words] of themes) {
-    themeIds.set(
-      name,
-      await insert('atlas.theme', { tenant_id: tenantId, name, description, words, ...by(admin) }),
-    );
-  }
-  const stageIds = new Map<string, string>();
-  for (const [name, closes] of stages) {
-    stageIds.set(
-      name,
-      await insert('atlas.gap_stage', { tenant_id: tenantId, name, closes, ...by(admin) }),
-    );
   }
   const stamps = [
     ['atlas.gap', 'set_created_at'],

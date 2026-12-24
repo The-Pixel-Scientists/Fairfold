@@ -21,7 +21,8 @@ import { peopleMessages, says } from './messages.ts';
 import { countSchema, namedSchema, paragraphs, timestampSchema } from './schemas.ts';
 import { questionSchema } from './vacancies.ts';
 
-const standings = ['to_do', 'started', 'sent'] as const;
+/** Where the caller's scores for a candidate stand. `enough`: others have given all the job asks for. */
+const standings = ['to_do', 'started', 'enough', 'sent'] as const;
 
 export type SheetStanding = (typeof standings)[number];
 

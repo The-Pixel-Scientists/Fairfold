@@ -155,7 +155,7 @@ function Ready({ overview }: { overview: Overview }) {
         ]}
       />
       {vacancies.length === 0 && now.candidates === 0 && <FirstSteps />}
-      <Panel title="Waiting for someone">
+      <Panel title="What needs doing">
         <WaitingList items={waitingOf(overview)} />
         {waiting.clearing > 0 && (
           <p className="mt-3 text-sm text-muted">

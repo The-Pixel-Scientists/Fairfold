@@ -52,6 +52,7 @@ export const stepWords: Readonly<Record<Step, string>> = {
 export const standingWords: Readonly<Record<SheetStanding, Said>> = {
   to_do: { label: 'To score', tone: 'warning' },
   started: { label: 'Started', tone: 'info' },
+  enough: { label: 'Has enough scores', tone: 'neutral' },
   sent: { label: 'Sent', tone: 'success' },
 };
 

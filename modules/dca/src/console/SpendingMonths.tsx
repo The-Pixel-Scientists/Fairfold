@@ -27,11 +27,14 @@ export function SpendingMonths({
   months,
   currency,
   of,
+  span = '',
 }: {
   months: readonly ProjectMonth[];
   currency: string;
   /** Whose spending it is, for the table's own name, such as "this project". */
   of: string;
+  /** Which months these are, where they are not all of them. */
+  span?: string;
 }) {
   const takeaway = monthsTakeaway(months, currency);
   if (takeaway === null) {
@@ -45,7 +48,7 @@ export function SpendingMonths({
     <ChartPanel
       title="Spending by month"
       takeaway={takeaway}
-      footnote="A contract's payment shows in the month it was paid, or is due. Money agreed with no payment planned is left out."
+      footnote={`${span}A contract's payment shows in the month it was paid, or is due. Money agreed with no payment planned is left out.`}
       numbers={
         <DataTable
           caption={`What ${of} spent and has still to pay in each month`}

@@ -143,6 +143,7 @@ export function FormDialog({
   tone = 'primary',
   form,
   onClose,
+  paused = false,
   children,
 }: {
   title: string;
@@ -152,12 +153,14 @@ export function FormDialog({
   tone?: 'primary' | 'danger';
   form: UseSubmit;
   onClose: () => void;
+  /** Out of the way, and still here to say what went wrong, while the person confirms it is them. */
+  paused?: boolean;
   children?: ReactNode;
 }) {
   const formId = useId();
   return (
     <Dialog
-      open
+      open={!paused}
       wide
       onOpenChange={(open) => {
         if (!open) onClose();
@@ -202,6 +205,7 @@ export function RemoveDialog({
   tone = 'danger',
   action,
   onClose,
+  paused = false,
 }: {
   title: string;
   description: ReactNode;
@@ -209,6 +213,8 @@ export function RemoveDialog({
   tone?: 'primary' | 'danger';
   action: () => Promise<void>;
   onClose: () => void;
+  /** While the person confirms it is them. */
+  paused?: boolean;
 }) {
   const form = useSubmit([], action);
   return (
@@ -219,6 +225,7 @@ export function RemoveDialog({
       tone={tone}
       form={form}
       onClose={onClose}
+      paused={paused}
     />
   );
 }

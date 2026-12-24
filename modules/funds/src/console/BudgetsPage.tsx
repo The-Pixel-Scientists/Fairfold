@@ -110,7 +110,7 @@ function Grid({
       rowHeader: true,
       sortable: true,
       cell: ({ fund }) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-36 sm:min-w-48 whitespace-normal">
           <Link to={fundPath(fund.id)}>{fund.name}</Link>
           <span className="mt-1 block font-normal">
             <Tag tone={treatmentTones[fund.type.treatment]}>{fund.type.label}</Tag>
@@ -118,26 +118,7 @@ function Grid({
         </span>
       ),
     },
-    ...(previous === null
-      ? []
-      : [
-          {
-            key: 'previous',
-            header: previous.name,
-            align: 'end' as const,
-            cell: ({ previousFigures, fund }: PeriodBudget) =>
-              previousFigures === null ? (
-                <Amount minor={null} currency={fund.currency} />
-              ) : (
-                <>
-                  <Amount minor={previousFigures.budgetMinor} currency={fund.currency} />
-                  <span className="block text-sm text-muted">
-                    {money(previousFigures.spentMinor, fund.currency)} spent
-                  </span>
-                </>
-              ),
-          },
-        ]),
+    // This period's figures come first, so that a phone shows them without scrolling sideways.
     {
       key: 'budget',
       header: 'Budget now',
@@ -173,6 +154,26 @@ function Grid({
       sortable: true,
       cell: ({ figures, fund }) => <Free figures={figures} currency={fund.currency} />,
     },
+    ...(previous === null
+      ? []
+      : [
+          {
+            key: 'previous',
+            header: previous.name,
+            align: 'end' as const,
+            cell: ({ previousFigures, fund }: PeriodBudget) =>
+              previousFigures === null ? (
+                <Amount minor={null} currency={fund.currency} />
+              ) : (
+                <>
+                  <Amount minor={previousFigures.budgetMinor} currency={fund.currency} />
+                  <span className="block text-sm text-muted">
+                    {money(previousFigures.spentMinor, fund.currency)} spent
+                  </span>
+                </>
+              ),
+          },
+        ]),
     ...(canManage
       ? [
           {

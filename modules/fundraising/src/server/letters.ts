@@ -13,7 +13,6 @@ import {
   fundraisingMessages,
   fundraisingRefusals,
   THANKS_PAGE_SIZE,
-  type GiftFilter,
   type Letter,
   type LetterFilter,
   type LetterList,
@@ -40,40 +39,58 @@ import {
   type FundraisingDependencies,
   type Tx,
 } from './context.ts';
-import { campaignNames, filtered } from './gifts.ts';
+import { campaignNames } from './gifts.ts';
 import { readSettings } from './settings.ts';
-import { readAidFacts } from './standing.ts';
 
 export interface LetterParams {
   readonly params: { readonly letterId: string };
 }
 
-const UNTHANKED: GiftFilter = {
-  q: '',
-  show: 'unthanked',
-  aid: '',
-  method: '',
-  page: 1,
-};
+/**
+ * The gifts someone should still be thanked for: the same ones as the Gifts
+ * page's "Not thanked yet", read without working out where each stands for
+ * Gift Aid, which is most of what that page's query costs.
+ */
+function giftsToThank(tx: Tx) {
+  return (
+    fundraisingDb(tx)
+      .selectFrom('fundraising.gift as g')
+      .where('g.status', '=', 'recorded')
+      .where('g.thanks_wanted', '=', true)
+      .where('g.donor_party_id', 'is not', null)
+      // Nobody writes to thank someone who left it in their will.
+      .where('g.legacy_id', 'is', null)
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('fundraising.letter_gift as t')
+              .innerJoin('fundraising.letter as l', 'l.id', 't.letter_id')
+              .select('t.id')
+              .whereRef('t.gift_id', '=', 'g.id')
+              // An email that did not go has thanked nobody.
+              .where('l.status', 'not in', ['skipped', 'failed']),
+          ),
+        ),
+      )
+  );
+}
 
 /** Every gift not thanked for, by donor, the longest wait first. */
 export async function waitingForThanks(deps: FundraisingDependencies, tx: Tx, donor?: string) {
-  const rows = await filtered(
-    tx,
-    await readAidFacts(deps, tx),
-    donor === undefined ? UNTHANKED : { ...UNTHANKED, donor },
-    null,
-  )
-    .select([
-      'gift.id',
-      'gift.donor_party_id',
-      'gift.received_day',
-      'gift.amount_minor',
-      'gift.currency',
-      'gift.campaign_id',
+  let query = giftsToThank(tx);
+  if (donor !== undefined) query = query.where('g.donor_party_id', '=', donor);
+  const rows = await query
+    .select((eb) => [
+      'g.id',
+      'g.donor_party_id',
+      eb.cast<string>('g.received_on', 'text').as('received_day'),
+      'g.amount_minor',
+      'g.currency',
+      'g.campaign_id',
     ])
-    .orderBy('gift.received_day')
-    .orderBy('gift.id')
+    .orderBy('g.received_on')
+    .orderBy('g.id')
     .execute();
   const byDonor = new Map<string, typeof rows>();
   for (const row of rows) {
@@ -85,6 +102,27 @@ export async function waitingForThanks(deps: FundraisingDependencies, tx: Tx, do
   // Nobody is left to thank once a donor is erased.
   const known = await deps.supporters(tx, [...byDonor.keys()]);
   return new Map([...byDonor].filter(([id]) => known.has(id)));
+}
+
+/** How many donors that list holds, and how many of them were waiting before a day. */
+export async function countToThank(
+  deps: FundraisingDependencies,
+  tx: Tx,
+  lateBefore: string,
+): Promise<{ readonly donors: number; readonly late: number }> {
+  const rows = await giftsToThank(tx)
+    .select((eb) => [
+      'g.donor_party_id',
+      eb.cast<string>(eb.fn.min('g.received_on'), 'text').as('first'),
+    ])
+    .groupBy('g.donor_party_id')
+    .execute();
+  const known = await deps.supporters(tx, present(rows.map((row) => row.donor_party_id)));
+  const waiting = rows.filter(({ donor_party_id: id }) => id !== null && known.has(id));
+  return {
+    donors: waiting.length,
+    late: waiting.filter(({ first }) => first < lateBefore).length,
+  };
 }
 
 /** Letters that did not go, and whose gifts nobody has thanked for since. */

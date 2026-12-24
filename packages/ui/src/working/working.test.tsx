@@ -11,7 +11,9 @@ import { FormField, Input } from '../FormField.tsx';
 import { Router } from '../router/index.ts';
 import { SessionProvider } from '../session/index.ts';
 import type { SessionData } from '../session/index.ts';
+import { TodoList } from '../tool/TodoList.tsx';
 import {
+  ConfirmButton,
   FormDialog,
   PagedToolbar,
   Pager,
@@ -240,5 +242,49 @@ describe('PartyField', () => {
     expect(asked).toEqual([{ term: 'tide', modules: ['party'] }]);
     await userEvent.click(screen.getByRole('button', { name: /^Change/ }));
     expect(screen.getByRole('combobox', { name: 'Donor' })).toBeTruthy();
+  });
+});
+
+describe('ConfirmButton', () => {
+  it('is outlined in red on its own, and plain beside one row of many', () => {
+    const asks = { title: 'Take it out?', detail: 'It goes.', submit: 'Take it out' };
+    const rest = { ...asks, action: () => Promise.resolve(), onDone: () => undefined };
+    show(() => (
+      <>
+        <ConfirmButton label="Delete" {...rest} />
+        <ConfirmButton label="Take out" about="First workshop" {...rest} />
+      </>
+    ));
+    const look = (name: RegExp) => screen.getByRole('button', { name }).dataset['variant'];
+    expect(look(/^Delete$/)).toBe('dangerOutline');
+    expect(look(/^Take out/)).toBe('quiet');
+  });
+});
+
+describe('TodoList', () => {
+  const things = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      to: `/things/${String(index + 1)}`,
+      tone: 'warning' as const,
+      title: `Thing ${String(index + 1)}`,
+      detail: 'Look at it.',
+    }));
+
+  it('folds away all but the first four, and says how many more there are', async () => {
+    show(() => <TodoList items={things(6)} />);
+    const folded = (title: string) => screen.getByText(title).closest('details');
+    expect(folded('Thing 4')).toBeNull();
+    expect(folded('Thing 5')?.open).toBe(false);
+    await userEvent.click(screen.getByText('2 more to look at'));
+    expect(folded('Thing 6')?.open).toBe(true);
+  });
+
+  it('shows five whole, since folding one away saves no room, and nothing for none', () => {
+    show(() => <TodoList items={things(5)} />);
+    expect(screen.getByText('Thing 5').closest('details')).toBeNull();
+    expect(screen.queryByText(/more to look at/)).toBeNull();
+    cleanup();
+    show(() => <TodoList items={[]} />);
+    expect(screen.queryByText('What needs doing')).toBeNull();
   });
 });

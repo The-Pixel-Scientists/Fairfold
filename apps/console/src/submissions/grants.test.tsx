@@ -216,6 +216,7 @@ function grantStubs() {
       totals: { plannedMinor: 0, contractedMinor: 0, actualMinor: 0, underspendMinor: 0 },
     }),
     [`GET ${base}/progress-reports`]: ok({
+      awarded: true,
       reports: [
         {
           id: uuid(821),

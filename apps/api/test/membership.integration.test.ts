@@ -867,6 +867,8 @@ describe('money', () => {
       }),
       201,
     );
+    const payment = refunded.payments.find(({ kind }) => kind === 'payment');
+    await refused(send('POST', `${at}/payments/${payment?.id ?? ''}/correction`), 'refundedSince');
     await answer(send('DELETE', at));
     const refund = refunded.payments.find(({ kind }) => kind === 'refund');
     expect(

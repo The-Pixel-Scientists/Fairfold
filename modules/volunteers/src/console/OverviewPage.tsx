@@ -109,7 +109,7 @@ function Ready({ overview }: { overview: Overview }) {
         ]}
       />
       {fresh && <FirstSteps />}
-      <Panel title="Waiting for someone">
+      <Panel title="What needs doing">
         <WaitingList items={waitingOf(overview)} />
       </Panel>
       {applications.length > 0 && (

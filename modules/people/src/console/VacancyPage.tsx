@@ -93,6 +93,17 @@ interface Next {
   words: string;
 }
 
+function stillSifting({ stages }: Vacancy): string {
+  const still = stages.reduce(
+    (sum, stage) => (stage.kind === 'sift' ? sum + stage.candidates : sum),
+    0,
+  );
+  if (still === 0) return 'Nobody is still at shortlisting.';
+  return still === 1
+    ? '1 candidate is still at shortlisting.'
+    : `${count(still)} candidates are still at shortlisting.`;
+}
+
 /** What has to happen next, and who does it. */
 function nextFor(vacancy: Vacancy, now: number): Next | null {
   const { status, approval } = vacancy;
@@ -665,12 +676,15 @@ function Dialogs({
   onSaved,
   onClose,
   decide,
+  paused,
 }: {
   vacancy: Vacancy;
   asking: Asking;
   onSaved: (words: string) => (vacancy: Vacancy) => void;
   onClose: () => void;
   decide: (outcome: 'approve' | 'reject') => () => Promise<void>;
+  /** While whoever decides confirms it is them. */
+  paused: boolean;
 }) {
   const navigate = useNavigate();
   const params = { vacancyId: vacancy.id };
@@ -708,6 +722,7 @@ function Dialogs({
           description={`${counted(vacancy.posts, 'post', 'posts')}${formatSalary(vacancy) === '' ? '' : `, ${formatSalary(vacancy)}`}. It can then be advertised. Your decision is recorded under your name.`}
           submit="Approve vacancy"
           onClose={onClose}
+          paused={paused}
           action={decide('approve')}
         />
       );
@@ -719,6 +734,7 @@ function Dialogs({
           submit="Do not approve"
           tone="danger"
           onClose={onClose}
+          paused={paused}
           action={decide('reject')}
         />
       );
@@ -766,7 +782,7 @@ function Dialogs({
       return (
         <WarnedDialog
           title="Finish shortlisting?"
-          description="Scores are fixed, and the panel sees who everyone is. Do this once you have moved on those you want to interview."
+          description={`Scores are fixed, and the panel sees who everyone is. Do this once you have moved on those you want to interview. ${stillSifting(vacancy)}`}
           submit="Finish shortlisting"
           anyway="Finish anyway"
           onClose={onClose}
@@ -995,7 +1011,7 @@ function VacancyView({ initial }: { initial: Vacancy }) {
           },
         ]}
       />
-      {asking !== null && !stepUp.asking && (
+      {asking !== null && (
         <Dialogs
           vacancy={vacancy}
           asking={asking}
@@ -1004,6 +1020,7 @@ function VacancyView({ initial }: { initial: Vacancy }) {
             setAsking(null);
           }}
           decide={decide}
+          paused={stepUp.asking}
         />
       )}
       {stepUp.dialog}

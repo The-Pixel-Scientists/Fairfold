@@ -3,7 +3,7 @@
 // The Recruitment screens, over answers captured from the demo funder
 // (test/fixtures/people), which apps/api checks against the contracts.
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -131,6 +131,24 @@ describe('moving a candidate on', () => {
       reasonId: reason.value,
       goAhead: false,
     });
+  });
+
+  it('sends scores back only while the candidate is at the step they were for', async () => {
+    const user = userEvent.setup();
+    const at = `${read}/candidates/${INTERVIEWING}`;
+    const candidate = answer(at) as { stage: object; sheets: object[] };
+    const [sheet] = (answer(`${read}/candidates/${OFFERED}`) as { sheets: object[] }).sheets;
+    const sheets = [{ ...sheet, step: 'interview' }];
+    stub({ [at]: ok({ ...candidate, sheets }) });
+    openConsole(`/northfield/recruitment/candidates/${INTERVIEWING}`);
+    await user.click(await screen.findByRole('tab', { name: 'Scores (1)' }));
+    expect(screen.getByRole('button', { name: /^Return to them/ })).toBeTruthy();
+    cleanup();
+
+    stub({ [at]: ok({ ...candidate, stage: { ...candidate.stage, kind: 'offer' }, sheets }) });
+    openConsole(`/northfield/recruitment/candidates/${INTERVIEWING}`);
+    await user.click(await screen.findByRole('tab', { name: 'Scores (1)' }));
+    expect(screen.queryByRole('button', { name: /^Return to them/ })).toBeNull();
   });
 
   it('says that the offer stage is not an offer', async () => {

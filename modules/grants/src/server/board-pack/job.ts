@@ -42,6 +42,8 @@ export interface BoardPackJob {
     readonly entityId: string;
     readonly changes: AuditChanges;
   }) => Promise<void>;
+  /** Logs the error behind a failure this job records on the request, keeping nothing that can hold a value. */
+  readonly recordsFailure?: ((code: string, error?: unknown) => void) | undefined;
 }
 
 /**
@@ -90,9 +92,14 @@ export function makeBoardPack(deps: BoardPackJobDependencies) {
       });
       return 'done';
     };
+    /** Nothing broke: what was asked is not allowed, or is no longer there. */
+    const refuse = (code: BoardPackFailure): Promise<'done'> => {
+      job.recordsFailure?.(code);
+      return fail(code);
+    };
 
     const filters = filtersSchema.safeParse(request.filters);
-    if (!filters.success) return fail('invalid_payload');
+    if (!filters.success) return refuse('invalid_payload');
     const member = await db
       .selectFrom('app.membership')
       .select(['status', 'roles'])
@@ -104,12 +111,12 @@ export function makeBoardPack(deps: BoardPackJobDependencies) {
         : [],
     );
     if (!permissions.has('grants.data.export') || !permissions.has(EXPORT_READ_PERMISSION)) {
-      return fail('precondition_failed');
+      return refuse('precondition_failed');
     }
     const template = await deps.boardPackTemplates.byId(tx, filters.data.templateVersionId);
-    if (template?.kind !== 'board_pack') return fail('not_found');
+    if (template?.kind !== 'board_pack') return refuse('not_found');
     const applications = await selectApplications(tx, filters.data.applicationIds);
-    if (applications === undefined) return fail('precondition_failed');
+    if (applications === undefined) return refuse('precondition_failed');
 
     const requester: Requester = {
       audience: 'staff',
@@ -117,54 +124,60 @@ export function makeBoardPack(deps: BoardPackJobDependencies) {
     };
     const { fieldIds, answerClasses } = packFields(template, requester, applications);
     const allowed = new Set(request.field_ids);
-    if (fieldIds.some((id) => !allowed.has(id))) return fail('precondition_failed');
+    if (fieldIds.some((id) => !allowed.has(id))) return refuse('precondition_failed');
 
     // Making the file runs in a savepoint: if the data, renderer or writer fails, nothing of it
     // stays, and the request ends `failed` in the same commit, with no message from the failure.
-    const made = await attempt(tx, async () => {
-      const organisations = new Map<string, string>();
-      if (showsOrganisation(requester)) {
-        const names = await readOrganisationSnapshotNames(
-          { tx },
-          applications.flatMap(({ snapshotId }) => (snapshotId === null ? [] : [snapshotId])),
-        );
-        for (const { id, snapshotId } of applications) {
-          const name = snapshotId === null ? undefined : names.get(snapshotId);
-          if (name !== undefined) organisations.set(id, name);
+    const made = await attempt(
+      tx,
+      async () => {
+        const organisations = new Map<string, string>();
+        if (showsOrganisation(requester)) {
+          const names = await readOrganisationSnapshotNames(
+            { tx },
+            applications.flatMap(({ snapshotId }) => (snapshotId === null ? [] : [snapshotId])),
+          );
+          for (const { id, snapshotId } of applications) {
+            const name = snapshotId === null ? undefined : names.get(snapshotId);
+            if (name !== undefined) organisations.set(id, name);
+          }
         }
-      }
-      const timeZone = await deps.tenantTimeZone(tx, await tenantOf(tx));
-      const now = new Date();
-      const model = buildModel(
-        template,
-        requester,
-        applications,
-        organisations,
-        timeZone,
-        await funderFormats(tx),
-      );
-      const fileId = await deps.store(tx, {
-        chunks: deps.render(model, now),
-        fileName: `board-pack-${now.toISOString().slice(0, 10)}.pdf`,
-        requesterId: request.requested_by,
-        fieldIds,
-        answerClasses,
-      });
-      await db
-        .updateTable('app.job_request')
-        .set({ status: 'ready', output_file_id: fileId })
-        .where('id', '=', job.jobRequestId)
-        .execute();
-      await job.audit({
-        action: 'platform.document.generated',
-        entityId: job.jobRequestId,
-        changes: {
-          'app.file.id': { after: fileId },
-          'app.document_template_version.id': { after: template.id },
-          'grants.application.id': { before: null, after: applications.length },
-        },
-      });
-    });
+        const timeZone = await deps.tenantTimeZone(tx, await tenantOf(tx));
+        const now = new Date();
+        const model = buildModel(
+          template,
+          requester,
+          applications,
+          organisations,
+          timeZone,
+          await funderFormats(tx),
+        );
+        const fileId = await deps.store(tx, {
+          chunks: deps.render(model, now),
+          fileName: `board-pack-${now.toISOString().slice(0, 10)}.pdf`,
+          requesterId: request.requested_by,
+          fieldIds,
+          answerClasses,
+        });
+        await db
+          .updateTable('app.job_request')
+          .set({ status: 'ready', output_file_id: fileId })
+          .where('id', '=', job.jobRequestId)
+          .execute();
+        await job.audit({
+          action: 'platform.document.generated',
+          entityId: job.jobRequestId,
+          changes: {
+            'app.file.id': { after: fileId },
+            'app.document_template_version.id': { after: template.id },
+            'grants.application.id': { before: null, after: applications.length },
+          },
+        });
+      },
+      (error) => {
+        job.recordsFailure?.('internal', error);
+      },
+    );
     if (!made) return fail('internal');
     return 'done';
   };

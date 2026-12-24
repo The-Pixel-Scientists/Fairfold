@@ -14,6 +14,7 @@ import { createDatabase, withTenant } from '@pixel-scientists/db';
 import { todayIn } from '@pixel-scientists/domain/platform';
 import {
   peopleRefusals,
+  shortOfScores,
   suggestedSettings,
   type Candidate,
   type CandidatePage,
@@ -746,6 +747,23 @@ describe('shortlisting', () => {
     expect((await get<Candidate>(`/candidates/${candidate.id}`)).sheets).toHaveLength(1);
   });
 
+  it('asks nobody for more scores than the job wants, though they may still give them', async () => {
+    const vacancy = await anOpenJob({}, { scorersNeeded: 1 });
+    const [one, two] = [await aCandidate(vacancy), await aCandidate(vacancy)];
+    const standings = async (member: Member) =>
+      (await get<MyScoringList>('/scoring', member)).scoring
+        .find((list) => list.vacancy.id === vacancy.id)
+        ?.candidates.map(({ standing }) => standing);
+    expect(await standings(ben)).toEqual(['to_do', 'to_do']);
+
+    await score(one.id, ann, 3);
+    expect(await standings(ann)).toEqual(['sent', 'to_do']);
+    expect(await standings(ben)).toEqual(['enough', 'to_do']);
+    expect((await get<ScoringPage>(`/scoring/${two.id}?step=sift`, ben)).nextId).toBeNull();
+    await score(one.id, ben, 2);
+    expect(await standings(ben)).toEqual(['sent', 'to_do']);
+  });
+
   it('warns about too few scores, records why someone was not taken further, and fixes scores at the end', async () => {
     const vacancy = await anOpenJob();
     const [one, two] = [await aCandidate(vacancy), await aCandidate(vacancy)];
@@ -770,6 +788,9 @@ describe('shortlisting', () => {
     await refused(sift(true), 'siftOpen');
     await close(vacancy);
     await refused(sift(false), 'notScored', 400);
+    expect((await sift(false)).json<Problem>().errors).toEqual([
+      { field: 'body.goAhead', message: shortOfScores(1, 1) },
+    ]);
     expect((await answer<Vacancy>(sift(true))).siftFinishedAt).not.toBeNull();
     const path = `/scoring/${one.id}?step=sift`;
     const page = await get<ScoringPage>(path, ann);

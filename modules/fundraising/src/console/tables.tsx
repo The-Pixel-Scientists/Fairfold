@@ -65,6 +65,13 @@ export const giftColumns = (own = false): readonly Column<GiftRow>[] => [
       </>
     ),
   },
+  // Second, so that a phone shows it without scrolling the table sideways.
+  {
+    key: 'amount',
+    header: 'Amount',
+    align: 'end',
+    cell: (gift) => money(gift.amountMinor, gift.currency),
+  },
   ...(own
     ? []
     : [
@@ -82,12 +89,6 @@ export const giftColumns = (own = false): readonly Column<GiftRow>[] => [
           ),
         },
       ]),
-  {
-    key: 'amount',
-    header: 'Amount',
-    align: 'end',
-    cell: (gift) => money(gift.amountMinor, gift.currency),
-  },
   {
     key: 'how',
     header: 'How it was paid',

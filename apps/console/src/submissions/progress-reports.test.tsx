@@ -54,7 +54,10 @@ const reads = (more: Record<string, unknown> = {}) =>
     [api.files(one.id)]: ok({ attachments: [] }),
     [api.assignments(one.id)]: ok({ assignments: [] }),
     [api.list()]: ok(page([summary(1)])),
-    [`GET ${REPORTS}`]: ok({ reports: [sent, report(2, { daysLate: 5, step: 'overdue' })] }),
+    [`GET ${REPORTS}`]: ok({
+      awarded: true,
+      reports: [sent, report(2, { daysLate: 5, step: 'overdue' })],
+    }),
     ...more,
   });
 
@@ -106,11 +109,22 @@ describe('a submission’s progress reports', () => {
       },
       answers: { f_people: 40 },
     });
-    reads({ [`GET ${REPORTS}`]: ok({ reports: [onForm] }) });
+    reads({ [`GET ${REPORTS}`]: ok({ awarded: true, reports: [onForm] }) });
     const { panel } = await openTab();
 
     expect(await panel.findByText('How many people took part?')).toBeTruthy();
     expect(panel.getByText('40')).toBeTruthy();
+  });
+
+  it('offers no report to add before there is an award', async () => {
+    reads({ [`GET ${REPORTS}`]: ok({ awarded: false, reports: [] }) });
+    const { panel } = await openTab();
+
+    expect(
+      await panel.findByText('Reports can be added once an award is recorded in the decision.'),
+    ).toBeTruthy();
+    expect(panel.queryByRole('region', { name: 'Add a report' })).toBeNull();
+    expect(panel.queryByRole('button', { name: /^Add/ })).toBeNull();
   });
 
   it('sends a report back with a reason, and says so', async () => {
@@ -183,7 +197,7 @@ describe('a submission’s progress reports', () => {
       returnNotes: [{ sectionId: 's_money', section: 'Spending', note: 'Split the costs.' }],
     };
     const calls = reads({
-      [`GET ${REPORTS}`]: ok({ reports: [onForm] }),
+      [`GET ${REPORTS}`]: ok({ awarded: true, reports: [onForm] }),
       [`POST ${REPORTS}/${onForm.id}/return`]: ok(returned),
     });
     const { user, panel } = await openTab();
