@@ -281,10 +281,11 @@ export function promiseStanding(
     facts.stoppedOn === null ? Math.max(0, dueMinor - facts.receivedMinor - facts.waivedMinor) : 0;
   // What has come in counts against the earliest day first.
   let left = facts.receivedMinor + facts.waivedMinor;
+  const lateFrom = daysAfter(today, -lateDays);
   const next =
     dueDays(facts, today, MAX_PLEDGE_DATES).find(({ dueOn, amountMinor }) => {
       left -= amountMinor;
-      return left < 0 && dueOn >= daysAfter(today, -lateDays);
+      return left < 0 && dueOn >= lateFrom;
     }) ?? null;
   const state: PromiseState =
     facts.stoppedOn !== null
@@ -306,10 +307,11 @@ export function dueDates(
   ahead = 6,
 ): DueDate[] {
   let left = facts.receivedMinor + facts.waivedMinor;
+  const lateFrom = daysAfter(today, -lateDays);
   const all = dueDays(facts, today, ahead).map(({ dueOn, amountMinor }): DueDate => {
     const paid = Math.min(Math.max(left, 0), amountMinor);
     left -= amountMinor;
-    const late = dueOn < daysAfter(today, -lateDays);
+    const late = dueOn < lateFrom;
     return {
       dueOn,
       amountMinor,
