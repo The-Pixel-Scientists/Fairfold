@@ -106,9 +106,8 @@ export const financeRefusals = {
     'These bank details are no longer waiting for a decision. Reload to see where they stand.',
   ownChange: 'You entered these details, so someone else must check and approve them.',
   notYours: 'Only the person who entered these details can withdraw them while they wait.',
-  coolingOffOver:
-    'These bank details are already in use, so they cannot be stopped. Enter the correct details as a new change.',
-  notStoppable: 'Only approved details that are not yet in use can be stopped.',
+  notStoppable:
+    'These bank details are not in use and not waiting to be, so there is nothing to stop. Reload to see where they stand.',
   detailsDeleted: 'These bank details have been deleted, so there is nothing to show.',
   payeeErased: 'This record has been erased, so it cannot be paid.',
   requestInRun: 'This payment is in a payment run. Cancel the run or take it out first.',
