@@ -119,6 +119,7 @@ export {
   mergeInputSchema,
   registerRepoints,
   repointChanges,
+  givesBack,
   restoreIds,
   restoreResult,
   type DuplicateCandidate,

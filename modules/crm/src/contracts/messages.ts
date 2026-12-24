@@ -73,6 +73,13 @@ export const mergeConflictMessages = {
   rows_changed: 'Some records changed since the merge. Move them back by hand, then try again.',
 } as const satisfies Record<MergeConflict, string>;
 
+/** The same for undoing a merge, where a tool refuses because it cannot take apart what it joined. */
+export const unmergeConflictMessages = {
+  ...mergeConflictMessages,
+  module_refused:
+    'This merge cannot be undone, because a tool joined what it held on the two records. Put it right in that tool.',
+} as const satisfies Record<MergeConflict, string>;
+
 export type CrmMessage =
   | (typeof crmMessages)[keyof typeof crmMessages]
   | (typeof importRowMessages)[keyof typeof importRowMessages];

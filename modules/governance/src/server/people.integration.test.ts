@@ -306,15 +306,30 @@ describe('governanceRepoint', { timeout: 60_000 }, () => {
     expect(interests.find((row) => row.id === fixture.interest)?.['organisation_id']).toBe(
       survivor,
     );
+
+    const undo = await inApi(fixture, (tx) =>
+      governanceRepoint.restore(tx, {
+        loserId: loser,
+        survivorId: survivor,
+        kind: 'organisation',
+        rows: result.ok ? result.rows : [],
+      }),
+    );
+    expect(undo).toEqual(result);
+    const back = await stored(fixture, 'governance.decision_subject');
+    expect(back.find((row) => row['decision_id'] === fixture.decision)?.['organisation_id']).toBe(
+      loser,
+    );
+    expect(back.filter((row) => row['organisation_id'] === survivor)).toHaveLength(1);
   });
 
-  it('refuses a restore', async () => {
+  it('refuses to give back a row it never records', async () => {
     const result = await inApi(a, (tx) =>
       governanceRepoint.restore(tx, {
         loserId: a.person,
         survivorId: a.bystander,
         kind: 'person',
-        rows: [],
+        rows: [{ table: 'governance.decision_subject', rowId: a.decision, change: 'repointed' }],
       }),
     );
     expect(result).toEqual({ ok: false, conflict: 'module_refused' });
