@@ -209341,6 +209341,7 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "awarded": { "type": "boolean" },
                     "reports": {
                       "type": "array",
                       "items": {
@@ -212449,7 +212450,7 @@
                       }
                     }
                   },
-                  "required": ["reports"],
+                  "required": ["awarded", "reports"],
                   "additionalProperties": false
                 }
               }

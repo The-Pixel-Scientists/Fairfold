@@ -314,7 +314,11 @@ export const reportSchema = applicantReportSchema.extend({
 
 export type Report = z.infer<typeof reportSchema>;
 
-export const reportListSchema = z.object({ reports: z.array(reportSchema) });
+export const reportListSchema = z.object({
+  /** Whether an award is recorded: until one is, a report cannot be added. */
+  awarded: z.boolean(),
+  reports: z.array(reportSchema),
+});
 
 export type ReportList = z.infer<typeof reportListSchema>;
 
