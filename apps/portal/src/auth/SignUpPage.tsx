@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { startSignUp } from '@pixel-scientists/domain/auth';
-import { ErrorSummary, formText, useNavigate, useSubmit } from '@pixel-scientists/ui';
+import {
+  DemoSignInNote,
+  ErrorSummary,
+  formText,
+  useDemoTab,
+  useNavigate,
+  useSubmit,
+} from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
@@ -18,6 +25,17 @@ function SignUp() {
     await callApi(startSignUp, { params: { slug }, body: { email: formText(data, 'email') } });
     navigate(CHECK_EMAIL_PATH);
   });
+
+  // In a demo the personas are the way in, and no address is asked for.
+  if (useDemoTab()) {
+    return (
+      <PageColumn>
+        <PageIntro title="Create your account">
+          <DemoSignInNote signUp />
+        </PageIntro>
+      </PageColumn>
+    );
+  }
 
   return (
     <PageColumn>

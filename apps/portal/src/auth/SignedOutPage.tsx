@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DemoPersonasLink, Link, buttonLook, isDemoTab } from '@pixel-scientists/ui';
+import { DemoPersonasLink, Link, buttonLook, useDemoTab } from '@pixel-scientists/ui';
 
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import { SIGN_IN_PATH } from '../paths.ts';
 import { Screen } from './Screen.tsx';
 
 export default function SignedOutPage() {
+  const demo = useDemoTab();
   return (
     <Screen kind="account">
       <PageColumn>
@@ -22,7 +23,7 @@ export default function SignedOutPage() {
           <DemoPersonasLink className="w-full sm:w-auto" />
           <Link
             to={SIGN_IN_PATH}
-            {...buttonLook(isDemoTab() ? 'secondary' : 'primary', 'w-full sm:w-auto')}
+            {...buttonLook(demo ? 'secondary' : 'primary', 'w-full sm:w-auto')}
           >
             Sign in again
           </Link>

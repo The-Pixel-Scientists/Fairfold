@@ -71,12 +71,16 @@ function portalCssCleaner() {
   };
 }
 
-/** `portalCss` is whether the operator lets funders use their own CSS (ADR 0046). */
+/**
+ * `portalCss` is whether the operator lets funders use their own CSS (ADR
+ * 0046), and `demo` whether this is a hosted demo (ADR 0051).
+ */
 export function publicHandlers(
   tenants: PublicTenants,
   log?: PublicLog,
   openToAll: readonly OpenToAll[] = [],
   portalCss = true,
+  demo = false,
 ) {
   const clean = portalCssCleaner();
   const getPublicTenantHandler: Handler<typeof getPublicTenant> = async ({ input }) => {
@@ -96,6 +100,7 @@ export function publicHandlers(
       portalCss: portalCss && found.hasPortalCss,
       formats: formatCountryOf(found.formats),
       open: open.flat(),
+      ...(demo ? { demo } : {}),
     };
   };
 

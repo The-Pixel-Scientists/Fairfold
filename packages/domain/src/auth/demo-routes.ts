@@ -139,7 +139,7 @@ export const demoPersonas = [
     name: 'Owen Charlton',
     title: 'Case worker',
     summary:
-      'Supports people one to one, and sees only the cases they are on. A plan to keep up with, and a review that is overdue.',
+      'Supports people one to one. Opens any digital coaching case, but only the support cases they are on. A plan to keep up with, and a review that is overdue.',
   },
   {
     id: 'case-manager',

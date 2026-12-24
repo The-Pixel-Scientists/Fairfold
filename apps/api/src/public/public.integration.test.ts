@@ -167,6 +167,26 @@ describe('a tenant’s name and theme', () => {
     });
   });
 
+  it('says it is a demo only where the server is one', async () => {
+    const demo = await buildApp({
+      logger: createLogger({ level: 'silent' }),
+      checkDatabase: () => database.check(),
+      inTenant: database.inTenant,
+      ...composeModules({
+        publicTenants: publicTenantsOn(recording),
+        database: { ...database, pool: recording },
+        demo: true,
+      }),
+    });
+    try {
+      const url = `/api/public/tenants/${plain.slug}`;
+      expect((await demo.inject({ url })).json()).toMatchObject({ demo: true });
+      expect((await get(plain.slug)).json()).not.toHaveProperty('demo');
+    } finally {
+      await demo.close();
+    }
+  });
+
   it('shows a themed tenant’s tokens and whether it has a logo, and nothing else', async () => {
     const response = await get(themed.slug);
 

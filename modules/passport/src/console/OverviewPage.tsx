@@ -189,7 +189,9 @@ const loadCounts = () => loadRequests(null);
 /** How the profiles asked of others stand. */
 function Asked() {
   const { state } = useLoad(loadCounts);
-  const ask = useCan('passport.requests.manage');
+  // An organisation is chosen from the shared record, so asking takes a role that can read it.
+  const [manage, reads] = [useCan('passport.requests.manage'), useCan('party.records.read')];
+  const ask = manage && reads;
   if (state.status !== 'ready') return null;
   const { counts, items } = state.value;
   return (

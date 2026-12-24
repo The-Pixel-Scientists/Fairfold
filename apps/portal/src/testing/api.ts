@@ -122,6 +122,8 @@ export function funderReply(
     preset?: string;
     formats?: string;
     portalCss?: boolean;
+    open?: readonly string[];
+    demo?: true;
   } = {},
 ): Reply {
   const {
@@ -130,10 +132,19 @@ export function funderReply(
     preset = 'standard',
     formats = DEFAULT_FORMATS,
     portalCss = false,
+    open = ['grants'],
+    demo,
   } = options;
   return {
     status: 200,
-    body: { name, theme: { brandColour: '#1f4bb8', preset, hasLogo }, formats, portalCss },
+    body: {
+      name,
+      theme: { brandColour: '#1f4bb8', preset, hasLogo },
+      formats,
+      portalCss,
+      open,
+      ...(demo === undefined ? {} : { demo }),
+    },
   };
 }
 

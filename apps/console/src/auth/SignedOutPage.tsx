@@ -5,12 +5,13 @@ import {
   Link,
   PageHeading,
   buttonClassName,
-  isDemoTab,
+  useDemoTab,
 } from '@pixel-scientists/ui';
 
 import { Screen } from './Screen.tsx';
 
 export default function SignedOutPage() {
+  const demo = useDemoTab();
   return (
     <Screen kind="account">
       <PageHeading>You have signed out</PageHeading>
@@ -20,7 +21,7 @@ export default function SignedOutPage() {
       <div className="flex flex-wrap gap-2">
         {/* In a demo nobody has a password, so the personas come first. */}
         <DemoPersonasLink />
-        <Link to="/sign-in" className={buttonClassName(isDemoTab() ? 'secondary' : 'primary')}>
+        <Link to="/sign-in" className={buttonClassName(demo ? 'secondary' : 'primary')}>
           Sign in again
         </Link>
       </div>

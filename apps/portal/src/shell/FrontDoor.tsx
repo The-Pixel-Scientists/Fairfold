@@ -15,10 +15,11 @@ export function FrontDoor() {
   const { state } = useSession();
   const sections = visibleSections(state.status === 'ready' ? state.session : null);
   const shown = new Set<string>(sections.map(({ id }) => id));
-  // Applying for a grant is one of several things to do here where another tool is on.
-  const more = sections.some(({ id }) => !['party', 'grants', 'forms', 'privacy'].includes(id));
-  // A trustee who applies for nothing is not asked to get ready to apply.
-  const trusteeOnly = shown.has('governance') && !shown.has('grants');
+  // Applying for a grant is one of several things to do here where another tool is on, and none
+  // of them where the organisation gives no grants.
+  const more =
+    !shown.has('grants') ||
+    sections.some(({ id }) => !['party', 'grants', 'forms', 'privacy'].includes(id));
   return (
     <PageColumn>
       {more && <PageTitle title="Start page" />}
@@ -43,7 +44,7 @@ export function FrontDoor() {
           </li>
         ))}
       </ul>
-      {!trusteeOnly && <GetReady />}
+      {shown.has('grants') && <GetReady />}
     </PageColumn>
   );
 }

@@ -186,6 +186,7 @@ async function main(): Promise<void> {
         mail: { sender, portalOrigin: authSettings.origins.portal },
         embedOrigin: authSettings.embedOrigin,
         portalCss: config.portalCss,
+        demo: authSettings.demo,
         jobs,
         database,
         files,

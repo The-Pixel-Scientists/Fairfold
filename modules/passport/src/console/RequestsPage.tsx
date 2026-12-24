@@ -24,7 +24,9 @@ import { usePages } from './usePages.ts';
 import { requestStatusWords } from './words.ts';
 
 function Page() {
-  const ask = useCan('passport.requests.manage');
+  // As on the overview: an organisation is chosen from the shared record.
+  const [manage, reads] = [useCan('passport.requests.manage'), useCan('party.records.read')];
+  const ask = manage && reads;
   const [status, setStatus] = useState<RequestStatus | null>(null);
   const { state, items, more, retry } = usePages(loadRequests, status);
   return (

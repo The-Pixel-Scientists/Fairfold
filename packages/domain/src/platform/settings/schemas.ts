@@ -118,6 +118,8 @@ export const publicTenantSchema = z.object({
    * out alike.
    */
   open: z.array(z.enum(readyModuleIds)).default([]),
+  /** Only on a hosted demo (ADR 0051), so its sign-in pages can point to the personas. */
+  demo: z.literal(true).optional(),
 });
 
 export type PublicTenant = z.infer<typeof publicTenantSchema>;

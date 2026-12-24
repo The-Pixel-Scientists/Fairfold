@@ -20,6 +20,17 @@ async function fillIn(email: string, password: string) {
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
 }
 
+/** What a hosted demo's workspace answers to anyone (ADR 0051). */
+const onDemo = {
+  status: 200,
+  body: {
+    name: 'Northfield Foundation',
+    theme: { brandColour: '#1f4bb8', preset: 'standard', hasLogo: false },
+    open: [],
+    demo: true,
+  },
+};
+
 describe('sending people to sign in', () => {
   it('sends a signed-out visitor from the console to the sign-in page, with focus on its heading', async () => {
     stubApi({ 'GET /auth/session': signedOut });
@@ -147,6 +158,29 @@ describe('the sign-in page', () => {
       await screen.findByRole('heading', { level: 1, name: 'Sign in' });
       expect(screen.getByRole('link', { name: 'Choose a persona' })).toBeTruthy();
       expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull();
+    } finally {
+      window.sessionStorage.removeItem('tps.demo-tab');
+    }
+  });
+
+  it('points a visitor who came straight to a demo’s sign-in page to the personas', async () => {
+    stubApi({ 'GET /auth/session': signedOut, 'GET /public/tenants/northfield': onDemo });
+    try {
+      openConsole('/northfield/sign-in');
+      await screen.findByRole('link', { name: 'Choose a persona' });
+      expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull();
+    } finally {
+      window.sessionStorage.removeItem('tps.demo-tab');
+    }
+  });
+
+  it('takes no sign-up on a demo', async () => {
+    stubApi({ 'GET /auth/session': signedOut, 'GET /public/tenants/northfield': onDemo });
+    try {
+      openConsole('/northfield/sign-up');
+      await screen.findByRole('link', { name: 'Choose a persona' });
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Email me a link' })).toBeNull();
     } finally {
       window.sessionStorage.removeItem('tps.demo-tab');
     }

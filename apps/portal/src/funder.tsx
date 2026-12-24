@@ -7,7 +7,7 @@ import { ProblemError } from '@pixel-scientists/domain/api';
 import { DEFAULT_FORMATS, setFormats, type FormatCountry } from '@pixel-scientists/domain/platform';
 import { getPublicTenant } from '@pixel-scientists/domain/platform/settings';
 import type { PublicTenant } from '@pixel-scientists/domain/platform/settings';
-import { TenantTheme } from '@pixel-scientists/ui';
+import { TenantTheme, markDemoTab } from '@pixel-scientists/ui';
 import { Fragment, createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -44,7 +44,8 @@ export function FunderProvider({ children }: { children: ReactNode }) {
     callApi(getPublicTenant, { params: { slug } }, { anonymous: true }).then(
       (tenant) => {
         if (!current) return;
-        const { name, theme, formats = null, portalCss = false, open } = tenant;
+        const { name, theme, formats = null, portalCss = false, open, demo = false } = tenant;
+        if (demo) markDemoTab();
         setFunder({
           status: 'ready',
           slug,
