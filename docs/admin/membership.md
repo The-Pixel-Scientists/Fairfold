@@ -78,11 +78,12 @@ run out**. **Nothing lapses on its own.** Tick the members, choose **Let
 membership lapse**, and it ends for those whose term is over.
 
 **Record leaving** ends a membership on the day you give. A subscription for a
-term that has not started is cancelled. What someone owes for time they had
-stays, and you can write it off.
+term that has not started is cancelled, and so is a change of grade they had asked
+for. What someone owes for time they had stays, and you can write it off.
 
 **Change grade** starts the new grade today. Their term ends when it was going
-to, and they pay the new price from the next term.
+to, and they pay the new price from the next term. If you have asked for that term
+already, what they owe changes to the new grade's price and length.
 
 ## Money
 

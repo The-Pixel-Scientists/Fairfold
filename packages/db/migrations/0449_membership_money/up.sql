@@ -220,8 +220,9 @@ CREATE TABLE membership.notice (
   UNIQUE (tenant_id, id),
   UNIQUE (tenant_id, term_id, person_id, step),
   CONSTRAINT notice_outcome CHECK ((status IN ('pending', 'sent')) = (outcome_code IS NULL)),
+  -- A renewal or a reminder outlives a term that somebody left before it began.
   CONSTRAINT notice_term CHECK (
-    (kind IN ('renewal', 'reminder')) = (term_id IS NOT NULL)
+    (term_id IS NULL OR kind IN ('renewal', 'reminder'))
     AND (term_id IS NULL) = (step IS NULL)),
   FOREIGN KEY (tenant_id, member_id) REFERENCES membership.member (tenant_id, id)
     ON DELETE RESTRICT,
@@ -240,7 +241,8 @@ CREATE INDEX notice_person ON membership.notice (tenant_id, person_id);
 CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF person_id ON membership.notice
   FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('person_id');
 SELECT app.deny_command('membership.notice', 'DELETE');
-GRANT SELECT, INSERT (tenant_id, member_id, person_id, kind), UPDATE (member_id, person_id)
+GRANT SELECT, INSERT (tenant_id, member_id, person_id, kind),
+      UPDATE (member_id, person_id, term_id, step)
    ON membership.notice TO app_api;
 GRANT SELECT, INSERT (tenant_id, member_id, person_id, kind, term_id, step),
       UPDATE (status, outcome_code)

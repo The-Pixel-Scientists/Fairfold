@@ -61,6 +61,7 @@ import {
   type GradeRow,
 } from './settings.ts';
 import { canRenewNow, developmentYear } from './terms.ts';
+import { withdrawing } from './withdrawing.ts';
 
 export interface OnMember<P = object> {
   readonly params: { memberId: string } & P;
@@ -100,6 +101,7 @@ export function memberHandlers(deps: MembershipDependencies) {
   const events = eventReads(deps);
   const bills = billing(deps);
   const { summaries: applicationSummaries, applicationRows } = applicationReads(deps);
+  const { withdrawOpen } = withdrawing(deps);
 
   /** What standing is worked out by, whether or not membership is set up. */
   async function clock(tx: Tx): Promise<{ today: string; graceDays: number }> {
@@ -525,7 +527,7 @@ export function memberHandlers(deps: MembershipDependencies) {
       .where('starts_on', '>=', today)
       .where('grade_id', '!=', grade.id)
       .execute();
-    await bills.repriceRenewal(tx, context, row.id, grade);
+    await bills.repriceRenewal(tx, context, row, grade);
     await context.audit.record({
       action: 'membership.member.grade_changed',
       entityId: row.id,
@@ -573,6 +575,12 @@ export function memberHandlers(deps: MembershipDependencies) {
         .set({ term_id: null, updated_by: by })
         .where('term_id', 'in', ids)
         .execute();
+      // The emails about it stay on the record too, without the term they were about.
+      await db
+        .updateTable('membership.notice')
+        .set({ term_id: null, step: null })
+        .where('term_id', 'in', ids)
+        .execute();
       await db.deleteFrom('membership.term').where('id', 'in', ids).execute();
     }
     await db
@@ -592,6 +600,8 @@ export function memberHandlers(deps: MembershipDependencies) {
       .where('id', '=', row.id)
       .execute();
     await bills.dropUnstarted(tx, context, row.id);
+    // A change of grade they had asked for goes with the membership.
+    await withdrawOpen(tx, context, row.id);
     await context.audit.record({
       action: how.status === 'left' ? 'membership.member.left' : 'membership.member.lapsed',
       entityId: row.id,

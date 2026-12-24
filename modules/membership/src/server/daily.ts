@@ -72,7 +72,7 @@ export async function scanMemberships(tx: Tx, input: ScanInput): Promise<number>
     .execute();
   if (rows.length === 0) return 0;
   const grades = await gradesById(tx);
-  const asked = await askedFor(tx, rows);
+  const { asked, waiting } = await askedFor(tx, rows);
 
   /** Asks for the next term, once the time to renew has begun and before the time allowed runs out. */
   async function askForNext(row: MemberRow & { term_ends_on: string }): Promise<void> {
@@ -82,6 +82,8 @@ export async function scanMemberships(tx: Tx, input: ScanInput): Promise<number>
     if (addDays(row.term_ends_on, rules.grace_days) < today) return;
     const startsOn = nextStart(latestOf(row), today, rules.grace_days);
     if (asked.has(`${row.id}|${startsOn}`)) return;
+    // Someone who came back is asked already, from another day than the one after their old term.
+    if (waiting.has(row.id)) return;
     const span = termFrom(startsOn, grade.months, rules);
     await db
       .insertInto('membership.charge')
@@ -133,11 +135,22 @@ export async function scanMemberships(tx: Tx, input: ScanInput): Promise<number>
   return written;
 }
 
-/** What became of each subscription asked for, by the member and the day it covers from. */
-async function askedFor(tx: Tx, rows: readonly MemberRow[]): Promise<ReadonlyMap<string, string>> {
+/**
+ * What became of each subscription asked for, by the member and the day it
+ * covers from, and who has one to pay for a term that has not started.
+ */
+async function askedFor(
+  tx: Tx,
+  rows: readonly MemberRow[],
+): Promise<{ readonly asked: ReadonlyMap<string, string>; readonly waiting: ReadonlySet<string> }> {
   const charges = await membershipDb(tx)
     .selectFrom('membership.charge')
-    .select((eb) => ['member_id', 'status', eb.cast<string>('covers_from', 'text').as('from')])
+    .select((eb) => [
+      'member_id',
+      'status',
+      'term_id',
+      eb.cast<string>('covers_from', 'text').as('from'),
+    ])
     .where('kind', '=', 'subscription')
     .where(
       'member_id',
@@ -147,5 +160,12 @@ async function askedFor(tx: Tx, rows: readonly MemberRow[]): Promise<ReadonlyMap
     // The latest last, so it is the one that counts.
     .orderBy('created_at')
     .execute();
-  return new Map(charges.map((row) => [`${row.member_id}|${row.from}`, row.status]));
+  return {
+    asked: new Map(charges.map((row) => [`${row.member_id}|${row.from}`, row.status])),
+    waiting: new Set(
+      charges
+        .filter((row) => row.status === 'open' && row.term_id === null)
+        .map((row) => row.member_id),
+    ),
+  };
 }

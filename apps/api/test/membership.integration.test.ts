@@ -764,6 +764,32 @@ describe('money', () => {
     }
   });
 
+  it('is settled when a refund entered by mistake is taken back after the rest came in', async () => {
+    await save({ startsWhenPaid: true });
+    try {
+      const { memberId } = await joined('Dogberry');
+      const id = (await chargesOf(memberId)).find(({ kind }) => kind === 'subscription')?.id ?? '';
+      await answer(pay(id, 3500), 201);
+      const given = await answer<Charge>(
+        send('POST', `/charges/${id}/refunds`, {
+          amountMinor: 3500,
+          paidOn: today,
+          methodId: null,
+          reference: '',
+        }),
+        201,
+      );
+      const refund = given.payments.find(({ kind }) => kind === 'refund')?.id ?? '';
+      expect(await answer<Charge>(pay(id, 2500), 201)).toMatchObject({ status: 'open' });
+      expect(
+        await answer<Charge>(send('POST', `/charges/${id}/payments/${refund}/correction`)),
+      ).toMatchObject({ status: 'paid', owedMinor: 0, madeTerm: true });
+      expect((await get<Belongs>(`/members/${memberId}`)).standing).toBe('current');
+    } finally {
+      await save({ startsWhenPaid: false });
+    }
+  });
+
   it('asks several members for something else, and writes off what will not come', async () => {
     const [one, two] = [await aMember(), await aMember()];
     const asked = await answer<Done>(
@@ -929,6 +955,128 @@ describe('renewing, lapsing and leaving', () => {
     );
   });
 
+  it('asks for a new grade’s price for as long as that grade lasts', async () => {
+    const term = async (memberId: string) => {
+      const [charge] = await rowsOf<{ amount: number; covers: string; ends: string | null }>(
+        t.tenantA,
+        `SELECT amount_minor::int AS amount, covers_from::text AS covers, covers_to::text AS ends
+           FROM membership.charge
+          WHERE member_id = $1 AND kind = 'subscription' AND status = 'open'`,
+        [memberId],
+      );
+      return charge;
+    };
+    const lasting = (months: number | null, priceMinor: number) => (kept: GradeInput) =>
+      kept.name === 'Honorary member' ? { ...kept, months, priceMinor } : kept;
+    try {
+      await save({}, lasting(24, 9000));
+      const renewing = await aMember({ startsOn: day(-355), endsOn: day(10) });
+      await scan();
+      const move = (memberId: string, name: string) =>
+        answer(send('POST', `/members/${memberId}/grade`, { gradeId: grade(name) }));
+      await move(renewing.id, 'Honorary member');
+      expect(await term(renewing.id)).toEqual({
+        amount: 9000,
+        covers: day(11),
+        ends: addDays(addMonths(day(11), 24), -1),
+      });
+      await save({}, lasting(null, 9000));
+      await move(renewing.id, 'Member');
+      await move(renewing.id, 'Honorary member');
+      expect(await term(renewing.id)).toEqual({ amount: 9000, covers: day(11), ends: null });
+
+      // Someone still to pay for a first part year pays for the same part of the new grade's.
+      await save(
+        {
+          startsWhenPaid: true,
+          yearKind: 'fixed',
+          yearMonth: (Number(today.slice(5, 7)) % 12) + 1,
+          partYear: true,
+        },
+        lasting(12, 12_000),
+      );
+      const { memberId } = await joined('Margaret');
+      expect((await term(memberId))?.amount).toBe(500);
+      await move(memberId, 'Honorary member');
+      expect((await term(memberId))?.amount).toBe(1000);
+    } finally {
+      await save({ startsWhenPaid: false, yearKind: 'joined', partYear: false }, lasting(null, 0));
+    }
+  });
+
+  it('asks someone who comes back within the days allowed only once', async () => {
+    await save({ startsWhenPaid: true });
+    try {
+      const account = await anAccount('Hugh');
+      const mine = await aMember({
+        partyId: account.personId,
+        startsOn: day(-380),
+        endsOn: day(-15),
+      });
+      await answer(send('POST', '/members/lapses', { memberIds: [mine.id] }));
+      await answer(applies(account));
+      await answer(decide(await applicationOf(mine.id)));
+      const open = async () =>
+        (await chargesOf(mine.id)).filter(({ status }) => status === 'open').length;
+      expect(await open()).toBe(1);
+      await scan();
+      expect(await open()).toBe(1);
+    } finally {
+      await save({ startsWhenPaid: false });
+    }
+  });
+
+  it('records that someone left before a term they had been reminded about', async () => {
+    const member = await aMember({ startsOn: day(-355), endsOn: day(-5) }, 'Verges');
+    await answer(send('POST', '/members/renewals', { memberIds: [member.id] }));
+    const [renewal] = await chargesOf(member.id);
+    await answer(pay(renewal?.id ?? '', 6000), 201);
+    await rowsOf(
+      t.tenantA,
+      `INSERT INTO membership.notice (tenant_id, member_id, person_id, kind, term_id, step)
+       SELECT m.tenant_id, m.id, m.person_id, 'reminder', x.id, 0
+         FROM membership.member m JOIN membership.term x ON x.member_id = m.id
+        WHERE m.id = $1 AND x.starts_on = $2`,
+      [member.id, day(-4)],
+    );
+    expect(
+      await answer<Belongs>(
+        send('POST', `/members/${member.id}/leaving`, { reasonId: null, leftOn: day(-10) }),
+      ),
+    ).toMatchObject({ status: 'left', endedOn: day(-10), terms: [{ endsOn: day(-10) }] });
+    expect(
+      await rowsOf(
+        t.tenantA,
+        `SELECT term_id, step FROM membership.notice
+          WHERE member_id = $1 AND kind = 'reminder'`,
+        [member.id],
+      ),
+    ).toEqual([{ term_id: null, step: null }]);
+  });
+
+  it('withdraws a change of grade nobody had answered when its member leaves', async () => {
+    await save({ needsApproval: true });
+    try {
+      const account = await anAccount('Ursula');
+      const { id: memberId } = await aMember({ partyId: account.personId });
+      await answer(applies(account, 'Student member'));
+      const id = await applicationOf(memberId);
+      const { status } = await answer<Application>(send('POST', `/applications/${id}/approval`));
+      expect(status).toBe('asked');
+      // The member did not ask for the approval, so it is left, and no longer waits for anyone.
+      await answer(send('POST', `/${memberId}/leaving`, { reasonId: null }, account));
+      expect(await get<Application>(`/applications/${id}`)).toMatchObject({ status: 'withdrawn' });
+      await refused(decide(id, 'accept', second), 'decided');
+      expect(await get<Belongs>(`/members/${memberId}`)).toMatchObject({ status: 'left' });
+      const waiting = await answer<{ requests: unknown[] }>(
+        t.send(second, 'GET', '/console/approvals?view=to_decide'),
+      );
+      expect(waiting.requests).toEqual([]);
+    } finally {
+      await save({ needsApproval: false });
+    }
+  });
+
   it('gives everyone the same year where the organisation has one, and charges for the part left', async () => {
     const month = Number(today.slice(5, 7));
     const starts = (month % 12) + 1;
@@ -1014,6 +1162,41 @@ describe('events for members', () => {
       before.waiting.attendance - 1,
     );
     expect((await get<Figures>('/figures')).events.came).toBeGreaterThanOrEqual(2);
+  });
+
+  it('keep a place that is paid for at the moment it is given up', async () => {
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput()), 201);
+    const { account, memberId } = await joined('Adriana');
+    await answer(send('POST', `/events/${event.id}/place`, { memberId }, account));
+    const charge = (await chargesOf(memberId)).find(({ kind }) => kind === 'event')?.id ?? '';
+    // A payment holds the member and the amount, and is not finished when the place is given up.
+    const givingUp = await asMigratorIn(t.tenantA.id, async (client) => {
+      await client.query('SELECT FROM membership.member WHERE id = $1 FOR UPDATE', [memberId]);
+      await client.query('SELECT FROM membership.charge WHERE id = $1 FOR UPDATE', [charge]);
+      const answering = send('DELETE', `/events/${event.id}/place`, undefined, account);
+      const waiting = () =>
+        client.query(
+          `SELECT FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+            WHERE NOT l.granted AND a.datname = current_database()
+              AND pg_backend_pid() = ANY (pg_blocking_pids(l.pid))`,
+        );
+      await vi.waitFor(async () => {
+        expect((await waiting()).rowCount).toBeGreaterThan(0);
+      }, 5_000);
+      await client.query(
+        `INSERT INTO membership.payment (tenant_id, charge_id, amount_minor, kind, paid_on, created_by)
+         VALUES ($1, $2, 1500, 'payment', $3, $4)`,
+        [t.tenantA.id, charge, today, manager.membershipId],
+      );
+      await client.query(
+        "UPDATE membership.charge SET status = 'paid', settled_on = $2 WHERE id = $1",
+        [charge, today],
+      );
+      return { answering };
+    });
+    await refused(givingUp.answering, 'tooLate');
+    expect(await get<Charge>(`/charges/${charge}`)).toMatchObject({ status: 'paid' });
+    expect((await get<MemberEvent>(`/events/${event.id}`)).bookings).toHaveLength(1);
   });
 
   it('are for people whose membership is up to date, and tell those with a place when they change', async () => {

@@ -17,7 +17,7 @@ import type {
   RecordAttendance,
   Source,
 } from '../contracts/index.ts';
-import { billing, chargeWords, paidTowards } from './billing.ts';
+import { billing, chargeWords, holdCharges, paidTowards } from './billing.ts';
 import {
   currencyOf,
   helpers,
@@ -59,6 +59,8 @@ export function memberEventHandlers(deps: MembershipDependencies) {
   const events = eventReads(deps);
   const reads = memberReads(deps);
   const bills = billing(deps);
+
+  type Place = Awaited<ReturnType<typeof events.places>>[number];
 
   async function read(tx: Tx, eventId: string): Promise<FullEvent> {
     const row = await eventRows(tx).where('id', '=', eventId).executeTakeFirst();
@@ -246,6 +248,22 @@ export function memberEventHandlers(deps: MembershipDependencies) {
     return toEvent(tx, row.id);
   }
 
+  /**
+   * An event held to give places back, after the members who have them and
+   * before what they were asked for. Every change holds them in that order,
+   * so a payment being recorded and a place being given up wait for each other.
+   */
+  async function holdWithMembers(
+    tx: Tx,
+    eventId: string,
+    whose: (booking: Place) => boolean,
+  ): Promise<{ readonly event: FullEvent; readonly bookings: Place[] }> {
+    const members = (await events.places(tx, [eventId])).filter(whose).map((row) => row.member_id);
+    if (members.length > 0) await reads.holdAll(tx, members);
+    const event = await hold(tx, eventId);
+    return { event, bookings: (await events.places(tx, [eventId])).filter(whose) };
+  }
+
   /** Cancels what was asked for a place, unless some of it has been paid. */
   async function dropCharge(
     tx: Tx,
@@ -253,12 +271,8 @@ export function memberEventHandlers(deps: MembershipDependencies) {
     chargeId: string | null,
   ): Promise<'gone' | 'paid'> {
     if (chargeId === null) return 'gone';
+    const [charge] = await holdCharges(tx, [chargeId]);
     if (((await paidTowards(tx, [chargeId])).get(chargeId) ?? 0) > 0) return 'paid';
-    const charge = await membershipDb(tx)
-      .selectFrom('membership.charge')
-      .select('status')
-      .where('id', '=', chargeId)
-      .executeTakeFirst();
     if (charge?.status === 'open') await bills.cancelCharge(tx, context, chargeId);
     return 'gone';
   }
@@ -273,13 +287,13 @@ export function memberEventHandlers(deps: MembershipDependencies) {
   }
 
   async function cancelMemberEvent({ tx, context, input }: Args<OnEvent>): Promise<MemberEvent> {
-    const event = await hold(tx, input.params.eventId);
+    const { event, bookings } = await holdWithMembers(tx, input.params.eventId, () => true);
     if (event.shared.cancelled) throw refuse('eventCancelled');
     if (isOver(event, await todayFor(tx))) throw refuse('eventOver');
     await deps.events.cancel(tx, context.membership.id, event.shared.id);
     // Who had a place stays on the record. A place already paid for keeps its amount, for staff to refund.
     const told = new Set<string>();
-    for (const booking of await events.places(tx, [event.row.id])) {
+    for (const booking of bookings) {
       await dropCharge(tx, context, booking.charge_id);
       if (told.has(booking.member_id)) continue;
       told.add(booking.member_id);
@@ -416,8 +430,8 @@ export function memberEventHandlers(deps: MembershipDependencies) {
     input,
   }: Args<OnEvent<{ bookingId: string }>>): Promise<MemberEvent> {
     const { eventId, bookingId } = input.params;
-    const event = await hold(tx, eventId);
-    const booking = (await events.places(tx, [eventId])).find(({ id }) => id === bookingId);
+    const { event, bookings } = await holdWithMembers(tx, eventId, ({ id }) => id === bookingId);
+    const [booking] = bookings;
     if (booking === undefined) throw deps.notFound();
     if (isOver(event, await todayFor(tx))) throw refuse('eventOver');
     if ((await giveUp(tx, context, event, booking)) === 'paid') throw refuse('placePaid');
@@ -467,6 +481,7 @@ export function memberEventHandlers(deps: MembershipDependencies) {
       recordMemberAttendance,
     },
     hold,
+    holdWithMembers,
     book,
     giveUp,
   };

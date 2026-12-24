@@ -59,6 +59,7 @@ const chargeColumns = [
 
 /** An amount held until the request ends. */
 export async function holdCharges(tx: Tx, ids: readonly string[]) {
+  if (ids.length === 0) return [];
   const rows = await membershipDb(tx)
     .selectFrom('membership.charge')
     .select((eb) => [
@@ -430,37 +431,56 @@ export function billing(deps: MembershipDependencies) {
     context: MembershipContext,
     memberId: string,
   ): Promise<void> {
-    for (const id of await unstarted(tx, memberId)) await cancelCharge(tx, context, id);
+    for (const { id } of await holdCharges(tx, await unstarted(tx, memberId))) {
+      await cancelCharge(tx, context, id);
+    }
   }
 
-  /** Asks for a new grade's price where the next term was asked for at the old one. */
+  /**
+   * Asks for a new grade's price, for as long as that grade lasts, where the
+   * next term was asked for at the old one. A term that follows straight on
+   * is asked for in full, and one from the day someone joined for its share.
+   */
   async function repriceRenewal(
     tx: Tx,
     context: MembershipContext,
-    memberId: string,
+    member: MemberRow,
     grade: GradeRow,
   ): Promise<void> {
-    for (const id of await unstarted(tx, memberId)) {
+    const rules = await rulesNow(tx);
+    const { had, endsOn } = latestOf(member);
+    for (const charge of await holdCharges(tx, await unstarted(tx, member.id))) {
+      const { id, covers_from: startsOn } = charge;
       if (grade.priceMinor === 0) {
         await cancelCharge(tx, context, id);
         continue;
       }
+      if (startsOn === null) continue;
+      const span = termFrom(startsOn, grade.months, rules);
+      const follows = had && endsOn !== null && startsOn === addDays(endsOn, 1);
+      const amount = follows ? grade.priceMinor : priceOf(grade, span, rules);
       await membershipDb(tx)
         .updateTable('membership.charge')
         .set({
           grade_id: grade.id,
           words: chargeWords.subscription(grade.name),
-          amount_minor: grade.priceMinor,
+          amount_minor: amount,
+          covers_to: span.endsOn,
           updated_by: context.membership.id,
         })
         .where('id', '=', id)
         .execute();
-      await context.audit.record({ action: 'membership.charge.changed', entityId: id });
+      await context.audit.record({
+        action: 'membership.charge.changed',
+        entityId: id,
+        changes: { 'membership.charge.amount_minor': { before: charge.amount, after: amount } },
+      });
     }
   }
 
+  /** Cancels an amount nobody has paid. The caller holds it, and one settled meanwhile stays as it is. */
   async function cancelCharge(tx: Tx, context: MembershipContext, chargeId: string): Promise<void> {
-    await membershipDb(tx)
+    const cancelled = await membershipDb(tx)
       .updateTable('membership.charge')
       .set({
         status: 'cancelled',
@@ -468,7 +488,10 @@ export function billing(deps: MembershipDependencies) {
         updated_by: context.membership.id,
       })
       .where('id', '=', chargeId)
-      .execute();
+      .where('status', '=', 'open')
+      .returning('id')
+      .executeTakeFirst();
+    if (cancelled === undefined) return;
     await context.audit.record({
       action: 'membership.charge.cancelled',
       entityId: chargeId,

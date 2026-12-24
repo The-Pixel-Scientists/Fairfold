@@ -10,7 +10,6 @@ import type {
   ApplicationInput,
   ApplicationPage,
   ApplicationQuery,
-  ApplicationStatus,
   DecideApplication,
 } from '../contracts/index.ts';
 import { APPLICATION_STEP, APPLICATION_WORKFLOW } from '../contracts/index.ts';
@@ -33,19 +32,29 @@ import { applicationReads, OPEN, type ApplicationRow } from './application-rows.
 import { memberHandlers } from './members.ts';
 import { memberReads, memberRows, partyIdOf, type MemberRow } from './rows.ts';
 import { gradesById, suits, type GradeRow } from './settings.ts';
+import { withdrawing } from './withdrawing.ts';
 
 export interface OnApplication {
   readonly params: { applicationId: string };
 }
 
 export function applicationHandlers(deps: MembershipDependencies) {
-  const { refuse, field, place, now, today: todayFor } = helpers(deps);
+  const { refuse, field, place, today: todayFor } = helpers(deps);
   const { applicationRows, summaries } = applicationReads(deps);
   const reads = memberReads(deps);
   const bills = billing(deps);
   const members = memberHandlers(deps);
+  const { setStatus, withdrawOpen } = withdrawing(deps);
 
+  /** An application held, after the member it is for, as every other change to a membership does. */
   async function hold(tx: Tx, applicationId: string): Promise<ApplicationRow> {
+    const about = await membershipDb(tx)
+      .selectFrom('membership.application')
+      .select('member_id')
+      .where('id', '=', applicationId)
+      .executeTakeFirst();
+    if (about === undefined) throw deps.notFound();
+    await reads.hold(tx, about.member_id);
     const row = await applicationRows(tx)
       .where('a.id', '=', applicationId)
       .forUpdate('a')
@@ -273,39 +282,6 @@ export function applicationHandlers(deps: MembershipDependencies) {
     return application;
   }
 
-  async function setStatus(
-    tx: Tx,
-    context: MembershipContext,
-    row: ApplicationRow,
-    status: ApplicationStatus,
-    more: { readonly approval_request_id?: string; readonly decision_words?: string } = {},
-  ): Promise<void> {
-    const decided = !OPEN.includes(status);
-    await membershipDb(tx)
-      .updateTable('membership.application')
-      .set({
-        ...more,
-        status,
-        decided_at: decided ? now() : null,
-        decided_by: status === 'accepted' || status === 'refused' ? context.membership.id : null,
-        updated_by: context.membership.id,
-      })
-      .where('id', '=', row.id)
-      .execute();
-    const actions = {
-      waiting: 'membership.application.taken_back',
-      asked: 'membership.application.asked',
-      accepted: 'membership.application.accepted',
-      refused: 'membership.application.refused',
-      withdrawn: 'membership.application.withdrawn',
-    } as const;
-    await context.audit.record({
-      action: actions[status],
-      entityId: row.id,
-      changes: { 'membership.application.status': { before: row.status, after: status } },
-    });
-  }
-
   async function askMembershipApproval({
     tx,
     context,
@@ -344,7 +320,9 @@ export function applicationHandlers(deps: MembershipDependencies) {
     const rules = await bills.rulesNow(tx);
     const grade = (await gradesById(tx)).get(row.grade_id);
     if (grade === undefined || !suits(grade.who, partyIdOf(member).kind)) throw refuse('gradeWho');
-    if (row.kind === 'change' && member.status === 'member') {
+    if (row.kind === 'change') {
+      // They asked to change grade and not to join again, so it takes a member to say yes to.
+      if (member.status !== 'member') throw refuse('notMember');
       if (member.grade_id !== grade.id) await members.changeGrade(tx, context, member, grade);
       return;
     }
@@ -405,16 +383,7 @@ export function applicationHandlers(deps: MembershipDependencies) {
 
   /** Withdraws the open application on a member row, and says whether there was one. */
   async function withdraw(tx: Tx, context: MembershipContext, member: MemberRow): Promise<boolean> {
-    const row = await applicationRows(tx)
-      .where('a.member_id', '=', member.id)
-      .where('a.status', 'in', [...OPEN])
-      .forUpdate('a')
-      .executeTakeFirst();
-    if (row === undefined) return false;
-    if (row.approval_request_id !== null && row.status === 'asked') {
-      await context.workflow.withdraw(row.approval_request_id, 'changes_needed');
-    }
-    await setStatus(tx, context, row, 'withdrawn');
+    if (!(await withdrawOpen(tx, context, member.id))) return false;
     if (member.status === 'applying') {
       await membershipDb(tx)
         .updateTable('membership.member')

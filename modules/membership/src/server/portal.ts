@@ -670,10 +670,12 @@ export function portalHandlers(deps: MembershipDependencies) {
   async function cancelMyPlace({ tx, context, input }: Args<OnEvent>): Promise<MyEvents> {
     const { eventId } = input.params;
     const personId = await deps.personFor(tx, context.session.userId);
-    const event = await places.hold(tx, eventId);
-    const booking = (await events.places(tx, [eventId])).find(
+    const { event, bookings } = await places.holdWithMembers(
+      tx,
+      eventId,
       (place) => place.person_id === personId,
     );
+    const [booking] = bookings;
     if (booking === undefined) throw deps.notFound();
     if (event.shared.cancelled || event.shared.startsOn <= (await todayFor(tx))) {
       throw refuse('tooLate');

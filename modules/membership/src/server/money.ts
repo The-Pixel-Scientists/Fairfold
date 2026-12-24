@@ -412,7 +412,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
     for (const charge of charges) {
       if (charge.status !== 'open') continue;
       const left = charge.amount - (paid.get(charge.id) ?? 0);
-      await enter(tx, context, charge.id, { ...how, kind: 'payment', amount: left });
+      if (left > 0) await enter(tx, context, charge.id, { ...how, kind: 'payment', amount: left });
       await settle(tx, context, charge, how.paidOn);
       done += 1;
     }
@@ -543,6 +543,9 @@ export function moneyHandlers(deps: MembershipDependencies) {
         await setStatus(tx, context, charge, 'open', null);
       } else if (entry.kind === 'refund' && charge.status === 'cancelled' && paid > 0) {
         await setStatus(tx, context, charge, 'paid', today);
+      } else if (entry.kind === 'refund' && charge.status === 'open' && paid >= charge.amount) {
+        // What came in since the refund makes it paid after all.
+        await settle(tx, context, charge, today);
       }
     } catch (error) {
       // The same term has been asked for again since the refund.

@@ -19,12 +19,15 @@ export const membershipApprovalKinds = [
     // The application's own page shows the answers and what the grade asks, so it is decided there.
     decidedInTool: true,
     subjects: {
+      // Someone who took their application back, or left, cannot take back the
+      // request a member of staff made about it, so nobody is asked to decide it.
       async reach(tx: Tx, _reader: Reader, requestIds: readonly string[]) {
         if (requestIds.length === 0) return new Map<string, string>();
         const rows = await membershipDb(tx)
           .selectFrom('membership.application')
           .select(['approval_request_id', 'id'])
           .where('approval_request_id', 'in', [...requestIds])
+          .where('status', '!=', 'withdrawn')
           .execute();
         return new Map(
           rows.flatMap((row) =>

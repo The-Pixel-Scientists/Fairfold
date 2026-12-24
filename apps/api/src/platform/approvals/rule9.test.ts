@@ -89,8 +89,10 @@ const HANDLERS = [
   // Membership (ADR 0078): a member of staff asks for an application to be
   // approved or takes the request back, and another approves or refuses it.
   'modules/membership/src/server/applications.ts',
-  // Whoever applied takes their application back, which withdraws the request.
+  // Whoever applied takes their application back, or a membership ends, which
+  // withdraws the request where the same person made it.
   'modules/membership/src/server/portal.ts',
+  'modules/membership/src/server/withdrawing.ts',
   // Reads alone: where an application's request stands, the types it is read
   // with and the column subject access lists.
   'modules/membership/src/server/application-rows.ts',
