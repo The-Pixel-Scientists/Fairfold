@@ -21,6 +21,8 @@ export {
   auditSearchEventSchema,
   auditSearchPageSchema,
   auditSearchSchema,
+  changedFieldSchema,
+  fieldChangeSchema,
   recordHistoryQuerySchema,
   type AuditEvent,
   type AuditEventPage,

@@ -485,6 +485,22 @@ describe('the erasure', () => {
     expect(refused).toEqual(['42501', '42501']);
   });
 
+  it('leaves an audit log that still opens, with what was erased in it', async () => {
+    const { person } = await addApplicant(t.tenantA);
+    await runJob(t.tenantA, await requested(person));
+
+    const response = await t.send(t.adminA, 'GET', `/console/audit-events?entityId=${person}`);
+    expect(response.statusCode).toBe(200);
+    expect(
+      response
+        .json<{ events: { action: string; changes: unknown }[] }>()
+        .events.find((event) => event.action === 'party.party.erased')?.changes,
+    ).toMatchObject({
+      'app.job_request.reason': { after: 'subject_request' },
+      'party.person.id': { after: 1 },
+    });
+  });
+
   it('deletes the monitoring answers and shows their count only to a reader who may disclose monitoring', async () => {
     const { person, application } = await addApplicant(t.tenantA);
     await asMigratorIn(t.tenantA.id, (client) =>

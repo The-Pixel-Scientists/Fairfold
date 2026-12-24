@@ -42,7 +42,7 @@ export const auditEventQuerySchema = z.strictObject({
 export type AuditEventQuery = z.infer<typeof auditEventQuerySchema>;
 
 /** A column's field id, `<schema>.<table>.<column>`, or a form field's id. */
-const changedFieldSchema = z
+export const changedFieldSchema = z
   .string()
   .regex(/^(?:[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*|f_[a-z0-9]{1,32})$/);
 
@@ -52,7 +52,7 @@ const scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const keptValueSchema = z.union([scalar, z.array(scalar)]);
 
 /** Either value is absent when the writer did not keep it; `{}` means only that it changed. */
-const fieldChangeSchema = z.object({
+export const fieldChangeSchema = z.object({
   before: keptValueSchema.optional(),
   after: keptValueSchema.optional(),
 });
