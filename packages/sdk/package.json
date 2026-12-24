@@ -1,0 +1,31 @@
+{
+  "name": "@pixel-scientists/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A typed client for the Fairfold API, and a check for the webhooks it sends",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.ts",
+    "build": "tsc --project tsconfig.build.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "devDependencies": {
+    "prettier": "3.10.1",
+    "vitest": "5.1.2"
+  }
+}

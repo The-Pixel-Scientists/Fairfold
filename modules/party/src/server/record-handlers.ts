@@ -348,6 +348,11 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
       history(args, args.input.params.organisationId, 'organisation'),
     getPersonHistory: (args: Args<{ params: { personId: Id }; query: HistoryQuery }>) =>
       history(args, args.input.params.personId, 'person'),
+    /** A retried change answers the record as it reads now. */
+    replayOrganisation: async ({ tx, input }: Args<{ params: { organisationId: string } }>) =>
+      found(await managedOrganisation(tx, input.params.organisationId)),
+    replayPerson: async ({ tx, input }: Args<{ params: { personId: string } }>) =>
+      found(await managedPerson(tx, input.params.personId)),
     /** A retried add answers the identifier it made, as it reads now. */
     replayIdentifier: async ({
       tx,

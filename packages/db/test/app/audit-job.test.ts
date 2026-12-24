@@ -150,7 +150,7 @@ describe('app.audit_event job_id and origin_membership_id', { timeout: 60_000 },
     });
   });
 
-  it('are insertable by app_worker alone', async () => {
+  it('are insertable by app_worker, and by app_api only to name who approved an API client', async () => {
     const { rows } = await withClient('migrator', (client) =>
       client.query<{ role: string; name: string }>(
         `SELECT r.role, c.name FROM pg_catalog.unnest($1::text[]) AS r(role)
@@ -160,7 +160,9 @@ describe('app.audit_event job_id and origin_membership_id', { timeout: 60_000 },
         [APP_ROLES],
       ),
     );
+    // Without a client beside it, the check refuses app_api's (migration 0453, connect/client-changes.test.ts).
     expect(rows).toEqual([
+      { role: 'app_api', name: 'origin_membership_id' },
       { role: 'app_worker', name: 'job_id' },
       { role: 'app_worker', name: 'origin_membership_id' },
     ]);

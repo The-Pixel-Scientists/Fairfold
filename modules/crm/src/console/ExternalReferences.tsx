@@ -2,7 +2,7 @@
 //
 // The ids a record has elsewhere (ADR 0008, #216): a person's ORCID iD,
 // linked to their page at orcid.org, and any id in another system, such as
-// Salesforce. Staff who manage records add and remove them; a person's
+// Salesforce or one the funder names itself (ADR 0067). Staff who manage records add and remove them; a person's
 // ORCID iD is checked for its form and check digit before it is kept.
 
 import { call } from '@pixel-scientists/domain/api';
@@ -15,11 +15,16 @@ import {
   Panel,
   Select,
   useCan,
+  useLoad,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { addExternalReference, removeExternalReference } from '../contracts/index.ts';
+import {
+  addExternalReference,
+  listExternalReferences,
+  removeExternalReference,
+} from '../contracts/index.ts';
 import type { ExternalReference, ExternalSystem } from '../contracts/index.ts';
 import { formatDay } from './words.ts';
 
@@ -29,6 +34,15 @@ export const systemWords: Record<ExternalSystem, string> = {
   twenty: 'Twenty',
   other: 'Another system',
 };
+
+const nameOf = ({ system, source }: Pick<ExternalReference, 'system' | 'source'>) =>
+  source ?? systemWords[system];
+
+/** What the select holds for one of the funder's own systems, so that no name can pass for a code. */
+const OWN = 'own:';
+
+const loadSources = async (partyId: string) =>
+  (await call(listExternalReferences, { params: { partyId } })).sources;
 
 const failed = (error: unknown) => asProblem(error)?.detail ?? 'Something went wrong. Try again.';
 
@@ -43,7 +57,12 @@ function AddForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const [system, setSystem] = useState<ExternalSystem>(systems[0] ?? 'other');
+  const [picked, setPicked] = useState<string>(systems[0] ?? 'other');
+  const source = picked.startsWith(OWN) ? picked.slice(OWN.length) : undefined;
+  const system = source === undefined ? (picked as ExternalSystem) : 'other';
+  // Without the list the form still takes an id from any other system.
+  const { state } = useLoad(loadSources, partyId);
+  const sources = state.status === 'ready' ? state.value : [];
   const [externalId, setExternalId] = useState('');
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
@@ -60,6 +79,7 @@ function AddForm({
           body: {
             system,
             externalId,
+            ...(source !== undefined && { source }),
             ...(system !== 'orcid' && url.trim() !== '' && { url: url.trim() }),
           },
         })
@@ -79,16 +99,24 @@ function AddForm({
       )}
       <FormField id={`reference-system-${partyId}`} label="Where the id comes from">
         <Select
-          value={system}
+          value={picked}
           onChange={(event) => {
-            setSystem(event.currentTarget.value as ExternalSystem);
+            setPicked(event.currentTarget.value);
           }}
         >
-          {systems.map((each) => (
-            <option key={each} value={each}>
-              {systemWords[each]}
+          {systems
+            .filter((each) => each !== 'other')
+            .map((each) => (
+              <option key={each} value={each}>
+                {systemWords[each]}
+              </option>
+            ))}
+          {sources.map((name) => (
+            <option key={name} value={`${OWN}${name}`}>
+              {name}
             </option>
           ))}
+          <option value="other">{systemWords.other}</option>
         </Select>
       </FormField>
       <FormField
@@ -163,7 +191,7 @@ export function ExternalReferences({
       key: 'system',
       header: 'Where',
       rowHeader: true,
-      cell: (row) => systemWords[row.system],
+      cell: nameOf,
     },
     {
       key: 'id',
@@ -189,7 +217,7 @@ export function ExternalReferences({
             setNotice('');
             call(removeExternalReference, { params: { partyId, referenceId: row.id } })
               .then(() => {
-                setNotice(`${systemWords[row.system]} removed.`);
+                setNotice(`${nameOf(row)} removed.`);
                 onChanged();
               })
               .catch((error: unknown) => {
@@ -200,7 +228,7 @@ export function ExternalReferences({
           Remove
           <span className="sr-only">
             {' '}
-            {systemWords[row.system]} {row.externalId}
+            {nameOf(row)} {row.externalId}
           </span>
         </Button>
       ),

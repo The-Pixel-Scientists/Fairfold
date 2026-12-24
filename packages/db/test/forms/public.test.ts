@@ -49,6 +49,7 @@ let signedInVersion: string;
 let firstVersion: string;
 let secondVersion: string;
 let pinnedForm: string;
+let closedForm: string;
 
 beforeAll(async () => {
   a = await createTestTenant();
@@ -68,7 +69,7 @@ beforeAll(async () => {
     await client.query('UPDATE forms.form SET archived_at = now() WHERE id = $1', [
       forms['archived'],
     ]);
-    forms['closed'] = await published({ opens_at: iso(-2 * DAY), closes_at: iso(-DAY) });
+    closedForm = await published({ opens_at: iso(-2 * DAY), closes_at: iso(-DAY) });
     forms['not yet open'] = await published({ opens_at: iso(DAY) });
     forms['unpublished'] = await form({});
     draftA = await insertRow(
@@ -172,6 +173,15 @@ describe('forms.submit_public_response', { timeout: 120_000 }, () => {
         },
       ],
     });
+  });
+
+  it('says a form has closed, and writes nothing', async () => {
+    const before = await written();
+    expect(await submit(valid({ formId: closedForm }))).toEqual({
+      response_id: null,
+      code: 'closed',
+    });
+    expect(await written()).toEqual(before);
   });
 
   it('answers not_found and writes nothing for every case it does not take', async () => {

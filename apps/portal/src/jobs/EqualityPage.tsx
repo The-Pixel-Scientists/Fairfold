@@ -17,7 +17,7 @@ import type {
   EqualityQuestions,
   MyApplication,
 } from '@pixel-scientists/people/contracts';
-import { Link, buttonClassName, useParams } from '@pixel-scientists/ui';
+import { Link, buttonLook, useParams } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -67,7 +67,7 @@ function Flow({ application, questions, response }: Loaded) {
           <p>These questions are closed, because shortlisting for this job has finished.</p>
         </PageIntro>
         <div>
-          <Link to={back} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+          <Link to={back} {...buttonLook('primary', 'w-full sm:w-auto')}>
             Back to your application
           </Link>
         </div>

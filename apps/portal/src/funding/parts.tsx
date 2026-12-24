@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { PublicStory } from '@pixel-scientists/engage/contracts';
-import { Link, buttonClassName, cx } from '@pixel-scientists/ui';
+import { Link, buttonLook, cx } from '@pixel-scientists/ui';
 
 import { useTenantSlug } from '../tenant.ts';
 import { fundedStoryPath } from '../paths.ts';
@@ -57,10 +57,7 @@ export function StoryCard({ story, heading }: { story: PublicStory; heading: 'h2
         </p>
       </div>
       <div>
-        <Link
-          to={fundedStoryPath(story.id)}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={fundedStoryPath(story.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           <span>
             Read the story<span className="sr-only">: {story.title}</span>
           </span>
@@ -87,7 +84,7 @@ export function Pages({
   return (
     <nav aria-label={label} className="flex flex-wrap items-center gap-3">
       {page > 1 && (
-        <Link to={toPage(page - 1)} className={buttonClassName('secondary')}>
+        <Link to={toPage(page - 1)} {...buttonLook('secondary')}>
           Newer
         </Link>
       )}
@@ -95,7 +92,7 @@ export function Pages({
         Page {String(page)} of {String(pages)}
       </p>
       {page < pages && (
-        <Link to={toPage(page + 1)} className={buttonClassName('secondary')}>
+        <Link to={toPage(page + 1)} {...buttonLook('secondary')}>
           Older
         </Link>
       )}

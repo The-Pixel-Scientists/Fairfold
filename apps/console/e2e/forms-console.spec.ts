@@ -18,6 +18,7 @@ const templateId = '00000000-0000-4000-8000-000000000040';
 const responseId = '00000000-0000-4000-8000-000000000007';
 const versionId = '00000000-0000-4000-8000-000000000101';
 const person = '00000000-0000-4000-8000-000000000055';
+const member = '00000000-0000-4000-8000-000000000066';
 
 const permissions = [
   'forms.forms.manage',
@@ -61,6 +62,12 @@ const form = {
   closesAt: null,
   retentionMonths: 12,
   confirmationMessage: '',
+  responseLimit: null,
+  oneEach: false,
+  closedMessage: '',
+  sendReceipt: true,
+  followUp: true,
+  archivedAt: null,
   status: 'draft',
   latestVersion: null,
   createdAt: '2027-01-04T09:00:00Z',
@@ -77,6 +84,9 @@ const summary = (over: object = {}) => ({
   status: 'draft',
   latestVersion: null,
   responses: 0,
+  responseLimit: null,
+  archivedAt: null,
+  toFollowUp: 0,
   updatedAt: form.updatedAt,
   ...over,
 });
@@ -100,6 +110,9 @@ const responseSummary = (over: object = {}) => ({
   submittedAt: '2027-03-02T10:00:00Z',
   sentWithoutCheck: false,
   spamReason: null,
+  followUp: 'new',
+  assignedTo: null,
+  followedUpAt: null,
   ...over,
 });
 
@@ -124,6 +137,27 @@ const existing: Record<string, Handler> = {
     anonymous: 3,
     sentWithoutCheck: 1,
     spam: 2,
+    responseLimit: 40,
+    followUp: { new: 4, inHand: 3, done: 5 },
+  }),
+  [`GET /console/forms/${formId}/response-trend`]: ok({
+    unit: 'day',
+    points: [
+      { from: '2027-03-01', received: 5 },
+      { from: '2027-03-02', received: 7 },
+    ],
+  }),
+  [`GET /console/forms/${formId}/watch`]: ok({ howOften: 'off' }),
+  [`GET /console/form-responses/${responseId}/notes`]: ok({
+    notes: [
+      {
+        id: '00000000-0000-4000-8000-000000000077',
+        body: 'Rang to say thank you.',
+        author: { membershipId: member, name: 'Ada Byron' },
+        createdAt: '2027-03-03T09:00:00Z',
+      },
+    ],
+    assignable: [{ membershipId: member, name: 'Ada Byron' }],
   }),
   [`GET /console/forms/${formId}/answer-summary`]: ok({
     responses: 12,
@@ -283,7 +317,7 @@ test.describe('forms: responses', () => {
     });
 
     await expect(h1(page, 'Responses')).toBeVisible();
-    await expect(page.getByRole('table', { name: /response totals/i })).toBeVisible();
+    await expect(page.getByRole('group', { name: /response totals/i })).toBeVisible();
     await page.getByRole('link', { name: '2 March 2027 at 10am' }).first().click();
     await expect(h1(page, 'Response')).toBeVisible();
     await expect(page.getByText('The volunteers were kind.')).toBeVisible();
@@ -299,6 +333,88 @@ test.describe('forms: responses', () => {
     await expect(page.getByRole('button', { name: /delete/i })).toHaveCount(0);
     expect(page.url()).not.toContain('kind');
     expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain('kind');
+  });
+});
+
+test.describe('forms: following up and comparing', () => {
+  test('gives a response to a member, marks it done and adds a note', async ({ page }) => {
+    const done = { followUp: 'done', assignedTo: { membershipId: member, name: 'Ada Byron' } };
+    const sent = await open(page, `/forms/${formId}/responses/${responseId}`, {
+      [`PUT /console/form-responses/${responseId}/follow-up`]: ok(
+        responseSummary({ ...done, followedUpAt: '2027-03-04T09:00:00Z' }),
+      ),
+      [`POST /console/form-responses/${responseId}/notes`]: {
+        status: 201,
+        body: {
+          id: '00000000-0000-4000-8000-000000000078',
+          body: 'Sent the slides.',
+          author: { membershipId: member, name: 'Ada Byron' },
+          createdAt: '2027-03-04T09:01:00Z',
+        },
+      },
+    });
+
+    await expect(page.getByText('Rang to say thank you.')).toBeVisible();
+    await page.getByLabel('How far it has got').selectOption('Done');
+    await page.getByLabel('Who has it').selectOption('Ada Byron');
+    await page.getByRole('button', { name: 'Save follow-up' }).click();
+    await expect(page.getByText('With Ada Byron')).toBeVisible();
+    expect(sent.find(({ key }) => key.endsWith('/follow-up'))?.body).toEqual({
+      followUp: 'done',
+      assignedTo: member,
+    });
+
+    await page.getByLabel('Add a note').fill('Sent the slides.');
+    await page.getByRole('button', { name: 'Add note' }).click();
+    await expect(page.getByText('Sent the slides.')).toBeVisible();
+  });
+
+  test('@a11y compares answers by one question, with no axe violations at any width', async ({
+    page,
+  }) => {
+    const question = (yes: number, no: number, over: object = {}) => ({
+      fieldId: 'f_again',
+      label: 'Would you come again?',
+      type: 'yes_no',
+      answered: yes + no,
+      options: [
+        { value: 'yes', label: 'Yes', count: yes },
+        { value: 'no', label: 'No', count: no },
+      ],
+      numbers: null,
+      currency: null,
+      ...over,
+    });
+    await open(page, `/forms/${formId}/responses`, {
+      [`GET /console/forms/${formId}/answer-summary`]: ok({
+        responses: 12,
+        more: false,
+        questions: [
+          question(6, 6, { fieldId: 'f_helped', label: 'Did the event help?' }),
+          question(8, 4),
+        ],
+      }),
+      [`GET /console/forms/${formId}/answer-comparison`]: ok({
+        by: { fieldId: 'f_helped', label: 'Did the event help?' },
+        groups: [
+          { value: 'yes', label: 'Yes', responses: 6, questions: [question(6, 0)] },
+          { value: 'no', label: 'No', responses: 6, questions: [question(2, 4)] },
+        ],
+        heldBack: { groups: 0, responses: 0 },
+        unanswered: 0,
+        responses: 12,
+        more: false,
+      }),
+    });
+    await page.getByLabel('Compare by').selectOption('Did the event help?');
+    const table = page.getByRole('table', { name: 'Would you come again?' });
+    await expect(table.getByRole('cell', { name: '6 (100%)' })).toBeVisible();
+    for (const { viewport } of widths) {
+      await page.setViewportSize(viewport);
+      await expect(table).toBeVisible();
+      await expectNoViolations(page);
+      await expectNoHorizontalScroll(page);
+    }
   });
 });
 
@@ -330,6 +446,14 @@ const pages: {
   { name: 'create form', path: '/forms/new', heading: 'Create form' },
   { name: 'the builder', path: `/forms/${formId}`, heading: 'Drop-in feedback' },
   { name: 'form settings', path: `/forms/${formId}/settings`, heading: 'Form settings' },
+  {
+    name: 'the settings of an archived form',
+    path: `/forms/${formId}/settings`,
+    heading: 'Form settings',
+    more: {
+      [`GET /console/forms/${formId}`]: ok({ ...form, archivedAt: '2027-03-05T09:00:00Z' }),
+    },
+  },
   { name: 'responses', path: `/forms/${formId}/responses`, heading: 'Responses' },
   { name: 'one response', path: `/forms/${formId}/responses/${responseId}`, heading: 'Response' },
   { name: 'the template gallery', path: '/forms/templates', heading: 'Start from a template' },

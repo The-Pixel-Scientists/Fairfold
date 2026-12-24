@@ -16,8 +16,11 @@ app.config_version | platform | tenant_administration | contract | internal | te
 app.document_template_version | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.embed_origin | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.exchange_rate | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
+app.import_matching | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
+app.import_source | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.invitation | platform | tenant_administration | legitimate_interests | personal | fixed 90 | contact | app.invitation.accepted_membership_id
 app.membership | platform | tenant_administration | legitimate_interests | personal | tenant_lifetime - | identity | app.membership.user_id
+app.portal_css | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.question_bank | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.retention_policy | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
 app.signature_connection | platform | tenant_administration | contract | internal | tenant_lifetime - | - | -
@@ -112,7 +115,7 @@ passport.share_person | passport | tenant_administration | legitimate_interests 
 crm.duplicate_dismissal | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.duplicate_dismissal.party_id,crm.duplicate_dismissal.other_party_id
 crm.external_reference | crm | party_records | legitimate_interests | personal | tenant_lifetime - | online_identifiers | crm.external_reference.party_id
 crm.import_job | crm | party_records | legitimate_interests | internal | tenant_policy 90 | - | -
-crm.import_row | crm | party_records | legitimate_interests | personal | tenant_policy 30 | identity,contact | crm.import_row.created_party_id,crm.import_row.duplicate_party_id
+crm.import_row | crm | party_records | legitimate_interests | personal | tenant_policy 30 | identity,contact | crm.import_row.created_party_id,crm.import_row.duplicate_party_id,crm.import_row.matched_party_id
 crm.interaction | crm | party_records | legitimate_interests | personal | tenant_lifetime - | other | crm.interaction.party_id
 crm.list | crm | party_records | legitimate_interests | internal | tenant_lifetime - | - | -
 crm.list_member | crm | party_records | legitimate_interests | internal | tenant_lifetime - | other | crm.list_member.party_id
@@ -309,8 +312,10 @@ insight.report_run | insight | grant_monitoring | legitimate_interests | interna
 insight.report_schedule | insight | grant_monitoring | legitimate_interests | internal | tenant_lifetime - | - | -
 forms.form | forms | form_responses | legitimate_interests | internal | tenant_lifetime - | - | -
 forms.form_version | forms | form_responses | legitimate_interests | internal | tenant_lifetime - | - | -
+forms.form_watcher | forms | form_responses | legitimate_interests | internal | tenant_lifetime - | - | -
 forms.respondent_token | forms | form_responses | legitimate_interests | personal | fixed 1 | online_identifiers | forms.respondent_token.response_id
 forms.response | forms | form_responses | legitimate_interests | special_category | fixed 1 | identity,contact,online_identifiers,other | forms.response.respondent_person_id
+forms.response_note | forms | form_responses | legitimate_interests | personal | fixed 1 | other | forms.response_note.response_id
 privacy.breach | privacy | data_protection | legal_obligation | special_category | tenant_policy 2190 | other | -
 privacy.breach_assessment | privacy | data_protection | legal_obligation | special_category | tenant_policy 2190 | other | -
 privacy.dpia | privacy | data_protection | legal_obligation | special_category | tenant_lifetime - | other | -

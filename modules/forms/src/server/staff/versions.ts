@@ -44,7 +44,7 @@ const AUDIENCES: Readonly<Record<'respondent' | 'staff', ProjectionAudience>> = 
 const iso = (time: Date): string => time.toISOString();
 
 export function versionHandlers<Tx>(deps: StaffDependencies<Tx>) {
-  const { read } = formCore(deps);
+  const { read, readToChange } = formCore(deps);
 
   /** A stored definition checked again by the form engine and the contract's text rules. */
   function recheck(stored: unknown): FormDefinition {
@@ -88,7 +88,7 @@ export function versionHandlers<Tx>(deps: StaffDependencies<Tx>) {
     const { formId } = input.params;
     const { definition } = input.body;
     const store = deps.store(tx);
-    const form = await read(store, formId, true);
+    const form = await readToChange(store, formId);
     const actor = context.membership.id;
     const found = await store.draft(formId);
     const draft =
@@ -157,7 +157,7 @@ export function versionHandlers<Tx>(deps: StaffDependencies<Tx>) {
   async function publishForm({ tx, context, input }: Args<Tx, FormParams>): Promise<FormVersion> {
     const { formId } = input.params;
     const store = deps.store(tx);
-    const form = await read(store, formId, true);
+    const form = await readToChange(store, formId);
     const draft = await store.draft(formId);
     if (draft === undefined) throw deps.refuse(409, staffRefusals.noDraft);
     if (draft.definition === null) throw deps.refuse(409, staffRefusals.nothingSaved);

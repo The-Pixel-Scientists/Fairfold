@@ -9,12 +9,18 @@
 // with the system actor and the request id (ADR 0036). `forms.response.viewed`
 // is a sensitive read by staff, and so is `forms.form.responses_exported`,
 // which records that a member took a form's responses as a download.
+// `forms.response.followed_up` holds the state and the member who has the
+// response; `forms.response_note.added` never holds the note. Watching a form
+// is a member's own email choice and is not audited.
 
 import { defineAuditActions } from '@pixel-scientists/domain/platform';
 
 export const formsAuditActions = defineAuditActions('forms', [
   'forms.form.created',
   'forms.form.updated',
+  'forms.form.closed',
+  'forms.form.archived',
+  'forms.form.restored',
   'forms.form.retention_changed',
   'forms.form.responses_exported',
   'forms.form_draft.saved',
@@ -23,6 +29,8 @@ export const formsAuditActions = defineAuditActions('forms', [
   'forms.response.viewed',
   'forms.response.marked_spam',
   'forms.response.unmarked_spam',
+  'forms.response.followed_up',
+  'forms.response_note.added',
 ]);
 
 export type FormsAuditAction = (typeof formsAuditActions)[number];

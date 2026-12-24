@@ -149,6 +149,9 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/delegation-rules': delegation,
   'PUT /console/delegation-rules/:ruleId': delegation,
   'PUT /console/governance-settings': () => ({ body: registerDefaults }),
+  'PUT /console/import-matchings': (idFor) => ({
+    body: { kind: 'applications', sourceId: idFor('importSourceId') },
+  }),
   'GET /console/bid-manager/funds': (idFor) => ({ query: { funder: idFor('funderId') } }),
   'GET /console/bid-manager/bids': (idFor) => ({
     query: { funder: idFor('funderId'), stage: idFor('bidStageId') },
@@ -278,14 +281,17 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   }),
   'POST /console/crm/segments': segment,
   'PUT /console/crm/segments/:segmentId': segment,
-  'POST /console/crm/imports': body({
-    mapping: [
-      { column: 1, field: 'name' },
-      { column: 2, field: 'legal_form' },
-      { column: 3, field: 'address_line1' },
-      { column: 4, field: 'town' },
-      { column: 5, field: 'postcode' },
-    ],
+  'POST /console/crm/imports': (idFor) => ({
+    body: {
+      mapping: [
+        { column: 1, field: 'name' },
+        { column: 2, field: 'legal_form' },
+        { column: 3, field: 'address_line1' },
+        { column: 4, field: 'town' },
+        { column: 5, field: 'postcode' },
+      ],
+      sourceId: idFor('importSourceId'),
+    },
   }),
   // A token of the right shape and age that no preview gave.
   'POST /console/crm/merges': body({
@@ -295,6 +301,8 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/forms': form,
   'POST /console/feedback-templates/:templateId/forms': form,
   'PUT /console/forms/:formId/settings': form,
+  'PUT /console/forms/:formId/watch': body({ howOften: 'daily' }),
+  'PUT /console/form-responses/:responseId/follow-up': body({ followUp: 'in_hand' }),
   'POST /console/form-responses/:responseId/spam': body({ reason: 'automated' }),
   'POST /console/form-responses/lookup': body({ reference: 'A'.repeat(43) }),
   'POST /console/reports': report,

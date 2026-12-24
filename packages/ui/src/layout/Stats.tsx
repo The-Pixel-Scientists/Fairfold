@@ -23,7 +23,7 @@ export interface StatsProps {
  */
 export function Stats({ label, items }: StatsProps) {
   return (
-    <div role="group" aria-label={label}>
+    <div data-part="figures" role="group" aria-label={label}>
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
         {items.map((item, index) => (
           <div

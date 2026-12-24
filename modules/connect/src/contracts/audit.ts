@@ -11,6 +11,8 @@ export const connectAuditActions = defineAuditActions('connect', [
   'connect.api_client.created',
   // The name, the permissions or the ceiling; the event names which.
   'connect.api_client.changed',
+  // An administrator looked again at what the client may change, and approved it as it stands.
+  'connect.api_client.approved',
   'connect.api_client.revoked',
   'connect.api_client_secret.created',
   'connect.api_client_secret.revoked',

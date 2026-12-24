@@ -10,16 +10,39 @@
 // writes `crm.party.viewed`, as the party's record does.
 
 import { crmMessages, orcidUrl } from '../contracts/index.ts';
-import type { ExternalReference, ExternalReferenceInput } from '../contracts/index.ts';
+import type {
+  ExternalReference,
+  ExternalReferenceInput,
+  ExternalReferenceMatch,
+} from '../contracts/index.ts';
 import { crmDb, iso, isTaken, type Args, type CrmDependencies, type Tx } from './context.ts';
 
 const taken = 'This system and id are already recorded on a record. Check the id.';
 
-const COLUMNS = ['id', 'system', 'external_id', 'url', 'created_at'] as const;
+const COLUMNS = ['r.id', 'r.system', 'r.external_id', 'r.url', 'r.created_at'] as const;
 
-const toReference = (row: {
+/** References with the funder's name for their system. */
+export const selectReferences = (tx: Tx) =>
+  crmDb(tx)
+    .selectFrom('crm.external_reference as r')
+    .leftJoin('app.import_source as s', 's.id', 'r.source_id')
+    .select(COLUMNS)
+    .select('s.name as source');
+
+/** The id of one of the funder's own systems by its name, in any case. */
+async function sourceNamed(tx: Tx, name: string): Promise<string | undefined> {
+  const row = await crmDb(tx)
+    .selectFrom('app.import_source')
+    .select('id')
+    .where((eb) => eb(eb.fn<string>('lower', ['name']), '=', name.toLowerCase()))
+    .executeTakeFirst();
+  return row?.id;
+}
+
+export const toReference = (row: {
   id: string;
   system: string;
+  source: string | null;
   external_id: string;
   url: string | null;
   created_at: Date;
@@ -27,6 +50,7 @@ const toReference = (row: {
   ({
     id: row.id,
     system: row.system,
+    source: row.source,
     externalId: row.external_id,
     url: row.url,
     addedAt: iso(row.created_at),
@@ -42,7 +66,10 @@ export function referenceHandlers(deps: CrmDependencies) {
     tx,
     context,
     input,
-  }: Args<{ params: { partyId: string } }>): Promise<{ references: ExternalReference[] }> {
+  }: Args<{ params: { partyId: string } }>): Promise<{
+    references: ExternalReference[];
+    sources: string[];
+  }> {
     const { partyId } = input.params;
     await party(tx, partyId, ['active', 'archived', 'merged']);
     await context.audit.read({
@@ -50,14 +77,43 @@ export function referenceHandlers(deps: CrmDependencies) {
       entityId: partyId,
       subjectPartyId: partyId,
     });
-    const rows = await crmDb(tx)
-      .selectFrom('crm.external_reference')
-      .select(COLUMNS)
-      .where('party_id', '=', partyId)
-      .orderBy('created_at')
-      .orderBy('id')
+    const rows = await selectReferences(tx)
+      .where('r.party_id', '=', partyId)
+      .orderBy('r.created_at')
+      .orderBy('r.id')
       .execute();
-    return { references: rows.map(toReference) };
+    const sources = await crmDb(tx)
+      .selectFrom('app.import_source')
+      .select('name')
+      .orderBy('name')
+      .execute();
+    return { references: rows.map(toReference), sources: sources.map(({ name }) => name) };
+  }
+
+  /** Our id for the record that holds the reference. It names no one, so it is not a read of a person. */
+  async function findByExternalReference({
+    tx,
+    input,
+  }: Args<{
+    body: {
+      system: ExternalReference['system'];
+      source?: string | undefined;
+      externalId: string;
+    };
+  }>): Promise<ExternalReferenceMatch> {
+    const { system, source, externalId } = input.body;
+    const sourceId = source === undefined ? null : await sourceNamed(tx, source);
+    if (sourceId === undefined) throw deps.refuse(400, crmMessages.referenceSourceUnknown);
+    const row = await crmDb(tx)
+      .selectFrom('crm.external_reference')
+      .select('party_id')
+      .where('system', '=', system)
+      .where('source_id', 'is not distinct from', sourceId)
+      .where('external_id', '=', externalId)
+      .executeTakeFirst();
+    if (row === undefined) return { match: null };
+    const [found] = await deps.parties.facts(tx, [row.party_id]);
+    return { match: found === undefined ? null : { partyId: row.party_id, kind: found.kind } };
   }
 
   async function addExternalReference({
@@ -74,6 +130,9 @@ export function referenceHandlers(deps: CrmDependencies) {
     }
     // An ORCID iD's address is always its own page at orcid.org.
     const url = system === 'orcid' ? orcidUrl(externalId) : input.body.url;
+    const sourceId =
+      input.body.source === undefined ? null : await sourceNamed(tx, input.body.source);
+    if (sourceId === undefined) throw deps.refuse(400, crmMessages.referenceSourceUnknown);
     let row;
     try {
       row = await crmDb(tx)
@@ -82,11 +141,12 @@ export function referenceHandlers(deps: CrmDependencies) {
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           party_id: partyId,
           system,
+          source_id: sourceId,
           external_id: externalId,
           url: url ?? null,
           added_by: context.membership.id,
         }))
-        .returning(COLUMNS)
+        .returning('id')
         .executeTakeFirstOrThrow();
     } catch (error) {
       throw isTaken(error) ? deps.refuse(409, taken) : error;
@@ -101,7 +161,7 @@ export function referenceHandlers(deps: CrmDependencies) {
         'crm.external_reference.url': {},
       },
     });
-    return toReference(row);
+    return replayReference({ tx, id: row.id });
   }
 
   async function removeExternalReference({
@@ -127,19 +187,16 @@ export function referenceHandlers(deps: CrmDependencies) {
     return undefined;
   }
 
-  /** What a replay of `addExternalReference` answers: the reference as it reads now. */
+  /** A reference as it reads now: the answer to `addExternalReference`, and to its replay. */
   async function replayReference({ tx, id }: { tx: Tx; id: string }) {
-    const row = await crmDb(tx)
-      .selectFrom('crm.external_reference')
-      .select(COLUMNS)
-      .where('id', '=', id)
-      .executeTakeFirst();
+    const row = await selectReferences(tx).where('r.id', '=', id).executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     return toReference(row);
   }
 
   return {
     listExternalReferences,
+    findByExternalReference,
     addExternalReference,
     removeExternalReference,
     replayReference,

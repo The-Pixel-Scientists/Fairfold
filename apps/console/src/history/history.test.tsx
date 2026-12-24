@@ -12,7 +12,11 @@ setUpConsoleTests();
 
 const IMPORT = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d';
 const MEMBER = '4f5a6b7c-8d9e-4f0a-9b1c-3d4e5f6a7b8c';
-const admin = () => ({ [SESSION]: ok(consoleSession({ roles: ['tenant_admin'] })) });
+const SETUP = 'GET /console/import-setup?kind=applications';
+const admin = (matchings: unknown[] = []) => ({
+  [SESSION]: ok(consoleSession({ roles: ['tenant_admin'] })),
+  [SETUP]: ok({ sources: [], matchings, fields: [] }),
+});
 
 const mapping = {
   kind: 'applications',
@@ -36,14 +40,16 @@ const mapping = {
   dates: 'day_first',
 };
 
-const summary = (counts = { unchecked: 2, ready: 0, problem: 0, loaded: 0 }) => ({
+const counts = { unchecked: 0, ready: 0, decisions: 0, problem: 0, loaded: 0, known: 0 };
+
+const summary = (change: Partial<typeof counts> = { unchecked: 2 }) => ({
   id: IMPORT,
   title: 'Applications 2015 to 2020',
   kind: 'applications',
   programme: { id: ids.programme, title: programme.title },
   mapping,
   rows: 2,
-  counts,
+  counts: { ...counts, ...change },
   createdAt: '2026-12-15T10:00:00.000Z',
   createdBy: { membershipId: MEMBER, name: 'Priya Shah' },
   updatedAt: '2026-12-15T10:00:00.000Z',
@@ -145,6 +151,116 @@ describe('grants history', () => {
         'No organisation in the CRM has this identifier or name. Add it to the CRM first.',
       ),
     ).toBeTruthy();
+  });
+
+  it('matches the columns from the saved matching that fits, and saves it again', async () => {
+    const saved = {
+      id: ids.round,
+      name: 'Old applications',
+      source: null,
+      kind: 'applications',
+      columns: [
+        { field: 'reference', heading: 'Application ID' },
+        { field: 'submittedOn', heading: 'Received' },
+        { field: 'outcome', heading: 'Status' },
+        { field: 'organisationName', heading: 'Organisation' },
+      ],
+      choices: [{ field: 'outcome', value: 'Approved', means: 'declined' }],
+      dates: 'month_first',
+      savedAt: '2026-12-01T10:00:00.000Z',
+      savedBy: null,
+    };
+    const sent = stubApi({
+      ...admin([saved]),
+      'GET /console/history-imports': ok({
+        imports: [],
+        programmes: [
+          {
+            id: ids.programme,
+            title: programme.title,
+            rounds: [{ id: ids.round, title: round.title }],
+          },
+        ],
+      }),
+      'PUT /console/import-matchings': ok(saved),
+      'POST /console/history-imports': problem(503, 'The service is busy.'),
+    });
+    openConsole('/northfield/history?kind=applications');
+    // Another page can open it at the start of a file.
+    await userEvent.type(await screen.findByLabelText('Name of the import'), 'Applications');
+    await userEvent.selectOptions(screen.getByLabelText('Programme'), ids.programme);
+    await userEvent.upload(screen.getByLabelText('CSV file', { exact: false }), file());
+
+    const matching = await screen.findByRole<HTMLSelectElement>('combobox', {
+      name: 'Match the columns from',
+    });
+    expect(matching.value).toBe(saved.id);
+    expect(screen.getByLabelText<HTMLSelectElement>('Approved').value).toBe('declined');
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /month first/ }).checked).toBe(true);
+
+    await userEvent.selectOptions(screen.getByLabelText('Approved'), 'accepted');
+    await userEvent.selectOptions(screen.getByLabelText('Load every row into'), ids.round);
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Save this matching for the next file' }),
+    );
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of the matching' }).value,
+    ).toBe('Old applications');
+    await userEvent.click(screen.getByRole('button', { name: 'Start and check the file' }));
+
+    await screen.findByText('The service is busy.');
+    expect(sent.find(({ key }) => key === 'PUT /console/import-matchings')?.body).toEqual({
+      name: 'Old applications',
+      kind: 'applications',
+      sourceId: null,
+      columns: saved.columns.toSorted(
+        (a, b) =>
+          ['reference', 'organisationName', 'submittedOn', 'outcome'].indexOf(a.field) -
+          ['reference', 'organisationName', 'submittedOn', 'outcome'].indexOf(b.field),
+      ),
+      choices: [
+        { field: 'outcome', value: 'Rejected', means: 'declined' },
+        { field: 'outcome', value: 'Approved', means: 'accepted' },
+      ],
+      dates: 'month_first',
+    });
+  });
+
+  it('says what a later file adds to applications loaded before', async () => {
+    const now = summary({ ready: 1, decisions: 1, known: 1 });
+    stubApi({
+      ...admin(),
+      // An administrator who may also open an application.
+      [SESSION]: ok(consoleSession({ roles: ['tenant_admin', 'programme_manager'] })),
+      [`GET /console/history-imports/${IMPORT}`]: ok(now),
+      [`GET /console/history-imports/${IMPORT}/rows?state=problem`]: ok({
+        import: now,
+        rows: [
+          {
+            row: 1,
+            reference: 'OLD-1',
+            state: 'ready',
+            problems: [],
+            application: { id: ids.round, name: 'Ashby Trust' },
+          },
+          {
+            row: 2,
+            reference: 'OLD-2',
+            state: 'known',
+            problems: [],
+            application: { id: ids.programme, name: 'Mill Lane Trust' },
+          },
+        ],
+        next: null,
+      }),
+    });
+    openConsole(`/northfield/history/${IMPORT}`);
+    await heading('Applications 2015 to 2020');
+    expect(screen.getByText('1 adds a decision to an application already here')).toBeTruthy();
+    const rows = await screen.findByRole('table', { name: 'Rows of the file' });
+    expect(within(rows).getByText(/Loading the row adds the decision/)).toBeTruthy();
+    expect(within(rows).getByText('Already in Fairfold')).toBeTruthy();
+    expect(within(rows).getByRole('link', { name: 'Mill Lane Trust' })).toBeTruthy();
   });
 
   it('tells a member who may not load history so', async () => {

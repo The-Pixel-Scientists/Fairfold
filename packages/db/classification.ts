@@ -131,7 +131,7 @@ export type ClassificationRegistry = Readonly<
  */
 export type SubjectPath =
   | { readonly kind: 'party' | 'account'; readonly column: string }
-  | { readonly kind: 'parties'; readonly columns: readonly [string, string] }
+  | { readonly kind: 'parties'; readonly columns: readonly [string, string, ...string[]] }
   | { readonly kind: 'join'; readonly column: string; readonly table: string }
   | { readonly kind: 'unlinked'; readonly reason: string }
   | { readonly kind: 'none'; readonly reason: string };

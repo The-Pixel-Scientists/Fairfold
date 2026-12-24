@@ -8,6 +8,7 @@ import {
   readAuditExport,
   searchAuditEvents,
 } from '@pixel-scientists/domain/platform/audit-log';
+import { importRoutes } from '@pixel-scientists/domain/platform';
 import { retentionRoutes } from '@pixel-scientists/domain/platform/retention';
 import { taskRoutes as platformTaskRoutes } from '@pixel-scientists/domain/tasks';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
@@ -24,6 +25,8 @@ import {
   getLogo,
   getNavigation,
   getPublicEmbedOrigins,
+  portalCssRoutes,
+  publicPortalCssRoutes,
   getPublicTenant,
   getSettings,
   getTheme,
@@ -196,6 +199,7 @@ import type { ModuleJob } from './worker/registry.ts';
 const publicTenants = {
   tenant: () => Promise.resolve(undefined),
   logo: () => Promise.resolve(undefined),
+  portalCss: () => Promise.resolve(undefined),
   rounds: () => Promise.resolve([]),
   embedOrigins: () => Promise.resolve([]),
 };
@@ -263,6 +267,7 @@ describe('composeModules', () => {
       removeTeamMember,
       ...Object.values(breakGlassRoutes),
       ...Object.values(platformTaskRoutes),
+      ...Object.values(importRoutes),
       getSettings,
       updateSettings,
       getWording,
@@ -281,6 +286,7 @@ describe('composeModules', () => {
       removeLogo,
       listModules,
       switchModule,
+      ...Object.values(portalCssRoutes),
       listEmbedOrigins,
       addEmbedOrigin,
       removeEmbedOrigin,
@@ -297,6 +303,7 @@ describe('composeModules', () => {
       getPublicTenant,
       getThemeCss,
       getLogo,
+      ...Object.values(publicPortalCssRoutes),
       listPublicRounds,
       getPublicRound,
       getPublicEmbedOrigins,
@@ -616,6 +623,9 @@ describe('the module compositions', () => {
       'assure.registry_refresh',
       'assure.screening',
       'events.assure',
+      'forms.notice_scan',
+      'forms.notice_send',
+      'forms.receipt_send',
       'privacy.request_reminder_scan',
       'privacy.request_reminder_send',
       'insight.publication_prepare',

@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { buttonClassName } from '../Button.tsx';
+import { buttonLook } from '../Button.tsx';
 import { asProblem } from './problems.ts';
 
 export interface DemoPersonaItem {
@@ -98,7 +98,7 @@ export function DemoPersonas({ app, load, signIn }: DemoPersonasProps) {
               {persona.app === app ? (
                 <button
                   type="button"
-                  className={buttonClassName('secondary')}
+                  {...buttonLook('secondary')}
                   aria-disabled={pending !== null}
                   onClick={() => {
                     start(persona);
@@ -107,7 +107,7 @@ export function DemoPersonas({ app, load, signIn }: DemoPersonasProps) {
                   {pending === persona.id ? 'Signing in…' : `Sign in as ${persona.name}`}
                 </button>
               ) : (
-                <a href={persona.start} className={buttonClassName('secondary')}>
+                <a href={persona.start} {...buttonLook('secondary')}>
                   {/* Several cards carry this link, so each says whose it is to a screen reader. */}
                   Open {OTHER_APP[persona.app]}{' '}
                   <span className="sr-only">to sign in as {persona.name}</span>

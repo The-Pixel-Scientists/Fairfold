@@ -102,6 +102,7 @@ describe('app.public_tenant()', { timeout: 30_000 }, () => {
       theme: { brandColour: defaultTheme.brandColour, preset: defaultTheme.preset, hasLogo: false },
       tokens: null,
       formats: 'en-GB',
+      hasPortalCss: false,
     };
     expect(await publicTenant(api, plain.slug)).toEqual(expected);
     expect(await publicTenant(auth, plain.slug)).toEqual(expected);
@@ -114,6 +115,7 @@ describe('app.public_tenant()', { timeout: 30_000 }, () => {
       theme: { brandColour: '#0b5394', preset: 'rounded', hasLogo: true },
       tokens: null,
       formats: 'en-GB',
+      hasPortalCss: false,
     });
   });
 
@@ -233,6 +235,15 @@ describe('the function owners and app roles', { timeout: 30_000 }, () => {
         'SELECT brand_colour FROM app.tenant_theme',
         'SELECT id FROM app.membership',
         'UPDATE app.tenant_theme SET logo = NULL',
+      ],
+    ],
+    [
+      'owner_app_public_portal_css',
+      [
+        'SELECT name FROM app.tenant',
+        'SELECT published_by FROM app.portal_css',
+        'SELECT id FROM app.membership',
+        'UPDATE app.portal_css SET css = NULL',
       ],
     ],
     [

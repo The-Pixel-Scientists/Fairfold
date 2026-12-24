@@ -3,7 +3,7 @@
 // Preview of the confirmation after sending: a calm panel with the reference,
 // what happens next in order, and a plain "you do not need to do anything".
 
-import { Link, PageHeading, Tag, buttonClassName } from '@pixel-scientists/ui';
+import { Link, PageHeading, Tag, buttonLook } from '@pixel-scientists/ui';
 
 import { PageColumn } from '../PageColumn.tsx';
 import { ContactLine, Section, Steps, TickIcon } from './parts.tsx';
@@ -76,7 +76,7 @@ export default function Submitted() {
 
       <div className="flex flex-col gap-4 border-t border-divider pt-8">
         <div>
-          <Link to="/applications" className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+          <Link to="/applications" {...buttonLook('secondary', 'w-full sm:w-auto')}>
             Go to your applications
           </Link>
         </div>

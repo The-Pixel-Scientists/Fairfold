@@ -34,6 +34,10 @@ export const crmMessages = {
   importColumn: 'Choose a column number from 1 to 50.',
   importField: 'Choose a field from the list for each column you import.',
   importRequired: 'Choose a column for every required field.',
+  referenceSource: 'Name one of your own systems only for a reference in another system.',
+  referenceSourceUnknown:
+    'No system has this name. Add it under Bring data in, or check how it is spelt.',
+  importSource: 'Choose the system the file came from.',
   duplicateChoice: 'Choose whether to skip possible duplicates or add them as new records.',
   externalSystem: 'Choose the other system: Twenty, Salesforce, ORCID or other.',
   orcid: 'Enter the ORCID iD as orcid.org shows it, like 0000-0002-1825-0097.',
@@ -52,6 +56,8 @@ export const importRowMessages = {
   hidden_characters: 'Remove line breaks and hidden characters from this value in the file.',
   formula: 'Remove the =, +, -, @ or tab at the start of this value in the file.',
   repeated_in_file: 'Remove the repeated row from the file.',
+  other_kind: 'Check this reference: it belongs to the other kind of record in Fairfold.',
+  unknown_field: 'This field is no longer in your own fields. Start the import again without it.',
 } as const;
 
 /** What each of party's merge conflicts says, for the preview and a refused confirm. */

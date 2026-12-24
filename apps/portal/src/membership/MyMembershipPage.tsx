@@ -22,7 +22,7 @@ import {
   Link,
   Select,
   Tag,
-  buttonClassName,
+  buttonLook,
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -79,7 +79,7 @@ function ReviewPart({ review }: { review: NonNullable<MyMemberships['review']> }
       <div>
         <Link
           to={memberDevelopmentPath(year)}
-          className={buttonClassName(asked ? 'primary' : 'secondary', 'w-full sm:w-auto')}
+          {...buttonLook(asked ? 'primary' : 'secondary', 'w-full sm:w-auto')}
         >
           {asked ? 'Check your record and send it' : 'See your record'}
         </Link>
@@ -359,10 +359,7 @@ function Membership(props: PartProps) {
         {(membership.canChangeGrade || membership.canLeave) && (
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {membership.canChangeGrade && (
-              <Link
-                to={MEMBERSHIP_PATH}
-                className={buttonClassName('secondary', 'w-full sm:w-auto')}
-              >
+              <Link to={MEMBERSHIP_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
                 Change grade <span className="sr-only">for {titleOf(membership)}</span>
               </Link>
             )}
@@ -423,7 +420,7 @@ function MorePages({ all }: { all: MyMemberships }) {
 }
 
 const seeGrades = (
-  <Link to={MEMBERSHIP_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+  <Link to={MEMBERSHIP_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
     See how to join
   </Link>
 );

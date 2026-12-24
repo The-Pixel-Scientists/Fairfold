@@ -4,7 +4,7 @@
 
 import { listPublicRounds } from '@pixel-scientists/grants/contracts';
 import type { PublicRound } from '@pixel-scientists/grants/contracts';
-import { EmptyState, Link, buttonClassName } from '@pixel-scientists/ui';
+import { EmptyState, Link, buttonLook } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { awardRange } from '../apply/format.ts';
@@ -45,10 +45,7 @@ function Round({ round }: { round: PublicRound }) {
         </div>
       </dl>
       <div className="border-t border-divider pt-4">
-        <Link
-          to={openGrantPath(round.id)}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={openGrantPath(round.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Read more <span className="sr-only">about {round.programme.title}</span>
         </Link>
       </div>
@@ -75,7 +72,7 @@ export default function OpenGrantsPage() {
             <EmptyState
               title="There are no open grants at the moment"
               action={
-                <Link to={HOME_PATH} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+                <Link to={HOME_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
                   Go to the start page
                 </Link>
               }

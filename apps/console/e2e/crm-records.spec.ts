@@ -105,6 +105,7 @@ const history = {
       newValue: 'Riverside Trust',
       changedAt: '2026-11-01T09:00:00.000Z',
       changedBy: uuid(5),
+      clientId: null,
     },
   ],
   nextCursor: null,

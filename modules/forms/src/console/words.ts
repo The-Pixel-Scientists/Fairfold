@@ -4,7 +4,15 @@
 
 import type { WordingKey } from '@pixel-scientists/domain/platform';
 
-import type { FormKind, Respondents, ResponseRoute, SpamReason } from '../contracts/index.ts';
+import type {
+  FollowUpState,
+  Form,
+  FormKind,
+  Respondents,
+  ResponseRoute,
+  SpamReason,
+  WatchChoice,
+} from '../contracts/index.ts';
 
 export const statusWords = { draft: 'Draft', published: 'Published' } as const;
 
@@ -40,3 +48,54 @@ export const kindKeys = {
   interest: 'form_kind.interest',
   other: 'form_kind.other',
 } as const satisfies Record<FormKind, WordingKey>;
+
+/** The wording key for how far staff have got with a response. */
+export const followUpKeys = {
+  new: 'form_follow_up.new',
+  in_hand: 'form_follow_up.in_hand',
+  done: 'form_follow_up.done',
+} as const satisfies Record<FollowUpState, WordingKey>;
+
+export const followUpTones = { new: 'warning', in_hand: 'info', done: 'success' } as const;
+
+export const watchWords: Record<WatchChoice, string> = {
+  off: 'Do not email me',
+  soon: 'As they arrive',
+  daily: 'Once a day, at 8am',
+};
+
+/** A member who has left, or whose name the funder does not hold. */
+export const nameOf = (name: string | null): string => name ?? 'Someone who has left';
+
+export type Standing = 'archived' | 'draft' | 'opens_later' | 'open' | 'full' | 'closed';
+
+/** Whether people can answer a form now, and if not, why. */
+export function standingOf(
+  form: Pick<Form, 'archivedAt' | 'latestVersion' | 'opensAt' | 'closesAt' | 'responseLimit'>,
+  responses: number,
+  now: number = Date.now(),
+): Standing {
+  if (form.archivedAt !== null) return 'archived';
+  if (form.latestVersion === null) return 'draft';
+  if (form.closesAt !== null && Date.parse(form.closesAt) <= now) return 'closed';
+  if (form.opensAt !== null && Date.parse(form.opensAt) > now) return 'opens_later';
+  return form.responseLimit !== null && responses >= form.responseLimit ? 'full' : 'open';
+}
+
+export const standingWords: Record<Standing, string> = {
+  archived: 'Archived',
+  draft: 'Draft',
+  opens_later: 'Opens later',
+  open: 'Open',
+  full: 'Full',
+  closed: 'Closed',
+};
+
+export const standingTones = {
+  archived: 'neutral',
+  draft: 'neutral',
+  opens_later: 'info',
+  open: 'success',
+  full: 'warning',
+  closed: 'neutral',
+} as const satisfies Record<Standing, string>;

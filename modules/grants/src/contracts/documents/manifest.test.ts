@@ -2,16 +2,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { csvRecords, manifestDate, parseManifest } from './manifest.ts';
+import { manifestDate, parseManifest } from './manifest.ts';
 
 describe('a historic file manifest', () => {
-  it('reads quoted cells, doubled quotes and any line ending', () => {
-    expect(csvRecords('a,"b, c","say ""hi"""\r\nd,e,f\n')).toEqual([
-      ['a', 'b, c', 'say "hi"'],
-      ['d', 'e', 'f'],
-    ]);
-  });
-
   it('numbers good rows in order and lists the lines with problems', () => {
     const parsed = parseManifest(
       [

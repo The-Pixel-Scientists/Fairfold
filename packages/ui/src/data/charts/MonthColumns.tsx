@@ -56,6 +56,10 @@ export function roundTop(value: number): number {
   return step * power;
 }
 
+/** The characters that fit across the narrowest panel on a screen, and on a phone. */
+const PANEL_CHARACTERS = 80;
+const PHONE_CHARACTERS = 48;
+
 const total = (column: MonthColumn) =>
   Object.values(column.values).reduce((sum, value) => sum + value, 0);
 
@@ -82,7 +86,12 @@ export function MonthColumns({
 }: MonthColumnsProps) {
   const titleId = useId();
   const top = roundTop(Math.max(0, ...columns.map(total)));
-  const every = columns.length > 18 ? 3 : columns.length > 12 ? 2 : 1;
+  // A label may run past its own column, so only as many are written as fit
+  // side by side: fewer on a phone, and fewer the longer they are.
+  const longest = Math.max(1, ...columns.map(({ month }) => formatMonth(month).length));
+  const wide = Math.ceil(columns.length / Math.floor(PANEL_CHARACTERS / (longest + 2)));
+  const narrow =
+    wide * Math.ceil(columns.length / wide / Math.floor(PHONE_CHARACTERS / (longest + 1)));
   const nowIndex = now === undefined ? -1 : columns.findIndex(({ month }) => month === now);
 
   return (
@@ -186,11 +195,17 @@ export function MonthColumns({
             <span
               key={column.month}
               className={cx(
-                'min-w-0 flex-1 truncate text-center text-xs tabular-nums',
+                'flex min-w-0 flex-1 justify-center text-xs whitespace-nowrap tabular-nums',
                 index === nowIndex ? 'font-semibold text-ink' : 'text-muted',
               )}
             >
-              {index % every === 0 || index === nowIndex ? formatMonth(column.month) : ''}
+              {(index % wide === 0 || index === nowIndex) && (
+                <span
+                  className={cx(index % narrow !== 0 && index !== nowIndex && 'hidden sm:inline')}
+                >
+                  {formatMonth(column.month)}
+                </span>
+              )}
             </span>
           ))}
         </div>

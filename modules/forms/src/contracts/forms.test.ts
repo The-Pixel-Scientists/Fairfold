@@ -42,6 +42,11 @@ describe('form settings', () => {
       ...settings,
       title: 'Feedback',
       kind: 'other',
+      responseLimit: null,
+      oneEach: false,
+      closedMessage: '',
+      sendReceipt: false,
+      followUp: false,
     });
     expect(
       formSettingsInputSchema.safeParse({ ...settings, opensAt: null, closesAt: null }).success,
@@ -53,6 +58,22 @@ describe('form settings', () => {
     expect(problems(formSettingsInputSchema, { ...settings, kind: 'poll' })).toEqual({
       kind: formsMessages.kind,
     });
+  });
+
+  it('take a number of places, and one response each only where people sign in', () => {
+    const limited = (responseLimit: unknown) =>
+      problems(formSettingsInputSchema, { ...settings, responseLimit });
+    expect(limited(40)).toEqual({});
+    expect(limited(null)).toEqual({});
+    for (const bad of [0, 1.5, 100_001]) {
+      expect(Object.keys(limited(bad)), String(bad)).toEqual(['responseLimit']);
+    }
+    expect(problems(formSettingsInputSchema, { ...settings, oneEach: true })).toEqual({
+      oneEach: formsMessages.oneEach,
+    });
+    expect(
+      problems(formSettingsInputSchema, { ...settings, respondents: 'signed_in', oneEach: true }),
+    ).toEqual({});
   });
 
   it('refuse unknown keys, local times, a close before the open and an empty title', () => {

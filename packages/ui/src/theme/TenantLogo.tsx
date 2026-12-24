@@ -22,10 +22,16 @@ export interface TenantLogoProps {
  * on a light chip, since most logos are drawn for a light background.
  */
 export function TenantLogo({ slug, name, hasLogo, version = 0, className }: TenantLogoProps) {
-  if (!hasLogo) return <span className={cx('font-medium text-ink', className)}>{name}</span>;
+  if (!hasLogo)
+    return (
+      <span data-part="logo" className={cx('font-medium text-ink', className)}>
+        {name}
+      </span>
+    );
   return (
     <img
       key={version}
+      data-part="logo"
       src={tenantAsset(slug, 'logo')}
       alt={name}
       className={cx(

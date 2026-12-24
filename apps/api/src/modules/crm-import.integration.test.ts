@@ -279,6 +279,17 @@ const auditRows = (tenant: Tenant, action: string) =>
     [action],
   );
 
+/** A result in which every row came to nothing. */
+const nothing = {
+  created: 0,
+  changed: 0,
+  linked: 0,
+  same: 0,
+  movedOn: 0,
+  skippedDuplicates: 0,
+  skippedErrors: 0,
+};
+
 describe('who may reach the import routes', () => {
   it('refuses a member without the permission, a stale sign-in and no session, and answers 404 with crm off', async () => {
     const fileId = await file(a, managerA, csv(['Ada,Quillfeather,ada.perm@example.test,']));
@@ -397,15 +408,15 @@ describe('the parse job and the confirmation', () => {
     );
     expect(checked).toMatchObject({
       state: 'ready',
-      rows: { total: 4, valid: 2, withErrors: 1, duplicates: 1 },
+      rows: { total: 4, adds: 2, changes: 0, same: 0, withErrors: 1, duplicates: 1 },
     });
     const page = await answer<{
       rows: { row: number; status: string; errors: { field: string; code: string }[] }[];
     }>(send(managerA, 'GET', `/console/crm/imports/${started.id}/rows`));
     expect(page.rows.map(({ row, status }) => [row, status])).toEqual([
-      [2, 'valid'],
+      [2, 'add'],
       [3, 'error'],
-      [4, 'valid'],
+      [4, 'add'],
       [5, 'duplicate'],
     ]);
     expect(page.rows[1]?.errors.map(({ field }) => field)).toEqual(['email']);
@@ -419,7 +430,7 @@ describe('the parse job and the confirmation', () => {
       skippedErrors: number;
       skippedDuplicates: number;
     }>(send(managerA, 'POST', url, { duplicates: 'skip' }, { key }));
-    expect(result).toEqual({ created: 2, skippedErrors: 1, skippedDuplicates: 1 });
+    expect(result).toEqual({ ...nothing, created: 2, skippedErrors: 1, skippedDuplicates: 1 });
     expect(await count(a, `party.person WHERE email LIKE '%${tag}@example.test'`)).toBe(3);
     expect(await count(a, `party.person WHERE email = 'not-an-email'`)).toBe(0);
     expect(
@@ -473,7 +484,7 @@ describe('the parse job and the confirmation', () => {
     expect(page.rows.map(({ row, status }) => [row, status])).toEqual([
       [2, 'error'],
       [3, 'error'],
-      [4, 'valid'],
+      [4, 'add'],
       [5, 'error'],
     ]);
     expect(page.rows.map(({ errors }) => errors)).toEqual([
@@ -494,6 +505,7 @@ describe('the parse job and the confirmation', () => {
 
     const url = `/console/crm/imports/${started.id}/confirmation`;
     expect(await answer(send(managerA, 'POST', url, { duplicates: 'skip' }))).toEqual({
+      ...nothing,
       created: 1,
       skippedErrors: 3,
       skippedDuplicates: 0,
@@ -531,10 +543,11 @@ describe('the parse job and the confirmation', () => {
     ).toMatchObject({
       state: 'ready',
       failure: null,
-      rows: { total: 2, valid: 1, withErrors: 0, duplicates: 1 },
+      rows: { total: 2, adds: 1, changes: 0, same: 0, withErrors: 0, duplicates: 1 },
     });
     const url = `/console/crm/imports/${started.id}/confirmation`;
     expect(await answer(send(managerA, 'POST', url, { duplicates: 'skip' }))).toEqual({
+      ...nothing,
       created: 1,
       skippedErrors: 0,
       skippedDuplicates: 1,

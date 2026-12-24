@@ -18,7 +18,7 @@ import {
   ErrorSummary,
   FormSection,
   Link,
-  buttonClassName,
+  buttonLook,
   useLeaveGuard,
 } from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
@@ -70,7 +70,7 @@ function offersPreferNotToSay(definition: FormDefinition): boolean {
 
 function Skip({ back }: Pick<MonitoringProps, 'back'>) {
   return (
-    <Link to={back} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+    <Link to={back} {...buttonLook('secondary', 'w-full sm:w-auto')}>
       Skip these questions
     </Link>
   );
@@ -160,7 +160,7 @@ function Answered({ back, crumbs, withdraw, response, notice, onWithdrawn }: Ans
         >
           Withdraw my answers
         </Button>
-        <Link to={back} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+        <Link to={back} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Back to your application
         </Link>
       </div>
@@ -177,7 +177,7 @@ function Withdrawn({ back, crumbs }: Pick<MonitoringProps, 'back' | 'crumbs'>) {
         </p>
       </PageIntro>
       <div>
-        <Link to={back} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+        <Link to={back} {...buttonLook('primary', 'w-full sm:w-auto')}>
           Back to your application
         </Link>
       </div>

@@ -29,7 +29,7 @@ export const subjectTables: Readonly<
   Record<
     string,
     {
-      subjectColumn: string | readonly [string, string];
+      subjectColumn: string | readonly [string, string, ...string[]];
       columns: readonly (readonly [string, Sensitivity])[];
     }
   >
@@ -118,7 +118,7 @@ export const subjectTables: Readonly<
     ),
   },
   'crm.import_row': {
-    subjectColumn: ['created_party_id', 'duplicate_party_id'],
+    subjectColumn: ['created_party_id', 'duplicate_party_id', 'matched_party_id'],
     columns: [
       ...internal(
         'tenant_id',
@@ -128,16 +128,28 @@ export const subjectTables: Readonly<
         'errors',
         'duplicate_party_id',
         'created_party_id',
+        'matched_party_id',
+        'changed_fields',
+        'outcome',
         'created_at',
         'updated_at',
       ),
-      ...personal('cells'),
+      ...personal('cells', 'compared'),
     ],
   },
   'crm.external_reference': {
     subjectColumn: 'party_id',
     columns: [
-      ...internal('tenant_id', 'id', 'party_id', 'system', 'added_by', 'created_at', 'updated_at'),
+      ...internal(
+        'tenant_id',
+        'id',
+        'party_id',
+        'system',
+        'source_id',
+        'added_by',
+        'created_at',
+        'updated_at',
+      ),
       ...personal('external_id', 'url'),
     ],
   },

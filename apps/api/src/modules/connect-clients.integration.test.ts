@@ -300,7 +300,7 @@ describe("what a client's token reaches", () => {
       log
         .json<{ events: { entityId: string; actor: object }[] }>()
         .events.map(({ actor }) => actor),
-    ).toContainEqual({ kind: 'client', clientId: made.id });
+    ).toContainEqual({ kind: 'client', clientId: made.id, name: made.name, approvedBy: null });
   });
 
   it('reaches no route that is not marked, no change and nothing its permissions leave out', async () => {

@@ -15,12 +15,15 @@ import {
   Tag,
   useLoad,
   useTenantTimeZone,
+  useWording,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import {
+  followUpStates,
   getForm,
+  getResponseTotals,
   listFormVersions,
   listResponses,
   responseViews,
@@ -32,12 +35,14 @@ import { FormsPage, orMissing, useParam } from '../Page.tsx';
 import { usePages, useRemembered } from '../pages.ts';
 import { ShowMore } from '../ShowMore.tsx';
 import { FORMS_PATH, formPath, responsePath } from '../paths.ts';
-import { routeWords, spamWords } from '../words.ts';
+import { followUpKeys, followUpTones, nameOf, routeWords, spamWords } from '../words.ts';
 import { noFilters, queryOf } from './filters.ts';
 import type { Filters } from './filters.ts';
 import { Answers } from './Answers.tsx';
 import { DownloadResponses } from './Download.tsx';
 import { Totals } from './Totals.tsx';
+import { Trend } from './Trend.tsx';
+import { Watch } from './Watch.tsx';
 
 const viewWords: Record<Filters['view'], string> = {
   received: 'Received',
@@ -56,8 +61,15 @@ function ifAllowed<T>(read: Promise<T>): Promise<T | undefined> {
 async function load(formId: string) {
   const form = await orMissing(ifAllowed(call(getForm, { params: { formId } })));
   if (form === null) return null;
-  const listed = await ifAllowed(call(listFormVersions, { params: { formId } }));
-  return { title: form?.title ?? 'Form', versions: listed?.versions ?? [] };
+  const [listed, totals] = await Promise.all([
+    ifAllowed(call(listFormVersions, { params: { formId } })),
+    call(getResponseTotals, { params: { formId }, query: {} }),
+  ]);
+  return {
+    title: form?.title ?? 'Form',
+    versions: listed?.versions ?? [],
+    followedUp: totals.followUp !== null,
+  };
 }
 
 function StateTag({ response }: { response: ResponseSummary }) {
@@ -71,7 +83,31 @@ function StateTag({ response }: { response: ResponseSummary }) {
   );
 }
 
-function ResponseTable({ formId, filters }: { formId: string; filters: Filters }) {
+const followedUpColumns = (
+  word: ReturnType<typeof useWording>,
+): readonly Column<ResponseSummary>[] => [
+  {
+    key: 'followUp',
+    header: 'Follow-up',
+    cell: (row) => <Tag tone={followUpTones[row.followUp]}>{word(followUpKeys[row.followUp])}</Tag>,
+  },
+  {
+    key: 'assignedTo',
+    header: 'Who has it',
+    cell: (row) => (row.assignedTo === null ? 'Nobody' : nameOf(row.assignedTo.name)),
+  },
+];
+
+function ResponseTable({
+  formId,
+  filters,
+  followedUp,
+}: {
+  formId: string;
+  filters: Filters;
+  followedUp: boolean;
+}) {
+  const word = useWording();
   const zone = useTenantTimeZone();
   const { state, retry, more } = usePages(
     `responses:${formId}:${zone}:${JSON.stringify(filters)}`,
@@ -81,6 +117,8 @@ function ResponseTable({ formId, filters }: { formId: string; filters: Filters }
         query: {
           view: filters.view,
           ...queryOf(filters, zone),
+          ...(filters.followUp === '' ? {} : { followUp: filters.followUp }),
+          ...(filters.assigned === '' ? {} : { assigned: filters.assigned }),
           ...(cursor === null ? {} : { cursor }),
         },
       });
@@ -100,6 +138,7 @@ function ResponseTable({ formId, filters }: { formId: string; filters: Filters }
     { key: 'version', header: 'Version', align: 'end', cell: (row) => String(row.version) },
     { key: 'route', header: 'How sent', cell: (row) => routeWords[row.route] },
     { key: 'state', header: 'State', cell: (row) => <StateTag response={row} /> },
+    ...(followedUp ? followedUpColumns(word) : []),
   ];
 
   if (state.status === 'loading') return <LoadingState label="Loading responses" />;
@@ -140,9 +179,13 @@ function ResponseTable({ formId, filters }: { formId: string; filters: Filters }
 function Responses({ formId }: { formId: string }) {
   const { state, retry } = useLoad(load, formId);
   const [filters, setFilters] = useRemembered<Filters>(`responses:${formId}`, noFilters);
+  const word = useWording();
   const set = (change: Partial<Filters>) => {
     setFilters({ ...filters, ...change });
   };
+
+  // The view, and who follows up what, narrow the list only: the counts are of every response received.
+  const counted: Filters = { ...filters, view: 'received', followUp: '', assigned: '' };
 
   return (
     <>
@@ -161,9 +204,15 @@ function Responses({ formId }: { formId: string }) {
                 ]}
                 title="Responses"
                 description="Staff see only the answers the form allows them to read. Marking a response as spam keeps it but leaves it out of lists, exports and reports."
-                actions={<DownloadResponses formId={formId} filters={filters} />}
+                actions={
+                  <DownloadResponses
+                    formId={formId}
+                    filters={filters}
+                    followedUp={loaded.followedUp}
+                  />
+                }
               />
-              <Totals formId={formId} filters={filters} />
+              <Watch formId={formId} />
               <form
                 aria-label="Filter responses"
                 className="flex flex-wrap items-end gap-x-4 gap-y-2"
@@ -233,6 +282,37 @@ function Responses({ formId }: { formId: string }) {
                     }}
                   />
                 </FormField>
+                {loaded.followedUp && (
+                  <>
+                    <FormField label="Follow-up">
+                      <Select
+                        value={filters.followUp}
+                        onChange={(event) => {
+                          set({ followUp: event.target.value as Filters['followUp'] });
+                        }}
+                      >
+                        <option value="">Any</option>
+                        {followUpStates.map((state) => (
+                          <option key={state} value={state}>
+                            {word(followUpKeys[state])}
+                          </option>
+                        ))}
+                      </Select>
+                    </FormField>
+                    <FormField label="Who has it">
+                      <Select
+                        value={filters.assigned}
+                        onChange={(event) => {
+                          set({ assigned: event.target.value as Filters['assigned'] });
+                        }}
+                      >
+                        <option value="">Anyone or nobody</option>
+                        <option value="me">Me</option>
+                        <option value="nobody">Nobody</option>
+                      </Select>
+                    </FormField>
+                  </>
+                )}
                 <Button
                   onClick={() => {
                     setFilters(noFilters);
@@ -241,9 +321,16 @@ function Responses({ formId }: { formId: string }) {
                   Clear filters
                 </Button>
               </form>
-              <Answers formId={formId} filters={filters} />
+              <Totals formId={formId} filters={counted} />
+              <Trend formId={formId} filters={counted} />
+              <Answers formId={formId} filters={counted} />
               <h2 className="text-lg font-semibold text-ink">Each response</h2>
-              <ResponseTable key={JSON.stringify(filters)} formId={formId} filters={filters} />
+              <ResponseTable
+                key={JSON.stringify(filters)}
+                formId={formId}
+                filters={filters}
+                followedUp={loaded.followedUp}
+              />
             </>
           )
         }

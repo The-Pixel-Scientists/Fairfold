@@ -116,17 +116,24 @@ export const FUNDER = 'GET /public/tenants/northfield';
 
 /** The funder's public name and look, in the shape of the contract. */
 export function funderReply(
-  options: { name?: string; hasLogo?: boolean; preset?: string; formats?: string } = {},
+  options: {
+    name?: string;
+    hasLogo?: boolean;
+    preset?: string;
+    formats?: string;
+    portalCss?: boolean;
+  } = {},
 ): Reply {
   const {
     name = 'Northfield Foundation',
     hasLogo = false,
     preset = 'standard',
     formats = DEFAULT_FORMATS,
+    portalCss = false,
   } = options;
   return {
     status: 200,
-    body: { name, theme: { brandColour: '#1f4bb8', preset, hasLogo }, formats },
+    body: { name, theme: { brandColour: '#1f4bb8', preset, hasLogo }, formats, portalCss },
   };
 }
 

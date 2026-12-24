@@ -98,7 +98,7 @@ function checked(party: unknown, { invalid }: NewRecordDependencies): NewParty {
 }
 
 /** Whether the member is active and holds the permission, as the database knows them now. */
-async function mayCreate(
+export async function mayCreate(
   db: PartyDb,
   membershipId: string,
   permission: NewPartyPermission,
@@ -136,7 +136,10 @@ export function partyNewRecords(deps: NewRecordDependencies): PartyNewRecords<Tx
       const record = checked(party, deps);
       const db = partyDb(tx);
       const permission = by.permission ?? newPartyTerms.create.permission;
-      if (!(await mayCreate(db, by.membershipId, permission))) throw deps.forbidden();
+      // A client holds its permissions itself, and the policy has checked them for this request (ADR 0066).
+      if (by.clientId === undefined && !(await mayCreate(db, by.membershipId, permission))) {
+        throw deps.forbidden();
+      }
 
       const actor = { created_by: by.membershipId, updated_by: by.membershipId };
       const row = await db

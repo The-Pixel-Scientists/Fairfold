@@ -13,7 +13,7 @@ import {
   Link,
   Select,
   Textarea,
-  buttonClassName,
+  buttonLook,
   useNavigate,
   useParams,
   useSubmit,
@@ -201,7 +201,7 @@ function Apply() {
             <div>
               <Link
                 to={jobApplicationPath(state.applicationId)}
-                className={buttonClassName('primary', 'w-full sm:w-auto')}
+                {...buttonLook('primary', 'w-full sm:w-auto')}
               >
                 See your application
               </Link>

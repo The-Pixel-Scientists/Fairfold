@@ -30,6 +30,7 @@ import {
   crmHandlers,
   crmMailLogHandlers,
   crmImportHandlers,
+  crmImports,
   crmNewRecordHandlers,
   crmImportParser,
   crmRepoint,
@@ -59,6 +60,7 @@ import { registerRepoints, type PartyMerges } from '@pixel-scientists/party/cont
 import { grantLabels, grantsTimelineReads } from '@pixel-scientists/grants/server';
 import {
   createPartyMerges,
+  partyImportRecords,
   partyNewRecords,
   partyReadsForCrm,
   type PartyRequest,
@@ -231,12 +233,14 @@ export const crmComposition: ModuleFactory = ({
     memberName,
   });
 
+  const recordRefusals = {
+    forbidden: platform.forbidden,
+    invalid: () => platform.refuse(400, 'This record is not valid. Check the row and try again.'),
+  };
   const imports: ImportDependencies = {
     files: jobFiles,
-    parties: partyNewRecords({
-      forbidden: platform.forbidden,
-      invalid: () => platform.refuse(400, 'This record is not valid. Check the row and try again.'),
-    }),
+    parties: { ...partyNewRecords(recordRefusals), ...partyImportRecords(recordRefusals) },
+    digest: handlerDeps.digest,
     queueParse: async (tx, importId, by) => {
       await sendJob(
         tx,
@@ -281,6 +285,7 @@ export const crmComposition: ModuleFactory = ({
     route(crmRoutes.getMergeRecord, handlers.getMergeRecord),
     route(crmRoutes.listPartyMerges, handlers.listPartyMerges),
     route(crmRoutes.listExternalReferences, handlers.listExternalReferences),
+    route(crmRoutes.findByExternalReference, handlers.findByExternalReference),
     route(crmRoutes.addExternalReference, handlers.addExternalReference, {
       replay: ({ tx, id }) => handlers.replayReference({ tx, id: platform.created(id) }),
     }),
@@ -299,12 +304,18 @@ export const crmComposition: ModuleFactory = ({
           partyId: input.params.partyId,
         }),
     }),
-    route(crmRoutes.changeRelationshipDates, handlers.changeRelationshipDates),
+    // An API client's change of a record is replayed from the record as it reads now (ADR 0066).
+    route(crmRoutes.changeRelationshipDates, handlers.changeRelationshipDates, {
+      replay: ({ tx, input: { params } }) =>
+        handlers.replayRelationship({ tx, id: params.relationshipId, partyId: params.partyId }),
+    }),
     route(crmRoutes.listLists, handlers.listLists),
     route(crmRoutes.createList, handlers.createList, {
       replay: ({ tx, id }) => handlers.replayList({ tx, id: platform.created(id) }),
     }),
-    route(crmRoutes.updateList, handlers.updateList),
+    route(crmRoutes.updateList, handlers.updateList, {
+      replay: ({ tx, input }) => handlers.replayList({ tx, id: input.params.listId }),
+    }),
     route(crmRoutes.archiveList, handlers.archiveList),
     route(crmRoutes.getList, handlers.getList),
     route(crmRoutes.listMembers, handlers.listMembers),
@@ -391,16 +402,7 @@ export const crmComposition: ModuleFactory = ({
     route(crmRoutes.getImport, importing.getImport),
     route(crmRoutes.listImportRows, importing.listImportRows),
     route(crmRoutes.confirmImport, importing.confirmImport, {
-      // A confirmed import answers from its counts: what was not created had an error or was a copy.
-      replay: async ({ tx, context, input }) => {
-        const { result, rows } = await importing.getImport({ tx, context, input });
-        if (result === null) throw platform.notFound();
-        return {
-          created: result.created,
-          skippedErrors: rows.withErrors,
-          skippedDuplicates: result.skipped - rows.withErrors,
-        };
-      },
+      replay: ({ tx, input }) => importing.importResult(tx, input.params.importId),
     }),
   );
 
@@ -465,5 +467,6 @@ export const crmComposition: ModuleFactory = ({
     warehouse: [crmWarehouse],
     repoints: [crmRepoint],
     taskOwners: [organisationTasks],
+    imports: [crmImports],
   };
 };

@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   clientGrantable,
+  clientChangePermissions,
   clientPermissions,
+  clientReadFor,
+  clientReadPermissions,
   decides,
   decidingPermissions,
   permissions,
@@ -88,15 +91,26 @@ describe('permissions', () => {
   });
 });
 
-describe('what an API client may hold (ADR 0044)', () => {
-  it('is only what the catalogue marks: console reads of records and published data', () => {
-    expect(clientPermissions).toEqual([
+describe('what an API client may hold (ADR 0044, ADR 0066)', () => {
+  it('is only what the catalogue marks: to read records and published data, or to change chosen records', () => {
+    expect(clientReadPermissions).toEqual([
       'party.records.read',
       'grants.applications.read',
       'grants.data.export',
       'crm.records.read',
       'impact.frameworks.read',
+      'engage.mailings.read',
     ]);
+    expect(clientChangePermissions.map((id) => [id, clientReadFor(id)])).toEqual([
+      ['party.records.manage', 'party.records.read'],
+      ['crm.records.manage', 'crm.records.read'],
+      ['crm.lists.manage', 'crm.records.read'],
+      ['impact.results.manage', 'impact.frameworks.read'],
+      ['engage.events.manage', 'engage.mailings.read'],
+    ]);
+    expect(new Set(clientPermissions)).toEqual(
+      new Set([...clientReadPermissions, ...clientChangePermissions]),
+    );
     for (const id of clientPermissions) expect(clientGrantable(id), id).toBe(true);
   });
 

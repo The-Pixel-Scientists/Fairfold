@@ -125,6 +125,7 @@ One repository holds the platform and every tool, as a pnpm workspace
 | [`packages/db`](packages/db)         | `@pixel-scientists/db`      | Database schema, SQL migrations, row-level security, tenant context and the field classification map |
 | [`packages/ui`](packages/ui)         | `@pixel-scientists/ui`      | Accessible components, design tokens and the router shared by the console and portal                 |
 | [`packages/config`](packages/config) | `@pixel-scientists/config`  | The programme configuration schema and its validators                                                |
+| [`packages/sdk`](packages/sdk)       | `@pixel-scientists/sdk`     | A typed client for the API and a check for its webhooks, for developers outside Fairfold             |
 | [`modules`](modules)                 |                             | One folder per tool, plus the shared record (`party`); the planned tools are placeholders            |
 | [`infra`](infra)                     |                             | Docker Compose services, container images and Semgrep rules                                          |
 | [`scripts`](scripts)                 |                             | Development, test and licence-check tooling                                                          |

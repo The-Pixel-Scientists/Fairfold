@@ -20,7 +20,7 @@ import {
   Link,
   RadioGroup,
   Textarea,
-  buttonClassName,
+  buttonLook,
   useNavigate,
   useParams,
   useSubmit,
@@ -185,10 +185,7 @@ function Nobody({ joining }: { joining: Joining }) {
       <EmptyState
         title="This grade is for organisations"
         action={
-          <Link
-            to={addOrganisationPath()}
-            className={buttonClassName('primary', 'w-full sm:w-auto')}
-          >
+          <Link to={addOrganisationPath()} {...buttonLook('primary', 'w-full sm:w-auto')}>
             Add your organisation
           </Link>
         }
@@ -206,7 +203,7 @@ function Nobody({ joining }: { joining: Joining }) {
           : 'You have applied already, and we have not answered yet.'}
       </p>
       <div>
-        <Link to={MY_MEMBERSHIP_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+        <Link to={MY_MEMBERSHIP_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
           See your membership
         </Link>
       </div>

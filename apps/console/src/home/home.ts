@@ -29,6 +29,7 @@ import { getProposalOverview, PROPOSAL_ENDING_DAYS } from '@pixel-scientists/con
 import { getFieldOverview } from '@pixel-scientists/field/contracts';
 import { comingKindLabels, dcaRoutes } from '@pixel-scientists/dca/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
+import { getFollowUpsWaiting } from '@pixel-scientists/forms/contracts';
 import {
   comingKindLabels as fundraisingComingLabels,
   fundraisingRoutes,
@@ -181,6 +182,7 @@ const PARTS = {
   emergencies: { name: 'emergency access to check', waits: true },
   unreached: { name: 'records nobody can open', waits: true },
   proposals: { name: 'changes agents proposed', waits: true },
+  responses: { name: 'form responses', waits: true },
   profile: { name: "your organisation's profile", waits: true },
   team: { name: 'your team', waits: false },
   dashboards: { name: 'dashboards', waits: false },
@@ -235,6 +237,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     visits,
     team,
     reports,
+    followUps,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle('reviews', callApi(listReviews, {})) : null,
     can('platform.approvals.decide')
@@ -319,6 +322,9 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     can('platform.members.manage') ? settle('team', callApi(getTeam, {})) : null,
     on('insight') && can('insight.reports.read')
       ? settle('reports', callApi(listReportDefinitions, {}))
+      : null,
+    on('forms') && can('forms.responses.read')
+      ? settle('responses', callApi(getFollowUpsWaiting, {}))
       : null,
   ]);
 
@@ -903,6 +909,32 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       action: 'Release them',
     });
   }
+  if (followUps !== null) {
+    const { mine, nobodys } = followUps;
+    add({
+      key: 'form_responses',
+      tone: 'warning',
+      count: mine.count,
+      one: 'form response for you to follow up',
+      other: 'form responses for you to follow up',
+      detail: 'Given to you, and not yet marked as done.',
+      to: responsesOf(mine.formId),
+      action: 'Follow them up',
+    });
+    // Only a member who may hand responses out is told of the ones nobody has.
+    if (can('forms.responses.manage')) {
+      add({
+        key: 'form_responses_nobody',
+        tone: 'info',
+        count: nobodys.count,
+        one: 'form response nobody has picked up',
+        other: 'form responses nobody has picked up',
+        detail: 'Sent to a form you follow up. Take them, or give them to someone.',
+        to: responsesOf(nobodys.formId),
+        action: 'Hand them out',
+      });
+    }
+  }
   if (payments !== null) {
     const unready = payments.requests.filter((request) => !request.payable).length;
     add({
@@ -1171,6 +1203,10 @@ const viewOf = (view: 'breach', id: string, count: number) =>
 
 /** The day of a moment, where the member is, as "3 January 2027". */
 const day = (moment: string) => momentWords(new Date(moment)).day;
+
+/** The responses of the one form they are all to, else every form. */
+const responsesOf = (formId: string | null) =>
+  formId === null ? '/forms' : `/forms/${formId}/responses`;
 
 /** A date as "3 January 2027". */
 const words = (date: string): string => formatDay(date);

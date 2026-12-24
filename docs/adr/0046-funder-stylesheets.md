@@ -157,6 +157,37 @@ A later task builds this, with its own dependency check:
 - **Switching it off:** an operator setting turns the option off for a
   deployment.
 
+Built on 22 December 2026 (issue #146), with these choices made on the way:
+
+- **A draft first.** An upload is saved as a draft, and only its preview link
+  shows it. The link holds a random id, new with each draft. Publishing names
+  the draft that was looked at, so a newer one is never published unseen.
+- **Kept as written, cleaned as served.** `app.portal_css` holds the funder's
+  own text, one row to a tenant. The API parses it and writes a new
+  stylesheet from the parts it knows each time it answers, so a stricter
+  rule in a later release applies at once to what is already published. The
+  output is read a second time, and if that finds anything to take out, the
+  portal keeps the standard look.
+- **A list of what is kept, not of what is refused.** Five at-rules and a list
+  of functions are kept. Anything else is left out, and the Look page shows
+  each line that was.
+- **Names that last.** Parts of a page carry `data-part`, listed in
+  `portalParts` in the domain package, and a test keeps the list and the pages
+  the same. A rule that names a class is kept, with a warning.
+- **A list of pages that have it, not of those that do not.** A page not on the
+  list in `apps/portal/src/shell/PortalCss.tsx` never has it, so a new page
+  starts without. Checking and sending an application, applying to volunteer,
+  agreements, a person's details and the equality monitoring questions are left off, beside the pages
+  named above. So are forms shown on other websites (ADR 0035).
+- **Reading it** needs `app.public_portal_css()`, a function of the same kind
+  as `app.public_tenant()`, with an owner of its own (roles script version 11,
+  ADR 0023). `app.public_tenant()` gained one column that says whether a
+  tenant has one.
+- **The audit log and the version history** hold a SHA-256 digest of the text,
+  never the text.
+- **The switch** is `TPS_PORTAL_CSS`, or `api.portalCss` in the Helm chart. It
+  is on by default.
+
 ## Consequences
 
 - A funder with a style guide can match it without code. The presets stay
@@ -176,7 +207,13 @@ A later task builds this, with its own dependency check:
 
 ## Dependency check
 
-No dependency is added for MVP1. The portal's own CSS will need a CSS parser.
-css-tree 3.2.1 (MIT, released 5 March 2026) is the likely candidate, checked
-under [ADR 0002](0002-licence-and-dependency-policy.md) when that work is
-scheduled.
+The token stylesheet added none. The portal's own CSS needs a CSS parser, in
+the API alone, checked under [ADR 0002](0002-licence-and-dependency-policy.md)
+on 22 December 2026:
+
+| Package                 | Version | Licence      | Released     | Why                                                                                                          |
+| ----------------------- | ------- | ------------ | ------------ | ------------------------------------------------------------------------------------------------------------ |
+| `css-tree`              | 3.2.1   | MIT          | 5 March 2026 | Reads and writes CSS to the current syntax, keeps the place of each part, and is what Stylelint and SVGO use |
+| `mdn-data`              | 2.27.1  | CC0-1.0      | With it      | Data that css-tree reads                                                                                     |
+| `source-map-js`         | 1.2.2   | BSD-3-Clause | With it      | Already here through PostCSS                                                                                 |
+| `@types/css-tree` (dev) | 3.2.0   | MIT          | With it      | Types                                                                                                        |

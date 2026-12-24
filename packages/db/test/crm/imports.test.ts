@@ -27,6 +27,7 @@ import {
   importJobRow,
   importRowRow,
   insertOutcome,
+  referenceRow,
   type CrmParts,
 } from './fixtures.ts';
 
@@ -163,6 +164,67 @@ describe('crm.import_job', { timeout: 60_000 }, () => {
   });
 });
 
+describe("a file's system and matching", { timeout: 60_000 }, () => {
+  it('are fixed from the start, and belong to the tenant', async () => {
+    const other = await createTestTenant();
+    const theirs = await asMigratorIn(other.id, async (client) => {
+      const { member } = await addCrmParts(client, other);
+      return insertRow(client, 'app.import_source', {
+        tenant_id: other.id,
+        name: 'Theirs',
+        created_by: member,
+        updated_by: member,
+      });
+    });
+    const file = await asMigratorIn(tenant.id, (client) => addFile(client, tenant, parts.member));
+    const job = importJobRow(tenant, file, parts.member);
+    expect(
+      await insertOutcome('app_api', tenant, 'crm.import_job', { ...job, source_id: theirs }),
+    ).toBe('23503');
+    expect(
+      await insertOutcome('app_api', tenant, 'crm.import_job', { ...job, dates: 'year_first' }),
+    ).toBe('23514');
+    const id = await newJob();
+    expect(await run(id, [['app_api', "dates = 'month_first'"]])).toEqual(['42501']);
+    const code = await asMigratorIn(tenant.id, (client) =>
+      outcome(client, "UPDATE crm.import_job SET dates = 'month_first' WHERE id = $1", [id]),
+    );
+    expect(code).toBe('23514');
+  });
+
+  it('keep each reference once in each system', async () => {
+    const source = (name: string) =>
+      asMigratorIn(tenant.id, (client) =>
+        insertRow(client, 'app.import_source', {
+          tenant_id: tenant.id,
+          name,
+          created_by: parts.member,
+          updated_by: parts.member,
+        }),
+      );
+    const [first, second] = [await source('First system'), await source('Second system')];
+    const row = (change: Record<string, unknown>) => ({
+      ...referenceRow(tenant, parts.person, parts.member),
+      system: 'other',
+      external_id: 'SHARED-1',
+      ...change,
+    });
+    const add = (change: Record<string, unknown>) =>
+      insertOutcome('app_api', tenant, 'crm.external_reference', row(change));
+    const keep = (change: Record<string, unknown>) =>
+      asMigratorIn(tenant.id, (client) => insertRow(client, 'crm.external_reference', row(change)));
+    await keep({});
+    expect(await add({})).toBe('23505');
+    expect(await add({ source_id: first })).toBe('ok');
+    await keep({ source_id: first });
+    expect(await add({ source_id: first })).toBe('23505');
+    expect(await add({ source_id: second })).toBe('ok');
+    expect(await add({ source_id: second, system: 'salesforce', external_id: 'SHARED-2' })).toBe(
+      '23514',
+    );
+  });
+});
+
 describe('crm.import_row', { timeout: 60_000 }, () => {
   let job: string;
   beforeAll(async () => {
@@ -203,11 +265,46 @@ describe('crm.import_row', { timeout: 60_000 }, () => {
         await callAs(
           'app_api',
           tenant,
-          'UPDATE crm.import_row SET created_party_id = $1 WHERE id = $2',
+          "UPDATE crm.import_row SET created_party_id = $1, outcome = 'added' WHERE id = $2",
           [party, row],
         )
       ).code ?? 'ok';
     expect(await set(parts.person)).toBe('ok');
     expect(await set(parts.organisation)).toBe('23514');
+  });
+
+  it('matches one record, keeps a digest of it and says what the file did', async () => {
+    const add = (change: Record<string, unknown>) =>
+      insertOutcome('app_worker', tenant, 'crm.import_row', importRowRow(tenant, job, change));
+    const digest = 'a'.repeat(64);
+    const matched = { matched_party_id: parts.person, compared: digest };
+    expect(await add({ ...matched, changed_fields: ['phone', 'own.region'], row_number: 5 })).toBe(
+      'ok',
+    );
+    expect(await add({ ...matched, duplicate_party_id: parts.person })).toBe('23514');
+    expect(await add({ ...matched, compared: '020 7946 0001' })).toBe('23514');
+    expect(await add({ ...matched, changed_fields: ['020 7946 0001'] })).toBe('23514');
+    expect(await add({ changed_fields: ['phone'] })).toBe('23514');
+    expect(await add({ compared: digest })).toBe('23514');
+    expect(await add({ ...matched, outcome: 'changed' })).toBe('42501');
+
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'crm.import_row', {
+        ...importRowRow(tenant, job, { row_number: 5 }),
+        ...matched,
+      }),
+    );
+    const set = async (outcomes: string) =>
+      (
+        await callAs(
+          'app_api',
+          tenant,
+          'UPDATE crm.import_row SET outcome = $1 WHERE job_id = $2 AND row_number = 5',
+          [outcomes, job],
+        )
+      ).code ?? 'ok';
+    expect(await set('added')).toBe('23514');
+    expect(await set('replaced')).toBe('23514');
+    expect(await set('changed')).toBe('ok');
   });
 });

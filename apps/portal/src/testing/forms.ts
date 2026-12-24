@@ -12,6 +12,8 @@ export const FORM_ID = '2e4a6c8d-0b1f-4d3e-8a5c-7f9b1d3e5a70';
 export const publicForm = () =>
   publicFormSchema.parse({
     formId: FORM_ID,
+    state: 'open',
+    closedMessage: '',
     formVersionId: '7c1d3e5f-9a2b-4c4d-8e6f-0a1b2c3d4e5f',
     title: 'Funder A feedback',
     description: 'Tell Funder A how we did.',

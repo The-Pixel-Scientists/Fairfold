@@ -7,6 +7,8 @@
 // (ADR 0016); they are the reference for what those modules have to export,
 // and are never imported by code that ships.
 
+import { partyImportRecords } from '@pixel-scientists/party/server';
+
 import type { ImportDependencies } from '../import/context.ts';
 import type { Tx } from '../context.ts';
 import type { GrantsReads } from '../timeline/events.ts';
@@ -105,6 +107,12 @@ export function testImportParties(
   lookup: (tenant: string, sql: string, values: unknown[]) => Promise<string[]>,
 ): ImportDependencies['parties'] {
   return {
+    // Party's own: what it compares and changes is the point of the tests that use it.
+    ...partyImportRecords({
+      forbidden: () => new Error('Forbidden'),
+      invalid: () => new Error('Invalid'),
+    }),
+
     async duplicates(tx, party) {
       const { tenant } = await tx
         .selectNoFrom((eb) => eb.fn<string>('app.current_tenant_id', []).as('tenant'))

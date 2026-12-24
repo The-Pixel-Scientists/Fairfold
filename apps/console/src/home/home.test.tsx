@@ -162,6 +162,30 @@ describe('the console home', () => {
     expect(screen.queryByRole('region', { name: 'Go to' })).toBeNull();
   });
 
+  it('says which form responses are the member’s to follow up, and which nobody has', async () => {
+    const formId = '8c1f3a52-6f0e-4d2b-9a77-2f6f0c9d1e01';
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession({ modules: ['forms'] })),
+      'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
+      'GET /console/form-follow-ups': ok({
+        mine: { count: 1, formId },
+        nobodys: { count: 4, formId: null },
+      }),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    expect(waiting.getByText('1 form response for you to follow up')).toBeTruthy();
+    expect(waiting.getByRole('link', { name: 'Follow them up' }).getAttribute('href')).toBe(
+      `/northfield/forms/${formId}/responses`,
+    );
+    expect(waiting.getByText('4 form responses nobody has picked up')).toBeTruthy();
+    expect(waiting.getByRole('link', { name: 'Hand them out' }).getAttribute('href')).toBe(
+      '/northfield/forms',
+    );
+  });
+
   it('names what it could not check rather than saying nothing is waiting, and tries again', async () => {
     let down = true;
     stubApi({

@@ -76,6 +76,7 @@ import {
   grantsErasure,
   attachmentTarget,
   grantsHandlers,
+  historyImports,
   historicTarget,
   grantsRepoint,
   grantsResolvers,
@@ -147,6 +148,7 @@ import {
   replaySubjectAccessRequest,
   requestSubjectAccessHandler,
 } from './platform/subject-access/index.ts';
+import { importRouteList } from './platform/imports/index.ts';
 import { teamsRoutes } from './platform/teams/index.ts';
 import { insertConfigVersion, readConfigHistory } from './platform/config-versions.ts';
 import { documentsErasure } from './platform/documents/erasure.ts';
@@ -452,6 +454,8 @@ export interface ModuleInputs {
   mail?: Mail;
   /** The embed host's origin, where one is configured (ADR 0035). */
   embedOrigin?: string | undefined;
+  /** Whether funders may use their own CSS on the portal (ADR 0046). Left out, they may. */
+  portalCss?: boolean | undefined;
   settings?: ModuleSettings;
   /** The key the voting page's limits are counted under. Without one, a process makes its own. */
   limitKey?: Secret;
@@ -472,6 +476,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     jobCopies: inputs.jobCopies ?? noJobCopies,
     mail: inputs.mail ?? noMail,
     embedOrigin: inputs.embedOrigin ?? null,
+    portalCss: inputs.portalCss ?? true,
     outbound,
     settings: inputs.settings ?? noSettings,
     platform,
@@ -521,6 +526,7 @@ const builtIn: ModuleComposition = {
     riskTasks,
     incidentTasks,
   ],
+  imports: [historyImports],
 };
 
 function uniqueBy<T>(items: readonly T[], name: (item: T) => string, what: string): readonly T[] {
@@ -592,6 +598,10 @@ export function mergeCompositions(
       all.flatMap(({ taskOwners = [] }) => taskOwners),
       ({ kind }) => kind,
       'task owner',
+    ),
+    imports: byModule(
+      all.flatMap(({ imports = [] }) => imports),
+      'imports of',
     ),
     fieldSources: uniqueBy(
       all.flatMap(({ fieldSources = [] }) => fieldSources),
@@ -728,7 +738,12 @@ export function composeModules(
             : reasonSeal(deps.settings.connect.secret),
       }),
       ...taskRoutes(composed.taskOwners),
-      ...settingsRoutes({ servesEmbeds: deps.embedOrigin !== null }),
+      ...importRouteList(composed.imports),
+      ...settingsRoutes({
+        servesEmbeds: deps.embedOrigin !== null,
+        portalCss: deps.portalCss,
+        portalOrigin: deps.mail.portalOrigin,
+      }),
       ...retentionRoutes,
       ...erasureRoutes(deps.jobs, heldBy(composed.holds)),
       route(
@@ -752,7 +767,7 @@ export function composeModules(
       ...questionBankRoutes,
       ...currencyRoutes,
       ...daysOffRoutes,
-      ...publicRoutes(inputs.publicTenants, inputs.log, composed.openToAll),
+      ...publicRoutes(inputs.publicTenants, inputs.log, composed.openToAll, deps.portalCss),
       route(partyRoutes.getProfile, party.getProfile),
       route(partyRoutes.updateProfile, party.updateProfile),
       route(partyRoutes.recordConsent, party.recordConsent, {
@@ -784,10 +799,13 @@ export function composeModules(
       route(partyRoutes.getPerson, party.getPerson),
       route(partyRoutes.getOrganisationFields, records.getOrganisationFields),
       route(partyRoutes.getPersonFields, records.getPersonFields),
+      // An API client's change of a record is replayed from the record as it reads now (ADR 0066).
       route(partyRecordRoutes.updateOrganisation, records.updateOrganisation, {
+        replay: records.replayOrganisation,
         proposal: partyChanges.organisation,
       }),
       route(partyRecordRoutes.updatePerson, records.updatePerson, {
+        replay: records.replayPerson,
         proposal: partyChanges.person,
       }),
       route(partyRecordRoutes.addIdentifier, records.addIdentifier, {
@@ -799,11 +817,18 @@ export function composeModules(
       route(partyRecordRoutes.addRelationship, records.addRelationship, {
         replay: ({ tx, id }) => records.replayRelationship({ tx, id: created(id) }),
       }),
-      route(partyRecordRoutes.endRelationship, records.endRelationship),
+      route(partyRecordRoutes.endRelationship, records.endRelationship, {
+        replay: ({ tx, input }) =>
+          records.replayRelationship({ tx, id: input.params.relationshipId }),
+      }),
       route(partyRecordRoutes.getOrganisationHistory, records.getOrganisationHistory),
       route(partyRecordRoutes.getPersonHistory, records.getPersonHistory),
-      route(partyRecordRoutes.updateOrganisationFields, records.updateOrganisationFields),
-      route(partyRecordRoutes.updatePersonFields, records.updatePersonFields),
+      route(partyRecordRoutes.updateOrganisationFields, records.updateOrganisationFields, {
+        replay: records.getOrganisationFields,
+      }),
+      route(partyRecordRoutes.updatePersonFields, records.updatePersonFields, {
+        replay: records.getPersonFields,
+      }),
       route(partyChangeRoutes.getMyOrganisationChange, changes.getMyOrganisationChange),
       route(partyChangeRoutes.askForOrganisationChange, changes.askForOrganisationChange),
       route(partyChangeRoutes.withdrawOrganisationChange, changes.withdrawOrganisationChange),
@@ -1266,7 +1291,7 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           impact.getResult({ tx, context, input: { params: { resultId: created(id) } } }),
       }),
-      route(impactRoutes.updateResult, impact.updateResult),
+      route(impactRoutes.updateResult, impact.updateResult, { replay: impact.getResult }),
       route(impactRoutes.removeResult, impact.removeResult),
       route(impactRoutes.uploadResultEvidence, impact.uploadResultEvidence, {
         replay: async ({ tx, id }) =>

@@ -6,7 +6,7 @@
 
 import { getOpenRound } from '@pixel-scientists/grants/contracts';
 import type { OpenRoundDetail } from '@pixel-scientists/grants/contracts';
-import { Link, Tag, buttonClassName, useParams, useSession } from '@pixel-scientists/ui';
+import { Link, Tag, buttonLook, useParams, useSession } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -99,7 +99,7 @@ function roundView(round: OpenRoundDetail, email: string | null): View {
           <div>
             <Link
               to={startApplicationPath(round.id)}
-              className={buttonClassName('primary', 'w-full sm:w-auto')}
+              {...buttonLook('primary', 'w-full sm:w-auto')}
             >
               Start application
             </Link>

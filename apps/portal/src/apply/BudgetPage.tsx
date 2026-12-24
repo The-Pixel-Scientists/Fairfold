@@ -23,7 +23,7 @@ import {
   Input,
   Link,
   Select,
-  buttonClassName,
+  buttonLook,
   useLeaveGuard,
   useNavigate,
   useParams,
@@ -60,11 +60,11 @@ const pounds = (amountMinor: number, currency: string) =>
 /** "pounds" for GBP, the code for any other currency. */
 const unitWords = (currency: string) => (currency === 'GBP' ? 'pounds' : currency);
 
-const backClassName = buttonClassName('secondary', 'w-full sm:w-auto');
+const backLook = buttonLook('secondary', 'w-full sm:w-auto');
 
 function Back({ applicationId }: { applicationId: string }) {
   return (
-    <Link to={applicationPath(applicationId)} className={backClassName}>
+    <Link to={applicationPath(applicationId)} {...backLook}>
       Back to your application
     </Link>
   );

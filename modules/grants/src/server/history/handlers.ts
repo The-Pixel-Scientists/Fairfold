@@ -6,6 +6,8 @@
 // each row is judged. Checking keeps each row's problems and nothing else;
 // loading checks again and loads every row that has none, in the request's
 // transaction, so a page loads whole or not at all and a row loads once.
+// What an earlier import loaded is known by its reference: the row is
+// compared with it and left alone, or adds the decision made since (ADR 0067).
 // Audit events carry ids, row numbers and counts, never a cell of the file.
 
 import type { DB } from '@pixel-scientists/db/generated/grants';
@@ -85,6 +87,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** What a checked application row would load as. */
 interface ApplicationPlan {
   readonly kind: 'applications';
+  /** The application an earlier import loaded, which now gains its decision. */
+  readonly existingId: string | null;
   readonly reference: string;
   readonly roundId: string;
   readonly currency: Currency;
@@ -112,6 +116,23 @@ interface Checked {
   readonly reference: string | null;
   readonly problems: HistoryProblem[];
   readonly plan: ApplicationPlan | PaymentPlan | null;
+  /** Already in Fairfold, from an earlier import, just as the file has it. */
+  readonly known: boolean;
+}
+
+/** An application as an earlier import loaded it, with any decision since. */
+interface LoadedApplication {
+  readonly id: string;
+  readonly roundId: string;
+  readonly roundCurrency: string;
+  readonly stageId: string | null;
+  readonly personId: string;
+  readonly organisationId: string | null;
+  readonly status: string;
+  readonly submittedOn: string;
+  readonly outcome: string | null;
+  readonly awardedMinor: number | null;
+  readonly decidedOn: string | null;
 }
 
 const cell = (input: HistoryRowInput, heading: string | null): string =>
@@ -174,6 +195,21 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       )
       .groupBy(['import_id', 'state'])
       .execute();
+    const decisions = await db(tx)
+      .selectFrom('grants.history_row as h')
+      .innerJoin('grants.history_import as i', 'i.id', 'h.import_id')
+      .innerJoin('grants.application as a', 'a.external_reference', 'h.reference')
+      .select((eb) => ['h.import_id', eb.fn.countAll<string>().as('count')])
+      .where(
+        'h.import_id',
+        'in',
+        imports.map((item) => item.id),
+      )
+      .where('h.state', '=', 'ready')
+      .where('i.kind', '=', 'applications')
+      .where('a.submission_route', '=', 'imported')
+      .groupBy('h.import_id')
+      .execute();
     const names = await namesOf(
       tx,
       imports.map((item) => item.created_by),
@@ -181,8 +217,13 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     return imports.map((item) => {
       const of = (state: HistoryRowState) =>
         Number(counts.find((row) => row.import_id === item.id && row.state === state)?.count ?? 0);
-      const tally = { ready: of('ready'), problem: of('problem'), loaded: of('loaded') };
-      const seen = tally.ready + tally.problem + tally.loaded;
+      const tally = {
+        ready: of('ready'),
+        problem: of('problem'),
+        loaded: of('loaded'),
+        known: of('known'),
+      };
+      const seen = tally.ready + tally.problem + tally.loaded + tally.known;
       return {
         id: item.id,
         title: item.title,
@@ -193,7 +234,11 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
             : { id: item.programme_id, title: item.programme_title ?? '' },
         mapping: historyMappingSchema.parse(item.mapping),
         rows: Math.max(item.row_count, seen),
-        counts: { unchecked: Math.max(item.row_count - seen, 0), ...tally },
+        counts: {
+          unchecked: Math.max(item.row_count - seen, 0),
+          decisions: Number(decisions.find((row) => row.import_id === item.id)?.count ?? 0),
+          ...tally,
+        },
         createdAt: iso(item.created_at),
         createdBy: { membershipId: item.created_by, name: names.get(item.created_by) ?? null },
         updatedAt: iso(item.updated_at),
@@ -367,6 +412,61 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     return repeated;
   }
 
+  /**
+   * The applications in Fairfold that hold these references: those an earlier
+   * import loaded, and the references of any other, which no import touches.
+   */
+  async function applicationsHeld(tx: Tx, references: readonly string[]) {
+    const rows =
+      references.length === 0
+        ? []
+        : await db(tx)
+            .selectFrom('grants.application as a')
+            .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+            .leftJoin('grants.decision as d', 'd.application_id', 'a.id')
+            .select([
+              'a.id',
+              'a.external_reference',
+              'a.submission_route',
+              'a.status',
+              'a.round_id',
+              'a.stage_id',
+              'a.applicant_person_id',
+              'a.organisation_id',
+              'a.submitted_at',
+              'a.withdrawn_at',
+              'r.currency',
+              'd.outcome',
+              'd.amount_minor',
+              'd.recorded_at',
+            ])
+            .where('a.external_reference', 'in', references)
+            .execute();
+    const earlier = new Map<string, LoadedApplication>();
+    const taken = new Set<string>();
+    for (const row of rows) {
+      const reference = row.external_reference ?? '';
+      if (row.submission_route !== 'imported' || row.submitted_at === null) taken.add(reference);
+      else {
+        const decided = row.status === 'withdrawn' ? row.withdrawn_at : row.recorded_at;
+        earlier.set(reference, {
+          id: row.id,
+          roundId: row.round_id,
+          roundCurrency: row.currency,
+          stageId: row.stage_id,
+          personId: row.applicant_person_id,
+          organisationId: row.organisation_id,
+          status: row.status,
+          submittedOn: iso(row.submitted_at).slice(0, 10),
+          outcome: row.outcome,
+          awardedMinor: row.amount_minor === null ? null : Number(row.amount_minor),
+          decidedOn: decided === null ? null : iso(decided).slice(0, 10),
+        });
+      }
+    }
+    return { earlier, taken };
+  }
+
   async function checkApplications(
     tx: Tx,
     importId: string,
@@ -414,21 +514,18 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     }));
     const valid = references.filter(({ reference }) => REFERENCE.test(reference));
     const repeated = await referencesElsewhere(tx, importId, valid);
-    const taken = new Set(
-      valid.length === 0
-        ? []
-        : (
-            await db(tx)
-              .selectFrom('grants.application')
-              .select('external_reference')
-              .where(
-                'external_reference',
-                'in',
-                valid.map((pair) => pair.reference),
-              )
-              .execute()
-          ).map((row) => row.external_reference),
+    const { earlier, taken } = await applicationsHeld(
+      tx,
+      valid.map((pair) => pair.reference),
     );
+
+    /** What an earlier import loaded for the row's reference, unless the file repeats it. */
+    const earlierOf = (input: HistoryRowInput) => {
+      const reference = cell(input, columns.reference);
+      return repeated.has(input.row) || loaded.get(input.row) === reference
+        ? undefined
+        : earlier.get(reference);
+    };
 
     const byReference = await organisationsByReference(
       tx,
@@ -444,7 +541,8 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     );
 
     // First pass: who and where.
-    const firstPass = rows.map((input) => {
+    const firstPass = rows.flatMap((input) => {
+      if (earlierOf(input) !== undefined) return [];
       const problems: HistoryProblem[] = [];
       const reference = cell(input, columns.reference);
       if (reference === '') problems.push({ field: 'reference', code: 'missing' });
@@ -553,14 +651,12 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       ),
     );
 
-    return firstPass.map((item) => {
-      const { input, problems } = item;
-      if (item.organisationId !== null && gone.has(item.organisationId)) {
-        problems.push({ field: 'organisation', code: 'erased' });
-      } else if (item.personId !== null && gone.has(item.personId)) {
-        problems.push({ field: 'contactEmail', code: 'erased' });
-      }
-
+    /** What the row says happened, with a problem for each cell that cannot be read. */
+    const readRow = (
+      input: HistoryRowInput,
+      roundCurrency: string | undefined,
+      problems: HistoryProblem[],
+    ) => {
       const submittedCell = cell(input, columns.submittedOn);
       const submittedOn = readDate(submittedCell, mapping.dates);
       if (submittedCell === '') problems.push({ field: 'submittedOn', code: 'missing' });
@@ -578,7 +674,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
             )?.outcome;
       if (outcome === undefined) problems.push({ field: 'outcome', code: 'unmatched_value' });
 
-      const currency = currencyOf(item.round?.currency ?? 'GBP');
+      const currency = currencyOf(roundCurrency ?? 'GBP');
       let awardedMinor: number | null = null;
       if (outcome === 'accepted') {
         const awardedCell = cell(input, columns.awarded);
@@ -595,6 +691,77 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       ) {
         problems.push({ field: 'decidedOn', code: 'invalid' });
       }
+      return { submittedOn, outcome, currency, awardedMinor, decidedOn, dated: decidedCell !== '' };
+    };
+
+    /** A row an earlier import loaded: known, different, or with a decision to add. */
+    const checkEarlier = (input: HistoryRowInput, held: LoadedApplication): Checked => {
+      const reference = cell(input, columns.reference);
+      const problems: HistoryProblem[] = [];
+      const read = readRow(input, held.roundCurrency, problems);
+      const { submittedOn, outcome, awardedMinor, decidedOn } = read;
+      const heldOutcome = held.status === 'withdrawn' ? 'withdrawn' : (held.outcome ?? 'undecided');
+      const adds =
+        heldOutcome === 'undecided' &&
+        (outcome === 'accepted' || outcome === 'declined' || outcome === 'waitlisted');
+      const differs = (field: HistoryProblem['field'], when: boolean) => {
+        if (when) problems.push({ field, code: 'differs' });
+      };
+      if (problems.length === 0) {
+        differs('submittedOn', submittedOn !== held.submittedOn);
+        // A file with no outcome yet says nothing about a decision made here.
+        if (!adds && outcome !== 'undecided') {
+          differs('outcome', outcome !== heldOutcome);
+          if (outcome === heldOutcome) {
+            differs('awarded', awardedMinor !== held.awardedMinor);
+            differs('decidedOn', read.dated && decidedOn !== held.decidedOn);
+          }
+        }
+      }
+      const plan: ApplicationPlan | null =
+        !adds || problems.length > 0 || submittedOn === null || decidedOn === null
+          ? null
+          : {
+              kind: 'applications',
+              existingId: held.id,
+              reference,
+              roundId: held.roundId,
+              currency: read.currency,
+              stageId: held.stageId ?? '',
+              organisationId: held.organisationId,
+              personId: held.personId,
+              submittedOn,
+              outcome,
+              awardedMinor,
+              decidedOn,
+              answers: [],
+            };
+      return {
+        row: input.row,
+        reference,
+        problems,
+        plan,
+        known: plan === null && problems.length === 0,
+      };
+    };
+
+    const again = rows.flatMap((input) => {
+      const held = earlierOf(input);
+      return held === undefined ? [] : [checkEarlier(input, held)];
+    });
+    const first = firstPass.map((item): Checked => {
+      const { input, problems } = item;
+      if (item.organisationId !== null && gone.has(item.organisationId)) {
+        problems.push({ field: 'organisation', code: 'erased' });
+      } else if (item.personId !== null && gone.has(item.personId)) {
+        problems.push({ field: 'contactEmail', code: 'erased' });
+      }
+
+      const { submittedOn, outcome, currency, awardedMinor, decidedOn } = readRow(
+        input,
+        item.round?.currency,
+        problems,
+      );
 
       const answers = mapping.columns.answers.map((heading) => cell(input, heading));
       if (answers.some((answer) => answer.length > MAX_ANSWER_CHARACTERS)) {
@@ -619,6 +786,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
           ? null
           : {
               kind: 'applications',
+              existingId: null,
               reference: item.reference,
               roundId: item.round.id,
               currency,
@@ -636,8 +804,10 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
         reference: item.reference === '' ? null : item.reference.slice(0, 200),
         problems,
         plan,
+        known: false,
       };
     });
+    return [...first, ...again].sort((one, other) => one.row - other.row);
   }
 
   async function checkPayments(
@@ -658,21 +828,19 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     }));
     const valid = references.filter(({ reference }) => REFERENCE.test(reference));
     const repeated = await referencesElsewhere(tx, importId, valid);
-    const taken = new Set(
+    const held =
       valid.length === 0
         ? []
-        : (
-            await db(tx)
-              .selectFrom('grants.history_payment')
-              .select('reference')
-              .where(
-                'reference',
-                'in',
-                valid.map((pair) => pair.reference),
-              )
-              .execute()
-          ).map((row) => row.reference),
-    );
+        : await db(tx)
+            .selectFrom('grants.history_payment')
+            .select(['reference', 'application_id', 'paid_on', 'amount_minor', 'currency'])
+            .where(
+              'reference',
+              'in',
+              valid.map((pair) => pair.reference),
+            )
+            .execute();
+    const earlier = new Map(held.map((row) => [row.reference, row]));
     const applicationRefs = [
       ...new Set(rows.map((row) => cell(row, columns.application)).filter(Boolean)),
     ];
@@ -706,15 +874,12 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
         (row) => row.id === reference.toLowerCase() || row.external_reference === reference,
       );
 
-    return rows.map((input) => {
+    return rows.map((input): Checked => {
       const problems: HistoryProblem[] = [];
       const reference = cell(input, columns.reference);
       if (reference === '') problems.push({ field: 'reference', code: 'missing' });
       else if (!REFERENCE.test(reference)) problems.push({ field: 'reference', code: 'invalid' });
       else if (repeated.has(input.row)) problems.push({ field: 'reference', code: 'repeated' });
-      else if (taken.has(reference) && loaded.get(input.row) !== reference) {
-        problems.push({ field: 'reference', code: 'taken' });
-      }
 
       const applicationRef = cell(input, columns.application);
       const found = applicationRef === '' ? undefined : application(applicationRef);
@@ -741,8 +906,20 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
         problems.push({ field: 'amount', code: 'invalid' });
       }
 
+      const before = loaded.get(input.row) === reference ? undefined : earlier.get(reference);
+      if (before !== undefined && problems.length === 0) {
+        const differs = (field: HistoryProblem['field'], when: boolean) => {
+          if (when) problems.push({ field, code: 'differs' });
+        };
+        differs('application', before.application_id !== found?.id);
+        differs('paidOn', isoDate(before.paid_on) !== paidOn);
+        differs('currency', before.currency !== currency);
+        differs('amount', Number(before.amount_minor) !== amountMinor);
+      }
+
       const plan: PaymentPlan | null =
         problems.length > 0 ||
+        before !== undefined ||
         found === undefined ||
         paidOn === null ||
         currency === null ||
@@ -761,6 +938,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
         reference: reference === '' ? null : reference.slice(0, 200),
         problems,
         plan,
+        known: before !== undefined && problems.length === 0,
       };
     });
   }
@@ -785,7 +963,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
           import_id: importId,
           row_number: item.row,
           reference: item.reference,
-          state: item.problems.length > 0 ? 'problem' : 'ready',
+          state: item.problems.length > 0 ? 'problem' : item.known ? 'known' : 'ready',
           problems: JSON.stringify(item.problems),
           checked_at: eb.fn<Date>('now', []),
         })),
@@ -804,19 +982,32 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       .execute();
   }
 
-  async function pageRows(
-    tx: Tx,
-    importId: string,
-    rows: readonly number[],
-  ): Promise<HistoryRow[]> {
-    const found = await db(tx)
+  /**
+   * An import's rows, each with the application it became or was paid
+   * against, or the one an earlier import loaded under its reference.
+   */
+  const rowsQuery = (tx: Tx, importId: string) =>
+    db(tx)
       .selectFrom('grants.history_row as h')
-      .leftJoin('grants.history_payment as p', 'p.id', 'h.payment_id')
+      .innerJoin('grants.history_import as i', 'i.id', 'h.import_id')
+      .leftJoin('grants.history_payment as p', (join) =>
+        join.on((eb) =>
+          eb.or([
+            eb('p.id', '=', eb.ref('h.payment_id')),
+            eb.and([eb('i.kind', '=', 'payments'), eb('p.reference', '=', eb.ref('h.reference'))]),
+          ]),
+        ),
+      )
       .leftJoin('grants.application as a', (join) =>
         join.on((eb) =>
           eb.or([
             eb('a.id', '=', eb.ref('h.application_id')),
             eb('a.id', '=', eb.ref('p.application_id')),
+            eb.and([
+              eb('i.kind', '=', 'applications'),
+              eb('a.submission_route', '=', 'imported'),
+              eb('a.external_reference', '=', eb.ref('h.reference')),
+            ]),
           ]),
         ),
       )
@@ -829,7 +1020,14 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
         'a.organisation_id',
         'a.applicant_person_id',
       ])
-      .where('h.import_id', '=', importId)
+      .where('h.import_id', '=', importId);
+
+  async function pageRows(
+    tx: Tx,
+    importId: string,
+    rows: readonly number[],
+  ): Promise<HistoryRow[]> {
+    const found = await rowsQuery(tx, importId)
       .where('h.row_number', 'in', [...rows])
       .orderBy('h.row_number')
       .execute();
@@ -955,6 +1153,50 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     return id;
   }
 
+  /** The decision the file gives, released on its day, or null when it gives none. */
+  async function loadDecision(
+    tx: Tx,
+    context: GrantsContext,
+    applicationId: string,
+    plan: ApplicationPlan,
+  ): Promise<string | null> {
+    if (plan.outcome === 'withdrawn' || plan.outcome === 'undecided') return null;
+    const member = context.membership.id;
+    const decided = midday(plan.decidedOn);
+    const { id } = await db(tx)
+      .insertInto('grants.decision')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        application_id: applicationId,
+        outcome: plan.outcome,
+        amount_minor: plan.awardedMinor,
+        currency: plan.awardedMinor === null ? null : plan.currency,
+        recorded_by: member,
+        recorded_at: decided,
+        released_by: member,
+        released_at: decided,
+        created_by: member,
+        updated_by: member,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    return id;
+  }
+
+  /** The decision made since on an application loaded before, in the application's own history too. */
+  async function addDecision(tx: Tx, context: GrantsContext, id: string, plan: ApplicationPlan) {
+    const decisionId = await loadDecision(tx, context, id, plan);
+    if (decisionId === null) return;
+    await context.audit.record({
+      action: 'grants.decision.recorded',
+      entityId: decisionId,
+      changes: {
+        'grants.decision.outcome': { before: null, after: plan.outcome },
+        'grants.decision.amount_minor': { before: null, after: plan.awardedMinor },
+      },
+    });
+  }
+
   async function loadApplication(
     tx: Tx,
     context: GrantsContext,
@@ -988,25 +1230,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       }))
       .returning('id')
       .executeTakeFirstOrThrow();
-    if (plan.outcome !== 'withdrawn' && plan.outcome !== 'undecided') {
-      const decided = midday(plan.decidedOn);
-      await db(tx)
-        .insertInto('grants.decision')
-        .values((eb) => ({
-          tenant_id: eb.fn<string>('app.current_tenant_id', []),
-          application_id: id,
-          outcome: plan.outcome,
-          amount_minor: plan.awardedMinor,
-          currency: plan.awardedMinor === null ? null : plan.currency,
-          recorded_by: member,
-          recorded_at: decided,
-          released_by: member,
-          released_at: decided,
-          created_by: member,
-          updated_by: member,
-        }))
-        .execute();
-    }
+    await loadDecision(tx, context, id, plan);
     return id;
   }
 
@@ -1048,7 +1272,10 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       if (item.plan === null) continue;
       let applicationId: string | null = null;
       let paymentId: string | null = null;
-      if (item.plan.kind === 'applications') {
+      if (item.plan.kind === 'applications' && item.plan.existingId !== null) {
+        applicationId = item.plan.existingId;
+        await addDecision(tx, context, applicationId, item.plan);
+      } else if (item.plan.kind === 'applications') {
         const version = await legacyVersion(
           tx,
           context,
@@ -1098,28 +1325,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     query: { state?: HistoryRowState; after?: number };
   }>): Promise<HistoryRows> {
     const summary = await summaryOf(tx, input.params.importId);
-    let query = db(tx)
-      .selectFrom('grants.history_row as h')
-      .leftJoin('grants.history_payment as p', 'p.id', 'h.payment_id')
-      .leftJoin('grants.application as a', (join) =>
-        join.on((eb) =>
-          eb.or([
-            eb('a.id', '=', eb.ref('h.application_id')),
-            eb('a.id', '=', eb.ref('p.application_id')),
-          ]),
-        ),
-      )
-      .select([
-        'h.row_number',
-        'h.reference',
-        'h.state',
-        'h.problems',
-        'a.id as application_id',
-        'a.organisation_id',
-        'a.applicant_person_id',
-      ])
-      .where('h.import_id', '=', summary.id)
-      .where('h.row_number', '>', input.query.after ?? 0);
+    let query = rowsQuery(tx, summary.id).where('h.row_number', '>', input.query.after ?? 0);
     if (input.query.state !== undefined) query = query.where('h.state', '=', input.query.state);
     const found = await query
       .orderBy('h.row_number')

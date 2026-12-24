@@ -11,7 +11,7 @@ import {
   withdrawMyRole,
 } from '@pixel-scientists/volunteers/contracts';
 import type { MyVolunteering } from '@pixel-scientists/volunteers/contracts';
-import { EmptyState, Link, Tag, buttonClassName } from '@pixel-scientists/ui';
+import { EmptyState, Link, Tag, buttonLook } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
@@ -223,10 +223,7 @@ function Mine({ first }: { first: MyVolunteering }) {
         <EmptyState
           title="You have not applied for a role yet"
           action={
-            <Link
-              to={VOLUNTEER_ROLES_PATH}
-              className={buttonClassName('primary', 'w-full sm:w-auto')}
-            >
+            <Link to={VOLUNTEER_ROLES_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
               See open roles
             </Link>
           }

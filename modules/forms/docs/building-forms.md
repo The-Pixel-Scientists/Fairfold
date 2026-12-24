@@ -13,7 +13,13 @@ leaves out the settings only an application needs.
 4. Choose **Create form**. The builder opens with an empty draft.
 
 The list of forms shows each form's **Responses**: those submitted and not held
-as spam. Choose the number to open the form's responses.
+as spam, and how many places it has where it has a limit. Choose the number to
+open the form's responses. **To follow up** counts those staff have not
+finished with, for a form whose responses are followed up.
+
+**Status** says whether people can answer now: **Draft**, **Opens later**,
+**Open**, **Full**, **Closed** or **Archived**. Archived forms are left out
+until you choose them under **Show**.
 
 ## Kinds of form
 
@@ -30,10 +36,16 @@ reports can count like with like. The shipped kinds are:
 | Other form             | Anything else                                                 |
 
 An admin can rename any kind under **Settings**, **Wording**, in the group
-**Kinds of form**. You change a form's kind later in **Form settings**.
+**Forms**. You change a form's kind later in **Form settings**.
 
-A new form is for people who sign in, with no opening or closing time. You
-change that in [Form settings](publishing.md).
+A new form is for people who sign in, with no opening or closing time. It
+emails them to say their response has arrived, and staff follow up each
+response to a registration, an enquiry or an expression of interest. You
+change all of that in [Form settings](publishing.md).
+
+To use a form again, such as last year's survey, open its **Form settings** and
+choose **Copy form**. The copy is a new draft with the same questions and
+settings. It takes no dates and no responses with it.
 
 To start from a ready-made form, choose **Start from a template** instead. See
 [Feedback templates](feedback-templates.md).

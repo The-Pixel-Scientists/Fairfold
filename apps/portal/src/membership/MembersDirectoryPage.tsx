@@ -3,7 +3,7 @@
 // The members' directory, for a member who is signed in.
 
 import { getMyMemberships, searchMembersDirectory } from '@pixel-scientists/membership/contracts';
-import { EmptyState, Link, buttonClassName } from '@pixel-scientists/ui';
+import { EmptyState, Link, buttonLook } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
 import { OwnScreen } from '../own/parts.tsx';
@@ -32,10 +32,7 @@ function Members() {
           <EmptyState
             title="The directory is for members who are up to date"
             action={
-              <Link
-                to={MY_MEMBERSHIP_PATH}
-                className={buttonClassName('primary', 'w-full sm:w-auto')}
-              >
+              <Link to={MY_MEMBERSHIP_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
                 See your membership
               </Link>
             }

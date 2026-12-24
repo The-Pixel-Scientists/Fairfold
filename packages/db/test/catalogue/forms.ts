@@ -48,6 +48,8 @@ export const forms: SchemaCatalogue = {
             'closes_at',
             'retention_months',
             'archived_at',
+            'response_limit',
+            'one_each',
           ]),
           ...columns('SELECT', 'forms.form_version', [
             'tenant_id',
@@ -66,6 +68,8 @@ export const forms: SchemaCatalogue = {
             'retain_until',
             'idempotency_key_hash',
             'request_hash',
+            // To count a form's places: never who sent a response.
+            'spam_reason',
           ]),
           ...columns('INSERT', 'forms.response', [
             'tenant_id',
@@ -130,7 +134,11 @@ export const forms: SchemaCatalogue = {
             'closes_at',
             'confirmation_message',
             'archived_at',
+            'response_limit',
+            'closed_message',
           ]),
+          // To count a form's places, and nothing else about a response.
+          ...columns('SELECT', 'forms.response', ['tenant_id', 'form_id', 'status', 'spam_reason']),
           ...columns('SELECT', 'forms.form_version', [
             'tenant_id',
             'id',
@@ -146,6 +154,7 @@ export const forms: SchemaCatalogue = {
           'app.tenant_module policy public_form_select',
           'forms.form policy public_form_select',
           'forms.form_version policy public_form_select',
+          'forms.response policy public_form_select',
         ],
       },
     ],
@@ -153,7 +162,7 @@ export const forms: SchemaCatalogue = {
       'forms.erase_subject(uuid)',
       {
         owner: 'owner_forms_erase_subject',
-        // Never DELETE, nor any column that says who a response is about.
+        // Never DELETE of a response, and what staff wrote about one only to remove it.
         rights: [
           'USAGE on schema app',
           'USAGE on schema party',
@@ -170,6 +179,8 @@ export const forms: SchemaCatalogue = {
             'answers',
           ]),
           'UPDATE on column forms.response.answers',
+          ...columns('SELECT', 'forms.response_note', ['tenant_id', 'response_id']),
+          'DELETE on forms.response_note',
         ],
         policies: [],
       },
@@ -179,9 +190,9 @@ export const forms: SchemaCatalogue = {
 
 /**
  * Every right app_worker holds in the forms schema: the erasure (0079), and
- * the subject access export's reads (0115), which are the columns
- * `formsSubjectData` lists and each pinned definition. Never a response's
- * anonymous hashes.
+ * the subject access export's reads (0115, 0458), which are the columns
+ * `formsSubjectData` lists and each pinned definition, and the emails about
+ * new responses (0458). Never a response's anonymous hashes.
  */
 export const FORMS_WORKER_RIGHTS: readonly string[] = [
   'USAGE on schema forms',
@@ -199,6 +210,10 @@ export const FORMS_WORKER_RIGHTS: readonly string[] = [
     'spam_reason',
     'spam_marked_by',
     'spam_marked_at',
+    'follow_up',
+    'assigned_to',
+    'followed_up_at',
+    'followed_up_by',
     'created_at',
     'created_by',
     'updated_at',
@@ -206,4 +221,30 @@ export const FORMS_WORKER_RIGHTS: readonly string[] = [
     'answers',
   ]),
   ...columns('SELECT', 'forms.form_version', ['tenant_id', 'id', 'definition']),
+  ...columns('SELECT', 'forms.response_note', [
+    'tenant_id',
+    'id',
+    'response_id',
+    'body',
+    'author_id',
+    'retain_until',
+    'created_at',
+  ]),
+  // The emails about new responses (0458): which form, and who asked.
+  ...columns('SELECT', 'forms.form', [
+    'tenant_id',
+    'id',
+    'title',
+    'archived_at',
+    'confirmation_message',
+  ]),
+  ...columns('SELECT', 'forms.form_watcher', [
+    'tenant_id',
+    'id',
+    'form_id',
+    'membership_id',
+    'how_often',
+    'told_until',
+  ]),
+  'UPDATE on column forms.form_watcher.told_until',
 ];

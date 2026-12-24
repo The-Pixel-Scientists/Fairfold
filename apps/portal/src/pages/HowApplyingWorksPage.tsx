@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Link, PageHeading, buttonClassName } from '@pixel-scientists/ui';
+import { Link, PageHeading, buttonLook } from '@pixel-scientists/ui';
 
 import { HOME_PATH } from '../paths.ts';
 import { PageColumn } from '../PageColumn.tsx';
@@ -50,7 +50,7 @@ export default function HowApplyingWorksPage() {
         ))}
       </ol>
       <div>
-        <Link to={HOME_PATH} className={buttonClassName('secondary')}>
+        <Link to={HOME_PATH} {...buttonLook('secondary')}>
           Back to the home page
         </Link>
       </div>

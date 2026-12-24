@@ -65,12 +65,19 @@ const fieldChangeSchema = z.object({
  * console then shows "Team member"). Every other membership, a trustee's who
  * is not on the team among them, is an `applicant` and is never named, so a reader without access to applicants cannot learn from
  * the log who they are or what they did. `client` is an API client, by its
- * id; the Integrations screen shows which.
+ * id and the name it has now. For a change it made, `approvedBy` is the
+ * member who had approved the client's changes at the time (ADR 0066), and
+ * null for a read.
  */
 const auditActorSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('staff'), membershipId: idSchema, name: z.string().nullable() }),
   z.strictObject({ kind: z.literal('applicant'), membershipId: idSchema }),
-  z.strictObject({ kind: z.literal('client'), clientId: idSchema }),
+  z.strictObject({
+    kind: z.literal('client'),
+    clientId: idSchema,
+    name: z.string().nullable(),
+    approvedBy: z.strictObject({ membershipId: idSchema, name: z.string().nullable() }).nullable(),
+  }),
   z.strictObject({ kind: z.enum(['system', 'operator']) }),
 ]);
 

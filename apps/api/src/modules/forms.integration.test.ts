@@ -145,6 +145,10 @@ function everyRoute(
     ['GET', `${FORMS}/${formId}/versions`, undefined],
     ['GET', `${FORMS}/${formId}/versions/${versionId}`, undefined],
     ['POST', `${FORMS}/${formId}/versions`, undefined],
+    ['POST', `${FORMS}/${formId}/copy`, { title: 'Again' }],
+    ['POST', `${FORMS}/${formId}/close`, undefined],
+    ['POST', `${FORMS}/${formId}/archive`, undefined],
+    ['POST', `${FORMS}/${formId}/restore`, undefined],
     ['GET', TEMPLATES, undefined],
     ['GET', `${TEMPLATES}/${templateId}`, undefined],
     ['POST', `${TEMPLATES}/${templateId}/forms`, settings()],
@@ -159,7 +163,7 @@ describe('who may use the forms routes', () => {
     const version = await answer<Version>(publish(form.id), 201);
     const before = await counts();
     const routes = everyRoute(form.id, version.id, templateId);
-    expect(routes).toHaveLength(15);
+    expect(routes).toHaveLength(19);
 
     for (const [method, url, body] of routes) {
       for (const [who, member] of [
@@ -227,7 +231,7 @@ describe('another tenant’s forms', () => {
       expect(outside.statusCode, `${method} ${url}`).toBe(404);
       expectLooksMissing(outside, missing);
     }
-    expect(withId).toBe(9);
+    expect(withId).toBe(13);
     const retention = (id: string) =>
       t.send(
         adminB,
@@ -386,7 +390,116 @@ describe('a form', () => {
     expect((await send('GET', `${FORMS}?cursor=not-a-cursor`, undefined, owner)).statusCode).toBe(
       400,
     );
-    expect((await send('GET', `${FORMS}?status=archived`, undefined, owner)).statusCode).toBe(400);
+    expect((await send('GET', `${FORMS}?status=closed`, undefined, owner)).statusCode).toBe(400);
+  });
+
+  it('is copied as a new draft with its questions and settings, but not its dates or responses', async () => {
+    const form = await answer<Form>(
+      send(
+        'POST',
+        FORMS,
+        settings({
+          kind: 'registration',
+          closesAt: '2047-06-01T17:00:00Z',
+          responseLimit: 40,
+          oneEach: true,
+          closedMessage: 'Sorry, we are full.',
+          sendReceipt: true,
+          followUp: true,
+        }),
+      ),
+      201,
+    );
+    await answer(
+      send('PUT', `${FORMS}/${form.id}/draft`, { definition: definition(['f_one'], ['f_two']) }),
+    );
+    await answer(publish(form.id), 201);
+    const key = randomUUID();
+    const post = () =>
+      t.send(
+        t.managerA,
+        'POST',
+        `${FORMS}/${form.id}/copy`,
+        { title: 'Next year' },
+        'console',
+        null,
+        key,
+      );
+
+    const copy = await answer<Form>(post(), 201);
+    expect((await answer<Form>(post(), 201)).id).toBe(copy.id);
+
+    expect(copy.id).not.toBe(form.id);
+    expect(copy).toMatchObject({
+      title: 'Next year',
+      kind: 'registration',
+      closesAt: null,
+      responseLimit: 40,
+      oneEach: true,
+      closedMessage: 'Sorry, we are full.',
+      sendReceipt: true,
+      followUp: true,
+      status: 'draft',
+      latestVersion: null,
+    });
+    const draft = await answer<Draft>(send('GET', `${FORMS}/${copy.id}/draft`));
+    expect(draft.definition?.sections[0]?.fields.map(({ id }) => id)).toEqual(['f_one', 'f_two']);
+  });
+
+  it('is closed now, and only once, and opens again when its closing time is changed', async () => {
+    const form = await aDraft(['f_one']);
+    await answer(publish(form.id), 201);
+    const close = () =>
+      answer<Form & { closesAt: string | null }>(send('POST', `${FORMS}/${form.id}/close`));
+
+    const closed = await close();
+    expect(Date.parse(closed.closesAt ?? '')).toBeLessThanOrEqual(Date.now());
+    expect((await send('POST', `${FORMS}/${form.id}/close`)).statusCode).toBe(409);
+    expect(
+      (await events(t.tenantA, 'forms.form.closed')).filter((row) => row.entity_id === form.id),
+    ).toHaveLength(1);
+    const versions = await storedVersions(form.id);
+    expect(versions.at(-1)?.diff.changes).toEqual([
+      { field: 'closesAt', from: null, to: closed.closesAt },
+    ]);
+
+    const open = await answer<{ closesAt: string | null }>(
+      send('PUT', `${FORMS}/${form.id}/settings`, settings()),
+    );
+    expect(open.closesAt).toBeNull();
+  });
+
+  it('is put away, changes nothing until it is brought back, and keeps its history', async () => {
+    const form = await aDraft(['f_one']);
+    const url = `${FORMS}/${form.id}`;
+    const archived = await answer<{ archivedAt: string | null }>(send('POST', `${url}/archive`));
+    expect(archived.archivedAt).not.toBeNull();
+
+    const idsIn = async (query: string) => {
+      const found = await answer<{ forms: { id: string }[] }>(send('GET', `${FORMS}${query}`));
+      return found.forms.map(({ id }) => id);
+    };
+    expect(await idsIn('')).not.toContain(form.id);
+    expect(await idsIn('?status=draft')).not.toContain(form.id);
+    expect(await idsIn('?status=archived')).toContain(form.id);
+
+    for (const [method, path, body] of [
+      ['PUT', '/settings', settings({ title: 'Renamed' })],
+      ['PUT', '/draft', { definition: definition(['f_two']) }],
+      ['POST', '/versions', undefined],
+      ['POST', '/close', undefined],
+    ] as const) {
+      expect((await send(method, `${url}${path}`, body)).statusCode, path).toBe(409);
+    }
+
+    const back = await answer<{ archivedAt: string | null }>(send('POST', `${url}/restore`));
+    expect(back.archivedAt).toBeNull();
+    await answer(send('POST', `${url}/restore`));
+    for (const action of ['forms.form.archived', 'forms.form.restored']) {
+      const found = (await events(t.tenantA, action)).filter((row) => row.entity_id === form.id);
+      expect(found, action).toHaveLength(1);
+    }
+    expect(await idsIn('')).toContain(form.id);
   });
 });
 

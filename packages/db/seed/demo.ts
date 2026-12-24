@@ -52,6 +52,7 @@ import { writeFunds } from './scenarios/demo/funds.ts';
 import { writeMoneyOwed } from './scenarios/demo/owed.ts';
 import { writeDuplicateFlags, writeHistory } from './scenarios/demo/history.ts';
 import { writeImpact } from './scenarios/demo/impact.ts';
+import { writeImports } from './scenarios/demo/imports.ts';
 import { writeLifecycle } from './scenarios/demo/lifecycle.ts';
 import { writeMonitoring } from './scenarios/demo/monitoring.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
@@ -129,6 +130,7 @@ export async function writeDemo(
     await writeLifecycle(writer);
     await writeApprovals(writer);
     await writeDocumentImport(writer);
+    await writeImports(writer);
     await writeColleagues(writer);
     await writeVolunteers(writer);
     await writeField(writer);

@@ -74,6 +74,8 @@ interface Totals {
   anonymous: number;
   sentWithoutCheck: number;
   spam: number;
+  responseLimit: number | null;
+  followUp: { new: number; inHand: number; done: number } | null;
 }
 
 const FORMS = '/console/forms';
@@ -156,12 +158,22 @@ afterAll(async () => {
   await t.close();
 });
 
+const everythingDone = { followUp: 'done', assignedTo: null };
+
 const send = (member: Member | undefined, method: Method, url: string, body?: unknown) =>
   t.send(member, method, url, body);
 
 /** A published form of tenant A whose questions are the definition above. */
 async function aForm(
-  change: { respondents?: string; closesAt?: string } = {},
+  change: {
+    respondents?: string;
+    closesAt?: string;
+    responseLimit?: number;
+    oneEach?: boolean;
+    closedMessage?: string;
+    sendReceipt?: boolean;
+    followUp?: boolean;
+  } = {},
   who: Member = t.managerA,
 ) {
   // A form anyone can answer has no question only counted in reports.
@@ -214,6 +226,14 @@ describe('who may use the response routes', () => {
       ['GET', `${FORMS}/${form.id}/response-totals`, undefined],
       ['GET', `${FORMS}/${form.id}/answer-summary`, undefined],
       ['GET', `${FORMS}/${form.id}/response-export`, undefined],
+      ['GET', '/console/form-follow-ups', undefined],
+      ['GET', `${FORMS}/${form.id}/response-trend`, undefined],
+      ['GET', `${FORMS}/${form.id}/answer-comparison?by=f_rating`, undefined],
+      ['GET', `${FORMS}/${form.id}/watch`, undefined],
+      ['PUT', `${FORMS}/${form.id}/watch`, { howOften: 'soon' }],
+      ['PUT', `/console/form-responses/${response}/follow-up`, everythingDone],
+      ['GET', `/console/form-responses/${response}/notes`, undefined],
+      ['POST', `/console/form-responses/${response}/notes`, { body: 'A note.' }],
       ['GET', `/console/form-responses/${response}`, undefined],
       ['POST', '/console/form-responses/lookup', { reference: newToken() }],
       ['POST', `/console/form-responses/${response}/spam`, { reason: 'test' }],
@@ -381,7 +401,6 @@ describe('a signed-in respondent', () => {
   });
 
   it('reaches forms that take signed-in answers now, and no others', async () => {
-    const closed = await aForm({ closesAt: '2020-01-01T00:00:00Z' });
     const anonymous = await aForm({ respondents: 'anonymous' });
     const unpublished = await answer<Form>(
       send(t.managerA, 'POST', FORMS, {
@@ -395,7 +414,6 @@ describe('a signed-in respondent', () => {
       201,
     );
     for (const { id, versionId } of [
-      { id: closed.form.id, versionId: closed.version.id },
       { id: anonymous.form.id, versionId: anonymous.version.id },
       { id: unpublished.id, versionId: randomUUID() },
     ]) {
@@ -464,6 +482,261 @@ describe('a signed-in respondent', () => {
   });
 });
 
+const problemOf = async (response: ReturnType<typeof submitAs>) => {
+  const { statusCode, json } = await response;
+  return [statusCode, json<{ type: string }>().type];
+};
+
+describe('a form that takes only so many responses', () => {
+  it('says it has closed in the funder’s words, and takes no draft or response', async () => {
+    const { form, version } = await aForm({
+      closesAt: '2020-01-01T00:00:00Z',
+      closedMessage: 'We open again in May.',
+    });
+    expect(await answer(send(applicantA, 'GET', `${PORTAL}/${form.id}`))).toMatchObject({
+      state: 'closed',
+      title: 'Event feedback',
+      closedMessage: 'We open again in May.',
+      description: '',
+      definition: null,
+      formVersionId: null,
+    });
+    const closed = [409, '/problems/form-closed'];
+    expect(await problemOf(submitAs(applicantA, form.id, sent(version.id)))).toEqual(closed);
+    expect(
+      await problemOf(send(applicantA, 'PUT', `${PORTAL}/${form.id}/draft`, sent(version.id))),
+    ).toEqual(closed);
+  });
+
+  it('gives the last place to one of two people who send at once, and it comes back if theirs is spam', async () => {
+    const { form, version } = await aForm({ responseLimit: 1 });
+    const both = await Promise.all(
+      [applicantA, otherApplicantA].map((who) => submitAs(who, form.id, sent(version.id))),
+    );
+    expect(both.map(({ statusCode }) => statusCode).sort()).toEqual([201, 409]);
+    const refused = both.find(({ statusCode }) => statusCode === 409);
+    expect(refused?.json<{ type: string }>().type).toBe('/problems/form-full');
+    expect(await answer(send(applicantA, 'GET', `${PORTAL}/${form.id}`))).toMatchObject({
+      state: 'full',
+    });
+
+    const taken = both.find(({ statusCode }) => statusCode === 201)?.json<Receipt>();
+    const url = `/console/form-responses/${taken?.responseId ?? ''}`;
+    await answer(send(t.managerA, 'POST', `${url}/spam`, { reason: 'test' }));
+    expect(await answer(send(applicantA, 'GET', `${PORTAL}/${form.id}`))).toMatchObject({
+      state: 'open',
+    });
+  });
+
+  it('takes one response from each person, and leads them to the one they gave', async () => {
+    const { form, version } = await aForm({ oneEach: true });
+    const twice = await Promise.all([
+      submitAs(applicantA, form.id, sent(version.id)),
+      submitAs(applicantA, form.id, sent(version.id, { f_note: 'Again' })),
+    ]);
+    expect(twice.map(({ statusCode }) => statusCode).sort()).toEqual([201, 409]);
+    const mine = twice.find(({ statusCode }) => statusCode === 201)?.json<Receipt>();
+    expect(twice.find(({ statusCode }) => statusCode === 409)?.json<{ type: string }>().type).toBe(
+      '/problems/form-answered',
+    );
+    expect(await answer(send(applicantA, 'GET', `${PORTAL}/${form.id}`))).toMatchObject({
+      state: 'answered',
+      responseId: mine?.responseId,
+      definition: null,
+    });
+    await answer(submitAs(otherApplicantA, form.id, sent(version.id)), 201);
+  });
+
+  it('cannot be found once it is archived, though what people sent can', async () => {
+    const { form, version } = await aForm();
+    const receipt = await answer<Receipt>(submitAs(applicantA, form.id, sent(version.id)), 201);
+    await answer(send(t.managerA, 'POST', `${FORMS}/${form.id}/archive`));
+
+    expect((await send(applicantA, 'GET', `${PORTAL}/${form.id}`)).statusCode).toBe(404);
+    expect((await submitAs(otherApplicantA, form.id, sent(version.id))).statusCode).toBe(404);
+    await answer(send(applicantA, 'GET', `/portal/form-responses/${receipt.responseId}`));
+    await answer(send(t.managerA, 'GET', `/console/form-responses/${receipt.responseId}`));
+  });
+});
+
+describe('following responses up', () => {
+  it('records who has each and how far it has got, counts them and filters by them', async () => {
+    const { form, version } = await aForm({ followUp: true });
+    const [one, two] = [
+      await answer<Receipt>(submitAs(applicantA, form.id, sent(version.id)), 201),
+      await answer<Receipt>(submitAs(otherApplicantA, form.id, sent(version.id)), 201),
+    ];
+    const url = `/console/form-responses/${one.responseId}/follow-up`;
+    const mine = { followUp: 'in_hand', assignedTo: t.ada.membershipId };
+
+    const changed = await answer<Record<string, unknown>>(send(t.managerA, 'PUT', url, mine));
+    expect(changed).toMatchObject({
+      followUp: 'in_hand',
+      assignedTo: { membershipId: t.ada.membershipId, name: 'Ada Lovelace' },
+    });
+    expect(changed['followedUpAt']).not.toBeNull();
+    await answer(send(t.managerA, 'PUT', url, mine));
+    const recorded = (await events(t.tenantA, 'forms.response.followed_up')).filter(
+      (row) => row.entity_id === one.responseId,
+    );
+    expect(recorded.map(({ changes }) => changes)).toEqual([
+      {
+        'forms.response.follow_up': { before: 'new', after: 'in_hand' },
+        'forms.response.assigned_to': { before: null, after: t.ada.membershipId },
+      },
+    ]);
+
+    const ids = async (who: Member, query: string) =>
+      (await answer<Page>(send(who, 'GET', `${FORMS}/${form.id}/responses${query}`))).responses.map(
+        ({ id }) => id,
+      );
+    expect(await ids(t.ada, '?assigned=me')).toEqual([one.responseId]);
+    expect(await ids(t.managerA, '?assigned=me')).toEqual([]);
+    expect(await ids(t.managerA, '?assigned=nobody')).toEqual([two.responseId]);
+    expect(await ids(t.managerA, '?followUp=in_hand')).toEqual([one.responseId]);
+    expect(
+      await answer<Totals>(send(t.managerA, 'GET', `${FORMS}/${form.id}/response-totals`)),
+    ).toMatchObject({ received: 2, followUp: { new: 1, inHand: 1, done: 0 } });
+
+    await answer(send(t.managerA, 'PUT', url, { followUp: 'done', assignedTo: null }));
+    const { forms } = await answer<{ forms: { id: string; toFollowUp: number | null }[] }>(
+      send(t.managerA, 'GET', FORMS),
+    );
+    expect(forms.find(({ id }) => id === form.id)?.toFollowUp).toBe(1);
+  });
+
+  it('tells each member what waits for them and for anyone, across the forms followed up', async () => {
+    const waiting = (who: Member) =>
+      answer<Record<'mine' | 'nobodys', { count: number; formId: string | null }>>(
+        send(who, 'GET', '/console/form-follow-ups'),
+      );
+    const before = await waiting(t.ada);
+    const { form, version } = await aForm({ followUp: true });
+    const quiet = await aForm();
+    await answer(submitAs(applicantA, quiet.form.id, sent(quiet.version.id)), 201);
+    const receipts: Receipt[] = [];
+    for (const who of [applicantA, otherApplicantA, applicantA]) {
+      receipts.push(await answer<Receipt>(submitAs(who, form.id, sent(version.id)), 201));
+    }
+    const give = (n: number, change: object) =>
+      answer(
+        send(
+          t.managerA,
+          'PUT',
+          `/console/form-responses/${receipts[n]?.responseId ?? ''}/follow-up`,
+          change,
+        ),
+      );
+    await give(0, { followUp: 'in_hand', assignedTo: t.ada.membershipId });
+    await give(1, { followUp: 'done', assignedTo: t.ada.membershipId });
+
+    const after = await waiting(t.ada);
+    expect(after.mine).toEqual({ count: before.mine.count + 1, formId: form.id });
+    expect(after.nobodys.count).toBe(before.nobodys.count + 1);
+    expect((await waiting(t.managerA)).mine).toEqual({ count: 0, formId: null });
+    await answer(send(t.managerA, 'POST', `${FORMS}/${form.id}/archive`));
+    expect((await waiting(t.ada)).mine).toEqual(before.mine);
+  });
+
+  it('gives a response to nobody who could not read it', async () => {
+    const { form, version } = await aForm({ followUp: true });
+    const receipt = await answer<Receipt>(submitAs(applicantA, form.id, sent(version.id)), 201);
+    for (const member of [t.reviewerA, applicantA, t.managerB]) {
+      const refused = await send(
+        t.managerA,
+        'PUT',
+        `/console/form-responses/${receipt.responseId}/follow-up`,
+        { followUp: 'in_hand', assignedTo: member.membershipId },
+      );
+      expect(refused.statusCode).toBe(400);
+      expect(refused.json<Problem>().errors?.[0]?.field).toBe('body.assignedTo');
+    }
+  });
+
+  it('keeps notes with the response, once each, whose words are in no audit event', async () => {
+    const { form, version } = await aForm();
+    const receipt = await answer<Receipt>(submitAs(applicantA, form.id, sent(version.id)), 201);
+    const url = `/console/form-responses/${receipt.responseId}/notes`;
+    const key = randomUUID();
+    const add = () =>
+      t.send(t.ada, 'POST', url, { body: 'Rang on Tuesday.' }, 'console', null, key);
+
+    const note = await answer<{ id: string }>(add(), 201);
+    expect((await answer<{ id: string }>(add(), 201)).id).toBe(note.id);
+    const read = await answer<{ notes: object[]; assignable: { membershipId: string }[] }>(
+      send(t.managerA, 'GET', url),
+    );
+    expect(read.notes).toMatchObject([
+      { id: note.id, body: 'Rang on Tuesday.', author: { name: 'Ada Lovelace' } },
+    ]);
+    expect(read.assignable.map(({ membershipId }) => membershipId)).toContain(t.ada.membershipId);
+    expect(read.assignable.map(({ membershipId }) => membershipId)).not.toContain(
+      t.reviewerA.membershipId,
+    );
+    expect(
+      JSON.stringify(await rowsOf(t.tenantA, `SELECT changes FROM app.audit_event`)),
+    ).not.toContain('Tuesday');
+    // The person who answered is not shown them.
+    const own = await send(applicantA, 'GET', `/portal/form-responses/${receipt.responseId}`);
+    expect(own.body).not.toContain('Tuesday');
+  });
+});
+
+describe('seeing how responses compare', () => {
+  it('counts them by day in the funder’s time zone, spam aside', async () => {
+    const { form, version } = await aForm();
+    const receipts: Receipt[] = [];
+    for (const who of [applicantA, otherApplicantA, applicantA]) {
+      receipts.push(await answer<Receipt>(submitAs(who, form.id, sent(version.id)), 201));
+    }
+    await answer(
+      send(t.managerA, 'POST', `/console/form-responses/${receipts[2]?.responseId ?? ''}/spam`, {
+        reason: 'test',
+      }),
+    );
+    const trend = await answer<{ unit: string; points: { from: string; received: number }[] }>(
+      send(t.managerA, 'GET', `${FORMS}/${form.id}/response-trend`),
+    );
+    expect(trend.unit).toBe('day');
+    expect(trend.points.reduce((sum, { received }) => sum + received, 0)).toBe(2);
+    const { form: empty } = await aForm();
+    expect(await answer(send(t.managerA, 'GET', `${FORMS}/${empty.id}/response-trend`))).toEqual({
+      unit: 'day',
+      points: [],
+    });
+  });
+
+  it('refuses to split by a question that takes no choice, or is only counted in reports', async () => {
+    const { form, version } = await aForm();
+    await answer(submitAs(applicantA, form.id, sent(version.id)), 201);
+    for (const by of ['f_rating', 'f_count', 'f_none']) {
+      const refused = await send(
+        t.managerA,
+        'GET',
+        `${FORMS}/${form.id}/answer-comparison?by=${by}`,
+      );
+      expect(refused.statusCode, by).toBe(400);
+    }
+  });
+
+  it('remembers how often each member wants to hear, for themselves only', async () => {
+    const { form } = await aForm();
+    const url = `${FORMS}/${form.id}/watch`;
+    const often = async (who: Member) =>
+      (await answer<{ howOften: string }>(send(who, 'GET', url))).howOften;
+    expect(await often(t.managerA)).toBe('off');
+    await answer(send(t.managerA, 'PUT', url, { howOften: 'daily' }));
+    await answer(send(t.managerA, 'PUT', url, { howOften: 'soon' }));
+    expect(await often(t.managerA)).toBe('soon');
+    expect(await often(t.ada)).toBe('off');
+    await answer(send(t.managerA, 'PUT', url, { howOften: 'off' }));
+    expect(await often(t.managerA)).toBe('off');
+    expect(
+      await rowsOf(t.tenantA, 'SELECT 1 FROM forms.form_watcher WHERE form_id = $1', [form.id]),
+    ).toEqual([]);
+  });
+});
+
 describe('staff reading responses', () => {
   it('list, count and read them with only the answers staff may see, recording each read', async () => {
     const { form, version } = await aForm();
@@ -489,6 +762,8 @@ describe('staff reading responses', () => {
       anonymous: 0,
       sentWithoutCheck: 0,
       spam: 0,
+      responseLimit: null,
+      followUp: null,
     });
 
     const read = await answer<Response>(
@@ -596,6 +871,13 @@ describe('staff reading responses', () => {
       ['GET', (f) => `${FORMS}/${f}/response-totals`, undefined],
       ['GET', (f) => `${FORMS}/${f}/answer-summary`, undefined],
       ['GET', (f) => `${FORMS}/${f}/response-export`, undefined],
+      ['GET', (f) => `${FORMS}/${f}/response-trend`, undefined],
+      ['GET', (f) => `${FORMS}/${f}/answer-comparison?by=f_rating`, undefined],
+      ['GET', (f) => `${FORMS}/${f}/watch`, undefined],
+      ['PUT', (f) => `${FORMS}/${f}/watch`, { howOften: 'soon' }],
+      ['PUT', (_f, r) => `/console/form-responses/${r}/follow-up`, everythingDone],
+      ['GET', (_f, r) => `/console/form-responses/${r}/notes`, undefined],
+      ['POST', (_f, r) => `/console/form-responses/${r}/notes`, { body: 'A note.' }],
       ['GET', (_f, r) => `/console/form-responses/${r}`, undefined],
       ['POST', (_f, r) => `/console/form-responses/${r}/spam`, { reason: 'test' }],
       ['POST', (_f, r) => `/console/form-responses/${r}/not-spam`, undefined],
@@ -780,6 +1062,65 @@ describe('the anonymous routes', () => {
       outside,
       await send(undefined, 'GET', `/public/tenants/${t.tenantB.slug}/forms/${randomUUID()}`),
     );
+  });
+});
+
+describe('an anonymous form that takes no more', () => {
+  it('says why, and refuses a response sent before the page knew', async () => {
+    const { form, version } = await aForm({
+      respondents: 'anonymous',
+      responseLimit: 1,
+      closedMessage: 'Join the waiting list.',
+    });
+    const base = `/public/tenants/${t.tenantA.slug}/forms/${form.id}`;
+    const post = async () => {
+      const { challenge, difficulty } = await answer<{ challenge: string; difficulty: number }>(
+        send(undefined, 'GET', `${base}/challenge`),
+      );
+      return t.send(
+        undefined,
+        'POST',
+        `${base}/responses`,
+        {
+          formVersionId: version.id,
+          respondentToken: newToken(),
+          proof: await solve(challenge, difficulty),
+          answers: { f_rating: 'good' },
+        },
+        'console',
+        null,
+        randomUUID(),
+      );
+    };
+    // The challenge is had before the last place goes, as on a page left open.
+    const late = await answer<{ challenge: string; difficulty: number }>(
+      send(undefined, 'GET', `${base}/challenge`),
+    );
+    await answer(post(), 201);
+
+    expect(await answer(send(undefined, 'GET', base))).toMatchObject({
+      state: 'full',
+      closedMessage: 'Join the waiting list.',
+      description: '',
+      formVersionId: null,
+      definition: null,
+    });
+    const refused = await t.send(
+      undefined,
+      'POST',
+      `${base}/responses`,
+      {
+        formVersionId: version.id,
+        respondentToken: newToken(),
+        proof: await solve(late.challenge, late.difficulty),
+        answers: { f_rating: 'good' },
+      },
+      'console',
+      null,
+      randomUUID(),
+    );
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json<{ type: string }>().type).toBe('/problems/form-full');
   });
 });
 

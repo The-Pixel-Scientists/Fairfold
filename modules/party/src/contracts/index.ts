@@ -151,6 +151,14 @@ export {
   type PartyNewRecords,
   type StaffPersonInput,
 } from './new-records.ts';
+export type {
+  ExistingOrganisation,
+  ExistingParty,
+  ExistingPerson,
+  PartyImportChange,
+  PartyImportOutcome,
+  PartyImportRecords,
+} from './import-records.ts';
 export {
   changePreference,
   confirmUnsubscribe,

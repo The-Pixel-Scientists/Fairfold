@@ -31,6 +31,8 @@ export interface Receipt {
   message: string;
   /** What the person can quote to find their response. Shown once and kept nowhere. */
   reference?: string;
+  /** An email saying the response is in is on its way. */
+  emailed?: boolean;
 }
 
 /** Where answers live while the person fills them in. */
@@ -61,6 +63,8 @@ export interface FormRunnerProps {
   submit: (answers: Answers) => Promise<Receipt>;
   /** Called when the server says the form changed, with what the person has so far. */
   onFormChanged?: (answers: Answers) => void;
+  /** Called when the form closed, filled up or already has the person's one response. */
+  onFormOver?: () => void;
   /** True while the page waits on something before it can send, such as the browser check. */
   waiting?: boolean;
   /** Shown beside the button while it waits. */
@@ -92,6 +96,7 @@ export function FormRunner({
   footer,
   submit,
   onFormChanged,
+  onFormOver,
   waiting = false,
   waitingNote = '',
   reviewNote,
@@ -175,6 +180,10 @@ export function FormRunner({
     } catch (error) {
       if (error instanceof ProblemError && failureOf(error) === 'form_changed') {
         onFormChanged?.(answers);
+        return;
+      }
+      if (error instanceof ProblemError && failureOf(error) === 'form_over') {
+        onFormOver?.();
         return;
       }
       setRefused(fieldProblemsOf(error));
@@ -372,6 +381,11 @@ export function FormRunner({
         <p className="max-w-prose whitespace-pre-line text-lg text-ink">
           {receipt.message === '' ? 'Thank you. We have your answers.' : receipt.message}
         </p>
+        {receipt.emailed === true && (
+          <p className="max-w-prose text-body text-ink">
+            We have also emailed you to say we have them, with a link to read them again.
+          </p>
+        )}
         {receipt.reference !== undefined && <Reference reference={receipt.reference} />}
       </>
     );

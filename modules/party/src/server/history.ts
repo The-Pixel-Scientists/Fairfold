@@ -31,7 +31,11 @@ export function fieldChanges(kind: PartyKind, current: Values, next: Values): Fi
     }));
 }
 
-/** Keep the changes, naming the member who made them, or none for the system. */
+/**
+ * Keep the changes, naming the member who made them, or none for the system.
+ * For an API client's the member is its approver, and the column's own
+ * default names the client from the transaction (migration 0453).
+ */
 export async function writeHistory(
   db: PartyDb,
   party: { readonly id: string; readonly kind: PartyKind },
@@ -68,7 +72,7 @@ export async function readHistory(
   const ids = await partyMergeSet(tx, partyId);
   let select = db
     .selectFrom('party.value_history')
-    .select(['id', 'field_id', 'old_value', 'new_value', 'changed_at', 'changed_by'])
+    .select(['id', 'field_id', 'old_value', 'new_value', 'changed_at', 'changed_by', 'client_id'])
     .where('party_id', 'in', ids)
     .orderBy('changed_at', 'desc')
     .orderBy('id', 'desc')
@@ -108,6 +112,7 @@ export async function readHistory(
       newValue: row.new_value,
       changedAt: row.changed_at.toISOString(),
       changedBy: row.changed_by,
+      clientId: row.client_id,
     })),
     nextCursor: rows.length > PAGE_SIZE && last !== undefined ? encodeCursor(last.id) : null,
   };

@@ -8,7 +8,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { problem, stubApi } from '../../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../../testing/render.tsx';
-import { SESSION, administrator, file, greenTokens, heading, ok, theme } from './testing.ts';
+import {
+  SESSION,
+  administrator,
+  file,
+  greenTokens,
+  heading,
+  ok,
+  theme,
+  PORTAL_CSS,
+  portalCss,
+} from './testing.ts';
 
 setUpConsoleTests();
 afterEach(() => {
@@ -56,7 +66,12 @@ function watchDownloads() {
 }
 
 async function openLook(handlers: Record<string, Parameters<typeof stubApi>[0][string]> = {}) {
-  const sent = stubApi({ [SESSION]: ok(administrator()), [THEME]: ok(theme()), ...handlers });
+  const sent = stubApi({
+    [SESSION]: ok(administrator()),
+    [THEME]: ok(theme()),
+    [PORTAL_CSS]: ok(portalCss()),
+    ...handlers,
+  });
   openConsole('/northfield/settings/look');
   await heading('Look and logo');
   await screen.findByLabelText('Upload stylesheet');

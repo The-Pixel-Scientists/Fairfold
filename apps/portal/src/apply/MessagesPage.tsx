@@ -12,7 +12,7 @@ import {
   markApplicantThreadRead,
 } from '@pixel-scientists/grants/contracts';
 import type { Application } from '@pixel-scientists/grants/contracts';
-import { Link, Tag, buttonClassName, useParams } from '@pixel-scientists/ui';
+import { Link, Tag, buttonLook, useParams } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -103,10 +103,7 @@ function Thread({ application, thread }: Loaded) {
         }}
       />
       <div>
-        <Link
-          to={applicationPath(application.id)}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={applicationPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Back to your application
         </Link>
       </div>

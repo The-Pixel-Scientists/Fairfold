@@ -8,7 +8,7 @@
 
 import { formatMoney } from '@pixel-scientists/domain/platform';
 import type { Application } from '@pixel-scientists/grants/contracts';
-import { Link, buttonClassName, cx, useParams } from '@pixel-scientists/ui';
+import { Link, buttonLook, cx, useParams } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import { APPLICATIONS_PATH, PROGRAMMES_PATH } from '../paths.ts';
@@ -67,7 +67,7 @@ function Choices({ items }: { items: readonly string[] }) {
 }
 
 const toProgrammes = (
-  <Link to={PROGRAMMES_PATH} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+  <Link to={PROGRAMMES_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
     See programmes you can apply to
   </Link>
 );

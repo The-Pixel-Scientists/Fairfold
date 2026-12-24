@@ -39,7 +39,7 @@ import {
   Input,
   Link,
   Textarea,
-  buttonClassName,
+  buttonLook,
   useParams,
 } from '@pixel-scientists/ui';
 import { useCallback, useId, useState } from 'react';
@@ -562,10 +562,7 @@ function Figures({ application, figures: first }: Loaded) {
         })
       )}
       <div>
-        <Link
-          to={applicationPath(application.id)}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={applicationPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Back to your application
         </Link>
       </div>

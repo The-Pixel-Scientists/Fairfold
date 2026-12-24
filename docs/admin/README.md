@@ -97,6 +97,9 @@ looks after your servers.
 35. [Membership](membership.md): grades and prices, renewals, money, events,
     professional development and the directory.
 
+17. [Bringing data in](bringing-data-in.md): records from the system you use
+    today, and later files that update them.
+
 ## What is not available yet
 
 Where the software does not do something yet, the guide says "not yet

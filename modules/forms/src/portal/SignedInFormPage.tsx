@@ -3,9 +3,9 @@
 // A form for people who sign in. The draft is saved on the server as the
 // person answers, and the person is the session's, never named in a request.
 
-import type { Answers } from '@pixel-scientists/domain/forms';
+import type { Answers, FormDefinition } from '@pixel-scientists/domain/forms';
 import { LoadingState, NotFoundPage, useParams } from '@pixel-scientists/ui';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import {
   getMyFormDraft,
@@ -13,6 +13,7 @@ import {
   saveMyFormDraft,
   submitMyResponse,
 } from '../contracts/index.ts';
+import { FormOver } from './FormOver.tsx';
 import { FormRunner } from './FormRunner.tsx';
 import { asBody } from './helpers.ts';
 import { useFormsHost } from './host.tsx';
@@ -32,10 +33,18 @@ function readForm(call: ReturnType<typeof useFormsHost>['call'], formId: string)
   ]);
 }
 
-function SignedInForm({ formId, form, draft, reload, onSent }: SignedInFormProps) {
+function SignedInForm({
+  formId,
+  form,
+  formVersionId,
+  definition,
+  draft,
+  reload,
+  onFormOver,
+  onSent,
+}: SignedInFormProps) {
   const { call, useDraft } = useFormsHost();
   const key = useRef<string>(undefined);
-  const { formVersionId, definition } = form;
   // A draft started on an earlier version keeps the answers the form still asks.
   const saved = keepKnown(definition, draft.answers).kept;
   const kept = useDraft<Answers>(`form:${formId}`, saved);
@@ -67,13 +76,14 @@ function SignedInForm({ formId, form, draft, reload, onSent }: SignedInFormProps
           key.current = undefined;
           kept.discard();
           onSent?.();
-          return { message: receipt.confirmationMessage };
+          return { message: receipt.confirmationMessage, emailed: receipt.emailed };
         } catch (error) {
           key.current = retryKeyOf(error);
           throw error;
         }
       }}
       onFormChanged={reload}
+      onFormOver={onFormOver}
     />
   );
 }
@@ -81,8 +91,11 @@ function SignedInForm({ formId, form, draft, reload, onSent }: SignedInFormProps
 interface SignedInFormProps {
   formId: string;
   form: Portal[0];
+  formVersionId: string;
+  definition: FormDefinition;
   draft: Portal[1];
   reload: () => void;
+  onFormOver: () => void;
   onSent: (() => void) | undefined;
 }
 
@@ -97,18 +110,37 @@ export function SignedInFormView({ formId, onSent }: SignedInFormViewProps) {
   const { call } = useFormsHost();
   const read = useCallback(() => readForm(call, formId), [call, formId]);
   const { load, retry } = useLoad(read, formId);
+  const [late, setLate] = useState(false);
 
   if (load.status === 'loading') return <LoadingState label="Loading the form" />;
   if (load.status === 'failed') return <LoadFailed retry={retry} />;
   if (load.status === 'missing') return <NotFoundPage />;
   const [form, draft] = load.data;
+  const { state, formVersionId, definition } = form;
+  if (state !== 'open' || formVersionId === null || definition === null) {
+    return (
+      <FormOver
+        title={form.title}
+        state={state === 'open' ? 'closed' : state}
+        message={form.closedMessage}
+        responseId={form.responseId}
+        late={late}
+      />
+    );
+  }
   return (
     <SignedInForm
-      key={form.formVersionId}
+      key={formVersionId}
       formId={formId}
       form={form}
+      formVersionId={formVersionId}
+      definition={definition}
       draft={draft}
       reload={retry}
+      onFormOver={() => {
+        setLate(true);
+        retry();
+      }}
       onSent={onSent}
     />
   );

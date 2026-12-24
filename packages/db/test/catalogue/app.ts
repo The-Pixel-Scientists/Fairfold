@@ -26,6 +26,8 @@ export const app: SchemaCatalogue = {
     // Public tenant pages and sign-in, with no tenant set (ADR 0019).
     ['app.public_tenant(text)', ['app_api', 'app_auth']],
     ['app.public_tenant_logo(text)', ['app_api']],
+    // A funder's own CSS for its portal by slug, with no tenant set (ADR 0046).
+    ['app.public_portal_css(text, uuid)', ['app_api']],
     // A tenant's allowed embedding origins by slug, with no tenant set (ADR 0035).
     ['app.embed_origins(text)', ['app_api']],
     // The operator command alone (ADR 0019).
@@ -79,10 +81,29 @@ export const app: SchemaCatalogue = {
           ...['tenant_id', 'brand_colour', 'preset', 'logo_type', 'tokens'].map(
             (column) => `SELECT on column app.tenant_theme.${column}`,
           ),
+          ...['tenant_id', 'css'].map((column) => `SELECT on column app.portal_css.${column}`),
         ],
         policies: [
           'app.tenant policy public_tenant_select',
           'app.tenant_theme policy public_tenant_select',
+          'app.portal_css policy public_tenant_select',
+        ],
+      },
+    ],
+    [
+      'app.public_portal_css(text, uuid)',
+      {
+        owner: 'owner_app_public_portal_css',
+        rights: [
+          'USAGE on schema app',
+          ...['id', 'slug', 'status'].map((column) => `SELECT on column app.tenant.${column}`),
+          ...['tenant_id', 'css', 'draft', 'draft_id'].map(
+            (column) => `SELECT on column app.portal_css.${column}`,
+          ),
+        ],
+        policies: [
+          'app.tenant policy public_portal_css_select',
+          'app.portal_css policy public_portal_css_select',
         ],
       },
     ],
@@ -237,6 +258,10 @@ export const app: SchemaCatalogue = {
             (column) => `SELECT on column forms.respondent_token.${column}`,
           ),
           'DELETE on forms.respondent_token',
+          ...['tenant_id', 'id', 'response_id', 'retain_until'].map(
+            (column) => `SELECT on column forms.response_note.${column}`,
+          ),
+          'DELETE on forms.response_note',
           ...['tenant_id', 'id', 'retain_until', 'respondent_person_id'].map(
             (column) => `SELECT on column forms.response.${column}`,
           ),
@@ -272,6 +297,7 @@ export const app: SchemaCatalogue = {
           'crm.import_row policy retention_delete',
           'crm.import_job policy retention_delete',
           'forms.respondent_token policy retention_delete',
+          'forms.response_note policy retention_delete',
           'forms.response policy retention_delete',
           ...[
             'rights_request',

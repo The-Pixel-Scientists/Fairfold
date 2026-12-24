@@ -2,7 +2,7 @@
 //
 // What a settings change records in `app.config_version` (architecture rule
 // 10). The entity type names what changed and the entity id is the id of the
-// row changed: `app.tenant`, `app.tenant_theme`, `app.tenant_module`,
+// row changed: `app.tenant`, `app.tenant_theme`, `app.portal_css`, `app.tenant_module`,
 // `app.retention_policy` or `app.embed_origin`. The diff lists each changed
 // field with its old and new values; a tenant's own word is recorded by its
 // key, with null for the shipped default, and its default stages as the
@@ -35,6 +35,7 @@ import { embedOriginSchema } from './embed-origins.ts';
 export const configEntityTypes = [
   'platform.tenant',
   'platform.theme',
+  'platform.portal_css',
   'platform.module',
   'platform.retention',
   'platform.embed_origins',
@@ -117,6 +118,16 @@ export const configDiffSchemas = {
       ]),
     )
     .min(1),
+  // The published stylesheet's digest, null for none (ADR 0046).
+  'platform.portal_css': z.tuple([
+    change(
+      'css',
+      z
+        .string()
+        .regex(/^[0-9a-f]{64}$/)
+        .nullable(),
+    ),
+  ]),
   'platform.module': z.tuple([change('enabled', z.boolean())]),
   // Changed only under platform.retention.manage, which takes step-up.
   'platform.retention': z.tuple([change('days', z.int().min(1).max(36_500))]),
@@ -160,6 +171,12 @@ export const configDiffSchemas = {
         // Changed only under forms.retention.manage, which takes step-up.
         change('retentionMonths', z.int().min(1)),
         change('confirmationMessage', text.nullable()),
+        change('responseLimit', z.int().min(1).nullable()),
+        change('oneEach', z.boolean()),
+        change('closedMessage', text),
+        change('sendReceipt', z.boolean()),
+        change('followUp', z.boolean()),
+        change('archivedAt', z.iso.datetime().nullable()),
       ]),
     )
     .min(1),

@@ -5,7 +5,7 @@
 // application the applicant sent and one the funder sent for them.
 
 import { visibleFields } from '@pixel-scientists/domain/forms';
-import { AnswerView, Link, buttonClassName, useParams } from '@pixel-scientists/ui';
+import { AnswerView, Link, buttonLook, useParams } from '@pixel-scientists/ui';
 
 import { applicationPath } from '../paths.ts';
 import { downloadHref } from './files.ts';
@@ -28,10 +28,7 @@ function sentView({ application, files }: ApplicationWithFiles): View {
       heading: { ...heading, intro: <p>You have not sent this application yet.</p> },
       body: (
         <div>
-          <Link
-            to={applicationPath(application.id)}
-            className={buttonClassName('primary', 'w-full sm:w-auto')}
-          >
+          <Link to={applicationPath(application.id)} {...buttonLook('primary', 'w-full sm:w-auto')}>
             Continue application
           </Link>
         </div>
@@ -58,7 +55,7 @@ function sentView({ application, files }: ApplicationWithFiles): View {
         <div>
           <Link
             to={applicationPath(application.id)}
-            className={buttonClassName('secondary', 'w-full sm:w-auto')}
+            {...buttonLook('secondary', 'w-full sm:w-auto')}
           >
             Back to your application
           </Link>

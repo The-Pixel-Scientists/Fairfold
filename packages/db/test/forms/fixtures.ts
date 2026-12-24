@@ -197,6 +197,22 @@ export const tokenRow = (tenant: TestTenant, response: string, change: Row = {})
   ...change,
 });
 
+/** A staff note about `response`. */
+export const noteRow = (tenant: TestTenant, response: string, member: string): Row => ({
+  tenant_id: tenant.id,
+  response_id: response,
+  body: 'Rang them on Tuesday.',
+  author_id: member,
+});
+
+/** `member` asking to hear about `form`'s new responses. */
+export const watcherRow = (tenant: TestTenant, form: string, member: string): Row => ({
+  tenant_id: tenant.id,
+  form_id: form,
+  membership_id: member,
+  how_often: 'soon',
+});
+
 /** Insert `row` into `table` as `role` in `tenant`, rolled back: ok, or the SQLSTATE. */
 export function insertOutcome(
   role: LoginRole,

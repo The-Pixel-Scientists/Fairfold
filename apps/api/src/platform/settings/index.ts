@@ -32,11 +32,18 @@ import { getSettingsHandler, updateSettingsHandler } from './tenant.ts';
 import { getConsentPurposesHandler, updateConsentPurposesHandler } from './consent-purposes.ts';
 import { getCustomFieldsHandler, updateCustomFieldsHandler } from './fields.ts';
 import { getNavigationHandler, updateNavigationHandler } from './navigation.ts';
+import { portalCssRoutes } from './portal-css/index.ts';
 import { getThemeHandler, updateThemeHandler } from './theme.ts';
 import { removeThemeTokensHandler, updateThemeTokensHandler } from './tokens.ts';
 import { getWordingHandler, updateWordingHandler } from './wording.ts';
 
-export const settingsRoutes = (options: { servesEmbeds: boolean }): readonly Route[] => [
+export const settingsRoutes = (options: {
+  servesEmbeds: boolean;
+  /** Whether funders may use their own CSS on the portal (ADR 0046). */
+  portalCss: boolean;
+  /** The portal's address. */
+  portalOrigin: string;
+}): readonly Route[] => [
   route(getSettings, getSettingsHandler),
   route(updateSettings, updateSettingsHandler),
   route(getWording, getWordingHandler),
@@ -55,5 +62,6 @@ export const settingsRoutes = (options: { servesEmbeds: boolean }): readonly Rou
   route(removeLogo, removeLogoHandler),
   route(listModules, listModulesHandler),
   route(switchModule, switchModuleHandler),
+  ...portalCssRoutes({ allowed: options.portalCss, portalOrigin: options.portalOrigin }),
   ...embedOriginRoutes(options),
 ];

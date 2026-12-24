@@ -30,8 +30,8 @@ export type MfaState = 'enrol' | 'verify' | 'complete' | 'not_required';
 
 /**
  * An API client, from its verified access token (ADR 0044, ADR 0055): what
- * its administrator let it read. The policy lets it reach only console
- * reads marked `outside`.
+ * its administrator let it read and change. The policy lets it reach only
+ * console routes marked `outside`.
  */
 export interface RequestClient {
   readonly id: string;
@@ -40,6 +40,8 @@ export interface RequestClient {
   readonly ceiling: OutsideCeiling;
   /** The most requests it may make in a minute, as an administrator set it (migration 0221). */
   readonly requestsPerMinute: number;
+  /** The membership that approved what it may change (ADR 0066), or null for a client that only reads. */
+  readonly changesApprovedBy: string | null;
 }
 
 /**

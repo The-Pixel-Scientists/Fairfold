@@ -13,11 +13,14 @@
 // transaction: those checks again, then the route's scope rule.
 //
 // An API client (ADR 0044, ADR 0055) comes through the same three steps
-// with its verified token in place of a session. It reaches a console read
+// with its verified token in place of a session. It reaches a console route
 // marked `outside` and nothing else, under the permissions its
 // administrator chose, and only where the route carries no more than the
 // client's ceiling. It has no membership, so no access row and no
 // break-glass grant is ever its own: a restricted record reads as missing.
+// Where it creates or changes a record (ADR 0066), the member who approved
+// its changes answers for them: the record's own columns name that member,
+// and the audit event names the client, with that member beside it.
 //
 // An agent's tool call (ADR 0048, ADR 0056) is its member's own request:
 // the same membership, permissions and reach, read at that moment. It is
@@ -29,8 +32,9 @@
 // audited. A caller learns no more from a refusal than it needs: 401 to sign
 // in, 403 for a missing permission, 404 for anything it may not know exists.
 
-import { nameSessionToken } from '@pixel-scientists/db';
+import { nameApiClient, nameSessionToken } from '@pixel-scientists/db';
 import {
+  clientChange,
   clientReach,
   proposalName,
   proposalOf,
@@ -40,6 +44,7 @@ import {
 } from '@pixel-scientists/domain/api';
 import {
   clientGrantable,
+  clientReadFor,
   funderRolesFrom,
   permissionsFor,
   switchableModuleIds,
@@ -148,9 +153,11 @@ export function checkSession(
 }
 
 /**
- * Throws unless an API client may call the route: a console read marked
- * `outside`, under a permission a client may hold and this one does, that
- * carries no more than the client's ceiling.
+ * Throws unless an API client may call the route: a console read or change
+ * marked `outside`, under a permission a client may hold and this one does,
+ * that carries no more than the client's ceiling. A change answers with the
+ * record, so it also needs the permission to read one, and a member who
+ * approved this client's changes.
  */
 function checkClient(route: RouteContract, client: NonNullable<RequestSession['client']>): void {
   const carries = clientReach(route);
@@ -161,6 +168,18 @@ function checkClient(route: RouteContract, client: NonNullable<RequestSession['c
     throw refuse(403, 'no_permission');
   }
   if (carries === 'personal' && client.ceiling !== 'personal') throw refuse(403, 'client_ceiling');
+  if (!clientChange(route)) return;
+  const reads = clientReadFor(route.permission);
+  if (reads === null || !client.permissions.includes(reads)) throw refuse(403, 'no_permission');
+  if (client.changesApprovedBy === null) throw refuse(403, 'client_route');
+}
+
+/** The member who answers for what a client does through the route, or null where it only reads. */
+function approverOf(
+  route: RouteContract,
+  client: NonNullable<RequestSession['client']>,
+): string | null {
+  return clientChange(route) ? client.changesApprovedBy : null;
 }
 
 /**
@@ -239,7 +258,9 @@ async function admit(
     // The token was verified, with the client's permissions, as the request arrived.
     checkClient(route, client);
     await moduleOn();
-    return { id: client.id, permissions: new Set(client.permissions.filter(clientGrantable)) };
+    // A record a client makes or changes names the member who approved that. A read names no one.
+    const id = approverOf(route, client) ?? client.id;
+    return { id, permissions: new Set(client.permissions.filter(clientGrantable)) };
   }
 
   const membership = await db
@@ -297,6 +318,7 @@ export async function asMember<T>(
     async (tx) => {
       const membership = await admit(tx, session, route);
       await nameSession(tx, session, sessionProof);
+      if (session.client !== undefined) await nameApiClient(tx, session.client.id);
 
       const resolver = resolvers[route.scope];
       if (resolver === undefined) throw new Error(`The scope rule ${route.scope} has no resolver.`);
@@ -313,7 +335,12 @@ export async function asMember<T>(
 
       const actor: AuditActor =
         session.client !== undefined
-          ? { kind: 'client', clientId: session.client.id, requestId: context.requestId }
+          ? {
+              kind: 'client',
+              clientId: session.client.id,
+              requestId: context.requestId,
+              approvedBy: approverOf(route, session.client),
+            }
           : {
               kind: 'user',
               membershipId: membership.id,
@@ -325,6 +352,7 @@ export async function asMember<T>(
           session.tenant,
           async (own) => {
             await nameSession(own, session, sessionProof);
+            if (session.client !== undefined) await nameApiClient(own, session.client.id);
             return work(own, auditOf(own, actor));
           },
           member,

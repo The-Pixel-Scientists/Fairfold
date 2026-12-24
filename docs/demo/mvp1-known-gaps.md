@@ -31,9 +31,13 @@ and most of them are for whoever runs the install:
 
 - **Grants.** A programme's set-up file does not hold the settings of a
   community vote, or the programme's business case, risks and partners: those
-  are set up again by hand. A ranked community vote is counted by points;
-  transferable votes are not offered.
-- **CRM.** It links to no other system, such as Twenty or Salesforce.
+  are set up again by hand. A later file of past applications and payments
+  compares dates, outcomes and amounts only, and adds decisions made since: it
+  does not notice a changed answer or title. A ranked community vote is counted
+  by points; transferable votes are not offered.
+- **CRM.** It sends nothing back to another system. An import never changes a
+  person's email address or a registered number already on a record, and cannot
+  empty a field.
 - **Due Diligence.** No politically exposed person or adverse-media checks.
   Filling in a visit with no signal comes with the Field App. Screening reads
   the UK sanctions list only where the operator has set
@@ -42,7 +46,10 @@ and most of them are for whoever runs the install:
   screening alone to clear anyone.
 - **Forms.** A form on a funder's own website takes no files, and only a form
   that needs no sign-in can go there. The Compose kit and the Helm chart serve
-  it; the Google Cloud module and the demo do not yet.
+  it; the Google Cloud module and the demo do not yet. There is no waiting
+  list: when someone gives up a place, staff mark their response as spam or
+  raise the limit. Only people who sign in can be emailed a receipt or held
+  to one response.
 - **Data Protection.** People send a request from the applicant portal, but
   the export does not come back to them there: staff check it and send it.
   Closed requests and breaches go after six years unless a funder sets its
@@ -82,11 +89,13 @@ and most of them are for whoever runs the install:
 - **Communications.** The public page of what a funder funds is one page in a
   fixed layout, with the funder's own words, look and choice of what it shows.
   Stories take pictures and not video.
-- **Integrations.** API clients read and do not change. Agents read, and
+- **Integrations.** API clients change organisations, people, CRM records and
+  lists, results and events, and only read everything else. Agents read, and
   save drafts for a person to use, and propose six kinds of change for a
-  person to decide on.
-  There is no software development kit, and nothing brings data in from the
-  system a funder uses today.
+  person to decide on. The TypeScript client for developers is in the
+  repository and not yet published to a registry. Data comes in from the
+  system a funder uses today as CSV files that a person checks, not by itself
+  on a timer.
 - **Organisation Profile** (after v1.0). An operator makes a charity's
   workspace; there is no sign-up page. The charity and the funder must be on
   the same install, and a profile does not fill in an application's answers.
@@ -140,6 +149,9 @@ These are not part of v1.0. They go into the releases after it.
   operator switches it on, and nobody independent has reviewed it yet. The
   Google Cloud module and the hosted demo have no switch for it. Staff at a
   domain cannot be made to use single sign-on.
+- **A portal's own stylesheet** is not tested for accessibility, and the funder
+  says so when it publishes one. It does not reach forms shown on other
+  websites, emails or documents.
 - **Dates, times and numbers** follow the country a funder chooses, and each
   person can choose their own. Every word on the screens is still English, so
   a date in the German format reads "1 April 2027" in words.
@@ -169,7 +181,8 @@ thinner than they look:
   reserved for examples. Mail to one is counted as sent and never handed to a
   mail server, so a mailing there reads as sent and reaches nobody.
 - **Integrations.** The seeded API client's secret was shown to no one, so
-  it cannot be used: make a new client to try the API. The seeded webhook
+  it cannot be used, and nor can the events system's: make a new client to try
+  the API. The seeded webhook
   is paused and points under example.org, so the demo calls no outside
   address. The **Office assistant** agent
   and Callum's connections to it are seeded, but its return address is under

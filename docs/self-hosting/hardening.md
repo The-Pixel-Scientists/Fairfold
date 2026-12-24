@@ -66,6 +66,9 @@ not about your server.
 - [ ] SAML is off unless an organisation needs it (`TPS_AUTH_SAML`, or
       `api.saml` on Kubernetes): it has had no independent review yet
       ([install.md](install.md#saml-single-sign-on)).
+- [ ] You have decided whether organisations may use a stylesheet of their own
+      on the portal. It is on by default, and `TPS_PORTAL_CSS=off` stops it
+      ([portal-stylesheet.md](portal-stylesheet.md#switch-it-off)).
 - [ ] Leavers are removed on their last day
       ([team and roles](../admin/team-and-roles.md)).
 

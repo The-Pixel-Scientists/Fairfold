@@ -20,7 +20,7 @@ import {
   Link,
   RadioGroup,
   Tag,
-  buttonClassName,
+  buttonLook,
   useWording,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -286,10 +286,7 @@ function Events({ first }: { first: MyEvents }) {
       <EmptyState
         title="There are no events for you to book"
         action={
-          <Link
-            to={MY_MEMBERSHIP_PATH}
-            className={buttonClassName('secondary', 'w-full sm:w-auto')}
-          >
+          <Link to={MY_MEMBERSHIP_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
             See your membership
           </Link>
         }

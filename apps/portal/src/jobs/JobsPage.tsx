@@ -6,7 +6,7 @@
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { listPublicJobs } from '@pixel-scientists/people/contracts';
 import type { PublicJob, PublicJobList } from '@pixel-scientists/people/contracts';
-import { EmptyState, FormField, Input, Link, buttonClassName } from '@pixel-scientists/ui';
+import { EmptyState, FormField, Input, Link, buttonLook } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -45,7 +45,7 @@ function Job({ job, timeZone }: { job: PublicJob; timeZone: string }) {
         className="flex flex-col gap-2 sm:grid sm:grid-cols-2 sm:gap-x-6"
       />
       <div className="border-t border-divider pt-4">
-        <Link to={jobPath(job.id)} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+        <Link to={jobPath(job.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Read more <span className="sr-only">about {job.title}</span>
         </Link>
       </div>

@@ -28,6 +28,7 @@ what you run came from that release
 - [Administrator guide](../admin/README.md): everything an organisation's
   administrator does in the console, once it is running.
 - [Funder stylesheets](funder-stylesheet.md),
+  [a portal's own stylesheet](portal-stylesheet.md),
   [warehouse snapshots](warehouse-snapshot.md),
   [logging emails against records](logged-email.md) and
   [open grants data for the Funding Map](open-grants.md).

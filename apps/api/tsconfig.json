@@ -21,6 +21,9 @@
       "path": "../../packages/db"
     },
     {
+      "path": "../../packages/sdk"
+    },
+    {
       "path": "../../modules/party/tsconfig.server.json"
     },
     {

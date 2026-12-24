@@ -36,6 +36,7 @@ import { decodeCursor, encodeCursor } from '../staff/forms.ts';
 import {
   responseRefusals,
   type Args,
+  type OpenForm,
   type ResponseContext,
   type ResponseDependencies,
 } from './context.ts';
@@ -94,16 +95,39 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     return cleaned;
   }
 
-  async function getPortalForm({ tx, input }: Args<Tx, { params: { formId: string } }>) {
-    const form = await store(tx).openForm(input.params.formId);
+  /**
+   * The form, and whether the caller can answer it now. Someone who has
+   * given a form its one response is told that first, whatever else is true
+   * of the form: their response is what they came for.
+   */
+  async function standing(tx: Tx, context: ResponseContext, formId: string) {
+    const form = await store(tx).openForm(formId);
     if (form === undefined) throw deps.notFound();
+    const personId = form.oneEach ? await store(tx).personFor(context.session.userId) : null;
+    const responseId = personId === null ? null : await store(tx).answered(formId, personId);
+    return { form, responseId, state: responseId === null ? form.state : ('answered' as const) };
+  }
+
+  /** The form, or the problem for one that takes nothing from the caller now. */
+  async function answerable(tx: Tx, context: ResponseContext, formId: string): Promise<OpenForm> {
+    const { form, state } = await standing(tx, context, formId);
+    if (state !== 'open') throw deps.cannotAnswer(state);
+    return form;
+  }
+
+  async function getPortalForm({ tx, context, input }: Args<Tx, { params: { formId: string } }>) {
+    const { form, responseId, state } = await standing(tx, context, input.params.formId);
+    const open = state === 'open';
     return {
       id: form.id,
+      state,
       title: form.title,
-      description: form.description ?? '',
+      description: open ? (form.description ?? '') : '',
       closesAt: form.closesAt === null ? null : iso(form.closesAt),
-      formVersionId: form.formVersionId,
-      definition: definitionOf(form.definition),
+      closedMessage: state === 'closed' || state === 'full' ? form.closedMessage : '',
+      responseId,
+      formVersionId: open ? form.formVersionId : null,
+      definition: open ? definitionOf(form.definition) : null,
     };
   }
 
@@ -135,6 +159,7 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     input,
   }: Args<Tx, { params: { formId: string }; body: PortalAnswersInput }>) {
     const { formId } = input.params;
+    await answerable(tx, context, formId);
     const answers = await checked(tx, formId, input.body, 'draft');
     const personId = await ownPerson(tx, context);
     const saved = await store(tx).saveDraft(
@@ -162,6 +187,7 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
       responseId: found.responseId,
       submittedAt: iso(found.submittedAt),
       confirmationMessage: found.confirmationMessage,
+      emailed: found.emailed && deps.queueReceipt !== undefined,
     };
   }
 
@@ -171,15 +197,19 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     input,
   }: Args<Tx, { params: { formId: string }; body: PortalAnswersInput }>) {
     const { formId } = input.params;
+    const form = await answerable(tx, context, formId);
     const answers = await checked(tx, formId, input.body, 'submit');
     const personId = await ownPerson(tx, context);
-    const responseId = await store(tx).submit(
+    const submitted = await store(tx).submit(
       formId,
       personId,
       input.body.formVersionId,
       answers,
       context.membership.id,
     );
+    // The last place, or the person's one response, went while this request ran.
+    if (submitted.code !== 'ok') throw deps.cannotAnswer(submitted.code);
+    const { responseId } = submitted;
     if (deps.saveAnswers !== undefined) {
       const version = await store(tx).signedInVersion(formId, input.body.formVersionId);
       if (version !== undefined) {
@@ -201,6 +231,12 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
       },
       subjectPartyId: personId,
     });
+    if (form.sendReceipt) {
+      await deps.queueReceipt?.(tx, responseId, {
+        requestId: context.requestId,
+        membershipId: context.membership.id,
+      });
+    }
     return receipt(tx, responseId, personId);
   }
 
@@ -277,8 +313,8 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
 }
 
 /**
- * The portal routes' scope rules (ADR 0004): a form that takes signed-in
- * answers now, and the caller's own responses. A list names no response, and
+ * The portal routes' scope rules (ADR 0004): a form for people who sign in,
+ * published, opened and not archived, and the caller's own responses. A list names no response, and
  * its handler lists only the caller's own.
  */
 export function portalResolvers<Tx>({ store }: Pick<ResponseDependencies<Tx>, 'store'>) {

@@ -29,7 +29,7 @@ import {
   Tag,
   Textarea,
   FormField,
-  buttonClassName,
+  buttonLook,
   useLeaveGuard,
   useParams,
 } from '@pixel-scientists/ui';
@@ -365,10 +365,7 @@ function Mine({ first }: { first: MyApplication }) {
             application. If you have answered them, you can read or withdraw your answers.
           </p>
           <div>
-            <Link
-              to={jobEqualityPath(id)}
-              className={buttonClassName('secondary', 'w-full sm:w-auto')}
-            >
+            <Link to={jobEqualityPath(id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
               Equality monitoring questions
             </Link>
           </div>

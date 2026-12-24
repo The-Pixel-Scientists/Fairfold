@@ -5,7 +5,7 @@
 
 import { getPublicMembership } from '@pixel-scientists/membership/contracts';
 import type { PublicGrade } from '@pixel-scientists/membership/contracts';
-import { EmptyState, Link, buttonClassName } from '@pixel-scientists/ui';
+import { EmptyState, Link, buttonLook } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -53,10 +53,7 @@ function Grade({ grade, currency }: { grade: PublicGrade; currency: string }) {
         </div>
       )}
       <div className="border-t border-divider pt-4">
-        <Link
-          to={membershipJoinPath(grade.id)}
-          className={buttonClassName('primary', 'w-full sm:w-auto')}
-        >
+        <Link to={membershipJoinPath(grade.id)} {...buttonLook('primary', 'w-full sm:w-auto')}>
           Join <span className="sr-only">as {grade.name}</span>
         </Link>
       </div>

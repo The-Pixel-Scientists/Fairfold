@@ -39,6 +39,22 @@ export type ResponseRoute = (typeof responseRoutes)[number];
 /** A form is a draft until its first version is published. */
 export const formStatuses = ['draft', 'published'] as const;
 
+/** What a list of forms shows: drafts, published forms, or the archived ones, which every other list leaves out. */
+export const formViews = [...formStatuses, 'archived'] as const;
+
+/** Whether a form takes answers now. A form that has all the responses it takes is full. */
+export const formStates = ['open', 'closed', 'full'] as const;
+
+export type FormState = (typeof formStates)[number];
+
+/** The most responses a form may be limited to. */
+export const MAX_RESPONSE_LIMIT = 100_000;
+
+/** How far staff have got with a response. A funder may rename each (wording keys form_follow_up.*). */
+export const followUpStates = ['new', 'in_hand', 'done'] as const;
+
+export type FollowUpState = (typeof followUpStates)[number];
+
 export const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 /** The same, except a line break. */
 export const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;

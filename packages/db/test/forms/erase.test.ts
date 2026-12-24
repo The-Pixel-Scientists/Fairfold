@@ -3,7 +3,8 @@
 // Erasure of forms data (migration 0079, ADR 0027). forms.erase_subject runs
 // only for app_worker, only for a party already erased in the transaction's
 // tenant; it keeps only the answers the pinned version classifies public or
-// internal, deletes nothing, leaves anonymous responses alone and, called
+// internal, removes the notes staff wrote about that person's responses and
+// nothing else, leaves anonymous responses alone and, called
 // again after a restore, clears the restored answers. Nothing then adds or
 // changes the erased person's answers, though they may be cleared. An
 // anonymous response, found by its id or reference, is erased by app_api
@@ -18,6 +19,7 @@ import {
   asRoleIn,
   createTestTenant,
   insertRow,
+  outcome,
   type TestTenant,
 } from '../tenants.ts';
 import {
@@ -25,6 +27,7 @@ import {
   ANSWERS,
   anonymousRow,
   formRow,
+  noteRow,
   publishVersion,
   responseRow,
   SIGNED_IN_DEFINITION,
@@ -77,6 +80,9 @@ beforeAll(async () => {
     );
     anonymous = await insertRow(client, 'forms.response', anonymousRow(tenant, parts));
     token = await insertRow(client, 'forms.respondent_token', tokenRow(tenant, anonymous));
+    for (const response of [submitted, live]) {
+      await insertRow(client, 'forms.response_note', noteRow(tenant, response, parts.member));
+    }
   });
 }, 60_000);
 
@@ -90,6 +96,16 @@ const answers = () =>
       [[submitted, special, live, anonymous]],
     );
     return Object.fromEntries(rows.map((row) => [row.id, [row.status, row.answers]]));
+  });
+
+/** The responses that still hold a note. */
+const noted = () =>
+  asMigratorIn(tenant.id, async (client) => {
+    const { rows } = await client.query<{ response_id: string }>(
+      'SELECT response_id FROM forms.response_note WHERE response_id = ANY ($1)',
+      [[submitted, special, live, anonymous]],
+    );
+    return rows.map((row) => row.response_id);
   });
 
 const cleared = () => ({
@@ -106,7 +122,7 @@ describe('forms.erase_subject', { timeout: 60_000 }, () => {
     expect((await clearForms(null)).code).toBe('55000');
   });
 
-  it('keeps only public and internal answers, deletes nothing, and counts', async () => {
+  it('keeps only public and internal answers, removes only notes about them, and counts', async () => {
     const request = await asMigratorIn(tenant.id, (client) =>
       addErasureRequest(client, tenant, parts.member, parts.person),
     );
@@ -115,9 +131,13 @@ describe('forms.erase_subject', { timeout: 60_000 }, () => {
 
     const { row, code } = await clearForms();
     expect(code).toBeUndefined();
-    expect(row?.['counts']).toEqual({ 'forms.response': 2 });
+    expect(row?.['counts']).toEqual({ 'forms.response': 2, 'forms.response_note': 1 });
     expect(await answers()).toEqual(cleared());
-    expect((await clearForms()).row?.['counts']).toEqual({ 'forms.response': 0 });
+    expect(await noted()).toEqual([live]);
+    expect((await clearForms()).row?.['counts']).toEqual({
+      'forms.response': 0,
+      'forms.response_note': 0,
+    });
   });
 
   it('clears the restored answers again after a restore', async () => {
@@ -135,8 +155,25 @@ describe('forms.erase_subject', { timeout: 60_000 }, () => {
       await client.query('ALTER TABLE forms.response ENABLE TRIGGER keep_response');
       await client.query('ALTER TABLE forms.response ENABLE TRIGGER refuse_erased_answers');
     });
-    expect((await clearForms()).row?.['counts']).toEqual({ 'forms.response': 2 });
+    expect((await clearForms()).row?.['counts']).toEqual({
+      'forms.response': 2,
+      'forms.response_note': 0,
+    });
     expect(await answers()).toEqual(cleared());
+  });
+
+  it('takes no new note about a response of theirs', async () => {
+    const note = (response: string) =>
+      asRoleIn('app_api', tenant.id, (client) =>
+        outcome(
+          client,
+          `INSERT INTO forms.response_note (tenant_id, response_id, body, author_id)
+           VALUES ($1, $2, 'Synthetic note.', $3)`,
+          [tenant.id, response, parts.member],
+        ),
+      );
+    expect(await note(submitted)).toBe('55000');
+    expect(await note(live)).toBe('ok');
   });
 
   it('refuses a new response from the erased person', async () => {

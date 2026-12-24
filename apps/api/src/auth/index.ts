@@ -25,8 +25,11 @@
 //     must come to the console's host with no `Origin` at all, as JSON. It
 //     reads a bearer token and never a cookie, so a page has nothing to
 //     ride on, and a request that names any origin is refused.
-//     With SAML on, a provider's answer (ADR 0010) is a third exemption: a
-//     form posted by the browser from the provider's own site, so from any
+//     An API client's change or search (ADR 0066) is a third exemption: no
+//     `Origin`, one of our own access tokens, JSON, and only a route whose
+//     contract lets a client call it. Its cookies are never read either.
+//     With SAML on, a provider's answer (ADR 0010) is a fourth: a form
+//     posted by the browser from the provider's own site, so from any
 //     `Origin`, to exactly the SAML ACS route on the console's host. Its
 //     authority is the provider's signature on an answer to a request of
 //     ours. The route reads no cookie and signs nobody in.
@@ -41,6 +44,7 @@ import {
 } from '@pixel-scientists/db';
 import {
   apiBasePath,
+  clientReach,
   isRawBody,
   rawUploadContentType,
   type RouteContract,
@@ -52,6 +56,7 @@ import type { FastifyBaseLogger, FastifyPluginAsync, FastifyRequest } from 'fast
 import type { Config } from '../config.ts';
 import type { AuthModule } from '../context.ts';
 import type { Sender } from '../email/sender.ts';
+import { CLIENT_BEARER } from '../modules/connect-secrets.ts';
 import { ApiError } from '../problems.ts';
 import { isRegisteredFromContract, registerRoutes } from '../routes/register.ts';
 import { setOldestAuditCopyProvider } from '../telemetry/index.ts';
@@ -276,6 +281,25 @@ function isInboundMailRequest(request: FastifyRequest): boolean {
 }
 
 /**
+ * Whether the request is an API client changing or looking up a record (ADR
+ * 0066): a request with no `Origin` and an access token of our own form, to
+ * a route whose contract lets a client call it. A browser always names its
+ * origin on a change, so a page cannot use this, and a request with such a
+ * token has its cookies ignored: the token alone says who calls, and the
+ * policy checks it before anything runs.
+ */
+function isClientRequest(request: FastifyRequest): boolean {
+  const { config } = request.routeOptions;
+  return (
+    request.headers.origin === undefined &&
+    request.headers.authorization?.startsWith(CLIENT_BEARER) === true &&
+    isRegisteredFromContract({ config }) &&
+    'contract' in config &&
+    clientReach(config.contract as RouteContract) !== null
+  );
+}
+
+/**
  * Whether the request is to the agent endpoint (ADR 0056): the one route
  * registered with `agentEndpoint`, which reads a bearer token and never a
  * cookie.
@@ -454,6 +478,8 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
       if (resolved !== 'console' || request.headers.origin !== undefined) {
         return new ApiError(403, undefined, { reason: 'origin' });
       }
+    } else if (resolved === 'console' && isClientRequest(request)) {
+      return notJson(request);
     } else if (request.headers.origin !== settings.origins[resolved]) {
       return new ApiError(403, undefined, { reason: 'origin' });
     }

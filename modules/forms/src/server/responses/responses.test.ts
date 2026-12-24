@@ -22,6 +22,7 @@ const OTHER = 'c4d81b2f-7e65-4a03-8f9c-1b5e6a2d3c47';
 const VERSION = '0b6f3c1e-58a2-4d1b-9c47-2e8d5f1a7b30';
 const PERSON = '2e8d5f1a-7b30-4c1d-9c47-58a20b6f3c1e';
 const MEMBER = '6f1c2d3e-4a5b-4c6d-8e7f-a0b1c2d3e4f5';
+const COLLEAGUE = '9d2f4b6a-1c3e-4f5a-8b7c-0e1d2c3b4a59';
 const TOKEN = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE';
 const KEY = new Uint8Array(32).fill(2);
 
@@ -62,6 +63,9 @@ const summary: SummaryRow = {
   submittedAt: new Date('2027-03-01T10:00:00.123Z'),
   sentWithoutCheck: false,
   spamReason: null,
+  followUp: 'new',
+  assignedTo: null,
+  followedUpAt: null,
 };
 
 const detail = (change: Partial<DetailRow> = {}): DetailRow => ({
@@ -76,7 +80,10 @@ const openForm: OpenForm = {
   title: 'Feedback',
   description: null,
   closesAt: null,
-  confirmationMessage: 'Thank you.',
+  closedMessage: 'Come back next year.',
+  state: 'open',
+  oneEach: false,
+  sendReceipt: false,
   formVersionId: VERSION,
   definition,
 };
@@ -85,6 +92,7 @@ function setup(store: Partial<ResponseStore> = {}, hashKey: Uint8Array | null = 
   const written: { action: string; entityId: string; [key: string]: unknown }[] = [];
   const read: { action: string; entityId: string; subjectPartyId?: string }[] = [];
   const context: ResponseContext = {
+    requestId: 'request-1',
     membership: { id: MEMBER },
     session: { userId: 'user-1', email: () => Promise.resolve('ada@example.org') },
     audit: {
@@ -98,9 +106,11 @@ function setup(store: Partial<ResponseStore> = {}, hashKey: Uint8Array | null = 
       },
     },
   };
+  const queueReceipt = vi.fn(() => Promise.resolve());
   const ensurePerson = vi.fn(() => Promise.resolve({ personId: PERSON, created: true }));
   const full = {
-    formExists: () => Promise.resolve(true),
+    form: () => Promise.resolve({ responseLimit: null, followUp: true }),
+    openForm: () => Promise.resolve(openForm),
     personFor: () => Promise.resolve(PERSON),
     signedInVersion: () => Promise.resolve({ id: VERSION, definition }),
     ...store,
@@ -109,13 +119,18 @@ function setup(store: Partial<ResponseStore> = {}, hashKey: Uint8Array | null = 
     notFound: () => new Error('not found'),
     refuse: (status, detail, errors) => Object.assign(new Error(detail), { status, errors }),
     formChanged: () => new Error('form changed'),
+    cannotAnswer: (why) => new Error(`form ${why}`),
+    memberNames: (_tx, ids) =>
+      Promise.resolve(new Map(ids.map((id) => [id, id === MEMBER ? 'Ada Byron' : null]))),
+    responseReaders: () => Promise.resolve([MEMBER, COLLEAGUE]),
+    queueReceipt,
     store: () => full,
     hashKey: hashKey ?? undefined,
     ensurePerson,
   };
   const handlers = responseHandlers(deps);
   const args = <I>(input: I) => ({ tx: null, context, input });
-  return { handlers, args, written, read, ensurePerson };
+  return { handlers, args, written, read, ensurePerson, queueReceipt };
 }
 
 describe('reading a response as staff', () => {
@@ -202,7 +217,7 @@ describe('listing responses', () => {
       ),
     ).rejects.toMatchObject({ status: 400 });
 
-    const missing = setup({ formExists: () => Promise.resolve(false) });
+    const missing = setup({ form: () => Promise.resolve(undefined) });
     await expect(
       missing.handlers.listResponses(missing.args({ params: { formId: OTHER }, query })),
     ).rejects.toThrow('not found');
@@ -265,6 +280,147 @@ describe('marking spam', () => {
   });
 });
 
+describe('following a response up', () => {
+  const input = (followUp: 'new' | 'in_hand' | 'done', assignedTo: string | null) => ({
+    params: { responseId: ID },
+    body: { followUp, assignedTo },
+  });
+
+  it('records only what changed, with who it is about, and names whoever has it', async () => {
+    const at = new Date('2027-03-02T09:00:00Z');
+    const setFollowUp = vi.fn(() => Promise.resolve(at));
+    const { handlers, args, written } = setup({
+      find: () => Promise.resolve(detail()),
+      setFollowUp,
+    });
+
+    const after = await handlers.followUpResponse(args(input('new', MEMBER)));
+
+    expect(setFollowUp).toHaveBeenCalledWith(ID, { followUp: 'new', assignedTo: MEMBER }, MEMBER);
+    expect(after).toMatchObject({
+      followUp: 'new',
+      assignedTo: { membershipId: MEMBER, name: 'Ada Byron' },
+      followedUpAt: at.toISOString(),
+    });
+    expect(written).toEqual([
+      {
+        action: 'forms.response.followed_up',
+        entityId: ID,
+        changes: { 'forms.response.assigned_to': { before: null, after: MEMBER } },
+        subjectPartyId: PERSON,
+      },
+    ]);
+  });
+
+  it('writes nothing when nothing changes, and refuses someone who cannot read responses', async () => {
+    const setFollowUp = vi.fn();
+    const { handlers, args, written } = setup({
+      find: () => Promise.resolve(detail()),
+      setFollowUp,
+    });
+    await handlers.followUpResponse(args(input('new', null)));
+    await expect(handlers.followUpResponse(args(input('done', OTHER)))).rejects.toMatchObject({
+      status: 400,
+      errors: [{ field: 'body.assignedTo' }],
+    });
+    expect(setFollowUp).not.toHaveBeenCalled();
+    expect(written).toEqual([]);
+  });
+
+  it('leaves a response with someone who can no longer read it until it is given away', async () => {
+    const setFollowUp = vi.fn(() => Promise.resolve(new Date()));
+    const { handlers, args } = setup({
+      find: () => Promise.resolve(detail({ assignedTo: OTHER })),
+      setFollowUp,
+    });
+    const after = await handlers.followUpResponse(args(input('done', OTHER)));
+    expect(after.assignedTo).toEqual({ membershipId: OTHER, name: null });
+  });
+
+  it('adds a note without putting its words in the audit log', async () => {
+    const note = {
+      id: OTHER,
+      body: 'Rang them on Tuesday.',
+      authorId: MEMBER,
+      createdAt: new Date('2027-03-02T09:00:00Z'),
+    };
+    const { handlers, args, written } = setup({
+      find: () => Promise.resolve(detail()),
+      addNote: () => Promise.resolve(OTHER),
+      notes: () => Promise.resolve([note]),
+    });
+
+    const added = await handlers.addResponseNote(
+      args({ params: { responseId: ID }, body: { body: note.body } }),
+    );
+
+    expect(added).toMatchObject({ body: note.body, author: { name: 'Ada Byron' } });
+    expect(written).toMatchObject([
+      { action: 'forms.response_note.added', entityId: OTHER, subjectPartyId: PERSON },
+    ]);
+    expect(JSON.stringify(written)).not.toContain('Tuesday');
+    const { assignable } = await handlers.listResponseNotes(args({ params: { responseId: ID } }));
+    expect(assignable.map(({ membershipId }) => membershipId).sort()).toEqual(
+      [MEMBER, COLLEAGUE].sort(),
+    );
+  });
+
+  it('refuses a note about someone who has been erased', async () => {
+    const { handlers, args, written } = setup({
+      find: () => Promise.resolve(detail()),
+      addNote: () => Promise.resolve(null),
+    });
+    await expect(
+      handlers.addResponseNote(args({ params: { responseId: ID }, body: { body: 'A note' } })),
+    ).rejects.toMatchObject({ status: 409, message: responseRefusals.erased });
+    expect(written).toEqual([]);
+  });
+
+  it('shows only the caller’s own, or those nobody has', async () => {
+    const list = vi.fn(() => Promise.resolve([]));
+    const { handlers, args } = setup({ list });
+    for (const [assigned, assignedTo] of [
+      ['me', MEMBER],
+      ['nobody', null],
+    ] as const) {
+      await handlers.listResponses(
+        args({ params: { formId: OTHER }, query: { view: 'received', assigned } }),
+      );
+      expect(list).toHaveBeenLastCalledWith(
+        OTHER,
+        { view: 'received', followUp: undefined, assignedTo },
+        expect.any(Object),
+        null,
+        51,
+      );
+    }
+  });
+
+  it('counts how far staff have got only for a form that is followed up', async () => {
+    const totals = {
+      received: 3,
+      signedIn: 3,
+      anonymous: 0,
+      sentWithoutCheck: 0,
+      spam: 0,
+      followUp: { new: 1, inHand: 1, done: 1 },
+    };
+    const form = (followUp: boolean) =>
+      setup({
+        form: () => Promise.resolve({ responseLimit: 40, followUp }),
+        totals: () => Promise.resolve(totals),
+      });
+    for (const followUp of [true, false]) {
+      const { handlers, args } = form(followUp);
+      const answer = await handlers.getResponseTotals(
+        args({ params: { formId: OTHER }, query: {} }),
+      );
+      expect(answer.responseLimit).toBe(40);
+      expect(answer.followUp).toEqual(followUp ? totals.followUp : null);
+    }
+  });
+});
+
 describe('answering as a signed-in person', () => {
   const body = (answers: Record<string, unknown>, formVersionId = VERSION) => ({
     params: { formId: OTHER },
@@ -272,13 +428,14 @@ describe('answering as a signed-in person', () => {
   });
 
   it('submits cleaned answers against the version named, and audits it with the person', async () => {
-    const submit = vi.fn(() => Promise.resolve(ID));
+    const submit = vi.fn(() => Promise.resolve({ code: 'ok' as const, responseId: ID }));
     const receipt = {
       responseId: ID,
       submittedAt: new Date('2027-03-01T10:00:00Z'),
       confirmationMessage: 'Thank you.',
+      emailed: false,
     };
-    const { handlers, args, written, ensurePerson } = setup({
+    const { handlers, args, written, ensurePerson, queueReceipt } = setup({
       submit,
       receipt: () => Promise.resolve(receipt),
       personFor: () => Promise.resolve(null),
@@ -300,13 +457,94 @@ describe('answering as a signed-in person', () => {
       responseId: ID,
       submittedAt: '2027-03-01T10:00:00.000Z',
       confirmationMessage: 'Thank you.',
+      emailed: false,
     });
+    expect(queueReceipt).not.toHaveBeenCalled();
     expect(written.map(({ action }) => action)).toEqual([
       'party.person.created',
       'forms.response.submitted',
     ]);
     expect(written[1]).toMatchObject({ entityId: ID, subjectPartyId: PERSON });
     expect(JSON.stringify(written)).not.toContain('good');
+  });
+
+  it('queues a receipt where the form sends them, and says so', async () => {
+    const { handlers, args, queueReceipt } = setup({
+      openForm: () => Promise.resolve({ ...openForm, sendReceipt: true }),
+      submit: () => Promise.resolve({ code: 'ok', responseId: ID }),
+      receipt: () =>
+        Promise.resolve({
+          responseId: ID,
+          submittedAt: new Date('2027-03-01T10:00:00Z'),
+          confirmationMessage: '',
+          emailed: true,
+        }),
+    });
+
+    const answered = await handlers.submitMyResponse(args(body({ f_rating: 'good' })));
+
+    expect(answered.emailed).toBe(true);
+    expect(queueReceipt).toHaveBeenCalledWith(null, ID, {
+      requestId: 'request-1',
+      membershipId: MEMBER,
+    });
+  });
+
+  it.each(['closed', 'full'] as const)(
+    'shows a %s form without its questions, and takes no draft or response',
+    async (state) => {
+      const submit = vi.fn();
+      const saveDraft = vi.fn();
+      const { handlers, args } = setup({
+        openForm: () => Promise.resolve({ ...openForm, state }),
+        submit,
+        saveDraft,
+      });
+
+      expect(await handlers.getPortalForm(args({ params: { formId: OTHER } }))).toEqual({
+        id: OTHER,
+        state,
+        title: 'Feedback',
+        description: '',
+        closesAt: null,
+        closedMessage: 'Come back next year.',
+        responseId: null,
+        formVersionId: null,
+        definition: null,
+      });
+      const answers = args(body({ f_rating: 'good' }));
+      await expect(handlers.submitMyResponse(answers)).rejects.toThrow(`form ${state}`);
+      await expect(handlers.saveMyFormDraft(answers)).rejects.toThrow(`form ${state}`);
+      expect(submit).not.toHaveBeenCalled();
+      expect(saveDraft).not.toHaveBeenCalled();
+    },
+  );
+
+  it('leads someone to the one response they gave, even once the form has closed', async () => {
+    const { handlers, args } = setup({
+      openForm: () => Promise.resolve({ ...openForm, oneEach: true, state: 'closed' }),
+      answered: (formId, personId) =>
+        Promise.resolve(formId === OTHER && personId === PERSON ? ID : null),
+    });
+    expect(await handlers.getPortalForm(args({ params: { formId: OTHER } }))).toMatchObject({
+      state: 'answered',
+      responseId: ID,
+      closedMessage: '',
+      definition: null,
+    });
+    await expect(handlers.submitMyResponse(args(body({ f_rating: 'good' })))).rejects.toThrow(
+      'form answered',
+    );
+  });
+
+  it('says why when the last place goes while the request runs, and audits no response', async () => {
+    const { handlers, args, written } = setup({
+      submit: () => Promise.resolve({ code: 'full' }),
+    });
+    await expect(handlers.submitMyResponse(args(body({ f_rating: 'good' })))).rejects.toThrow(
+      'form full',
+    );
+    expect(written).toEqual([]);
   });
 
   it('answers form-changed for a version the form does not take, and stores nothing', async () => {
@@ -534,6 +772,90 @@ describe('counting and downloading answers', () => {
     expect(read).toEqual([]);
   });
 
+  it('splits the counted questions by one of them, and holds back groups too small to say much', async () => {
+    const answered = (where: string | null, staff: number) =>
+      row(ID, { f_where: where, f_staff: staff, f_again: true });
+    const { handlers, args } = setup({
+      received: () =>
+        Promise.resolve([
+          ...[1, 2, 3, 4, 5].map((staff) => answered('web', staff)),
+          answered('friend', 50),
+          answered(null, 60),
+        ]),
+    });
+
+    const split = await handlers.compareAnswers(
+      args({ params: { formId: OTHER }, query: { by: 'f_where' } }),
+    );
+
+    expect(split).toMatchObject({
+      by: { fieldId: 'f_where' },
+      responses: 7,
+      heldBack: { groups: 1, responses: 1 },
+      unanswered: 1,
+    });
+    expect(split.groups.map(({ value, label, responses }) => [value, label, responses])).toEqual([
+      ['web', 'Website', 5],
+    ]);
+    const [web] = split.groups;
+    expect(web?.questions.map(({ fieldId }) => fieldId)).toEqual([
+      'f_topics',
+      'f_again',
+      'f_staff',
+      'f_budget',
+    ]);
+    expect(web?.questions.find(({ fieldId }) => fieldId === 'f_staff')?.numbers).toMatchObject({
+      min: 1,
+      max: 5,
+      total: 15,
+    });
+    expect(JSON.stringify(split)).not.toContain('50');
+  });
+
+  it.each(['f_topics', 'f_staff', 'f_health', 'f_nothing'])(
+    'refuses to split by %s, which has no one answer staff may read',
+    async (by) => {
+      const { handlers, args } = setup({ received: () => Promise.resolve(rows) });
+      await expect(
+        handlers.compareAnswers(args({ params: { formId: OTHER }, query: { by } })),
+      ).rejects.toMatchObject({ status: 400, errors: [{ field: 'query.by' }] });
+    },
+  );
+
+  it('counts responses over time with every day, week or month between', async () => {
+    const trend = async (first: string, last: string, counts: [string, number][]) => {
+      const { handlers, args } = setup({
+        span: () => Promise.resolve({ first, last }),
+        trend: () => Promise.resolve(new Map(counts)),
+      });
+      return handlers.getResponseTrend(args(input));
+    };
+    expect(await trend('2027-02-27', '2027-03-01', [['2027-03-01', 2]])).toEqual({
+      unit: 'day',
+      points: [
+        { from: '2027-02-27', received: 0 },
+        { from: '2027-02-28', received: 0 },
+        { from: '2027-03-01', received: 2 },
+      ],
+    });
+    // Weeks start on a Monday: 28 December 2026 holds New Year's Day.
+    const weeks = await trend('2027-01-01', '2027-03-01', [['2026-12-28', 4]]);
+    expect(weeks.unit).toBe('week');
+    expect(weeks.points[0]).toEqual({ from: '2026-12-28', received: 4 });
+    expect(weeks.points.at(-1)).toEqual({ from: '2027-03-01', received: 0 });
+    expect(weeks.points).toHaveLength(10);
+    const months = await trend('2026-01-31', '2027-02-28', [['2027-02-01', 1]]);
+    expect(months.unit).toBe('month');
+    expect(months.points).toHaveLength(14);
+    expect(months.points.at(-1)).toEqual({ from: '2027-02-01', received: 1 });
+
+    const none = setup({ span: () => Promise.resolve(null) });
+    expect(await none.handlers.getResponseTrend(none.args(input))).toEqual({
+      unit: 'day',
+      points: [],
+    });
+  });
+
   it('downloads the staff projection and records it as a read of the form', async () => {
     const { handlers, args, read } = setup({ received: () => Promise.resolve(rows) });
 
@@ -552,7 +874,7 @@ describe('counting and downloading answers', () => {
     const summary = await handlers.getAnswerSummary(args(input));
     expect(summary).toMatchObject({ responses: 5000, more: true });
 
-    const gone = setup({ formExists: () => Promise.resolve(false) });
+    const gone = setup({ form: () => Promise.resolve(undefined) });
     await expect(gone.handlers.exportResponses(gone.args(input))).rejects.toThrow('not found');
     expect(gone.read).toEqual([]);
   });

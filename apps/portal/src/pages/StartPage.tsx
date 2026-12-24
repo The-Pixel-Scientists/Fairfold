@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Link, buttonClassName, useSession } from '@pixel-scientists/ui';
+import { Link, buttonLook, useSession } from '@pixel-scientists/ui';
 
 import { Screen } from '../auth/Screen.tsx';
 import { PageTitle } from '../apply/parts.tsx';
@@ -32,10 +32,10 @@ function Welcome() {
         <p>Setting up takes a few minutes. You only need your email address.</p>
       </PageIntro>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <Link to={SIGN_UP_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+        <Link to={SIGN_UP_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
           Create an account
         </Link>
-        <Link to={SIGN_IN_PATH} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+        <Link to={SIGN_IN_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Sign in
         </Link>
       </div>
@@ -109,10 +109,10 @@ function Sections({ name, open }: { name: string; open: readonly string[] }) {
       </ul>
       <FundingLink />
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <Link to={SIGN_IN_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+        <Link to={SIGN_IN_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
           Sign in
         </Link>
-        <Link to={SIGN_UP_PATH} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+        <Link to={SIGN_UP_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Create an account
         </Link>
       </div>

@@ -4,10 +4,18 @@
 // Fairfold's fields by their headings (or by an earlier import's mapping),
 // and sent in pages that carry only the columns the mapping names.
 
-import { csvRecords } from '../documents/manifest.ts';
+import {
+  csvRecords,
+  distinctCells,
+  type ImportMatching,
+  type ImportMatchingInput,
+  type MatchedColumn,
+} from '@pixel-scientists/domain/platform';
+
 import {
   HISTORY_PAGE,
   HISTORY_PAGE_BYTES,
+  historyOutcomes,
   type HistoryKind,
   type HistoryMapping,
   type HistoryOutcome,
@@ -95,13 +103,7 @@ export function* historyPages(
 export function distinctValues(file: HistoryFile, heading: string, limit = 500): string[] {
   const position = file.headings.indexOf(heading);
   if (position < 0) return [];
-  const values = new Set<string>();
-  for (const row of file.rows) {
-    const value = (row[position] ?? '').trim();
-    if (value !== '') values.add(value);
-    if (values.size >= limit) break;
-  }
-  return [...values];
+  return distinctCells(file.rows, position, limit);
 }
 
 /** Words an earlier system may use for each outcome, in lower case. */
@@ -281,4 +283,78 @@ export function withOutcomes(mapping: HistoryMapping, file: HistoryFile): Histor
       return matched === null ? [] : [{ value, outcome: matched }];
     }),
   };
+}
+
+/**
+ * The mapping as a matching to keep under a name (ADR 0067). A round is left
+ * out: it belongs to one programme, and the next file may go into another.
+ */
+export function matchingOf(
+  mapping: HistoryMapping,
+): Pick<ImportMatchingInput, 'kind' | 'columns' | 'choices' | 'dates'> {
+  const columns = Object.entries(mapping.columns).flatMap(([field, heading]): MatchedColumn[] =>
+    (Array.isArray(heading) ? heading : [heading]).flatMap((each) =>
+      each === null || each === '' ? [] : [{ field, heading: each }],
+    ),
+  );
+  return {
+    kind: mapping.kind,
+    columns,
+    choices:
+      mapping.kind === 'applications'
+        ? mapping.outcomes
+            .filter(({ value }) => value.trim() !== '')
+            .map(({ value, outcome }) => ({ field: 'outcome', value, means: outcome }))
+        : [],
+    dates: mapping.dates,
+  };
+}
+
+/** A saved matching as a mapping for a file, leaving out what the file does not have. */
+export function mappingFrom(matching: ImportMatching, file: HistoryFile): HistoryMapping | null {
+  const { kind } = matching;
+  if (kind !== 'applications' && kind !== 'payments') return null;
+  const all = (field: string) =>
+    matching.columns
+      .filter((column) => column.field === field && file.headings.includes(column.heading))
+      .map(({ heading }) => heading);
+  const one = (field: string): string | null => all(field)[0] ?? null;
+  const { dates } = matching;
+  if (kind === 'payments') {
+    return {
+      kind,
+      columns: {
+        reference: one('reference') ?? '',
+        application: one('application') ?? '',
+        paidOn: one('paidOn') ?? '',
+        amount: one('amount') ?? '',
+        currency: one('currency'),
+      },
+      dates,
+    };
+  }
+  return withOutcomes(
+    {
+      kind,
+      columns: {
+        reference: one('reference') ?? '',
+        round: one('round'),
+        organisation: one('organisation'),
+        organisationName: one('organisationName'),
+        contactEmail: one('contactEmail'),
+        submittedOn: one('submittedOn') ?? '',
+        outcome: one('outcome'),
+        awarded: one('awarded'),
+        decidedOn: one('decidedOn'),
+        answers: all('answers'),
+      },
+      roundId: null,
+      outcomes: matching.choices.flatMap(({ field, value, means }) => {
+        const outcome = historyOutcomes.find((known) => known === means);
+        return field === 'outcome' && outcome !== undefined ? [{ value, outcome }] : [];
+      }),
+      dates,
+    },
+    file,
+  );
 }
