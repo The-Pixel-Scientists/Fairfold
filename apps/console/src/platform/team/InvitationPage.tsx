@@ -25,6 +25,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../../api.ts';
 import { AuthFrame } from '../../auth/AuthFrame.tsx';
+import { SessionFailed } from '../../auth/SessionFailed.tsx';
 import { useFragmentToken } from '../../auth/useFragmentToken.ts';
 import { useTenantLook } from '../settings/look.tsx';
 
@@ -137,17 +138,7 @@ function Invitation() {
     );
   }
   if (state.status === 'failed') {
-    return (
-      <>
-        <PageHeading>We could not check your session</PageHeading>
-        <p className="text-body text-muted">Check your connection, then try again.</p>
-        <div>
-          <Button variant="primary" onClick={reload}>
-            Try again
-          </Button>
-        </div>
-      </>
-    );
+    return <SessionFailed busy={state.busy} onRetry={reload} />;
   }
   if (state.status === 'ready' && state.session.mfa === 'complete') {
     return (

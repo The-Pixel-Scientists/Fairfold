@@ -115,6 +115,14 @@ describe('checking the session', () => {
     expect(await heading('Apply for a grant')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Create an account' })).toBeTruthy();
   });
+
+  it('says to wait, not to look at the connection, after too many requests', async () => {
+    stubApi({ 'GET /auth/session': problem(429, 'There have been too many requests.') });
+    openPortal('/northfield/');
+    expect(await heading('We could not connect')).toBeTruthy();
+    expect(screen.getByText(/Wait a minute/)).toBeTruthy();
+    expect(screen.queryByText(/online/)).toBeNull();
+  });
 });
 
 describe('a signed-in applicant', () => {

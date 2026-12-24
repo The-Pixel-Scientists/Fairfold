@@ -82,7 +82,9 @@ describe('redirectFor: an applicant page', () => {
   it('keeps a signed-in applicant on it, and waits while the session loads or could not be read', () => {
     expect(redirectFor('applicant', ready, '/profile', null, true)).toBeNull();
     expect(redirectFor('applicant', { status: 'loading' }, '/profile', null, false)).toBeNull();
-    expect(redirectFor('applicant', { status: 'failed' }, '/profile', null, false)).toBeNull();
+    expect(
+      redirectFor('applicant', { status: 'failed', busy: false }, '/profile', null, false),
+    ).toBeNull();
   });
 });
 
@@ -101,7 +103,7 @@ describe('redirectFor: still working it out', () => {
   it('waits while the session loads, and when it could not be read', () => {
     for (const kind of ['account', 'open'] as const) {
       expect(redirectFor(kind, { status: 'loading' }, '/', null, false)).toBeNull();
-      expect(redirectFor(kind, { status: 'failed' }, '/', null, false)).toBeNull();
+      expect(redirectFor(kind, { status: 'failed', busy: false }, '/', null, false)).toBeNull();
     }
   });
 });

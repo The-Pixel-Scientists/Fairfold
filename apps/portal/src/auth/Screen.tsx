@@ -54,8 +54,9 @@ export function Screen({ kind, children }: { kind: PageKind; children: ReactNode
         <PageColumn>
           <PageIntro title="We could not connect">
             <p>
-              Check that you are online, then press the button. If it still does not work, wait a
-              few minutes and try once more.
+              {state.busy
+                ? 'Too many people are using this service from where you are. Wait a minute, then press the button.'
+                : 'Check that you are online, then press the button. If it still does not work, wait a few minutes and try once more.'}
             </p>
           </PageIntro>
           <div>

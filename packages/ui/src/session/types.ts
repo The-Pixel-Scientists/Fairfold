@@ -43,8 +43,12 @@ export interface SessionData {
 
 export type SessionState =
   | { readonly status: 'loading' }
-  /** The session could not be read, which says nothing about whether there is one. */
-  | { readonly status: 'failed' }
+  /**
+   * The session could not be read, which says nothing about whether there is
+   * one. `busy` is true when the API refused because of too many requests, so
+   * that waiting is what helps, not a look at the connection.
+   */
+  | { readonly status: 'failed'; readonly busy: boolean }
   /** Nobody is signed in. `reason` says why when the person was signed out, not just absent. */
   | { readonly status: 'signed-out'; readonly reason: 'timeout' | 'signed-out' | null }
   | { readonly status: 'ready'; readonly session: SessionData };
