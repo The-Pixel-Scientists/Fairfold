@@ -201,7 +201,7 @@ function Received({
     key: 'match',
     header: 'On record here',
     cell: (row) => (
-      <span className="flex flex-wrap gap-x-3">
+      <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {row.personId === null ? (
           !ask && <None words="Not matched" />
         ) : crm ? (

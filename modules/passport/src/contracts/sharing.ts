@@ -258,7 +258,7 @@ export const openCodeSchema = z.strictObject({
   code: z
     .string()
     .trim()
-    .max(60)
+    .max(60, says(passportMessages.code))
     // Typed as it was read out: spaces, hyphens and small letters are fine, and so is O for 0.
     .transform((value) =>
       value.replace(/[\s-]/g, '').toUpperCase().replaceAll('O', '0').replaceAll(/[IL]/g, '1'),
