@@ -450,7 +450,7 @@ describe('signing in', { timeout: 60_000 }, () => {
     return asMigratorIn(tenant.id, async (client) =>
       (
         await client.query<{ action: string }>(
-          'SELECT action FROM app.audit_event WHERE entity_id = $1',
+          'SELECT action FROM app.audit_event WHERE entity_id = $1 ORDER BY occurred_at',
           [entityId],
         )
       ).rows.map((row) => row.action),
@@ -486,6 +486,30 @@ describe('signing in', { timeout: 60_000 }, () => {
 
     expect((await signIn(tenant.slug, email, PASSWORD, { ip })).statusCode).toBe(200);
     expect(await memberships(userId)).toHaveLength(1);
+  });
+
+  it('lets an applicant whose membership ended back in, and nobody who was ever staff', async () => {
+    const [applicant, staff] = [newEmail(), newEmail()];
+    for (const email of [applicant, staff]) {
+      const userId = await addAccount(email);
+      expect((await signIn(tenant.slug, email, PASSWORD)).statusCode).toBe(200);
+      const [membership] = await memberships(userId);
+      await asMigratorIn(tenant.id, (client) =>
+        client.query("UPDATE app.membership SET status = 'removed', roles = $2 WHERE id = $1", [
+          membership?.id,
+          email === staff ? ['reviewer'] : ['applicant'],
+        ]),
+      );
+      const again = await signIn(tenant.slug, email, PASSWORD);
+      expect(again.statusCode).toBe(200);
+      expect(again.json<{ activeMembership: { id: string } | null }>().activeMembership?.id).toBe(
+        email === staff ? undefined : membership?.id,
+      );
+      expect(await tenantAudit(membership?.id ?? '')).toEqual([
+        'platform.membership.created',
+        ...(email === staff ? [] : ['platform.membership.reinstated']),
+      ]);
+    }
   });
 
   it('starts a console session at MFA enrolment, or at a code once TOTP is set up, with no membership made', async () => {

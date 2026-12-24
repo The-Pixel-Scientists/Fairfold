@@ -15,15 +15,19 @@ import {
   readErasureRequestHandler,
   replayErasureRequest,
   requestErasureHandler,
+  type ErasureAuth,
 } from './request.ts';
 
 export const erasureRoutes = (
   jobs: JobSender,
   held: ErasureHold<TenantTransaction>,
+  auth: ErasureAuth,
 ): readonly Route[] => [
-  route(requestErasure, requestErasureHandler(jobs, held), { replay: replayErasureRequest }),
+  route(requestErasure, requestErasureHandler(jobs, held, auth), { replay: replayErasureRequest }),
   route(readErasureRequest, readErasureRequestHandler),
 ];
 
 export { erasureJob, erasureQueue, type ErasureDependencies } from './job.ts';
+export type { ErasureAuth };
+export { reapplyErasures, ToolFailed, type Reapplied } from './reapply.ts';
 export { heldBy, runErasure, type Contribution } from './registry.ts';

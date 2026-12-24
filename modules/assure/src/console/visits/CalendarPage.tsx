@@ -11,8 +11,9 @@ import {
   PageHeader,
   Panel,
   Tag,
-  useLoad,
   WhenLoaded,
+  useAnnounceResult,
+  useLoad,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import { dateFormatOf } from '@pixel-scientists/domain/platform';
@@ -59,6 +60,11 @@ async function monthVisits(key: string): Promise<Summary[]> {
   }
   return visits;
 }
+
+const countOf = (visits: readonly Summary[]) =>
+  visits.length === 0
+    ? 'No visits this month.'
+    : `${String(visits.length)} ${visits.length === 1 ? 'visit' : 'visits'} this month, ${String(visits.filter(({ planned }) => planned).length)} planned.`;
 
 function Month({
   year,
@@ -155,6 +161,8 @@ function Calendar() {
     setShown({ year: next.getUTCFullYear(), month: next.getUTCMonth() });
   };
   const title = MONTH_NAMES.format(new Date(Date.UTC(shown.year, shown.month, 1)));
+  const visits = state.status === 'ready' ? state.value : null;
+  useAnnounceResult(visits, visits && `${title}. ${countOf(visits)}`);
 
   return (
     <Panel
@@ -181,11 +189,7 @@ function Calendar() {
       <WhenLoaded state={state} label="Loading the visits" retry={retry}>
         {(visits) => (
           <div className="flex flex-col gap-4">
-            <p className="text-body text-ink">
-              {visits.length === 0
-                ? 'No visits this month.'
-                : `${String(visits.length)} ${visits.length === 1 ? 'visit' : 'visits'} this month, ${String(visits.filter(({ planned }) => planned).length)} planned.`}
-            </p>
+            <p className="text-body text-ink">{countOf(visits)}</p>
             <Month year={shown.year} month={shown.month} visits={visits} />
             {visits.some(({ planned }) => planned) && (
               <section className="flex flex-col gap-2">

@@ -16,7 +16,7 @@ import { grantPath, reportPath } from '../paths.ts';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { reportDate, reportStanding } from './reportStanding.ts';
-import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
+import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 interface Loaded {
   application: Application;
@@ -88,7 +88,7 @@ function view(loaded: Loaded): View {
   return {
     heading: {
       title: 'Progress reports',
-      breadcrumbs: crumbs(loaded.application, 'Progress reports'),
+      ...placeOf(loaded.application, 'Progress reports'),
       intro: (
         <p>
           The reports {loaded.application.organisation.name} owes the funder for its grant from{' '}

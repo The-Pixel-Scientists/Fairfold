@@ -9,7 +9,7 @@ import { ApplyPage, ApplyScreen } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { QuestionsScreen } from './QuestionsScreen.tsx';
 import { useApplicationRead } from './reads.ts';
-import { canChange, crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
+import { canChange, loadingApplication, noApplication, notDraft, placeOf } from './views.tsx';
 
 function eligibilityView(application: Application, reload: () => void): View {
   if (!canChange(application)) return notDraft(application);
@@ -18,7 +18,7 @@ function eligibilityView(application: Application, reload: () => void): View {
     return {
       heading: {
         title: 'Check you can apply',
-        breadcrumbs: crumbs(application, 'Check you can apply'),
+        ...placeOf(application, 'Check you can apply'),
         intro: <p>This programme has no questions to check first.</p>,
       },
       body: (

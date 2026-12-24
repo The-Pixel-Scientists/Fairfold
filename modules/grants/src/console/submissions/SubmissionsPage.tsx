@@ -10,6 +10,7 @@ import {
   Notice,
   PageHeader,
   ShortcutsDialog,
+  useAnnounceResult,
   useCan,
   useLoad,
   useNavigate,
@@ -36,6 +37,7 @@ import type { OwnerMode } from './views/OwnerDialog.tsx';
 import type { LabelMode } from './views/LabelDialog.tsx';
 import { LABELS_PATH } from './views/paths.ts';
 import {
+  filterSearchOf,
   isFiltered,
   orderOf,
   searchOf,
@@ -63,6 +65,8 @@ const shortcuts: readonly ShortcutGroup[] = [
   },
 ];
 
+const NO_MATCHES = 'No submissions match these filters';
+
 const noun = { one: 'submission', other: 'submissions' };
 
 interface ResultsProps {
@@ -78,6 +82,12 @@ interface ResultsProps {
   reload: () => void;
   onShortcuts: () => void;
 }
+
+/** How many submissions the list holds, and how many of them this page shows. */
+const shownOf = (query: SubmissionQuery, page: SubmissionPage) =>
+  query.cursor === undefined && page.nextCursor === null
+    ? countOf(page.total)
+    : `Showing ${String(page.submissions.length)} on this page, ${countOf(page.total)} in all`;
 
 /** One page of the list. It is remounted for each address, so a selection never outlives its page. */
 function Results({
@@ -134,10 +144,8 @@ function Results({
 
   return (
     <>
-      <p ref={summary} tabIndex={-1} aria-live="polite" className="text-body text-muted">
-        {query.cursor === undefined && page.nextCursor === null
-          ? countOf(page.total)
-          : `Showing ${String(page.submissions.length)} on this page, ${countOf(page.total)} in all`}
+      <p ref={summary} tabIndex={-1} className="text-body text-muted">
+        {shownOf(query, page)}
       </p>
       {canChoose && (
         <BulkActionBar
@@ -292,6 +300,15 @@ function Submissions({ query }: { query: SubmissionQuery }) {
   }, []);
   const search = searchOf(query);
   const filtered = isFiltered(query);
+  // Turning a page and sorting move focus to what changed, so only the filters are answered here.
+  useAnnounceResult(
+    filterSearchOf(query),
+    state.status !== 'ready'
+      ? null
+      : state.value.submissions.length === 0
+        ? NO_MATCHES
+        : shownOf(query, state.value),
+  );
 
   const go = (next: SubmissionQuery) => {
     navigate(submissionsPath(searchOf(next)));
@@ -405,7 +422,7 @@ function Submissions({ query }: { query: SubmissionQuery }) {
       {state.status === 'ready' &&
         (state.value.submissions.length === 0 ? (
           <EmptyState
-            title={filtered ? 'No submissions match these filters' : 'No submissions yet'}
+            title={filtered ? NO_MATCHES : 'No submissions yet'}
             action={
               filtered ? (
                 <Button onClick={clear}>Clear filters</Button>

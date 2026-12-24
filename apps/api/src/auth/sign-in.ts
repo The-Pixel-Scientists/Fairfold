@@ -47,7 +47,12 @@ const PASSWORD_BREACHED =
   'This password has appeared in a data breach, so it can no longer be used to sign in. ' +
   'Choose "Forgot your password?" to get a reset link by email, then set a new password.';
 
-/** Make the user an applicant in the tenant, as app_api, unless they hold a membership there. */
+/**
+ * Make the user an applicant in the tenant, as app_api, unless they hold a
+ * membership there. One that ended when their record was erased (ADR 0027)
+ * opens again, so they can apply afresh; one that ever held another role
+ * does not, since only an administrator lets staff back in.
+ */
 async function joinAsApplicant(
   deps: RouteDependencies,
   tenant: TenantId,
@@ -62,7 +67,28 @@ async function joinAsApplicant(
       .onConflict((conflict) => conflict.columns(['tenant_id', 'user_id']).doNothing())
       .returning('id')
       .executeTakeFirst();
-    if (created === undefined) return;
+    if (created === undefined) {
+      const reopened = await tx
+        .$extendTables<TenantTables>()
+        .updateTable('app.membership')
+        .set({ status: 'active' })
+        .where('user_id', '=', userId)
+        .where('status', '=', 'removed')
+        .where((eb) => eb('roles', '=', eb.val(['applicant'])))
+        .returning('id')
+        .executeTakeFirst();
+      if (reopened === undefined) return;
+      await recordAudit(
+        tx,
+        { kind: 'user', membershipId: reopened.id, requestId },
+        {
+          action: 'platform.membership.reinstated',
+          entityId: reopened.id,
+          changes: { 'app.membership.status': { before: 'removed', after: 'active' } },
+        },
+      );
+      return;
+    }
     await recordAudit(
       tx,
       { kind: 'user', membershipId: created.id, requestId },

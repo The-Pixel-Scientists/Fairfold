@@ -19,7 +19,7 @@ import {
   useNavigate,
   useSubmit,
 } from '@pixel-scientists/ui';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   createDpia,
@@ -28,7 +28,7 @@ import {
   updateDpia,
 } from '../../contracts/index.ts';
 import type { Dpia } from '../../contracts/index.ts';
-import { UnsavedContext, useOnce, useRead, useZone } from '../hooks.ts';
+import { useOnce, useRead, useZone } from '../hooks.ts';
 import { Options, Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
 import {
@@ -125,11 +125,11 @@ function Form({ dpia }: { dpia: Dpia | null }) {
   const zone = useZone();
   const navigate = useNavigate();
   const once = useOnce();
-  const markUnsaved = useContext(UnsavedContext);
   const activities = useRead(loadActivities);
   const [saved, setSaved] = useState<Dpia | null>(dpia);
   const initial = saved === null ? blank : draftOf(saved);
   const [draft, setDraft] = useState<Draft>(initial);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const [signing, setSigning] = useState(false);
   const [done, setDone] = useState(false);
   const focusId = useRef<string | null>(null);
@@ -142,13 +142,10 @@ function Form({ dpia }: { dpia: Dpia | null }) {
   });
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
-  useLeaveGuard(dirty);
+  useLeaveGuard(dirty && createdId === null);
   useEffect(() => {
-    markUnsaved(dirty);
-    return () => {
-      markUnsaved(false);
-    };
-  }, [dirty, markUnsaved]);
+    if (createdId !== null) navigate(viewPath('dpia', createdId));
+  }, [createdId, navigate]);
 
   const change = (next: Partial<Draft>) => {
     setDone(false);
@@ -190,8 +187,7 @@ function Form({ dpia }: { dpia: Dpia | null }) {
           body,
           ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
         });
-        markUnsaved(false);
-        navigate(viewPath('dpia', created.id));
+        setCreatedId(created.id);
         return;
       }
       const updated = await call(updateDpia, {

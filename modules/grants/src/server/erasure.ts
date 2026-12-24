@@ -9,6 +9,7 @@
 // as special category and goes too. Public and internal answers, scores,
 // decisions and statuses stay, so erasure changes no outcome (rules 8 and 9).
 // Every file linked to those applications is erased through app.erase_file(),
+// under the running request or, after a restore, the erasure ledger,
 // whatever its question's class or its scan state: the database clears its
 // name, hash and key and keeps the link, and the file sweep then deletes the
 // object, which no row points at. The bodies of the notes and messages on
@@ -27,7 +28,7 @@
 import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';
 import type { Answers } from '@pixel-scientists/domain/forms';
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
-import { partyErasureTarget, runningErasureRequest } from '@pixel-scientists/party/server';
+import { fileErasureRequest, partyErasureTarget } from '@pixel-scientists/party/server';
 
 import { defaultReportForm, storedReportForm } from '../contracts/index.ts';
 import { eraseMonitoringAnswers } from './monitoring/erase.ts';
@@ -159,7 +160,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       changed += cleared;
     }
 
-    const requestId = await runningErasureRequest(
+    const requestId = await fileErasureRequest(
       tx,
       subjects.map(({ partyId }) => partyId),
     );

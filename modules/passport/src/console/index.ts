@@ -36,6 +36,7 @@ export const passportConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/organisation-profile/documents/:documentId',
     title: 'Document',
+    named: true,
     params: ids,
     load: () => import('./DocumentPage.tsx'),
   },
@@ -43,6 +44,7 @@ export const passportConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/organisation-profile/shares/:shareId',
     title: 'Share',
+    named: true,
     params: ids,
     load: () => import('./SharePage.tsx'),
   },
@@ -61,12 +63,14 @@ export const passportConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/organisation-profile/requests/:requestId',
     title: 'Request',
+    named: true,
     params: ids,
     load: () => import('./RequestPage.tsx'),
   },
   {
     path: '/organisation-profile/received/:receivedId',
     title: 'Shared profile',
+    named: true,
     params: ids,
     load: () => import('./ReceivedPage.tsx'),
   },

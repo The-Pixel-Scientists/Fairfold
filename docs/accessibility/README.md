@@ -9,7 +9,7 @@ statement for your deployment and keep track of known accessibility problems.
   every check still to do, and the evidence behind them.
 - [screen-reader-script.md](screen-reader-script.md) is the script for the
   check by hand with a screen reader, persona by persona, with a sheet to
-  record each pass.
+  record each pass and the passes made so far.
 
 The statement follows the wording and structure of the model statement for the
 Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility
@@ -35,9 +35,9 @@ You, the operator, complete:
 If you change the software, you take on the testing claims. Re-test the
 changed screens and update the register before you publish the statement.
 
-The project has not had an independent accessibility audit yet. The statement
-therefore says "partially compliant". Do not change that to "fully compliant"
-unless an audit supports it for your deployment.
+The statement says "partially compliant", because the register has problems
+that are still open and checks still to do. Do not change that to "fully
+compliant" unless an audit supports it for your deployment.
 
 ## How to publish your statement
 

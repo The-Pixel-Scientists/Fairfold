@@ -45,7 +45,7 @@ import {
 } from './spendHistory.tsx';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
-import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
+import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 interface Loaded {
   application: Application;
@@ -401,7 +401,7 @@ function view(loaded: Loaded): View {
   return {
     heading: {
       title: 'Your spending',
-      breadcrumbs: crumbs(loaded.application, 'Your spending'),
+      ...placeOf(loaded.application, 'Your spending'),
       intro: (
         <p>
           What {loaded.application.organisation.name} has spent on each line of its budget for{' '}

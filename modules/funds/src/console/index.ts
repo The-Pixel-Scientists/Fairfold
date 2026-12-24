@@ -45,6 +45,7 @@ export const fundsConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: `${MOVES_PATH}/:moveId`,
     title: 'Move between budgets',
+    named: true,
     params: ids,
     load: () => import('./MovePage.tsx'),
   },

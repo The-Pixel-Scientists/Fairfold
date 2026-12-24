@@ -120,13 +120,31 @@ function secret(secrets: Readonly<Record<string, string>>, name: string): string
   return value;
 }
 
+/** The worker's removal key: it lists, looks at and deletes files, and never writes one. */
+export const REMOVAL_POLICY = {
+  Version: '2012-10-17',
+  Statement: [
+    {
+      Effect: 'Allow',
+      Action: ['s3:GetObject', 's3:DeleteObject'],
+      Resource: [`arn:aws:s3:::${STACK_BUCKET}/clean/*`, `arn:aws:s3:::${STACK_BUCKET}/withheld/*`],
+    },
+    {
+      Effect: 'Allow',
+      Action: ['s3:ListBucket', 's3:GetBucketVersioning'],
+      Resource: [`arn:aws:s3:::${STACK_BUCKET}`],
+    },
+  ],
+};
+
 /**
  * SeaweedFS's S3 identities (ADR 0030, 0047): admin may only create the
  * bucket, write writes under clean/ and holds files sent in parts under
  * quarantine/ until their scan (ADR 0065), read may only read clean/,
  * scanner reads clean/ and reads and writes withheld/, and removal (the
- * worker's) lists and deletes under clean/ and withheld/. The access key ids
- * match compose.stack.yaml.
+ * worker's) lists, reads and deletes under clean/ and withheld/. SeaweedFS has
+ * no action that deletes without writing, so removal has a policy instead. The
+ * access key ids match compose.stack.yaml.
  */
 export function storageIdentities(secrets: Readonly<Record<string, string>>): string {
   const identity = (name: string, purpose: string, actions: string | string[]) => ({
@@ -150,13 +168,9 @@ export function storageIdentities(secrets: Readonly<Record<string, string>>): st
         `Read:${STACK_BUCKET}/withheld/*`,
         `Write:${STACK_BUCKET}/withheld/*`,
       ]),
-      identity('tps-removal', 'REMOVAL', [
-        `List:${STACK_BUCKET}/clean/*`,
-        `Delete:${STACK_BUCKET}/clean/*`,
-        `List:${STACK_BUCKET}/withheld/*`,
-        `Delete:${STACK_BUCKET}/withheld/*`,
-      ]),
+      { ...identity('tps-removal', 'REMOVAL', []), policyNames: ['files-removal'] },
     ],
+    policies: [{ name: 'files-removal', content: JSON.stringify(REMOVAL_POLICY) }],
   });
 }
 

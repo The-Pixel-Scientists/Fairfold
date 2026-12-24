@@ -52,7 +52,7 @@ describe('adding a round', () => {
     stubApi({ ...manager(), ...reads });
     await open();
 
-    await expectTitle(`New round – ${titleSuffix}`);
+    await expectTitle(`Community Spaces Fund – New round – ${titleSuffix}`);
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(within(crumbs).getByRole('link', { name: 'Community Spaces Fund' })).toBeTruthy();
     expect(screen.getByLabelText('Opening date').getAttribute('type')).toBe('date');
@@ -213,7 +213,7 @@ describe('a round page', () => {
   it('shows the dates in the time zone they were entered in, the budget and the late policy', async () => {
     await open();
 
-    await expectTitle(`Round – ${titleSuffix}`);
+    await expectTitle(`Autumn 2026 – Round – ${titleSuffix}`);
     expect(
       await screen.findByText(
         'Applications opened on 12 October 2026 at 9am and closed on 2 November 2026 at 5pm (Europe/London).',

@@ -4,7 +4,8 @@
 // member with the erasure permission asks, after step-up, with a reason and
 // a literal confirmation; the route's schema re-validates both and the acting
 // member comes from the session (rules 6 and 9). The request records who
-// asked and writes `platform.erasure.requested`, then sends one job holding
+// asked, writes `platform.erasure.requested` and ends the person's own portal
+// membership here, which the erasure would otherwise refuse over, then sends one job holding
 // the request's id; the job erases (job.ts). An unknown party, another
 // tenant's, an organisation and an erased person all get the same 404, which
 // never echoes the id. A person under a
@@ -20,7 +21,9 @@ import type {
 } from '@pixel-scientists/domain/platform/subject-access';
 import { partyErasureTarget } from '@pixel-scientists/party/server';
 
+import type { Auth } from '../../auth/index.ts';
 import { createJobRequest } from '../../audit/job-request.ts';
+import type { MemberContext } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler, Replay } from '../../routes/register.ts';
@@ -40,32 +43,74 @@ const ERASED_FIELDS = [
   'party.person.user_id',
 ];
 
+/** The part of the auth module that signs a person out of this tenant. */
+export type ErasureAuth = Pick<Auth, 'revokeSessionsForMembership'>;
+
 /**
- * Staff are removed through the membership flow first; this is the quick
- * refusal, the job checks again. A member is staff when their roles give any
- * console permission, which no applicant role does.
+ * The memberships these accounts still hold here, locked, so a promotion
+ * waits for the request or is seen by it. The job checks again.
  */
-async function holdsStaffRole(tx: TenantTransaction, accountIds: readonly string[]) {
-  if (accountIds.length === 0) return false;
-  const held = await tx
+async function openMemberships(tx: TenantTransaction, accountIds: readonly string[]) {
+  if (accountIds.length === 0) return [];
+  return tx
     .$extendTables<Tables>()
     .selectFrom('app.membership')
-    .select('roles')
+    .select(['id', 'roles', 'status'])
     .where('user_id', 'in', accountIds)
     .where('status', '<>', 'removed')
+    .orderBy('id')
+    .forNoKeyUpdate()
     .execute();
-  // Every console role gives some permission, a funder's own included (issue 90).
-  return held.some(({ roles }) => (roles as string[]).some((name) => isRoleOf(name, 'console')));
+}
+
+/** Staff leave through the membership flow first. Every console role makes a member staff, a funder's own included (issue 90). */
+const isStaff = ({ roles }: { readonly roles?: unknown }): boolean =>
+  (roles as string[]).some((name) => isRoleOf(name, 'console'));
+
+/**
+ * Ends a membership that only the portal used, as any removal is made: an
+ * erasure refuses while the account may still sign in here. Only this
+ * tenant's sessions end, and signing in again later starts them afresh.
+ */
+async function endMembership(
+  auth: ErasureAuth,
+  tx: TenantTransaction,
+  context: MemberContext,
+  { id, status }: Record<string, unknown>,
+): Promise<void> {
+  const membershipId = String(id);
+  await tx
+    .$extendTables<Tables>()
+    .updateTable('app.membership')
+    .set({ status: 'removed', updated_by: context.membership.id })
+    .where('id', '=', membershipId)
+    .execute();
+  await auth.revokeSessionsForMembership(tx, {
+    membershipId,
+    tenant: context.session.tenant,
+    requestId: context.requestId,
+    reason: 'membership_removed',
+  });
+  await context.audit.record({
+    action: 'platform.membership.removed',
+    entityId: membershipId,
+    changes: { 'app.membership.status': { before: status, after: 'removed' } },
+  });
 }
 
 export const requestErasureHandler =
-  (jobs: JobSender, held: ErasureHold<TenantTransaction>): Handler<typeof requestErasure> =>
+  (
+    jobs: JobSender,
+    held: ErasureHold<TenantTransaction>,
+    auth: ErasureAuth,
+  ): Handler<typeof requestErasure> =>
   async ({ tx, context, input }) => {
     const { partyId, reason } = input.body;
     const target = await partyErasureTarget(tx, partyId);
     if (target?.kind !== 'person' || target.erased) throw notFound();
     const accounts = target.subjects.flatMap((s) => (s.accountId === null ? [] : [s.accountId]));
-    if (await holdsStaffRole(tx, accounts)) {
+    const memberships = await openMemberships(tx, accounts);
+    if (memberships.some(isStaff)) {
       throw new ApiError(409, messages.erasureStaffMember, { reason: 'refused' });
     }
     const parties = target.subjects.map((subject) => subject.partyId);
@@ -83,6 +128,8 @@ export const requestErasureHandler =
       },
       'platform.erasure.requested',
     );
+    // Nothing refuses the request from here on, so nobody loses access to one that was turned down.
+    for (const membership of memberships) await endMembership(auth, tx, context, membership);
     await sendJob(
       tx,
       erasureQueue,

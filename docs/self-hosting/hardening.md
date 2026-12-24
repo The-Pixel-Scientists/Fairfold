@@ -7,9 +7,8 @@ left to whoever runs the server. Work through it before real data goes in,
 and again once a year.
 
 Whoever hosts an install holds its security obligations, such as Cyber
-Essentials and the data protection impact assessment. The project's own
-penetration test and accessibility audit are evidence about the software,
-not about your server.
+Essentials and the data protection impact assessment. Testing the software
+says nothing about your server.
 
 ## The server
 

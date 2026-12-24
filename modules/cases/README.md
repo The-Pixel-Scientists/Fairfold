@@ -1,7 +1,6 @@
 # Case Management
 
-**A first version is built, for v1.1.** It works with synthetic data only until
-independent testing is done, like the rest of Fairfold.
+**A first version is built, for v1.1.**
 
 Case Management is for organisations that support people directly: advice,
 housing, mentoring, family support. A case runs from a referral to its close,

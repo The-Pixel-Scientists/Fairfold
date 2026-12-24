@@ -26,6 +26,14 @@ import {
 const checkAnswers = () => screen.getByText('Check answers');
 const problemSummary = () => screen.getByLabelText('There is a problem');
 
+/** Each line of the summary is its question's label, then the words shown beside that question. */
+function expectLabelled(lines: readonly string[], messages: readonly string[]) {
+  expect(lines.map((line, index) => line.endsWith(` ${messages[index] ?? ''}`))).toEqual(
+    messages.map(() => true),
+  );
+  for (const message of messages) expect(screen.getAllByText(message).length).toBeGreaterThan(0);
+}
+
 /** Enters an answer in one step: these forms are large, and typing key by key is slow to simulate. */
 function enter(label: string | RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -82,7 +90,10 @@ describe('every question type, with nothing answered', () => {
       '#f_ewho',
       '#f_eaddress',
     ]);
-    expect(within(summary).getAllByText(formMessages.enterAnswer)).toHaveLength(7);
+    // Each names its question, so the same problem seven times over can be told apart.
+    const texts = links.map((link) => link.textContent);
+    expect(texts.filter((text) => text.endsWith(formMessages.enterAnswer))).toHaveLength(7);
+    expect(new Set(texts).size).toBe(texts.length);
 
     fireEvent.click(links[1] as HTMLElement);
     expect(document.activeElement).toBe(screen.getByLabelText(/What will you do with the money/));
@@ -132,7 +143,7 @@ describe('every question type, with answers that break a rule', () => {
     expect(screen.getAllByText('You have 12 words too many').length).toBeGreaterThan(0);
   });
 
-  it('shows the engine message beside each field and in the summary, the same words', () => {
+  it('shows the engine message beside each field and in the summary, the same words after its question', () => {
     render(<ProblemQuestionsExample />);
 
     fireEvent.click(checkAnswers());
@@ -141,7 +152,7 @@ describe('every question type, with answers that break a rule', () => {
     const texts = within(summary)
       .getAllByRole('link')
       .map((link) => link.textContent);
-    expect(texts).toEqual([
+    expectLabelled(texts, [
       formMessages.tooManyWords(20, 32),
       formMessages.numberBetween(1, 10_000),
       formMessages.amountBetween(
@@ -157,9 +168,6 @@ describe('every question type, with answers that break a rule', () => {
       formMessages.addressTown,
       formMessages.postcode,
     ]);
-    for (const message of texts) {
-      expect(screen.getAllByText(message).length).toBeGreaterThanOrEqual(2);
-    }
     expect(
       screen.getByRole('textbox', { name: /How many people/ }).getAttribute('aria-invalid'),
     ).toBe('true');
@@ -307,7 +315,7 @@ describe('table questions', () => {
 
     fireEvent.click(checkAnswers());
     expect(within(problemSummary()).getByRole('link').textContent).toBe(
-      formMessages.rowsAtLeast(1, 'cost'),
+      `Budget: ${formMessages.rowsAtLeast(1, 'cost')}`,
     );
 
     await user.click(screen.getByRole('button', { name: 'Add the first cost' }));
@@ -344,16 +352,13 @@ describe('table questions', () => {
     const texts = within(problemSummary())
       .getAllByRole('link')
       .map((link) => link.textContent);
-    expect(texts).toEqual([
+    expectLabelled(texts, [
       formMessages.chooseCell('cost 1'),
       cost1.amountAtLeast({ amountMinor: 100, currency: 'GBP' }),
       formMessages.enterCell('cost 2'),
       formMessages.cell('cost 2').amountInPounds,
       formMessages.emptyRow('cost 3'),
     ]);
-    for (const message of texts) {
-      expect(screen.getAllByText(message).length).toBeGreaterThanOrEqual(2);
-    }
     expect(cost(2, 'Cost').getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByText('Total cost').nextElementSibling?.textContent).toBe(
       'Not worked out yet',

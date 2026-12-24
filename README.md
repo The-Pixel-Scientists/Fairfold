@@ -11,9 +11,6 @@ So an organisation that uses more than one tool enters each fact once.
 
 ## Status
 
-Fairfold is pre-release software. It runs on synthetic data and is not yet
-ready for real data.
-
 **Grants** is the first tool. It runs a funding round from start to
 finish: setting up a programme, an applicant portal, eligibility checks,
 assessment, private decisions, releasing outcomes, and exporting data,
@@ -30,26 +27,22 @@ diligence officer, an analyst, a trustee or the manager of a charity it funds.
 Everything in it is made up, and it is wiped every night.
 
 The latest release is
-[v0.10.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.10.0),
-a pre-release for synthetic data only, and it is what the demo runs. The
-releases since v0.4.0 add depth to every tool rather than new ones:
-dashboards and history over time for programmes, rounds and grants, a
-payments ledger with remittance advice, fields each organisation defines
-for itself, forms built from those fields, and a visual flow designer.
+[v1.0.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.0.0),
+and it is what the demo runs. The releases since v0.4.0 add depth to every
+tool rather than new ones: dashboards and history over time for programmes, rounds
+and grants, a payments ledger with remittance advice, fields each
+organisation defines for itself, forms built from those fields, and a visual
+flow designer.
 
-**v1.0 is planned for 8 January 2027**, with a release candidate on
-5 January. It brings no new tools. It is the eleven that are already here,
-finished, polished and tested: Grants, then wave 1 (CRM, Due Diligence,
+**v1.0** is eleven tools: Grants, then wave 1 (CRM, Due Diligence,
 Forms, Data Protection and Reporting) and wave 2 (Payments, Impact,
-Governance, Communications and Integrations). Every one has a first version
-on synthetic data and is switched on in the demo. v1.0 is a signed release
-that an organisation can install on its own servers and domain. Live use
-with real personal data follows independent security and accessibility
-testing. Every gap we know about is listed in
-[what v1.0 leaves out](docs/demo/mvp1-known-gaps.md).
+Governance, Communications and Integrations). It is a signed release that an
+organisation can [install on its own server and domain](docs/self-hosting/README.md),
+and every tool is switched on in the demo. Every gap we know about is listed
+in [what v1.0 leaves out](docs/demo/mvp1-known-gaps.md).
 
-The [roadmap](docs/ROADMAP.md) has a release every week or so until then.
-After v1.0, the other tools follow in two more waves through 2027. Each has
+The other tools follow in two more waves through 2027, as the
+[roadmap](docs/ROADMAP.md) sets out. Each has
 a folder in [`modules/`](modules) that says what it will do.
 
 ## A first look
@@ -75,30 +68,30 @@ Every screen of a funding round, built and still in design, is in the
 
 ## The Fairfold suite
 
-| Tool                                     | What it does                                                                                    | Status                                                                            |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Grants                                   | Grant-making from programme set-up to releasing decisions and exporting data                    | A full round on synthetic data, on the demo; v1.0 planned for 8 January 2027      |
-| [CRM](modules/crm)                       | Relationships, interactions and consent, built on the shared record of organisations and people | First version on the demo; v1.0 planned for 8 January 2027                        |
-| [Due Diligence](modules/assure)          | Checks on applicants and grantees, from registry lookups to monitoring visits                   | First version on the demo; v1.0 planned for 8 January 2027                        |
-| [Forms](modules/forms)                   | Forms and surveys                                                                               | First version on the demo; v1.0 planned for 8 January 2027                        |
-| [Data Protection](modules/privacy)       | Subject access, breaches, impact assessments and records of processing                          | First version on the demo; v1.0 planned for 8 January 2027                        |
-| [Reporting](modules/insight)             | Reports for trustees and regulators from the shared warehouse                                   | First version on the demo; v1.0 planned for 8 January 2027                        |
-| [Payments](modules/finance)              | Grant payments through the funder's own bank, money owed back, and a link to the accounts       | First version on the demo, post-award in v0.5.0; v1.0 planned for 8 January 2027  |
-| [Impact](modules/impact)                 | Outcomes, indicators, targets and results                                                       | First version on the demo; v1.0 planned for 8 January 2027                        |
-| [Governance](modules/governance)         | Boards, board packs, decisions, risks, policies and incidents                                   | First version on the demo; v1.0 planned for 8 January 2027, the registers in v1.1 |
-| [Communications](modules/engage)         | Newsletters, feedback and stories, with consent                                                 | First version on the demo; v1.0 planned for 8 January 2027                        |
-| [Integrations](modules/connect)          | A plugin API, connections to other systems and controlled access for AI agents through MCP      | First version on the demo; v1.0 planned for 8 January 2027                        |
-| [Activities](modules/dca)                | A charity's own projects, buying and contracts, reported beside its grants                      | First version on the demo; planned for v1.1                                       |
-| [Fund Accounting](modules/funds)         | Restricted funds, budgets, and what each award draws on                                         | First version on the demo; planned for v1.1                                       |
-| [Recruitment](modules/people)            | Fair recruitment, from the decision to recruit to an accepted offer                             | First version built on synthetic data, for v1.1                                   |
-| [Volunteers](modules/volunteers)         | Finding, checking, scheduling and thanking volunteers                                           | First version built on synthetic data, for v1.1                                   |
-| [Field App](modules/field)               | Visits and other work away from the office, on a phone with no signal                           | First version built, for v1.1                                                     |
-| [Bid Manager](modules/finder)            | Finding funders and managing bids                                                               | First version built; planned for v1.1                                             |
-| [Fundraising](modules/fundraising)       | Supporters, gifts, campaigns, legacies and Gift Aid, on the shared record                       | First version on the demo; planned for v1.1                                       |
-| [Case Management](modules/cases)         | Casework for the people a charity supports                                                      | First version built, for v1.1                                                     |
-| [Membership](modules/membership)         | Members, subscriptions, events and professional development                                     | First version built on synthetic data, for v1.1                                   |
-| [Funding Map](modules/atlas)             | Who funds what, and where, from the grants funders publish                                      | First version built; planned for v1.1                                             |
-| [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | First version built; planned for v1.1                                             |
+| Tool                                     | What it does                                                                                    | Status                                          |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Grants                                   | Grant-making from programme set-up to releasing decisions and exporting data                    | In v1.0, and on the demo                        |
+| [CRM](modules/crm)                       | Relationships, interactions and consent, built on the shared record of organisations and people | In v1.0, and on the demo                        |
+| [Due Diligence](modules/assure)          | Checks on applicants and grantees, from registry lookups to monitoring visits                   | In v1.0, and on the demo                        |
+| [Forms](modules/forms)                   | Forms and surveys                                                                               | In v1.0, and on the demo                        |
+| [Data Protection](modules/privacy)       | Subject access, breaches, impact assessments and records of processing                          | In v1.0, and on the demo                        |
+| [Reporting](modules/insight)             | Reports for trustees and regulators from the shared warehouse                                   | In v1.0, and on the demo                        |
+| [Payments](modules/finance)              | Grant payments through the funder's own bank, money owed back, and a link to the accounts       | In v1.0, and on the demo                        |
+| [Impact](modules/impact)                 | Outcomes, indicators, targets and results                                                       | In v1.0, and on the demo                        |
+| [Governance](modules/governance)         | Boards, board packs, decisions, risks, policies and incidents                                   | In v1.0, and on the demo; the registers in v1.1 |
+| [Communications](modules/engage)         | Newsletters, feedback and stories, with consent                                                 | In v1.0, and on the demo                        |
+| [Integrations](modules/connect)          | A plugin API, connections to other systems and controlled access for AI agents through MCP      | In v1.0, and on the demo                        |
+| [Activities](modules/dca)                | A charity's own projects, buying and contracts, reported beside its grants                      | First version on the demo; planned for v1.1     |
+| [Fund Accounting](modules/funds)         | Restricted funds, budgets, and what each award draws on                                         | First version on the demo; planned for v1.1     |
+| [Recruitment](modules/people)            | Fair recruitment, from the decision to recruit to an accepted offer                             | First version built on synthetic data, for v1.1 |
+| [Volunteers](modules/volunteers)         | Finding, checking, scheduling and thanking volunteers                                           | First version built on synthetic data, for v1.1 |
+| [Field App](modules/field)               | Visits and other work away from the office, on a phone with no signal                           | First version built, for v1.1                   |
+| [Bid Manager](modules/finder)            | Finding funders and managing bids                                                               | First version built; planned for v1.1           |
+| [Fundraising](modules/fundraising)       | Supporters, gifts, campaigns, legacies and Gift Aid, on the shared record                       | First version on the demo; planned for v1.1     |
+| [Case Management](modules/cases)         | Casework for the people a charity supports                                                      | First version built, for v1.1                   |
+| [Membership](modules/membership)         | Members, subscriptions, events and professional development                                     | First version built on synthetic data, for v1.1 |
+| [Funding Map](modules/atlas)             | Who funds what, and where, from the grants funders publish                                      | First version built; planned for v1.1           |
+| [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | First version built; planned for v1.1           |
 
 The tools are listed in launch order. Dates are plans, and can move: the
 [roadmap](docs/ROADMAP.md) has the latest.

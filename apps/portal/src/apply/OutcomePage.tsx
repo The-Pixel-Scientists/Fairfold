@@ -17,7 +17,7 @@ import { ApplyPage, ApplyScreen, Block, Steps } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationRead } from './reads.ts';
 import { StatusTag } from './status.tsx';
-import { crumbs, loadingApplication, nameOf, noApplication, statusView } from './views.tsx';
+import { loadingApplication, nameOf, noApplication, placeOf, statusView } from './views.tsx';
 
 type Released = NonNullable<Application['outcome']>;
 
@@ -171,7 +171,7 @@ function NotFunded({ application }: { application: Application }) {
 function outcomeView(application: Application, outcome: Released): View {
   const heading = (title: string, intro: string) => ({
     title,
-    breadcrumbs: crumbs(application, 'Your outcome'),
+    ...placeOf(application, 'Your outcome'),
     intro: <p>{intro}</p>,
   });
   switch (outcome.result) {

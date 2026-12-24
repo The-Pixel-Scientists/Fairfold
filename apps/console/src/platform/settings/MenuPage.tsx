@@ -23,6 +23,7 @@ import {
   Input,
   Select,
   asProblem,
+  useAnnounce,
   useLeaveGuard,
   useSession,
   useSubmit,
@@ -47,6 +48,9 @@ interface Draft {
 
 const shippedName = (key: string): string | undefined =>
   (defaultSections as Readonly<Record<string, string>>)[key];
+
+const sectionName = (section: Section) =>
+  section.name.trim() || shippedName(section.key) || 'New section';
 
 /** What each page is called in the menu. */
 const pageLabels: Readonly<Partial<Record<NavigationPage, string>>> = Object.fromEntries(
@@ -120,6 +124,7 @@ function MenuForm({ initial }: { initial: NavigationLayout }) {
   const [saved, setSaved] = useState(() => JSON.stringify(layoutOf(draftOf(initial))));
   const [draft, setDraft] = useState(() => draftOf(initial));
   const [done, setDone] = useState(false);
+  const announce = useAnnounce();
   useLeaveGuard(JSON.stringify(layoutOf(draft)) !== saved);
 
   const change = (next: (current: Draft) => Draft) => {
@@ -128,6 +133,12 @@ function MenuForm({ initial }: { initial: NavigationLayout }) {
   };
 
   const move = (index: number, by: -1 | 1) => {
+    const moving = draft.sections[index];
+    if (moving) {
+      announce(
+        `${sectionName(moving)} is now section ${String(index + by + 1)} of ${String(draft.sections.length)}.`,
+      );
+    }
     change((current) => {
       const sections = [...current.sections];
       const [section] = sections.splice(index, 1);
@@ -168,9 +179,6 @@ function MenuForm({ initial }: { initial: NavigationLayout }) {
     // The menu reads the layout from the session; if it cannot be read now, the next load shows it.
     await refresh().catch(() => undefined);
   });
-
-  const sectionName = (section: Section) =>
-    section.name.trim() || shippedName(section.key) || 'New section';
 
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">

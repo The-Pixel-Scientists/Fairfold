@@ -6,6 +6,11 @@ mail relay or virus scanner: you point it at yours. The chart's own
 [README](../../infra/helm/README.md) is the reference for every value,
 Secret and network policy; this page is the order to do things in.
 
+**Not yet rehearsed.** CI installs the chart on a small test cluster on every
+change. Nobody has yet taken it from nothing to a working install by following
+this page, as we have with Compose, so allow more time and tell us what you
+trip over.
+
 Choose this route if you already run Kubernetes and a managed PostgreSQL.
 Otherwise [one server with Compose](install.md) is simpler.
 
@@ -20,7 +25,10 @@ Every command block says which shell it is for.
   (`database.adminMode: superuser`); a managed service's admin role
   (`managed`) works for everything else.
 - S3-compatible storage with four access keys (write, read, scanner,
-  removal), clamd, and a mail relay with STARTTLS or TLS.
+  removal), clamd, and a mail relay with STARTTLS or TLS. The removal key
+  must be able to list the bucket, read whether it keeps versions, and get
+  and delete objects under `clean/` and `withheld/`. Without all four, the
+  files of people you erase stay in the store.
 - Helm 4 and cosign 3 or later on your machine (the version the releases
   are signed with), and a certificate for the
   two host names, as a `kubernetes.io/tls` Secret.

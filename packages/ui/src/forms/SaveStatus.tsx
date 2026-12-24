@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { useState } from 'react';
 import { dateFormatOf, formatClock } from '@pixel-scientists/domain/platform';
+
 import { cx } from '../cx.ts';
 
 export type SaveState =
@@ -49,19 +51,23 @@ function textOf(state: SaveState, dated: boolean): string {
  * Says whether an answer is safe: "Saving…", "Saved at 2:14pm", or "Not
  * saved. Check your connection and try again". The element is on the page
  * from the start, so a screen reader announces each change politely. Nothing
- * is shown before the first save.
+ * is shown before the first save. What it says as the page opens, such as when
+ * a draft was last saved, is there to read but is not announced.
  */
 export function SaveStatus({ state, dated = false, className }: SaveStatusProps) {
+  const text = textOf(state, dated);
+  const [arrival] = useState(text);
   return (
     <p
       role="status"
+      aria-live={text !== '' && text === arrival ? 'off' : undefined}
       className={cx(
         'text-body',
         state.status === 'failed' ? 'font-medium text-danger' : 'text-muted',
         className,
       )}
     >
-      {textOf(state, dated)}
+      {text}
     </p>
   );
 }

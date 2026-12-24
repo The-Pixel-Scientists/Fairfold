@@ -64,11 +64,13 @@ export {
 } from './tenant-context.ts';
 export {
   createTenant,
+  currentRestore,
   publicTenant,
   publicPortalCss,
   publicTenantLogo,
   sessionMemberships,
   type PublicTenantRow,
+  type Restore,
   type SessionMembership,
   withTenantAt,
 } from './tenant-functions.ts';

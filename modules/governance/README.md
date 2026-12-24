@@ -1,6 +1,6 @@
 # Governance
 
-**A first version is part of v1.0, planned for 8 January 2027:** boards and
+**A first version is part of v1.0:** boards and
 groups and who sits on them, their meetings and decisions with each
 member's vote, the register of interests, and who may approve what. The
 registers of risks, policies and incidents and the trustees' own pages follow

@@ -10,6 +10,8 @@
 !infra/backup/src/
 # The restore drill, which the Helm chart's restore-drill CronJob runs.
 !infra/compose/selfhost/restore-drill.sh
+!infra/compose/selfhost/restore.sh
+!infra/compose/selfhost/snapshot.sh
 !packages/db/scripts/roles.ts
 !packages/db/scripts/scram.ts
 !packages/db/scripts/settings.ts

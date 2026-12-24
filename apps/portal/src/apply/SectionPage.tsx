@@ -10,7 +10,7 @@ import type { View } from './parts.tsx';
 import { QuestionsScreen } from './QuestionsScreen.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
-import { canChange, crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
+import { canChange, loadingApplication, noApplication, notDraft, placeOf } from './views.tsx';
 
 function sectionView(
   { application, files }: ApplicationWithFiles,
@@ -24,7 +24,7 @@ function sectionView(
     return {
       heading: {
         title: 'We cannot find this section',
-        breadcrumbs: crumbs(application, 'Section not found'),
+        ...placeOf(application, 'Section not found'),
         intro: <p>This section is not part of your application.</p>,
       },
       body: (
@@ -43,7 +43,7 @@ function sectionView(
     return {
       heading: {
         title: screen.title,
-        breadcrumbs: crumbs(application, screen.title),
+        ...placeOf(application, screen.title),
         intro: <p>Check you can apply before you start this section.</p>,
       },
       body: (

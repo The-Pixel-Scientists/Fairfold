@@ -38,7 +38,7 @@ test.describe('a programme manager recording and releasing decisions', () => {
     await openFirstSubmission(page);
     await recordAwardFromTheDetail(page, '12,500');
     await openDecisions(page);
-    await expect(page).toHaveTitle(`Decisions ${SUFFIX}`);
+    await expect(page).toHaveTitle(`Autumn 2026 – Decisions ${SUFFIX}`);
     await expectBudgetWords(page, '£12,500 of £150,000, £137,500 left');
     await expect(decisionRows(page).first()).toContainText('Accepted');
     await expect(decisionRows(page).first()).toContainText('£12,500');

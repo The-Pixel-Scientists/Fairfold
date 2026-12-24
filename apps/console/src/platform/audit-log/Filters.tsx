@@ -20,13 +20,19 @@ interface FiltersProps {
 
 /**
  * The log's filters, a form: nothing changes until "Apply filters", and the
- * applied filters go in the address. The page remounts it for each address, so
- * Back brings the earlier filters into the fields.
+ * applied filters go in the address. Another address brings its own filters
+ * into the fields, as Back does, while the button pressed stays where it is.
  */
 export function Filters({ filters, onApply, onClear }: FiltersProps) {
   const prefix = useId();
   const [draft, setDraft] = useState<Draft>(() => draftOf(filters));
   const [errors, setErrors] = useState<Partial<Record<FilterKey, string>>>({});
+  const [applied, setApplied] = useState(filters);
+  if (applied !== filters) {
+    setApplied(filters);
+    setDraft(draftOf(filters));
+    setErrors({});
+  }
   const members = useLoad(loadMembers);
   const people = members.state.status === 'ready' ? members.state.value : null;
   const fieldId = (key: FilterKey) => `${prefix}-${key}`;

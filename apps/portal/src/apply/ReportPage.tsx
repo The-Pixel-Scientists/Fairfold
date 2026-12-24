@@ -21,6 +21,7 @@ import {
   AnswerView,
   Button,
   ErrorSummary,
+  labelledProblem,
   FormSection,
   Link,
   SaveStatus,
@@ -35,13 +36,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { callApi } from '../api.ts';
 import { useRead } from '../party/useRead.ts';
 import { messagesPath, reportsPath } from '../paths.ts';
-import { controlId, problemsOf, savable, shownScreens } from './form.ts';
+import { controlId, problemsOf, savable, shownScreens, toFix } from './form.ts';
 import type { Problem } from './form.ts';
 import { helpers } from './helpers.ts';
 import { ApplyPage, ApplyScreen } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { reportDate, reportStanding } from './reportStanding.ts';
-import { crumbs, loadingApplication, noApplication } from './views.tsx';
+import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
 
 /** How long after the last change the draft is saved. */
 export const REPORT_SAVE_DELAY_MS = 1500;
@@ -217,10 +218,13 @@ function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => v
       ? report.returnNotes.map((note) => [note.sectionId, note.note])
       : [],
   );
-  const summary = problems.map((problem) => ({
-    fieldId: controlId(problem),
-    message: problem.message,
-  }));
+  const summary = problems.map((problem) => {
+    const [fix] = toFix(sections, [problem]);
+    return {
+      fieldId: controlId(problem),
+      message: fix ? labelledProblem(fix.label, fix.message) : problem.message,
+    };
+  });
   return (
     <form
       noValidate
@@ -333,6 +337,7 @@ function view(loaded: Loaded): View {
   return {
     heading: {
       title: loaded.report.title,
+      about: nameOf(loaded.application),
       breadcrumbs: [
         ...crumbs(loaded.application, 'Progress reports').map((crumb, index, all) =>
           index === all.length - 1 ? { ...crumb, to: reportsPath(loaded.application.id) } : crumb,

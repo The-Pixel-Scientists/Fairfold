@@ -6,13 +6,15 @@ the managed service and a self-hosted install. The decisions behind it are in
 [ADR 0011](../adr/0011-backups-and-recovery.md) and
 [ADR 0027](../adr/0027-erasure-across-modules-and-audit.md).
 
-**Status on 9 November 2026.** The off-site backup job exists. The restore
-command that ADR 0011 describes does not. Where a step needs it, the step says
-**no command yet** and gives the by-hand route that the merged database
-functions allow. Steps that wait for a Google staging project or a PeaSoup
-account say **Waits for staging** or **Waits for PeaSoup**. Until a rehearsal
-has run on those, the recovery times below are targets, not measurements, and
-no live personal data should be held.
+**Status on 24 December 2026.** On the Compose kit one command does the whole
+restore, `./fairfold restore`, and CI runs it on every change: over a running
+install, and again on a server that has lost its database and files. Anywhere
+else you run the same steps yourself, with the commands on this page. A restore
+of a managed database (Cloud SQL) to a point in time has steps with **no
+command yet**, and the page gives the by-hand route for each. Steps that wait
+for a Google staging project or a PeaSoup account say **Waits for staging** or
+**Waits for PeaSoup**. Until a rehearsal has run on those, the recovery times
+below are targets, not measurements.
 
 | | |
 | --- | --- |
@@ -41,12 +43,36 @@ no live personal data should be held.
 | Bad change found 8 to 35 days later | [Point-in-time restore](#restore-to-a-point-in-time), using an automated backup | Up to a day | 4 hours |
 | Loss of the London region, the Google account or the production project | [Off-site restore](#restore-from-the-off-site-snapshot) from PeaSoup | Up to 24 hours | About a day |
 | PeaSoup is unavailable and you need a monthly or yearly snapshot | [Off-site restore](#restore-from-the-off-site-snapshot) from the Google archive in the separate backup project | Up to a month or a year | About a day |
-| Self-hosted install | Your own base backup and write-ahead log, or the nightly dump, with the steps below | What your backups hold | Yours to set |
+| Self-hosted, on the Compose kit | [`./fairfold restore`](#restore-on-the-compose-kit) from the nightly snapshot | Since the last backup | Yours to measure: the drill's time, plus the files |
+| Self-hosted, any other way | [Off-site restore](#restore-from-the-off-site-snapshot) from the nightly snapshot, or your own base backup and write-ahead log | What your backups hold | Yours to set |
 
 Daily snapshots are kept for 35 days, monthly for 12 months and yearly for
 7 years. The key snapshot is kept for 35 days only, whatever the tier, so a
 restore from a monthly or yearly snapshot has no keys from its own date: it
 uses the newest key snapshot, and re-applying the erasure ledger does the rest.
+
+## Restore on the Compose kit
+
+Follow [Restore for real](../self-hosting/backup-and-restore.md#restore-for-real).
+The command does everything between "Before any restore" and "Start the
+services" below: it stops the services, loads the snapshot into a second
+database, sets restore mode, cancels the jobs the backup caught waiting,
+carries over erasures made since the backup, erases everyone again in every
+tool, puts back the files and swaps the databases. Then come back here for
+[Accept the restore](#accept-the-restore).
+
+If it stops, it says so, and the live database is as it was. What it can stop
+on, and what to do:
+
+| It says | What to do |
+| --- | --- |
+| "This install already holds" | You are replacing a working install. Add `--replace` if you mean to. |
+| "Still connected to" | Something other than Fairfold has the database open. Close it. |
+| "The secrets here are not the ones this backup was made with" | Copy the whole `secrets/` folder back from escrow. |
+| "The identity does not open this snapshot" | Use the private key for the snapshot's key id. |
+| "The erasures in ... could not be read" | The old database is damaged. Find out who was erased since the backup some other way, then add `--without-newer-erasures`. |
+| "Left out ... no event in the audit log" | It went on. Check each id as [step 1 here](#re-apply-the-erasure-ledger) says. |
+| An organisation it could not finish erasing in | See [Re-apply the erasure ledger](#re-apply-the-erasure-ledger), then run the restore again. |
 
 ## Before any restore
 
@@ -63,8 +89,8 @@ uses the newest key snapshot, and re-applying the erasure ledger does the rest.
 
    You must be a role that can read the table: `migrator` (the table owner)
    reads it only with a tenant set. Save each file in a protected place on the
-   restore host. It holds ids and times only. **No command yet:** there is no
-   command that lists every tenant and exports their ledgers together.
+   restore host. It holds ids and times only. `restore.ts settle` reads them from the live
+   database for you, so you need this only when the two are on different servers.
    Success: one file per tenant, and the row count of each matches
    `SELECT count(*) FROM app.erasure_ledger` for that tenant.
 2. **Stop the API, the worker, the backup job and any scheduler**, and hold
@@ -72,9 +98,8 @@ uses the newest key snapshot, and re-applying the erasure ledger does the rest.
    zero. On a self-hosted stack, `docker compose stop api worker`. Success:
    nothing is serving and nothing connects to the database.
 3. **Write down the time the restore starts** and the names of both operators.
-   **No command yet:** the restore command that writes the start of the
-   restore record, outside the database, does not exist. Keep the notes in the
-   escrow record's access log until it does.
+   Keep them in the escrow record's access log. The Compose kit also adds a
+   line to `restores.log` when a restore ends.
 
 ## Check the last backup
 
@@ -100,8 +125,8 @@ point-in-time recovery has not been run in this project.
      `gcloud sql instances clone <source-instance> <new-instance> --point-in-time <target-time-utc>`.
    - Self-hosted: restore your base backup to a new server and replay the
      write-ahead log to the target time with `recovery_target_time`. If you
-     keep only dumps, create a new server and use
-     [the off-site steps](#restore-from-the-off-site-snapshot) from step 5.
+     keep only the nightly snapshots, use
+     [the off-site steps](#restore-from-the-off-site-snapshot) instead.
    Success: the new instance accepts a connection and shows data from the
    target time.
 3. **Run the roles script on the new instance**, before anything connects.
@@ -183,44 +208,76 @@ key and compares row counts and file hashes.
    encrypted object with `object.sha256`, then decrypt it and, for files,
    compare the SHA-256 of the result with `contentSha256`. Stop on any
    mismatch and report it: the copy is damaged or tampered with.
-6. **Run the roles script on the clean server**, in the mode it needs (see
-   step 3 of the point-in-time path), before any data. Then
-   create the database owned by `migrator`:
-   `node packages/db/scripts/db.ts prepare`.
-7. **Restore the dump.** The dump leaves out `app.subject_key`. Restore it as
-   `migrator`, with no owner or privilege statements, and stop on the first error:
+6. **Make the database the snapshot goes into.** The API image holds the
+   command. Run it with the migrate job's settings, as the server's superuser,
+   with nothing else connected:
 
    ```
-   pg_restore --no-owner --no-privileges --exit-on-error --dbname=<target-url> <dump-file>
+   node packages/db/scripts/restore.ts prepare
    ```
 
-   Use the `pg_restore` of the release's backup image, which wrote the dump:
-   an older one cannot read the archive. That client is PostgreSQL 17, and it
-   begins by setting `transaction_timeout`, which a PostgreSQL 16 server does
-   not have, so on a 16 server the command above stops at once. There, pass
-   the archive through as SQL without that line, as the restore drill does
-   (`infra/compose/selfhost/restore-drill.sh`):
+   It sets up the roles and an empty database beside the live one, with
+   `_restored` on the end of its name. It refuses if the live database already
+   holds organisations, unless you add `--replace`.
+7. **Load the snapshot.** The backup image holds the script. Run it with the
+   backup job's `TPS_BACKUP_STORE_*` settings, and:
+
+   | Setting | Value |
+   | --- | --- |
+   | `TPS_DRILL_HOST` | The new server's host name, on port 5432 |
+   | `TPS_DRILL_TLS_CA_FILE` | The certificate authority of a server reached over a network, whose name is then checked. Without it the connection is not encrypted, so leave it out only on a private network |
+   | `TPS_DRILL_POSTGRES_PASSWORD_FILE` | A file holding the superuser's password |
+   | `TPS_DRILL_IDENTITY_FILE` | The private key from step 3 |
+   | `TPS_RESTORE_DATABASE` | The new database's name, where it is not `tps_restored` |
 
    ```
-   pg_restore --no-owner --no-privileges --file=- <dump-file> \
-     | awk 'NR <= 40 && $0 == "SET transaction_timeout = 0;" { next } { print }' \
-     | psql <target-url> --no-psqlrc --quiet -v ON_ERROR_STOP=1
+   sh infra/compose/selfhost/restore.sh database <snapshot-id>
    ```
 
-   Check `pg_restore` itself ended without an error as well as `psql`.
+   It loads the dump and the newest key snapshot, and stops at the first error.
+   Success: it prints the rows, tables and organisations it loaded.
 
-   Then load the newest key snapshot for keys whose party is in the restored
-   data. **No command yet:** the restore command does this. The test script
-   restores the whole key snapshot with
-   `pg_restore --data-only --disable-triggers`, which needs a superuser. Do
-   the same only on a rehearsal host where you are the superuser.
-8. **Restore the files.** For each file in the manifest, put the decrypted
-   bytes in the storage bucket at `clean/<tenant-id>/<file-id>`, using the
-   manifest's `tenantId` and `fileId`. Use a clean bucket and the write key
-   for that purpose. Never restore the `withheld/` prefix, which no snapshot
-   holds. Success: the number of objects under `clean/` equals the number of
-   files in the manifest.
-9. **Complete [the steps after every restore](#steps-after-every-restore).**
+   **Never load the dump with `--no-owner` or `--no-privileges`**, as this page
+   once said to. Every row comes back and the counts match, but the application's
+   roles can use none of it, so nothing can sign in. If you load it another way,
+   connect as the superuser and keep the owners and rights. That needs a true
+   superuser, so an off-site snapshot cannot be loaded into Cloud SQL.
+
+   Then settle it, from the API image again, with the platform key
+   (`TPS_SUBJECT_KEK_FILE`) as well:
+
+   ```
+   node packages/db/scripts/restore.ts settle
+   ```
+
+   It checks the platform key opens the snapshot's keys, sets restore mode,
+   cancels waiting jobs, applies any newer migrations, and carries over the
+   erasures only the live database knows of.
+8. **Erase people again, then restore the files.** Run
+   `node apps/api/src/operator/erase-again.ts` as
+   [Re-apply the erasure ledger](#re-apply-the-erasure-ledger) step 2 says, with
+   `TPS_DB_NAME` naming the restored database. Then, as step 7, with the file
+   store's settings (`TPS_STORAGE_ENDPOINT`, `TPS_STORAGE_REGION`,
+   `TPS_STORAGE_BUCKET`) and `TPS_BACKUP_SOURCE_CREDENTIALS_FILE` naming a key
+   that may write to it:
+
+   ```
+   sh infra/compose/selfhost/restore.sh files <snapshot-id>
+   ```
+
+   It checks each file against its hash and puts it at
+   `clean/<tenant-id>/<file-id>`, leaving out the files of anyone erased. No
+   snapshot holds the `withheld/` prefix. Then swap the databases:
+
+   ```
+   node packages/db/scripts/restore.ts finish
+   ```
+
+   It refuses while any organisation is still to be erased again. Success:
+   "Cleared restore mode", and the name the old database is kept under.
+9. **Restore [the auth secret](#restore-the-auth-secret)**, and read
+   [the steps after every restore](#steps-after-every-restore) for anything the
+   commands could not settle. They have done the rest.
 10. **Start the services** in [the order below](#start-the-services).
 
 If a step fails, stop. Nothing has touched the live service, so you can start
@@ -246,13 +303,14 @@ holds each copy, how to request it, and the date of every recovery.
 - **Afterwards.** Delete the key from the restore host when the restore is
   accepted (a rehearsal host is destroyed by the end of the next working day),
   and record the recovery: who asked, who approved, which key ids, when, and
-  why. **No command yet:** the restore command that writes the record outside
-  the database does not exist. The escrow record is where you write it.
+  why. The escrow record is where you write it; no command does.
 
 ## Steps after every restore
 
 These apply to every path. A restore is not finished until they are done, and
-until they are, no user may reach the service.
+until they are, no user may reach the service. `./fairfold restore` and
+`restore.ts` do all but the first. Do them by hand after a point-in-time
+restore of a managed database.
 
 ### Restore the auth secret
 
@@ -270,10 +328,10 @@ people's audit values stay unreadable.
 Restore mode is one row, `app.restore_mode`, and only `migrator` can write it.
 Its job is to tell the application that the data came from a restore.
 
-**No command yet:** the restore command sets it. The API and the worker do not
-read it yet either, so you hold them at zero instances yourself (the step
-"Before any restore"). By hand, on the restored database, as `migrator` and
-as the first write before anything else connects:
+`restore.ts settle` sets it. The API and the worker do not read it, so you hold
+them at zero instances yourself (the step "Before any restore"). By hand, on the
+restored database, as `migrator` and as the first write before anything else
+connects:
 
 ```sql
 UPDATE app.restore_mode SET active = true, request_id = gen_random_uuid();
@@ -288,11 +346,15 @@ Success: the second statement returns one id.
 A restore brings back the job tables with their waiting, retrying and active
 jobs, so a worker that started now could send release or reminder emails again.
 
-1. **Keep the worker stopped.** **No command yet:** the restore command that
-   cancels restored jobs, except those listed as touching only this database,
-   does not exist. Until it does, do not start the worker on a restore of real
-   data. On a rehearsal, the environment has no route to SMTP, so no email can
-   leave.
+1. **Cancel the restored jobs before the worker starts.** `restore.ts settle`
+   does. By hand, on the restored database, as the database's administrator:
+
+   ```sql
+   UPDATE pgboss.job SET state = 'cancelled', completed_on = now()
+    WHERE state IN ('created', 'retry', 'active');
+   ```
+
+   The worker sets up its recurring jobs again when it starts.
 2. **Do not resend release emails.** Pending decision emails (in the grants
    module) and the pending rows in other modules' outboxes stay pending.
    Nothing sends them by itself. Staff resend them by name from the console,
@@ -306,13 +368,9 @@ This is the step that stops erased people coming back. Run it after every
 restore and before any user traffic. Running it again is safe: it changes
 nothing the second time.
 
-1. **List the tenants.** Every tenant, whatever its status, because a suspended
-   tenant is live again the moment it is reactivated. **No command yet:** the
-   approved list function (`app.restore_tenant_ids()`) is not built. On a
-   server where you are the superuser, `SELECT id FROM app.tenant` lists them.
-   On a managed database, **waits for staging**: the admin role may not see
-   them. Use the tenant list from your onboarding record.
-2. **Put back ledger rows found only in a copy.** Compare the live export from
+1. **Put back ledger rows found only in a copy.** Where the live database can
+   still be read, `restore.ts settle` does this for every row with an audit
+   event, and lists the rest for you to check. Otherwise compare the live export from
    [Before any restore](#before-any-restore) (and the newest off-site copy of
    the ledger, once the job writes one: **no command yet**) with
    the restored `app.erasure_ledger`. For each row that is in the export and
@@ -336,36 +394,66 @@ nothing the second time.
    `platform.erasure_ledger.row_restored`. An unconfirmed row erases no one:
    record it as a possible planted object, and list it again on every later
    restore.
-3. **Re-apply for each tenant**, as `app_worker`, with the tenant set:
+2. **Erase everyone in the ledger again, in every tool.** Run the operator
+   command from the release you restored to, with the worker's database
+   settings (`TPS_DB_HOST`, `TPS_DB_NAME`, `TPS_DB_APP_WORKER_PASSWORD_FILE`)
+   and the operator commands' usual mail and console settings. It sends no
+   email. Bring the schema up to date first, or a backup from an older release
+   is missing the rules it needs: `node packages/db/scripts/db.ts up` ends
+   with "No pending migrations.", or on the Compose kit
+   `./fairfold compose run --rm migrate` ends without an error.
 
-   ```sql
-   SELECT set_config('app.tenant_id', '<tenant-id>', false);
-   SELECT app.reapply_erasure_ledger();
-   ```
+   | Where | Command |
+   | --- | --- |
+   | The Compose kit | `./fairfold erase-again` |
+   | Anywhere else, in the API image | `node apps/api/src/operator/erase-again.ts` |
 
-   It reports counts as JSON: ledger entries seen, people erased again, keys
-   destroyed, parties absent from the restore (kept, so they reach every later
-   backup), memberships removed, answers cleared and cases erased. It writes one
-   `platform.erasure_ledger.reapplied` event. Success: the entries seen equal
-   the tenant's ledger row count. If it stops with error `ER001`, the removal
-   would leave the tenant with no administrator: the tenant must name another
-   member as administrator in writing, you do that, and you run this step
-   again for that tenant. Other tenants are not affected, but the restore is
-   not finished until every tenant has reported.
-4. **Sweep files.** **No command yet:** the file sweep that removes objects for
-   erased or released files runs from the worker, which is stopped. Until the
-   restore command runs it as a one-off process, a restore of real data is not
-   complete.
+   It works through every tenant, whatever its status, because a suspended
+   tenant is live again the moment it is reactivated. For each it erases the
+   listed people and organisations, removes any membership the restore gave
+   back, destroys their keys, and then clears what each tool holds about them:
+   applications, reports, messages and documents, CRM and logged emails with
+   their attachments, Due Diligence, Payments, Governance, Forms, Data
+   Protection, cases and every other tool. It prints one line of counts for each
+   tenant, and leaves out any count of cases, which would say that somebody had
+   one.
+
+   Success: it ends with "Done for" and the number of tenants, and the ledger
+   rows it counts for a tenant equal that tenant's rows in
+   `app.erasure_ledger`. "Not in the restored data" counts people the backup
+   never held; their ledger rows are kept, so they reach every later backup.
+
+   A tenant that fails is undone and named, and the others go on. The restore
+   is not finished until a run ends with none:
+   - *An erased person is its only administrator.* The tenant must name
+     another member as administrator in writing. You make that change, then
+     run the command again with `--tenant <tenant-id>`.
+   - *Failed in a tool, with a code.* Report the line it printed, and leave
+     restore mode on.
+
+   **Do not run `SELECT app.reapply_erasure_ledger()` by hand instead.** It is
+   the command's first step only: it erases the person's own record, their
+   cases and their applications' answers and files, and leaves everything the other tools hold
+   about them. Releases up to v0.12.3 had nothing else, so if you restored on
+   one of those, upgrade, set restore mode again with the services stopped, and
+   run the command.
+3. **Files.** An erased person's files are not put back by `restore.sh files`.
+   Where the file store itself survived, the worker's nightly job removes every
+   file the restored database no longer lists, or lists as erased, from the
+   first night after it starts.
 
 ### Clear restore mode
 
-Only after every tenant has its `platform.erasure_ledger.reapplied` event for
-this restore's request id, and the sweep has run. Check:
+`restore.ts finish` makes this check and refuses without it. By hand, clear it
+only after every tenant has its `platform.erasure.reapplied` event for this
+restore's request id. That event is written once every
+tool is done; `platform.erasure_ledger.reapplied` alone means only the first
+step ran. Check each tenant the command listed:
 
 ```sql
 SELECT set_config('app.tenant_id', '<tenant-id>', false);
 SELECT count(*) FROM app.audit_event
- WHERE action = 'platform.erasure_ledger.reapplied' AND request_id = '<request-id>';
+ WHERE action = 'platform.erasure.reapplied' AND request_id = '<request-id>';
 ```
 
 Each tenant must return 1 or more. Then, as `migrator`:
@@ -374,8 +462,7 @@ Each tenant must return 1 or more. Then, as `migrator`:
 UPDATE app.restore_mode SET active = false, request_id = NULL;
 ```
 
-**No command yet:** the restore command makes this check and refuses to clear
-restore mode without it. By hand, never clear it with a tenant missing.
+Never clear it with a tenant missing.
 
 ## Start the services
 
@@ -406,8 +493,9 @@ the restore record.
 4. **Files.** Compare the file hashes against the manifest (step 5 of the
    off-site path) and download one file through the portal. Its bytes must
    match its hash.
-5. **Audit.** Each tenant has `platform.erasure_ledger.reapplied` and, for any
-   confirmed row, `platform.erasure_ledger.row_restored` events. No audit row
+5. **Audit.** Each tenant has `platform.erasure_ledger.reapplied` and
+   `platform.erasure.reapplied`, and, for any confirmed row,
+   `platform.erasure_ledger.row_restored` events. No audit row
    was edited or deleted.
 6. **Timings.** Write down the time of each step and the total, in UTC, for
    the rehearsal log. The quarterly rehearsal alternates this path and the
