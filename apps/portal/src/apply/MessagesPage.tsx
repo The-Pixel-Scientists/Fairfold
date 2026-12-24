@@ -23,7 +23,7 @@ import { ukTimeOf } from './format.ts';
 import { ReplyForm } from './ReplyForm.tsx';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
-import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
+import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 interface Loaded {
   application: Application;
@@ -122,7 +122,7 @@ function view(loaded: Loaded): View {
   return {
     heading: {
       title: 'Messages',
-      breadcrumbs: crumbs(application, 'Messages'),
+      ...placeOf(application, 'Messages'),
       intro: (
         <p>
           About {nameOf(application)}.

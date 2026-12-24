@@ -4,7 +4,15 @@
 // heading while it loads, a titled part of a page, the steps that follow, and
 // where focus goes when a screen opens.
 
-import { Button, Link, LoadingState, buttonClassName, cx, useLocation } from '@pixel-scientists/ui';
+import {
+  Button,
+  Link,
+  LoadingState,
+  buttonClassName,
+  cx,
+  useLocation,
+  useRecordTitle,
+} from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 import { Fragment, useEffect, useId } from 'react';
 import type { ReactNode } from 'react';
@@ -12,7 +20,6 @@ import type { ReactNode } from 'react';
 import { Screen } from '../auth/Screen.tsx';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import type { Read } from '../party/useRead.ts';
-import { productName } from '../product.ts';
 
 /**
  * The frame of every apply page, for a signed-in applicant. The page starts
@@ -32,6 +39,8 @@ export function ApplyScreen({ children }: { children: ReactNode }) {
 export interface Heading {
   title: string;
   breadcrumbs: readonly BreadcrumbItem[];
+  /** The application the page is about, by its fund and round, for the title of the browser tab. */
+  about?: string;
   intro?: ReactNode;
 }
 
@@ -69,6 +78,7 @@ export function ApplyPage<T>({ read, retry, loading, view, missing }: ApplyPageP
   const heading = ready === null ? loading : ready.heading;
   return (
     <PageColumn>
+      {heading?.about !== undefined && <PageTitle title={heading.about} />}
       {heading && (
         <PageIntro title={heading.title} breadcrumbs={heading.breadcrumbs}>
           {read.status === 'failed' ? (
@@ -170,14 +180,12 @@ export function Paragraphs({ text }: { text: string }) {
 }
 
 /**
- * The title of the browser tab, for a page whose name is known only once it
- * has loaded, such as a section of a form. The router sets a general title
- * when the page opens, and this follows it.
+ * Names the page in the title of the browser tab, for one whose name is known
+ * only once it has loaded, such as a section of a form: "Section 3 of 12: Your
+ * project – Your application". The name goes when the page does.
  */
 export function PageTitle({ title }: { title: string }) {
-  useEffect(() => {
-    document.title = `${title} – ${productName}`;
-  }, [title]);
+  useRecordTitle(title);
   return null;
 }
 

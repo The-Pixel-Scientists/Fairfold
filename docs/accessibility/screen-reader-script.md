@@ -20,10 +20,14 @@ password is needed.
 Run the whole script with at least these two pairs. They are what most
 screen reader users have:
 
-| Screen reader | Browser | Device |
-| --- | --- | --- |
+| Screen reader | Browser              | Device         |
+| ------------- | -------------------- | -------------- |
 | NVDA (latest) | Firefox, then Chrome | Windows laptop |
-| VoiceOver | Safari | Mac |
+| VoiceOver     | Safari               | Mac            |
+
+[Orca with Chromium on Linux](#a-first-run-with-orca) is a useful first run
+between releases, because it needs no other computer. It does not stand in for
+either pair: each screen reader has habits of its own.
 
 If you have time, run the applicant journeys (Jordan and Mark) once more with
 VoiceOver on an iPhone and TalkBack with Chrome on Android, at phone width:
@@ -42,9 +46,9 @@ Before you start:
 Check these on every page you reach. They are not repeated in each journey.
 
 1. **Arriving on a page.** After following a link, you hear "Navigated to"
-   followed by the page title, which names the page and, on a record, the
-   record (for example the organisation's name, then "Grant"). Focus is at the top of
-   the page or on its main heading, not left on the link you followed.
+   and the kind of page ("Navigated to Grant"), and the page's main heading,
+   which has focus. On a record the heading and the browser tab's title name
+   the record (for example the organisation's name, then "Grant").
 2. **Skip link.** The first Tab on a page lands on "Skip to main content".
    Enter moves to the page itself.
 3. **Landmarks.** The landmarks list (NVDA: Insert+F7, Landmarks; VoiceOver:
@@ -55,21 +59,28 @@ Check these on every page you reach. They are not repeated in each journey.
 5. **Menu on a narrow screen.** Below tablet width the navigation is behind a
    "Menu" button. You hear "Menu, button, collapsed"; pressing it says
    "expanded" and the links follow it. Following a link closes it again.
-6. **Loading and errors.** While a part of the page loads you hear what is
-   loading ("Loading grants"). If it fails you hear what went wrong and there
-   is a "Try again" button.
+6. **Loading and errors.** When a part of the page takes more than half a
+   second to load, you hear what is loading ("Loading grants"). If it fails you
+   hear what went wrong and there is a "Try again" button.
 7. **Tables.** A table is announced with its name, its number of rows and
    columns. Moving between cells (NVDA: Ctrl+Alt+arrows; VoiceOver: VO+arrows)
    reads the column heading with each cell. A table wider than the screen
    scrolls inside a region you can Tab to.
 8. **Forms.** Every field reads its label, whether it is required, and its
    hint. Sending a form with a mistake moves focus to an error summary at the
-   top, which is read out, and each error link takes you to its field.
+   top, which is read out and names each question, and each error link takes
+   you to its field. A short dialog may have no summary: focus then goes to
+   the first field that is wrong, and you hear why.
 9. **Dialogs.** Opening a dialog moves focus into it and reads its name.
    Escape closes it and returns focus to the button that opened it. Tab does
    not leave the dialog while it is open.
 10. **Status messages.** Saving, sending or a change of filter is confirmed
-    in words without moving focus ("Saved", "12 grants shown").
+    in words without moving focus ("Saved", "12 grants shown", "No submissions
+    match these filters").
+11. **Keeping your place.** When a button is replaced by the form it opens,
+    you land in the form's first field, and on the button again when you cancel.
+    When a row or a button goes because of what you did, you are on the heading
+    of that part of the page. Focus is never dropped at the top of the browser.
 
 ## Journeys
 
@@ -86,15 +97,18 @@ Jordan's award has come through and a new application is half written.
    The task list reads each section with its status ("Not started",
    "In progress", "Completed").
 3. Open a section that is not finished. Fill in one field and leave a
-   required one empty. Choose "Save and continue". The error summary is read
-   out and its link takes you to the empty field, which says it is required.
-4. Fill in the field and save. You hear that it was saved, and you are back
-   on the task list with that section marked.
+   required one empty. You hear that it saved. Choose "Save and come back
+   later": you are on the task list, with that section "In progress". A
+   section can be left half done, so nothing is refused here.
+4. Choose "Check your answers". Each thing left to do is a link that names its
+   question, and takes you to it.
 5. Go back to the home page and open the award. "Your grant" reads the award,
    what has been paid and what is to come, as words and figures, not only as
    a chart.
 6. Open the next progress report. Each question reads its label and hint;
-   any note from the funder on a section is read beside that section.
+   any note from the funder on a section is read beside that section. Empty a
+   required question and send the report: the error summary is read out and
+   its link takes you to the question.
 7. Sign out. You hear that you are signed out.
 
 ### Mark Hedley, applicant who was turned down (portal)
@@ -118,8 +132,9 @@ being planned.
    a round: you hear how many submissions are now shown, without focus moving.
 3. Open a submission. The title names the organisation. The tabs read as tabs
    ("Application, tab, 1 of 4, selected"); arrow keys move between them.
-4. Move the submission to the next stage. The dialog reads its name; choosing
-   the stage and confirming says it was moved, and focus returns to the page.
+4. Move the submission on with the button under "Next step". You hear the
+   stage it moved to ("Moved to Assessment"), and focus is on the page's
+   heading.
 5. Open Grants and then one grant. The headline figures, then the next
    action, then each panel's heading are read in that order.
 6. Open Commitments and Progress reports. Each "By month" view reads as a
@@ -137,9 +152,9 @@ being planned.
 4. Score a criterion. The scale reads as a radio group named by the criterion
    ("Need, radio group"), with each score as a radio button. Arrow keys move
    between scores; the chosen one is read as checked.
-5. Leave one criterion unscored and send the review. The error summary links
+5. Leave one criterion unscored and submit the review. The error summary links
    to the criterion still to score.
-6. Score it and send. You hear that the review was sent.
+6. Score it and submit. You hear that the review was submitted.
 
 ### Maeve Robson, funder administrator (console)
 
@@ -149,7 +164,8 @@ being planned.
 3. Open the look settings. Change the logo. The result is read out, and the
    preview of both colour schemes has text that says what it shows.
 4. Open Menu settings. Each "Move up" and "Move down" button names its
-   section ("Move up Reporting"). Saving the menu is confirmed in words.
+   section ("Move up Reporting"), and pressing one says where it is now
+   ("Reporting is now section 2 of 5"). Saving the menu is confirmed in words.
 5. Open the audit log. Filtering reads how many events are shown. Each row
    reads who did what and when.
 
@@ -160,15 +176,16 @@ and releases payments.
 
 1. Choose Hannah. She lands on Visits. The list reads each visit with its
    organisation, date and open follow-ups.
-2. Open the visit calendar. Each month is a heading; each visit is a link.
+2. Open the visit calendar. The month is a heading; each visit is a link.
+   "Next month" says the month and how many visits it has.
 3. Record a visit. The date reads as one group of day, month and year. Adding
    an attendee uses a combobox: typing reads how many matches there are, and
    arrow keys read each match.
 4. Open Checks. The table reads each organisation's checks and when they run
    out.
-5. Open a payment run waiting for approval. Approving asks "Confirm it is
-   you"; in the demo that is refused (no password), which is a known gap
-   (#160). Note what you hear when it is refused.
+5. Open Payments, then "Payees and bank details", and choose the payee with a
+   change under way. Approve the new details without saying how you checked
+   them: the error summary says what is missing.
 
 ## Record of a pass
 
@@ -176,14 +193,14 @@ Copy this sheet into the pull request or release notes for the release you
 checked. One sheet per screen reader and browser pair.
 
 ```
-Release:            v0.9.0
-Date:               
-Tester:             
+Release:
+Date:
+Tester:
 Screen reader:      NVDA 2026.x / VoiceOver (macOS 26) / ...
 Browser:            Firefox / Chrome / Safari, version
-Device and width:   
+Device and width:
 
-Every page (1-10):  pass / fail, with notes
+Every page (1-11):  pass / fail, with notes
 
 Jordan  steps 1-7:  pass / fail per step, with notes
 Mark    steps 1-4:
@@ -197,3 +214,40 @@ New rows in the register (A11Y ids):
 
 For each fail, add a row to [known-issues.md](known-issues.md) with "manual
 check" as how it was found, and file an issue for the fix.
+
+## Passes so far
+
+| Date             | Build                                                      | Screen reader and browser                    | Result                                                                     |
+| ---------------- | ---------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
+| 23 December 2026 | `release/1.0` after v0.12.3, with this pass's fixes, local | Orca 46.1 with Chrome for Testing 159, Linux | Nine faults found and fixed, four smaller ones left open (A11Y-031 to 043) |
+
+### 23 December 2026, Orca
+
+What was done:
+
+- A script moved focus to the control each step names and pressed the keys, and
+  what Orca spoke was read from its log. Nobody listened to the voice, so this
+  says that the right words were spoken in the right order, not how the pages
+  feel to use.
+- Orca spoke every step for all six people on the build with the fixes, bar
+  the logo in Maeve's step 3. Tables were checked by moving down a column, not
+  cell by cell in every direction.
+- Before the fixes, a script read 250 pages, as all seven personas, for what the
+  browser hands to a screen reader: names, headings, table headers and hidden
+  words. That is not a screen reader, and it is where several of the faults
+  came from.
+
+What it did not cover: NVDA and VoiceOver, neither of which was run; Firefox
+and Safari; phones; and reading a page from top to bottom by ear.
+
+### A first run with Orca
+
+On Ubuntu, in a desktop session or under Xvfb with a window manager:
+
+```
+sudo apt-get install orca at-spi2-core speech-dispatcher
+orca --replace --debug-file=/tmp/orca.log
+chromium --force-renderer-accessibility
+```
+
+Each line of the log that starts `SPEECH OUTPUT` is something Orca said.

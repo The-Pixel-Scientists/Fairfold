@@ -7,7 +7,7 @@
 // repeats, the ledger and audit trail, a module that is switched off, a
 // contribution that fails, and nothing crossing tenants.
 
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
 import { grantsErasure } from '@pixel-scientists/grants/server';
@@ -15,7 +15,11 @@ import { partyErasure, partyErasureTarget } from '@pixel-scientists/party/server
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../../../packages/db/src/tenant-context.ts';
-import { databaseSettings, withClient } from '../../../../../packages/db/test/connect.ts';
+import {
+  connectionSettings,
+  databaseSettings,
+  withClient,
+} from '../../../../../packages/db/test/connect.ts';
 import {
   addFile,
   addParts,
@@ -38,6 +42,9 @@ import {
   type ProgrammeApi,
 } from '../../../test/programme-api.ts';
 import { addMember, type Member } from '../../../test/settings-api.ts';
+import { createAuth, loadAuthSettings, type Auth } from '../../auth/index.ts';
+import { Secret } from '../../config.ts';
+import { createLogger } from '../../logger.ts';
 import { composeModules, erasureContributions } from '../../modules.ts';
 import { workerModuleJobs } from '../../worker/module-jobs.ts';
 import { schedules } from '../../worker/schedules.ts';
@@ -84,6 +91,7 @@ interface Status {
 
 let t: ProgrammeApi;
 let adminB: Member;
+let auth: Auth;
 let worker: ReturnType<typeof createDatabase<unknown>>;
 let applicantB: Applicant;
 
@@ -134,7 +142,24 @@ async function addApplicant(tenant: TestTenant, userId?: string): Promise<Applic
 }
 
 beforeAll(async () => {
-  t = await startProgrammeApi('41110');
+  const { host, port, database, password } = connectionSettings('app_api');
+  auth = createAuth(
+    loadAuthSettings({
+      TPS_DEV: '1',
+      TPS_DB_HOST: host,
+      TPS_AUTH_SECRET: randomBytes(32).toString('base64url'),
+      TPS_DB_APP_AUTH_PASSWORD: connectionSettings('app_auth').password,
+      TPS_CONSOLE_ORIGIN: 'https://console.example.org',
+      TPS_PORTAL_ORIGIN: 'https://apply.example.org',
+    }),
+    {
+      database: { host, port, database, password: new Secret(password) },
+      log: createLogger({ level: 'silent' }),
+      sender: { send: () => Promise.reject(new Error('An erasure sends no email.')) },
+      commonPasswords: new Set(['synthetic']),
+    },
+  );
+  t = await startProgrammeApi('41110', undefined, undefined, () => ({ auth }));
   adminB = await addMember(t.tenantB, 'console', 'tenant_admin');
   const settings = databaseSettings('app_worker', 4);
   worker = createDatabase<unknown>({
@@ -152,6 +177,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await worker.destroy();
   await t.close();
+  await auth.close();
 });
 
 const ask = (
@@ -196,6 +222,38 @@ const runJob = (
       context: { sender: t.jobs, requestId: randomUUID(), causingUserId: t.adminA.membershipId },
     }),
   );
+
+/** The same account's applicant membership of another tenant. */
+const membershipIn = (tenant: TestTenant, userId: string) =>
+  asMigratorIn(tenant.id, (client) =>
+    insertRow(client, 'app.membership', {
+      tenant_id: tenant.id,
+      user_id: userId,
+      roles: ['applicant'],
+    }),
+  );
+const statusIn = (tenant: TestTenant, membershipId: string) =>
+  rowsOf<{ status: string }>(tenant, 'SELECT status FROM app.membership WHERE id = $1', [
+    membershipId,
+  ]).then((rows) => rows[0]?.status);
+
+/** A live portal session of the account's in a tenant, by its token's hash. */
+async function signedIn(userId: string, tenant: TestTenant): Promise<Buffer> {
+  const hash = randomBytes(32);
+  await rowsOf(
+    tenant,
+    `INSERT INTO auth.session (user_id, token_hash, app, active_tenant_id, mfa_state, expires_at)
+     VALUES ($1, $2, 'portal', $3, 'not_required', now() + interval '1 hour') RETURNING 1`,
+    [userId, hash, tenant.id],
+  );
+  return hash;
+}
+const signedOut = (hash: Buffer) =>
+  rowsOf<{ revoked: boolean }>(
+    t.tenantA,
+    'SELECT revoked_at IS NOT NULL AS revoked FROM auth.session WHERE token_hash = $1',
+    [hash],
+  ).then((rows) => rows[0]?.revoked);
 
 const requestsFor = (party: string) =>
   rowsOf(t.tenantA, "SELECT 1 FROM app.job_request WHERE filters ->> 'partyId' = $1", [party]);
@@ -266,6 +324,24 @@ describe('who may ask', () => {
       expect((await ask(t.adminA, person, change)).statusCode, JSON.stringify(change)).toBe(400);
     }
     expect((await ask(t.adminA, 'not-an-id')).statusCode).toBe(400);
+    expect(await requestsFor(person)).toEqual([]);
+    expect(await statusIn(t.tenantA, t.managerA.membershipId)).toBe('active');
+  });
+
+  it('refuses a person who is staff on one record and an applicant on another merged into it, and signs neither out', async () => {
+    const applicant = await addMember(t.tenantA, 'portal', 'applicant');
+    const staff = await addMember(t.tenantA, 'console', 'reviewer');
+    const { person } = await addApplicant(t.tenantA, staff.userId);
+    const { person: merged } = await addApplicant(t.tenantA, applicant.userId);
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query("UPDATE party.party SET status = 'merged', merged_into = $2 WHERE id = $1", [
+        merged,
+        person,
+      ]),
+    );
+
+    expect((await ask(t.adminA, person)).statusCode).toBe(409);
+    expect(await statusIn(t.tenantA, applicant.membershipId)).toBe('active');
     expect(await requestsFor(person)).toEqual([]);
   });
 });
@@ -407,6 +483,22 @@ describe('the erasure', () => {
       await outcome(client, 'DELETE FROM app.audit_event WHERE subject_party_id = $1', [person]),
     ]);
     expect(refused).toEqual(['42501', '42501']);
+  });
+
+  it('leaves an audit log that still opens, with what was erased in it', async () => {
+    const { person } = await addApplicant(t.tenantA);
+    await runJob(t.tenantA, await requested(person));
+
+    const response = await t.send(t.adminA, 'GET', `/console/audit-events?entityId=${person}`);
+    expect(response.statusCode).toBe(200);
+    expect(
+      response
+        .json<{ events: { action: string; changes: unknown }[] }>()
+        .events.find((event) => event.action === 'party.party.erased')?.changes,
+    ).toMatchObject({
+      'app.job_request.reason': { after: 'subject_request' },
+      'party.person.id': { after: 1 },
+    });
   });
 
   it('deletes the monitoring answers and shows their count only to a reader who may disclose monitoring', async () => {
@@ -589,10 +681,41 @@ describe('the erasure', () => {
     ]);
   });
 
-  it('fails a person whose account still holds a membership, without erasing, and says so by code', async () => {
+  it('erases a person who signs in to the portal, ending their membership here and nowhere else', async () => {
+    const member = await addMember(t.tenantA, 'portal', 'applicant');
+    const elsewhere = await membershipIn(t.tenantB, member.userId);
+    const { person, application } = await addApplicant(t.tenantA, member.userId);
+    const [here, there] = [
+      await signedIn(member.userId, t.tenantA),
+      await signedIn(member.userId, t.tenantB),
+    ];
+
+    const requestId = await requested(person);
+    expect(await statusIn(t.tenantA, member.membershipId)).toBe('removed');
+    expect(await statusIn(t.tenantB, elsewhere)).toBe('active');
+    expect([await signedOut(here), await signedOut(there)]).toEqual([true, false]);
+    expect(await eventsOf(t.tenantA, 'platform.membership.removed')).toContainEqual(
+      expect.objectContaining({
+        entity_id: member.membershipId,
+        actor_id: t.adminA.membershipId,
+      }),
+    );
+
+    await runJob(t.tenantA, requestId);
+    expect(await statusOf(t.adminA, requestId)).toMatchObject({ status: 'done' });
+    expect(await personRow(t.tenantA, person)).toMatchObject({ given_name: null, user_id: null });
+    expect(await answersOf(t.tenantA, application)).not.toEqual(ANSWERS);
+  });
+
+  it('fails a person let back in after the request, without erasing, and erases them when asked again', async () => {
     const member = await addMember(t.tenantA, 'portal', 'applicant');
     const { person, application } = await addApplicant(t.tenantA, member.userId);
     const requestId = await requested(person);
+    await rowsOf(
+      t.tenantA,
+      "UPDATE app.membership SET status = 'active' WHERE id = $1 RETURNING 1",
+      [member.membershipId],
+    );
     await runJob(t.tenantA, requestId);
 
     expect(await statusOf(t.adminA, requestId)).toMatchObject({
@@ -605,6 +728,10 @@ describe('the erasure', () => {
       expect.objectContaining({ entity_id: requestId, subject_party_id: person }),
     );
     expect(await ledger(t.tenantA, person)).toEqual([]);
+
+    const again = await requested(person);
+    await runJob(t.tenantA, again);
+    expect(await statusOf(t.adminA, again)).toMatchObject({ status: 'done' });
   });
 
   it.each([

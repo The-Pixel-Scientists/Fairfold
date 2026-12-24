@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { AuditChanges } from '@pixel-scientists/db';
 import { auditEventSchema } from '@pixel-scientists/domain/platform/audit-log';
 import { describe, expect, it } from 'vitest';
 
@@ -31,6 +32,35 @@ describe('readableChanges', () => {
     };
 
     expect(readableChanges(stored)).toEqual(stored);
+  });
+
+  it('names the columns of what the database’s own functions write', () => {
+    const stored = (changes: object) => readableChanges(changes as AuditChanges);
+
+    // party.erase_party
+    expect(
+      stored({ reason: 'subject_request', counts: { 'party.party': 1, 'party.organisation': 0 } }),
+    ).toEqual({
+      'app.job_request.reason': { after: 'subject_request' },
+      'party.party.id': { after: 1 },
+      'party.organisation.id': { after: 0 },
+    });
+    // the retention runs
+    expect(stored({ policy: 'form_drafts', target: 'forms.response', deleted: 12 })).toEqual({
+      'app.retention_policy.policy': { after: 'form_drafts' },
+      'forms.response.id': { after: 12 },
+    });
+    expect(stored({ count: 40 })).toEqual({ 'app.audit_event.id': { after: 40 } });
+    // app.restore_erasure_ledger_row
+    expect(stored({ kind: 'party_erased', subjectKeyId: null })).toEqual({
+      'app.erasure_ledger.kind': { after: 'party_erased' },
+      'app.erasure_ledger.subject_key_id': { after: null },
+    });
+  });
+
+  it('leaves out what the log cannot show, and never fails', () => {
+    const odd = { 'not a field': { after: 1 }, 'app.file.id': { after: [{ a: 1 }] }, target: 3 };
+    expect(readableChanges(odd as unknown as AuditChanges)).toEqual({ 'app.file.id': {} });
   });
 
   it('gives an event the response schema accepts', () => {

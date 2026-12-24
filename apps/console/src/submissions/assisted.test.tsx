@@ -168,7 +168,7 @@ describe('an application a member fills in for an applicant', () => {
       expect(document.activeElement).toBe(summary);
     });
     expect(
-      within(summary).getByRole('link', { name: 'Enter a charity number with 6 or 7 digits.' }),
+      within(summary).getByRole('link', { name: /Enter a charity number with 6 or 7 digits\.$/ }),
     ).toBeTruthy();
   });
 

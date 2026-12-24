@@ -39,12 +39,14 @@ export const governanceConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: '/governance/:boardId',
     title: 'Board or group',
+    named: true,
     params: ids,
     load: () => import('./BoardPage.tsx'),
   },
   {
     path: '/governance/meetings/:meetingId',
     title: 'Meeting',
+    named: true,
     params: ids,
     load: () => import('./MeetingPage.tsx'),
   },

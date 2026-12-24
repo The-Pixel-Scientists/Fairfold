@@ -112,6 +112,9 @@ What happens:
 
 - Their personal data is removed or anonymised in every tool, including tools
   that are switched off.
+- If they could sign in to the portal, that ends when you ask for the erasure.
+  They are signed out of your organisation and of no other. Signing in again
+  later starts them afresh, with none of what was erased.
 - Their record is kept but marked as erased.
 - Applications, scores, decisions and the audit trail are kept, with ids and
   codes only. No outcome changes. The audit trail is a true record, so it keeps

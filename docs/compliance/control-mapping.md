@@ -77,7 +77,7 @@ says what stays with you.
 | 5.32 | Intellectual property | Supported | Licence policy: [ADR 0002](../adr/0002-licence-and-dependency-policy.md), [SBOM and licences](sbom-and-licences.md). |
 | 5.33 | Protecting records | Provided | The audit table is append-only for the app role, and one named function purges rows past retention: [ADR 0003](../adr/0003-query-builder-and-migrations.md), `packages/db/test/app/audit-purge.test.ts`. |
 | 5.34 | Privacy and personal data | Provided | Row-level security, classification, subject access and erasure: [ADR 0027](../adr/0027-erasure-across-modules-and-audit.md), `packages/db/test/erasure/`. You decide lawful bases and write notices. |
-| 5.35 | Independent review | Operator only | No external penetration test or audit result is available yet. |
+| 5.35 | Independent review | Operator only | You arrange reviews of your own security. |
 | 5.36 | Compliance with policies | Operator only | |
 | 5.37 | Written operating procedures | Supported | [Runbooks](../runbooks/README.md), [Administrator guide](../admin/README.md). |
 
@@ -147,7 +147,7 @@ Every physical control is yours. On a managed host, it is your provider's.
 | 8.26 | Application security requirements | Provided | [Architecture rules](../ARCHITECTURE.md); the server re-validates every input. |
 | 8.27 | Secure architecture | Provided | [Architecture rules](../ARCHITECTURE.md), [ADR 0010](../adr/0010-authentication-security-rules.md). |
 | 8.28 | Secure coding | Provided | Custom Semgrep rules in `infra/semgrep/`, and lint and type checks in CI. |
-| 8.29 | Security testing | Supported | Unit, database, end-to-end and accessibility tests run in CI. An external penetration test is not yet available. |
+| 8.29 | Security testing | Supported | Unit, database, end-to-end and accessibility tests run in CI. |
 | 8.30 | Outsourced development | Operator only | |
 | 8.31 | Separate development, test and production | Supported | `pnpm dev` and `pnpm stack` use synthetic data, and the seed refuses any database that is not a development one: `packages/db/seed/guard.ts`. |
 | 8.32 | Change management | Supported | Programme, stage, rubric, form and template changes create a versioned record with author and diff (rule 10). Changes to your own install need your own process. |

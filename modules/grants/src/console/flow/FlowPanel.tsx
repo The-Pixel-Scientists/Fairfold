@@ -16,6 +16,7 @@ import {
   Select,
   Tag,
   rejectionReasonLabels,
+  useAnnounce,
   useCan,
   useLoad,
 } from '@pixel-scientists/ui';
@@ -62,6 +63,7 @@ function Moves({
   const canMove = useCan('grants.applications.triage');
   const canSignOff = useCan('grants.stage_moves.approve');
   const stepUp = useStepUp();
+  const announce = useAnnounce();
   const waiting = flow.waiting;
   // One way forward is the thing to do next, so it is the page's main button. A way back never is.
   const forward = flow.next.filter(({ stage }) => onward.includes(stage.id));
@@ -77,7 +79,11 @@ function Moves({
       if (next === null) return;
       setFlow(next);
       setNotice(done);
-      if (moved && next.waiting === null) onMoved();
+      if (moved && next.waiting === null) {
+        // The page reads itself again, and this panel goes with what it says.
+        announce(done);
+        onMoved();
+      }
     } catch (error) {
       setProblem(
         error instanceof ProblemError
@@ -94,6 +100,7 @@ function Moves({
       async () => {
         const result = await moveToStage(stageId, [submissionId]);
         if ((result.waiting ?? 0) === 0) {
+          announce(`Moved to ${stageName}.`);
           onMoved();
           return null;
         }

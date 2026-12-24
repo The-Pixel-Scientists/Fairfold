@@ -19,6 +19,18 @@ describe('SaveStatus', () => {
     expect(screen.getByRole('status').textContent).toBe('Saving…');
   });
 
+  it('keeps when a draft was saved to itself as the page opens, and says the next save', () => {
+    const { rerender } = render(
+      <SaveStatus state={{ status: 'saved', at: new Date(2026, 9, 20, 14, 14) }} />,
+    );
+    expect(screen.getByRole('status').getAttribute('aria-live')).toBe('off');
+
+    rerender(<SaveStatus state={{ status: 'saving' }} />);
+    expect(screen.getByRole('status').getAttribute('aria-live')).toBeNull();
+    rerender(<SaveStatus state={{ status: 'saved', at: new Date(2026, 9, 20, 14, 15) }} />);
+    expect(screen.getByRole('status').getAttribute('aria-live')).toBeNull();
+  });
+
   it('says when it saved, in the content style for times', () => {
     const { rerender } = render(
       <SaveStatus state={{ status: 'saved', at: new Date(2026, 9, 20, 14, 14) }} />,

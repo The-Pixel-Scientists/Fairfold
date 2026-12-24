@@ -60,7 +60,7 @@ import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { SpendHistory, committedOf, dateWords, pounds, used } from './spendHistory.tsx';
 import { StatusTag } from './status.tsx';
-import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
+import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 interface Loaded {
   application: Application;
@@ -466,7 +466,7 @@ function grantView(loaded: Loaded, word: Word, retry: () => void): View {
   return {
     heading: {
       title,
-      breadcrumbs: crumbs(application, title),
+      ...placeOf(application, title),
       intro: (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>

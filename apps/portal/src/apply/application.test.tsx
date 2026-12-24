@@ -176,7 +176,11 @@ describe('the eligibility questions', () => {
     await user.click(await screen.findByRole('button', { name: 'Save and continue' }));
 
     const summary = await screen.findByRole('alert', { name: 'There is a problem' });
-    expect(within(summary).getByText('Choose an answer to this question.')).toBeTruthy();
+    expect(
+      within(summary).getByText(
+        'Is your organisation a registered charity? Choose an answer to this question.',
+      ),
+    ).toBeTruthy();
     expect(server.saved).toEqual([]);
   });
 
@@ -226,7 +230,7 @@ describe('a section', () => {
     ).toBeTruthy();
     // The title follows the page in an effect, after the heading renders.
     await waitFor(() => {
-      expect(document.title).toBe('Section 3 of 4: Your project – Fairfold');
+      expect(document.title).toBe('Section 3 of 4: Your project – Your application – Fairfold');
     });
   });
 

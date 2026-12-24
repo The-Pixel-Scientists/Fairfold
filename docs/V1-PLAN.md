@@ -95,7 +95,7 @@ Password reset and invitations were built in October, so they are not listed. Th
 | Suite           | Release emails move to the background worker  | S11-92                                          |
 | Suite           | Direct charitable activities, finance         | Later waves; no finance code is built this year |
 
-The penetration test also runs in January 2027, as part of Gate 1. Three Gate 1 engineering items stay open too: organisation details as submitted (S11-66, S11-93), the person each audit event is about (S11-55) and idempotent create requests (S11-80).
+Three Gate 1 engineering items stay open too: organisation details as submitted (S11-66, S11-93), the person each audit event is about (S11-55) and idempotent create requests (S11-80).
 
 ## Scope and success
 

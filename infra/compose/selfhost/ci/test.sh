@@ -6,15 +6,16 @@
 # way on any Linux machine with Docker:
 #
 #   1. Build the images of the last release tag and of this commit.
-#   2. ./fairfold install, a fairfold.env, a self-signed certificate, and
-#      ./fairfold up on the last release's images.
+#   2. The last release's own kit: ./fairfold install, a fairfold.env, a
+#      self-signed certificate, and ./fairfold up on its images.
 #   3. Check both sites answer over HTTPS with HSTS, plain HTTP redirects,
 #      and ./fairfold first-run makes an organisation and emails its
 #      administrator through a relay that requires STARTTLS.
-#   4. Upgrade to this commit's images as ./fairfold upgrade does, with
-#      the data kept: the slug stays taken, the mail check arrives, and a
-#      new organisation's invitation arrives. Check a certificate
-#      challenge is served.
+#   4. Move to this commit's kit as docs/self-hosting/upgrade.md does, and
+#      upgrade to its images with the data kept: the slug stays taken, the
+#      mail check arrives, and a new organisation's invitation arrives. The
+#      file store takes up the new kit's keys (#461), which step 6 uses.
+#      Check a certificate challenge is served.
 #   5. ./fairfold backup to a store with object lock over TLS from a
 #      private authority, then ./fairfold restore-drill, whose row and
 #      organisation counts must match the live database's. A second backup
@@ -112,7 +113,9 @@ done
 
 step "Install the kit as a self-hoster would"
 mkdir -p "$kit"
-cp -r "$root/infra/compose/selfhost/." "$kit/"
+installed=$root
+[ -z "$previous" ] || installed=$work/previous
+cp -r "$installed/infra/compose/selfhost/." "$kit/"
 rm -rf "$kit/ci"
 (cd "$kit" && ./fairfold install)
 mkdir -p "$work/mail"
@@ -179,7 +182,14 @@ step "First run: an organisation and its administrator"
 wait_for_mail admin@ci-trust.test 1
 echo "The invitation reached admin@ci-trust.test through STARTTLS."
 
-step "Upgrade to this commit's images"
+step "Upgrade to this commit's kit and images"
+# As upgrade.md says: the new release's kit, with the old one's files.
+old_kit=$kit kit=$work/kit-new
+mkdir -p "$kit"
+cp -r "$root/infra/compose/selfhost/." "$kit/"
+rm -rf "$kit/ci"
+cp -a "$old_kit/fairfold.env" "$old_kit/secrets" "$old_kit/certs" "$old_kit/acme" "$kit/"
+(cd "$kit" && ./fairfold install) || fail "The new kit's ./fairfold install"
 cp "$kit/fairfold.env" "$kit/fairfold.env.previous"
 pin current
 (cd "$kit" && ./fairfold up) || fail "The upgrade's ./fairfold up"

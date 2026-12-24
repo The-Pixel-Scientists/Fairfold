@@ -68,7 +68,7 @@ const states: State[] = [
       await page.getByRole('button', { name: 'Load more events' }).click();
       await waitForRows(page, LOADED_EVENTS);
       await expect(
-        page.getByText(`Showing all ${LOADED_EVENTS} events, newest first.`),
+        page.getByRole('main').getByText(`Showing all ${LOADED_EVENTS} events, newest first.`),
       ).toBeVisible();
     },
   },

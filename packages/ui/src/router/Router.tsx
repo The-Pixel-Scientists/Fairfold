@@ -18,7 +18,7 @@ import type { ComponentType, ReactNode } from 'react';
 
 import { Button } from '../Button.tsx';
 import { Dialog } from '../dialog/index.ts';
-import { focusElement, scrollBehavior } from '../focus.ts';
+import { scrollBehavior } from '../focus.ts';
 import { LoadingState } from '../LoadingState.tsx';
 import { RouterContext } from './context.ts';
 import type {
@@ -30,9 +30,11 @@ import type {
   RouterLocation,
   RoutePage,
 } from './context.ts';
+import { KEEP_AFTER_MS, keepFocus } from './focusKeeper.ts';
+import type { FocusKeeper } from './focusKeeper.ts';
 import { readHistoryIndex, withHistoryIndex } from './history.ts';
 import { NotFoundPage, RouteErrorBoundary, RouteErrorPage } from './pages.tsx';
-import { matchPath, normalizeBasePath, resolveAppPath } from './paths.ts';
+import { matchPath, normalizeBasePath, resolveAppPath, searchToRecord } from './paths.ts';
 import type { Params } from './paths.ts';
 import { RouteAnnouncer } from './RouteAnnouncer.tsx';
 
@@ -44,6 +46,12 @@ const defaultErrorPage: PageDefinition = {
 
 /** A page still loading after this long gets a visible "Loading" line and an announcement. */
 const SLOW_LOAD_MS = 400;
+
+/**
+ * How long what a page asks to have said waits: until focus has settled, since
+ * a screen reader that is told of new focus stops what it was saying.
+ */
+const SAY_AFTER_MS = KEEP_AFTER_MS + 100;
 
 export interface RouterProps {
   /** Every page. Define the table once, at module level, so pages are not reloaded on each render. */
@@ -84,7 +92,9 @@ interface ResolvedPage {
   page: RoutePage;
   params: Params;
   title: string;
-  /** Changes when the page changes, but not when only the search string or hash does. */
+  /** Whether the page's header names the record the page shows. */
+  named: boolean;
+  /** Changes when the page or its screen changes, but not when only a filter or the hash does. */
   key: string;
 }
 
@@ -156,6 +166,7 @@ function resolvePage(
     }
   }
   const params = found?.params ?? {};
+  const screen = found?.route.screen?.(searchToRecord(state.location.search)) ?? null;
   const title =
     found === null
       ? notFound.title
@@ -165,8 +176,9 @@ function resolvePage(
   return {
     page: found?.route ?? notFound,
     params,
-    title,
-    key: `${found ? found.route.path : 'not-found'}:${canonicalPath(state.location.pathname)}`,
+    title: screen?.title ?? title,
+    named: (screen ?? found?.route)?.named === true,
+    key: `${found ? found.route.path : 'not-found'}:${canonicalPath(state.location.pathname)}${screen === null ? '' : `:${screen.key}`}`,
   };
 }
 
@@ -202,10 +214,16 @@ interface LeaveRequest {
  * the page's `h1` and announces "Navigated to" and the title. A new page
  * starts at the top (instantly when the person prefers reduced motion); back
  * and forward return to where the person was and take focus without
- * scrolling. A page slow to load shows and announces "Loading". A page that
+ * scrolling. A page whose `h1` comes after its data gets focus on the `h1`
+ * when it does. A page slow to load shows and announces "Loading". A page that
  * fails to load gets the title, announcement and focus of the error page. The
  * first page load keeps the browser's own focus. Changing only the search
- * string or the hash does none of this, so filters keep focus where it is.
+ * string or the hash does none of this, so filters keep focus where it is,
+ * unless the route says that the search string opens another screen.
+ *
+ * While a page is open, focus is kept on it: when the focused control goes, as
+ * a button replaced by its form does, focus moves to what took its place
+ * (focusKeeper.ts), and not to the top of the document.
  *
  * A page with unsaved changes (useLeaveGuard) gets a dialog before it is left,
  * whether by a link, the back and forward buttons or a redirect.
@@ -237,11 +255,12 @@ export function Router({
   const recordName = record !== null && record.at === here ? record.name : null;
   const title = state.failed
     ? errorPage.title
-    : recordName === null
+    : recordName === null || recordName === resolved.title
       ? resolved.title
       : `${recordName} – ${resolved.title}`;
 
   const outlet = useRef<HTMLDivElement>(null);
+  const focusKeeper = useRef<FocusKeeper | null>(null);
   const guards = useRef(new Set<LeaveGuard>());
   const historyIndex = useRef(0);
   const ignoreNextPop = useRef(false);
@@ -250,10 +269,14 @@ export function Router({
   const [leaving, setLeaving] = useState<LeaveRequest | null>(null);
   const scrollPositions = useRef(new Map<number, number>());
   const scrollOnArrival = useRef<number | null>(null);
-  const current = useRef({ pathname: state.location.pathname, inBase: state.inBase });
+  const current = useRef({ key: resolved.key, inBase: state.inBase });
   useEffect(() => {
-    current.current = { pathname: state.location.pathname, inBase: state.inBase };
-  }, [state.location.pathname, state.inBase]);
+    current.current = { key: resolved.key, inBase: state.inBase };
+  }, [resolved.key, state.inBase]);
+  const keyOf = useCallback(
+    (next: Pick<RouterState, 'location' | 'inBase'>) => resolvePage(routes, notFound, next).key,
+    [routes, notFound],
+  );
 
   // Number this entry, so a declined back or forward can be undone.
   useEffect(() => {
@@ -289,13 +312,11 @@ export function Router({
   const showLocation = useCallback(
     (next: Pick<RouterState, 'location' | 'inBase'>) => {
       forgetFailedLoads();
-      const nextTitle = resolvePage(routes, notFound, next).title;
+      const { title: nextTitle, key: nextKey } = resolvePage(routes, notFound, next);
       setPendingTitle(nextTitle);
       startTransition(() => {
         setState((previous) => {
-          const samePage =
-            previous.inBase === next.inBase &&
-            canonicalPath(previous.location.pathname) === canonicalPath(next.location.pathname);
+          const samePage = previous.inBase === next.inBase && keyOf(previous) === nextKey;
           if (samePage) return { ...previous, ...next };
           return {
             ...next,
@@ -305,7 +326,7 @@ export function Router({
         });
       });
     },
-    [routes, notFound],
+    [routes, notFound, keyOf],
   );
 
   /** Called by the error boundary: the error page is now what the person sees. */
@@ -340,12 +361,11 @@ export function Router({
       };
 
       const here = current.current;
-      const leavingPage =
-        !here.inBase || canonicalPath(here.pathname) !== canonicalPath(next.pathname);
+      const leavingPage = !here.inBase || here.key !== keyOf({ location: next, inBase: true });
       if (leavingPage) confirmLeave(go);
       else go();
     },
-    [base, confirmLeave, showLocation],
+    [base, confirmLeave, keyOf, showLocation],
   );
 
   // Back and forward.
@@ -357,9 +377,7 @@ export function Router({
       }
       const next = readLocation(base);
       const here = current.current;
-      const leavingPage =
-        here.inBase !== next.inBase ||
-        canonicalPath(here.pathname) !== canonicalPath(next.location.pathname);
+      const leavingPage = here.inBase !== next.inBase || here.key !== keyOf(next);
       const index = readHistoryIndex(event.state);
       const agreed = agreedPop.current;
       agreedPop.current = false;
@@ -395,13 +413,22 @@ export function Router({
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [base, confirmLeave, showLocation]);
+  }, [base, confirmLeave, keyOf, showLocation]);
 
   // The document title follows the page, including on the first load.
   const documentTitle = titleSuffix ? `${title} – ${titleSuffix}` : title;
   useEffect(() => {
     document.title = documentTitle;
   }, [documentTitle]);
+
+  useEffect(() => {
+    const keeper = keepFocus(() => outlet.current);
+    focusKeeper.current = keeper;
+    return () => {
+      focusKeeper.current = null;
+      keeper.stop();
+    };
+  }, []);
 
   // After a change of page: the top, or where the person was going back or forward; then the h1.
   const announcementId = state.announcement.id;
@@ -410,11 +437,23 @@ export function Router({
     const restoreTo = scrollOnArrival.current;
     scrollOnArrival.current = null;
     window.scrollTo({ top: restoreTo ?? 0, left: 0, behavior: scrollBehavior() });
-    const container = outlet.current;
-    if (!container) return;
-    const options = restoreTo === null ? undefined : { preventScroll: true };
-    focusElement(container.querySelector('h1') ?? container, options);
+    focusKeeper.current?.toHeading(restoreTo === null ? undefined : { preventScroll: true });
   }, [announcementId]);
+
+  // What a page asked to have said. It counts only on the page that asked, as a record's name does.
+  const [said, setSaid] = useState({ id: 0, on: 0, text: '' });
+  const page = useRef(announcementId);
+  useEffect(() => {
+    page.current = announcementId;
+  }, [announcementId]);
+  const announce = useCallback((text: string) => {
+    const on = page.current;
+    setTimeout(() => {
+      setSaid((previous) => ({ id: previous.id + 1, on, text }));
+    }, SAY_AFTER_MS);
+  }, []);
+  const announcement =
+    said.id > 0 && said.on === announcementId ? said.text : state.announcement.text;
 
   const nameRecord = useCallback((name: string | null, at: string) => {
     setRecord((current) =>
@@ -435,8 +474,10 @@ export function Router({
       navigate,
       registerGuard,
       nameRecord,
+      namedTitle: resolved.named ? resolved.title : null,
+      announce,
     }),
-    [base, state.location, resolved.params, navigate, registerGuard, nameRecord],
+    [base, state.location, resolved, navigate, registerGuard, nameRecord, announce],
   );
 
   const loadingMessage = `Loading ${pendingTitle}…`;
@@ -462,8 +503,8 @@ export function Router({
         </div>
       </Layout>
       <RouteAnnouncer
-        message={showPending ? loadingMessage : state.announcement.text}
-        messageId={announcementId}
+        message={showPending ? loadingMessage : announcement}
+        messageId={announcementId + said.id}
       />
       <Dialog
         open={leaving !== null}

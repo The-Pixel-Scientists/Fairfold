@@ -4,7 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { helpers } from '../../test/forms.tsx';
-import { TextCount } from './TextCount.tsx';
+import { ANNOUNCE_AFTER_MS, TextCount } from './TextCount.tsx';
 
 function visibleCount(text: string, limits: { maxWords?: number; maxCharacters?: number }) {
   const { container } = render(<TextCount id="count" text={text} helpers={helpers} {...limits} />);
@@ -74,7 +74,11 @@ describe('TextCount', () => {
     vi.useFakeTimers();
     const { rerender } = render(<TextCount id="count" text="" helpers={helpers} maxWords={5} />);
     const status = screen.getByRole('status');
-    expect(status.textContent).toBe('You have 5 words left');
+    // A page of long answers does not read out every count as it opens.
+    act(() => {
+      vi.advanceTimersByTime(ANNOUNCE_AFTER_MS);
+    });
+    expect(status.textContent).toBe('');
 
     rerender(<TextCount id="count" text="one" helpers={helpers} maxWords={5} />);
     act(() => {
@@ -84,7 +88,7 @@ describe('TextCount', () => {
     act(() => {
       vi.advanceTimersByTime(900);
     });
-    expect(status.textContent).toBe('You have 5 words left');
+    expect(status.textContent).toBe('');
 
     act(() => {
       vi.advanceTimersByTime(200);

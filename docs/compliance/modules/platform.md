@@ -55,4 +55,3 @@ own database role: [ADR 0010](../../adr/0010-authentication-security-rules.md).
 
 - The hardening guide is not yet available.
 - A restore rehearsal record is not yet available.
-- An external penetration test is not yet available.

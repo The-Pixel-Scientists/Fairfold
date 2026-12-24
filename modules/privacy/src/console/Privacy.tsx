@@ -5,10 +5,9 @@
 // the member holds the permission for; the server still checks every request.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { Button, Dialog, LoadingState, NotFoundPage, useSearch } from '@pixel-scientists/ui';
+import { LoadingState, NotFoundPage, useSearch } from '@pixel-scientists/ui';
 import type { SearchSchema } from '@pixel-scientists/ui';
-import { useEffect, useRef, useState } from 'react';
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { BreachPage } from './breaches/BreachPage.tsx';
 import { BreachesPage } from './breaches/BreachesPage.tsx';
@@ -16,7 +15,7 @@ import { ConsentPage } from './consent/ConsentPage.tsx';
 import { DpiaPage } from './dpia/DpiaPage.tsx';
 import { DpiasPage } from './dpia/DpiasPage.tsx';
 import { OverviewPage } from './overview/OverviewPage.tsx';
-import { UnsavedContext, useRead, ZoneContext } from './hooks.ts';
+import { useRead, ZoneContext } from './hooks.ts';
 import { loadTimeZone } from './loaders.ts';
 import { useSections } from './PrivacySections.tsx';
 import type { Section } from './PrivacySections.tsx';
@@ -64,20 +63,9 @@ export default function Privacy() {
   const search = useSearch(searchSchema);
   const allowed = useSections();
   const { state } = useRead(loadTimeZone);
-  const unsaved = useRef(false);
-  const [leaving, setLeaving] = useState<HTMLAnchorElement | null>(null);
 
   const view = search.success ? (search.data.view ?? allowed[0]?.view) : undefined;
   const id = search.success ? search.data.id : undefined;
-  const screen = view === undefined ? undefined : `${view}:${id ?? ''}`;
-
-  // A change of screen is not a change of page, so the router does not move focus: do it here.
-  const shown = useRef(screen);
-  useEffect(() => {
-    if (shown.current === screen) return;
-    shown.current = screen;
-    document.querySelector<HTMLElement>('main h1')?.focus();
-  }, [screen]);
 
   if (view === undefined || !allowed.some(({ view: section }) => section === sectionOf[view])) {
     return <NotFoundPage />;
@@ -114,60 +102,13 @@ export default function Privacy() {
       break;
   }
 
-  // Moving between screens only changes the search string, which the router's leave guard ignores.
-  function askBeforeLeaving(event: MouseEvent) {
-    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-    const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey;
-    if (!unsaved.current || !(link instanceof HTMLAnchorElement) || !plain) return;
-    event.preventDefault();
-    event.stopPropagation();
-    setLeaving(link);
-  }
-
   return (
-    <div className="flex flex-col gap-stack" onClickCapture={askBeforeLeaving}>
+    <div className="flex flex-col gap-stack">
       {state.status === 'ready' ? (
-        <UnsavedContext.Provider
-          value={(dirty) => {
-            unsaved.current = dirty;
-          }}
-        >
-          <ZoneContext.Provider value={state.value}>{page}</ZoneContext.Provider>
-        </UnsavedContext.Provider>
+        <ZoneContext.Provider value={state.value}>{page}</ZoneContext.Provider>
       ) : (
         <LoadingState label="Loading privacy" className="rounded-lg bg-surface" />
       )}
-      <Dialog
-        open={leaving !== null}
-        onOpenChange={(open) => {
-          if (!open) setLeaving(null);
-        }}
-        title="Leave this page?"
-        description="You have unsaved changes. If you leave this page, you will lose them."
-        actions={
-          <>
-            <Button
-              data-autofocus
-              onClick={() => {
-                setLeaving(null);
-              }}
-            >
-              Stay on this page
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                const link = leaving;
-                unsaved.current = false;
-                setLeaving(null);
-                link?.click();
-              }}
-            >
-              Leave and lose changes
-            </Button>
-          </>
-        }
-      />
     </div>
   );
 }

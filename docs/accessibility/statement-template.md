@@ -24,7 +24,6 @@ version the regulations name.
 
 We know about some problems. The main ones are:
 
-- an independent accessibility audit has not been done yet
 - we have not yet checked every screen with every screen reader, or with older
   versions of iOS Safari
 - when you close a tab or reload a page with unsaved changes, the browser shows
@@ -124,8 +123,6 @@ accessible. We do not edit what applicants and staff upload.
   zoom.
 - We check how pages announce themselves to screen readers when you move
   between them.
-- We plan an independent accessibility audit, and will fix every issue it finds
-  at level A and level AA.
 - We update the register whenever we find, fix or check something.
 
 ## Preparation of this statement
@@ -133,8 +130,7 @@ accessible. We do not edit what applicants and staff upload.
 This statement was prepared on [Date prepared]. It was last reviewed on
 [Date of last review]. The next review is due on [Date of next review].
 
-The service has automated axe checks and manual checks. It has had no
-independent audit yet. [Tester]
+The service has automated axe checks and manual checks. [Tester]
 
 ---
 

@@ -121,7 +121,7 @@ describe('a round', () => {
       `/northfield/programmes/${ROUND_ID}/start`,
     );
     await waitFor(() => {
-      expect(document.title).toBe('Community Spaces Fund – Fairfold');
+      expect(document.title).toBe('Community Spaces Fund – Programme – Fairfold');
     });
   });
 

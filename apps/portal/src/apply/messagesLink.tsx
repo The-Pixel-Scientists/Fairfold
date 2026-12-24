@@ -42,7 +42,7 @@ export function MessagesLink({ applicationId, of, className }: MessagesLinkProps
       aria-label={label}
       className={buttonClassName('secondary', className ?? 'w-full sm:w-auto')}
     >
-      Messages
+      Messages{' '}
       {count > 0 && (
         <span className="ml-2">
           <Tag tone="info">{count} new</Tag>

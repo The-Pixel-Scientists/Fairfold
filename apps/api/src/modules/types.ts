@@ -23,7 +23,10 @@ import type { insertConfigVersion, readConfigHistory } from '../platform/config-
 import type { FileService, JobFiles, JobOutputs } from '../platform/files/index.ts';
 import type { membersWith } from '../platform/members.ts';
 import type { notesPlatform } from '../platform/notes/index.ts';
-import type { Contribution as ErasureContribution } from '../platform/erasure/index.ts';
+import type {
+  Contribution as ErasureContribution,
+  ErasureAuth,
+} from '../platform/erasure/index.ts';
 import type { Contribution as SubjectDataContribution } from '../platform/subject-access/index.ts';
 import type { Contribution as WarehouseContribution } from '../platform/warehouse/snapshot.ts';
 import type { ScopeResolvers } from '../policy/index.ts';
@@ -110,6 +113,8 @@ export interface ModuleDependencies {
   /** Keeps a job's output file; only the worker has it, and the API's fails when used. */
   readonly jobOutputs: JobOutputs;
   readonly mail: Mail;
+  /** Signs a person out of one tenant when an erasure ends their membership; only the API has it. */
+  readonly auth: ErasureAuth;
   readonly outbound: Outbound;
   readonly settings: ModuleSettings;
   readonly platform: PlatformHelpers;
