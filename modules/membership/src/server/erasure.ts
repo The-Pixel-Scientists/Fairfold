@@ -167,7 +167,7 @@ export function membershipErasure(
       'membership.application': applications.length,
       'membership.charge': charges.length,
       'membership.payment': payments.length,
-      'membership.booking': await giveUpPlaces(tx, { memberId }, today),
+      'membership.booking': await giveUpPlaces(tx, 'member_id', memberId, today),
       'membership.plan': plans.length,
       'membership.goal': goals.length,
       'membership.activity': activities.length,
@@ -177,17 +177,21 @@ export function membershipErasure(
     };
   }
 
-  /** Gives up places at events still to come. */
+  /**
+   * Gives up places at events still to come: a member's own, or those someone
+   * booked for themselves under an organisation's membership.
+   */
   async function giveUpPlaces(
     tx: Tx,
-    { memberId }: { readonly memberId: string },
+    whose: 'member_id' | 'person_id',
+    id: string,
     today: string,
   ): Promise<number> {
     const db = membershipDb(tx);
     const booked = await db
       .selectFrom('membership.booking')
       .select(['id', 'event_id'])
-      .where('member_id', '=', memberId)
+      .where(whose, '=', id)
       .where('status', '=', 'booked')
       .execute();
     if (booked.length === 0) return 0;
@@ -226,9 +230,12 @@ export function membershipErasure(
             eb.or([eb('person_id', '=', partyId), eb('organisation_id', '=', partyId)]),
           )
           .executeTakeFirst();
-        if (member === undefined) continue;
-        const counts = await clear(tx, member.id, await funderToday(tx, now));
-        for (const table of COUNTED) cleared[table] += counts[table];
+        const today = await funderToday(tx, now);
+        if (member !== undefined) {
+          const counts = await clear(tx, member.id, today);
+          for (const table of COUNTED) cleared[table] += counts[table];
+        }
+        cleared['membership.booking'] += await giveUpPlaces(tx, 'person_id', partyId, today);
       }
       return cleared;
     },

@@ -116,7 +116,11 @@ async function addFixture(): Promise<Fixture> {
       const wrote = { note: 'Synthetic note.' };
       const gift = await insert(
         'gift',
-        giftRow(tenant, member, donor, { ...wrote, restriction: 'For the synthetic hall.' }),
+        giftRow(tenant, member, donor, {
+          ...wrote,
+          restriction: 'For the synthetic hall.',
+          reference: 'A DONOR GIFT',
+        }),
       );
       const declaration = await insert('declaration', declarationRow(tenant, member, donor));
       return {
@@ -247,6 +251,54 @@ describe('fundraisingRepoint', { timeout: 60_000 }, () => {
       expect(now.get(b.rows[table])?.[NAMING[table]], table).toBe(b.person);
     }
   });
+
+  it('gives back only the side of a record that a merge moved, where it names both people', async () => {
+    const { tenant, member } = b;
+    const { loser, survivor, legacies, letters } = await asMigratorIn(tenant.id, async (client) => {
+      const one = await addPerson(client, tenant);
+      const other = await addPerson(client, tenant);
+      const legacy = (donor: string, contact: string) =>
+        insertRow(
+          client,
+          'fundraising.legacy',
+          legacyRow(tenant, member, { donor_party_id: donor, contact_party_id: contact }),
+        );
+      const letter = (donor: string, person: string) =>
+        insertRow(
+          client,
+          'fundraising.letter',
+          letterRow(tenant, member, donor, { person_id: person }),
+        );
+      return {
+        loser: one,
+        survivor: other,
+        legacies: [await legacy(one, other), await legacy(other, one), await legacy(one, one)],
+        letters: [await letter(one, other), await letter(other, one), await letter(one, one)],
+      };
+    });
+    const parties = { loserId: loser, survivorId: survivor, kind: 'person' as const };
+    const sides = async () => {
+      const [wills, thanks] = [
+        await stored(b, 'fundraising.legacy'),
+        await stored(b, 'fundraising.letter'),
+      ];
+      return [
+        ...legacies.map((id) => [wills.get(id)?.donor_party_id, wills.get(id)?.contact_party_id]),
+        ...letters.map((id) => [thanks.get(id)?.donor_party_id, thanks.get(id)?.person_id]),
+      ];
+    };
+    const before = await sides();
+
+    const moved = await inApi(b, (tx) => fundraisingRepoint.repoint(tx, parties));
+    if (!moved.ok) throw new Error('The merge was refused.');
+    expect(new Set((await sides()).flat())).toEqual(new Set([survivor]));
+
+    const restored = await inApi(b, (tx) =>
+      fundraisingRepoint.restore(tx, { ...parties, rows: moved.rows }),
+    );
+    expect(restored).toMatchObject({ ok: true });
+    expect(await sides()).toEqual(before);
+  });
 });
 
 describe('fundraisingErasure', { timeout: 60_000 }, () => {
@@ -296,6 +348,7 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
     expect(await row('fundraising.gift')).toMatchObject({
       note: '',
       restriction: '',
+      reference: null,
       amount_minor: '5000',
     });
     expect(await row('fundraising.ask')).toMatchObject({

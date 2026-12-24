@@ -319,7 +319,8 @@ export function applicationHandlers(deps: MembershipDependencies) {
   ): Promise<void> {
     const rules = await bills.rulesNow(tx);
     const grade = (await gradesById(tx)).get(row.grade_id);
-    if (grade === undefined || !suits(grade.who, partyIdOf(member).kind)) throw refuse('gradeWho');
+    if (grade === undefined || grade.archived) throw refuse('gradeGone');
+    if (!suits(grade.who, partyIdOf(member).kind)) throw refuse('gradeWho');
     if (row.kind === 'change') {
       // They asked to change grade and not to join again, so it takes a member to say yes to.
       if (member.status !== 'member') throw refuse('notMember');

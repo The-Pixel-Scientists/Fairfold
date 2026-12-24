@@ -15,6 +15,8 @@ export const MAX_INTERESTS = 20;
 
 export const directoryEntryInputSchema = z.strictObject({
   shown: z.boolean(),
+  /** Whether they agreed to be read by anyone, and not by other members alone. */
+  forAnyone: z.boolean(),
   about: paragraphs(1000),
   /** Roughly where they are, in their own words. */
   place: optionalLine(100),

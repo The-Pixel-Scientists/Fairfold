@@ -796,6 +796,7 @@ export async function writeMembership(writer: PartWriter): Promise<void> {
             tenant_id: tenantId,
             member_id: member.id,
             shown: true,
+            for_anyone: true,
             about: organisation || at % 4 === 3 ? '' : (ABOUT[at % ABOUT.length] ?? ''),
             place: PLACES[(at * 3) % PLACES.length] ?? '',
             show_email: at % 3 === 0,

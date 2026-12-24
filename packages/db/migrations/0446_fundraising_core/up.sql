@@ -435,7 +435,8 @@ CREATE TABLE fundraising.gift (
   amount_minor bigint NOT NULL CONSTRAINT gift_amount_minor CHECK (amount_minor BETWEEN 1 AND 100000000000),
   currency text NOT NULL CONSTRAINT gift_currency CHECK (currency ~ '^[A-Z]{3}$'),
   method_key text NOT NULL CONSTRAINT gift_method_key CHECK (method_key ~ '^[a-z][a-z0-9_]{1,39}$'),
-  -- What the bank or the platform it came through calls it.
+  -- What the bank or the platform it came through calls it, which is often
+  -- the payer's name.
   reference text CONSTRAINT gift_reference CHECK (reference ~ '^[A-Za-z0-9][A-Za-z0-9 ./_:#-]{0,59}$'),
   campaign_id uuid,
   fund_id uuid,
@@ -504,8 +505,8 @@ CREATE TRIGGER set_updated_at BEFORE INSERT OR UPDATE ON fundraising.gift
   FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF donor_party_id ON fundraising.gift
   FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
-CREATE TRIGGER refuse_erased_words BEFORE UPDATE OF note, restriction ON fundraising.gift
-  FOR EACH ROW WHEN (NEW.note <> '' OR NEW.restriction <> '') EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
+CREATE TRIGGER refuse_erased_words BEFORE UPDATE OF note, restriction, reference ON fundraising.gift
+  FOR EACH ROW WHEN (NEW.note <> '' OR NEW.restriction <> '' OR NEW.reference IS NOT NULL) EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
 GRANT SELECT,
       INSERT (tenant_id, donor_party_id, received_on, amount_minor, currency, method_key,
               reference, campaign_id, fund_id, restriction, promise_id, legacy_id, ask_id,
@@ -917,7 +918,7 @@ GRANT UPDATE (status, outcome_code) ON fundraising.letter TO app_worker;
 GRANT UPDATE (name, note, next_step) ON fundraising.ask TO app_worker;
 GRANT UPDATE (note, stop_reason, stopped_on) ON fundraising.promise TO app_worker;
 GRANT UPDATE (estate_name, note, contact_party_id) ON fundraising.legacy TO app_worker;
-GRANT UPDATE (note, restriction) ON fundraising.gift TO app_worker;
+GRANT UPDATE (note, restriction, reference) ON fundraising.gift TO app_worker;
 GRANT UPDATE (title, first_name, last_name, house, address, postcode, emptied_at)
    ON fundraising.declaration TO app_worker;
 GRANT UPDATE (subject, body) ON fundraising.letter TO app_worker;

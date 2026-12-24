@@ -2,7 +2,9 @@
 //
 // The directory of members who chose to be found. A function in the
 // database (migration 0451) decides who is in it, so what members see on the
-// portal and what anyone sees where it is open are the same list.
+// portal and what anyone sees where it is open come from one list. Someone
+// who agreed to be found by other members is not shown to anyone else until
+// they agree to that too.
 
 import type { ExpressionBuilder, Kysely } from '@pixel-scientists/db';
 
@@ -105,6 +107,7 @@ export async function membersDirectory(
         .fn<DirectoryRow>('membership.directory_page', [
           eb.fn('app.current_tenant_id', []),
           ...rest(eb),
+          eb.val(false),
         ])
         .as('found'),
     )

@@ -10,7 +10,7 @@ const columns = (verb: string, table: string, names: readonly string[]) =>
 export const membership: SchemaCatalogue = {
   executableBy: [
     // The members who chose to be found, for other members, under the caller's own rights (ADR 0078).
-    ['membership.directory_page(uuid, text, uuid, text, uuid, integer)', ['app_api']],
+    ['membership.directory_page(uuid, text, uuid, text, uuid, integer, boolean)', ['app_api']],
     // The same people and what joining costs, by slug, with no tenant set (ADR 0035).
     ['membership.public_directory(text, text, uuid, text, uuid, integer)', ['app_api']],
     ['membership.public_grades(text)', ['app_api']],
@@ -28,7 +28,7 @@ export const membership: SchemaCatalogue = {
           'USAGE on schema app',
           'USAGE on schema party',
           'USAGE on schema membership',
-          'EXECUTE on function membership.directory_page(uuid,text,uuid,text,uuid,integer)',
+          'EXECUTE on function membership.directory_page(uuid,text,uuid,text,uuid,integer,boolean)',
           ...columns('SELECT', 'app.tenant', ['id', 'slug', 'status', 'timezone']),
           ...columns('SELECT', 'app.tenant_module', ['tenant_id', 'module', 'enabled']),
           ...columns('SELECT', 'party.person', [
@@ -47,6 +47,7 @@ export const membership: SchemaCatalogue = {
             'organisation_id',
             'status',
             'grade_id',
+            'returned_on',
           ]),
           ...columns('SELECT', 'membership.grade', ['tenant_id', 'id', 'name', 'post_nominals']),
           ...columns('SELECT', 'membership.list_item', ['tenant_id', 'id', 'name', 'position']),
@@ -60,6 +61,7 @@ export const membership: SchemaCatalogue = {
             'tenant_id',
             'member_id',
             'shown',
+            'for_anyone',
             'about',
             'place',
             'link',

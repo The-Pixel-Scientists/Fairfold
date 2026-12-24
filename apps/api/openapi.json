@@ -662963,6 +662963,7 @@
                                 "type": "object",
                                 "properties": {
                                   "shown": { "type": "boolean" },
+                                  "forAnyone": { "type": "boolean" },
                                   "about": { "type": "string", "maxLength": 1000 },
                                   "place": { "type": "string", "maxLength": 100 },
                                   "link": { "type": "string", "maxLength": 300 },
@@ -662979,6 +662980,7 @@
                                 },
                                 "required": [
                                   "shown",
+                                  "forAnyone",
                                   "about",
                                   "place",
                                   "link",
@@ -664295,6 +664297,7 @@
                                 "type": "object",
                                 "properties": {
                                   "shown": { "type": "boolean" },
+                                  "forAnyone": { "type": "boolean" },
                                   "about": { "type": "string", "maxLength": 1000 },
                                   "place": { "type": "string", "maxLength": 100 },
                                   "link": { "type": "string", "maxLength": 300 },
@@ -664311,6 +664314,7 @@
                                 },
                                 "required": [
                                   "shown",
+                                  "forAnyone",
                                   "about",
                                   "place",
                                   "link",
@@ -665034,6 +665038,7 @@
                                 "type": "object",
                                 "properties": {
                                   "shown": { "type": "boolean" },
+                                  "forAnyone": { "type": "boolean" },
                                   "about": { "type": "string", "maxLength": 1000 },
                                   "place": { "type": "string", "maxLength": 100 },
                                   "link": { "type": "string", "maxLength": 300 },
@@ -665050,6 +665055,7 @@
                                 },
                                 "required": [
                                   "shown",
+                                  "forAnyone",
                                   "about",
                                   "place",
                                   "link",
@@ -665773,6 +665779,7 @@
                                 "type": "object",
                                 "properties": {
                                   "shown": { "type": "boolean" },
+                                  "forAnyone": { "type": "boolean" },
                                   "about": { "type": "string", "maxLength": 1000 },
                                   "place": { "type": "string", "maxLength": 100 },
                                   "link": { "type": "string", "maxLength": 300 },
@@ -665789,6 +665796,7 @@
                                 },
                                 "required": [
                                   "shown",
+                                  "forAnyone",
                                   "about",
                                   "place",
                                   "link",
@@ -666536,6 +666544,7 @@
                                 "type": "object",
                                 "properties": {
                                   "shown": { "type": "boolean" },
+                                  "forAnyone": { "type": "boolean" },
                                   "about": { "type": "string", "maxLength": 1000 },
                                   "place": { "type": "string", "maxLength": 100 },
                                   "link": { "type": "string", "maxLength": 300 },
@@ -666552,6 +666561,7 @@
                                 },
                                 "required": [
                                   "shown",
+                                  "forAnyone",
                                   "about",
                                   "place",
                                   "link",
@@ -666888,6 +666898,7 @@
                 "type": "object",
                 "properties": {
                   "shown": { "type": "boolean" },
+                  "forAnyone": { "type": "boolean" },
                   "about": { "type": "string", "maxLength": 1000 },
                   "place": { "type": "string", "maxLength": 100 },
                   "link": { "type": "string", "maxLength": 300 },
@@ -666902,7 +666913,15 @@
                     }
                   }
                 },
-                "required": ["shown", "about", "place", "link", "showEmail", "interestIds"],
+                "required": [
+                  "shown",
+                  "forAnyone",
+                  "about",
+                  "place",
+                  "link",
+                  "showEmail",
+                  "interestIds"
+                ],
                 "additionalProperties": false
               }
             }
@@ -667303,6 +667322,7 @@
                                 "type": "object",
                                 "properties": {
                                   "shown": { "type": "boolean" },
+                                  "forAnyone": { "type": "boolean" },
                                   "about": { "type": "string", "maxLength": 1000 },
                                   "place": { "type": "string", "maxLength": 100 },
                                   "link": { "type": "string", "maxLength": 300 },
@@ -667319,6 +667339,7 @@
                                 },
                                 "required": [
                                   "shown",
+                                  "forAnyone",
                                   "about",
                                   "place",
                                   "link",
@@ -674961,6 +674982,7 @@
                                 "type": "object",
                                 "properties": {
                                   "shown": { "type": "boolean" },
+                                  "forAnyone": { "type": "boolean" },
                                   "about": { "type": "string", "maxLength": 1000 },
                                   "place": { "type": "string", "maxLength": 100 },
                                   "link": { "type": "string", "maxLength": 300 },
@@ -674977,6 +674999,7 @@
                                 },
                                 "required": [
                                   "shown",
+                                  "forAnyone",
                                   "about",
                                   "place",
                                   "link",

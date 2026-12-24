@@ -60,6 +60,7 @@ type DayColumn =
   | 'joined_on'
   | 'paid_on'
   | 'reply_by'
+  | 'returned_on'
   | 'settled_on'
   | 'starts_on';
 

@@ -77,6 +77,7 @@ const onOffer = (grade: GradeRow): GradeOnOffer => ({
 
 const NOTHING: DirectoryEntryInput = {
   shown: false,
+  forAnyone: false,
   about: '',
   place: '',
   link: '',
@@ -142,12 +143,13 @@ export function portalHandlers(deps: MembershipDependencies) {
   async function entryOf(tx: Tx, memberId: string): Promise<DirectoryEntryInput> {
     const row = await membershipDb(tx)
       .selectFrom('membership.directory_entry')
-      .select(['shown', 'about', 'place', 'link', 'show_email', 'interest_ids'])
+      .select(['shown', 'for_anyone', 'about', 'place', 'link', 'show_email', 'interest_ids'])
       .where('member_id', '=', memberId)
       .executeTakeFirst();
     if (row === undefined) return NOTHING;
     return {
       shown: row.shown,
+      forAnyone: row.for_anyone,
       about: row.about,
       place: row.place,
       link: row.link,
@@ -357,7 +359,19 @@ export function portalHandlers(deps: MembershipDependencies) {
     return grade;
   }
 
-  /** The form a grade asks people to answer first, with the caller's latest answers to it. */
+  /** Someone's latest answers to a form, unless an application was sent with them already. */
+  async function freshAnswers(tx: Tx, formId: string, personId: string): Promise<string | null> {
+    const responseId = await deps.forms.latestResponse(tx, formId, personId);
+    if (responseId === null) return null;
+    const used = await membershipDb(tx)
+      .selectFrom('membership.application')
+      .select('id')
+      .where('response_id', '=', responseId)
+      .executeTakeFirst();
+    return used === undefined ? responseId : null;
+  }
+
+  /** The form a grade asks people to answer first, with the caller's answers for this application. */
   async function answersTo(
     tx: Tx,
     context: MembershipContext,
@@ -368,8 +382,7 @@ export function portalHandlers(deps: MembershipDependencies) {
     const personId = await deps.personFor(tx, context.session.userId);
     return {
       formId: grade.formId,
-      responseId:
-        personId === null ? null : await deps.forms.latestResponse(tx, grade.formId, personId),
+      responseId: personId === null ? null : await freshAnswers(tx, grade.formId, personId),
     };
   }
 
@@ -488,6 +501,7 @@ export function portalHandlers(deps: MembershipDependencies) {
     if (interestIds.some((id) => !offeredNow.has(id))) throw field('interestIds', 'itemGone');
     const values = {
       shown: body.shown,
+      for_anyone: body.forAnyone,
       about: body.about,
       place: body.place,
       link: body.link,

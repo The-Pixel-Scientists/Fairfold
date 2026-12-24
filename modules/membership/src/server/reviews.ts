@@ -338,6 +338,8 @@ export function reviewHandlers(deps: MembershipDependencies) {
     const { outcome, answer, note } = input.body;
     const db = membershipDb(tx);
     await holdOpen(tx, reviewId);
+    // The member first, as everywhere else, so that one sending their record waits and does not lock.
+    const member = await reads.hold(tx, memberId);
     const row = await db
       .selectFrom('membership.review_member')
       .select(['id', 'status', 'sent_at'])
@@ -346,7 +348,6 @@ export function reviewHandlers(deps: MembershipDependencies) {
       .forUpdate()
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
-    const member = await reads.hold(tx, memberId);
     if (member.person_id === (await deps.personFor(tx, context.session.userId))) {
       throw refuse('ownApplication');
     }

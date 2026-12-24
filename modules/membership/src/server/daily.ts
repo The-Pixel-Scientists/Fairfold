@@ -126,7 +126,9 @@ export async function scanMemberships(tx: Tx, input: ScanInput): Promise<number>
     if (!rules.emails_members) continue;
     // Staff cancelled what this member was asked for, so somebody is dealing with it.
     const next = nextStart(latestOf(row), today, rules.grace_days);
-    if (asked.get(`${row.id}|${next}`) === 'cancelled') continue;
+    // A grade that costs nothing has nothing to ask for, and they still have to renew it.
+    const free = grades.get(row.grade_id)?.priceMinor === 0;
+    if (!free && asked.get(`${row.id}|${next}`) === 'cancelled') continue;
     const due = reminderDue(steps, row.term_ends_on, today);
     if (due === null) continue;
     for (const personId of await recipientsOf(tx, row, input.isContact)) {
