@@ -298,6 +298,8 @@ export function recordHandlers(
     if (hold !== undefined) throw deps.refuse(409, accountsHolds[hold]);
     if (now === undefined) throw refuse('accountsGone');
     const { entry, coded } = now;
+    // The award itself would go under a change to it, and then be sent again as a first.
+    if (entry.turn === 1 && record.turn > 1) throw refuse('accountsAwardFirst');
     await financeDb(tx)
       .updateTable(RECORD)
       .set({
