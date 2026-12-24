@@ -190,6 +190,55 @@ describe('the payments page', () => {
 });
 
 describe('a payment run', () => {
+  const paysAgain = {
+    requestId: id(12),
+    cameBackOn: '2026-12-15',
+    reason: 'account_closed',
+  } as const;
+
+  it('warns whoever approves it that a payment goes back to the account it came back from', async () => {
+    const submitted = (sameDetails: boolean) =>
+      run({
+        status: 'submitted',
+        approval: approval(),
+        items: run().items.map((item) => ({
+          ...item,
+          newAccount: false,
+          paysAgain: { ...paysAgain, sameDetails },
+        })),
+      });
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: submitted(true) } });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByText('Bank details a payment came back from')).toBeTruthy();
+    expect(
+      screen.getByText(/^1 payment in this run goes to the same bank details the bank sent it/),
+    ).toBeTruthy();
+    expect(screen.getByText('Same details it came back from')).toBeTruthy();
+    expect(
+      screen.getByText('Pays again what came back on 15 December 2026: the account is closed.'),
+    ).toBeTruthy();
+  });
+
+  it('says the file is out, not that it waits for release, to someone who cannot release', async () => {
+    const released = run({ status: 'released', releaseProblem: null });
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: released } });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByText(/^The payment file is out\./)).toBeTruthy();
+    expect(screen.queryByText(/waiting for someone who can release/)).toBeNull();
+  });
+
+  it('says only that it pays again once the bank details have changed', async () => {
+    const items = run().items.map((item) => ({
+      ...item,
+      paysAgain: { ...paysAgain, sameDetails: false },
+    }));
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: run({ items }) } });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByText(/^Pays again what came back on/)).toBeTruthy();
+    expect(screen.queryByText('Bank details a payment came back from')).toBeNull();
+    expect(screen.queryByText('Same details it came back from')).toBeNull();
+  });
+
   it('is sent for approval by the member who made it', async () => {
     const sent = stubFetch({
       [`GET /runs/${RUN}`]: { status: 200, body: run() },

@@ -209,6 +209,7 @@ export function runHandlers(deps: FinanceDependencies) {
         'i.payee_party_id',
         'i.amount_minor',
         'i.new_account',
+        'i.bank_account_version_id',
         'v.account_last4',
         eb.cast<string>('r.due_on', 'text').as('due_on'),
         'r.source_module',
@@ -245,6 +246,7 @@ export function runHandlers(deps: FinanceDependencies) {
       newAccount: row.new_account,
       source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
       cameBack: returns.cameBack.get(row.request_id) ?? null,
+      paysAgain: returns.paysAgain.get(row.request_id) ?? null,
     }));
   }
 

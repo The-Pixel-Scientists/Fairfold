@@ -111,7 +111,16 @@ const itemColumnsIn = (
         <span className="flex flex-wrap items-center gap-2">
           <Link to={payeePath(item.payeePartyId)}>{item.payeeName}</Link>
           {item.newAccount && <Tag tone="warning">First payment to this account</Tag>}
+          {item.paysAgain?.sameDetails === true && (
+            <Tag tone="warning">Same details it came back from</Tag>
+          )}
         </span>
+        {item.paysAgain !== null && (
+          <span className="block max-w-80 text-sm whitespace-normal text-muted">
+            Pays again what came back on {formatDate(item.paysAgain.cameBackOn)}:{' '}
+            {returnReasons[item.paysAgain.reason].toLowerCase()}.
+          </span>
+        )}
         {item.cameBack !== null && (
           <span className="block max-w-80 text-sm whitespace-normal text-muted">
             Came back on {formatDate(item.cameBack.on)}:{' '}
@@ -493,7 +502,9 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
           </>
         ) : (
           <p className="text-body text-muted">
-            This run is waiting for someone who can release payment files.
+            {again
+              ? 'The payment file is out. Once the bank has paid it, someone who can release payment files records the run as paid.'
+              : 'This run is waiting for someone who can release payment files.'}
           </p>
         )}
         {again && canRelease && (
@@ -537,6 +548,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
   const stepUp = useStepUp();
   const action = useAction(stepUp);
   const newAccounts = run.items.filter((item) => item.newAccount).length;
+  const sameDetails = run.items.filter((item) => item.paysAgain?.sameDetails === true).length;
   const open = run.status !== 'paid' && run.status !== 'cancelled';
   const canRelease = useCan('finance.payment_runs.release');
   const [returning, setReturning] = useState(false);
@@ -642,6 +654,14 @@ function Run({ loaded }: { loaded: PaymentRun }) {
         <Notice tone="warning" title="Bank details not paid before">
           {paymentsCount(newAccounts)} in this run {newAccounts === 1 ? 'goes' : 'go'} to bank
           details that have never been paid. Check them with extra care.
+        </Notice>
+      )}
+      {open && sameDetails > 0 && (
+        <Notice tone="warning" title="Bank details a payment came back from">
+          {paymentsCount(sameDetails)} in this run {sameDetails === 1 ? 'goes' : 'go'} to the same
+          bank details the bank sent {sameDetails === 1 ? 'it' : 'them'} back from. Check with the
+          payee before the run goes any further. To pay new details, cancel the run, change them,
+          then make another.
         </Notice>
       )}
       <Panel title="What happens next">
