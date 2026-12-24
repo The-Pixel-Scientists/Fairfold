@@ -3,8 +3,7 @@
 # Asks Claude to review a pull request once, when it is opened ready for
 # review or marked ready. A push does not start another review: to ask again,
 # turn the pull request back to a draft and mark it ready. The review is one
-# comment, and is advice. A person still reviews and merges, and no check
-# depends on it.
+# comment, and is advice: no check depends on it.
 #
 # It is paid for with the ANTHROPIC_API_KEY secret. With no key, it says so
 # and stops. It runs Claude Code itself rather than

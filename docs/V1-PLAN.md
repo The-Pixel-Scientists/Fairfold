@@ -46,7 +46,7 @@ The party core is now in V1: organisations, people, the relationships between th
 The October milestone does not meet two items in the definition of done below. Both are known debt, to clear before staging and Gate 1:
 
 - Acceptance criteria pass in staging. The milestone runs on the local stack.
-- A second engineer approves the work. One maintainer reviews it.
+- A second engineer approves the work. There is one maintainer, who does not review every change.
 
 Until then, the October build is a demonstration on synthetic data. It is not ready for a real applicant.
 
@@ -191,7 +191,7 @@ docs/             admin guide, hardening guide, evidence pack
 
 ### Pipeline on every pull request
 
-Type check, lint, unit and integration tests, Playwright end-to-end tests, axe accessibility checks, static analysis (Semgrep or CodeQL), dependency and container vulnerability scan (Trivy), secrets scan (gitleaks), licence check and SBOM generation (Syft). Merges need one approving review and a green pipeline. Releases are tagged, built once, signed and promoted through environments unchanged.
+Type check, lint, unit and integration tests, Playwright end-to-end tests, axe accessibility checks, static analysis (Semgrep or CodeQL), dependency and container vulnerability scan (Trivy), secrets scan (gitleaks), licence check and SBOM generation (Syft). Merges need a green pipeline. An approving review from a second person is the aim, and does not happen yet. Releases are tagged, built once, signed and promoted through environments unchanged.
 
 ## Core data model
 
