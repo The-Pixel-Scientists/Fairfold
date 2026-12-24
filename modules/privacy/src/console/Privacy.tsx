@@ -99,9 +99,5 @@ export default function Privacy() {
       break;
   }
 
-  return (
-    <div className="flex flex-col gap-stack">
-      {page}
-    </div>
-  );
+  return <div className="flex flex-col gap-stack">{page}</div>;
 }

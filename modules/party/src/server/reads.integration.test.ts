@@ -199,6 +199,10 @@ describe('partyNames', { timeout: 30_000 }, () => {
           starts_on: '2026-01-01',
         });
       }
+      await client.query('UPDATE party.person SET email = $1 WHERE id = $2', [
+        `${made[2]}@erased.invalid`,
+        made[2],
+      ]);
       await client.query("UPDATE party.party SET status = 'erased' WHERE id = $1", [made[2]]);
       return made;
     });
