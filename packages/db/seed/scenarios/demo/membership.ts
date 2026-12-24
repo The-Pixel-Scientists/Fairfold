@@ -1006,9 +1006,14 @@ export async function writeMembership(writer: PartWriter): Promise<void> {
             closed_at: closed ? noon(day(asked + 70)) : null,
             ...madeOn(day(asked)),
           });
+          // Where Jordan falls in the sample is chance, and theirs is always still to
+          // send, so an open review counts the others alone. Counted with them, one
+          // demo in twelve had no record sent back.
+          const others = drawn.filter((id) => id !== jordan);
           for (const [at, memberId] of drawn.entries()) {
             const logged = hours.get(`${memberId}|${startsOn}`) ?? 0;
-            const status = statusOf(at, logged, closed, memberId === jordan);
+            const place = closed ? at : others.indexOf(memberId);
+            const status = statusOf(place, logged, closed, memberId === jordan);
             const decided = status === 'met' || status === 'not_met' || status === 'excused';
             const decidedOn = day(asked + (closed ? 55 + at : 15));
             await insert('membership.review_member', {
