@@ -211,7 +211,7 @@ describe('visit form', () => {
     expect(screen.getByText('Attendee 2, no longer on record')).toBeTruthy();
   });
 
-  it('links to the field when the type is missing', async () => {
+  it('links to the fields when the organisation and the type are missing', async () => {
     const user = userEvent.setup();
     stubFetch(choices);
     open('/assure/visits/new');
@@ -219,6 +219,7 @@ describe('visit form', () => {
     expect(
       await screen.findByRole('link', { name: /Choose how the visit took place/ }),
     ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Choose the organisation you visited.' })).toBeTruthy();
   });
 
   it('adds a file to the evidence with a caption from its name, and saves both files', async () => {

@@ -236,6 +236,8 @@ export function DataTable<Row>({
     }
   }
 
+  const nothing = rows.length === 0 && empty !== undefined;
+
   return (
     // min-w-0, so the table scrolls inside a flex or grid item rather than widening it.
     // The size container is this box and not the scrolling region: in Safari, a
@@ -263,25 +265,30 @@ export function DataTable<Row>({
           </caption>
           {/* An empty table keeps its headings for screen readers but shows only
               what is empty and what to do next: a row of headings over nothing
-              is noise, and a record page can hold several. */}
-          <thead className={cx(rows.length === 0 && empty !== undefined && 'sr-only')}>
+              is noise, and a record page can hold several. The headings are then
+              words alone, as Tab would stop on a button nobody can see. */}
+          <thead className={cx(nothing && 'sr-only')}>
             <tr className="border-b border-edge/40">
               {selection && (
                 <th scope="col" className={cx(cell, 'w-0')}>
-                  <Checkbox
-                    label="Select all on this page"
-                    labelHidden
-                    checked={choosable.length > 0 && chosen.length === choosable.length}
-                    indeterminate={chosen.length > 0 && chosen.length < choosable.length}
-                    onCheckedChange={(on) => {
-                      const next = new Set(selection.selected);
-                      for (const key of choosable) {
-                        if (on) next.add(key);
-                        else next.delete(key);
-                      }
-                      selection.onSelectedChange(next);
-                    }}
-                  />
+                  {nothing ? (
+                    'Select'
+                  ) : (
+                    <Checkbox
+                      label="Select all on this page"
+                      labelHidden
+                      checked={choosable.length > 0 && chosen.length === choosable.length}
+                      indeterminate={chosen.length > 0 && chosen.length < choosable.length}
+                      onCheckedChange={(on) => {
+                        const next = new Set(selection.selected);
+                        for (const key of choosable) {
+                          if (on) next.add(key);
+                          else next.delete(key);
+                        }
+                        selection.onSelectedChange(next);
+                      }}
+                    />
+                  )}
                 </th>
               )}
               {columns.map((column) => {
@@ -299,7 +306,7 @@ export function DataTable<Row>({
                       end ? 'text-end' : 'text-start',
                     )}
                   >
-                    {column.sortable ? (
+                    {column.sortable && !nothing ? (
                       <button
                         type="button"
                         onClick={() => {
@@ -378,7 +385,7 @@ export function DataTable<Row>({
                 })}
               </tr>
             ))}
-            {rows.length === 0 && empty !== undefined && (
+            {nothing && (
               <tr>
                 {/* No side padding: with the headings hidden, the message lines up with
                     the text around the table rather than with columns no one sees. */}

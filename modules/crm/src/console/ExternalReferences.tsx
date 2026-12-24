@@ -10,14 +10,17 @@ import {
   asProblem,
   Button,
   DataTable,
+  ErrorSummary,
   FormField,
   Input,
   Panel,
   Select,
   useCan,
   useLoad,
+  useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { naming, topField } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -65,16 +68,19 @@ function AddForm({
   const sources = state.status === 'ready' ? state.value : [];
   const [externalId, setExternalId] = useState('');
   const [url, setUrl] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
-  return (
-    <form
-      className="flex flex-col gap-4 rounded-md border border-divider bg-canvas p-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setBusy(true);
-        setProblem('');
-        call(addExternalReference, {
+  const boxes: Readonly<Record<string, string>> = {
+    externalId: `reference-id-${partyId}`,
+    system: `reference-system-${partyId}`,
+    source: `reference-system-${partyId}`,
+    url: `reference-url-${partyId}`,
+  };
+  const boxOf = (field: string) => boxes[field] ?? field;
+  const form = useSubmit(
+    [boxOf('externalId'), boxOf('system'), boxOf('url')],
+    naming(
+      (field) => boxOf(topField(field)),
+      async () => {
+        await call(addExternalReference, {
           params: { partyId },
           body: {
             system,
@@ -82,22 +88,23 @@ function AddForm({
             ...(source !== undefined && { source }),
             ...(system !== 'orcid' && url.trim() !== '' && { url: url.trim() }),
           },
-        })
-          .then(onSaved)
-          .catch((error: unknown) => {
-            setProblem(failed(error));
-          })
-          .finally(() => {
-            setBusy(false);
-          });
-      }}
+        });
+        onSaved();
+      },
+    ),
+  );
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-4 rounded-md border border-divider bg-canvas p-4"
+      onSubmit={form.onSubmit}
     >
-      {problem !== '' && (
-        <p role="alert" className="text-body text-danger">
-          {problem}
-        </p>
-      )}
-      <FormField id={`reference-system-${partyId}`} label="Where the id comes from">
+      <ErrorSummary key={form.attempt} errors={form.errors} />
+      <FormField
+        id={boxOf('system')}
+        label="Where the id comes from"
+        error={form.errorFor(boxOf('system'))}
+      >
         <Select
           value={picked}
           onChange={(event) => {
@@ -120,7 +127,8 @@ function AddForm({
         </Select>
       </FormField>
       <FormField
-        id={`reference-id-${partyId}`}
+        id={boxOf('externalId')}
+        error={form.errorFor(boxOf('externalId'))}
         label={system === 'orcid' ? 'ORCID iD' : 'Id'}
         hint={
           system === 'orcid'
@@ -137,7 +145,8 @@ function AddForm({
       </FormField>
       {system !== 'orcid' && (
         <FormField
-          id={`reference-url-${partyId}`}
+          id={boxOf('url')}
+          error={form.errorFor(boxOf('url'))}
           label="Link"
           hint="Optional. The record's address in the other system, starting https://."
         >
@@ -150,7 +159,7 @@ function AddForm({
         </FormField>
       )}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" aria-disabled={form.pending || undefined}>
           Add the id
         </Button>
         <Button variant="quiet" onClick={onCancel}>

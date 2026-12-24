@@ -23,6 +23,7 @@ export const assureMessages = {
   yesNo: 'Choose yes, no or not applicable.',
   answerText: 'Enter an answer.',
   tooManyAnswers: 'Answer no more than 100 items.',
+  visitOrganisation: 'Choose the organisation you visited.',
   visitType: 'Choose how the visit took place: in person, by video call or by phone.',
   followUp: 'Enter the action to follow up.',
   caption: 'Enter a caption that says what the file shows.',
