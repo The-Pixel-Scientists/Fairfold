@@ -222,7 +222,16 @@ export const subjectTables: Readonly<Record<string, SubjectTable>> = {
   'membership.directory_entry': {
     through: ['member_id'],
     parent: 'membership.member',
-    internal: ['tenant_id', 'id', 'member_id', 'shown', 'show_email', 'interest_ids', ...changed],
+    internal: [
+      'tenant_id',
+      'id',
+      'member_id',
+      'shown',
+      'for_anyone',
+      'show_email',
+      'interest_ids',
+      ...changed,
+    ],
     personal: ['about', 'place', 'link'],
   },
 };

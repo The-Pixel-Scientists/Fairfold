@@ -99,7 +99,9 @@ is enough. No one decides their own.
 A directory entry is hidden until the member shows it. It holds what they wrote
 for it, their name and their grade, and their email address only if they tick
 that too. An organisation chooses whether the directory is for anyone, for
-members who are up to date, or for nobody.
+members who are up to date, or for nobody. The entry keeps which of these the
+member was told when they saved it, so opening a members' directory to anyone
+shows nobody to the public until they have agreed to that.
 
 A name someone looks for is sent in the body of a request. It is not in an
 address, where a browser or a log would keep it.

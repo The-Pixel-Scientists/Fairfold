@@ -151,6 +151,26 @@ describe('my membership', () => {
 });
 
 describe('the directory entry', () => {
+  it('stays with other members when the directory is opened, until they agree to more', async () => {
+    const user = userEvent.setup();
+    const save = `PUT ${OWN}/${MINE}/directory`;
+    const mine = { ...me, directory: { ...me?.directory, forAnyone: false } };
+    const sent = stub({
+      [`GET ${OWN}`]: ok({ ...all, memberships: [mine] }),
+      [save]: ok(all),
+    });
+    openPortal('/northfield/my-membership');
+    expect(
+      await screen.findByText(/^Other members can find you in the directory\. Anyone can now look/),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('link', { name: /^Change what it says/ }));
+    await heading('What the directory says');
+    expect(await screen.findByText(/^Anyone, whether or not they are a member/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await heading('Your membership');
+    expect(sent.find(({ key }) => key === save)?.body).toMatchObject({ forAnyone: true });
+  });
+
   it('is kept and shown to nobody when they say no', async () => {
     const user = userEvent.setup();
     const save = `PUT ${OWN}/${MINE}/directory`;

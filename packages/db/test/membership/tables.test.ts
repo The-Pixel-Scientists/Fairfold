@@ -119,7 +119,7 @@ describe('money', { timeout: 60_000 }, () => {
 });
 
 describe('the directory', { timeout: 60_000 }, () => {
-  const page = 'SELECT * FROM membership.directory_page($1, $2, NULL, NULL, NULL, 50)';
+  const page = 'SELECT * FROM membership.directory_page($1, $2, NULL, NULL, NULL, 50, false)';
   const open = "SELECT * FROM membership.public_directory($1, '', NULL, NULL, NULL, 50)";
 
   it('shows only a member who asked to be in it, and to the public only when it is open', async () => {
@@ -175,6 +175,9 @@ describe('the directory', { timeout: 60_000 }, () => {
     expect(await anyone()).toEqual([]);
 
     await set("UPDATE membership.setting SET directory = 'anyone' WHERE tenant_id = $1");
+    // They agreed to be read by other members, and nobody else has been let in by that.
+    expect(await anyone()).toEqual([]);
+    await set('UPDATE membership.directory_entry SET for_anyone = true WHERE tenant_id = $1');
     const [found] = await anyone();
     expect(found).toMatchObject({ about: 'Synthetic potter' });
     // Their address is theirs to show, and they have not.

@@ -81,7 +81,8 @@ membership lapse**, and it ends for those whose term is over.
 **Record leaving** ends a membership on the day you give. A subscription for a
 term that has not started is cancelled, and so is a change of grade they had asked
 for. What someone owes for time they had stays, and you can write it off. Someone
-who comes back after paying for a term they never had is given it from that day.
+who comes back is given what was left of a term you had asked them to pay for,
+unless you gave some of the money back.
 
 **Change grade** starts the new grade today. Their term ends when it was going
 to, and they pay the new price from the next term. If you have asked for that term
@@ -144,7 +145,9 @@ member in it is decided.
 Members are in the directory only if they say so, and it shows only their name,
 their grade and what they write there. They choose whether to show their email
 address. It leaves out anyone whose membership has ended. If you open it to
-anyone, people can search it without signing in.
+anyone, people can search it without signing in. Members who were in it before
+then are still shown to other members only, until they save their entry again. The
+portal tells them so.
 
 ## Emails
 

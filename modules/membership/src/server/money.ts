@@ -523,7 +523,8 @@ export function moneyHandlers(deps: MembershipDependencies) {
   }: Args<OnCharge<{ paymentId: string }>>): Promise<Charge> {
     const { chargeId, paymentId } = input.params;
     const charge = await holdOne(tx, chargeId);
-    const entry = (await paymentsOf(tx, chargeId)).find((payment) => payment.id === paymentId);
+    const entries = await paymentsOf(tx, chargeId);
+    const entry = entries.find((payment) => payment.id === paymentId);
     if (entry === undefined || entry.kind === 'correction') throw deps.notFound();
     if (entry.takenBack) throw refuse('correctedAlready');
     const paid = charge.paid - entry.amountMinor;
@@ -542,7 +543,13 @@ export function moneyHandlers(deps: MembershipDependencies) {
         // The member keeps any term it made: staff end a membership, not an entry put right.
         await setStatus(tx, context, charge, 'open', null);
       } else if (entry.kind === 'refund' && charge.status === 'cancelled' && paid > 0) {
-        await setStatus(tx, context, charge, 'paid', today);
+        // It is paid again only if all of it had come in. One paid in part is owed again.
+        const came = entries
+          .filter(({ kind, takenBack }) => kind === 'payment' && !takenBack)
+          .reduce((sum, { amountMinor }) => sum + amountMinor, 0);
+        await (came >= charge.amount
+          ? setStatus(tx, context, charge, 'paid', today)
+          : setStatus(tx, context, charge, 'open', null));
       } else if (entry.kind === 'refund' && charge.status === 'open' && paid >= charge.amount) {
         // What came in since the refund makes it paid after all.
         await settle(tx, context, charge, today);

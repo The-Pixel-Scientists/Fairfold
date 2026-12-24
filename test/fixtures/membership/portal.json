@@ -129,6 +129,7 @@
         "canLeave": true,
         "directory": {
           "shown": true,
+          "forAnyone": true,
           "about": "I run a lunch club for older people and have done for eleven years. Ask me about volunteers, rotas and getting a kitchen past an inspection.",
           "place": "Hollinsea",
           "link": "",
@@ -229,6 +230,7 @@
         "canLeave": true,
         "directory": {
           "shown": true,
+          "forAnyone": true,
           "about": "",
           "place": "Low Fellgate",
           "link": "",

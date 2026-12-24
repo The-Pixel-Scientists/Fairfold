@@ -515,7 +515,15 @@ describe('who may use it', () => {
       [
         'PUT',
         'directory',
-        { shown: true, about: '', place: '', link: '', showEmail: false, interestIds: [] },
+        {
+          shown: true,
+          forAnyone: false,
+          about: '',
+          place: '',
+          link: '',
+          showEmail: false,
+          interestIds: [],
+        },
       ],
       ['DELETE', 'application', undefined],
     ];
@@ -815,6 +823,36 @@ describe('money', () => {
     } finally {
       await save({ startsWhenPaid: false });
     }
+  });
+
+  it('is owed again when a refund is taken back and only part had been paid', async () => {
+    const member = await aMember({}, 'Silvia');
+    await answer(
+      send('POST', '/charges', {
+        memberIds: [member.id],
+        words: 'Badge',
+        amountMinor: 1000,
+        dueOn: today,
+      }),
+      201,
+    );
+    const [charge] = await chargesOf(member.id);
+    const at = `/charges/${charge?.id ?? ''}`;
+    await answer(pay(charge?.id ?? '', 500), 201);
+    const refunded = await answer<Charge>(
+      send('POST', `${at}/refunds`, {
+        amountMinor: 500,
+        paidOn: today,
+        methodId: null,
+        reference: '',
+      }),
+      201,
+    );
+    await answer(send('DELETE', at));
+    const refund = refunded.payments.find(({ kind }) => kind === 'refund');
+    expect(
+      await answer<Charge>(send('POST', `${at}/payments/${refund?.id ?? ''}/correction`)),
+    ).toMatchObject({ status: 'open', paidMinor: 500, owedMinor: 500 });
   });
 
   it('asks several members for something else, and writes off what will not come', async () => {
@@ -1149,6 +1187,24 @@ describe('renewing, lapsing and leaving', () => {
     expect(back.terms.map(({ startsOn }) => startsOn)).toContain(today);
     // Nothing more is asked, and the next renewal can be.
     expect(await chargesOf(mine.id)).toHaveLength(1);
+  });
+
+  it('gives back on the same day what someone had paid for when they left', async () => {
+    const account = await anAccount('Orlando');
+    const mine = await answer<MyMemberships>(applies(account));
+    const memberId = mine.memberships[0]?.id ?? '';
+    await answer(decide(await applicationOf(memberId)));
+    const first = (await chargesOf(memberId)).find(({ kind }) => kind === 'subscription');
+    await answer(pay(first?.id ?? '', 6000), 201);
+    await answer(send('POST', `/members/${memberId}/leaving`, { reasonId: null, leftOn: today }));
+    await answer(applies(account));
+    await answer(decide(await applicationOf(memberId)));
+    const back = await get<Belongs>(`/members/${memberId}`);
+    expect(back).toMatchObject({ standing: 'current', endsOn: first?.coversTo });
+    await scan();
+    expect((await chargesOf(memberId)).filter(({ kind }) => kind === 'subscription')).toHaveLength(
+      1,
+    );
   });
 
   it('does not hold an old term against someone who comes back and has yet to pay', async () => {
@@ -1582,6 +1638,7 @@ describe('professional development', () => {
 describe('the directory', () => {
   const entry = (change: object = {}) => ({
     shown: true,
+    forAnyone: false,
     about: 'I build small bridges.',
     place: 'Leeds',
     link: 'https://example.org/ariel',
@@ -1617,6 +1674,11 @@ describe('the directory', () => {
     expect((await answer<PublicDirectory>(inPublic())).items).toEqual([]);
     await save({ directory: 'anyone' });
     try {
+      // They agreed to be found by other members, and that is not the same as by anyone.
+      expect((await answer<PublicDirectory>(inPublic({ words: 'ariel' }))).items).toEqual([]);
+      expect((await mineNow(account)).directory).toMatchObject({ shown: true, forAnyone: false });
+      expect(await names()).toHaveLength(1);
+      await answer(send('PUT', `/${memberId}/directory`, entry({ forAnyone: true }), account));
       const open = await answer<PublicDirectory>(inPublic({ words: 'ariel' }));
       expect(open.items.map(({ name }) => name)).toEqual(['Ariel Applicant']);
       await answer(send('POST', `/${memberId}/leaving`, { reasonId: null }, account));

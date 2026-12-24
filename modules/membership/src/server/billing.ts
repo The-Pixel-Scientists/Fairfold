@@ -345,8 +345,9 @@ export function billing(deps: MembershipDependencies) {
     }
     // Someone who comes back inside a term they had already paid for keeps it.
     const latest = latestOf(member);
-    if (latest.had && (latest.endsOn === null || latest.endsOn >= today)) return;
-    if (await resumeTerm(tx, context, member.id, grade, rules, today)) return;
+    if (latest.had && latest.endsOn === null) return;
+    if (!isNew && (await resumeTerms(tx, context, member, grade, rules, today))) return;
+    if (latest.endsOn !== null && latest.endsOn >= today) return;
     const waits = rules.starts_when_paid && costs.subscription > 0;
     const termId = waits ? null : await startTerm(tx, context, member.id, grade.id, costs.span);
     if (costs.subscription > 0) {
@@ -363,15 +364,16 @@ export function billing(deps: MembershipDependencies) {
   }
 
   /**
-   * Gives someone who comes back the term they had paid for and never had:
-   * they left before it started, so it runs from today to the day it would
-   * have ended. One they had only paid part of stays open for the rest, and
-   * waits for it where the organisation wants the money first.
+   * Gives someone who comes back what was left of the terms they had been
+   * asked to pay for: leaving cut the one they were in, and took away one that
+   * had not started. They run from today, one after another, to the days they
+   * were for. One not started and only paid in part waits for the rest where
+   * the organisation wants the money first, and so does everything after it.
    */
-  async function resumeTerm(
+  async function resumeTerms(
     tx: Tx,
     context: MembershipContext,
-    memberId: string,
+    member: MemberRow,
     grade: GradeRow,
     rules: RulesRow,
     today: string,
@@ -380,28 +382,48 @@ export function billing(deps: MembershipDependencies) {
     const found = await db
       .selectFrom('membership.charge')
       .select('id')
-      .where('member_id', '=', memberId)
+      .where('member_id', '=', member.id)
       .where('kind', '=', 'subscription')
       .where('status', 'in', ['open', 'paid'])
-      .where('term_id', 'is', null)
       .where((eb) => eb.or([eb('covers_to', 'is', null), eb('covers_to', '>=', today)]))
-      .orderBy('covers_from', 'desc')
-      .limit(1)
-      .executeTakeFirst();
-    if (found === undefined) return false;
-    const [charge] = await holdCharges(tx, [found.id]);
-    if (charge === undefined) return false;
-    if (charge.status === 'open' && rules.starts_when_paid) return true;
-    const termId = await startTerm(tx, context, memberId, grade.id, {
-      startsOn: today,
-      endsOn: charge.covers_to,
-    });
-    await db
-      .updateTable('membership.charge')
-      .set({ term_id: termId, covers_from: today, updated_by: context.membership.id })
-      .where('id', '=', charge.id)
       .execute();
-    return true;
+    const charges = await holdCharges(
+      tx,
+      found.map(({ id }) => id),
+    );
+    const paid = await paidTowards(
+      tx,
+      charges.map(({ id }) => id),
+    );
+    const { endsOn } = latestOf(member);
+    let from = endsOn !== null && endsOn >= today ? addDays(endsOn, 1) : today;
+    let resumed = false;
+    for (const charge of charges.sort((a, b) =>
+      (a.covers_from ?? '').localeCompare(b.covers_from ?? ''),
+    )) {
+      if (charge.covers_to !== null && charge.covers_to < from) continue;
+      if (charge.term_id === null) {
+        if (charge.status === 'open' && rules.starts_when_paid) return true;
+      } else if (charge.status === 'paid' && (paid.get(charge.id) ?? 0) < charge.amount) {
+        // Part of a term they had begun was given back when they left, so that is settled.
+        continue;
+      }
+      const termId = await startTerm(tx, context, member.id, grade.id, {
+        startsOn: from,
+        endsOn: charge.covers_to,
+      });
+      if (charge.term_id === null) {
+        await db
+          .updateTable('membership.charge')
+          .set({ term_id: termId, covers_from: from, updated_by: context.membership.id })
+          .where('id', '=', charge.id)
+          .execute();
+      }
+      resumed = true;
+      if (charge.covers_to === null) break;
+      from = addDays(charge.covers_to, 1);
+    }
+    return resumed;
   }
 
   /**

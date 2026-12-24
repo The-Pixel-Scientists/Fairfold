@@ -305,8 +305,9 @@ function PaidPart({ membership }: { membership: MyMembership }) {
 
 function DirectoryPart({ membership, all }: PartProps) {
   if (membership.directory === null) return null;
-  const { shown } = membership.directory;
-  const readers = all.directoryFor === 'anyone' ? 'Anyone' : 'Other members';
+  const { shown, forAnyone } = membership.directory;
+  const open = all.directoryFor === 'anyone';
+  const readers = open && forAnyone ? 'Anyone' : 'Other members';
   return (
     <div className="flex flex-col items-start gap-1">
       <h3 className="text-body font-semibold text-ink">In the directory</h3>
@@ -314,6 +315,9 @@ function DirectoryPart({ membership, all }: PartProps) {
         {shown
           ? `${readers} can find ${membership.kind === 'person' ? 'you' : 'it'} in the directory.`
           : `${membership.kind === 'person' ? 'You are' : 'It is'} not in the directory.`}
+        {shown && open && !forAnyone
+          ? ' Anyone can now look in the directory. Save your entry again if you want them to find it too.'
+          : ''}
       </p>
       <Link to={memberEntryPath(membership.id)} className={standaloneLink}>
         {shown ? 'Change what it says' : 'Choose to be found'}

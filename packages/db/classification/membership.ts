@@ -286,6 +286,7 @@ export const membership = {
     ...key,
     member_id: internal,
     shown: internal,
+    for_anyone: internal,
     about: personal,
     place: personal,
     link: personal,

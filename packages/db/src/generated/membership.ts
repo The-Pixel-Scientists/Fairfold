@@ -106,6 +106,7 @@ export interface MembershipDirectoryEntry {
   about: Generated<string>;
   created_at: Generated<Timestamp>;
   created_by: string;
+  for_anyone: Generated<boolean>;
   id: Generated<string>;
   interest_ids: Generated<string[]>;
   link: Generated<string>;

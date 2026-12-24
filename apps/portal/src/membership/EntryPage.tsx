@@ -57,10 +57,14 @@ function EntryForm({
     draft.change({ ...values, ...next });
   };
   const organisation = membership.kind === 'organisation';
-  const readers =
-    all.directoryFor === 'anyone' ? 'Anyone, whether or not they are a member,' : 'Other members';
+  const forAnyone = all.directoryFor === 'anyone';
+  const readers = forAnyone ? 'Anyone, whether or not they are a member,' : 'Other members';
   const form = useSubmit(['about', 'place', 'link', 'interestIds'], async () => {
-    await callApi(saveMyDirectoryEntry, { params: { memberId: membership.id }, body: values });
+    await callApi(saveMyDirectoryEntry, {
+      params: { memberId: membership.id },
+      // What this page has just told them about who can read it.
+      body: { ...values, forAnyone },
+    });
     draft.discard();
     navigate(savedPath(MY_MEMBERSHIP_PATH, 'directory-entry'));
   });

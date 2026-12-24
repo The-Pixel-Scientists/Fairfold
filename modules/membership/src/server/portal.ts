@@ -77,6 +77,7 @@ const onOffer = (grade: GradeRow): GradeOnOffer => ({
 
 const NOTHING: DirectoryEntryInput = {
   shown: false,
+  forAnyone: false,
   about: '',
   place: '',
   link: '',
@@ -142,12 +143,13 @@ export function portalHandlers(deps: MembershipDependencies) {
   async function entryOf(tx: Tx, memberId: string): Promise<DirectoryEntryInput> {
     const row = await membershipDb(tx)
       .selectFrom('membership.directory_entry')
-      .select(['shown', 'about', 'place', 'link', 'show_email', 'interest_ids'])
+      .select(['shown', 'for_anyone', 'about', 'place', 'link', 'show_email', 'interest_ids'])
       .where('member_id', '=', memberId)
       .executeTakeFirst();
     if (row === undefined) return NOTHING;
     return {
       shown: row.shown,
+      forAnyone: row.for_anyone,
       about: row.about,
       place: row.place,
       link: row.link,
@@ -499,6 +501,7 @@ export function portalHandlers(deps: MembershipDependencies) {
     if (interestIds.some((id) => !offeredNow.has(id))) throw field('interestIds', 'itemGone');
     const values = {
       shown: body.shown,
+      for_anyone: body.forAnyone,
       about: body.about,
       place: body.place,
       link: body.link,

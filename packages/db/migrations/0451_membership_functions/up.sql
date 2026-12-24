@@ -11,7 +11,7 @@
 -- and nothing else.
 --
 -- membership.public_directory(slug, ...) lists the members who chose to be
--- shown, and only where the organisation has opened its directory to anyone.
+-- shown to anyone, and only where the organisation has opened its directory.
 -- The public routes' rate limit guards both, and neither writes an audit
 -- event.
 --
@@ -25,6 +25,9 @@ CREATE TABLE membership.directory_entry (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   member_id uuid NOT NULL,
   shown boolean NOT NULL DEFAULT false,
+  -- Whether they were told that anyone could read it when they last saved it.
+  -- One saved for other members stays with them if the directory is opened.
+  for_anyone boolean NOT NULL DEFAULT false,
   about text NOT NULL DEFAULT '' CHECK (char_length(about) <= 1000)
     CONSTRAINT directory_entry_about_text CHECK (about = '' OR about !~ '[\u0001-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f]|^[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]|[\n \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]$'),
   place text NOT NULL DEFAULT '' CHECK (char_length(place) <= 100)
@@ -58,18 +61,21 @@ CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON membership.directory_entry
   FOR EACH ROW EXECUTE FUNCTION membership.keep_erased(
     '{}', 'member_id');
 GRANT SELECT, DELETE,
-      INSERT (tenant_id, member_id, shown, about, place, link, show_email, interest_ids, created_by,
-              updated_by),
-      UPDATE (member_id, shown, about, place, link, show_email, interest_ids, updated_by)
+      INSERT (tenant_id, member_id, shown, for_anyone, about, place, link, show_email,
+              interest_ids, created_by, updated_by),
+      UPDATE (member_id, shown, for_anyone, about, place, link, show_email, interest_ids,
+              updated_by)
    ON membership.directory_entry TO app_api;
 GRANT SELECT, DELETE ON membership.directory_entry TO app_worker;
 
 -- One page of a tenant's directory by name: members in good standing who chose
 -- to be shown. Good standing lasts for the organisation's days of grace after
 -- a term ends. words match any part of a name, a place, what someone says or
--- an interest. It runs as its caller, so row-level security bounds app_api.
+-- an interest. With public_only it holds just those who agreed to be read by
+-- anyone. It runs as its caller, so row-level security bounds app_api.
 CREATE FUNCTION membership.directory_page(
-    tenant uuid, words text, interest uuid, after_name text, after_id uuid, page_size integer)
+    tenant uuid, words text, interest uuid, after_name text, after_id uuid, page_size integer,
+    public_only boolean)
   RETURNS TABLE (
     member_id uuid,
     name text,
@@ -106,11 +112,12 @@ BEGIN ATOMIC
       LEFT JOIN party.organisation AS o
              ON o.tenant_id = m.tenant_id AND o.id = m.organisation_id
      WHERE e.tenant_id = directory_page.tenant AND e.shown AND m.status = 'member'
-       AND s.directory <> 'off'
+       AND s.directory <> 'off' AND (e.for_anyone OR NOT directory_page.public_only)
        AND (directory_page.interest IS NULL OR directory_page.interest = ANY (e.interest_ids))
        AND EXISTS (
              SELECT FROM membership.term AS r
               WHERE r.tenant_id = m.tenant_id AND r.member_id = m.id
+                AND (m.returned_on IS NULL OR r.ends_on IS NULL OR r.ends_on >= m.returned_on)
                 AND r.starts_on <= (pg_catalog.now() AT TIME ZONE t.timezone)::date
                 AND (r.ends_on IS NULL
                      OR r.ends_on + s.grace_days >= (pg_catalog.now() AT TIME ZONE t.timezone)::date))
@@ -132,8 +139,8 @@ BEGIN ATOMIC
    ORDER BY pg_catalog.lower(f.name), f.member_id
    LIMIT LEAST(GREATEST(directory_page.page_size, 1), 101);
 END;
-REVOKE ALL ON FUNCTION membership.directory_page(uuid, text, uuid, text, uuid, integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION membership.directory_page(uuid, text, uuid, text, uuid, integer)
+REVOKE ALL ON FUNCTION membership.directory_page(uuid, text, uuid, text, uuid, integer, boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION membership.directory_page(uuid, text, uuid, text, uuid, integer, boolean)
    TO app_api, owner_membership_public_directory;
 
 CREATE FUNCTION membership.public_directory(
@@ -161,7 +168,7 @@ BEGIN ATOMIC
     JOIN membership.setting AS s ON s.tenant_id = t.id
    CROSS JOIN LATERAL membership.directory_page(
            t.id, public_directory.words, public_directory.interest, public_directory.after_name,
-           public_directory.after_id, public_directory.page_size) AS d
+           public_directory.after_id, public_directory.page_size, true) AS d
    WHERE t.slug = public_directory.slug AND t.status = 'active'
      AND m.module = 'membership' AND m.enabled AND s.directory = 'anyone';
 END;
@@ -173,12 +180,12 @@ GRANT SELECT (tenant_id, id, given_name, family_name, email)
    ON party.person TO owner_membership_public_directory;
 GRANT SELECT (tenant_id, id, name) ON party.organisation TO owner_membership_public_directory;
 GRANT SELECT (tenant_id, directory, grace_days) ON membership.setting TO owner_membership_public_directory;
-GRANT SELECT (tenant_id, id, person_id, organisation_id, status, grade_id)
+GRANT SELECT (tenant_id, id, person_id, organisation_id, status, grade_id, returned_on)
    ON membership.member TO owner_membership_public_directory;
 GRANT SELECT (tenant_id, id, name, post_nominals) ON membership.grade TO owner_membership_public_directory;
 GRANT SELECT (tenant_id, id, name, position) ON membership.list_item TO owner_membership_public_directory;
 GRANT SELECT (tenant_id, member_id, starts_on, ends_on) ON membership.term TO owner_membership_public_directory;
-GRANT SELECT (tenant_id, member_id, shown, about, place, link, show_email, interest_ids)
+GRANT SELECT (tenant_id, member_id, shown, for_anyone, about, place, link, show_email, interest_ids)
    ON membership.directory_entry TO owner_membership_public_directory;
 CREATE POLICY public_directory_select ON app.tenant FOR SELECT
   TO owner_membership_public_directory USING (true);

@@ -23,7 +23,7 @@ $refuse$;
 DROP FUNCTION membership.erase_evidence(uuid);
 DROP FUNCTION membership.public_grades(text);
 DROP FUNCTION membership.public_directory(text, text, uuid, text, uuid, integer);
-DROP FUNCTION membership.directory_page(uuid, text, uuid, text, uuid, integer);
+DROP FUNCTION membership.directory_page(uuid, text, uuid, text, uuid, integer, boolean);
 DROP POLICY public_directory_select ON app.tenant;
 DROP POLICY public_directory_select ON app.tenant_module;
 DROP POLICY public_directory_select ON party.person;
@@ -46,16 +46,16 @@ REVOKE SELECT (tenant_id, id, given_name, family_name, email) ON party.person FR
 REVOKE SELECT (tenant_id, id, name) ON party.organisation FROM owner_membership_public_directory;
 REVOKE SELECT (tenant_id, directory, grace_days) ON membership.setting FROM
   owner_membership_public_directory;
-REVOKE SELECT (tenant_id, id, person_id, organisation_id, status, grade_id) ON membership.member
-  FROM owner_membership_public_directory;
+REVOKE SELECT (tenant_id, id, person_id, organisation_id, status, grade_id, returned_on)
+  ON membership.member FROM owner_membership_public_directory;
 REVOKE SELECT (tenant_id, id, name, post_nominals) ON membership.grade FROM
   owner_membership_public_directory;
 REVOKE SELECT (tenant_id, id, name, position) ON membership.list_item FROM
   owner_membership_public_directory;
 REVOKE SELECT (tenant_id, member_id, starts_on, ends_on) ON membership.term FROM
   owner_membership_public_directory;
-REVOKE SELECT (tenant_id, member_id, shown, about, place, link, show_email, interest_ids) ON
-  membership.directory_entry FROM owner_membership_public_directory;
+REVOKE SELECT (tenant_id, member_id, shown, for_anyone, about, place, link, show_email, interest_ids)
+  ON membership.directory_entry FROM owner_membership_public_directory;
 REVOKE SELECT (id, slug, status) ON app.tenant FROM owner_membership_public_grades;
 REVOKE SELECT (tenant_id, module, enabled) ON app.tenant_module FROM
   owner_membership_public_grades;
