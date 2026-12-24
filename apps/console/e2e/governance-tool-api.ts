@@ -29,6 +29,8 @@ const admin = [
   'governance.delegations.manage',
   'governance.interests.read',
   'governance.interests.manage',
+  // To choose a person, as the search of the shared record needs.
+  'party.records.read',
 ];
 
 export const personId = uuid(4);

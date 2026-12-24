@@ -161,11 +161,14 @@ function remap(error: unknown): unknown {
 function ChoicesEditor({
   index,
   draft,
+  name,
   error,
   onChange,
 }: {
   index: number;
   draft: Draft;
+  /** The field the choices are for, as its heading has it. */
+  name: string;
   error: string | undefined;
   onChange: (options: Choice[]) => void;
 }) {
@@ -210,7 +213,10 @@ function ChoicesEditor({
                 onChange(options.filter((_, i) => i !== at));
               }}
             >
-              Remove <span className="sr-only">choice {String(at + 1)}</span>
+              Remove{' '}
+              <span className="sr-only">
+                choice {String(at + 1)} of {name}
+              </span>
             </Button>
           </li>
         ))}
@@ -218,7 +224,7 @@ function ChoicesEditor({
       {options.length < MAX_CUSTOM_OPTIONS && (
         <div>
           <Button type="button" onClick={add}>
-            Add a choice
+            Add a choice <span className="sr-only">to {name}</span>
           </Button>
         </div>
       )}
@@ -387,6 +393,7 @@ function FieldsForm({ initial }: { initial: readonly CustomField[] }) {
             <ChoicesEditor
               index={index}
               draft={draft}
+              name={nameOf(draft, index)}
               error={form.errorFor(box(index, 'options'))}
               onChange={(options) => {
                 edit(index, { options });

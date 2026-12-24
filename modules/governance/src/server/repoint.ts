@@ -14,11 +14,13 @@
 // and choosing between them is not the merge's to do. The tenant is the
 // transaction's.
 
-import type {
-  RepointInput,
-  RepointParty,
-  RepointResult,
-  RepointRow,
+import { moveRows } from '@pixel-scientists/db';
+import {
+  givesBack,
+  type RepointInput,
+  type RepointParty,
+  type RepointResult,
+  type RepointRow,
 } from '@pixel-scientists/party/contracts';
 
 import { governanceDb, type Tx } from './context.ts';
@@ -138,9 +140,22 @@ async function repoint(
   };
 }
 
-/** governance's entry in the registry the merge executor runs. An unmerge is not built here, so a restore always refuses. */
+/** governance's entry in the registry the merge executor runs. */
 export const governanceRepoint: RepointParty<Tx> = {
   module: 'governance',
   repoint,
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  restore: givesBack(moveRows, {
+    person: {
+      'governance.board_member': 'person_id',
+      'governance.declared_interest': 'person_id',
+      'governance.vote': 'person_id',
+      'governance.meeting_attendance': 'person_id',
+      'governance.interest_confirmation': 'person_id',
+      'governance.trustee_access': 'person_id',
+    },
+    organisation: {
+      'governance.declared_interest': 'organisation_id',
+      'governance.decision_subject': 'organisation_id',
+    },
+  }),
 };

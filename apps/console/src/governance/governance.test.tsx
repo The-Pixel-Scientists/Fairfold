@@ -163,6 +163,9 @@ const quietOverview = {
   delegationsEnding: [],
 };
 
+/** An administrator who also holds a role that reads the shared record. */
+const FINDS_PEOPLE = ['tenant_admin', 'programme_manager'];
+
 const session = (roles: readonly string[] = ['tenant_admin']) => ({
   'GET /auth/session': ok(
     consoleSession({ modules: ['grants', 'governance'], roles: [...roles] as never }),
@@ -288,10 +291,21 @@ describe('a board', () => {
 });
 
 describe("a board's members", () => {
+  it('tells an administrator who cannot read the shared record what to do about it', async () => {
+    const user = userEvent.setup();
+    stubApi({ ...session(), ...boardReads() });
+    openConsole(`/northfield/governance/${BOARD}`);
+    await user.click(await screen.findByRole('button', { name: 'Add a member' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add a member' }));
+    expect(dialog.queryByRole('combobox', { name: 'Person' })).toBeNull();
+    expect(dialog.getByText(/you need a role that can view them/)).toBeTruthy();
+    expect(dialog.getByRole('link', { name: 'Team' })).toBeTruthy();
+  });
+
   it('adds a person found by search, in a role in the organisation’s own words', async () => {
     const user = userEvent.setup();
     const sent = stubApi({
-      ...session(),
+      ...session(FINDS_PEOPLE),
       ...boardReads(),
       [api.search]: ok(found),
       [api.addMember]: { status: 201, body: seat },
@@ -438,7 +452,7 @@ describe('the register of interests', () => {
   it('records an interest for a person found by search', async () => {
     const user = userEvent.setup();
     const sent = stubApi({
-      ...session(),
+      ...session(FINDS_PEOPLE),
       [api.interests]: ok({ interests: [] }),
       [api.search]: ok(found),
       [api.createInterest]: { status: 201, body: interest },

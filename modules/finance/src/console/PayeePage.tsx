@@ -526,7 +526,11 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
         {(status === 'cooling_off' || status === 'active') && canApprove && (
           <ChoiceForm
             label="Stop these details being used, with a reason"
-            hint="Payments to this payee then wait until new details are approved."
+            hint={
+              status === 'active'
+                ? 'Payments to this payee then wait until new details are approved and their waiting period is over. If a payment to them has already gone to your bank, speak to the bank.'
+                : 'Payments to this payee then wait until new details are approved.'
+            }
             options={closeReasons}
             required="Choose why these details should not be used."
             submit="Stop using these details"

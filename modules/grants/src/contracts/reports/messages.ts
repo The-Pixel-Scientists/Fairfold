@@ -3,7 +3,7 @@
 // Progress reports' messages, in the words of docs/CONTENT-STYLE.md: what is
 // wrong and how to fix it. None repeats a submitted value.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const reportMessages = {
   title: 'Enter a title, such as Year 1 report.',
@@ -36,5 +36,5 @@ export type ReportMessage = (typeof reportMessages)[keyof typeof reportMessages]
 
 /** Options that attach a catalogue message to a check. */
 export function says(message: ReportMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }

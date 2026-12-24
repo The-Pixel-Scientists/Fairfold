@@ -97,7 +97,6 @@ const REFUSALS: Readonly<Record<string, FinanceRefusal>> = {
   bank_account_verification_open: 'notWaiting',
   bank_account_version_transition: 'notWaiting',
   bank_account_version_approval_needed: 'notWaiting',
-  bank_account_version_cooling_off_over: 'coolingOffOver',
 };
 
 /** What the erasure guard raises when a row would name an erased party (migration 0033). */
@@ -242,7 +241,8 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
   /**
    * Closes a version that will not be used, and deletes its sealed details
    * in the same step unless fraud is suspected, when they are kept for
-   * whoever looks into it.
+   * whoever looks into it, or a payment run holds them, as the record of what
+   * it paid.
    */
   async function close(
     tx: Tx,
@@ -263,6 +263,16 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
         .updateTable('finance.bank_account_version')
         .set({ account_number: null })
         .where('id', '=', versionId)
+        .where((eb) =>
+          eb.not(
+            eb.exists(
+              eb
+                .selectFrom('finance.payment_run_item as i')
+                .select('i.id')
+                .where('i.bank_account_version_id', '=', versionId),
+            ),
+          ),
+        )
         .execute();
     }
   }
@@ -542,7 +552,9 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
     const { versionId } = input.params;
     const row = await readRow(tx, versionId, true);
     if (row === undefined) throw deps.notFound();
-    if (row.status !== 'approved') throw refuse('notStoppable');
+    const active = (await activeVersions(tx, [row.payee_party_id])).get(row.payee_party_id);
+    const status = statusOf(row, active, new Date());
+    if (status !== 'cooling_off' && status !== 'active') throw refuse('notStoppable');
     const { reason } = input.body;
     await close(tx, versionId, 'withdrawn', reason);
     await context.audit.record({

@@ -42,6 +42,7 @@ export {
 export { asMailLogger, asOperator, asWarehouseReader, withOperator } from './operator.ts';
 export { recordsByPurpose, recordsOfProcessing } from './records-of-processing.ts';
 export { attempt } from './savepoint.ts';
+export { moveRows, type PartyColumn } from './move-rows.ts';
 export { funderToday } from './funder-day.ts';
 export { sessionContext, touchSession, type SessionContextRow } from './sessions.ts';
 export { isLoopbackHost, readSecret, readSetting, type Env } from './settings.ts';

@@ -188,6 +188,40 @@ export function restoreResult(rows: readonly RepointRow[], moved: number): Repoi
   return moved === rows.length ? { ok: true, rows } : { ok: false, conflict: 'rows_changed' };
 }
 
+/** Makes the rows of a table in `only` that name one party name another, and gives their ids. */
+export type MoveRows<Tx> = (
+  tx: Tx,
+  at: { readonly table: string; readonly column: string },
+  parties: { readonly from: Id; readonly to: Id },
+  only: readonly string[],
+) => Promise<readonly string[]>;
+
+/**
+ * The restore of a module whose merge only changed which party its rows name:
+ * for each kind of party, the column that names it in each table. It refuses
+ * a merge that recorded anything else, such as two people's records joined
+ * into one, which nothing can take apart again.
+ */
+export function givesBack<Tx>(
+  move: MoveRows<Tx>,
+  columns: Partial<Record<PartyKind, Readonly<Record<string, string>>>>,
+): RepointParty<Tx>['restore'] {
+  return async (tx, { loserId, survivorId, kind, rows }) => {
+    const places = Object.entries(columns[kind] ?? {});
+    const ids = restoreIds(
+      rows,
+      places.map(([table]) => table),
+    );
+    if (ids === null) return { ok: false, conflict: 'module_refused' };
+    let count = 0;
+    for (const [table, column] of places) {
+      const parties = { from: survivorId, to: loserId };
+      count += (await move(tx, { table, column }, parties, ids[table] ?? [])).length;
+    }
+    return restoreResult(rows, count);
+  };
+}
+
 /** What raised a duplicate candidate. The first four are for organisations, the last two for people. */
 export const duplicateSignals = [
   'verified_identifier',

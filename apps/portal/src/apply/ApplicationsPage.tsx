@@ -228,6 +228,8 @@ function Card({ application, status, onWithdrawn }: CardProps) {
           <p className="text-sm font-medium text-muted">{round.programmeTitle}</p>
           <h3 className="text-lg font-semibold tracking-tight text-ink [overflow-wrap:anywhere]">
             {round.title}
+            {/* Two rounds can share a name, such as "Autumn 2026", and headings are often read alone. */}
+            <span className="sr-only">, {round.programmeTitle}</span>
           </h3>
         </div>
         <span>

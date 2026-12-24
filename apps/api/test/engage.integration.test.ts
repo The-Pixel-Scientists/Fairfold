@@ -1081,6 +1081,17 @@ describe('a merge', () => {
       (await deliveries(id)).deliveries.map(({ personId }) => personId).sort();
     expect(await people(alone.id)).toEqual([survivor.id]);
     expect(await people(both.id)).toEqual([loser.id, survivor.id].sort());
+    const undo = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      engageRepoint.restore(tx, {
+        loserId: loser.id,
+        survivorId: survivor.id,
+        kind: 'person',
+        rows: result.ok ? result.rows : [],
+      }),
+    );
+    expect(undo).toEqual(result);
+    expect(await people(alone.id)).toEqual([loser.id]);
+    expect(await people(both.id)).toEqual([loser.id, survivor.id].sort());
     // Tenant B's transaction finds none of them to move.
     const outside = await withTenant(asApi, trustedTenantId(t.tenantB.id), (tx) =>
       engageRepoint.repoint(tx, { loserId: survivor.id, survivorId: loser.id, kind: 'person' }),

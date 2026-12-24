@@ -4,7 +4,7 @@
 // in the words of docs/CONTENT-STYLE.md: what is wrong and how to fix it.
 // None repeats a submitted value.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const awardMessages = {
   terms: 'Write the terms of the agreement.',
@@ -82,5 +82,5 @@ export type AwardMessage = (typeof awardMessages)[keyof typeof awardMessages];
 
 /** Options that attach a catalogue message to a check. */
 export function says(message: AwardMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }

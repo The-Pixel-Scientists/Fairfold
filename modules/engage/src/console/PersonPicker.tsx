@@ -10,7 +10,7 @@ import {
   normaliseSearchTerm,
   searchTerm,
 } from '@pixel-scientists/domain/platform/search';
-import { Combobox, asProblem } from '@pixel-scientists/ui';
+import { Combobox, NeedsSharedRecord, asProblem, useCan } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
 export interface FoundPerson {
@@ -35,17 +35,20 @@ async function findParties(term: string, kind: Kind): Promise<readonly FoundPers
   return found.groups.flatMap((group) => group.results).filter((result) => result.kind === kind);
 }
 
-export function PersonPicker({
-  label,
-  hint,
-  onPick,
-  kind = 'party.person',
-}: {
+interface PickerProps {
   label: string;
   hint: string;
   onPick: (person: FoundPerson) => void;
   kind?: Kind;
-}) {
+}
+
+/** The search, or what to do about it for a member whose roles cannot read the shared record. */
+export function PersonPicker(props: PickerProps) {
+  if (!useCan('party.records.read')) return <NeedsSharedRecord label={props.label} />;
+  return <Picker {...props} />;
+}
+
+function Picker({ label, hint, onPick, kind = 'party.person' }: PickerProps) {
   const [value, setValue] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const term = normaliseSearchTerm(value);

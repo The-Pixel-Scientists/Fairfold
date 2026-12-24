@@ -25,7 +25,7 @@ import { projectAnswers } from '../forms/project.ts';
 import type { FormDefinition } from '../forms/rules.ts';
 import type { Answers } from '../forms/visibility.ts';
 import { idSchema } from '../id.ts';
-import { catalogueParams } from '../platform/messages.ts';
+import { inOurWords } from '../platform/messages.ts';
 import { documentsMessages } from './messages.ts';
 
 /** What a template makes. Board packs (staff) now; agreements (applicant) in wave 2. */
@@ -45,7 +45,7 @@ export const MAX_TEMPLATE_BODY_LENGTH = 200_000;
 /** The most records one document is made from. */
 export const MAX_DOCUMENT_SUBJECTS = 50;
 
-const says = (error: string) => ({ error, params: catalogueParams });
+const says = (error: string) => inOurWords(error);
 
 /** One line of plain text: no control or format characters, so nothing hides or reorders. */
 const text = z

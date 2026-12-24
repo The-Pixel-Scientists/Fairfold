@@ -94,9 +94,11 @@ describe('possible duplicates', () => {
     expect(await screen.findByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
     expect(screen.getByText('Strong match')).toBeTruthy();
     expect(screen.getByText('Same verified number, Similar name')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Compare records' }).getAttribute('href')).toBe(
-      `/crm/duplicates/organisation/${ADA}/${BEN}`,
-    );
+    expect(
+      screen
+        .getByRole('link', { name: /^Compare records Riverside Trust and / })
+        .getAttribute('href'),
+    ).toBe(`/crm/duplicates/organisation/${ADA}/${BEN}`);
 
     await user.selectOptions(screen.getByLabelText('Kind'), 'organisation');
     await waitFor(() => {
@@ -126,7 +128,7 @@ describe('possible duplicates', () => {
     const user = userEvent.setup();
     open('/crm/duplicates', reviewer);
 
-    await user.click(await screen.findByRole('button', { name: 'Not a duplicate' }));
+    await user.click(await screen.findByRole('button', { name: /^Not a duplicate/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Mark as not duplicates' });
     await user.click(within(dialog).getByRole('button', { name: 'Mark as not duplicates' }));
     expect(

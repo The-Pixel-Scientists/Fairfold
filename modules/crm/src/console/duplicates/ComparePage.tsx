@@ -300,6 +300,11 @@ function Moves({
         {`${loser} will be marked as merged.`}
       </span>
       {links > 0 && <span>Contact links you choose stay with {survivor}.</span>}
+      {words !== null && (
+        <span>
+          You can undo a merge, unless a tool held records of both and has joined them into one.
+        </span>
+      )}
     </span>
   );
 }

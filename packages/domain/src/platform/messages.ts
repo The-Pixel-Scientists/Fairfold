@@ -161,6 +161,22 @@ const fixedTexts: ReadonlySet<string> = new Set(
   Object.values(messages as Record<string, unknown>).filter((value) => typeof value === 'string'),
 );
 
+/** Texts a tool wrote for its own fields, added as its schemas are built. */
+const writtenTexts = new Set<string>();
+
+/**
+ * The options that give a Zod check or refinement its own words:
+ * `z.string().regex(PATTERN, inOurWords(messages.reference))`. Only a custom
+ * issue keeps `params`, so the text is remembered too. Without that, a check
+ * such as `regex` or `max` falls back to the general words for its kind.
+ * Call it where the schema is built, with a text from the source, never a
+ * value that was sent.
+ */
+export function inOurWords(message: string) {
+  writtenTexts.add(message);
+  return { error: message, params: catalogueParams };
+}
+
 const MAX_CUSTOM_MESSAGE_LENGTH = 200;
 
 /**
@@ -240,14 +256,15 @@ function sizeMessage(issue: IssueDetails, small: boolean): string {
 
 /**
  * Words for one Zod issue. A schema's own message is used when it is one of
- * the fixed texts above, or a custom issue marked with `catalogueParams`.
+ * the fixed texts above, one given through `inOurWords`, or a custom issue
+ * marked with `catalogueParams`.
  * Otherwise the words come from the kind of issue, never from the value that
  * was sent.
  */
 export function messageForIssue(issueLike: IssueLike): string {
   const issue = issueLike as IssueDetails;
   const own = issue['message'];
-  if (typeof own === 'string' && fixedTexts.has(own)) return own;
+  if (typeof own === 'string' && (fixedTexts.has(own) || writtenTexts.has(own))) return own;
   switch (issue['code']) {
     case 'invalid_type':
       return typeMessage(issue['expected']);

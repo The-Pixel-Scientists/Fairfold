@@ -56,6 +56,7 @@ export {
 } from './logo.ts';
 export {
   catalogueParams,
+  inOurWords,
   fieldForIssue,
   messageForIssue,
   messages,

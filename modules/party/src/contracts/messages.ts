@@ -5,7 +5,7 @@
 // the portal can use. Each is attached with says(), which marks it as written
 // from a catalogue, so messageForIssue() shows it on both sides.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 export const partyMessages = {
@@ -49,7 +49,7 @@ export type PartyMessage = (typeof partyMessages)[keyof typeof partyMessages];
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: PartyMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }
 
 /** A value from a checked list, refused with `message`; the OpenAPI document still lists the values. */
