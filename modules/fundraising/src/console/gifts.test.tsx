@@ -181,6 +181,16 @@ describe('a gift', () => {
     expect(document.querySelector(`a[href*="${trust.id}"]`)).toBeNull();
   });
 
+  it.each([
+    ['undeclared', 'You could claim'],
+    ['ready', 'You can claim'],
+  ] as const)('that is %s says "%s" of its tax', async (standing, words) => {
+    stubFetch({ [`GET /gifts/${GIFT}`]: ok(gift({ aid: standing, taxMinor: 1_250 })) });
+    open(`/fundraising/gifts/${GIFT}`, fundraiser);
+    expect(await screen.findByText(words)).toBeTruthy();
+    expect(screen.getByText('£12.50')).toBeTruthy();
+  });
+
   it('that was claimed on and then paid back says which claim gives the tax back', async () => {
     stubFetch({
       [`GET /gifts/${GIFT}`]: ok(

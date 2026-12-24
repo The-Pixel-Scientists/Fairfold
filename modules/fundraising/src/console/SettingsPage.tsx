@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { PageHeader, useAction, useCan, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  Link,
+  Notice,
+  PageHeader,
+  useAction,
+  useCan,
+  useLoad,
+  useLocation,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { loadFormChoices } from './loaders.ts';
 import type { FormChoices } from './loaders.ts';
 import { FundraisingScreen, FundraisingSections } from './parts.tsx';
-import { FUNDRAISING_PATH } from './paths.ts';
+import { declarationWaiting, FUNDRAISING_PATH } from './paths.ts';
 import { Days } from './settings/Days.tsx';
 import { GiftAidWords } from './settings/GiftAidWords.tsx';
 import { Letters } from './settings/Letters.tsx';
@@ -18,6 +27,7 @@ const TITLE = 'Fundraising settings';
 function Settings({ loaded }: { loaded: FormChoices }) {
   const [settings, setSettings] = useState(loaded.settings);
   const action = useAction();
+  const waiting = declarationWaiting(useLocation().search);
   const part = {
     settings,
     canManage: useCan('fundraising.settings.manage'),
@@ -27,6 +37,16 @@ function Settings({ loaded }: { loaded: FormChoices }) {
   return (
     <>
       {action.said}
+      {waiting !== null &&
+        (settings.giftAid.charityName === '' ? (
+          <Notice tone="info" title="A declaration is waiting for this">
+            Enter the charity’s name as HMRC knows it, under Gift Aid, and save it.
+          </Notice>
+        ) : (
+          <Notice tone="success" title="You can record the declaration now">
+            <Link to={waiting}>Go back to the declaration</Link>
+          </Notice>
+        ))}
       <GiftAidWords {...part} />
       <Letters {...part} />
       <Purposes {...part} purposes={loaded.choices.purposes} />
