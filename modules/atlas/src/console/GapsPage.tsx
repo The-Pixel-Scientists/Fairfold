@@ -61,7 +61,7 @@ const columns: readonly Column<GapSummary>[] = [
     key: 'owner',
     header: 'Looked after by',
     cell: (row) =>
-      row.owner === null ? <None words="Nobody yet" /> : (row.owner.name ?? 'No name'),
+      row.owner === null ? <None words="Nobody yet" /> : (row.owner.name ?? 'Someone who has left'),
   },
   {
     key: 'review',

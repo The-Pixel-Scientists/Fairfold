@@ -95,9 +95,18 @@ export function ChoiceField({
   );
 }
 
-/** Records with an id and a name, as the options of a drop-down. */
-export const named = (items: readonly Readonly<{ id: string; name: string }>[]) =>
-  items.map(({ id, name }) => ({ value: id, label: name }));
+type Named = Readonly<{ id: string; name: string }>;
+
+/**
+ * Records with an id and a name, as the options of a drop-down. `held` is what
+ * the record being changed has now: it stays on the list when nobody else can
+ * choose it any more, such as a colleague who has left, so the box shows it
+ * and it can be taken off.
+ */
+export const named = (items: readonly Named[], held?: Named | null) =>
+  (held && !items.some(({ id }) => id === held.id) ? [...items, held] : items).map(
+    ({ id, name }) => ({ value: id, label: name }),
+  );
 
 export const titled = (items: readonly Readonly<{ id: string; title: string }>[]) =>
   items.map(({ id, title }) => ({ value: id, label: title }));

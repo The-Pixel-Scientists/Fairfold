@@ -199,7 +199,7 @@ export function VacancyForm({ vacancy, choices }: { vacancy?: Vacancy; choices: 
             none="No one yet"
             value={draft.leadId}
             onChange={set('leadId')}
-            options={named(choices.leads)}
+            options={named(choices.leads, vacancy?.lead)}
           />
           {!advertised && (
             <AreaField
@@ -256,7 +256,7 @@ export function VacancyForm({ vacancy, choices }: { vacancy?: Vacancy; choices: 
             none="Not said"
             value={draft.contractId}
             onChange={set('contractId')}
-            options={named(choices.contracts)}
+            options={named(choices.contracts, vacancy?.contract)}
           />
         </div>
       </Panel>
@@ -326,7 +326,7 @@ export function VacancyForm({ vacancy, choices }: { vacancy?: Vacancy; choices: 
               none="No form: ask for a message"
               value={draft.formId}
               onChange={set('formId')}
-              options={named(choices.forms)}
+              options={named(choices.forms, vacancy?.form)}
             />
           )}
           {choices.documents.length > 0 && (

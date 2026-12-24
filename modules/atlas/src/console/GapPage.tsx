@@ -225,7 +225,10 @@ function GapView({ gap, onChanged }: { gap: Gap; onChanged: (words: string) => v
               value:
                 gap.why === null ? 'Not said' : <LongText label="the reason">{gap.why}</LongText>,
             },
-            { term: 'Looked after by', value: gap.owner?.name ?? 'Nobody yet' },
+            {
+              term: 'Looked after by',
+              value: gap.owner === null ? 'Nobody yet' : (gap.owner.name ?? 'Someone who has left'),
+            },
             {
               term: 'Look again on',
               value: gap.reviewOn === null ? 'No date' : formatDay(gap.reviewOn),

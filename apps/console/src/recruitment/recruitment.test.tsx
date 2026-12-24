@@ -228,6 +228,32 @@ describe('a vacancy', () => {
     expect(sent.some(({ key }) => key === `POST ${BASE}/vacancies`)).toBe(true);
   });
 
+  it('still shows a colleague who has left and a contract no longer offered, so they can be changed', async () => {
+    const user = userEvent.setup();
+    const made = `${read}/vacancies/${uuid(1)}`;
+    const gone = { id: uuid(98), name: 'Someone who has left' };
+    const old = { id: uuid(99), name: 'Zero hours' };
+    const sent = stub({
+      [made]: ok({ ...answer(made), lead: gone, contract: old }),
+      [`PUT ${BASE}/vacancies/${uuid(1)}`]: ok(answer(made)),
+    });
+    openConsole(`/northfield/recruitment/vacancies/${uuid(1)}/edit`);
+
+    const lead = await screen.findByLabelText<HTMLSelectElement>('Who runs it (optional)');
+    expect(lead.selectedOptions[0]?.text).toBe('Someone who has left');
+    const contract = screen.getByLabelText<HTMLSelectElement>('Contract (optional)');
+    expect(contract.selectedOptions[0]?.text).toBe('Zero hours');
+
+    await user.selectOptions(lead, 'No one yet');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toMatchObject({
+        leadId: null,
+        contractId: old.id,
+      });
+    });
+  });
+
   it('warns before finishing shortlisting early, and finishes only when told to', async () => {
     const user = userEvent.setup();
     const finish = `POST ${BASE}/vacancies/${SHORTLISTING}/sift`;

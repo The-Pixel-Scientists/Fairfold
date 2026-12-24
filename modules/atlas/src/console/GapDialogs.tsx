@@ -35,13 +35,18 @@ function SharedFields({
   draft,
   onChange,
   form,
+  owner = null,
 }: {
   draft: Shared;
   onChange: (change: Partial<Shared>) => void;
   form: UseSubmit;
+  /** Who looks after it already, so somebody who has left can be taken off. */
+  owner?: Gap['owner'];
 }) {
   const { state } = useLoad(loadOwners);
-  const members = state.status === 'ready' ? state.value.members : [];
+  const staff = state.status === 'ready' ? state.value.members : [];
+  const members =
+    owner === null || staff.some(({ id }) => id === owner.id) ? staff : [...staff, owner];
   return (
     <>
       <FormField id="title" label="What is missing" error={form.errorFor('title')}>
@@ -78,7 +83,7 @@ function SharedFields({
           <option value="">Nobody yet</option>
           {members.map(({ id, name }) => (
             <option key={id} value={id}>
-              {name ?? 'A member with no name'}
+              {name ?? 'Someone who has left'}
             </option>
           ))}
         </Select>
@@ -261,7 +266,7 @@ export function EditGapDialog({
             ))}
         </Select>
       </FormField>
-      <SharedFields draft={draft} onChange={change} form={form} />
+      <SharedFields draft={draft} onChange={change} form={form} owner={gap.owner} />
     </FormDialog>
   );
 }

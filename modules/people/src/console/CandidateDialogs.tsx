@@ -440,7 +440,10 @@ export function DetailsDialog({
         none="Not said"
         value={heardId}
         onChange={setHeardId}
-        options={named(settings.lists.filter(({ list }) => list === 'heard'))}
+        options={named(
+          settings.lists.filter(({ list }) => list === 'heard'),
+          candidate.heard,
+        )}
       />
       <AreaField
         form={form}

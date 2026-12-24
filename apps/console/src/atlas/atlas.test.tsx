@@ -351,6 +351,29 @@ describe('gaps', () => {
     });
   });
 
+  it('still show whoever left while looking after one, so it can be handed on', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session('programme_manager'),
+      [`GET ${API}/gaps/${GAP}`]: ok({ ...gap, owner: { id: uuid(98), name: null } }),
+      [`GET ${API}/gap-owners`]: ok({ members: [{ id: OWNER, name: 'Ada Example' }] }),
+      [`GET ${API}/stages`]: ok(stages),
+      [`PUT ${API}/gaps/${GAP}`]: ok(gap),
+    });
+    openConsole(`${AT}/gaps/${GAP}`);
+    expect(await screen.findByText('Someone who has left')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Change or move on' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Change this gap' }));
+    await dialog.findByRole('option', { name: 'Ada Example' });
+    const owner = dialog.getByLabelText<HTMLSelectElement>(/^Who looks after it/);
+    expect(owner.selectedOptions[0]?.text).toBe('Someone who has left');
+    await user.selectOptions(owner, 'Ada Example');
+    await user.click(dialog.getByRole('button', { name: 'Save gap' }));
+    await waitFor(() => {
+      expect(bodyOf(sent, `PUT ${API}/gaps/${GAP}`)).toMatchObject({ ownerId: OWNER });
+    });
+  });
+
   it('are listed by what the address asks for', async () => {
     const user = userEvent.setup();
     stubApi({
