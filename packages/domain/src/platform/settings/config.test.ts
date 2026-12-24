@@ -21,6 +21,7 @@ describe('configuration entity types', () => {
     expect(configEntityTypes).toEqual([
       'platform.tenant',
       'platform.theme',
+      'platform.portal_css',
       'platform.module',
       'platform.retention',
       'platform.embed_origins',
@@ -55,6 +56,7 @@ describe('configuration diffs', () => {
         { field: 'token', token: 'type.text2xlLineHeight', from: 2, to: null },
         { field: 'tokens', from: 'unusable', to: null },
       ],
+      'platform.portal_css': [{ field: 'css', from: null, to: SHA256 }],
       'platform.module': [{ field: 'enabled', from: true, to: false }],
       'platform.retention': [{ field: 'days', from: 365, to: 730 }],
       'privacy.portal_setting': [
@@ -110,6 +112,11 @@ describe('configuration diffs', () => {
         [{ field: 'token', token: 'font', from: null, to: 'system', css: '} body {' }],
         [{ field: 'tokens', from: { 'light.colorInk': '#ffffff' }, to: null }],
         [{ field: 'tokens', from: 'unusable', to: {} }],
+      ],
+      'platform.portal_css': [
+        [],
+        [{ field: 'css', from: null, to: 'p { color: red }' }],
+        [{ field: 'draft', from: null, to: SHA256 }],
       ],
       'platform.module': [[], [{ field: 'enabled', from: 'on', to: 'off' }]],
       'platform.retention': [

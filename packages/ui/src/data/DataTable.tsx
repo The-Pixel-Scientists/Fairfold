@@ -249,7 +249,7 @@ export function DataTable<Row>({
         tabIndex={0}
         className="relative overflow-x-auto"
       >
-        <table className="min-w-full border-collapse text-body">
+        <table data-part="table" className="min-w-full border-collapse text-body">
           <caption
             id={captionId}
             className={cx(

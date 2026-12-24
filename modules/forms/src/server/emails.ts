@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The words of the two emails forms sends (issue 423), after
+// docs/CONTENT-STYLE.md: to a member who watches a form, that responses have
+// come in; and to someone who signed in to answer, that theirs has. Neither
+// holds an answer. A mailbox is a poorer place for one than the response's
+// own page, which each email links to.
+
+import { formatNumber, momentWords, type FormatCountry } from '@pixel-scientists/domain/platform';
+
+export interface Email {
+  readonly subject: string;
+  readonly text: string;
+}
+
+export function newResponsesEmail(input: {
+  readonly form: string;
+  readonly count: number;
+  readonly howOften: 'soon' | 'daily';
+  readonly givenName: string | null;
+  /** The form's Responses page, or null where the console's address is not set. */
+  readonly link: string | null;
+  readonly formats?: FormatCountry;
+}): Email {
+  const count = formatNumber(input.count, {}, input.formats);
+  const responses = input.count === 1 ? '1 new response' : `${count} new responses`;
+  return {
+    subject: `${responses} to ${input.form}`,
+    text: [
+      `Hello ${input.givenName ?? 'there'},`,
+      '',
+      `${input.form} has ${responses} since we last wrote to you about it.`,
+      '',
+      input.link === null
+        ? 'Sign in to Fairfold and open the form’s responses from Forms.'
+        : `Read ${input.count === 1 ? 'it' : 'them'} here: ${input.link}`,
+      '',
+      input.howOften === 'daily'
+        ? 'You asked for one email each morning about this form. You can change that, or stop it, on the form’s Responses page.'
+        : 'You asked to be emailed soon after responses arrive. You can change that to once a day, or stop it, on the form’s Responses page.',
+    ].join('\n'),
+  };
+}
+
+export function receiptEmail(input: {
+  readonly form: string;
+  readonly funder: string;
+  readonly submittedAt: Date;
+  readonly timeZone: string;
+  readonly givenName: string | null;
+  /** The funder's own words of thanks. Empty for none. */
+  readonly confirmationMessage: string;
+  /** The person's copy of their response in the portal. */
+  readonly link: string;
+  readonly formats?: FormatCountry;
+}): Email {
+  const { day, time } = momentWords(input.submittedAt, input.timeZone, input.formats);
+  return {
+    subject: `We have your response: ${input.form}`,
+    text: [
+      `Hello ${input.givenName ?? 'there'},`,
+      '',
+      `${input.funder} has your response to ${input.form}. You sent it on ${day} at ${time}.`,
+      ...(input.confirmationMessage === '' ? [] : ['', input.confirmationMessage]),
+      '',
+      `Sign in to read what you sent: ${input.link}`,
+    ].join('\n'),
+  };
+}

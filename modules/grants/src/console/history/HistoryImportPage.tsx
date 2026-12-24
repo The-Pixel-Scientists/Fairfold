@@ -39,7 +39,12 @@ import {
   mappedHeadings,
   readHistoryFile,
 } from '../../contracts/index.ts';
-import type { HistoryImport, HistoryRow, HistoryRowState } from '../../contracts/index.ts';
+import type {
+  HistoryImport,
+  HistoryKind,
+  HistoryRow,
+  HistoryRowState,
+} from '../../contracts/index.ts';
 import { grantPath } from '../finance/paths.ts';
 import { useParam } from '../programme/Page.tsx';
 import { HistoryGuard } from './Guard.tsx';
@@ -230,7 +235,15 @@ function FileStep({
   );
 }
 
-function RowsTable({ importId, version }: { importId: string; version: number }) {
+function RowsTable({
+  importId,
+  kind,
+  version,
+}: {
+  importId: string;
+  kind: HistoryKind;
+  version: number;
+}) {
   const [state, setState] = useState<HistoryRowState | ''>('problem');
   const [more, setMore] = useState<{
     key: string;
@@ -257,20 +270,30 @@ function RowsTable({ importId, version }: { importId: string; version: number })
     {
       key: 'detail',
       header: 'Detail',
-      cell: (row) =>
-        row.application !== null ? (
-          <PermittedLink permission="grants.applications.read" to={grantPath(row.application.id)}>
-            {row.application.name || 'The application'}
-          </PermittedLink>
-        ) : row.problems.length > 0 ? (
-          <ul className="flex min-w-60 flex-col gap-1 whitespace-normal">
-            {row.problems.map((item) => (
-              <li key={`${item.field}-${item.code}`}>{historyProblemText(item)}</li>
-            ))}
-          </ul>
-        ) : (
-          <span className="text-muted">No problems</span>
-        ),
+      cell: (row) => (
+        <div className="flex min-w-60 flex-col gap-1 whitespace-normal">
+          {row.application !== null && (
+            <PermittedLink permission="grants.applications.read" to={grantPath(row.application.id)}>
+              {row.application.name || 'The application'}
+            </PermittedLink>
+          )}
+          {row.state === 'ready' && kind === 'applications' && row.application !== null && (
+            <span>
+              Loading the row adds the decision, which this application does not have yet.
+            </span>
+          )}
+          {row.problems.length > 0 && (
+            <ul className="flex flex-col gap-1">
+              {row.problems.map((item) => (
+                <li key={`${item.field}-${item.code}`}>{historyProblemText(item)}</li>
+              ))}
+            </ul>
+          )}
+          {row.application === null && row.problems.length === 0 && (
+            <span className="text-muted">No problems</span>
+          )}
+        </div>
+      ),
     },
   ];
   return (
@@ -416,14 +439,27 @@ function ImportView({ initial }: { initial: HistoryImport }) {
               value: count(counts.loaded),
               detail: summary.rows > 0 ? `of ${count(summary.rows)}` : undefined,
             },
-            { label: 'Ready to load', value: count(counts.ready) },
+            {
+              label: 'Ready to load',
+              value: count(counts.ready),
+              detail:
+                counts.decisions > 0
+                  ? `${count(counts.decisions)} add${counts.decisions === 1 ? 's' : ''} a decision to an application already here`
+                  : undefined,
+            },
+            { label: 'Already in Fairfold', value: count(counts.known) },
             { label: 'With a problem', value: count(counts.problem) },
             { label: 'Not checked yet', value: count(counts.unchecked) },
           ]}
         />
-        {counts.loaded > 0 && counts.loaded === summary.rows && (
-          <Notice tone="success" title="Every row is loaded">
-            The records are in Fairfold now, with their references from your earlier system.
+        {summary.rows > 0 && counts.loaded + counts.known === summary.rows && (
+          <Notice
+            tone="success"
+            title={counts.loaded === 0 ? 'Nothing new to load' : 'Every row is loaded'}
+          >
+            {counts.loaded === 0
+              ? 'Every row of this file was loaded before, and nothing in it has changed.'
+              : 'The records are in Fairfold now, with their references from your earlier system.'}
           </Notice>
         )}
         <FileStep
@@ -433,7 +469,7 @@ function ImportView({ initial }: { initial: HistoryImport }) {
             setVersion((value) => value + 1);
           }}
         />
-        <RowsTable importId={summary.id} version={version} />
+        <RowsTable importId={summary.id} kind={summary.kind} version={version} />
         <MappingPanel summary={summary} />
       </div>
     </>

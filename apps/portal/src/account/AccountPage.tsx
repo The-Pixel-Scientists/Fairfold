@@ -5,7 +5,7 @@ import {
   FormatsForm,
   PageHeading,
   SummaryList,
-  buttonClassName,
+  buttonLook,
   useSession,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -89,7 +89,7 @@ function SignedOutEverywhere({ heading }: { heading: RefObject<HTMLHeadingElemen
       <div>
         <a
           href={`/${slug}${SIGN_IN_PATH}?notice=security-changed`}
-          className={buttonClassName('primary', 'w-full sm:w-auto')}
+          {...buttonLook('primary', 'w-full sm:w-auto')}
         >
           Sign in again
         </a>

@@ -12,21 +12,36 @@ data yet.
 ## What is built
 
 - **API clients.** A tenant administrator makes a client, chooses what it
-  may read from a short list of permissions, and gives it a secret, shown
-  once. The client exchanges its id and secret for a token that works for
-  15 minutes (OAuth client credentials), and reads with that token.
-- **Read only, route by route.** A client can call only the reads marked
-  for clients in the API, and only where it holds the permission. A route
+  may read and what it may change from two short lists, and gives it a
+  secret, shown once. The client exchanges its id and secret for a token
+  that works for 15 minutes (OAuth client credentials), and uses that token.
+- **Open route by route.** A client can call only the routes marked for
+  clients in the API, and only where it holds the permission. A route
   that carries personal data refuses a client until its administrator
   allows that client personal data. Special category data, such as
-  equality monitoring answers, is never available this way. The first two
-  routes are the list of submissions and one submission.
+  equality monitoring answers, is never available this way.
+- **Changes, chosen one kind at a time.** A client can be allowed to change
+  organisations and people, CRM records, CRM lists, results in Impact and
+  events in Communications, each on its own. It can never award, reject,
+  release, pay, approve, merge, delete a record or change who has access.
+  Every change carries a key, so sending one again never makes a second
+  record. The administrator who allowed the changes answers for them: the
+  audit log names the client and that person, and the screen asks for a new
+  approval once they have left
+  ([ADR 0066](../../docs/adr/0066-changes-through-api-clients.md)). See
+  [Change records through the API](docs/changing-records.md).
 - **Signed webhooks.** A client can be sent events as they happen, such as
   an application being submitted or a decision being released. Each
   message carries ids only, is signed in the
   [Standard Webhooks](https://www.standardwebhooks.com/) form, and is
   retried for up to two days. A webhook that fails for three days is
-  switched off, and the delivery log keeps 30 days of what was sent.
+  switched off, and the delivery log keeps 30 days of what was sent. See
+  [Receive webhooks](docs/receiving-webhooks.md).
+- **A TypeScript client for developers,** made from the API's own document: it
+  knows every route a client may call, looks after tokens, retries, keys and
+  lists in pages, and checks that a webhook is genuine and recent. It is in
+  [`packages/sdk`](../../packages/sdk/README.md), and is not published to a
+  registry yet.
 - **The delivery log,** on a page for each webhook: every attempt with the
   receiver's status, why a message failed or was not sent, and a button
   to send one again.
@@ -68,18 +83,16 @@ data yet.
 - **One screen in the console,** under Integrations, for clients, secrets,
   webhooks and agent access, with each member's own agent connections.
 - **Audit.** Every change to a client, a webhook or agent access is in the
-  audit log. So is every sensitive read a client makes, with the client
-  named, and every tool call an agent makes, with the member and the
+  audit log. So is every change and every sensitive read a client makes, with the
+  client named, and every tool call an agent makes, with the member and the
   connection named.
 
 ## What comes later
 
-- Changes through a client, not only reads.
-- A software development kit, and the licence permission for plugin
-  authors ([ADR 0044](../../docs/adr/0044-plugin-api-v1.md)).
+- Publishing the TypeScript client to a registry, and the licence permission
+  for plugin authors ([ADR 0044](../../docs/adr/0044-plugin-api-v1.md)).
 - More changes for agents to propose, and a host of its own for the server.
   No agent ever makes a decision: a person decides in Fairfold.
-- Tools to bring data in from the system a funder uses today.
 
 ## Connecting an agent
 
@@ -118,6 +131,8 @@ a signing secret is refused in plain words.
   and the licence terms for plugins.
 - [ADR 0055](../../docs/adr/0055-integrations-as-built.md): what the build
   decided where those two leave room.
+- [ADR 0066](../../docs/adr/0066-changes-through-api-clients.md): changes
+  through API clients.
 - [ADR 0048](../../docs/adr/0048-agent-access-through-mcp.md): agent
   access through MCP.
 - [ADR 0056](../../docs/adr/0056-agent-access-as-built.md): what the build

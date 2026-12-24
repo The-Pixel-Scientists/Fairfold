@@ -18,6 +18,7 @@ import {
   addFormsParts,
   ANSWERS,
   anonymousRow,
+  noteRow,
   publishVersion,
   responseRow,
   SIGNED_IN_DEFINITION,
@@ -56,6 +57,7 @@ async function addFixture(): Promise<Fixture> {
       definition: JSON.stringify(SIGNED_IN_DEFINITION),
     });
     const response = await insertRow(client, 'forms.response', responseRow(tenant, parts));
+    await insertRow(client, 'forms.response_note', noteRow(tenant, response, parts.member));
     const draft = await insertRow(
       client,
       'forms.response',
@@ -139,8 +141,16 @@ describe('formsSubjectData', () => {
     const draft = rows.find((row) => row['forms.response.id']?.value === a.draft);
     expect(draft?.['f_health']).toEqual({ value: true, sensitivity: 'special_category' });
     expect(JSON.stringify(data)).not.toContain(a.anonymous);
+    expect(submitted?.['forms.response.follow_up']?.value).toBe('new');
+    // What staff wrote about their response is theirs to see too.
+    expect(data['forms.response_note']).toMatchObject([
+      {
+        'forms.response_note.response_id': { value: a.response },
+        'forms.response_note.body': { value: 'Rang them on Tuesday.', sensitivity: 'personal' },
+      },
+    ]);
     const theirs = await inTenant(api, a, (tx) => formsSubjectData.subjectData(tx, b.parts.person));
-    expect(theirs['forms.response']).toEqual([]);
+    expect(theirs).toEqual({ 'forms.response': [], 'forms.response_note': [] });
   });
 });
 
@@ -168,7 +178,7 @@ describe('formsErasure', () => {
 
     const counts = await inTenant(worker, a, (tx) => formsErasure.erase(tx, subject(a)));
 
-    expect(counts).toEqual({ 'forms.response': 2 });
+    expect(counts).toEqual({ 'forms.response': 2, 'forms.response_note': 1 });
     const after = await answersOf(a);
     expect(after[a.response]).toEqual(KEPT);
     expect(after[a.draft]).toEqual(KEPT);
@@ -176,13 +186,14 @@ describe('formsErasure', () => {
     expect((await answersOf(b))[b.response]).toEqual(ANSWERS);
     expect(await inTenant(worker, a, (tx) => formsErasure.erase(tx, subject(a)))).toEqual({
       'forms.response': 0,
+      'forms.response_note': 0,
     });
   });
 
   it('skips a party of another tenant', async () => {
     const counts = await inTenant(worker, b, (tx) => formsErasure.erase(tx, subject(a)));
 
-    expect(counts).toEqual({ 'forms.response': 0 });
+    expect(counts).toEqual({ 'forms.response': 0, 'forms.response_note': 0 });
     expect((await answersOf(b))[b.response]).toEqual(ANSWERS);
   });
 });

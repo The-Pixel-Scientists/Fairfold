@@ -11,7 +11,7 @@
 import type { PartyKind } from '@pixel-scientists/party/contracts';
 import { partyHandlers } from '@pixel-scientists/party/server';
 
-import type { ExternalReference, OrganisationRecord, PersonRecord } from '../contracts/index.ts';
+import type { OrganisationRecord, PersonRecord } from '../contracts/index.ts';
 import {
   crmDb,
   iso,
@@ -21,6 +21,7 @@ import {
   type CrmDependencies,
   type Tx,
 } from './context.ts';
+import { selectReferences, toReference } from './references.ts';
 
 type Parts = Pick<
   Extract<OrganisationRecord, { state: 'current' }>,
@@ -38,12 +39,10 @@ async function crmParts(tx: Tx, partyId: string): Promise<Parts> {
     .orderBy('l.name')
     .orderBy('l.id')
     .execute();
-  const references = await db
-    .selectFrom('crm.external_reference')
-    .select(['id', 'system', 'external_id', 'url', 'created_at'])
-    .where('party_id', '=', partyId)
-    .orderBy('created_at')
-    .orderBy('id')
+  const references = await selectReferences(tx)
+    .where('r.party_id', '=', partyId)
+    .orderBy('r.created_at')
+    .orderBy('r.id')
     .execute();
   const timeline = await db
     .selectFrom('crm.interaction')
@@ -55,13 +54,7 @@ async function crmParts(tx: Tx, partyId: string): Promise<Parts> {
     .executeTakeFirstOrThrow();
   return {
     lists,
-    externalReferences: references.map((row) => ({
-      id: row.id,
-      system: row.system as ExternalReference['system'],
-      externalId: row.external_id,
-      url: row.url,
-      addedAt: iso(row.created_at),
-    })),
+    externalReferences: references.map(toReference),
     timeline: {
       interactions: Number(timeline.interactions),
       latestAt: timeline.latest === null ? null : iso(timeline.latest),

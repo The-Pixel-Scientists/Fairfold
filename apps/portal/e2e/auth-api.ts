@@ -56,6 +56,7 @@ const applicantPermissions = [
   'grants.applications.apply',
   'volunteers.own.manage',
   'people.applications.own',
+  'membership.own.manage',
 ];
 
 export interface SessionOptions {

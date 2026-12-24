@@ -190,6 +190,35 @@ it with **Save stylesheet**. A stylesheet must meet the same contrast rules.
 Saving a brand colour and preset after you have saved a stylesheet replaces
 the stylesheet. The page asks you to confirm first.
 
+## Use your portal's own stylesheet
+
+When colours, corners and sizes are not enough, a designer who knows CSS can
+write rules of their own for the applicant portal. Try the settings above
+first: they are checked for accessibility, and this is not.
+
+1. Choose **Settings**, then **Look**, and find **Your portal's own
+   stylesheet**.
+2. Choose **Download a starting file**. It lists every part of a page that can
+   be named.
+3. Edit the file, choose it under **Upload portal stylesheet**, and choose
+   **Upload as a draft**. Your portal does not change.
+4. Read what the check says. **Taken out** lists what a stylesheet here may not
+   do, such as loading a font from another website. **Worth another look**
+   lists what works but may not last or may not suit everyone.
+5. Choose **Look at the draft on your portal**. A notice says that it is a
+   draft. Anyone you send the link to sees it too, and nobody else does.
+6. Tick that your organisation answers for the portal's accessibility from now
+   on, then choose **Publish to your portal**.
+
+**Stop using it** takes the portal back to your look at once for a page opened
+after that. Browsers can keep the old one for up to five minutes.
+
+It never applies to the console, to forms shown on other websites, or to the
+portal's pages for signing in, account safety, agreements and consent.
+[Write your portal's own stylesheet](../self-hosting/portal-stylesheet.md) has
+the rules and the list of parts. If the section is not on the page, whoever
+runs the service has switched it off.
+
 ## Where your look shows
 
 Your name, logo and colours show in:

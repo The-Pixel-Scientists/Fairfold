@@ -98,6 +98,8 @@ export function Notice({
   return (
     <div
       id={id}
+      data-part="notice"
+      data-tone={tone}
       className={cx(
         'flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg border p-3.5',
         style.box,

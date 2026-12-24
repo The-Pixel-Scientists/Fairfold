@@ -8,9 +8,7 @@ import { instantAt, localAt } from '@pixel-scientists/domain/platform';
 import {
   Button,
   Checkbox,
-  CurrencyInput,
   ErrorSummary,
-  FormField,
   Notice,
   Panel,
   useLeaveGuard,
@@ -21,7 +19,10 @@ import {
 import {
   AreaField,
   ChoiceField,
+  inCurrency,
   LinkButton,
+  minorOf,
+  MoneyField,
   named,
   naming,
   refuseFields,
@@ -41,17 +42,6 @@ type Asked = '' | 'optional' | 'required';
 
 const isPeriod = (value: string): value is SalaryPeriod =>
   salaryPeriods.some((known) => known === value);
-
-const inCurrency = (amountMinor: number | null | undefined, currency: string): unknown =>
-  typeof amountMinor === 'number' ? { amountMinor, currency } : null;
-
-/** What a money box holds as minor units. Words that are not an amount are refused beside it. */
-function minorOf(field: string, value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null;
-  if (typeof value === 'object' && 'amountMinor' in value) return Number(value.amountMinor);
-  refuseFields([{ field, message: peopleMessages.salary }]);
-  return null;
-}
 
 /** What the form starts with: the vacancy as it is, or an empty one. */
 function draftOf(vacancy: Vacancy | undefined, choices: VacancyChoices, timeZone: string) {
@@ -105,8 +95,8 @@ function inputOf(draft: Draft, timeZone: string): VacancyInput {
     place: draft.place,
     hours: draft.hours,
     contractId: orNull(draft.contractId),
-    salaryFromMinor: minorOf('salaryFromMinor', draft.from),
-    salaryToMinor: minorOf('salaryToMinor', draft.to),
+    salaryFromMinor: minorOf('salaryFromMinor', draft.from, peopleMessages.salary),
+    salaryToMinor: minorOf('salaryToMinor', draft.to, peopleMessages.salary),
     salaryPer: draft.salaryPer,
     salaryNote: draft.salaryNote,
     posts: typedNumber(draft.posts),
@@ -268,32 +258,26 @@ export function VacancyForm({ vacancy, choices }: { vacancy?: Vacancy; choices: 
       <Panel title="Pay">
         <div className="flex flex-col gap-5">
           <div className="grid gap-5 sm:grid-cols-3">
-            <FormField
+            <MoneyField
+              form={form}
               id="salaryFromMinor"
               label="From (optional)"
-              error={form.errorFor('salaryFromMinor')}
-            >
-              <CurrencyInput
-                currency={choices.currency}
-                value={draft.from}
-                onChange={(from) => {
-                  setDraft({ ...draft, from });
-                }}
-              />
-            </FormField>
-            <FormField
+              currency={choices.currency}
+              value={draft.from}
+              onChange={(from) => {
+                setDraft({ ...draft, from });
+              }}
+            />
+            <MoneyField
+              form={form}
               id="salaryToMinor"
               label="To (optional)"
-              error={form.errorFor('salaryToMinor')}
-            >
-              <CurrencyInput
-                currency={choices.currency}
-                value={draft.to}
-                onChange={(to) => {
-                  setDraft({ ...draft, to });
-                }}
-              />
-            </FormField>
+              currency={choices.currency}
+              value={draft.to}
+              onChange={(to) => {
+                setDraft({ ...draft, to });
+              }}
+            />
             <ChoiceField
               form={form}
               id="salaryPer"

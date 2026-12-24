@@ -4,9 +4,11 @@ import { call } from '@pixel-scientists/domain/api';
 import {
   asProblem,
   Button,
+  Checkbox,
   ErrorSummary,
   FormField,
   Input,
+  Notice,
   PageHeader,
   RadioGroup,
   Textarea,
@@ -33,6 +35,7 @@ import { fromUkInput, toUkInput } from '../format.ts';
 import { FormsPage, orMissing, useParam } from '../Page.tsx';
 import { FORMS_PATH, formPath } from '../paths.ts';
 import { kindKeys, monthsWords, respondentWords } from '../words.ts';
+import { Actions, Restore } from './Actions.tsx';
 import { FormHistory } from './History.tsx';
 import { Retention } from './Retention.tsx';
 
@@ -53,6 +56,13 @@ function problemsOf(error: unknown): ErrorSummaryItem[] {
   return found.errors.map(({ field, message }) => ({ fieldId: controlOf(field), message }));
 }
 
+/** The number a box holds, or null when it is empty. Text that is no number is a mistake. */
+function placesOf(text: string): number | null | undefined {
+  const typed = text.trim();
+  if (typed === '') return null;
+  return /^\d+$/.test(typed) ? Number(typed) : undefined;
+}
+
 const messageAt = (problems: readonly ErrorSummaryItem[], field: string) =>
   problems.find(({ fieldId }) => fieldId === `settings-${field}`)?.message;
 
@@ -62,10 +72,39 @@ function momentOf(local: string, zone: string): string | null | undefined {
   return fromUkInput(local, zone) ?? undefined;
 }
 
-function Settings({ form: loaded }: { form: Form }) {
+/** One thing that is on or off, with what it does underneath. */
+function Setting({
+  id,
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <Checkbox
+        id={id}
+        label={label}
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-describedby={`${id}-hint`}
+      />
+      <p id={`${id}-hint`} className="text-body text-muted">
+        {hint}
+      </p>
+    </div>
+  );
+}
+
+function Settings({ form, onSaved }: { form: Form; onSaved: (form: Form) => void }) {
   // Opening and closing times are typed and shown on the funder's own wall clock.
   const zone = useTenantTimeZone();
-  const [form, setForm] = useState(loaded);
   const [title, setTitle] = useState(form.title);
   const [description, setDescription] = useState(form.description);
   const word = useWording();
@@ -74,6 +113,13 @@ function Settings({ form: loaded }: { form: Form }) {
   const [opens, setOpens] = useState(toUkInput(form.opensAt, zone));
   const [closes, setCloses] = useState(toUkInput(form.closesAt, zone));
   const [confirmation, setConfirmation] = useState(form.confirmationMessage);
+  const [places, setPlaces] = useState(
+    form.responseLimit === null ? '' : String(form.responseLimit),
+  );
+  const [oneEach, setOneEach] = useState(form.oneEach);
+  const [closedMessage, setClosedMessage] = useState(form.closedMessage);
+  const [sendReceipt, setSendReceipt] = useState(form.sendReceipt);
+  const [followUp, setFollowUp] = useState(form.followUp);
   const [problems, setProblems] = useState<{ items: ErrorSummaryItem[]; count: number }>({
     items: [],
     count: 0,
@@ -86,18 +132,26 @@ function Settings({ form: loaded }: { form: Form }) {
     if (busy) return;
     const opensAt = momentOf(opens, zone);
     const closesAt = momentOf(closes, zone);
+    const responseLimit = placesOf(places);
     setSaved('');
-    if (opensAt === undefined || closesAt === undefined) {
-      const field = opensAt === undefined ? 'opensAt' : 'closesAt';
-      setProblems(({ count }) => ({
-        items: [{ fieldId: `settings-${field}`, message: 'Enter a date and a time.' }],
-        count: count + 1,
-      }));
+    if (opensAt === undefined || closesAt === undefined || responseLimit === undefined) {
+      const items: ErrorSummaryItem[] = [
+        ...(opensAt === undefined
+          ? [{ fieldId: 'settings-opensAt', message: 'Enter a date and a time.' }]
+          : []),
+        ...(closesAt === undefined
+          ? [{ fieldId: 'settings-closesAt', message: 'Enter a date and a time.' }]
+          : []),
+        ...(responseLimit === undefined
+          ? [{ fieldId: 'settings-responseLimit', message: 'Enter a whole number.' }]
+          : []),
+      ];
+      setProblems(({ count }) => ({ items, count: count + 1 }));
       return;
     }
     setBusy(true);
     try {
-      setForm(
+      onSaved(
         await call(updateFormSettings, {
           params: { formId: form.id },
           body: {
@@ -108,6 +162,12 @@ function Settings({ form: loaded }: { form: Form }) {
             opensAt,
             closesAt,
             confirmationMessage: confirmation,
+            responseLimit,
+            // Only a form people sign in to answer knows who has answered it.
+            oneEach: oneEach && respondents === 'signed_in',
+            closedMessage,
+            sendReceipt,
+            followUp,
           },
         }),
       );
@@ -205,6 +265,45 @@ function Settings({ form: loaded }: { form: Form }) {
         />
       </FormField>
       <FormField
+        label="Places"
+        optional
+        hint="How many responses the form takes, such as the seats at an event. Once they are all in, nobody else can answer. Spam does not take a place."
+        id="settings-responseLimit"
+        error={messageAt(problems.items, 'responseLimit')}
+      >
+        <Input
+          inputMode="numeric"
+          className="max-w-32"
+          value={places}
+          onChange={(event) => {
+            setPlaces(event.target.value);
+          }}
+        />
+      </FormField>
+      {respondents === 'signed_in' && (
+        <Setting
+          id="settings-oneEach"
+          label="Take one response from each person"
+          hint="Someone who has answered is shown what they said, and cannot answer again."
+          checked={oneEach}
+          onChange={setOneEach}
+        />
+      )}
+      <FormField
+        label="Message once the form is closed or full"
+        optional
+        hint="People who come too late read this. Say what they can do instead."
+        id="settings-closedMessage"
+        error={messageAt(problems.items, 'closedMessage')}
+      >
+        <Textarea
+          value={closedMessage}
+          onChange={(event) => {
+            setClosedMessage(event.target.value);
+          }}
+        />
+      </FormField>
+      <FormField
         label="Confirmation message"
         optional
         hint="People see this after they send their answers."
@@ -218,6 +317,22 @@ function Settings({ form: loaded }: { form: Form }) {
           }}
         />
       </FormField>
+      {respondents !== 'anonymous' && (
+        <Setting
+          id="settings-sendReceipt"
+          label="Email people to say their response has arrived"
+          hint="Only people who sign in, because nobody else gives an address. It holds your confirmation message and a link to what they sent, never their answers."
+          checked={sendReceipt}
+          onChange={setSendReceipt}
+        />
+      )}
+      <Setting
+        id="settings-followUp"
+        label="Follow up each response"
+        hint="For enquiries and sign-ups. Each response starts as new, and staff say who has it and when it is done."
+        checked={followUp}
+        onChange={setFollowUp}
+      />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="primary" aria-disabled={busy || undefined}>
           Save settings
@@ -254,32 +369,50 @@ function Kept({ form }: { form: Form }) {
   );
 }
 
+function Loaded({ form: loaded }: { form: Form }) {
+  const [form, setForm] = useState(loaded);
+  // Closing or bringing back a form changes what the boxes should show, so they start again from it.
+  const [changes, setChanges] = useState(0);
+  const changed = (next: Form) => {
+    setForm(next);
+    setChanges((count) => count + 1);
+  };
+  return (
+    <>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'Forms', to: FORMS_PATH },
+          { label: form.title, to: formPath(form.id) },
+          { label: 'Settings' },
+        ]}
+        title="Form settings"
+        description="Who can answer, when the form is open, and how long responses are kept."
+      />
+      {form.archivedAt === null ? (
+        <Settings key={changes} form={form} onSaved={setForm} />
+      ) : (
+        <Notice tone="info" title="This form is archived">
+          <p>
+            Nobody can answer it, and its questions and settings cannot be changed. Its responses
+            are still here for as long as they are kept.
+          </p>
+          <Restore form={form} onChanged={changed} />
+        </Notice>
+      )}
+      <Actions form={form} onChanged={changed} />
+      <Kept form={form} />
+      <FormHistory key={form.updatedAt} formId={form.id} />
+    </>
+  );
+}
+
 function Loader({ formId }: { formId: string }) {
   const { state, retry } = useLoad(loadForm, formId);
   return (
     <>
       {state.status !== 'ready' && <PageHeader title="Form settings" />}
       <WhenLoaded state={state} label="Loading settings" retry={retry}>
-        {(form) =>
-          form === null ? (
-            <NotFoundPage />
-          ) : (
-            <>
-              <PageHeader
-                breadcrumbs={[
-                  { label: 'Forms', to: FORMS_PATH },
-                  { label: form.title, to: formPath(form.id) },
-                  { label: 'Settings' },
-                ]}
-                title="Form settings"
-                description="Who can answer, when the form is open, and how long responses are kept."
-              />
-              <Settings form={form} />
-              <Kept form={form} />
-              <FormHistory formId={form.id} />
-            </>
-          )
-        }
+        {(form) => (form === null ? <NotFoundPage /> : <Loaded form={form} />)}
       </WhenLoaded>
     </>
   );

@@ -14,14 +14,21 @@
 //   of a signed-in respondent travels in the audit context (ADR 0027).
 // - `forms.responses.manage` marks a response as spam with a reason code
 //   (`forms.response.marked_spam`), which keeps it out of lists, exports and
-//   the warehouse, and undoes that (`forms.response.unmarked_spam`).
+//   the warehouse, and undoes that (`forms.response.unmarked_spam`). It also
+//   follows a response up: how far staff have got and who has it
+//   (`forms.response.followed_up`), and notes (`forms.response_note.added`),
+//   which are added and never changed, and go when the response does.
+// - A member who reads responses may ask to be emailed about a form's new
+//   ones, within minutes or each morning. The email counts them and never
+//   holds an answer. The setting is theirs alone.
 //
 // Code never removes, hides, rejects or scores a response (rule 9): one
 // sent without the browser check is shown with that fact, for staff to
 // judge.
 
 import { defineRoute, projectedAnswersSchemas } from '@pixel-scientists/domain/api';
-import { formDefinitionSchema } from '@pixel-scientists/domain/forms';
+import { fieldIdSchema, formDefinitionSchema } from '@pixel-scientists/domain/forms';
+import { memberNameSchema } from '@pixel-scientists/domain/notes';
 import { currencies } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
@@ -31,7 +38,9 @@ import {
   choice,
   classified,
   cursorSchema,
+  followUpStates,
   idSchema,
+  paragraphs,
   responseRoutes,
   timestampSchema,
   type FieldClasses,
@@ -43,6 +52,9 @@ export type SpamReason = (typeof spamReasons)[number];
 
 /** Which responses a list shows: those not marked as spam, those of them sent without the check, or spam. */
 export const responseViews = ['received', 'without_check', 'spam'] as const;
+
+/** Whose responses a list shows. */
+export const assignedViews = ['me', 'nobody'] as const;
 
 const summaryShape = {
   id: idSchema,
@@ -56,6 +68,12 @@ const summaryShape = {
   /** An anonymous response sent with no proof, when the browser check did not finish in time. */
   sentWithoutCheck: z.boolean(),
   spamReason: z.enum(spamReasons).nullable(),
+  /** How far staff have got with it, where the form is followed up. */
+  followUp: z.enum(followUpStates),
+  /** The member who has it; null for nobody. */
+  assignedTo: memberNameSchema.nullable(),
+  /** When its follow-up last changed; null for one nobody has touched. */
+  followedUpAt: timestampSchema.nullable(),
 };
 
 const summarySchema = z.strictObject(summaryShape);
@@ -70,6 +88,9 @@ const summaryClasses = {
   submittedAt: 'internal',
   sentWithoutCheck: 'internal',
   spamReason: 'internal',
+  followUp: 'internal',
+  assignedTo: 'personal',
+  followedUpAt: 'internal',
 } as const satisfies FieldClasses<typeof summarySchema>;
 
 export const responseSummarySchema = classified(summarySchema, summaryClasses);
@@ -107,10 +128,18 @@ const filters = {
 export const responseQuerySchema = z.strictObject({
   ...filters,
   view: choice(responseViews, m.responseView).default('received'),
+  followUp: choice(followUpStates, m.followUp).optional(),
+  /** The caller's own, or those nobody has. */
+  assigned: choice(assignedViews, m.assigned).optional(),
   cursor: cursorSchema.optional(),
 });
 
 export const responseTotalsQuerySchema = z.strictObject(filters);
+
+const followUpCountsSchema = classified(
+  z.strictObject({ new: z.int(), inHand: z.int(), done: z.int() }),
+  { new: 'internal', inHand: 'internal', done: 'internal' },
+);
 
 /** Counts of responses matching the filters, never of answers. */
 export const responseTotalsSchema = classified(
@@ -120,6 +149,10 @@ export const responseTotalsSchema = classified(
     anonymous: z.int(),
     sentWithoutCheck: z.int(),
     spam: z.int(),
+    /** The form's limit, whatever the filters; null for none. */
+    responseLimit: z.int().nullable(),
+    /** The received ones by how far staff have got; null where the form is not followed up. */
+    followUp: followUpCountsSchema.nullable(),
   }),
   {
     received: 'internal',
@@ -127,8 +160,37 @@ export const responseTotalsSchema = classified(
     anonymous: 'internal',
     sentWithoutCheck: 'internal',
     spam: 'internal',
+    responseLimit: 'internal',
+    followUp: 'internal',
   },
 );
+
+export type ResponseTotals = z.infer<typeof responseTotalsSchema>;
+
+/** What each point of a trend covers: a day, a week from Monday, or a month. */
+export const trendUnits = ['day', 'week', 'month'] as const;
+
+export type TrendUnit = (typeof trendUnits)[number];
+
+/**
+ * Responses received over time, spam aside, in the funder's time zone. The
+ * unit follows from how long the responses span, so there are never too many
+ * points to read, and a point with none is there with 0.
+ */
+export const responseTrendSchema = classified(
+  z.strictObject({
+    unit: z.enum(trendUnits),
+    points: z.array(
+      classified(z.strictObject({ from: z.iso.date(), received: z.int().nonnegative() }), {
+        from: 'internal',
+        received: 'internal',
+      }),
+    ),
+  }),
+  { unit: 'internal', points: 'internal' },
+);
+
+export type ResponseTrend = z.infer<typeof responseTrendSchema>;
 
 /** The most responses one answer summary or one download reads, the newest first. */
 export const MAX_SUMMARY_RESPONSES = 5000;
@@ -207,6 +269,57 @@ export const answerSummarySchema = classified(
 
 export type AnswerSummary = z.infer<typeof answerSummarySchema>;
 
+/** The question types a comparison may split responses by: the ones with one answer from a list. */
+export const comparedFieldTypes = ['single_choice', 'dropdown', 'yes_no'] as const;
+
+/**
+ * The fewest responses a group needs before its answers are compared. Fewer
+ * say little about a group, and their figures would come close to showing
+ * what one person wrote. Such groups are counted together, never named.
+ */
+export const MIN_COMPARISON_GROUP = 5;
+
+export const comparisonQuerySchema = z.strictObject({
+  ...filters,
+  by: fieldIdSchema,
+});
+
+const comparisonGroupSchema = classified(
+  z.strictObject({
+    value: z.string(),
+    label: z.string(),
+    responses: z.int(),
+    /** The other counted questions, in the form's order, over this group's responses. */
+    questions: z.array(questionSummarySchema),
+  }),
+  { value: 'internal', label: 'internal', responses: 'internal', questions: 'internal' },
+);
+
+/** The counted questions, split by the answers to one of them. */
+export const answerComparisonSchema = classified(
+  z.strictObject({
+    by: z.strictObject({ fieldId: z.string(), label: z.string() }),
+    responses: z.int(),
+    more: z.boolean(),
+    /** In the form's order, each with at least MIN_COMPARISON_GROUP responses. */
+    groups: z.array(comparisonGroupSchema),
+    /** Groups too small to show, and the responses in them. */
+    heldBack: z.strictObject({ groups: z.int(), responses: z.int() }),
+    /** Responses that did not answer the question they are split by. */
+    unanswered: z.int(),
+  }),
+  {
+    by: 'internal',
+    responses: 'internal',
+    more: 'internal',
+    groups: 'internal',
+    heldBack: 'internal',
+    unanswered: 'internal',
+  },
+);
+
+export type AnswerComparison = z.infer<typeof answerComparisonSchema>;
+
 /** A column of the download: a question staff may read, as the newest version asking it words it. */
 const exportFieldSchema = classified(
   z.strictObject({
@@ -241,6 +354,53 @@ export type ResponseExport = z.infer<typeof responseExportSchema>;
 
 export const spamInputSchema = z.strictObject({
   reason: choice(spamReasons, m.spamReason),
+});
+
+/** Where staff have got to, and who has it. Both are replaced together. */
+export const followUpInputSchema = z.strictObject({
+  followUp: choice(followUpStates, m.followUp),
+  assignedTo: idSchema.nullable(),
+});
+
+export type FollowUpInput = z.infer<typeof followUpInputSchema>;
+
+export const noteInputSchema = z.strictObject({
+  body: paragraphs(4000).refine((body) => body !== '', says(m.note)),
+});
+
+export const responseNoteSchema = classified(
+  z.strictObject({
+    id: idSchema,
+    body: z.string(),
+    author: memberNameSchema,
+    createdAt: timestampSchema,
+  }),
+  { id: 'internal', body: 'personal', author: 'personal', createdAt: 'internal' },
+);
+
+export type ResponseNote = z.infer<typeof responseNoteSchema>;
+
+const assigneeSchema = classified(memberNameSchema, { membershipId: 'internal', name: 'personal' });
+
+/** The oldest first, with the members a response may be given to. */
+export const responseNotesSchema = classified(
+  z.strictObject({ notes: z.array(responseNoteSchema), assignable: z.array(assigneeSchema) }),
+  { notes: 'personal', assignable: 'personal' },
+);
+
+export type ResponseNotes = z.infer<typeof responseNotesSchema>;
+
+/** How often a member hears about a form's new responses. */
+export const watchChoices = ['off', 'soon', 'daily'] as const;
+
+export type WatchChoice = (typeof watchChoices)[number];
+
+export const watchInputSchema = z.strictObject({
+  howOften: choice(watchChoices, m.howOften),
+});
+
+export const watchSchema = classified(z.strictObject({ howOften: z.enum(watchChoices) }), {
+  howOften: 'internal',
 });
 
 export const referenceInputSchema = z.strictObject({
@@ -297,6 +457,45 @@ export const getAnswerSummary = defineRoute({
   responses: { 200: answerSummarySchema },
 });
 
+export const getResponseTrend = defineRoute({
+  ...read,
+  ...form,
+  method: 'GET',
+  path: '/console/forms/:formId/response-trend',
+  summary: "Count a form's responses over time, by day, week or month",
+  query: responseTotalsQuerySchema,
+  responses: { 200: responseTrendSchema },
+});
+
+export const compareAnswers = defineRoute({
+  ...read,
+  ...form,
+  method: 'GET',
+  path: '/console/forms/:formId/answer-comparison',
+  summary: "Count a form's answers split by the answers to one of its questions",
+  query: comparisonQuerySchema,
+  responses: { 200: answerComparisonSchema },
+});
+
+export const getFormWatch = defineRoute({
+  ...read,
+  ...form,
+  method: 'GET',
+  path: '/console/forms/:formId/watch',
+  summary: "Read how often the caller is emailed about a form's new responses",
+  responses: { 200: watchSchema },
+});
+
+export const setFormWatch = defineRoute({
+  ...read,
+  ...form,
+  method: 'PUT',
+  path: '/console/forms/:formId/watch',
+  summary: "Choose how often the caller is emailed about a form's new responses",
+  body: watchInputSchema,
+  responses: { 200: watchSchema },
+});
+
 export const exportResponses = defineRoute({
   ...read,
   ...form,
@@ -345,13 +544,74 @@ export const unmarkResponseSpam = defineRoute({
   responses: { 200: responseSummarySchema },
 });
 
+export const followUpResponse = defineRoute({
+  ...manage,
+  ...response,
+  method: 'PUT',
+  path: '/console/form-responses/:responseId/follow-up',
+  summary: 'Record how far staff have got with a response, and who has it',
+  body: followUpInputSchema,
+  responses: { 200: responseSummarySchema },
+});
+
+export const listResponseNotes = defineRoute({
+  ...read,
+  ...response,
+  method: 'GET',
+  path: '/console/form-responses/:responseId/notes',
+  summary: 'List the notes staff have added to a response, and who it may be given to',
+  responses: { 200: responseNotesSchema },
+});
+
+export const addResponseNote = defineRoute({
+  ...manage,
+  ...response,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/form-responses/:responseId/notes',
+  summary: 'Add a note to a response, for staff only',
+  body: noteInputSchema,
+  responses: { 201: responseNoteSchema },
+});
+
+const waitingSchema = classified(
+  z.strictObject({
+    count: z.int(),
+    /** The form they are all to, or null where there are none or several. */
+    formId: idSchema.nullable(),
+  }),
+  { count: 'internal', formId: 'internal' },
+);
+
+/** What is still to follow up, across every form that is followed up and not archived. */
+export const followUpsWaitingSchema = classified(
+  z.strictObject({ mine: waitingSchema, nobodys: waitingSchema }),
+  { mine: 'internal', nobodys: 'internal' },
+);
+
+export const getFollowUpsWaiting = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/form-follow-ups',
+  summary: 'Count the responses still to follow up that you have, and those nobody has',
+  responses: { 200: followUpsWaitingSchema },
+});
+
 export const consoleResponseRoutes = {
   listResponses,
   getResponseTotals,
   getAnswerSummary,
+  getResponseTrend,
+  compareAnswers,
+  getFormWatch,
+  setFormWatch,
   exportResponses,
   getResponse,
   findResponseByReference,
   markResponseSpam,
   unmarkResponseSpam,
+  followUpResponse,
+  listResponseNotes,
+  addResponseNote,
+  getFollowUpsWaiting,
 } as const;

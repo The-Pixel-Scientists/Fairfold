@@ -6,7 +6,8 @@
 // one transaction at a time, and the one place that sets app.membership_id,
 // the member whose reach restricted records' policies check (ADR 0037).
 // nameSessionToken() sets app.session_token_hash, the signed-in session
-// app.session_actor() proves an approver by (ADR 0038).
+// app.session_actor() proves an approver by (ADR 0038). nameApiClient() sets
+// app.api_client_id, which a changed value's history names (ADR 0066).
 
 import { sql, type Kysely, type Transaction } from 'kysely';
 
@@ -210,6 +211,20 @@ export async function nameSessionToken<DB>(
   if (!/^[0-9a-f]{64}$/.test(tokenHashHex))
     throw new Error('A session token hash is 64 hex digits.');
   await sql`SELECT pg_catalog.set_config('app.session_token_hash', ${tokenHashHex}, true)`.execute(
+    trx,
+  );
+}
+
+/**
+ * Name the API client the transaction runs for, for the rest of the
+ * transaction (ADR 0066). A row that says which program changed it takes
+ * the id from here by its column's default, so no handler passes it and no
+ * request can. It gives the client nothing: what a client may do is the
+ * policy's to check, before this is called with the id from its verified
+ * token.
+ */
+export async function nameApiClient<DB>(trx: Transaction<DB>, clientId: string): Promise<void> {
+  await sql`SELECT pg_catalog.set_config('app.api_client_id', ${uuid(clientId, 'An API client id')}, true)`.execute(
     trx,
   );
 }

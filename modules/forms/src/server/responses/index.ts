@@ -12,6 +12,9 @@ export type {
   DetailRow,
   DraftRow,
   Filters,
+  FormFacts,
+  ListView,
+  NoteRow,
   OpenForm,
   OwnDetail,
   OwnSummary,
@@ -20,6 +23,8 @@ export type {
   ResponseDependencies,
   ResponseStore,
   SignedInVersion,
+  Span,
+  Submitted,
   SummaryRow,
   Totals,
 } from './context.ts';

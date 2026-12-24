@@ -23,6 +23,8 @@ export interface PublicTenantRow {
   readonly tokens: unknown;
   /** The stored country for numbers and dates: read it with formatCountryOf(). */
   readonly formats: string;
+  /** Whether the funder has published CSS of its own for the portal. */
+  readonly hasPortalCss: boolean;
 }
 
 /** An active tenant's public face, or undefined for any other slug. As app_api or app_auth. */
@@ -38,8 +40,10 @@ export async function publicTenant<DB>(
     has_logo: boolean;
     tokens: unknown;
     formats: string;
+    has_portal_css: boolean;
   }>`
-    SELECT id, name, brand_colour, preset, has_logo, tokens, formats FROM app.public_tenant(${slug})
+    SELECT id, name, brand_colour, preset, has_logo, tokens, formats, has_portal_css
+      FROM app.public_tenant(${slug})
   `.execute(db);
   const [row] = rows;
   return (
@@ -49,6 +53,7 @@ export async function publicTenant<DB>(
       theme: { brandColour: row.brand_colour, preset: row.preset, hasLogo: row.has_logo },
       tokens: row.tokens,
       formats: row.formats,
+      hasPortalCss: row.has_portal_css,
     }
   );
 }
@@ -63,6 +68,22 @@ export async function publicTenantLogo<DB>(
   `.execute(db);
   const [row] = rows;
   return row && { logo: row.logo, logoType: row.logo_type };
+}
+
+/**
+ * The CSS an active tenant published for its portal, or with an id the draft
+ * that has it, or undefined. It is as the funder wrote it: never serve it
+ * before it is cleaned. As app_api.
+ */
+export async function publicPortalCss<DB>(
+  db: Kysely<DB>,
+  slug: string,
+  draftId: string | null,
+): Promise<string | undefined> {
+  const { rows } = await sql<{ css: string }>`
+    SELECT css FROM app.public_portal_css(${slug}, ${draftId}::uuid)
+  `.execute(db);
+  return rows[0]?.css;
 }
 
 export interface SessionMembership {

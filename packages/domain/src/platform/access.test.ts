@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   clientGrantable,
+  clientChangePermissions,
   clientPermissions,
+  clientReadFor,
+  clientReadPermissions,
   decides,
   decidingPermissions,
   permissions,
@@ -43,7 +46,7 @@ describe('permissions', () => {
     expect(permissions['grants.reviews.score'].scopes).toEqual(['assigned_review']);
   });
 
-  it("need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers, match decisions, trustees' access, bank details, payment files, API clients, vacancies and restricting a case", () => {
+  it("need step-up for members, teams, emergency access, exports, erasure, retention, SSO, approvals, merges, imports, releases, monitoring answers, match decisions, trustees' access, bank details, payment files, purchases, Gift Aid claims, API clients, vacancies, restricting a case and applications for membership", () => {
     const stepUp = permissionIds.filter((id) => 'stepUp' in permissions[id]);
     expect(stepUp).toEqual([
       'platform.members.manage',
@@ -71,8 +74,11 @@ describe('permissions', () => {
       'finance.payment_runs.release',
       'finance.accounts.manage',
       'governance.trustees.manage',
+      'dca.purchases.approve',
+      'fundraising.claims.manage',
       'connect.clients.manage',
       'people.vacancies.approve',
+      'membership.applications.decide',
       'cases.records.restrict',
     ]);
   });
@@ -85,15 +91,26 @@ describe('permissions', () => {
   });
 });
 
-describe('what an API client may hold (ADR 0044)', () => {
-  it('is only what the catalogue marks: console reads of records and published data', () => {
-    expect(clientPermissions).toEqual([
+describe('what an API client may hold (ADR 0044, ADR 0066)', () => {
+  it('is only what the catalogue marks: to read records and published data, or to change chosen records', () => {
+    expect(clientReadPermissions).toEqual([
       'party.records.read',
       'grants.applications.read',
       'grants.data.export',
       'crm.records.read',
       'impact.frameworks.read',
+      'engage.mailings.read',
     ]);
+    expect(clientChangePermissions.map((id) => [id, clientReadFor(id)])).toEqual([
+      ['party.records.manage', 'party.records.read'],
+      ['crm.records.manage', 'crm.records.read'],
+      ['crm.lists.manage', 'crm.records.read'],
+      ['impact.results.manage', 'impact.frameworks.read'],
+      ['engage.events.manage', 'engage.mailings.read'],
+    ]);
+    expect(new Set(clientPermissions)).toEqual(
+      new Set([...clientReadPermissions, ...clientChangePermissions]),
+    );
     for (const id of clientPermissions) expect(clientGrantable(id), id).toBe(true);
   });
 

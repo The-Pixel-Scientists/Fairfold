@@ -8,6 +8,7 @@
 
 import {
   MAX_CLIENTS,
+  changesRecords,
   clientChanges,
   connectRefusals,
   type Client,
@@ -42,6 +43,8 @@ const clientColumns = [
   'permissions',
   'ceiling',
   'requests_per_minute',
+  'changes_approved_by',
+  'changes_approved_at',
   'last_used_at',
   'revoked_at',
   'created_at',
@@ -65,6 +68,23 @@ const toSecret = (row: SecretRow): ClientSecret => ({
   revokedAt: isoOrNull(row.revoked_at),
 });
 
+/** What the funder calls each client, revoked ones included, for the audit log. Unknown ids are left out. */
+export async function apiClientNames(
+  tx: Tx,
+  clientIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  const ids = [...new Set(clientIds)];
+  if (ids.length === 0) return new Map();
+  const rows = await connectDb(tx)
+    .selectFrom(CLIENT)
+    .select(['id', 'name'])
+    .where('id', 'in', ids)
+    .execute();
+  return new Map(rows.map(({ id, name }) => [id, name]));
+}
+
+type Approvers = ReadonlyMap<string, { readonly name: string | null; readonly active: boolean }>;
+
 export function clientHandlers(deps: ConnectDependencies) {
   const selectClients = (tx: Tx) => connectDb(tx).selectFrom(CLIENT).select(clientColumns);
   type ClientRow = Awaited<ReturnType<ReturnType<typeof selectClients>['executeTakeFirstOrThrow']>>;
@@ -80,12 +100,45 @@ export function clientHandlers(deps: ConnectDependencies) {
           .orderBy('id')
           .execute();
 
-  const toClient = (row: ClientRow, secrets: readonly SecretRow[]): Client => ({
+  /** Who approved each client's changes, with the name and whether they are still an active member. */
+  async function approversOf(tx: Tx, rows: readonly ClientRow[]): Promise<Approvers> {
+    const ids = [...new Set(rows.flatMap((row) => row.changes_approved_by ?? []))];
+    if (ids.length === 0) return new Map();
+    const members = await connectDb(tx)
+      .selectFrom('app.membership')
+      .select(['id', 'status'])
+      .where('id', 'in', ids)
+      .execute();
+    const names = await deps.memberNames(tx, ids);
+    return new Map(
+      members.map(({ id, status }) => [
+        id,
+        { name: names.get(id) ?? null, active: status === 'active' },
+      ]),
+    );
+  }
+
+  const approved = (row: ClientRow, approvers: Approvers): Client['changesApproved'] =>
+    row.changes_approved_by === null || row.changes_approved_at === null
+      ? null
+      : {
+          at: iso(row.changes_approved_at),
+          membershipId: row.changes_approved_by,
+          name: approvers.get(row.changes_approved_by)?.name ?? null,
+          active: approvers.get(row.changes_approved_by)?.active ?? false,
+        };
+
+  const toClient = (
+    row: ClientRow,
+    secrets: readonly SecretRow[],
+    approvers: Approvers,
+  ): Client => ({
     id: row.id,
     name: row.name,
     permissions: row.permissions as Client['permissions'],
     ceiling: row.ceiling as Client['ceiling'],
     requestsPerMinute: row.requests_per_minute,
+    changesApproved: approved(row, approvers),
     lastUsedAt: isoOrNull(row.last_used_at),
     revokedAt: isoOrNull(row.revoked_at),
     createdAt: iso(row.created_at),
@@ -105,8 +158,10 @@ export function clientHandlers(deps: ConnectDependencies) {
     return row;
   }
 
-  const readClient = async (tx: Tx, clientId: string): Promise<Client> =>
-    toClient(await readRow(tx, clientId), await secretsOf(tx, [clientId]));
+  const readClient = async (tx: Tx, clientId: string): Promise<Client> => {
+    const row = await readRow(tx, clientId);
+    return toClient(row, await secretsOf(tx, [clientId]), await approversOf(tx, [row]));
+  };
 
   /** The client's row, locked, refused with a 409 if it is revoked. */
   async function liveRow(tx: Tx, clientId: string): Promise<ClientRow> {
@@ -133,7 +188,8 @@ export function clientHandlers(deps: ConnectDependencies) {
       tx,
       rows.map((row) => row.id),
     );
-    return { clients: rows.map((row) => toClient(row, secrets)) };
+    const approvers = await approversOf(tx, rows);
+    return { clients: rows.map((row) => toClient(row, secrets, approvers)) };
   }
 
   const getClient = ({ tx, input }: Args<ClientParams>): Promise<Client> =>
@@ -162,6 +218,7 @@ export function clientHandlers(deps: ConnectDependencies) {
           permissions: [...permissions],
           ceiling,
           requests_per_minute: requestsPerMinute,
+          changes_approved_by: changesRecords(permissions) ? actor : null,
           created_by: actor,
           updated_by: actor,
         }))
@@ -196,6 +253,8 @@ export function clientHandlers(deps: ConnectDependencies) {
     const changed = clientChanges(before, input.body);
     if (changed.length === 0) return readClient(tx, clientId);
     const { name, permissions, ceiling, requestsPerMinute } = input.body;
+    // Whoever chooses what a client may do approves it. A new name or limit is not that.
+    const chosen = changed.includes('permissions') || changed.includes('ceiling');
     await unlessNameTaken(() =>
       connectDb(tx)
         .updateTable(CLIENT)
@@ -204,6 +263,9 @@ export function clientHandlers(deps: ConnectDependencies) {
           permissions: [...permissions],
           ceiling,
           requests_per_minute: requestsPerMinute,
+          ...(chosen
+            ? { changes_approved_by: changesRecords(permissions) ? context.membership.id : null }
+            : {}),
           updated_by: context.membership.id,
         })
         .where('id', '=', clientId)
@@ -234,6 +296,30 @@ export function clientHandlers(deps: ConnectDependencies) {
               },
             }
           : {}),
+      },
+    });
+    return readClient(tx, clientId);
+  }
+
+  /** A member looks again at what the client may change and answers for it from now on. */
+  async function approveClientChanges({ tx, context, input }: Args<ClientParams>): Promise<Client> {
+    const { clientId } = input.params;
+    const row = await liveRow(tx, clientId);
+    if (!changesRecords(row.permissions as Client['permissions'])) {
+      throw deps.refuse(409, connectRefusals.changesNothing);
+    }
+    const actor = context.membership.id;
+    await connectDb(tx)
+      .updateTable(CLIENT)
+      .set({ changes_approved_by: actor, updated_by: actor })
+      .where('id', '=', clientId)
+      .execute();
+    await context.audit.record({
+      action: 'connect.api_client.approved',
+      entityId: clientId,
+      changes: {
+        [`${CLIENT}.permissions`]: { after: [...row.permissions].sort() },
+        [`${CLIENT}.ceiling`]: { after: row.ceiling },
       },
     });
     return readClient(tx, clientId);
@@ -339,6 +425,7 @@ export function clientHandlers(deps: ConnectDependencies) {
     getClient,
     createClient,
     updateClient,
+    approveClientChanges,
     revokeClient,
     createClientSecret,
     revokeClientSecret,

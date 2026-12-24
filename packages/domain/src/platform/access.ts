@@ -84,7 +84,10 @@ export type RestrictionReason = (typeof restrictionReasons)[number];
  * `stepUp` marks those whose changes need re-authentication in the last
  * 5 minutes (ADR 0010). `client` marks those a tenant administrator may give
  * to an API client (ADR 0044): off unless the entry sets it, never on a
- * permission that needs step-up or is in `decidingPermissions`.
+ * permission that needs step-up or is in `decidingPermissions`. It is true
+ * for a permission to read. For one to create or change records it names
+ * the permission to read them, which the client must hold too, because a
+ * change answers with the record (ADR 0066).
  */
 export const permissions = {
   'platform.settings.manage': {
@@ -116,6 +119,13 @@ export const permissions = {
     label: 'Export the audit log',
     scopes: ['tenant'],
     stepUp: true,
+  },
+  // The page that lists every import, with the systems and saved matchings.
+  // Each kind of file still needs its own tool's permission (ADR 0067).
+  'platform.imports.use': {
+    app: 'console',
+    label: 'Bring data in from other systems',
+    scopes: ['tenant'],
   },
   'platform.search.use': { app: 'console', label: 'Search across tools', scopes: ['tenant'] },
   'platform.rates.manage': {
@@ -204,6 +214,7 @@ export const permissions = {
     app: 'console',
     label: 'Edit organisations and people, verify identifiers and record relationships',
     scopes: ['tenant'],
+    client: { with: 'party.records.read' },
   },
   'party.profile.manage': {
     app: 'portal',
@@ -306,6 +317,7 @@ export const permissions = {
     app: 'console',
     label: 'Add organisations and people, record interactions and external references',
     scopes: ['tenant'],
+    client: { with: 'crm.records.read' },
   },
   'crm.records.export': {
     app: 'console',
@@ -324,7 +336,12 @@ export const permissions = {
     scopes: ['tenant'],
     stepUp: true,
   },
-  'crm.lists.manage': { app: 'console', label: 'Manage lists', scopes: ['tenant'] },
+  'crm.lists.manage': {
+    app: 'console',
+    label: 'Manage lists',
+    scopes: ['tenant'],
+    client: { with: 'crm.records.read' },
+  },
   'crm.segments.manage': { app: 'console', label: 'Manage segments', scopes: ['tenant'] },
   'crm.imports.run': {
     app: 'console',
@@ -487,6 +504,7 @@ export const permissions = {
     app: 'console',
     label: 'Record results, evidence and learning notes',
     scopes: ['tenant'],
+    client: { with: 'impact.frameworks.read' },
   },
   'impact.figures.report': {
     app: 'portal',
@@ -735,10 +753,63 @@ export const permissions = {
     label: 'Set up Bid Manager: its stages, fit check, lists and sign-off',
     scopes: ['tenant'],
   },
+  'dca.records.read': {
+    app: 'console',
+    label: 'View projects, buying, contracts, support to grantees and the activity report',
+    scopes: ['tenant'],
+  },
+  'dca.projects.manage': {
+    app: 'console',
+    label: 'Run projects, record what they cost and the support given to grantees',
+    scopes: ['tenant'],
+  },
+  'dca.buying.manage': {
+    app: 'console',
+    label: 'Buy for projects and look after their contracts',
+    scopes: ['tenant'],
+  },
+  'dca.purchases.approve': {
+    app: 'console',
+    label: 'Approve purchases',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'dca.settings.manage': {
+    app: 'console',
+    label: 'Change the words and buying rules for Activities',
+    scopes: ['tenant'],
+  },
+  'fundraising.records.read': {
+    app: 'console',
+    label: 'View supporters, donations, pledges, legacies, campaigns and Gift Aid',
+    scopes: ['tenant'],
+  },
+  'fundraising.gifts.manage': {
+    app: 'console',
+    label: 'Record donations, pledges, legacies and Gift Aid declarations, and thank donors',
+    scopes: ['tenant'],
+  },
+  'fundraising.campaigns.manage': {
+    app: 'console',
+    label: 'Plan campaigns and look after the fundraising pipeline',
+    scopes: ['tenant'],
+  },
+  'fundraising.claims.manage': {
+    app: 'console',
+    label: 'Make up Gift Aid claims and download their schedules',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'fundraising.settings.manage': {
+    app: 'console',
+    label: 'Change the words, letters and Gift Aid wording for Fundraising',
+    scopes: ['tenant'],
+  },
   'engage.mailings.read': {
     app: 'console',
     label: 'View mailings, who they went to, stories and events',
     scopes: ['tenant'],
+    client: true,
   },
   'engage.mailings.manage': {
     app: 'console',
@@ -759,6 +830,7 @@ export const permissions = {
     app: 'console',
     label: 'Make events and record who was invited and who came',
     scopes: ['tenant'],
+    client: { with: 'engage.mailings.read' },
   },
   // It decides what anyone on the internet can read about the funder's awards.
   'engage.page.manage': {
@@ -882,6 +954,52 @@ export const permissions = {
     label: 'Apply for jobs and follow your own applications',
     scopes: ['own_person'],
   },
+  'membership.records.read': {
+    app: 'console',
+    label: 'View members, applications and what members owe',
+    scopes: ['tenant'],
+  },
+  'membership.records.manage': {
+    app: 'console',
+    label: 'Work with members: add and change them, renew, lapse and record who left',
+    scopes: ['tenant'],
+  },
+  'membership.applications.decide': {
+    app: 'console',
+    label: 'Decide who becomes a member',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'membership.money.manage': {
+    app: 'console',
+    label: 'Ask members for money, and record what they paid',
+    scopes: ['tenant'],
+  },
+  'membership.events.manage': {
+    app: 'console',
+    label: "Run members' events: places, prices and who came",
+    scopes: ['tenant'],
+  },
+  'membership.development.read': {
+    app: 'console',
+    label: "View members' professional development and evidence",
+    scopes: ['tenant'],
+  },
+  'membership.development.manage': {
+    app: 'console',
+    label: 'Review professional development by sample',
+    scopes: ['tenant'],
+  },
+  'membership.settings.manage': {
+    app: 'console',
+    label: 'Set up membership: grades, prices, renewals, lists and the directory',
+    scopes: ['tenant'],
+  },
+  'membership.own.manage': {
+    app: 'portal',
+    label: 'Join, renew and use your own membership, and any you look after',
+    scopes: ['own_person'],
+  },
   // Which cases is each case's own list of people (ADR 0081), never the role's.
   'cases.cases.read': {
     app: 'console',
@@ -918,7 +1036,13 @@ export const permissions = {
   },
 } as const satisfies Record<
   `${ModuleId}.${string}.${string}`,
-  { app: App; label: string; scopes: readonly ScopeRule[]; stepUp?: true; client?: true }
+  {
+    app: App;
+    label: string;
+    scopes: readonly ScopeRule[];
+    stepUp?: true;
+    client?: true | { readonly with: `${ModuleId}.${string}.read` };
+  }
 >;
 
 export type Permission = keyof typeof permissions;
@@ -964,9 +1088,16 @@ export const decidingPermissions = [
   // Taking a candidate further, turning them down and offering them the job are all under one permission.
   'people.vacancies.approve',
   'people.candidates.manage',
+  'membership.applications.decide',
+  // Saying whether a member's record meets a review is under the permission that draws it.
+  'membership.development.manage',
   // Who may open a person's case, and whether their referral is taken.
   'cases.cases.allocate',
   'cases.records.restrict',
+  // Spending: which supplier the organisation buys from, and for how much.
+  'dca.purchases.approve',
+  // Tax claimed from HMRC in the organisation's name.
+  'fundraising.claims.manage',
 ] as const satisfies readonly Permission[];
 
 /** Whether a permission is in the rule-9 set, so that nothing outside the product may hold or use it. */
@@ -986,6 +1117,22 @@ export function offeredPermission(permission: Permission): boolean {
 export const clientPermissions = (Object.keys(permissions) as Permission[]).filter(
   (id) => 'client' in permissions[id] && offeredPermission(id),
 );
+
+/**
+ * The permission to read that an API client needs beside one to change
+ * records (ADR 0066), or null for a permission that only reads or that no
+ * client may hold.
+ */
+export function clientReadFor(permission: Permission): Permission | null {
+  const entry = permissions[permission];
+  return 'client' in entry && entry.client !== true ? entry.client.with : null;
+}
+
+/** The client permissions that create or change records, in catalogue order. */
+export const clientChangePermissions = clientPermissions.filter((id) => clientReadFor(id) !== null);
+
+/** The client permissions that only read, in catalogue order. */
+export const clientReadPermissions = clientPermissions.filter((id) => clientReadFor(id) === null);
 
 /**
  * Whether an API client may hold a permission (ADR 0044): its entry is

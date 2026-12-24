@@ -3,8 +3,9 @@
 // The tenant's audit log for its administrators (architecture rule 4,
 // ADR 0003). Events come back as stored, newest first: field ids, with
 // values only where the writer kept them (D12). The names added here are
-// staff members' only, from the party module, so the log holds no applicant's
-// personal details and reading it is not itself audited.
+// staff members', from the party module, and what the funder calls its API
+// clients, so the log holds no applicant's personal details and reading it is
+// not itself audited.
 
 import {
   auditEventSchema,
@@ -15,6 +16,7 @@ import {
   type searchAuditEvents,
   VIEW_ACTION_PATTERN,
 } from '@pixel-scientists/domain/platform/audit-log';
+import { apiClientNames } from '@pixel-scientists/connect/server';
 import { isRoleOf, type Permission, type Role } from '@pixel-scientists/domain/platform';
 import type { AuditChanges } from '@pixel-scientists/db';
 import { peopleByUserIds } from '@pixel-scientists/party/server';
@@ -37,6 +39,7 @@ type AuditTables = {
     actor_kind: 'user' | 'system' | 'operator';
     actor_id: string | null;
     client_id: string | null;
+    origin_membership_id: string | null;
     action: string;
     entity_type: string;
     entity_id: string;
@@ -80,6 +83,7 @@ export async function readAuditPage(
       'actor_kind',
       'actor_id',
       'client_id',
+      'origin_membership_id',
       'action',
       'entity_type',
       'entity_id',
@@ -157,9 +161,10 @@ export async function readAuditPage(
   const last = rows.at(-1);
   const more = found.length > PAGE_SIZE && last !== undefined;
 
-  const actorIds = [
-    ...new Set(rows.flatMap((row) => (row.actor_id === null ? [] : [row.actor_id]))),
-  ];
+  // A client's change names the member who approved it beside the client (migration 0453).
+  const approverOf = (row: (typeof rows)[number]): string | null =>
+    row.client_id === null ? null : row.origin_membership_id;
+  const actorIds = [...new Set(rows.flatMap((row) => row.actor_id ?? approverOf(row) ?? []))];
   const members =
     actorIds.length === 0
       ? []
@@ -174,9 +179,29 @@ export async function readAuditPage(
     members.filter((member) => isStaff(member.roles)).map((member) => member.user_id),
   );
 
+  const clients = await apiClientNames(
+    tx,
+    rows.flatMap((row) => row.client_id ?? []),
+  );
+
+  const staffName = (membershipId: string): string | null => {
+    const person = people.get(byMembership.get(membershipId)?.user_id ?? '');
+    const name = [person?.givenName, person?.familyName].filter(Boolean).join(' ');
+    return name === '' ? null : name;
+  };
+
   const actor = (row: (typeof rows)[number]): AuditEvent['actor'] => {
     // An API client's event is stored as the system's, with the client beside it (migration 0186).
-    if (row.client_id !== null) return { kind: 'client', clientId: row.client_id };
+    if (row.client_id !== null) {
+      const approver = approverOf(row);
+      return {
+        kind: 'client',
+        clientId: row.client_id,
+        name: clients.get(row.client_id) ?? null,
+        approvedBy:
+          approver === null ? null : { membershipId: approver, name: staffName(approver) },
+      };
+    }
     if (row.actor_kind === 'system' || row.actor_kind === 'operator') {
       return { kind: row.actor_kind };
     }
@@ -185,9 +210,7 @@ export async function readAuditPage(
     if (member === undefined || !isStaff(member.roles)) {
       return { kind: 'applicant', membershipId: row.actor_id };
     }
-    const person = people.get(member.user_id);
-    const name = [person?.givenName, person?.familyName].filter(Boolean).join(' ');
-    return { kind: 'staff', membershipId: row.actor_id, name: name === '' ? null : name };
+    return { kind: 'staff', membershipId: row.actor_id, name: staffName(row.actor_id) };
   };
 
   return {

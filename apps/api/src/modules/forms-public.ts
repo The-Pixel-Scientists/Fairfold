@@ -14,7 +14,7 @@ import { createHmac } from 'node:crypto';
 import { setLocalLockTimeout } from '@pixel-scientists/db';
 import type { AppRequestLimit } from '@pixel-scientists/db/generated/app';
 import { idempotencyProblems, type ProblemType } from '@pixel-scientists/domain/api';
-import { publicFormProblems } from '@pixel-scientists/forms/contracts';
+import { portalFormProblems, publicFormProblems } from '@pixel-scientists/forms/contracts';
 import type {
   PublicDependencies,
   PublicProblem,
@@ -45,8 +45,17 @@ function problemOf(
   return new ApiError(status, detail, { reason, kind: { type, title }, headers });
 }
 
+/** The problems for a form that takes nothing from someone signed in now. */
+export const portalProblems: Record<keyof typeof portalFormProblems, () => Error> = {
+  closed: () => problemOf(portalFormProblems.closed, 'form_closed'),
+  full: () => problemOf(portalFormProblems.full, 'form_full'),
+  answered: () => problemOf(portalFormProblems.answered, 'form_answered'),
+};
+
 export const publicProblems: Record<PublicProblem, () => Error> = {
   form_changed: () => problemOf(publicFormProblems.formChanged, 'form_changed'),
+  form_closed: () => problemOf(publicFormProblems.formClosed, 'form_closed'),
+  form_full: () => problemOf(publicFormProblems.formFull, 'form_full'),
   proof_invalid: () => problemOf(publicFormProblems.proofInvalid, 'proof_invalid'),
   key_reused: () => problemOf(idempotencyProblems.reused, 'key_reused'),
   key_in_progress: () =>
@@ -63,6 +72,7 @@ interface PublicFormRow {
   title: string | null;
   description: string | null;
   confirmation_message: string | null;
+  closed_message: string | null;
   definition: unknown;
 }
 
@@ -116,6 +126,16 @@ export function formsPublicDependencies(
               description: row.description,
               confirmationMessage: row.confirmation_message ?? '',
               definition: row.definition,
+            },
+          };
+        }
+        if (row?.code === 'closed' || row?.code === 'full') {
+          return {
+            code: row.code,
+            form: {
+              formId: row.form_id ?? formId,
+              title: row.title ?? '',
+              closedMessage: row.closed_message ?? '',
             },
           };
         }

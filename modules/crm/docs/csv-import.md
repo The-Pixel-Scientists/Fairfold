@@ -1,7 +1,13 @@
 # Import from a CSV file
 
-Use an import to bring organisations or people from a spreadsheet into the
-shared record. You check every row first. Nothing is created until you confirm.
+Use an import to bring organisations or people from a spreadsheet, or from
+another system, into the shared record. A first file adds records. A later file
+from the same system updates them. You check every row first, and nothing is
+saved until you confirm.
+
+[Bringing data in](../../../docs/admin/bringing-data-in.md) covers the whole
+move from another system, grants and payments included. This page has the detail
+for organisations and people.
 
 You need the right "Import organisations and people", and CRM must be switched
 on for your funder. Starting and confirming an import ask you to confirm it is
@@ -14,9 +20,22 @@ you.
 3. Under **CSV file**, choose the file.
 4. Leave **The first row names the columns, so it is not imported** ticked if
    your file has a header row, as the templates do.
-5. Under **Which column holds each field?**, check each field. CRM guesses
-   from the first row. A field you set to **Not in the file** stays blank.
-6. Choose **Upload and check the file**.
+5. If the file came out of another system, choose it under **Which system did
+   the file come from?**, or name a new one. Leave **A one-off file** for a
+   spreadsheet you will not import again.
+6. Under **Which column holds each field?**, check each field. CRM guesses
+   from the first row, or uses a matching you saved before. A field you set to
+   **Not in the file** stays blank on a new record, and stays as it is on a
+   record already here.
+7. For a file from another system, match **Reference in that system** to the
+   column with each record's id there. This is what lets the next file update
+   the same records.
+8. Say what each of the file's own words means, where the page asks. A legal
+   form, register, country or choice that CRM does not know has its rows
+   refused.
+9. Tick **Save this matching for the next file** to keep all of this under a
+   name.
+10. Choose **Upload and check the file**.
 
 The file is checked for viruses and stored, and the import's own page opens.
 Every step also has an API route.
@@ -80,6 +99,9 @@ Legal forms:
 An import carries at most one identifier for each organisation. Add more to the
 record afterwards.
 
+If the file has no column for the legal form, the country or the register, you
+can choose one for every row instead.
+
 ### Columns for people
 
 | Column        | Required | What to enter                                                                                |
@@ -89,23 +111,50 @@ record afterwards.
 | `email`       | Yes      | A valid email address.                                                                       |
 | `phone`       | No       | Digits, spaces, brackets and hyphens, with an optional leading `+`, holding 10 to 15 digits. |
 
+### Your own fields
+
+A file can also fill the fields your funder added to organisations or people
+under **Settings**. They are listed below CRM's own, under **Your own fields**.
+
+- A field with choices takes a choice's name, or a word you match to it. For a
+  field that takes several, separate them with `;`.
+- An amount may have a currency sign and commas for thousands: `£1,250.50`.
+- A date with the year first, such as `2020-04-03`, is always read correctly.
+  For any other, say whether the day or the month comes first. A year of two
+  digits is refused.
+- Yes and no may be `yes`, `y`, `true` or `1`, and `no`, `n`, `false` or `0`.
+
+### When the file has a reference
+
+- A row whose reference is already on a record updates that record. It needs
+  only the reference and whatever has changed.
+- A new record still needs every required field.
+- The same reference twice in one file is an error on the second row.
+- Two systems may use the same number, since each reference belongs to its
+  system.
+
 ## Check the file
 
 While the file is read, the page says "Waiting to check the file" or "Checking
 the file", and refreshes by itself every few seconds. When it is ready, the
-page says "Ready to import" and shows "Check the rows": how many rows are in
-the file, how many are ready, how many have errors and how many are likely
-duplicates.
+page says "Checked. Nothing has been saved yet" and counts the rows of each
+kind. **Rows to show** narrows the table to one of them.
 
-Each row shows a status:
-
-- **Ready.** The row would create a record.
-- **Has errors.** The row says what to fix, in the form "Row 4, postcode:
-  Correct this value in the file so it is in the expected format." Rows with
-  errors are always skipped.
+- **New.** The row would create a record.
+- **Changes.** The row's reference is on a record already here. The row shows
+  each new value beside the one it would replace.
+- **No change.** The row matches a record that already says the same.
 - **Likely duplicate.** The row looks like an existing record, and a link
   opens it. See [Duplicates and merging](duplicates-and-merging.md) for how
   records are matched.
+- **Refused.** The row says what to fix, in the form "Row 4, postcode:
+  Correct this value in the file so it is in the expected format." These rows
+  are always left out.
+
+A row may also carry a note. An import never changes a person's email address,
+which they may sign in with, or a registered number the record already has, so
+the row says when the file holds a different one. Change it on the record if
+the file is right.
 
 Row numbers are the row's place in the file, counting the header row. A
 message never repeats your value.
@@ -155,21 +204,25 @@ new import.
 ## Confirm the import
 
 1. Read the counts. You cannot fix a row on screen. To import a corrected row,
-   fix your file and upload it as a new import.
-2. If some rows are likely duplicates, choose under **Likely duplicates**:
-   "Skip 2 rows that look like existing records" (the default) or "Add 2 rows
-   as new records".
-3. Choose **Import 5 organisations** (or **Import 5 people**). The number is
-   how many records will be created.
+   fix your file and upload it again.
+2. If some rows are likely duplicates, choose what to do with them under **Rows
+   that look like a record already here**: "Skip them" (the default), "Update
+   the records they look like" or "Add them as new records". You can choose
+   differently for one row, in the table.
+3. Choose the button that says what will happen, such as **Add 5 organisations
+   and update 2 organisations**.
 4. Confirm it is you when asked.
 
-Nothing is created before step 3. The screen says: "An import does not verify
-numbers, merge records or send anything."
+Nothing is saved before step 4. The screen says: "An import does not verify
+numbers, change an email address, merge records or send anything."
 
-When it finishes, the page says "Imported 5 organisations" and how many rows
-were skipped. Choose **Open records** to see the new records.
+When it finishes, the page says what it did and the table shows what became of
+each row. Choose **Open records** to see them.
 
-Confirming is all or nothing. If anything fails, no record is created and you
+If a colleague changed a record after the check, its row is left alone and
+counted. Import the file again to see it compared with the record as it is now.
+
+Confirming is all or nothing. If anything fails, nothing is saved and you
 can confirm again. Confirming a finished import is refused with "This import is
 not ready to confirm. Wait for the check to finish, or start a new import if it
 failed."
@@ -182,24 +235,25 @@ failed."
 - **Nothing is linked or merged.** An import never links a person to an
   organisation, merges records, records consent or creates an account. It
   sends nothing.
-- **Each record is audited.** Every created record writes the audit event
-  "party.organisation.created" or "party.person.created" with your name and
-  the field names, never the values. The import itself writes
+- **Each record is audited.** Every record added or changed writes an audit
+  event, such as "party.organisation.created" or "party.person.updated", with
+  your name and the field names, never the values. The import itself writes
   "crm.import.started" and "crm.import.confirmed", with ids and counts only.
 
 ## Run the same file again
 
-Each upload is its own import, so running a file twice can make duplicates.
-What protects you is the check:
+- **With a reference,** rows find the records the first run made. Those that
+  say something new are changes, and the rest are left alone. A blank cell
+  never empties a field.
+- **Without one,** the check is all that protects you. The records the first
+  run made are found as likely duplicates and skipped, as long as you keep the
+  default. A record the rules in
+  [Duplicates and merging](duplicates-and-merging.md) do not catch would be
+  added twice.
 
-- On the second run, the records the first run made are found as existing
-  records. Their rows show "Likely duplicate" and are skipped, as long as you
-  keep the default to skip.
-- The check matches on the signals described in
-  [Duplicates and merging](duplicates-and-merging.md). A record those rules do
-  not catch can be created twice. Read the "Likely duplicates" count before
-  you confirm.
-- If you choose "Add rows as new records", duplicates are created.
+If you imported a file before you had a reference column, export it again with
+one. Choose "Update the records they look like" for the likely duplicates, and
+each record keeps its reference from then on.
 
 Within one file, a repeated row is an error, as above.
 
@@ -215,12 +269,13 @@ import records. No one can set them shorter than the minimum.
 The platform has a retention routine that removes expired rows and writes an
 audit event each time. Ask your operator to confirm it runs on your
 deployment. If a person is erased, the cells of every import row about them are
-emptied. The records the import created are kept as long as any other record.
+emptied. The other system may still hold them, and a later file would add them
+again, so remove them there first. The records the import created are kept as long as any other record.
 
 ## Rules restated
 
 - **Tenant isolation.** You see only your funder's imports and rows.
 - **Audit.** Starting, reading and confirming an import, and each record it
-  creates, are audited.
+  adds or changes, are audited.
 - **Humans decide.** A member starts and confirms every import.
 - **Retention.** As above, set by the field classification map.

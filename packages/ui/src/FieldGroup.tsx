@@ -41,6 +41,7 @@ export function FieldGroup({ legend, hint, error, id, className, children }: Fie
 
   return (
     <fieldset
+      data-part="choices"
       aria-describedby={describedBy === '' ? undefined : describedBy}
       className={cx(
         'flex min-w-0 flex-col gap-field-gap',
@@ -48,14 +49,16 @@ export function FieldGroup({ legend, hint, error, id, className, children }: Fie
         className,
       )}
     >
-      <legend className="text-body font-medium text-ink">{legend}</legend>
+      <legend data-part="field-label" className="text-body font-medium text-ink">
+        {legend}
+      </legend>
       {hasHint && (
-        <p id={hintId} className="text-body text-muted">
+        <p id={hintId} data-part="field-hint" className="text-body text-muted">
           {hint}
         </p>
       )}
       {hasError && (
-        <p id={errorId} className="text-body font-medium text-danger">
+        <p id={errorId} data-part="field-error" className="text-body font-medium text-danger">
           <span className="sr-only">Error:</span> {error}
         </p>
       )}

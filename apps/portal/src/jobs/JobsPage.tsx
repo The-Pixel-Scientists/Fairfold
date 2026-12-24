@@ -6,19 +6,19 @@
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import { listPublicJobs } from '@pixel-scientists/people/contracts';
 import type { PublicJob, PublicJobList } from '@pixel-scientists/people/contracts';
-import { EmptyState, FormField, Input, Link, buttonClassName } from '@pixel-scientists/ui';
+import { EmptyState, FormField, Input, Link, buttonLook } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { Paragraphs } from '../apply/parts.tsx';
 import { PublicRead } from '../browse/parts.tsx';
 import { useFunderName } from '../funder.tsx';
-import { Card, startCrumb } from '../own/parts.tsx';
+import { Card, Facts, startCrumb } from '../own/parts.tsx';
 import { PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { jobPath } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
-import { Facts, factsOf } from './parts.tsx';
+import { factsOf } from './parts.tsx';
 
 const TITLE = 'Jobs';
 const breadcrumbs = [startCrumb, { label: TITLE }];
@@ -45,7 +45,7 @@ function Job({ job, timeZone }: { job: PublicJob; timeZone: string }) {
         className="flex flex-col gap-2 sm:grid sm:grid-cols-2 sm:gap-x-6"
       />
       <div className="border-t border-divider pt-4">
-        <Link to={jobPath(job.id)} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+        <Link to={jobPath(job.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Read more <span className="sr-only">about {job.title}</span>
         </Link>
       </div>

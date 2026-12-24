@@ -32,6 +32,11 @@ is no sign-in and no navigation, and the page sets no cookie and sends none.
   their browser. It tells them to keep it and quote it if they ask the funder
   to find or remove their answers.
 
+- **Told when it is too late.** Once the form has closed, or its places are
+  full, the page says so and shows the funder's own message. Someone who was
+  part way through is told that their answers were not sent, and the page then
+  clears them from the device.
+
 Anonymous forms cannot ask for files, and cannot have **Only in totals**
 questions. Publishing is refused if they do. See
 [Publish a form](publishing.md).

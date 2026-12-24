@@ -12,9 +12,13 @@ export const connectMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
   listedOnce: 'List each item once.',
   clientName: 'Enter a name for the API client.',
-  permissions: 'Choose from 1 to 20 things the client may read.',
-  permission: 'Choose only from the list of what an API client may read.',
-  ceiling: 'Choose whether the client may read personal data.',
+  permissions: 'Choose from 1 to 20 things the client may do.',
+  permission: 'Choose only from the list of what an API client may do.',
+  readsWithChanges:
+    'A change answers with the record as it then reads. Let the client read each kind of record it may change.',
+  ceiling: 'Choose whether the client may use personal data.',
+  changesNeedPersonalData:
+    'What you chose to change carries personal data. Let the client use it, or take that choice away.',
   requestsPerMinute: 'Enter a whole number of requests a minute, from 1 to 300.',
   callsPerHour: 'Enter a whole number of tool calls an hour, from 1 to 2,000.',
   url: 'Enter a web address that starts with https:// and has no user name, password or fragment.',
@@ -48,6 +52,7 @@ export const connectRefusals = {
     'This client already has 2 secrets in use. Revoke the older one, then make a new one.',
   tooManyWebhooks: 'This client already has 20 webhooks. Remove one, then try again.',
   revoked: 'This API client is revoked. Make a new client instead.',
+  changesNothing: 'This API client only reads, so there is nothing to approve.',
   eventNotAllowed:
     'This client may not read one of these events. Give the client that permission first, or leave the event out.',
   urlTaken: 'This client already sends to this address. Change that webhook instead.',

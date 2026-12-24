@@ -6,7 +6,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { joinBoard } from '@pixel-scientists/governance/contracts';
-import { Button, buttonClassName, Link, useNavigate, useSession } from '@pixel-scientists/ui';
+import { Button, buttonLook, Link, useNavigate, useSession } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -64,7 +64,7 @@ function Join({
           <p>There is nothing more to do here.</p>
         </PageIntro>
         <div>
-          <Link to={BOARD_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+          <Link to={BOARD_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
             Go to your board
           </Link>
         </div>
@@ -85,7 +85,7 @@ function Join({
           </p>
         </PageIntro>
         <div>
-          <Link to={HOME_PATH} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+          <Link to={HOME_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
             Go to your home page
           </Link>
         </div>
@@ -139,10 +139,10 @@ function SignInFirst() {
         </p>
       </PageIntro>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <Link to={SIGN_UP_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+        <Link to={SIGN_UP_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
           Create an account
         </Link>
-        <Link to={SIGN_IN_PATH} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+        <Link to={SIGN_IN_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Sign in
         </Link>
       </div>

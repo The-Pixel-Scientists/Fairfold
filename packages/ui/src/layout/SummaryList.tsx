@@ -26,6 +26,7 @@ const present = (node: ReactNode): boolean => node !== undefined && node !== nul
 export function SummaryList({ items }: SummaryListProps) {
   return (
     <dl
+      data-part="summary"
       className={cx(
         'grid divide-y divide-divider',
         items.some((item) => present(item.action))

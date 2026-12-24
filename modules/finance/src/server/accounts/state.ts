@@ -34,6 +34,7 @@ import {
   iso,
   isoOrNull,
   type AccountsAward,
+  type AccountsProject,
   type AccountsFunds,
   type FinanceDependencies,
   type Tx,
@@ -248,6 +249,7 @@ export async function readRecords(tx: Tx, linkId: string): Promise<KeptRecord[]>
 interface Facts {
   readonly today: string;
   readonly awards: readonly AccountsAward[];
+  readonly projects: readonly AccountsProject[];
   readonly funds: AccountsFunds;
   readonly payments: Awaited<ReturnType<typeof readPayments>>;
   readonly owed: Awaited<ReturnType<typeof readOwed>>;
@@ -318,6 +320,7 @@ async function readFacts(deps: FinanceDependencies, tx: Tx): Promise<Facts> {
   return {
     today: await funderToday(tx),
     awards: await deps.accounts.awards(tx),
+    projects: await deps.accounts.projects(tx),
     funds: await deps.accounts.funds(tx),
     payments: await readPayments(tx),
     owed: await readOwed(tx),
@@ -370,6 +373,23 @@ export function entriesOf(
     path: award === undefined ? null : `/grants/${award.id}`,
   });
 
+  const projectOfPayment = new Map(
+    facts.projects.flatMap((project) => project.paymentIds.map((id) => [id, project] as const)),
+  );
+  /** Sent from a payment for the organisation's own work, by the project it is for. */
+  const fromWork = (paymentId: string) => {
+    const project = projectOfPayment.get(paymentId);
+    return {
+      programmeId: null,
+      funds: facts.funds.parts.has(paymentId)
+        ? partsOf(0, paymentId)
+        : partsOf(project?.amountMinor ?? 0, project?.id),
+      detail: cut(project?.name ?? ''),
+      path: project === undefined ? null : `/activities/projects/${project.id}`,
+      to: 'work' as const,
+    };
+  };
+
   const entries: Entry[] = [];
   const add = (entry: Omit<Entry, 'turn' | 'down' | 'dueOn' | 'settles'> & Partial<Entry>) => {
     entries.push({ turn: 1, down: false, dueOn: null, settles: null, ...entry });
@@ -409,8 +429,12 @@ export function entriesOf(
       partyId: payment.payee_party_id,
       amountMinor: Number(payment.amount_minor),
       currency: payment.currency,
-      ...fromAward(award, instalment ? payment.source_id : undefined),
-      to: instalment && sends.has('awards') ? ('payable' as const) : ('cost' as const),
+      ...(instalment
+        ? {
+            ...fromAward(award, payment.source_id),
+            to: sends.has('awards') ? ('payable' as const) : ('cost' as const),
+          }
+        : fromWork(payment.source_id)),
     };
     const paid = payment.paid_on !== null && payment.paid_on >= startOn;
     const bills = billOf.get(payment.id) ?? [];

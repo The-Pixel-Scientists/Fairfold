@@ -9,6 +9,9 @@
 // reports (ADR 0032). Counting gives numbers only and is not a read of any
 // one response. A download carries the answers themselves, so it is a
 // sensitive read of the form: `forms.form.responses_exported`.
+//
+// Issue 423 adds responses over time, and answers split by the answers to one
+// question, which holds back groups too small to say anything about.
 
 import { projectedAnswers, type ProjectedAnswers } from '@pixel-scientists/domain/api';
 import {
@@ -19,14 +22,22 @@ import {
   type Question,
 } from '@pixel-scientists/domain/forms';
 
+import { messages } from '@pixel-scientists/domain/platform';
+
 import {
+  comparedFieldTypes,
+  formsMessages,
   MAX_SUMMARY_RESPONSES,
+  MIN_COMPARISON_GROUP,
+  type AnswerComparison,
   type AnswerSummary,
   type ChartedFieldType,
   type QuestionSummary,
   type ResponseExport,
+  type ResponseTrend,
+  type TrendUnit,
 } from '../../contracts/index.ts';
-import type { Args, DetailRow, ResponseDependencies } from './context.ts';
+import type { Args, DetailRow, ResponseDependencies, Span } from './context.ts';
 import { filtersOf, toSummary, type TotalsQuery } from './staff.ts';
 
 type Definition = ReturnType<typeof formDefinitionSchema.parse>;
@@ -112,6 +123,66 @@ function minorIn(value: unknown, currency: string): number[] {
     : [];
 }
 
+const DAY = 86_400_000;
+
+const dayOf = (day: string): number => Date.parse(`${day}T00:00:00Z`);
+
+const asDay = (time: number): string => new Date(time).toISOString().slice(0, 10);
+
+/** Up to a month and a half reads best by day, and up to a year by week. */
+export function trendUnit({ first, last }: Span): TrendUnit {
+  const days = (dayOf(last) - dayOf(first)) / DAY;
+  if (days <= 45) return 'day';
+  return days <= 366 ? 'week' : 'month';
+}
+
+/** The first day of the unit a day falls in: itself, its Monday, or the first of its month. */
+export function unitStart(day: string, unit: TrendUnit): string {
+  if (unit === 'day') return day;
+  if (unit === 'month') return `${day.slice(0, 7)}-01`;
+  const time = dayOf(day);
+  return asDay(time - ((new Date(time).getUTCDay() + 6) % 7) * DAY);
+}
+
+function nextStart(start: string, unit: TrendUnit): string {
+  if (unit !== 'month') return asDay(dayOf(start) + (unit === 'day' ? 1 : 7) * DAY);
+  const time = new Date(dayOf(start));
+  return asDay(Date.UTC(time.getUTCFullYear(), time.getUTCMonth() + 1, 1));
+}
+
+/** Every unit from the first response's to the last's, with 0 where none came in. */
+export function trendPoints(span: Span, unit: TrendUnit, counts: ReadonlyMap<string, number>) {
+  const points: ResponseTrend['points'] = [];
+  const end = unitStart(span.last, unit);
+  for (let from = unitStart(span.first, unit); from <= end; from = nextStart(from, unit)) {
+    points.push({ from, received: counts.get(from) ?? 0 });
+  }
+  return points;
+}
+
+const compared = new Set<string>(comparedFieldTypes);
+
+type Compared = Extract<Question, { type: (typeof comparedFieldTypes)[number] }>;
+
+const isCompared = (question: Question): question is Compared => compared.has(question.type);
+
+/** The option a response chose, as its value, or undefined where it did not answer. */
+function choiceOf(question: Compared, answers: ProjectedAnswers<'staff'>): string | undefined {
+  const value = answers[question.id];
+  if (question.type === 'yes_no') {
+    return typeof value === 'boolean' ? (value ? 'yes' : 'no') : undefined;
+  }
+  return typeof value === 'string' ? value : undefined;
+}
+
+const optionsOf = (question: Compared): readonly { value: string; label: string }[] =>
+  question.type === 'yes_no'
+    ? [
+        { value: 'yes', label: 'Yes' },
+        { value: 'no', label: 'No' },
+      ]
+    : question.options;
+
 /** One question's answers over the responses, counted. */
 function summarise(question: Charted, parsed: readonly Parsed[]): QuestionSummary {
   const base = {
@@ -187,7 +258,7 @@ export function summaryResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
   /** The newest responses that match, one more than a summary reads, so `more` can be told. */
   async function newest(tx: Tx, formId: string, query: TotalsQuery) {
     const store = deps.store(tx);
-    if (!(await store.formExists(formId))) throw deps.notFound();
+    if ((await store.form(formId)) === undefined) throw deps.notFound();
     const rows = await store.received(formId, filtersOf(query), MAX_SUMMARY_RESPONSES + 1);
     return {
       parsed: rows.slice(0, MAX_SUMMARY_RESPONSES).map(parse),
@@ -215,6 +286,10 @@ export function summaryResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     input,
   }: Args<Tx, { params: { formId: string }; query: TotalsQuery }>): Promise<ResponseExport> {
     const { parsed, more } = await newest(tx, input.params.formId, input.query);
+    const names = await deps.memberNames(
+      tx,
+      parsed.flatMap(({ row }) => (row.assignedTo === null ? [] : [row.assignedTo])),
+    );
     await context.audit.read({
       action: 'forms.form.responses_exported',
       entityId: input.params.formId,
@@ -226,10 +301,76 @@ export function summaryResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
         type: question.type,
         options: 'options' in question ? question.options : [],
       })),
-      responses: parsed.map(({ row, answers }) => ({ ...toSummary(row), answers })),
+      responses: parsed.map(({ row, answers }) => ({ ...toSummary(row, names), answers })),
       more,
     };
   }
 
-  return { getAnswerSummary, exportResponses };
+  async function getResponseTrend({
+    tx,
+    input,
+  }: Args<Tx, { params: { formId: string }; query: TotalsQuery }>): Promise<ResponseTrend> {
+    const store = deps.store(tx);
+    const { formId } = input.params;
+    if ((await store.form(formId)) === undefined) throw deps.notFound();
+    const filters = filtersOf(input.query);
+    const span = await store.span(formId, filters);
+    if (span === null) return { unit: 'day', points: [] };
+    const unit = trendUnit(span);
+    return { unit, points: trendPoints(span, unit, await store.trend(formId, filters, unit)) };
+  }
+
+  /**
+   * The counted questions split by one with a single answer. An option an
+   * older version offered still makes a group, after the newest version's.
+   */
+  async function compareAnswers({
+    tx,
+    input,
+  }: Args<
+    Tx,
+    { params: { formId: string }; query: TotalsQuery & { by: string } }
+  >): Promise<AnswerComparison> {
+    const { by, ...query } = input.query;
+    const { parsed, more } = await newest(tx, input.params.formId, query);
+    const questions = questionsAcross(parsed);
+    const split = questions.find(({ id }) => id === by);
+    if (split === undefined || !isCompared(split)) {
+      throw deps.refuse(400, messages.fixFields, [
+        { field: 'query.by', message: formsMessages.compareBy },
+      ]);
+    }
+    const options = optionsOf(split);
+    const chosen = new Map<string, Parsed[]>(options.map(({ value }) => [value, []]));
+    let unanswered = 0;
+    for (const one of parsed) {
+      const value = choiceOf(split, one.answers);
+      if (value === undefined) unanswered += 1;
+      else chosen.set(value, [...(chosen.get(value) ?? []), one]);
+    }
+    const others = questions.filter(isCharted).filter(({ id }) => id !== by);
+    const labels = new Map(options.map(({ value, label }) => [value, label]));
+    const groups = [...chosen].filter(([, members]) => members.length > 0);
+    const small = groups.filter(([, members]) => members.length < MIN_COMPARISON_GROUP);
+    return {
+      by: { fieldId: split.id, label: split.label },
+      responses: parsed.length,
+      more,
+      groups: groups
+        .filter(([, members]) => members.length >= MIN_COMPARISON_GROUP)
+        .map(([value, members]) => ({
+          value,
+          label: labels.get(value) ?? value,
+          responses: members.length,
+          questions: others.map((question) => summarise(question, members)),
+        })),
+      heldBack: {
+        groups: small.length,
+        responses: small.reduce((sum, [, members]) => sum + members.length, 0),
+      },
+      unanswered,
+    };
+  }
+
+  return { getAnswerSummary, getResponseTrend, compareAnswers, exportResponses };
 }

@@ -10,6 +10,7 @@ import { evidenceHandlers } from './evidence.ts';
 import { frameworkHandlers } from './frameworks.ts';
 import { noteHandlers } from './notes.ts';
 import { programmeHandlers } from './programmes.ts';
+import { projectOutcomeHandlers } from './project-outcomes.ts';
 import { reportedHandlers } from './reported.ts';
 import { resultExportHandlers } from './results-export.ts';
 import { resultHandlers } from './results.ts';
@@ -20,6 +21,7 @@ import { targetHandlers } from './targets.ts';
 export type { ImpactContext, ImpactDependencies } from './context.ts';
 export { impactSubjectRules } from './audit.ts';
 export { openIndicators, reportFigureHandlers, type ReportFigures } from './report-figures.ts';
+export { frameworksInUse } from './read.ts';
 export { impactWarehouse } from './warehouse.ts';
 
 export function impactHandlers(deps: ImpactDependencies) {
@@ -30,6 +32,7 @@ export function impactHandlers(deps: ImpactDependencies) {
     ...resultExportHandlers(deps),
     ...evidenceHandlers(deps),
     ...reportedHandlers(deps),
+    ...projectOutcomeHandlers(deps),
     ...noteHandlers(deps),
     ...summaryHandlers(deps),
     ...rollupHandlers(deps),

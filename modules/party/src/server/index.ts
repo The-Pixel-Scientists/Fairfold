@@ -21,8 +21,10 @@ export {
   ensurePersonForUser,
   isCurrentContact,
   firstContacts,
+  givenNames,
   peopleByEmail,
   peopleByIds,
+  peopleByName,
   peopleByUserIds,
   personIdForUser,
   type PersonLabel,
@@ -52,16 +54,20 @@ export {
 export { partyProposals } from './proposals.ts';
 export { partyRecordHandlers, type PartyRecordDependencies } from './record-handlers.ts';
 export {
+  consentAnswers,
   consentedPeople,
+  contactsOfEach,
   currentContacts,
   emailRecipient,
   mayContact,
   mayContactEach,
+  type ConsentAnswer,
 } from './contact/index.ts';
 export { preferenceHandlers, type PreferenceDependencies } from './preferences/index.ts';
 export { consentPurposesIn, purposeAllows } from './purposes.ts';
 export { partyReadsForCrm } from './crm-reads.ts';
 export { createPartyMerges } from './merge.ts';
+export { partyImportRecords } from './import-records.ts';
 export { partyNewRecords, type NewRecordDependencies } from './new-records.ts';
 export {
   partyConsentCounts,

@@ -70,7 +70,7 @@ describe('app.audit_event client_id', { timeout: 60_000 }, () => {
           entityType: 'grants.application',
           entityId: randomUUID(),
           changes: {},
-          clientId,
+          client: { clientId, approvedBy: null },
         }),
       );
       await expect(
@@ -83,7 +83,7 @@ describe('app.audit_event client_id', { timeout: 60_000 }, () => {
             entityType: 'grants.application',
             entityId: randomUUID(),
             changes: {},
-            clientId,
+            client: { clientId, approvedBy: null },
           }),
         ),
       ).rejects.toThrow('Only a system event that names no job names an API client.');

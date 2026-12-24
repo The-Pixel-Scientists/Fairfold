@@ -40,6 +40,8 @@ const PORTAL = `/portal/forms/${FORM_ID}`;
 
 export const publicForm = {
   formId: FORM_ID,
+  state: 'open',
+  closedMessage: '',
   formVersionId: VERSION_ID,
   title: 'Funder A feedback',
   description: 'Tell Funder A how we did.',
@@ -124,9 +126,12 @@ export function stubSignedInForms(
       status: 200,
       body: {
         id: FORM_ID,
+        state: 'open',
         title: 'Funder A survey',
         description: '',
         closesAt: null,
+        closedMessage: '',
+        responseId: null,
         formVersionId: VERSION_ID,
         definition,
       },
@@ -142,6 +147,7 @@ export function stubSignedInForms(
         responseId: RESPONSE_ID,
         submittedAt: new Date().toISOString(),
         confirmationMessage: '',
+        emailed: false,
       },
     }),
     'GET /portal/form-responses': {

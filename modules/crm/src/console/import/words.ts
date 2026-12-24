@@ -3,8 +3,21 @@
 // What the import screens say about states, failures and fields. A row's
 // error is said by its field and code; a cell's value is never in it.
 
-import type { ImportJob } from '../../contracts/index.ts';
-import { IMPORT_MAX_BYTES, IMPORT_MAX_COLUMNS, IMPORT_MAX_ROWS } from '../../contracts/index.ts';
+import {
+  IMPORT_MAX_BYTES,
+  IMPORT_MAX_COLUMNS,
+  IMPORT_MAX_ROWS,
+  isOwnImportField,
+  REFERENCE_FIELD,
+} from '../../contracts/index.ts';
+import type {
+  ImportColumnField,
+  ImportField,
+  ImportJob,
+  ImportRowNote,
+  ImportRowOutcome,
+  ImportRowStatus,
+} from '../../contracts/index.ts';
 
 export const importFieldWords = {
   name: 'name',
@@ -21,12 +34,55 @@ export const importFieldWords = {
   family_name: 'last name',
   email: 'email address',
   phone: 'phone number',
-} as const;
+} as const satisfies Record<ImportField, string>;
+
+/** Any field a column can fill, in words: the funder's own fields by their names. */
+export function fieldWords(field: ImportColumnField, own: ImportJob['own']): string {
+  if (field === REFERENCE_FIELD) return 'reference in that system';
+  if (isOwnImportField(field)) {
+    return own.find((each) => each.field === field)?.label ?? field.slice('own.'.length);
+  }
+  return importFieldWords[field];
+}
+
+/** What the trial run found, one for each row. */
+export const statusWords = {
+  add: 'New',
+  change: 'Changes',
+  same: 'No change',
+  duplicate: 'Likely duplicate',
+  error: 'Refused',
+} as const satisfies Record<ImportRowStatus, string>;
+
+export const statusTones = {
+  add: 'success',
+  change: 'info',
+  same: 'neutral',
+  duplicate: 'warning',
+  error: 'danger',
+} as const satisfies Record<ImportRowStatus, string>;
+
+/** What a finished import did with a row. */
+export const outcomeWords = {
+  added: 'Added',
+  changed: 'Changed',
+  linked: 'Reference added',
+  left: 'Left alone',
+  moved_on: 'Left alone: changed since the check',
+} as const satisfies Record<ImportRowOutcome, string>;
+
+export const noteWords = {
+  email_kept:
+    'The file has a different email address. An import never changes one, so change it on the record if it is right.',
+  identifier_kept:
+    'The file has a different number for the same register. An import never changes one, so change it on the record if it is right.',
+  record_changed: 'Someone has changed this record since the check, so it was left alone.',
+} as const satisfies Record<ImportRowNote, string>;
 
 export const stateWords = {
   queued: 'Waiting to check the file',
   checking: 'Checking the file',
-  ready: 'Ready to import',
+  ready: 'Checked. Nothing has been saved yet',
   failed: 'The file could not be used',
   importing: 'Importing records',
   completed: 'Import finished',
@@ -56,6 +112,20 @@ export const counted = (target: ImportJob['target'], count: number): string => {
   const [one, many] = targetWords[target];
   return `${String(count)} ${count === 1 ? one : many}`;
 };
+
+/** What an import adds and updates, such as "add 3 organisations and update 1 organisation". */
+export function workWords(
+  target: ImportJob['target'],
+  verbs: { readonly add: string; readonly update: string },
+  { adding, updating }: { readonly adding: number; readonly updating: number },
+): string {
+  const parts = [
+    ...(adding > 0 ? [`${verbs.add} ${counted(target, adding)}`] : []),
+    ...(updating > 0 ? [`${verbs.update} ${counted(target, updating)}`] : []),
+  ];
+  const text = parts.join(' and ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 /** "3 rows" or "1 row". */
 export const rowsWords = (count: number): string =>

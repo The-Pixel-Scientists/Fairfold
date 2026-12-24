@@ -2,12 +2,13 @@
 //
 // Every console and portal route contract the API serves, read from the
 // published contracts themselves (ADR 0016): each module's, and the
-// platform's settings, team, audit log and warehouse. A route added to any of
+// platform's settings, team, imports, audit log and warehouse. A route added to any of
 // them is found here without an edit, and the isolation walk then insists on a
 // case for it.
 
 import type { RouteContract } from '../../packages/domain/src/api/index.ts';
 import { listAuditEvents } from '../../packages/domain/src/platform/audit-log/index.ts';
+import * as imports from '../../packages/domain/src/platform/imports.ts';
 import * as settings from '../../packages/domain/src/platform/settings/index.ts';
 import * as team from '../../packages/domain/src/platform/team/index.ts';
 import { getWarehouseSnapshot } from '../../packages/domain/src/warehouse/index.ts';
@@ -61,6 +62,7 @@ export function memberRoutes(): MemberRoute[] {
     party,
     settings,
     team,
+    imports,
     { listAuditEvents, getWarehouseSnapshot },
   ];
   for (const source of sources) {

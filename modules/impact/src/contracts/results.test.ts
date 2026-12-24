@@ -103,6 +103,17 @@ describe('a result', () => {
     }
   });
 
+  it('is from a grant or a project of the charity, never both, and a project has no programme', () => {
+    const own = { ...result, programmeId: null, projectId: ID };
+    expect(resultInputSchema.safeParse(own).success).toBe(true);
+    expect(firstMessage(resultInputSchema.safeParse({ ...own, applicationId: ID }))).toBe(
+      impactMessages.oneSource,
+    );
+    expect(firstMessage(resultInputSchema.safeParse({ ...own, programmeId: ID }))).toBe(
+      impactMessages.projectProgramme,
+    );
+  });
+
   it('stays with its indicator, programme and period when corrected', () => {
     expect(resultUpdateSchema.safeParse(result).success).toBe(false);
     const { value, note, evidence } = result;

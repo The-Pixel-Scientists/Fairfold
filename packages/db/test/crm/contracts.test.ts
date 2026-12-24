@@ -22,7 +22,9 @@ interface CrmContracts {
   readonly importStates: readonly string[];
   readonly importFailures: readonly string[];
   readonly importFieldIds: readonly string[];
+  readonly REFERENCE_FIELD: string;
   readonly importRowErrorCodes: readonly string[];
+  readonly rowOutcomes: readonly string[];
   readonly IMPORT_MAX_ROWS: number;
   readonly IMPORT_MAX_COLUMNS: number;
   readonly externalSystems: readonly string[];
@@ -102,13 +104,17 @@ describe('the crm checks in migration 0063', () => {
     expect(literals('import_job_state_check')).toEqual(crm.importStates);
     expect(literals('import_job_error_code_check')).toEqual(crm.importFailures);
     expect(literals('import_job_target_kind_check')).toEqual(['organisation', 'person']);
-    expect(alternations('import_job_mapping')).toEqual([[...crm.importFieldIds]]);
-    expect(alternations('import_row_cells')).toEqual([[...crm.importFieldIds]]);
+    // The fixed fields, then the funder's own by their key.
+    const own = 'own[.][a-z][a-z0-9_]{1,39}';
+    const fields = `^(${[...crm.importFieldIds, crm.REFERENCE_FIELD, own].join('|')})$`;
+    expect(check('import_job_mapping')).toContain(fields);
+    expect(check('import_row_cells')).toContain(fields);
+    expect(check('import_row_errors')).toContain(fields);
     expect(alternations('import_row_errors')).toEqual([
       ['field', 'code'],
-      [...crm.importFieldIds],
       [...crm.importRowErrorCodes],
     ]);
+    expect(literals('import_row_outcome').slice(0, 5)).toEqual(crm.rowOutcomes);
     expect(check('import_job_row_count_check')).toContain(String(crm.IMPORT_MAX_ROWS));
     expect(check('import_job_mapping')).toContain(`<= ${String(crm.IMPORT_MAX_COLUMNS)})`);
   });

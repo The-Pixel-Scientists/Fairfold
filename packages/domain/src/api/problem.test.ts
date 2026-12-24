@@ -16,8 +16,14 @@ describe('problemSchema', () => {
     }
   });
 
-  it("takes the forms module's changed-form and failed-check types", () => {
-    for (const type of ['/problems/form-changed', '/problems/proof-invalid']) {
+  it("takes the forms module's own types", () => {
+    for (const type of [
+      '/problems/form-changed',
+      '/problems/form-closed',
+      '/problems/form-full',
+      '/problems/form-answered',
+      '/problems/proof-invalid',
+    ]) {
       expect(problemSchema.safeParse({ ...base, type }).success, type).toBe(true);
     }
   });

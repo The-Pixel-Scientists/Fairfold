@@ -68,6 +68,7 @@ const result = {
   applicationId: null,
   reportId: null,
   report: null,
+  projectId: null,
   periodStart: '2026-04-01',
   periodEnd: '2026-06-30',
   value: 30,
@@ -891,6 +892,8 @@ describe('results across the portfolio', () => {
       },
     ],
     more: 0,
+    projects: [],
+    moreProjects: 0,
     own: { value: 10, resultCount: 1 },
   };
   const rollupPage = `${page}/roll-up`;
@@ -951,7 +954,7 @@ describe('results across the portfolio', () => {
     expect(within(behind).getByRole('row', { name: /Brantmoor Laptops/ }).textContent).toContain(
       '50',
     );
-    expect(screen.getByText(/which name no grant, come to 10/)).toBeTruthy();
+    expect(screen.getByText(/which name no grant or project, come to 10/)).toBeTruthy();
   });
 
   it('shows one programme, and another indicator over time when asked', async () => {
@@ -971,6 +974,8 @@ describe('results across the portfolio', () => {
         indicatorId: SPEND,
         grants: [],
         more: 0,
+        projects: [],
+        moreProjects: 0,
         own: { value: null, resultCount: 0 },
       }),
     });

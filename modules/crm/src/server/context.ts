@@ -82,11 +82,13 @@ type Tables = {
     id: Generated<string>;
     party_id: string;
     system: string;
+    source_id: Generated<string | null>;
     external_id: string;
     url: string | null;
     added_by: string;
     created_at: Generated<Date>;
   };
+  'app.import_source': { id: string; name: string };
   'crm.organisation_task': {
     tenant_id: string;
     id: Generated<string>;
@@ -183,6 +185,8 @@ export interface CrmContext {
     readonly userId: string;
     readonly tenant: string;
     readonly email: () => Promise<string>;
+    /** Set when an API client makes the request (ADR 0066). */
+    readonly client?: { readonly id: string };
   };
   readonly membership: { readonly id: string };
   /** The request's id, which a job it queues carries for tracing. */

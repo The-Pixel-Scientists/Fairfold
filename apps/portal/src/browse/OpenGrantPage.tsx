@@ -4,7 +4,7 @@
 
 import { getPublicRound } from '@pixel-scientists/grants/contracts';
 import type { PublicRound } from '@pixel-scientists/grants/contracts';
-import { Link, buttonClassName, useParams, useSession } from '@pixel-scientists/ui';
+import { Link, buttonLook, useParams, useSession } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -58,10 +58,7 @@ function Actions({ roundId }: { roundId: string }) {
   if (state.status === 'ready') {
     return (
       <div>
-        <Link
-          to={startApplicationPath(roundId)}
-          className={buttonClassName('primary', 'w-full sm:w-auto')}
-        >
+        <Link to={startApplicationPath(roundId)} {...buttonLook('primary', 'w-full sm:w-auto')}>
           Start an application
         </Link>
       </div>
@@ -70,16 +67,10 @@ function Actions({ roundId }: { roundId: string }) {
   const next = programmePath(roundId);
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-      <Link
-        to={withQuery(SIGN_IN_PATH, next)}
-        className={buttonClassName('primary', 'w-full sm:w-auto')}
-      >
+      <Link to={withQuery(SIGN_IN_PATH, next)} {...buttonLook('primary', 'w-full sm:w-auto')}>
         Sign in to apply
       </Link>
-      <Link
-        to={withQuery(SIGN_UP_PATH, next)}
-        className={buttonClassName('secondary', 'w-full sm:w-auto')}
-      >
+      <Link to={withQuery(SIGN_UP_PATH, next)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
         Create an account
       </Link>
     </div>

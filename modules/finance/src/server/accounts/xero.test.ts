@@ -121,6 +121,7 @@ describe('the accounts and categories', () => {
     expect(items.filter((item) => item.kind === 'account').map((item) => item.id)).toEqual([
       '300',
       '310',
+      '320',
       '840',
       '260',
     ]);

@@ -35,6 +35,7 @@ Option 2. The decisions, in the order a request meets them.
 
 - **Read only in v1.** A client reaches a console `GET` route and nothing
   else. Writes through a client wait for a later ADR.
+  [ADR 0066](0066-changes-through-api-clients.md) is that ADR.
 - **The route's mark is the second control.** ADR 0044 marks permissions a
   client may hold. A route must also carry `outside` in its contract, with
   the most sensitive classification its response carries

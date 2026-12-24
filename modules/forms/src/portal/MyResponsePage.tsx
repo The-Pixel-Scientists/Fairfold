@@ -11,7 +11,7 @@ import {
   LoadingState,
   NotFoundPage,
   PageHeading,
-  buttonClassName,
+  buttonLook,
   useParams,
 } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
@@ -54,7 +54,7 @@ export default function MyResponsePage() {
         headingLevel="h2"
       />
       <div>
-        <Link to={RESPONSES_PATH} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+        <Link to={RESPONSES_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Back to your answers
         </Link>
       </div>

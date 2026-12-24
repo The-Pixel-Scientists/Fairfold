@@ -19,6 +19,14 @@ export const formsMessages = {
   closesAfterOpens: 'Enter a closing time after the opening time.',
   anonymousRetention:
     'Keep responses to a form anyone can answer for 12 months or less. Shorten how long they are kept first.',
+  oneEach:
+    'Only a form people sign in to answer can take one response from each person. Change who can answer, or allow more than one.',
+  followUp: 'Choose how far this has got: new, in hand or done.',
+  assignee: 'Choose someone who can read responses.',
+  assigned: 'Choose whose responses to show: yours, or those nobody has.',
+  note: 'Enter a note.',
+  howOften: 'Choose how often to hear about new responses.',
+  compareBy: 'Choose a question with one answer to compare by.',
   previewAudience: 'Choose who to preview the form as: a respondent or staff.',
   typeChanged:
     'This question had another type when it was published. Change it back, or add a new question instead.',
@@ -36,6 +44,12 @@ export const formsMessages = {
   formChangedTitle: 'The form has changed',
   formChanged:
     'This form changed while you were answering. Check your answers, then send your response again.',
+  formClosedTitle: 'The form has closed',
+  formClosed: 'This form has closed, so we could not take your response.',
+  formFullTitle: 'The form is full',
+  formFull: 'This form has all the responses it can take, so we could not take yours.',
+  formAnsweredTitle: 'You have already answered',
+  formAnswered: 'This form takes one response from each person, and we already have yours.',
   proofInvalidTitle: 'Browser check not finished',
   proofInvalid:
     'We could not finish checking your browser. Wait for the check to finish, then send your response again.',

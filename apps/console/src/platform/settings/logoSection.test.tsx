@@ -16,6 +16,8 @@ import {
   pngHeader,
   publicTenant,
   theme,
+  PORTAL_CSS,
+  portalCss,
 } from './testing.ts';
 
 setUpConsoleTests();
@@ -28,7 +30,12 @@ const PUBLIC = 'GET /public/tenants/northfield';
 const picker = () => screen.getByLabelText<HTMLInputElement>('Logo file');
 
 async function openLook(handlers: Record<string, Parameters<typeof stubApi>[0][string]> = {}) {
-  const sent = stubApi({ [SESSION]: ok(administrator()), [THEME]: ok(theme()), ...handlers });
+  const sent = stubApi({
+    [SESSION]: ok(administrator()),
+    [THEME]: ok(theme()),
+    [PORTAL_CSS]: ok(portalCss()),
+    ...handlers,
+  });
   openConsole('/northfield/settings/look');
   await heading('Look and logo');
   await screen.findByLabelText('Logo file');

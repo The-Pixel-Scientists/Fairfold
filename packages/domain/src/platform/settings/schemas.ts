@@ -108,6 +108,8 @@ export const moduleListSchema = z.object({ modules: z.array(moduleStateSchema) }
 export const publicTenantSchema = z.object({
   name: z.string(),
   theme: themeTokensSchema,
+  /** Whether the portal also reads CSS of the funder's own (ADR 0046). Left out by a server that has none. */
+  portalCss: z.boolean().optional(),
   /** The country whose number and date formats the funder's pages use. Left out by a server that does not report it. */
   formats: formatCountrySchema.optional(),
   /**

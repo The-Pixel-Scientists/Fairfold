@@ -1,0 +1,3331 @@
+{
+  "GET /console/membership/applications/00000000-0000-4000-8000-000000000004": {
+    "id": "00000000-0000-4000-8000-000000000004",
+    "member": {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "party": {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "kind": "person",
+        "name": "Amara Davies",
+        "current": true
+      },
+      "number": "H1014"
+    },
+    "kind": "change",
+    "grade": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Practitioner"
+    },
+    "fromGrade": {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Friend"
+    },
+    "status": "waiting",
+    "source": "portal",
+    "sentAt": "2026-12-19T12:00:00.000Z",
+    "decidedAt": null,
+    "message": "I have been running our youth group’s accounts for eighteen months now.",
+    "answers": null,
+    "criteria": "You have worked or volunteered in a community organisation for at least a year.\n\nPractitioners keep a record of their professional development, 20 hours a year, and we look at a few of them each year.",
+    "decisionWords": "",
+    "decidedBy": null,
+    "needsApproval": false,
+    "askedBy": null,
+    "askedByMe": false,
+    "wouldOwe": [],
+    "currency": "GBP",
+    "writesTo": "amara.davies@members.hollinsea.example"
+  },
+  "GET /console/membership/applications/00000000-0000-4000-8000-000000000003": {
+    "id": "00000000-0000-4000-8000-000000000003",
+    "member": {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "party": {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "kind": "person",
+        "name": "Beatrix Coulthard",
+        "current": true
+      },
+      "number": null
+    },
+    "kind": "join",
+    "grade": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Practitioner"
+    },
+    "fromGrade": null,
+    "status": "waiting",
+    "source": "portal",
+    "sentAt": "2026-12-21T12:00:00.000Z",
+    "decidedAt": null,
+    "message": "I have run the Saturday club at Low Fellgate for two years, first as a volunteer and since spring as the paid worker.",
+    "answers": null,
+    "criteria": "You have worked or volunteered in a community organisation for at least a year.\n\nPractitioners keep a record of their professional development, 20 hours a year, and we look at a few of them each year.",
+    "decisionWords": "",
+    "decidedBy": null,
+    "needsApproval": false,
+    "askedBy": null,
+    "askedByMe": false,
+    "wouldOwe": [
+      {
+        "words": "Joining fee, Practitioner",
+        "amountMinor": 1500
+      },
+      {
+        "words": "Practitioner subscription",
+        "amountMinor": 6000
+      }
+    ],
+    "currency": "GBP",
+    "writesTo": "beatrix.coulthard@members.hollinsea.example"
+  },
+  "GET /console/membership/charges/00000000-0000-4000-8000-000000000007": {
+    "id": "00000000-0000-4000-8000-000000000007",
+    "member": {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "party": {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "kind": "person",
+        "name": "Adam Adeyemi",
+        "current": true
+      },
+      "number": "H1006"
+    },
+    "kind": "subscription",
+    "words": "Friend subscription",
+    "amountMinor": 2400,
+    "paidMinor": 1200,
+    "owedMinor": 1200,
+    "currency": "GBP",
+    "dueOn": "2026-06-20",
+    "overdue": true,
+    "status": "open",
+    "settledOn": null,
+    "coversFrom": "2026-05-21",
+    "coversTo": "2027-05-20",
+    "grade": {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Friend"
+    },
+    "writeOffReason": null,
+    "madeTerm": true,
+    "payments": [
+      {
+        "id": "00000000-0000-4000-8000-000000000018",
+        "kind": "payment",
+        "amountMinor": 1200,
+        "paidOn": "2026-06-02",
+        "method": "Standing order",
+        "reference": "",
+        "takenBack": false,
+        "recordedBy": "Callum Armstrong",
+        "recordedAt": "2026-06-02T11:00:00.000Z"
+      }
+    ],
+    "askedAt": "2026-05-21T11:00:00.000Z",
+    "askedBy": "Callum Armstrong"
+  },
+  "GET /console/membership/choices": {
+    "grades": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "name": "Friend",
+        "who": "person",
+        "months": 12,
+        "priceMinor": 2400,
+        "joiningMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Practitioner",
+        "who": "person",
+        "months": 12,
+        "priceMinor": 6000,
+        "joiningMinor": 1500
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "name": "Student",
+        "who": "person",
+        "months": 12,
+        "priceMinor": 1000,
+        "joiningMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "name": "Organisation",
+        "who": "organisation",
+        "months": 12,
+        "priceMinor": 9600,
+        "joiningMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000021",
+        "name": "Honorary member",
+        "who": "person",
+        "months": null,
+        "priceMinor": 0,
+        "joiningMinor": 0
+      }
+    ],
+    "leavingReasons": [
+      {
+        "id": "00000000-0000-4000-8000-000000000022",
+        "name": "Cost"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000023",
+        "name": "Changed job or retired"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000024",
+        "name": "Not getting enough from it"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000025",
+        "name": "Moved away"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000026",
+        "name": "Closed or merged"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000027",
+        "name": "Died"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000028",
+        "name": "Another reason"
+      }
+    ],
+    "paymentMethods": [
+      {
+        "id": "00000000-0000-4000-8000-000000000029",
+        "name": "Bank transfer"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000030",
+        "name": "Standing order"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000031",
+        "name": "Cheque"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000032",
+        "name": "Cash"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000033",
+        "name": "Card machine"
+      }
+    ],
+    "writeOffReasons": [
+      {
+        "id": "00000000-0000-4000-8000-000000000034",
+        "name": "Hardship"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000035",
+        "name": "Goodwill"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000036",
+        "name": "Asked for by mistake"
+      }
+    ],
+    "activityKinds": [
+      {
+        "id": "00000000-0000-4000-8000-000000000037",
+        "name": "Course or training"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000038",
+        "name": "Conference or event"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000039",
+        "name": "Reading and research"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "name": "Learning at work"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000041",
+        "name": "Mentoring or teaching"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000042",
+        "name": "Volunteering"
+      }
+    ],
+    "currency": "GBP",
+    "nextNumber": "H1178",
+    "today": "2026-12-22",
+    "developmentStarts": "2026-04-01"
+  },
+  "GET /console/membership/events": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000043",
+        "title": "Sharing a minibus: a round table",
+        "kind": "other",
+        "startsOn": "2027-01-03",
+        "endsOn": null,
+        "startsTime": "14:00",
+        "endsTime": "15:30",
+        "place": "Coldwell Staithes, Miners’ Hall",
+        "capacity": 12,
+        "taken": 12,
+        "booked": 12,
+        "came": 0,
+        "open": true,
+        "closesOn": "2026-12-31",
+        "cancelled": false,
+        "toRecord": 0,
+        "priceMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "title": "Winter skills day",
+        "kind": "workshop",
+        "startsOn": "2027-01-14",
+        "endsOn": null,
+        "startsTime": "09:30",
+        "endsTime": "16:00",
+        "place": "Brantmoor Community Centre",
+        "capacity": 40,
+        "taken": 21,
+        "booked": 21,
+        "came": 0,
+        "open": true,
+        "closesOn": "2027-01-11",
+        "cancelled": false,
+        "toRecord": 0,
+        "priceMinor": 2500
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000044",
+        "title": "Members’ evening: who funds what",
+        "kind": "briefing",
+        "startsOn": "2027-02-01",
+        "endsOn": null,
+        "startsTime": "18:30",
+        "endsTime": "20:00",
+        "place": "Online",
+        "capacity": null,
+        "taken": 17,
+        "booked": 17,
+        "came": 0,
+        "open": true,
+        "closesOn": null,
+        "cancelled": false,
+        "toRecord": 0,
+        "priceMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000045",
+        "title": "Next year’s annual gathering",
+        "kind": "convening",
+        "startsOn": "2027-05-31",
+        "endsOn": null,
+        "startsTime": "10:00",
+        "endsTime": "15:30",
+        "place": "Hollinsea Town Hall",
+        "capacity": 100,
+        "taken": 0,
+        "booked": 0,
+        "came": 0,
+        "open": false,
+        "closesOn": "2027-05-28",
+        "cancelled": false,
+        "toRecord": 0,
+        "priceMinor": 1500
+      }
+    ],
+    "total": 4,
+    "nextCursor": null,
+    "currency": "GBP"
+  },
+  "GET /console/membership/events/00000000-0000-4000-8000-000000000006": {
+    "id": "00000000-0000-4000-8000-000000000006",
+    "title": "Writing about what changed",
+    "kind": "workshop",
+    "startsOn": "2026-11-26",
+    "endsOn": null,
+    "startsTime": "13:00",
+    "endsTime": "16:00",
+    "place": "Kettlewick Library, reading room",
+    "capacity": 16,
+    "taken": 14,
+    "booked": 14,
+    "came": 13,
+    "open": true,
+    "closesOn": null,
+    "cancelled": false,
+    "toRecord": 0,
+    "priceMinor": 1000,
+    "currency": "GBP",
+    "description": "Bring one story from your own work and leave with a page you could send to a funder.",
+    "joiningWords": "",
+    "prices": [
+      {
+        "gradeId": "00000000-0000-4000-8000-000000000019",
+        "priceMinor": 0,
+        "grade": "Student"
+      }
+    ],
+    "bookings": [
+      {
+        "id": "00000000-0000-4000-8000-000000000046",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000047",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000048",
+            "kind": "person",
+            "name": "Chen Fraser",
+            "current": true
+          },
+          "number": "H1057"
+        },
+        "personId": "00000000-0000-4000-8000-000000000048",
+        "person": "Chen Fraser",
+        "source": "staff",
+        "attendance": "attended",
+        "chargeId": "00000000-0000-4000-8000-000000000049",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000050",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000051",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000052",
+            "kind": "person",
+            "name": "Leon Lewis",
+            "current": true
+          },
+          "number": "H1065"
+        },
+        "personId": "00000000-0000-4000-8000-000000000052",
+        "person": "Leon Lewis",
+        "source": "portal",
+        "attendance": "attended",
+        "chargeId": "00000000-0000-4000-8000-000000000053",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000054",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000055",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000056",
+            "kind": "person",
+            "name": "Patrick Nwosu",
+            "current": true
+          },
+          "number": "H1055"
+        },
+        "personId": "00000000-0000-4000-8000-000000000056",
+        "person": "Patrick Nwosu",
+        "source": "portal",
+        "attendance": "attended",
+        "chargeId": "00000000-0000-4000-8000-000000000057",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000058",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000059",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000060",
+            "kind": "person",
+            "name": "Ravi Iqbal",
+            "current": true
+          },
+          "number": "H1063"
+        },
+        "personId": "00000000-0000-4000-8000-000000000060",
+        "person": "Ravi Iqbal",
+        "source": "portal",
+        "attendance": "attended",
+        "chargeId": "00000000-0000-4000-8000-000000000061",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000062",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000064",
+            "kind": "person",
+            "name": "Kasia Hall",
+            "current": true
+          },
+          "number": "H1054"
+        },
+        "personId": "00000000-0000-4000-8000-000000000064",
+        "person": "Kasia Hall",
+        "source": "portal",
+        "attendance": "attended",
+        "chargeId": "00000000-0000-4000-8000-000000000065",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000066",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000067",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000068",
+            "kind": "person",
+            "name": "Aisha Sharma",
+            "current": true
+          },
+          "number": "H1062"
+        },
+        "personId": "00000000-0000-4000-8000-000000000068",
+        "person": "Aisha Sharma",
+        "source": "staff",
+        "attendance": "attended",
+        "chargeId": "00000000-0000-4000-8000-000000000069",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000070",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000071",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000072",
+            "kind": "person",
+            "name": "Daniel Kaur",
+            "current": true
+          },
+          "number": "H1052"
+        },
+        "personId": "00000000-0000-4000-8000-000000000072",
+        "person": "Daniel Kaur",
+        "source": "portal",
+        "attendance": "attended",
+        "chargeId": "00000000-0000-4000-8000-000000000073",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000074",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000075",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000076",
+            "kind": "person",
+            "name": "Ciara Price",
+            "current": true
+          },
+          "number": "H1060"
+        },
+        "personId": "00000000-0000-4000-8000-000000000076",
+        "person": "Ciara Price",
+        "source": "portal",
+        "attendance": "attended",
+        "chargeId": "00000000-0000-4000-8000-000000000077",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000078",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000079",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000080",
+            "kind": "person",
+            "name": "Imran Roberts",
+            "current": true
+          },
+          "number": "H1067"
+        },
+        "personId": "00000000-0000-4000-8000-000000000080",
+        "person": "Imran Roberts",
+        "source": "staff",
+        "attendance": "attended",
+        "chargeId": "00000000-0000-4000-8000-000000000081",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000082",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000083",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000084",
+            "kind": "person",
+            "name": "Bronwen MacLeod",
+            "current": true
+          },
+          "number": "H1059"
+        },
+        "personId": "00000000-0000-4000-8000-000000000084",
+        "person": "Bronwen MacLeod",
+        "source": "portal",
+        "attendance": "did_not_attend",
+        "chargeId": "00000000-0000-4000-8000-000000000085",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000086",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000087",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000088",
+            "kind": "person",
+            "name": "Leon Kowalski",
+            "current": true
+          },
+          "number": "H1050"
+        },
+        "personId": "00000000-0000-4000-8000-000000000088",
+        "person": "Leon Kowalski",
+        "source": "staff",
+        "attendance": "attended",
+        "chargeId": "00000000-0000-4000-8000-000000000089",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000090",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000091",
+            "kind": "person",
+            "name": "Jordan Heslop",
+            "current": true
+          },
+          "number": "H1001"
+        },
+        "personId": "00000000-0000-4000-8000-000000000091",
+        "person": "Jordan Heslop",
+        "source": "portal",
+        "attendance": "attended",
+        "chargeId": "00000000-0000-4000-8000-000000000092",
+        "owedMinor": 0
+      }
+    ]
+  },
+  "GET /console/membership/events/00000000-0000-4000-8000-000000000005": {
+    "id": "00000000-0000-4000-8000-000000000005",
+    "title": "Winter skills day",
+    "kind": "workshop",
+    "startsOn": "2027-01-14",
+    "endsOn": null,
+    "startsTime": "09:30",
+    "endsTime": "16:00",
+    "place": "Brantmoor Community Centre",
+    "capacity": 40,
+    "taken": 21,
+    "booked": 21,
+    "came": 0,
+    "open": true,
+    "closesOn": "2027-01-11",
+    "cancelled": false,
+    "toRecord": 0,
+    "priceMinor": 2500,
+    "currency": "GBP",
+    "description": "Four short sessions to choose from: books that balance, a rota that holds, a website anyone can read, and a meeting that ends on time. Lunch is included.",
+    "joiningWords": "The door is on the car park side. Coffee is from nine.\n\nTell us by the Friday before if you need anything to be able to take part.",
+    "prices": [
+      {
+        "gradeId": "00000000-0000-4000-8000-000000000019",
+        "priceMinor": 1000,
+        "grade": "Student"
+      },
+      {
+        "gradeId": "00000000-0000-4000-8000-000000000021",
+        "priceMinor": 0,
+        "grade": "Honorary member"
+      }
+    ],
+    "bookings": [
+      {
+        "id": "00000000-0000-4000-8000-000000000093",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000055",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000056",
+            "kind": "person",
+            "name": "Patrick Nwosu",
+            "current": true
+          },
+          "number": "H1055"
+        },
+        "personId": "00000000-0000-4000-8000-000000000056",
+        "person": "Patrick Nwosu",
+        "source": "portal",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000094",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000095",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000059",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000060",
+            "kind": "person",
+            "name": "Ravi Iqbal",
+            "current": true
+          },
+          "number": "H1063"
+        },
+        "personId": "00000000-0000-4000-8000-000000000060",
+        "person": "Ravi Iqbal",
+        "source": "staff",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000096",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000097",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000098",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000099",
+            "kind": "person",
+            "name": "Emeka Wright",
+            "current": true
+          },
+          "number": "H1046"
+        },
+        "personId": "00000000-0000-4000-8000-000000000099",
+        "person": "Emeka Wright",
+        "source": "staff",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000100",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000101",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000102",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000103",
+            "kind": "person",
+            "name": "Nadia Ahmed",
+            "current": true
+          },
+          "number": "H1044"
+        },
+        "personId": "00000000-0000-4000-8000-000000000103",
+        "person": "Nadia Ahmed",
+        "source": "portal",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000104",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000105",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000067",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000068",
+            "kind": "person",
+            "name": "Aisha Sharma",
+            "current": true
+          },
+          "number": "H1062"
+        },
+        "personId": "00000000-0000-4000-8000-000000000068",
+        "person": "Aisha Sharma",
+        "source": "portal",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000106",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000107",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000063",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000064",
+            "kind": "person",
+            "name": "Kasia Hall",
+            "current": true
+          },
+          "number": "H1054"
+        },
+        "personId": "00000000-0000-4000-8000-000000000064",
+        "person": "Kasia Hall",
+        "source": "portal",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000108",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000109",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000075",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000076",
+            "kind": "person",
+            "name": "Ciara Price",
+            "current": true
+          },
+          "number": "H1060"
+        },
+        "personId": "00000000-0000-4000-8000-000000000076",
+        "person": "Ciara Price",
+        "source": "portal",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000110",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000111",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000112",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000113",
+            "kind": "person",
+            "name": "Oliver Davies",
+            "current": true
+          },
+          "number": "H1043"
+        },
+        "personId": "00000000-0000-4000-8000-000000000113",
+        "person": "Oliver Davies",
+        "source": "portal",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000114",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000115",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000071",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000072",
+            "kind": "person",
+            "name": "Daniel Kaur",
+            "current": true
+          },
+          "number": "H1052"
+        },
+        "personId": "00000000-0000-4000-8000-000000000072",
+        "person": "Daniel Kaur",
+        "source": "staff",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000116",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000117",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000079",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000080",
+            "kind": "person",
+            "name": "Imran Roberts",
+            "current": true
+          },
+          "number": "H1067"
+        },
+        "personId": "00000000-0000-4000-8000-000000000080",
+        "person": "Imran Roberts",
+        "source": "portal",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000118",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000119",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000083",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000084",
+            "kind": "person",
+            "name": "Bronwen MacLeod",
+            "current": true
+          },
+          "number": "H1059"
+        },
+        "personId": "00000000-0000-4000-8000-000000000084",
+        "person": "Bronwen MacLeod",
+        "source": "portal",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000120",
+        "owedMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000121",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000122",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000123",
+            "kind": "person",
+            "name": "Jessie Taylor",
+            "current": true
+          },
+          "number": "H1042"
+        },
+        "personId": "00000000-0000-4000-8000-000000000123",
+        "person": "Jessie Taylor",
+        "source": "portal",
+        "attendance": "registered",
+        "chargeId": "00000000-0000-4000-8000-000000000124",
+        "owedMinor": 0
+      }
+    ]
+  },
+  "GET /console/membership/figures": {
+    "currency": "GBP",
+    "from": "2026-01-01",
+    "to": "2026-12-22",
+    "months": [
+      {
+        "month": "2026-01",
+        "members": 99,
+        "joined": 4,
+        "lapsed": 0,
+        "left": 1,
+        "askedMinor": 58000,
+        "paidMinor": 58700
+      },
+      {
+        "month": "2026-02",
+        "members": 103,
+        "joined": 4,
+        "lapsed": 1,
+        "left": 0,
+        "askedMinor": 66000,
+        "paidMinor": 69400
+      },
+      {
+        "month": "2026-03",
+        "members": 106,
+        "joined": 4,
+        "lapsed": 0,
+        "left": 1,
+        "askedMinor": 51700,
+        "paidMinor": 43000
+      },
+      {
+        "month": "2026-04",
+        "members": 108,
+        "joined": 4,
+        "lapsed": 0,
+        "left": 0,
+        "askedMinor": 61900,
+        "paidMinor": 62500
+      },
+      {
+        "month": "2026-05",
+        "members": 111,
+        "joined": 6,
+        "lapsed": 2,
+        "left": 1,
+        "askedMinor": 135300,
+        "paidMinor": 118500
+      },
+      {
+        "month": "2026-06",
+        "members": 113,
+        "joined": 5,
+        "lapsed": 1,
+        "left": 1,
+        "askedMinor": 47800,
+        "paidMinor": 52800
+      },
+      {
+        "month": "2026-07",
+        "members": 117,
+        "joined": 5,
+        "lapsed": 3,
+        "left": 1,
+        "askedMinor": 56200,
+        "paidMinor": 28600
+      },
+      {
+        "month": "2026-08",
+        "members": 120,
+        "joined": 5,
+        "lapsed": 0,
+        "left": 1,
+        "askedMinor": 45600,
+        "paidMinor": 56200
+      },
+      {
+        "month": "2026-09",
+        "members": 124,
+        "joined": 6,
+        "lapsed": 1,
+        "left": 0,
+        "askedMinor": 65800,
+        "paidMinor": 66000
+      },
+      {
+        "month": "2026-10",
+        "members": 129,
+        "joined": 6,
+        "lapsed": 1,
+        "left": 1,
+        "askedMinor": 54400,
+        "paidMinor": 53000
+      },
+      {
+        "month": "2026-11",
+        "members": 131,
+        "joined": 6,
+        "lapsed": 1,
+        "left": 0,
+        "askedMinor": 76300,
+        "paidMinor": 41200
+      },
+      {
+        "month": "2026-12",
+        "members": 132,
+        "joined": 6,
+        "lapsed": 0,
+        "left": 0,
+        "askedMinor": 100600,
+        "paidMinor": 46900
+      }
+    ],
+    "grades": [
+      {
+        "grade": "Friend",
+        "now": 48,
+        "yearAgo": 16
+      },
+      {
+        "grade": "Practitioner",
+        "now": 48,
+        "yearAgo": 44
+      },
+      {
+        "grade": "Student",
+        "now": 13,
+        "yearAgo": 17
+      },
+      {
+        "grade": "Organisation",
+        "now": 20,
+        "yearAgo": 16
+      },
+      {
+        "grade": "Honorary member",
+        "now": 3,
+        "yearAgo": 2
+      }
+    ],
+    "ended": 91,
+    "renewed": 65,
+    "reasons": [
+      {
+        "reason": "Closed or merged",
+        "members": 3
+      },
+      {
+        "reason": "Another reason",
+        "members": 1
+      },
+      {
+        "reason": "Changed job or retired",
+        "members": 1
+      },
+      {
+        "reason": "Cost",
+        "members": 1
+      },
+      {
+        "reason": "Moved away",
+        "members": 1
+      }
+    ],
+    "owedMinor": 194200,
+    "writtenOffMinor": 6000,
+    "events": {
+      "held": 3,
+      "places": 94,
+      "came": 85
+    },
+    "development": {
+      "withTarget": 52,
+      "met": 19
+    }
+  },
+  "GET /console/membership/members/00000000-0000-4000-8000-000000000009": {
+    "id": "00000000-0000-4000-8000-000000000009",
+    "party": {
+      "id": "00000000-0000-4000-8000-000000000125",
+      "kind": "person",
+      "name": "Aisha Doyle",
+      "current": true
+    },
+    "number": "H1015",
+    "status": "member",
+    "standing": "current",
+    "grade": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Practitioner"
+    },
+    "joinedOn": "2025-07-07",
+    "endsOn": "2027-07-06",
+    "forLife": false,
+    "owedMinor": 0,
+    "overdueMinor": 0,
+    "currency": "GBP",
+    "postNominals": "MHCF",
+    "endedOn": null,
+    "leavingReason": null,
+    "note": "",
+    "contacts": [],
+    "terms": [
+      {
+        "id": "00000000-0000-4000-8000-000000000126",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "startsOn": "2026-07-07",
+        "endsOn": "2027-07-06"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000127",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "startsOn": "2025-07-07",
+        "endsOn": "2026-07-06"
+      }
+    ],
+    "applications": [
+      {
+        "id": "00000000-0000-4000-8000-000000000128",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000125",
+            "kind": "person",
+            "name": "Aisha Doyle",
+            "current": true
+          },
+          "number": "H1015"
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "fromGrade": null,
+        "status": "accepted",
+        "source": "portal",
+        "sentAt": "2025-07-02T11:00:00.000Z",
+        "decidedAt": "2025-07-07T11:00:00.000Z"
+      }
+    ],
+    "renewalAsked": false,
+    "canRenew": false,
+    "places": [
+      {
+        "id": "00000000-0000-4000-8000-000000000129",
+        "eventId": "00000000-0000-4000-8000-000000000130",
+        "title": "Members’ annual gathering",
+        "startsOn": "2026-05-31",
+        "person": "Aisha Doyle",
+        "attendance": "attended",
+        "cancelled": false
+      }
+    ],
+    "listed": false,
+    "development": {
+      "done": 22.5,
+      "target": 20,
+      "unit": "hours"
+    },
+    "emails": []
+  },
+  "GET /console/membership/members/00000000-0000-4000-8000-000000000009/development": {
+    "startsOn": "2026-04-01",
+    "endsOn": "2027-03-31",
+    "unit": "hours",
+    "done": 22.5,
+    "target": 20,
+    "byKind": [
+      {
+        "kind": "Conference or event",
+        "amount": 8.5
+      },
+      {
+        "kind": "Mentoring or teaching",
+        "amount": 6
+      },
+      {
+        "kind": "Learning at work",
+        "amount": 5
+      },
+      {
+        "kind": "Course or training",
+        "amount": 3
+      }
+    ],
+    "plan": null,
+    "activities": [
+      {
+        "id": "00000000-0000-4000-8000-000000000131",
+        "doneOn": "2026-10-31",
+        "kind": {
+          "id": "00000000-0000-4000-8000-000000000037",
+          "name": "Course or training"
+        },
+        "title": "Fire marshal training",
+        "amount": 3,
+        "learned": "",
+        "goalId": null,
+        "fromEvent": false,
+        "files": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000132",
+        "doneOn": "2026-09-08",
+        "kind": {
+          "id": "00000000-0000-4000-8000-000000000038",
+          "name": "Conference or event"
+        },
+        "title": "Regional community transport conference",
+        "amount": 7,
+        "learned": "Two groups up the coast share a minibus. I have asked whether we could too.",
+        "goalId": null,
+        "fromEvent": false,
+        "files": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000133",
+        "doneOn": "2026-07-17",
+        "kind": {
+          "id": "00000000-0000-4000-8000-000000000041",
+          "name": "Mentoring or teaching"
+        },
+        "title": "Mentoring a new volunteer coordinator",
+        "amount": 6,
+        "learned": "Explaining our rota made me see how much of it lives in my head. We wrote it down together.",
+        "goalId": null,
+        "fromEvent": false,
+        "files": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000134",
+        "doneOn": "2026-06-15",
+        "kind": {
+          "id": "00000000-0000-4000-8000-000000000038",
+          "name": "Conference or event"
+        },
+        "title": "Webinar: charity law update",
+        "amount": 1.5,
+        "learned": "",
+        "goalId": null,
+        "fromEvent": false,
+        "files": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000135",
+        "doneOn": "2026-04-23",
+        "kind": {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Learning at work"
+        },
+        "title": "Peer visit to a food hall in the next county",
+        "amount": 5,
+        "learned": "They let people choose for themselves, and waste half of what we do.",
+        "goalId": null,
+        "fromEvent": false,
+        "files": []
+      }
+    ]
+  },
+  "GET /console/membership/members/00000000-0000-4000-8000-000000000001": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "party": {
+      "id": "00000000-0000-4000-8000-000000000091",
+      "kind": "person",
+      "name": "Jordan Heslop",
+      "current": true
+    },
+    "number": "H1001",
+    "status": "member",
+    "standing": "current",
+    "grade": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Practitioner"
+    },
+    "joinedOn": "2024-01-05",
+    "endsOn": "2028-01-04",
+    "forLife": false,
+    "owedMinor": 2500,
+    "overdueMinor": 0,
+    "currency": "GBP",
+    "postNominals": "MHCF",
+    "endedOn": null,
+    "leavingReason": null,
+    "note": "",
+    "contacts": [],
+    "terms": [
+      {
+        "id": "00000000-0000-4000-8000-000000000136",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "startsOn": "2027-01-05",
+        "endsOn": "2028-01-04"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000137",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "startsOn": "2026-01-05",
+        "endsOn": "2027-01-04"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000138",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "startsOn": "2025-01-05",
+        "endsOn": "2026-01-04"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000139",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "startsOn": "2024-01-05",
+        "endsOn": "2025-01-04"
+      }
+    ],
+    "applications": [
+      {
+        "id": "00000000-0000-4000-8000-000000000140",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000091",
+            "kind": "person",
+            "name": "Jordan Heslop",
+            "current": true
+          },
+          "number": "H1001"
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "fromGrade": null,
+        "status": "accepted",
+        "source": "staff",
+        "sentAt": "2024-01-05T12:00:00.000Z",
+        "decidedAt": "2024-01-05T12:00:00.000Z"
+      }
+    ],
+    "renewalAsked": false,
+    "canRenew": false,
+    "places": [
+      {
+        "id": "00000000-0000-4000-8000-000000000141",
+        "eventId": "00000000-0000-4000-8000-000000000005",
+        "title": "Winter skills day",
+        "startsOn": "2027-01-14",
+        "person": "Jordan Heslop",
+        "attendance": "registered",
+        "cancelled": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000090",
+        "eventId": "00000000-0000-4000-8000-000000000006",
+        "title": "Writing about what changed",
+        "startsOn": "2026-11-26",
+        "person": "Jordan Heslop",
+        "attendance": "attended",
+        "cancelled": false
+      }
+    ],
+    "listed": true,
+    "development": {
+      "done": 18.5,
+      "target": 20,
+      "unit": "hours"
+    },
+    "emails": []
+  },
+  "GET /console/membership/members/00000000-0000-4000-8000-000000000002": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "party": {
+      "id": "00000000-0000-4000-8000-000000000142",
+      "kind": "organisation",
+      "name": "Brantmoor Digital Den",
+      "current": true
+    },
+    "number": "H1152",
+    "status": "member",
+    "standing": "current",
+    "grade": {
+      "id": "00000000-0000-4000-8000-000000000020",
+      "name": "Organisation"
+    },
+    "joinedOn": "2025-01-15",
+    "endsOn": "2027-01-14",
+    "forLife": false,
+    "owedMinor": 19200,
+    "overdueMinor": 9600,
+    "currency": "GBP",
+    "postNominals": "",
+    "endedOn": null,
+    "leavingReason": null,
+    "note": "",
+    "contacts": [
+      {
+        "personId": "00000000-0000-4000-8000-000000000091",
+        "name": "Jordan Heslop",
+        "current": true
+      }
+    ],
+    "terms": [
+      {
+        "id": "00000000-0000-4000-8000-000000000143",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "name": "Organisation"
+        },
+        "startsOn": "2026-01-15",
+        "endsOn": "2027-01-14"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000144",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "name": "Organisation"
+        },
+        "startsOn": "2025-01-15",
+        "endsOn": "2026-01-14"
+      }
+    ],
+    "applications": [
+      {
+        "id": "00000000-0000-4000-8000-000000000145",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000142",
+            "kind": "organisation",
+            "name": "Brantmoor Digital Den",
+            "current": true
+          },
+          "number": "H1152"
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "name": "Organisation"
+        },
+        "fromGrade": null,
+        "status": "accepted",
+        "source": "portal",
+        "sentAt": "2025-01-10T12:00:00.000Z",
+        "decidedAt": "2025-01-15T12:00:00.000Z"
+      }
+    ],
+    "renewalAsked": true,
+    "canRenew": false,
+    "places": [],
+    "listed": true,
+    "development": null,
+    "emails": [
+      {
+        "id": "00000000-0000-4000-8000-000000000146",
+        "kind": "renewal",
+        "status": "sent",
+        "at": "2026-11-30T12:00:00.000Z"
+      }
+    ]
+  },
+  "GET /console/membership/overview": {
+    "setUp": true,
+    "currency": "GBP",
+    "now": {
+      "members": 141,
+      "organisations": 21,
+      "owedMinor": 194200,
+      "paidMinor": 46900,
+      "comingEvents": 4
+    },
+    "waiting": {
+      "applications": 5,
+      "toApprove": 0,
+      "unpaid": 0,
+      "renewals": 13,
+      "late": 6,
+      "over": 3,
+      "overdue": 21,
+      "attendance": 0,
+      "reviews": 5,
+      "noContact": 0
+    },
+    "applications": [
+      {
+        "id": "00000000-0000-4000-8000-000000000147",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000148",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000149",
+            "kind": "person",
+            "name": "Gethin Oyelaran",
+            "current": true
+          },
+          "number": null
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "fromGrade": null,
+        "status": "waiting",
+        "source": "portal",
+        "sentAt": "2026-12-13T12:00:00.000Z",
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000150",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000151",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000152",
+            "kind": "person",
+            "name": "Farida Lockwood",
+            "current": true
+          },
+          "number": null
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000019",
+          "name": "Student"
+        },
+        "fromGrade": null,
+        "status": "waiting",
+        "source": "portal",
+        "sentAt": "2026-12-18T12:00:00.000Z",
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000012",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000013",
+            "kind": "person",
+            "name": "Amara Davies",
+            "current": true
+          },
+          "number": "H1014"
+        },
+        "kind": "change",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "fromGrade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "status": "waiting",
+        "source": "portal",
+        "sentAt": "2026-12-19T12:00:00.000Z",
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000153",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000154",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000155",
+            "kind": "person",
+            "name": "Tomos Ainscough",
+            "current": true
+          },
+          "number": null
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "fromGrade": null,
+        "status": "waiting",
+        "source": "portal",
+        "sentAt": "2026-12-20T12:00:00.000Z",
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000015",
+            "kind": "person",
+            "name": "Beatrix Coulthard",
+            "current": true
+          },
+          "number": null
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "fromGrade": null,
+        "status": "waiting",
+        "source": "portal",
+        "sentAt": "2026-12-21T12:00:00.000Z",
+        "decidedAt": null
+      }
+    ],
+    "over": [
+      {
+        "id": "00000000-0000-4000-8000-000000000156",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000157",
+          "kind": "person",
+          "name": "Theo Sharma",
+          "current": true
+        },
+        "number": "H1072",
+        "status": "member",
+        "standing": "over",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000019",
+          "name": "Student"
+        },
+        "joinedOn": "2024-11-05",
+        "endsOn": "2026-11-04",
+        "forLife": false,
+        "owedMinor": 0,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000158",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000159",
+          "kind": "person",
+          "name": "Ellis Grant",
+          "current": true
+        },
+        "number": "H1076",
+        "status": "member",
+        "standing": "over",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000019",
+          "name": "Student"
+        },
+        "joinedOn": "2024-11-16",
+        "endsOn": "2026-11-15",
+        "forLife": false,
+        "owedMinor": 0,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000160",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000161",
+          "kind": "organisation",
+          "name": "Fallowfield Cross Young Carers",
+          "current": true
+        },
+        "number": "H1160",
+        "status": "member",
+        "standing": "over",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "name": "Organisation"
+        },
+        "joinedOn": "2025-11-20",
+        "endsOn": "2026-11-19",
+        "forLife": false,
+        "owedMinor": 0,
+        "overdueMinor": 0
+      }
+    ],
+    "events": [
+      {
+        "id": "00000000-0000-4000-8000-000000000043",
+        "title": "Sharing a minibus: a round table",
+        "kind": "other",
+        "startsOn": "2027-01-03",
+        "endsOn": null,
+        "startsTime": "14:00",
+        "endsTime": "15:30",
+        "place": "Coldwell Staithes, Miners’ Hall",
+        "capacity": 12,
+        "taken": 12,
+        "booked": 12,
+        "came": 0,
+        "open": true,
+        "closesOn": "2026-12-31",
+        "cancelled": false,
+        "toRecord": 0,
+        "priceMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "title": "Winter skills day",
+        "kind": "workshop",
+        "startsOn": "2027-01-14",
+        "endsOn": null,
+        "startsTime": "09:30",
+        "endsTime": "16:00",
+        "place": "Brantmoor Community Centre",
+        "capacity": 40,
+        "taken": 21,
+        "booked": 21,
+        "came": 0,
+        "open": true,
+        "closesOn": "2027-01-11",
+        "cancelled": false,
+        "toRecord": 0,
+        "priceMinor": 2500
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000044",
+        "title": "Members’ evening: who funds what",
+        "kind": "briefing",
+        "startsOn": "2027-02-01",
+        "endsOn": null,
+        "startsTime": "18:30",
+        "endsTime": "20:00",
+        "place": "Online",
+        "capacity": null,
+        "taken": 17,
+        "booked": 17,
+        "came": 0,
+        "open": true,
+        "closesOn": null,
+        "cancelled": false,
+        "toRecord": 0,
+        "priceMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000045",
+        "title": "Next year’s annual gathering",
+        "kind": "convening",
+        "startsOn": "2027-05-31",
+        "endsOn": null,
+        "startsTime": "10:00",
+        "endsTime": "15:30",
+        "place": "Hollinsea Town Hall",
+        "capacity": 100,
+        "taken": 0,
+        "booked": 0,
+        "came": 0,
+        "open": false,
+        "closesOn": "2027-05-28",
+        "cancelled": false,
+        "toRecord": 0,
+        "priceMinor": 1500
+      }
+    ]
+  },
+  "GET /console/membership/reviews": {
+    "reviews": [
+      {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "title": "Development records, 2025",
+        "startsOn": "2025-04-01",
+        "endsOn": "2026-03-31",
+        "replyBy": "2027-01-09",
+        "closed": false,
+        "sampled": 12,
+        "waiting": 5,
+        "toCheck": 5,
+        "met": 2,
+        "notMet": 0,
+        "excused": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000162",
+        "title": "Development records, 2024",
+        "startsOn": "2024-04-01",
+        "endsOn": "2025-03-31",
+        "replyBy": "2026-03-09",
+        "closed": true,
+        "sampled": 8,
+        "waiting": 0,
+        "toCheck": 0,
+        "met": 7,
+        "notMet": 0,
+        "excused": 1
+      }
+    ]
+  },
+  "GET /console/membership/reviews/00000000-0000-4000-8000-000000000008": {
+    "id": "00000000-0000-4000-8000-000000000008",
+    "title": "Development records, 2025",
+    "startsOn": "2025-04-01",
+    "endsOn": "2026-03-31",
+    "replyBy": "2027-01-09",
+    "closed": false,
+    "sampled": 12,
+    "waiting": 5,
+    "toCheck": 5,
+    "met": 2,
+    "notMet": 0,
+    "excused": 0,
+    "words": "We look at a few records each year to see how members are getting on, and to learn what training to put on. It is not a test.",
+    "grades": ["Practitioner"],
+    "skipYears": 0,
+    "method": "sha256_rank_v1",
+    "seed": "demo-2025-9",
+    "requested": 12,
+    "population": 37,
+    "unit": "hours",
+    "members": [
+      {
+        "id": "00000000-0000-4000-8000-000000000163",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000125",
+            "kind": "person",
+            "name": "Aisha Doyle",
+            "current": true
+          },
+          "number": "H1015"
+        },
+        "rank": 1,
+        "status": "sent",
+        "sentAt": "2026-12-04T12:00:00.000Z",
+        "done": 7.5,
+        "target": 20,
+        "files": 0,
+        "answer": "",
+        "note": "",
+        "decidedBy": null,
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000164",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000047",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000048",
+            "kind": "person",
+            "name": "Chen Fraser",
+            "current": true
+          },
+          "number": "H1057"
+        },
+        "rank": 2,
+        "status": "met",
+        "sentAt": "2026-12-05T12:00:00.000Z",
+        "done": 17,
+        "target": 20,
+        "files": 0,
+        "answer": "",
+        "note": "",
+        "decidedBy": "Callum Armstrong",
+        "decidedAt": "2026-12-13T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000165",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000091",
+            "kind": "person",
+            "name": "Jordan Heslop",
+            "current": true
+          },
+          "number": "H1001"
+        },
+        "rank": 3,
+        "status": "asked",
+        "sentAt": null,
+        "done": 34,
+        "target": 20,
+        "files": 0,
+        "answer": "",
+        "note": "",
+        "decidedBy": null,
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000166",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000167",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000168",
+            "kind": "person",
+            "name": "Amara Joshi",
+            "current": true
+          },
+          "number": "H1149"
+        },
+        "rank": 4,
+        "status": "asked",
+        "sentAt": null,
+        "done": 5,
+        "target": 20,
+        "files": 0,
+        "answer": "",
+        "note": "",
+        "decidedBy": null,
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000169",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000055",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000056",
+            "kind": "person",
+            "name": "Patrick Nwosu",
+            "current": true
+          },
+          "number": "H1055"
+        },
+        "rank": 5,
+        "status": "returned",
+        "sentAt": "2026-12-08T12:00:00.000Z",
+        "done": 9.5,
+        "target": 20,
+        "files": 0,
+        "answer": "Could you add a line on what you took from the conference? The hours are fine.",
+        "note": "",
+        "decidedBy": null,
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000170",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000171",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000172",
+            "kind": "person",
+            "name": "Harvey Doyle",
+            "current": true
+          },
+          "number": "H1013"
+        },
+        "rank": 6,
+        "status": "met",
+        "sentAt": "2026-12-09T12:00:00.000Z",
+        "done": 34,
+        "target": 20,
+        "files": 0,
+        "answer": "",
+        "note": "",
+        "decidedBy": "Callum Armstrong",
+        "decidedAt": "2026-12-13T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000173",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000059",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000060",
+            "kind": "person",
+            "name": "Ravi Iqbal",
+            "current": true
+          },
+          "number": "H1063"
+        },
+        "rank": 7,
+        "status": "asked",
+        "sentAt": null,
+        "done": 0,
+        "target": 20,
+        "files": 0,
+        "answer": "",
+        "note": "",
+        "decidedBy": null,
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000174",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000175",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000176",
+            "kind": "person",
+            "name": "Abena Jackson",
+            "current": true
+          },
+          "number": "H1047"
+        },
+        "rank": 8,
+        "status": "sent",
+        "sentAt": "2026-12-11T12:00:00.000Z",
+        "done": 13.5,
+        "target": 20,
+        "files": 0,
+        "answer": "",
+        "note": "",
+        "decidedBy": null,
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000177",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000178",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000179",
+            "kind": "person",
+            "name": "Noah Lloyd",
+            "current": true
+          },
+          "number": "H1071"
+        },
+        "rank": 9,
+        "status": "sent",
+        "sentAt": "2026-12-04T12:00:00.000Z",
+        "done": 0,
+        "target": 20,
+        "files": 0,
+        "answer": "",
+        "note": "",
+        "decidedBy": null,
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000180",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000181",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000182",
+            "kind": "person",
+            "name": "Leon Kelly",
+            "current": true
+          },
+          "number": "H1031"
+        },
+        "rank": 10,
+        "status": "sent",
+        "sentAt": "2026-12-05T12:00:00.000Z",
+        "done": 9.5,
+        "target": 20,
+        "files": 0,
+        "answer": "",
+        "note": "",
+        "decidedBy": null,
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000183",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000184",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000185",
+            "kind": "person",
+            "name": "Maya Ahmed",
+            "current": true
+          },
+          "number": "H1145"
+        },
+        "rank": 11,
+        "status": "sent",
+        "sentAt": "2026-12-06T12:00:00.000Z",
+        "done": 24,
+        "target": 20,
+        "files": 0,
+        "answer": "",
+        "note": "",
+        "decidedBy": null,
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000186",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000187",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000188",
+            "kind": "person",
+            "name": "Mohammed Jackson",
+            "current": true
+          },
+          "number": "H1089"
+        },
+        "rank": 12,
+        "status": "asked",
+        "sentAt": null,
+        "done": 5,
+        "target": 20,
+        "files": 0,
+        "answer": "",
+        "note": "",
+        "decidedBy": null,
+        "decidedAt": null
+      }
+    ]
+  },
+  "GET /console/membership/settings": {
+    "setUp": true,
+    "currency": "GBP",
+    "rules": {
+      "intro": "Our members are the people and groups who make things happen on this coast. They meet, learn from each other and tell us what we should be funding.",
+      "payWords": "Pay by bank transfer to Hollinsea Community Foundation, sort code 00-99-01, account 12345678.\n\nIf paying all at once is difficult, tell us. We would rather have you than the money.",
+      "yearKind": "joined",
+      "yearMonth": 1,
+      "partYear": false,
+      "startsWhenPaid": false,
+      "payDays": 30,
+      "renewDays": 45,
+      "remindBefore": [14],
+      "remindAfter": [7, 21],
+      "graceDays": 30,
+      "needsApproval": false,
+      "numberPrefix": "H",
+      "nextNumber": 1178,
+      "emailsMembers": true,
+      "directory": "anyone",
+      "development": true,
+      "developmentUnit": "hours",
+      "developmentMonth": 4
+    },
+    "grades": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "name": "Friend",
+        "who": "person",
+        "summary": "For anyone who wants to hear what we do and come along.",
+        "criteria": "",
+        "postNominals": "",
+        "priceMinor": 2400,
+        "joiningMinor": 0,
+        "months": 12,
+        "open": true,
+        "formId": null,
+        "developmentTarget": null,
+        "members": 51
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Practitioner",
+        "who": "person",
+        "summary": "For people who work or volunteer in community organisations on this coast.",
+        "criteria": "You have worked or volunteered in a community organisation for at least a year.\n\nPractitioners keep a record of their professional development, 20 hours a year, and we look at a few of them each year.",
+        "postNominals": "MHCF",
+        "priceMinor": 6000,
+        "joiningMinor": 1500,
+        "months": 12,
+        "open": true,
+        "formId": null,
+        "developmentTarget": 20,
+        "members": 54
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "name": "Student",
+        "who": "person",
+        "summary": "For anyone studying full time, for as long as they are.",
+        "criteria": "We ask for the name of your college or university.",
+        "postNominals": "",
+        "priceMinor": 1000,
+        "joiningMinor": 0,
+        "months": 12,
+        "open": true,
+        "formId": null,
+        "developmentTarget": null,
+        "members": 16
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "name": "Organisation",
+        "who": "organisation",
+        "summary": "For charities, clubs and community groups of any size. Everyone in it can come to events.",
+        "criteria": "You are run for the benefit of people in Hollinsea and the villages around it.",
+        "postNominals": "",
+        "priceMinor": 9600,
+        "joiningMinor": 0,
+        "months": 12,
+        "open": true,
+        "formId": null,
+        "developmentTarget": null,
+        "members": 21
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000021",
+        "name": "Honorary member",
+        "who": "person",
+        "summary": "By invitation, for a lifetime of work here.",
+        "criteria": "",
+        "postNominals": "Hon MHCF",
+        "priceMinor": 0,
+        "joiningMinor": 0,
+        "months": null,
+        "open": false,
+        "formId": null,
+        "developmentTarget": null,
+        "members": 3
+      }
+    ],
+    "lists": [
+      {
+        "id": "00000000-0000-4000-8000-000000000037",
+        "list": "activity_kind",
+        "name": "Course or training"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000029",
+        "list": "payment_method",
+        "name": "Bank transfer"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000189",
+        "list": "interest",
+        "name": "Young people"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000034",
+        "list": "write_off_reason",
+        "name": "Hardship"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000022",
+        "list": "leaving_reason",
+        "name": "Cost"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000035",
+        "list": "write_off_reason",
+        "name": "Goodwill"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000038",
+        "list": "activity_kind",
+        "name": "Conference or event"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000190",
+        "list": "interest",
+        "name": "Older people"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000030",
+        "list": "payment_method",
+        "name": "Standing order"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000023",
+        "list": "leaving_reason",
+        "name": "Changed job or retired"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000039",
+        "list": "activity_kind",
+        "name": "Reading and research"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000036",
+        "list": "write_off_reason",
+        "name": "Asked for by mistake"
+      }
+    ],
+    "forms": [
+      {
+        "id": "00000000-0000-4000-8000-000000000191",
+        "name": "Applicant briefing: register for a place"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000192",
+        "name": "Apply to be a community grants officer"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000193",
+        "name": "Ask us about a grant"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000194",
+        "name": "Become a digital buddy"
+      }
+    ]
+  },
+  "POST /console/membership/applications/search": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000015",
+            "kind": "person",
+            "name": "Beatrix Coulthard",
+            "current": true
+          },
+          "number": null
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "fromGrade": null,
+        "status": "waiting",
+        "source": "portal",
+        "sentAt": "2026-12-21T12:00:00.000Z",
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000153",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000154",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000155",
+            "kind": "person",
+            "name": "Tomos Ainscough",
+            "current": true
+          },
+          "number": null
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "fromGrade": null,
+        "status": "waiting",
+        "source": "portal",
+        "sentAt": "2026-12-20T12:00:00.000Z",
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000012",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000013",
+            "kind": "person",
+            "name": "Amara Davies",
+            "current": true
+          },
+          "number": "H1014"
+        },
+        "kind": "change",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "fromGrade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "status": "waiting",
+        "source": "portal",
+        "sentAt": "2026-12-19T12:00:00.000Z",
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000150",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000151",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000152",
+            "kind": "person",
+            "name": "Farida Lockwood",
+            "current": true
+          },
+          "number": null
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000019",
+          "name": "Student"
+        },
+        "fromGrade": null,
+        "status": "waiting",
+        "source": "portal",
+        "sentAt": "2026-12-18T12:00:00.000Z",
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000195",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000196",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000197",
+            "kind": "person",
+            "name": "Finn Gill",
+            "current": true
+          },
+          "number": "H1142"
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "fromGrade": null,
+        "status": "accepted",
+        "source": "staff",
+        "sentAt": "2026-12-14T12:00:00.000Z",
+        "decidedAt": "2026-12-14T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000198",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000199",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000200",
+            "kind": "person",
+            "name": "Jamal Hall",
+            "current": true
+          },
+          "number": "H1150"
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "fromGrade": null,
+        "status": "accepted",
+        "source": "portal",
+        "sentAt": "2026-12-13T12:00:00.000Z",
+        "decidedAt": "2026-12-18T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000147",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000148",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000149",
+            "kind": "person",
+            "name": "Gethin Oyelaran",
+            "current": true
+          },
+          "number": null
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "fromGrade": null,
+        "status": "waiting",
+        "source": "portal",
+        "sentAt": "2026-12-13T12:00:00.000Z",
+        "decidedAt": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000201",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000202",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000203",
+            "kind": "person",
+            "name": "Farah Mitchell",
+            "current": true
+          },
+          "number": "H1146"
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "fromGrade": null,
+        "status": "accepted",
+        "source": "portal",
+        "sentAt": "2026-12-12T12:00:00.000Z",
+        "decidedAt": "2026-12-17T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000204",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000205",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000206",
+            "kind": "person",
+            "name": "Wiktor Iqbal",
+            "current": true
+          },
+          "number": "H1138"
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "fromGrade": null,
+        "status": "accepted",
+        "source": "portal",
+        "sentAt": "2026-12-06T12:00:00.000Z",
+        "decidedAt": "2026-12-11T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000207",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000208",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000209",
+            "kind": "person",
+            "name": "Simran Ahmed",
+            "current": true
+          },
+          "number": "H1130"
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "fromGrade": null,
+        "status": "accepted",
+        "source": "staff",
+        "sentAt": "2026-12-04T12:00:00.000Z",
+        "decidedAt": "2026-12-04T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000210",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000211",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000212",
+            "kind": "person",
+            "name": "Uma Nwosu",
+            "current": true
+          },
+          "number": "H1134"
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "fromGrade": null,
+        "status": "accepted",
+        "source": "portal",
+        "sentAt": "2026-12-03T12:00:00.000Z",
+        "decidedAt": "2026-12-08T12:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000213",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000214",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000215",
+            "kind": "person",
+            "name": "Niamh Taylor",
+            "current": true
+          },
+          "number": "H1126"
+        },
+        "kind": "join",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "fromGrade": null,
+        "status": "accepted",
+        "source": "portal",
+        "sentAt": "2026-11-25T12:00:00.000Z",
+        "decidedAt": "2026-11-30T12:00:00.000Z"
+      }
+    ],
+    "total": 181,
+    "nextCursor": null
+  },
+  "POST /console/membership/charges/search": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000216",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000217",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000218",
+            "kind": "person",
+            "name": "Adam Clarke",
+            "current": true
+          },
+          "number": "H1103"
+        },
+        "kind": "subscription",
+        "words": "Practitioner subscription",
+        "amountMinor": 6000,
+        "paidMinor": 0,
+        "owedMinor": 6000,
+        "currency": "GBP",
+        "dueOn": "2027-02-01",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": "2027-02-01",
+        "coversTo": "2028-01-31"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000219",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000220",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000221",
+            "kind": "person",
+            "name": "Tariq Kelly",
+            "current": true
+          },
+          "number": "H1104"
+        },
+        "kind": "subscription",
+        "words": "Student subscription",
+        "amountMinor": 1000,
+        "paidMinor": 0,
+        "owedMinor": 1000,
+        "currency": "GBP",
+        "dueOn": "2027-02-01",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": "2027-02-01",
+        "coversTo": "2028-01-31"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000222",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000223",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000224",
+            "kind": "organisation",
+            "name": "Rookwood Green Toy Library",
+            "current": true
+          },
+          "number": "H1172"
+        },
+        "kind": "subscription",
+        "words": "Organisation subscription",
+        "amountMinor": 9600,
+        "paidMinor": 0,
+        "owedMinor": 9600,
+        "currency": "GBP",
+        "dueOn": "2027-01-27",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": "2027-01-27",
+        "coversTo": "2028-01-26"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000225",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000226",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000227",
+            "kind": "person",
+            "name": "Gethin Walsh",
+            "current": true
+          },
+          "number": "H1099"
+        },
+        "kind": "subscription",
+        "words": "Practitioner subscription",
+        "amountMinor": 6000,
+        "paidMinor": 0,
+        "owedMinor": 6000,
+        "currency": "GBP",
+        "dueOn": "2027-01-23",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": "2027-01-23",
+        "coversTo": "2028-01-22"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000228",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000229",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000230",
+            "kind": "person",
+            "name": "Leon Jenkins",
+            "current": true
+          },
+          "number": "H1005"
+        },
+        "kind": "subscription",
+        "words": "Practitioner subscription",
+        "amountMinor": 6000,
+        "paidMinor": 0,
+        "owedMinor": 6000,
+        "currency": "GBP",
+        "dueOn": "2027-01-22",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": "2027-01-22",
+        "coversTo": "2028-01-21"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000231",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000051",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000052",
+            "kind": "person",
+            "name": "Leon Lewis",
+            "current": true
+          },
+          "number": "H1065"
+        },
+        "kind": "event",
+        "words": "A place at Winter skills day",
+        "amountMinor": 2500,
+        "paidMinor": 0,
+        "owedMinor": 2500,
+        "currency": "GBP",
+        "dueOn": "2027-01-21",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": null,
+        "coversTo": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000232",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000047",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000048",
+            "kind": "person",
+            "name": "Chen Fraser",
+            "current": true
+          },
+          "number": "H1057"
+        },
+        "kind": "event",
+        "words": "A place at Winter skills day",
+        "amountMinor": 2500,
+        "paidMinor": 0,
+        "owedMinor": 2500,
+        "currency": "GBP",
+        "dueOn": "2027-01-21",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": null,
+        "coversTo": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000233",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000234",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000235",
+            "kind": "person",
+            "name": "Deepa Davies",
+            "current": true
+          },
+          "number": "H1100"
+        },
+        "kind": "subscription",
+        "words": "Student subscription",
+        "amountMinor": 1000,
+        "paidMinor": 0,
+        "owedMinor": 1000,
+        "currency": "GBP",
+        "dueOn": "2027-01-21",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": "2027-01-21",
+        "coversTo": "2028-01-20"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000236",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000175",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000176",
+            "kind": "person",
+            "name": "Abena Jackson",
+            "current": true
+          },
+          "number": "H1047"
+        },
+        "kind": "event",
+        "words": "A place at Winter skills day",
+        "amountMinor": 2500,
+        "paidMinor": 0,
+        "owedMinor": 2500,
+        "currency": "GBP",
+        "dueOn": "2027-01-21",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": null,
+        "coversTo": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000237",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000091",
+            "kind": "person",
+            "name": "Jordan Heslop",
+            "current": true
+          },
+          "number": "H1001"
+        },
+        "kind": "event",
+        "words": "A place at Winter skills day",
+        "amountMinor": 2500,
+        "paidMinor": 0,
+        "owedMinor": 2500,
+        "currency": "GBP",
+        "dueOn": "2027-01-21",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": null,
+        "coversTo": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000238",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000239",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000240",
+            "kind": "person",
+            "name": "Noah Morris",
+            "current": true
+          },
+          "number": "H1121"
+        },
+        "kind": "subscription",
+        "words": "Practitioner subscription",
+        "amountMinor": 6000,
+        "paidMinor": 0,
+        "owedMinor": 6000,
+        "currency": "GBP",
+        "dueOn": "2027-01-20",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": "2027-01-20",
+        "coversTo": "2028-01-19"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000241",
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000199",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000200",
+            "kind": "person",
+            "name": "Jamal Hall",
+            "current": true
+          },
+          "number": "H1150"
+        },
+        "kind": "subscription",
+        "words": "Friend subscription",
+        "amountMinor": 2400,
+        "paidMinor": 0,
+        "owedMinor": 2400,
+        "currency": "GBP",
+        "dueOn": "2027-01-17",
+        "overdue": false,
+        "status": "open",
+        "settledOn": null,
+        "coversFrom": "2026-12-18",
+        "coversTo": "2027-12-17"
+      }
+    ],
+    "total": 497,
+    "nextCursor": null,
+    "currency": "GBP",
+    "owedMinor": 194200,
+    "overdueMinor": 94600
+  },
+  "POST /console/membership/development/search": {
+    "items": [
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000242",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000243",
+            "kind": "person",
+            "name": "Ifeoma Clarke",
+            "current": true
+          },
+          "number": "H1151"
+        },
+        "grade": "Practitioner",
+        "done": 31.5,
+        "target": 20,
+        "activities": 4,
+        "hasPlan": true,
+        "review": null
+      },
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000244",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000245",
+            "kind": "person",
+            "name": "Rhys Desai",
+            "current": true
+          },
+          "number": "H1147"
+        },
+        "grade": "Practitioner",
+        "done": 20.5,
+        "target": 20,
+        "activities": 4,
+        "hasPlan": true,
+        "review": null
+      },
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000246",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000247",
+            "kind": "person",
+            "name": "Leon Murray",
+            "current": true
+          },
+          "number": "H1143"
+        },
+        "grade": "Practitioner",
+        "done": 6.5,
+        "target": 20,
+        "activities": 3,
+        "hasPlan": true,
+        "review": null
+      },
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000248",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000249",
+            "kind": "person",
+            "name": "Isla Mitchell",
+            "current": true
+          },
+          "number": "H1139"
+        },
+        "grade": "Practitioner",
+        "done": 28,
+        "target": 20,
+        "activities": 3,
+        "hasPlan": false,
+        "review": null
+      },
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000250",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000251",
+            "kind": "person",
+            "name": "Alfie Owusu",
+            "current": true
+          },
+          "number": "H1135"
+        },
+        "grade": "Practitioner",
+        "done": 16.5,
+        "target": 20,
+        "activities": 3,
+        "hasPlan": false,
+        "review": null
+      },
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000252",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000253",
+            "kind": "person",
+            "name": "Amara Jackson",
+            "current": true
+          },
+          "number": "H1131"
+        },
+        "grade": "Practitioner",
+        "done": 2.5,
+        "target": 20,
+        "activities": 1,
+        "hasPlan": true,
+        "review": null
+      },
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000254",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000255",
+            "kind": "person",
+            "name": "Tegan Davies",
+            "current": true
+          },
+          "number": "H1127"
+        },
+        "grade": "Practitioner",
+        "done": 5.5,
+        "target": 20,
+        "activities": 2,
+        "hasPlan": true,
+        "review": null
+      },
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000256",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000257",
+            "kind": "person",
+            "name": "Mohammed Kelly",
+            "current": true
+          },
+          "number": "H1123"
+        },
+        "grade": "Practitioner",
+        "done": 13,
+        "target": 20,
+        "activities": 2,
+        "hasPlan": true,
+        "review": null
+      },
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000258",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000259",
+            "kind": "person",
+            "name": "Rosa Thomas",
+            "current": true
+          },
+          "number": "H1119"
+        },
+        "grade": "Practitioner",
+        "done": 9,
+        "target": 20,
+        "activities": 3,
+        "hasPlan": false,
+        "review": null
+      },
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000260",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000261",
+            "kind": "person",
+            "name": "Kofi Brennan",
+            "current": true
+          },
+          "number": "H1115"
+        },
+        "grade": "Practitioner",
+        "done": 19.5,
+        "target": 20,
+        "activities": 5,
+        "hasPlan": false,
+        "review": null
+      },
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000262",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000263",
+            "kind": "person",
+            "name": "Oliver Gill",
+            "current": true
+          },
+          "number": "H1111"
+        },
+        "grade": "Practitioner",
+        "done": 25.5,
+        "target": 20,
+        "activities": 5,
+        "hasPlan": true,
+        "review": null
+      },
+      {
+        "member": {
+          "id": "00000000-0000-4000-8000-000000000264",
+          "party": {
+            "id": "00000000-0000-4000-8000-000000000265",
+            "kind": "person",
+            "name": "Rhys Campbell",
+            "current": true
+          },
+          "number": "H1107"
+        },
+        "grade": "Practitioner",
+        "done": 18,
+        "target": 20,
+        "activities": 6,
+        "hasPlan": true,
+        "review": null
+      }
+    ],
+    "total": 52,
+    "nextCursor": null,
+    "startsOn": "2026-04-01",
+    "endsOn": "2027-03-31",
+    "unit": "hours",
+    "met": 19,
+    "withTarget": 52
+  },
+  "POST /console/membership/members/search": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000015",
+          "kind": "person",
+          "name": "Beatrix Coulthard",
+          "current": true
+        },
+        "number": null,
+        "status": "applying",
+        "standing": "applying",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "joinedOn": null,
+        "endsOn": null,
+        "forLife": false,
+        "owedMinor": 0,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000154",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000155",
+          "kind": "person",
+          "name": "Tomos Ainscough",
+          "current": true
+        },
+        "number": null,
+        "status": "applying",
+        "standing": "applying",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "joinedOn": null,
+        "endsOn": null,
+        "forLife": false,
+        "owedMinor": 0,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000151",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000152",
+          "kind": "person",
+          "name": "Farida Lockwood",
+          "current": true
+        },
+        "number": null,
+        "status": "applying",
+        "standing": "applying",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000019",
+          "name": "Student"
+        },
+        "joinedOn": null,
+        "endsOn": null,
+        "forLife": false,
+        "owedMinor": 0,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000199",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000200",
+          "kind": "person",
+          "name": "Jamal Hall",
+          "current": true
+        },
+        "number": "H1150",
+        "status": "member",
+        "standing": "current",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "joinedOn": "2026-12-18",
+        "endsOn": "2027-12-17",
+        "forLife": false,
+        "owedMinor": 2400,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000202",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000203",
+          "kind": "person",
+          "name": "Farah Mitchell",
+          "current": true
+        },
+        "number": "H1146",
+        "status": "member",
+        "standing": "current",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "joinedOn": "2026-12-17",
+        "endsOn": "2027-12-16",
+        "forLife": false,
+        "owedMinor": 2400,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000196",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000197",
+          "kind": "person",
+          "name": "Finn Gill",
+          "current": true
+        },
+        "number": "H1142",
+        "status": "member",
+        "standing": "current",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "joinedOn": "2026-12-14",
+        "endsOn": "2027-12-13",
+        "forLife": false,
+        "owedMinor": 2400,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000148",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000149",
+          "kind": "person",
+          "name": "Gethin Oyelaran",
+          "current": true
+        },
+        "number": null,
+        "status": "applying",
+        "standing": "applying",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "joinedOn": null,
+        "endsOn": null,
+        "forLife": false,
+        "owedMinor": 0,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000205",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000206",
+          "kind": "person",
+          "name": "Wiktor Iqbal",
+          "current": true
+        },
+        "number": "H1138",
+        "status": "member",
+        "standing": "current",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "joinedOn": "2026-12-11",
+        "endsOn": "2027-12-10",
+        "forLife": false,
+        "owedMinor": 2400,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000211",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000212",
+          "kind": "person",
+          "name": "Uma Nwosu",
+          "current": true
+        },
+        "number": "H1134",
+        "status": "member",
+        "standing": "current",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "joinedOn": "2026-12-08",
+        "endsOn": "2027-12-07",
+        "forLife": false,
+        "owedMinor": 2400,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000208",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000209",
+          "kind": "person",
+          "name": "Simran Ahmed",
+          "current": true
+        },
+        "number": "H1130",
+        "status": "member",
+        "standing": "current",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "joinedOn": "2026-12-04",
+        "endsOn": "2027-12-03",
+        "forLife": false,
+        "owedMinor": 2400,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000214",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000215",
+          "kind": "person",
+          "name": "Niamh Taylor",
+          "current": true
+        },
+        "number": "H1126",
+        "status": "member",
+        "standing": "current",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "joinedOn": "2026-11-30",
+        "endsOn": "2027-11-29",
+        "forLife": false,
+        "owedMinor": 0,
+        "overdueMinor": 0
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000266",
+        "party": {
+          "id": "00000000-0000-4000-8000-000000000267",
+          "kind": "person",
+          "name": "Ciara Scott",
+          "current": true
+        },
+        "number": "H1122",
+        "status": "member",
+        "standing": "current",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "name": "Friend"
+        },
+        "joinedOn": "2026-11-25",
+        "endsOn": "2027-11-24",
+        "forLife": false,
+        "owedMinor": 0,
+        "overdueMinor": 0
+      }
+    ],
+    "total": 183,
+    "nextCursor": null,
+    "currency": "GBP"
+  }
+}

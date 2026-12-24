@@ -90,6 +90,7 @@ export const impact = {
     source: internal,
     application_id: internal,
     report_id: internal,
+    project_id: internal,
     recorded_by: internal,
     updated_by: internal,
     ...times,

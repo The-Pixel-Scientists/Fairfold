@@ -1,0 +1,16 @@
+# Changelog
+
+## Unreleased
+
+- First version: projects with their team, partners, milestones, budget and
+  costs; buying with quotes, rules and approval; contracts and their payments;
+  and help given to grantees.
+- A report on charitable activities for a financial year, with the charity's
+  own work, its grants and its support costs side by side.
+- A landing page of what needs doing, a page for each record with its
+  history, and settings for every list and rule.
+- Contract payments that go through Payments, projects that draw on funds in
+  Fund Accounting, and results for a project in Impact.
+- Activities' tables in the warehouse, what is recorded about a person in
+  subject access, and erasure and merges that reach it.
+- A tool for AI agents to list projects and their figures, read only.

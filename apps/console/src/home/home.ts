@@ -10,6 +10,7 @@
 import { ProblemError } from '@pixel-scientists/domain/api';
 import {
   formatDay,
+  formatMoney,
   formatNumber,
   momentWords,
   readyModuleIds,
@@ -26,7 +27,13 @@ import { listChecks, listScreeningMatches, listVisits } from '@pixel-scientists/
 import { getCaseOverview } from '@pixel-scientists/cases/contracts';
 import { getProposalOverview, PROPOSAL_ENDING_DAYS } from '@pixel-scientists/connect/contracts';
 import { getFieldOverview } from '@pixel-scientists/field/contracts';
+import { comingKindLabels, dcaRoutes } from '@pixel-scientists/dca/contracts';
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
+import { getFollowUpsWaiting } from '@pixel-scientists/forms/contracts';
+import {
+  comingKindLabels as fundraisingComingLabels,
+  fundraisingRoutes,
+} from '@pixel-scientists/fundraising/contracts';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import { getGovernanceOverview } from '@pixel-scientists/governance/contracts';
 import { getGrantOverview, getLadder, listReviews } from '@pixel-scientists/grants/contracts';
@@ -34,6 +41,7 @@ import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts
 import { listDashboards, listReportDefinitions } from '@pixel-scientists/insight/contracts';
 import { getAtlasTodo } from '@pixel-scientists/atlas/contracts';
 import { getFinderTodo } from '@pixel-scientists/finder/contracts';
+import { getMembershipOverview } from '@pixel-scientists/membership/contracts';
 import { getProfile } from '@pixel-scientists/passport/contracts';
 import type { TodoKind } from '@pixel-scientists/passport/contracts';
 import { getRecruitmentOverview } from '@pixel-scientists/people/contracts';
@@ -43,6 +51,7 @@ import {
   getDpiaOverview,
   getRequestOverview,
 } from '@pixel-scientists/privacy/contracts';
+import { money } from '@pixel-scientists/ui/tool';
 
 import { callApi } from '../api.ts';
 
@@ -164,6 +173,9 @@ const PARTS = {
   bids: { name: 'your bids', waits: true },
   volunteers: { name: 'volunteering', waits: true },
   recruitment: { name: 'recruitment', waits: true },
+  activities: { name: 'your projects', waits: true },
+  fundraising: { name: 'fundraising', waits: true },
+  membership: { name: 'membership', waits: true },
   funds: { name: 'funds', waits: true },
   checks: { name: 'due diligence checks', waits: true },
   matches: { name: 'sanctions matches', waits: true },
@@ -177,6 +189,7 @@ const PARTS = {
   emergencies: { name: 'emergency access to check', waits: true },
   unreached: { name: 'records nobody can open', waits: true },
   proposals: { name: 'changes agents proposed', waits: true },
+  responses: { name: 'form responses', waits: true },
   profile: { name: "your organisation's profile", waits: true },
   team: { name: 'your team', waits: false },
   dashboards: { name: 'dashboards', waits: false },
@@ -222,6 +235,9 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     bids,
     volunteers,
     recruitment,
+    activities,
+    fundraising,
+    membership,
     dashboards,
     field,
     casework,
@@ -231,6 +247,7 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     visits,
     team,
     reports,
+    followUps,
   ] = await Promise.all([
     grantsOn && can('grants.reviews.score') ? settle('reviews', callApi(listReviews, {})) : null,
     can('platform.approvals.decide')
@@ -292,6 +309,25 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     on('people') && can('people.candidates.read')
       ? settle('recruitment', callApi(getRecruitmentOverview, {}))
       : null,
+    // What projects need is for whoever runs them or buys for them.
+    on('dca') && can('dca.records.read') && (can('dca.projects.manage') || can('dca.buying.manage'))
+      ? settle('activities', callApi(dcaRoutes.getDcaOverview, {}))
+      : null,
+    // What supporters are waiting for is for whoever looks after them.
+    on('fundraising') &&
+    can('fundraising.records.read') &&
+    (can('fundraising.gifts.manage') || can('fundraising.campaigns.manage'))
+      ? settle('fundraising', callApi(fundraisingRoutes.getFundraisingOverview, {}))
+      : null,
+    // Applications a colleague has asked someone to approve are among the approvals above.
+    on('membership') &&
+    can('membership.records.read') &&
+    (can('membership.records.manage') ||
+      can('membership.applications.decide') ||
+      can('membership.money.manage') ||
+      can('membership.events.manage'))
+      ? settle('membership', callApi(getMembershipOverview, {}))
+      : null,
     on('insight') && can('insight.reports.read')
       ? settle('dashboards', callApi(listDashboards, {}))
       : null,
@@ -312,6 +348,9 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     can('platform.members.manage') ? settle('team', callApi(getTeam, {})) : null,
     on('insight') && can('insight.reports.read')
       ? settle('reports', callApi(listReportDefinitions, {}))
+      : null,
+    on('forms') && can('forms.responses.read')
+      ? settle('responses', callApi(getFollowUpsWaiting, {}))
       : null,
   ]);
 
@@ -539,11 +578,166 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         key: 'award_funds',
         tone: 'warning',
         count: awardsUnfunded + awardsUneven,
-        one: 'award needs its funds put right',
-        other: 'awards need their funds put right',
-        detail: 'No fund to be paid from, or funds that do not add up to the award.',
+        one: 'award or project needs its funds put right',
+        other: 'awards or projects need their funds put right',
+        detail: 'No fund to be paid from, or funds that do not add up to what it is worth.',
         to: '/funds/awards',
         action: 'Choose funds',
+      });
+    }
+  }
+  if (activities !== null) {
+    const { todo } = activities;
+    if (can('dca.projects.manage')) {
+      add({
+        key: 'projects_over',
+        tone: 'danger',
+        count: todo.projectsOver,
+        one: 'project is over its budget',
+        other: 'projects are over their budgets',
+        detail: 'More is spent and agreed than the budget.',
+        to: '/activities?show=over',
+        action: 'See which',
+      });
+      add({
+        key: 'projects_late',
+        tone: 'warning',
+        count: todo.projectsLate,
+        one: 'project has a late milestone',
+        other: 'projects have a late milestone',
+        detail: 'Say when it was reached, or give it a new day.',
+        to: '/activities?show=late',
+        action: 'See which',
+      });
+    }
+    if (can('dca.buying.manage')) {
+      add({
+        key: 'contracts_over',
+        tone: 'danger',
+        count: todo.contractsOver,
+        one: 'contract is past its last day',
+        other: 'contracts are past their last day',
+        detail: 'Record that it ended, or change its last day if it was extended.',
+        to: '/activities/contracts?show=over',
+        action: 'Open them',
+      });
+      add({
+        key: 'contracts_ending',
+        tone: 'info',
+        count: todo.contractsEnding,
+        one: 'contract is ending soon',
+        other: 'contracts are ending soon',
+        detail: 'Decide whether to renew or replace it while there is time.',
+        to: '/activities/contracts?show=ending',
+        action: 'Open them',
+      });
+      add({
+        key: 'purchases_approved',
+        tone: 'info',
+        count: todo.purchasesApproved,
+        one: 'approved purchase needs its contract recorded',
+        other: 'approved purchases need their contracts recorded',
+        detail: 'Until then the project does not count what it owes.',
+        to: '/activities/buying?show=approved',
+        action: 'Record them',
+      });
+    }
+  }
+  if (fundraising !== null) {
+    const { todo } = fundraising;
+    if (can('fundraising.gifts.manage')) {
+      add({
+        key: 'thanks_late',
+        tone: 'danger',
+        count: todo.thanksLate,
+        one: 'supporter has waited too long for a thank-you',
+        other: 'supporters have waited too long for a thank-you',
+        detail: 'Their gift came in longer ago than you allow for saying thank you.',
+        to: '/fundraising/thanks?show=late',
+        action: 'Thank them',
+      });
+      add({
+        key: 'promises_missed',
+        tone: 'warning',
+        count: todo.missed,
+        one: 'regular gift or pledge has a payment missing',
+        other: 'regular gifts and pledges have a payment missing',
+        detail: 'Record it if it came in, ask the donor, or stop waiting for it.',
+        to: '/fundraising/promises?show=missed',
+        action: 'See which',
+      });
+      add({
+        key: 'thanks_waiting',
+        tone: 'info',
+        count: todo.toThank - todo.thanksLate,
+        one: 'supporter to thank',
+        other: 'supporters to thank',
+        detail: 'Email or print a letter, or note that you thanked them yourself.',
+        to: '/fundraising/thanks',
+        action: 'Thank them',
+      });
+    }
+    if (can('fundraising.campaigns.manage')) {
+      add({
+        key: 'asks_late',
+        tone: 'warning',
+        count: todo.asksLate,
+        one: 'ask in the pipeline has something late',
+        other: 'asks in the pipeline have something late',
+        detail: 'A next step or a decision is past its day.',
+        to: '/fundraising/asks?show=late',
+        action: 'Open the pipeline',
+      });
+    }
+  }
+  if (membership !== null) {
+    const { waiting } = membership;
+    if (can('membership.applications.decide')) {
+      add({
+        key: 'member_applications',
+        tone: 'warning',
+        count: waiting.applications,
+        one: 'membership application to answer',
+        other: 'membership applications to answer',
+        detail: 'Accept them, or say why not.',
+        to: '/membership/applications?status=waiting',
+        action: 'Answer them',
+      });
+    }
+    if (can('membership.records.manage')) {
+      add({
+        key: 'members_over',
+        tone: 'warning',
+        count: waiting.over,
+        one: 'member has run out of time to renew',
+        other: 'members have run out of time to renew',
+        detail: 'Ask them once more, or let their membership lapse.',
+        to: '/membership/members?standing=over',
+        action: 'See who',
+      });
+    }
+    if (can('membership.money.manage')) {
+      add({
+        key: 'members_owe',
+        tone: 'warning',
+        count: waiting.overdue,
+        one: 'membership payment is late',
+        other: 'membership payments are late',
+        detail: 'Asked for, and past the day it was due.',
+        to: '/membership/money?status=overdue',
+        action: 'See them',
+      });
+    }
+    if (can('membership.events.manage')) {
+      add({
+        key: 'members_attendance',
+        tone: 'info',
+        count: waiting.attendance,
+        one: 'members’ event has no attendance recorded',
+        other: 'members’ events have no attendance recorded',
+        detail: 'They have happened. Say who came.',
+        to: '/membership/events?when=past',
+        action: 'Record it',
       });
     }
   }
@@ -850,6 +1044,32 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       action: 'Release them',
     });
   }
+  if (followUps !== null) {
+    const { mine, nobodys } = followUps;
+    add({
+      key: 'form_responses',
+      tone: 'warning',
+      count: mine.count,
+      one: 'form response for you to follow up',
+      other: 'form responses for you to follow up',
+      detail: 'Given to you, and not yet marked as done.',
+      to: responsesOf(mine.formId),
+      action: 'Follow them up',
+    });
+    // Only a member who may hand responses out is told of the ones nobody has.
+    if (can('forms.responses.manage')) {
+      add({
+        key: 'form_responses_nobody',
+        tone: 'info',
+        count: nobodys.count,
+        one: 'form response nobody has picked up',
+        other: 'form responses nobody has picked up',
+        detail: 'Sent to a form you follow up. Take them, or give them to someone.',
+        to: responsesOf(nobodys.formId),
+        action: 'Hand them out',
+      });
+    }
+  }
   if (payments !== null) {
     const unready = payments.requests.filter((request) => !request.payable).length;
     add({
@@ -974,6 +1194,99 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     });
   }
 
+  // Projects, for whoever runs them or buys for them. The money is in the organisation's own currency.
+  if (activities !== null && activities.openProjects > 0) {
+    const own = activities.totals.find(({ currency }) => currency === activities.currency);
+    const next = activities.coming.find((item) => !item.late);
+    figures.push({
+      key: 'activities',
+      title: 'Activities',
+      to: '/activities',
+      action: 'Open activities',
+      items: [
+        { label: 'Projects under way', value: count(activities.openProjects) },
+        ...(own === undefined
+          ? []
+          : [
+              {
+                label: 'Spent on them',
+                value: formatMoney({ amountMinor: own.spentMinor, currency: own.currency }),
+                ...(own.budgetMinor !== null && {
+                  detail: `Of ${formatMoney({ amountMinor: own.budgetMinor, currency: own.currency })} budgeted`,
+                }),
+              },
+            ]),
+        {
+          label: 'Next date',
+          value: next === undefined ? 'Nothing soon' : words(next.on),
+          detail:
+            next === undefined
+              ? `Nothing falls in the next ${count(activities.warnDays)} days`
+              : `${comingKindLabels[next.kind]}: ${next.title}`,
+        },
+      ],
+    });
+  }
+
+  // What came in, for whoever records gifts or runs campaigns.
+  if (fundraising !== null && (fundraising.gifts > 0 || fundraising.lastYearToDateMinor > 0)) {
+    const { currency } = fundraising;
+    const next = fundraising.coming.find((item) => !item.late);
+    figures.push({
+      key: 'fundraising',
+      title: 'Fundraising',
+      to: '/fundraising',
+      action: 'Open fundraising',
+      items: [
+        {
+          label: 'Raised this year',
+          value: formatMoney({ amountMinor: fundraising.raisedMinor, currency }),
+          detail: `${formatMoney({ amountMinor: fundraising.lastYearToDateMinor, currency })} by this day last year`,
+        },
+        {
+          label: 'Donors this year',
+          value: count(fundraising.donors),
+          detail: `${count(fundraising.newDonors)} for the first time`,
+        },
+        {
+          label: 'Next date',
+          value: next === undefined ? 'Nothing soon' : words(next.on),
+          detail:
+            next === undefined
+              ? `Nothing falls in the next ${count(fundraising.warnDays)} days`
+              : `${fundraisingComingLabels[next.kind]}: ${next.title}`,
+        },
+      ],
+    });
+  }
+
+  // Members, for whoever looks after them.
+  if (membership !== null && membership.now.members > 0) {
+    const { now, waiting, currency } = membership;
+    figures.push({
+      key: 'membership',
+      title: 'Membership',
+      to: '/membership',
+      action: 'Open membership',
+      items: [
+        {
+          label: 'Members',
+          value: count(now.members),
+          detail:
+            now.organisations === 0
+              ? 'All of them are people'
+              : `${count(now.organisations)} of them organisations`,
+        },
+        {
+          label: 'Paid this month',
+          value: money(now.paidMinor, currency),
+          detail: `${money(now.owedMinor, currency)} still owed`,
+        },
+        { label: 'Due to renew soon', value: count(waiting.renewals) },
+      ],
+    });
+  }
+
   // The team, for a member who manages it: who is in, who has been asked, and the tools in use.
   if (team !== null) {
     const active = team.members.filter((member) => member.status === 'active').length;
@@ -1052,6 +1365,10 @@ const viewOf = (view: 'breach', id: string, count: number) =>
 
 /** The day of a moment, where the member is, as "3 January 2027". */
 const day = (moment: string) => momentWords(new Date(moment)).day;
+
+/** The responses of the one form they are all to, else every form. */
+const responsesOf = (formId: string | null) =>
+  formId === null ? '/forms' : `/forms/${formId}/responses`;
 
 /** A date as "3 January 2027". */
 const words = (date: string): string => formatDay(date);

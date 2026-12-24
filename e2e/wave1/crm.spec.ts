@@ -313,7 +313,7 @@ test.describe('crm: find, compare and merge two organisations', () => {
     const job = await jsonOf<{ rows: { total: number; valid: number; withErrors: number } }>(
       call(manager, 'GET', importPath),
     );
-    expect(job.rows).toMatchObject({ total: 3, valid: 2, withErrors: 1 });
+    expect(job.rows).toMatchObject({ total: 3, adds: 2, withErrors: 1 });
 
     const { rows } = await jsonOf<{
       rows: { row: number; status: string; errors: { field: string; code: string }[] }[];
@@ -332,16 +332,16 @@ test.describe('crm: find, compare and merge two organisations', () => {
     // Rows are numbered as a spreadsheet numbers them, header included.
     await expect(page.getByText('Row 4, postcode: Fill in this field in the file.')).toBeVisible();
     await expect(
-      page.getByText('Skip 1 row with errors. Correct them in the file and upload it again'),
+      page.getByText('1 row will be left out. Correct it in the file and import it again'),
     ).toBeVisible();
 
-    await page.getByRole('button', { name: 'Import 2 organisations' }).click();
+    await page.getByRole('button', { name: 'Add 2 organisations' }).click();
     await confirmIfAsked(
       page,
       staffName(slug, 'programme_manager'),
-      page.getByRole('group', { name: 'Imported 2 organisations' }),
+      page.getByRole('group', { name: 'Added 2 organisations' }),
     );
-    await expect(page.getByRole('group', { name: 'Imported 2 organisations' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Added 2 organisations' })).toBeVisible();
 
     const found = (
       await jsonOf<{ results: { id: string; label: string; status: string }[] }>(

@@ -22,6 +22,7 @@ import { colourProblem, isHexColour } from './colour.ts';
 import { LogoSection } from './LogoSection.tsx';
 import { LookPreview } from './LookPreview.tsx';
 import { useTenantLook } from './look.tsx';
+import { PortalCssSection } from './PortalCssSection.tsx';
 import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
 import { StylesheetSection } from './StylesheetSection.tsx';
 import { useLoad } from './useLoad.ts';
@@ -251,6 +252,7 @@ function LookEditor({ initial }: { initial: ThemeSettings }) {
       <LookForm theme={theme} name={tenant?.name ?? slug} onSaved={setTheme} />
       <StylesheetSection theme={theme} name={tenant?.name ?? slug} onChanged={setTheme} />
       <LogoSection theme={theme} name={tenant?.name ?? slug} onChanged={setTheme} />
+      <PortalCssSection />
     </>
   );
 }

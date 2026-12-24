@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
+
+import { Button, FormField, Input } from '../index.ts';
+
+/**
+ * The search box over a list, with the list's filters beside it. The words
+ * stay in the page: they are often someone's name, which never goes in an
+ * address. Emptying the box shows the whole list again at once.
+ */
+export function SearchForm({
+  what,
+  label,
+  hint,
+  initial = '',
+  onSearch,
+  children,
+}: {
+  /** What the list holds, such as "Volunteers". */
+  what: string;
+  /** What to type, such as "Name or email". */
+  label: string;
+  hint?: string;
+  /** The words the list is searched by already, where they are kept in the address. */
+  initial?: string;
+  onSearch: (words: string) => void;
+  /** The filters. */
+  children?: ReactNode;
+}) {
+  const id = useId();
+  const [typed, setTyped] = useState(initial);
+  return (
+    <form
+      role="search"
+      aria-label={what}
+      className="flex flex-wrap items-end gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSearch(typed.trim());
+      }}
+    >
+      <FormField
+        id={id}
+        label={label}
+        className="min-w-56"
+        {...(hint === undefined ? {} : { hint })}
+      >
+        <Input
+          type="search"
+          autoComplete="off"
+          maxLength={100}
+          value={typed}
+          onChange={(event) => {
+            setTyped(event.currentTarget.value);
+            if (event.currentTarget.value === '') onSearch('');
+          }}
+        />
+      </FormField>
+      <Button type="submit">Search</Button>
+      {children}
+    </form>
+  );
+}

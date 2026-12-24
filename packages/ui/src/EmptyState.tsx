@@ -26,6 +26,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
+      data-part="empty"
       className={cx(
         'flex max-w-prose flex-col items-start gap-3 rounded-lg border border-dashed border-edge/70 p-gutter sm:p-8',
         className,

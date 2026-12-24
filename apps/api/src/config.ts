@@ -13,6 +13,8 @@
 //   - Proxies are trusted only by address: TPS_API_TRUST_PROXY lists
 //     the addresses or ranges of the reverse proxy, and nothing is trusted
 //     when it is unset.
+//   - TPS_PORTAL_CSS is on unless it says off: whether funders may use their
+//     own CSS on the portal (ADR 0046).
 //   - A development password is accepted only with TPS_DEV=1 and a
 //     database server on this machine, and TPS_DEV=1 makes the
 //     listener bind to the loopback address.
@@ -113,6 +115,8 @@ export interface Config {
   readonly listen: { readonly host: string; readonly port: number };
   /** Addresses or ranges of the reverse proxies whose forwarded headers are believed. */
   readonly trustProxy: readonly string[];
+  /** Whether funders may use their own CSS on the portal (ADR 0046). */
+  readonly portalCss: boolean;
   /** Connection to PostgreSQL as the `app_api` role. */
   readonly database: {
     readonly host: string;
@@ -250,6 +254,10 @@ function environmentSchema(development: boolean) {
             .optional()
         : hostVariable('TPS_API_HOST'),
       TPS_API_PORT: portVariable('TPS_API_PORT'),
+      // Set to off, no funder's own CSS is taken or served.
+      TPS_PORTAL_CSS: z
+        .enum(['on', 'off'], { error: () => 'TPS_PORTAL_CSS must be on or off.' })
+        .default('on'),
       TPS_API_TRUST_PROXY: z
         .string()
         .transform((value) => value.split(',').map((entry) => entry.trim()))
@@ -545,6 +553,7 @@ export function loadConfig(env: Env, readFile: (path: string) => string = readTe
     logLevel: values.TPS_LOG_LEVEL,
     listen: { host: values.TPS_API_HOST ?? LOOPBACK_HOST, port: values.TPS_API_PORT },
     trustProxy: values.TPS_API_TRUST_PROXY ?? [],
+    portalCss: values.TPS_PORTAL_CSS === 'on',
     database: {
       host: values.TPS_DB_HOST,
       port: values.TPS_DB_PORT,

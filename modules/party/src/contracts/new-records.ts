@@ -67,6 +67,15 @@ export interface PartyNewRecords<Tx> {
   create(
     tx: Tx,
     party: NewParty,
-    by: { readonly membershipId: Id; readonly permission?: NewPartyPermission },
+    by: {
+      readonly membershipId: Id;
+      readonly permission?: NewPartyPermission;
+      /**
+       * Set for an API client (ADR 0066), whose own permissions the policy has
+       * checked for this request. `membershipId` is then the member who
+       * approved its changes, who answers for the record.
+       */
+      readonly clientId?: Id;
+    },
   ): Promise<Id>;
 }

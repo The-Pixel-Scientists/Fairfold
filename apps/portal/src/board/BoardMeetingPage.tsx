@@ -6,7 +6,7 @@
 import { apiBasePath } from '@pixel-scientists/domain/api';
 import { downloadTrusteePack, getTrusteeMeeting } from '@pixel-scientists/governance/contracts';
 import type { TrusteeMeeting } from '@pixel-scientists/governance/contracts';
-import { buttonClassName, useParams } from '@pixel-scientists/ui';
+import { buttonLook, useParams } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -28,11 +28,7 @@ function Meeting({ meeting }: { meeting: TrusteeMeeting }) {
           <MeetingTags meeting={meeting} />
         </p>
         <div>
-          <a
-            href={packHref(meeting.id)}
-            download
-            className={buttonClassName('primary', 'w-full sm:w-auto')}
-          >
+          <a href={packHref(meeting.id)} download {...buttonLook('primary', 'w-full sm:w-auto')}>
             Download the pack (PDF)
           </a>
         </div>

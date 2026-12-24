@@ -37,6 +37,7 @@ import { formatMoment } from '../format.ts';
 import { FormsPage, orMissing, useParam } from '../Page.tsx';
 import { FORMS_PATH, formPath, responsesPath } from '../paths.ts';
 import { routeWords, spamWords } from '../words.ts';
+import { FollowUp } from './FollowUp.tsx';
 
 const helpers: AnswerHelpers = { formatMoney, tableTotals, fileTypeLabels };
 
@@ -190,6 +191,7 @@ function Response({ loaded }: { loaded: FormResponse }) {
         noFiles="Files are not shown here"
         headingLevel="h2"
       />
+      <FollowUp response={response} />
       <SpamDialog
         open={asking}
         responseId={response.id}

@@ -6,13 +6,14 @@
 // sets no cookie and sends none: every call is anonymous.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import type { Answers } from '@pixel-scientists/domain/forms';
+import type { Answers, FormDefinition } from '@pixel-scientists/domain/forms';
 import { Button, Dialog, LoadingState, Notice, useParams } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
 import { getPublicForm, publicFormProblems, submitPublicResponse } from '../contracts/index.ts';
 import type { PublicForm } from '../contracts/index.ts';
 import { asBody, withAnswer } from './helpers.ts';
+import { FormOver } from './FormOver.tsx';
 import { FormRunner } from './FormRunner.tsx';
 import type { AnswerStore } from './FormRunner.tsx';
 import { useFormsHost } from './host.tsx';
@@ -111,18 +112,30 @@ function Notices({ seed, embedded }: { seed: Seed; embedded: boolean }) {
 interface PublicFormProps {
   formId: string;
   form: PublicForm;
+  formVersionId: string;
+  definition: FormDefinition;
   /** What the person had when the form changed, if it did. */
   override: Seed | null;
   onFormChanged: (answers: Answers, available: boolean) => void;
+  onFormOver: () => void;
   onClear: () => void;
 }
 
-function PublicForm({ formId, form, override, onFormChanged, onClear }: PublicFormProps) {
+function PublicForm({
+  formId,
+  form,
+  formVersionId,
+  definition,
+  override,
+  onFormChanged,
+  onFormOver,
+  onClear,
+}: PublicFormProps) {
   const { call, slug, embedded } = useFormsHost();
   const [seed] = useState<Seed>(() => {
-    if (override === null) return loadProgress(formId, form.formVersionId, form.definition);
-    const { kept, dropped } = keepKnown(form.definition, override.answers);
-    saveProgress(formId, form.formVersionId, kept);
+    if (override === null) return loadProgress(formId, formVersionId, definition);
+    const { kept, dropped } = keepKnown(definition, override.answers);
+    saveProgress(formId, formVersionId, kept);
     return { ...override, answers: kept, dropped };
   });
   const proof = usePublicProof(call, slug, formId);
@@ -130,7 +143,6 @@ function PublicForm({ formId, form, override, onFormChanged, onClear }: PublicFo
   const [kept, setKept] = useState(seed.available);
   const [touched, setTouched] = useState(false);
   const [attempt, setAttempt] = useState<{ token: string; key?: string }>();
-  const { formVersionId, definition } = form;
 
   const store: AnswerStore = {
     answers,
@@ -212,6 +224,7 @@ function PublicForm({ formId, form, override, onFormChanged, onClear }: PublicFo
       onFormChanged={(answers) => {
         onFormChanged(answers, seed.available);
       }}
+      onFormOver={onFormOver}
       waiting={proof.state === 'working'}
       waitingNote={CHECKING}
       {...(seed.reviewNote === undefined ? {} : { reviewNote: seed.reviewNote })}
@@ -226,11 +239,17 @@ export default function PublicFormPage() {
   const [reads, setReads] = useState(0);
   const [resets, setResets] = useState(0);
   const [override, setOverride] = useState<Seed | null>(null);
+  const [late, setLate] = useState(false);
   const read = useCallback(
     () =>
-      call(getPublicForm, { params: { slug, formId } }, { anonymous: true }).catch(
+      call(getPublicForm, { params: { slug, formId } }, { anonymous: true }).then(
+        (form) => {
+          // Nobody can send answers to it now, so none stay on this device.
+          if (form.state !== 'open') clearProgress(formId);
+          return form;
+        },
         (error: unknown) => {
-          // Closed, unpublished or switched off: whatever was kept is no use now.
+          // Taken down or switched off: whatever was kept is no use now.
           if (error instanceof ProblemError && error.status === 404) clearProgress(formId);
           throw error;
         },
@@ -243,12 +262,25 @@ export default function PublicFormPage() {
   if (load.status === 'failed') return <LoadFailed retry={retry} />;
   if (load.status === 'missing') return <FormNotFound />;
   const form = load.data;
+  const { state, formVersionId, definition } = form;
+  if (state !== 'open' || formVersionId === null || definition === null) {
+    return (
+      <FormOver
+        title={form.title}
+        state={state === 'open' ? 'closed' : state}
+        message={form.closedMessage}
+        late={late}
+      />
+    );
+  }
 
   return (
     <PublicForm
-      key={`${form.formVersionId}:${String(reads)}:${String(resets)}`}
+      key={`${formVersionId}:${String(reads)}:${String(resets)}`}
       formId={formId}
       form={form}
+      formVersionId={formVersionId}
+      definition={definition}
       override={override}
       onFormChanged={(answers, available) => {
         clearProgress(formId);
@@ -260,6 +292,10 @@ export default function PublicFormPage() {
           available,
           reviewNote: CHANGED,
         });
+        setReads((count) => count + 1);
+      }}
+      onFormOver={() => {
+        setLate(true);
         setReads((count) => count + 1);
       }}
       onClear={() => {

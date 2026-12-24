@@ -21,7 +21,7 @@ import {
   ErrorSummary,
   Link,
   Tag,
-  buttonClassName,
+  buttonLook,
   useParams,
 } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
@@ -192,10 +192,7 @@ function Agreement({ application, agreement: first }: Loaded) {
         </Block>
       )}
       <div>
-        <Link
-          to={applicationPath(application.id)}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={applicationPath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Back to your application
         </Link>
       </div>

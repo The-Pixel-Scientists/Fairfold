@@ -1,20 +1,36 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The parse job (ADR 0009, ADR 0025): reads an uploaded file once, checks
-// every row and stores what it found, so staff see every problem and every
-// likely duplicate before anything is created. It runs as the worker in the
+// every row and stores what it found, so staff see every problem, every
+// change and every likely duplicate before anything is saved. It runs as the worker in the
 // job's tenant transaction, and the platform wraps it in the job's queue. The
 // job's id is all the payload holds: the file, kind and mapping come from the
-// job row. A file that cannot be imported fails the job with one of the
+// job row. A row whose reference a record already holds for the job's system
+// is compared with that record (ADR 0067); any other is asked of party's
+// duplicate check. A file that cannot be imported fails the job with one of the
 // contract's codes, never a cell, header, file name or exception text.
 // Delivery is at least once, so a second run finds the job past `queued` and
 // does nothing, and rows are inserted on conflict do nothing.
 
-import { IMPORT_MAX_ROWS, type ImportField, type ImportRowError } from '../../contracts/index.ts';
+import type { ExistingParty } from '@pixel-scientists/party/contracts';
+
+import {
+  IMPORT_MAX_ROWS,
+  REFERENCE_FIELD,
+  type ImportColumnField,
+  type ImportRowError,
+} from '../../contracts/index.ts';
 import type { Tx } from '../context.ts';
-import { crmEnabled, importDb, type ImportDependencies } from './context.ts';
+import { compare, comparedText, valuesOf } from './compare.ts';
+import {
+  crmEnabled,
+  importDb,
+  importRules,
+  partiesByReference,
+  type ImportDependencies,
+} from './context.ts';
 import { CsvFailure, readCsv, type ImportFailure } from './csv.ts';
-import { checkRow, partyInput, type Cells } from './rows.ts';
+import { cellsOf, checkRow, nothingSeen, readStored, type Cells } from './rows.ts';
 
 export type ParseOutcome = 'parsed' | 'refused' | 'skipped' | 'missing';
 
@@ -25,7 +41,26 @@ interface Parsed {
   readonly row_number: number;
   readonly cells: Cells;
   readonly errors: ImportRowError[];
+  readonly matched_party_id: string | null;
   readonly duplicate_party_id: string | null;
+  readonly changed_fields: string[];
+  readonly compared: string | null;
+}
+
+/** Records in groups, so one query's list stays short. */
+async function existingById(
+  deps: ImportDependencies,
+  tx: Tx,
+  kind: ExistingParty['kind'],
+  ids: Iterable<string>,
+): Promise<ReadonlyMap<string, ExistingParty>> {
+  const wanted = [...new Set(ids)];
+  const found = new Map<string, ExistingParty>();
+  for (let start = 0; start < wanted.length; start += CHUNK) {
+    const page = await deps.parties.existing(tx, kind, wanted.slice(start, start + CHUNK));
+    for (const party of page) found.set(party.id, party);
+  }
+  return found;
 }
 
 export function importParser(deps: ImportDependencies) {
@@ -35,6 +70,7 @@ export function importParser(deps: ImportDependencies) {
     const job = await db
       .selectFrom('crm.import_job')
       .select(['file_id', 'target_kind', 'header_row', 'column_mapping', 'state'])
+      .select(['source_id', 'choices', 'dates'])
       .where('id', '=', importId)
       .executeTakeFirst();
     if (job === undefined) return 'missing';
@@ -55,24 +91,68 @@ export function importParser(deps: ImportDependencies) {
       }
     }
 
-    const mapping = job.column_mapping as Record<string, ImportField>;
-    const seen = new Set<string>();
-    const rows: Parsed[] = [];
-    for (const [index, record] of records.entries()) {
-      if (index === 0 && job.header_row) continue;
-      if (record.length === 1 && record[0] === '') continue;
-      const { cells, errors } = checkRow(job.target_kind, mapping, record, seen);
-      const [candidate] =
-        errors.length > 0
-          ? []
-          : await deps.parties.duplicates(tx, partyInput(job.target_kind, cells));
-      rows.push({
-        row_number: index + 1,
+    const mapping = job.column_mapping as Record<string, ImportColumnField>;
+    const target = job.target_kind;
+    const rules = await importRules(tx, job);
+    const raw = records.flatMap((record, index) =>
+      (index === 0 && job.header_row) || (record.length === 1 && record[0] === '')
+        ? []
+        : [{ number: index + 1, cells: cellsOf(mapping, record) }],
+    );
+    const holders = await partiesByReference(
+      tx,
+      job.source_id,
+      raw.flatMap(({ cells }) => cells[REFERENCE_FIELD]?.trim() ?? []),
+    );
+    const matched = await existingById(deps, tx, target, holders.values());
+
+    const seen = nothingSeen();
+    const checked = [];
+    for (const { number, cells: given } of raw) {
+      const holder = holders.get(given[REFERENCE_FIELD]?.trim() ?? '');
+      const record = holder === undefined ? undefined : matched.get(holder);
+      const { cells, errors } = checkRow(
+        target,
+        given,
+        seen,
+        rules,
+        holder === undefined
+          ? undefined
+          : { id: holder, values: record === undefined ? null : valuesOf(record) },
+      );
+      const read =
+        holder === undefined && errors.length === 0 ? readStored(target, cells, rules) : null;
+      const [candidate] = read === null ? [] : await deps.parties.duplicates(tx, read.party);
+      checked.push({
+        number,
         cells,
         errors,
-        duplicate_party_id: candidate?.partyId ?? null,
+        matchedId: errors.length === 0 ? (record?.id ?? null) : null,
+        duplicateId: candidate?.partyId ?? null,
       });
     }
+    const similar = await existingById(
+      deps,
+      tx,
+      target,
+      checked.flatMap(({ duplicateId }) => duplicateId ?? []),
+    );
+    const rows = checked.map(({ number, cells, errors, matchedId, duplicateId }): Parsed => {
+      const record = matched.get(matchedId ?? '') ?? similar.get(duplicateId ?? '');
+      const read = record === undefined ? null : readStored(target, cells, rules, valuesOf(record));
+      return {
+        row_number: number,
+        cells,
+        errors,
+        matched_party_id: matchedId,
+        duplicate_party_id: duplicateId,
+        changed_fields:
+          record === undefined || read === null
+            ? []
+            : compare(cells, read, record, rules).changes.map(({ field }) => field),
+        compared: record === undefined ? null : deps.digest(comparedText(importId, record)),
+      };
+    });
     if (failure === null && rows.length === 0) failure = 'no_rows';
     if (failure !== null) {
       await move({ state: 'failed', error_code: failure });

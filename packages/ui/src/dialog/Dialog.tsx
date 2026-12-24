@@ -57,6 +57,7 @@ export function Dialog({
         <Primitive.Overlay className="fixed inset-0 z-50 animate-fade bg-[rgb(10_11_13/0.5)]" />
         <Primitive.Content
           ref={content}
+          data-part="dialog"
           {...(description === undefined ? noDescription : {})}
           onCloseAutoFocus={(event) => {
             // Radix gives focus back only to its own trigger, which a dialog opened from anywhere has not got.

@@ -24,8 +24,10 @@ import {
   draftRow,
   formRow,
   insertOutcome,
+  noteRow,
   responseRow,
   tokenRow,
+  watcherRow,
   type FormsParts,
 } from './fixtures.ts';
 
@@ -45,6 +47,18 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'forms.respondent_token': async (client, tenant) => {
     const parts = await addFormsParts(client, tenant);
     return tokenRow(tenant, await insertRow(client, 'forms.response', anonymousRow(tenant, parts)));
+  },
+  'forms.response_note': async (client, tenant) => {
+    const parts = await addFormsParts(client, tenant);
+    return noteRow(
+      tenant,
+      await insertRow(client, 'forms.response', responseRow(tenant, parts)),
+      parts.member,
+    );
+  },
+  'forms.form_watcher': async (client, tenant) => {
+    const member = await addMember(client, tenant);
+    return watcherRow(tenant, await newForm(client, tenant, member), member);
   },
 };
 
@@ -99,6 +113,9 @@ describe('forms foreign keys across tenants', { timeout: 60_000 }, () => {
       ['version', 'forms.response', responseRow(a, { ...own, version: other.version })],
       ['person', 'forms.response', responseRow(a, { ...own, person: other.person })],
       ['membership', 'forms.response', responseRow(a, { ...own, member: other.member })],
+      ['membership', 'forms.response_note', noteRow(a, own.response, other.member)],
+      ['form', 'forms.form_watcher', watcherRow(a, other.form, own.member)],
+      ['membership', 'forms.form_watcher', watcherRow(a, own.form, other.member)],
     ];
     for (const [kind, table, row] of cases) {
       expect(await insertOutcome('app_api', a, table, row), `${table} with B's ${kind}`).toBe(
@@ -120,6 +137,14 @@ describe('forms foreign keys across tenants', { timeout: 60_000 }, () => {
           ['test', other.member, own.response],
         ),
       ).toBe('23503');
+      for (const assigned of [
+        'UPDATE forms.response SET assigned_to = $1, followed_up_by = $2 WHERE id = $3',
+        'UPDATE forms.response SET followed_up_by = $1, assigned_to = $2 WHERE id = $3',
+      ]) {
+        expect(await outcome(client, assigned, [other.member, own.member, own.response])).toBe(
+          '23503',
+        );
+      }
       expect(
         await outcome(
           client,
@@ -128,6 +153,15 @@ describe('forms foreign keys across tenants', { timeout: 60_000 }, () => {
         ),
       ).toBe('23503');
     });
+    // Nor does a note.
+    expect(
+      await insertOutcome(
+        'app_api',
+        a,
+        'forms.response_note',
+        noteRow(a, other.anonymous, own.member),
+      ),
+    ).toBe('23502');
     // A token for another tenant's response finds no response to belong to.
     expect(
       await asMigratorIn(a.id, (client: pg.ClientBase) =>

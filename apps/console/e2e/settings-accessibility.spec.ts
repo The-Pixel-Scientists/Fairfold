@@ -9,7 +9,7 @@
 import type { Page } from '@playwright/test';
 
 import { problem } from './auth-api.ts';
-import { stubSettings } from './settings-api.ts';
+import { portalStylesheets, stubSettings } from './settings-api.ts';
 import { checkSettingsStates } from './settings-axe.ts';
 import type { SettingsState } from './settings-axe.ts';
 import { expect } from '../../../scripts/e2e/fixtures.ts';
@@ -102,6 +102,40 @@ const states: SettingsState[] = [
     open: async (page) => {
       await page.goto('/northfield/settings/look');
       await expect(page.getByRole('textbox', { name: 'Brand colour' })).toBeVisible();
+    },
+  },
+  {
+    name: "a portal's own stylesheet, asked to publish without the confirmation",
+    open: async (page) => {
+      await page.goto('/northfield/settings/look');
+      await page.getByRole('button', { name: 'Publish to your portal' }).click();
+      await expect(summary(page)).toBeFocused();
+    },
+  },
+  {
+    name: "the question before a portal's stylesheet is taken out of use",
+    open: async (page) => {
+      await page.goto('/northfield/settings/look');
+      await page.getByRole('button', { name: 'Stop using it' }).click();
+      await expect(
+        page.getByRole('dialog', { name: "Stop using your portal's stylesheet?" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "a portal's stylesheet where the service has switched them off",
+    stub: (page, funder) =>
+      stubSettings(page, funder, {
+        'GET /console/settings/portal-css': {
+          status: 200,
+          body: { ...portalStylesheets, allowed: false },
+        },
+      }),
+    open: async (page) => {
+      await page.goto('/northfield/settings/look');
+      await expect(
+        page.getByText('This service does not let funders use their own CSS'),
+      ).toBeVisible();
     },
   },
   {

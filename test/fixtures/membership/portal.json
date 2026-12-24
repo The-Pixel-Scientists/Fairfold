@@ -1,0 +1,1015 @@
+{
+  "GET /portal/membership": {
+    "setUp": true,
+    "intro": "Our members are the people and groups who make things happen on this coast. They meet, learn from each other and tell us what we should be funding.",
+    "payWords": "Pay by bank transfer to Hollinsea Community Foundation, sort code 00-99-01, account 12345678.\n\nIf paying all at once is difficult, tell us. We would rather have you than the money.",
+    "currency": "GBP",
+    "today": "2026-12-22",
+    "memberships": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "kind": "person",
+        "name": "Jordan Heslop",
+        "number": "H1001",
+        "standing": "current",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "name": "Practitioner"
+        },
+        "postNominals": "MHCF",
+        "joinedOn": "2024-01-05",
+        "endsOn": "2028-01-04",
+        "forLife": false,
+        "graceUntil": null,
+        "renewal": null,
+        "application": null,
+        "owed": [
+          {
+            "id": "00000000-0000-4000-8000-000000000237",
+            "kind": "event",
+            "words": "A place at Winter skills day",
+            "amountMinor": 2500,
+            "paidMinor": 0,
+            "owedMinor": 2500,
+            "currency": "GBP",
+            "dueOn": "2027-01-21",
+            "overdue": false,
+            "status": "open",
+            "settledOn": null,
+            "coversFrom": null,
+            "coversTo": null
+          }
+        ],
+        "settled": [
+          {
+            "id": "00000000-0000-4000-8000-000000000268",
+            "kind": "subscription",
+            "words": "Practitioner subscription",
+            "amountMinor": 6000,
+            "paidMinor": 6000,
+            "owedMinor": 0,
+            "currency": "GBP",
+            "dueOn": "2027-01-05",
+            "overdue": false,
+            "status": "paid",
+            "settledOn": "2026-12-05",
+            "coversFrom": "2027-01-05",
+            "coversTo": "2028-01-04"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000092",
+            "kind": "event",
+            "words": "A place at Writing about what changed",
+            "amountMinor": 1000,
+            "paidMinor": 1000,
+            "owedMinor": 0,
+            "currency": "GBP",
+            "dueOn": "2026-11-26",
+            "overdue": false,
+            "status": "paid",
+            "settledOn": "2026-11-17",
+            "coversFrom": null,
+            "coversTo": null
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000269",
+            "kind": "subscription",
+            "words": "Practitioner subscription",
+            "amountMinor": 6000,
+            "paidMinor": 6000,
+            "owedMinor": 0,
+            "currency": "GBP",
+            "dueOn": "2026-01-05",
+            "overdue": false,
+            "status": "paid",
+            "settledOn": "2025-11-28",
+            "coversFrom": "2026-01-05",
+            "coversTo": "2027-01-04"
+          }
+        ],
+        "terms": [
+          {
+            "id": "00000000-0000-4000-8000-000000000136",
+            "grade": {
+              "id": "00000000-0000-4000-8000-000000000011",
+              "name": "Practitioner"
+            },
+            "startsOn": "2027-01-05",
+            "endsOn": "2028-01-04"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000137",
+            "grade": {
+              "id": "00000000-0000-4000-8000-000000000011",
+              "name": "Practitioner"
+            },
+            "startsOn": "2026-01-05",
+            "endsOn": "2027-01-04"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000138",
+            "grade": {
+              "id": "00000000-0000-4000-8000-000000000011",
+              "name": "Practitioner"
+            },
+            "startsOn": "2025-01-05",
+            "endsOn": "2026-01-04"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000139",
+            "grade": {
+              "id": "00000000-0000-4000-8000-000000000011",
+              "name": "Practitioner"
+            },
+            "startsOn": "2024-01-05",
+            "endsOn": "2025-01-04"
+          }
+        ],
+        "canChangeGrade": true,
+        "canLeave": true,
+        "directory": {
+          "shown": true,
+          "forAnyone": true,
+          "about": "I run a lunch club for older people and have done for eleven years. Ask me about volunteers, rotas and getting a kitchen past an inspection.",
+          "place": "Hollinsea",
+          "link": "",
+          "showEmail": true,
+          "interestIds": [
+            "00000000-0000-4000-8000-000000000189",
+            "00000000-0000-4000-8000-000000000270"
+          ]
+        }
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "kind": "organisation",
+        "name": "Brantmoor Digital Den",
+        "number": "H1152",
+        "standing": "current",
+        "grade": {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "name": "Organisation"
+        },
+        "postNominals": "",
+        "joinedOn": "2025-01-15",
+        "endsOn": "2027-01-14",
+        "forLife": false,
+        "graceUntil": null,
+        "renewal": null,
+        "application": null,
+        "owed": [
+          {
+            "id": "00000000-0000-4000-8000-000000000271",
+            "kind": "subscription",
+            "words": "Organisation subscription",
+            "amountMinor": 9600,
+            "paidMinor": 0,
+            "owedMinor": 9600,
+            "currency": "GBP",
+            "dueOn": "2025-02-14",
+            "overdue": true,
+            "status": "open",
+            "settledOn": null,
+            "coversFrom": "2025-01-15",
+            "coversTo": "2026-01-14"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000272",
+            "kind": "subscription",
+            "words": "Organisation subscription",
+            "amountMinor": 9600,
+            "paidMinor": 0,
+            "owedMinor": 9600,
+            "currency": "GBP",
+            "dueOn": "2027-01-15",
+            "overdue": false,
+            "status": "open",
+            "settledOn": null,
+            "coversFrom": "2027-01-15",
+            "coversTo": "2028-01-14"
+          }
+        ],
+        "settled": [
+          {
+            "id": "00000000-0000-4000-8000-000000000273",
+            "kind": "subscription",
+            "words": "Organisation subscription",
+            "amountMinor": 9600,
+            "paidMinor": 9600,
+            "owedMinor": 0,
+            "currency": "GBP",
+            "dueOn": "2026-01-15",
+            "overdue": false,
+            "status": "paid",
+            "settledOn": "2025-12-21",
+            "coversFrom": "2026-01-15",
+            "coversTo": "2027-01-14"
+          }
+        ],
+        "terms": [
+          {
+            "id": "00000000-0000-4000-8000-000000000143",
+            "grade": {
+              "id": "00000000-0000-4000-8000-000000000020",
+              "name": "Organisation"
+            },
+            "startsOn": "2026-01-15",
+            "endsOn": "2027-01-14"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000144",
+            "grade": {
+              "id": "00000000-0000-4000-8000-000000000020",
+              "name": "Organisation"
+            },
+            "startsOn": "2025-01-15",
+            "endsOn": "2026-01-14"
+          }
+        ],
+        "canChangeGrade": true,
+        "canLeave": true,
+        "directory": {
+          "shown": true,
+          "forAnyone": true,
+          "about": "",
+          "place": "Low Fellgate",
+          "link": "",
+          "showEmail": false,
+          "interestIds": [
+            "00000000-0000-4000-8000-000000000270",
+            "00000000-0000-4000-8000-000000000274"
+          ]
+        }
+      }
+    ],
+    "directoryFor": "anyone",
+    "canSearchDirectory": true,
+    "interests": [
+      {
+        "id": "00000000-0000-4000-8000-000000000189",
+        "name": "Young people"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000190",
+        "name": "Older people"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000274",
+        "name": "Digital skills"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000270",
+        "name": "Fundraising"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000275",
+        "name": "Buildings and halls"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000276",
+        "name": "The coast and nature"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000277",
+        "name": "Mentoring"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000278",
+        "name": "Trustees and governance"
+      }
+    ],
+    "leavingReasons": [
+      {
+        "id": "00000000-0000-4000-8000-000000000022",
+        "name": "Cost"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000023",
+        "name": "Changed job or retired"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000024",
+        "name": "Not getting enough from it"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000025",
+        "name": "Moved away"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000026",
+        "name": "Closed or merged"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000027",
+        "name": "Died"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000028",
+        "name": "Another reason"
+      }
+    ],
+    "development": true,
+    "review": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "title": "Development records, 2025",
+      "words": "We look at a few records each year to see how members are getting on, and to learn what training to put on. It is not a test.",
+      "replyBy": "2027-01-09",
+      "status": "asked",
+      "answer": "",
+      "year": 2025
+    }
+  },
+  "GET /portal/membership/development": {
+    "year": {
+      "startsOn": "2026-04-01",
+      "endsOn": "2027-03-31",
+      "unit": "hours",
+      "done": 18.5,
+      "target": 20,
+      "byKind": [
+        {
+          "kind": "Volunteering",
+          "amount": 8
+        },
+        {
+          "kind": "Course or training",
+          "amount": 5.5
+        },
+        {
+          "kind": "Learning at work",
+          "amount": 5
+        }
+      ],
+      "plan": {
+        "aims": "I am moving from running sessions to supporting the people who run them. I need to get better at listening first.",
+        "lookingBack": "",
+        "goals": [
+          {
+            "words": "Visit two groups like ours",
+            "how": "Ask at the next members’ evening.",
+            "dueOn": "2026-09-28",
+            "doneOn": null,
+            "cameOfIt": "",
+            "id": "00000000-0000-4000-8000-000000000279"
+          }
+        ]
+      },
+      "activities": [
+        {
+          "id": "00000000-0000-4000-8000-000000000280",
+          "doneOn": "2026-09-16",
+          "kind": {
+            "id": "00000000-0000-4000-8000-000000000040",
+            "name": "Learning at work"
+          },
+          "title": "Peer visit to a food hall in the next county",
+          "amount": 5,
+          "learned": "They let people choose for themselves, and waste half of what we do.",
+          "goalId": "00000000-0000-4000-8000-000000000279",
+          "fromEvent": false,
+          "files": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000281",
+          "doneOn": "2026-07-25",
+          "kind": {
+            "id": "00000000-0000-4000-8000-000000000037",
+            "name": "Course or training"
+          },
+          "title": "Online course: accessible documents",
+          "amount": 2.5,
+          "learned": "Headings are not decoration. I have redone our two busiest leaflets.",
+          "goalId": null,
+          "fromEvent": false,
+          "files": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000282",
+          "doneOn": "2026-06-02",
+          "kind": {
+            "id": "00000000-0000-4000-8000-000000000042",
+            "name": "Volunteering"
+          },
+          "title": "Trustee of the village hall committee",
+          "amount": 8,
+          "learned": "Chairing is mostly deciding what not to talk about.",
+          "goalId": null,
+          "fromEvent": false,
+          "files": []
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000283",
+          "doneOn": "2026-04-10",
+          "kind": {
+            "id": "00000000-0000-4000-8000-000000000037",
+            "name": "Course or training"
+          },
+          "title": "Fire marshal training",
+          "amount": 3,
+          "learned": "",
+          "goalId": "00000000-0000-4000-8000-000000000279",
+          "fromEvent": false,
+          "files": []
+        }
+      ]
+    },
+    "years": [2026, 2025, 2024, 2023],
+    "yearNow": 2026,
+    "kinds": [
+      {
+        "id": "00000000-0000-4000-8000-000000000037",
+        "name": "Course or training"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000038",
+        "name": "Conference or event"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000039",
+        "name": "Reading and research"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "name": "Learning at work"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000041",
+        "name": "Mentoring or teaching"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000042",
+        "name": "Volunteering"
+      }
+    ],
+    "today": "2026-12-22",
+    "open": true
+  },
+  "GET /portal/membership/events": {
+    "currency": "GBP",
+    "coming": [
+      {
+        "id": "00000000-0000-4000-8000-000000000043",
+        "title": "Sharing a minibus: a round table",
+        "kind": "other",
+        "startsOn": "2027-01-03",
+        "endsOn": null,
+        "startsTime": "14:00",
+        "endsTime": "15:30",
+        "place": "Coldwell Staithes, Miners’ Hall",
+        "description": "For groups that own one, want one, or wish they had never bought one.",
+        "closesOn": "2026-12-31",
+        "cancelled": false,
+        "over": false,
+        "placesLeft": 0,
+        "bookAs": [],
+        "mine": null,
+        "joiningWords": ""
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "title": "Winter skills day",
+        "kind": "workshop",
+        "startsOn": "2027-01-14",
+        "endsOn": null,
+        "startsTime": "09:30",
+        "endsTime": "16:00",
+        "place": "Brantmoor Community Centre",
+        "description": "Four short sessions to choose from: books that balance, a rota that holds, a website anyone can read, and a meeting that ends on time. Lunch is included.",
+        "closesOn": "2027-01-11",
+        "cancelled": false,
+        "over": false,
+        "placesLeft": 19,
+        "bookAs": [],
+        "mine": {
+          "bookingId": "00000000-0000-4000-8000-000000000141",
+          "memberId": "00000000-0000-4000-8000-000000000001",
+          "organisation": null,
+          "attendance": "registered",
+          "charge": {
+            "id": "00000000-0000-4000-8000-000000000237",
+            "kind": "event",
+            "words": "A place at Winter skills day",
+            "amountMinor": 2500,
+            "paidMinor": 0,
+            "owedMinor": 2500,
+            "currency": "GBP",
+            "dueOn": "2027-01-21",
+            "overdue": false,
+            "status": "open",
+            "settledOn": null,
+            "coversFrom": null,
+            "coversTo": null
+          },
+          "canCancel": true,
+          "logged": false,
+          "canLog": false
+        },
+        "joiningWords": "The door is on the car park side. Coffee is from nine.\n\nTell us by the Friday before if you need anything to be able to take part."
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000044",
+        "title": "Members’ evening: who funds what",
+        "kind": "briefing",
+        "startsOn": "2027-02-01",
+        "endsOn": null,
+        "startsTime": "18:30",
+        "endsTime": "20:00",
+        "place": "Online",
+        "description": "Three funders say what they are looking for this year, and what they are tired of.",
+        "closesOn": null,
+        "cancelled": false,
+        "over": false,
+        "placesLeft": null,
+        "bookAs": [
+          {
+            "memberId": "00000000-0000-4000-8000-000000000001",
+            "name": "Jordan Heslop",
+            "priceMinor": 0
+          },
+          {
+            "memberId": "00000000-0000-4000-8000-000000000002",
+            "name": "Brantmoor Digital Den",
+            "priceMinor": 0
+          }
+        ],
+        "mine": null,
+        "joiningWords": ""
+      }
+    ],
+    "past": [
+      {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "title": "Writing about what changed",
+        "kind": "workshop",
+        "startsOn": "2026-11-26",
+        "endsOn": null,
+        "startsTime": "13:00",
+        "endsTime": "16:00",
+        "place": "Kettlewick Library, reading room",
+        "description": "Bring one story from your own work and leave with a page you could send to a funder.",
+        "closesOn": null,
+        "cancelled": false,
+        "over": true,
+        "placesLeft": 2,
+        "bookAs": [],
+        "mine": {
+          "bookingId": "00000000-0000-4000-8000-000000000090",
+          "memberId": "00000000-0000-4000-8000-000000000001",
+          "organisation": null,
+          "attendance": "attended",
+          "charge": {
+            "id": "00000000-0000-4000-8000-000000000092",
+            "kind": "event",
+            "words": "A place at Writing about what changed",
+            "amountMinor": 1000,
+            "paidMinor": 1000,
+            "owedMinor": 0,
+            "currency": "GBP",
+            "dueOn": "2026-11-26",
+            "overdue": false,
+            "status": "paid",
+            "settledOn": "2026-11-17",
+            "coversFrom": null,
+            "coversTo": null
+          },
+          "canCancel": false,
+          "logged": false,
+          "canLog": true
+        },
+        "joiningWords": ""
+      }
+    ]
+  },
+  "GET /portal/membership/grades/00000000-0000-4000-8000-000000000010": {
+    "grade": {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Friend",
+      "who": "person",
+      "summary": "For anyone who wants to hear what we do and come along.",
+      "criteria": "",
+      "postNominals": "",
+      "priceMinor": 2400,
+      "joiningMinor": 0,
+      "months": 12
+    },
+    "formId": null,
+    "answered": false
+  },
+  "GET /portal/membership/joining": {
+    "currency": "GBP",
+    "intro": "Our members are the people and groups who make things happen on this coast. They meet, learn from each other and tell us what we should be funding.",
+    "grades": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "name": "Friend",
+        "who": "person",
+        "summary": "For anyone who wants to hear what we do and come along.",
+        "criteria": "",
+        "postNominals": "",
+        "priceMinor": 2400,
+        "joiningMinor": 0,
+        "months": 12
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Practitioner",
+        "who": "person",
+        "summary": "For people who work or volunteer in community organisations on this coast.",
+        "criteria": "You have worked or volunteered in a community organisation for at least a year.\n\nPractitioners keep a record of their professional development, 20 hours a year, and we look at a few of them each year.",
+        "postNominals": "MHCF",
+        "priceMinor": 6000,
+        "joiningMinor": 1500,
+        "months": 12
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "name": "Student",
+        "who": "person",
+        "summary": "For anyone studying full time, for as long as they are.",
+        "criteria": "We ask for the name of your college or university.",
+        "postNominals": "",
+        "priceMinor": 1000,
+        "joiningMinor": 0,
+        "months": 12
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "name": "Organisation",
+        "who": "organisation",
+        "summary": "For charities, clubs and community groups of any size. Everyone in it can come to events.",
+        "criteria": "You are run for the benefit of people in Hollinsea and the villages around it.",
+        "postNominals": "",
+        "priceMinor": 9600,
+        "joiningMinor": 0,
+        "months": 12
+      }
+    ],
+    "parties": [
+      {
+        "kind": "person",
+        "organisationId": null,
+        "name": "Jordan Heslop",
+        "state": "member",
+        "gradeId": "00000000-0000-4000-8000-000000000011"
+      },
+      {
+        "kind": "organisation",
+        "organisationId": "00000000-0000-4000-8000-000000000142",
+        "name": "Brantmoor Digital Den",
+        "state": "member",
+        "gradeId": "00000000-0000-4000-8000-000000000020"
+      }
+    ]
+  },
+  "GET /public/tenants/northfield/membership": {
+    "intro": "Our members are the people and groups who make things happen on this coast. They meet, learn from each other and tell us what we should be funding.",
+    "currency": "GBP",
+    "grades": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "name": "Friend",
+        "who": "person",
+        "summary": "For anyone who wants to hear what we do and come along.",
+        "criteria": "",
+        "postNominals": "",
+        "priceMinor": 2400,
+        "joiningMinor": 0,
+        "months": 12
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Practitioner",
+        "who": "person",
+        "summary": "For people who work or volunteer in community organisations on this coast.",
+        "criteria": "You have worked or volunteered in a community organisation for at least a year.\n\nPractitioners keep a record of their professional development, 20 hours a year, and we look at a few of them each year.",
+        "postNominals": "MHCF",
+        "priceMinor": 6000,
+        "joiningMinor": 1500,
+        "months": 12
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "name": "Student",
+        "who": "person",
+        "summary": "For anyone studying full time, for as long as they are.",
+        "criteria": "We ask for the name of your college or university.",
+        "postNominals": "",
+        "priceMinor": 1000,
+        "joiningMinor": 0,
+        "months": 12
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "name": "Organisation",
+        "who": "organisation",
+        "summary": "For charities, clubs and community groups of any size. Everyone in it can come to events.",
+        "criteria": "You are run for the benefit of people in Hollinsea and the villages around it.",
+        "postNominals": "",
+        "priceMinor": 9600,
+        "joiningMinor": 0,
+        "months": 12
+      }
+    ],
+    "directory": true
+  },
+  "POST /portal/membership/directory/search": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000175",
+        "name": "Abena Jackson",
+        "organisation": false,
+        "grade": "Practitioner",
+        "postNominals": "MHCF",
+        "about": "I set up digital skills sessions in libraries, and collect stories about what people do next.",
+        "place": "Brantmoor",
+        "link": "",
+        "email": null,
+        "interests": ["Older people", "Mentoring"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000284",
+        "name": "Abena Kelly",
+        "organisation": false,
+        "grade": "Practitioner",
+        "postNominals": "MHCF",
+        "about": "",
+        "place": "Kettlewick",
+        "link": "",
+        "email": "abena.kelly@members.hollinsea.example",
+        "interests": ["Digital skills", "Fundraising"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "name": "Adam Adeyemi",
+        "organisation": false,
+        "grade": "Friend",
+        "postNominals": "",
+        "about": "I look after two old buildings that leak in different places. Happy to share what we learnt about roof grants.",
+        "place": "Kettlewick",
+        "link": "",
+        "email": null,
+        "interests": ["Digital skills", "The coast and nature"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000285",
+        "name": "Adam Brennan",
+        "organisation": false,
+        "grade": "Friend",
+        "postNominals": "",
+        "about": "Retired bookkeeper who now helps small groups with their first set of accounts.",
+        "place": "Low Fellgate",
+        "link": "",
+        "email": "adam.brennan@members.hollinsea.example",
+        "interests": ["Digital skills", "The coast and nature"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000067",
+        "name": "Aisha Sharma",
+        "organisation": false,
+        "grade": "Friend",
+        "postNominals": "",
+        "about": "I look after two old buildings that leak in different places. Happy to share what we learnt about roof grants.",
+        "place": "Kettlewick",
+        "link": "",
+        "email": null,
+        "interests": ["Young people", "Older people"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000286",
+        "name": "Alfie Bell",
+        "organisation": false,
+        "grade": "Friend",
+        "postNominals": "",
+        "about": "Retired bookkeeper who now helps small groups with their first set of accounts.",
+        "place": "Low Fellgate",
+        "link": "",
+        "email": null,
+        "interests": ["Young people", "Fundraising"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000252",
+        "name": "Amara Jackson",
+        "organisation": false,
+        "grade": "Practitioner",
+        "postNominals": "MHCF",
+        "about": "I look after two old buildings that leak in different places. Happy to share what we learnt about roof grants.",
+        "place": "Kettlewick",
+        "link": "",
+        "email": null,
+        "interests": ["Buildings and halls", "The coast and nature"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000287",
+        "name": "Ambleford Boxing Academy",
+        "organisation": true,
+        "grade": "Organisation",
+        "postNominals": "",
+        "about": "",
+        "place": "Brantmoor",
+        "link": "",
+        "email": null,
+        "interests": ["Buildings and halls", "Trustees and governance"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000288",
+        "name": "Ashcombe Vale Refugee Welcome Limited",
+        "organisation": true,
+        "grade": "Organisation",
+        "postNominals": "",
+        "about": "",
+        "place": "Hollinsea",
+        "link": "",
+        "email": null,
+        "interests": ["Buildings and halls", "The coast and nature"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000289",
+        "name": "Bethan Kelly",
+        "organisation": false,
+        "grade": "Honorary member",
+        "postNominals": "Hon MHCF",
+        "about": "I run a lunch club for older people and have done for eleven years. Ask me about volunteers, rotas and getting a kitchen past an inspection.",
+        "place": "Hollinsea",
+        "link": "",
+        "email": null,
+        "interests": ["Young people", "Older people"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000290",
+        "name": "Bethan Khan",
+        "organisation": false,
+        "grade": "Friend",
+        "postNominals": "",
+        "about": "Retired bookkeeper who now helps small groups with their first set of accounts.",
+        "place": "Low Fellgate",
+        "link": "",
+        "email": null,
+        "interests": ["Buildings and halls", "Trustees and governance"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Brantmoor Digital Den",
+        "organisation": true,
+        "grade": "Organisation",
+        "postNominals": "",
+        "about": "",
+        "place": "Low Fellgate",
+        "link": "",
+        "email": null,
+        "interests": ["Digital skills", "Fundraising"]
+      }
+    ],
+    "total": 63,
+    "nextCursor": null
+  },
+  "POST /public/tenants/northfield/membership/directory": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000175",
+        "name": "Abena Jackson",
+        "organisation": false,
+        "grade": "Practitioner",
+        "postNominals": "MHCF",
+        "about": "I set up digital skills sessions in libraries, and collect stories about what people do next.",
+        "place": "Brantmoor",
+        "link": "",
+        "email": null,
+        "interests": ["Older people", "Mentoring"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000284",
+        "name": "Abena Kelly",
+        "organisation": false,
+        "grade": "Practitioner",
+        "postNominals": "MHCF",
+        "about": "",
+        "place": "Kettlewick",
+        "link": "",
+        "email": "abena.kelly@members.hollinsea.example",
+        "interests": ["Digital skills", "Fundraising"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "name": "Adam Adeyemi",
+        "organisation": false,
+        "grade": "Friend",
+        "postNominals": "",
+        "about": "I look after two old buildings that leak in different places. Happy to share what we learnt about roof grants.",
+        "place": "Kettlewick",
+        "link": "",
+        "email": null,
+        "interests": ["Digital skills", "The coast and nature"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000285",
+        "name": "Adam Brennan",
+        "organisation": false,
+        "grade": "Friend",
+        "postNominals": "",
+        "about": "Retired bookkeeper who now helps small groups with their first set of accounts.",
+        "place": "Low Fellgate",
+        "link": "",
+        "email": "adam.brennan@members.hollinsea.example",
+        "interests": ["Digital skills", "The coast and nature"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000067",
+        "name": "Aisha Sharma",
+        "organisation": false,
+        "grade": "Friend",
+        "postNominals": "",
+        "about": "I look after two old buildings that leak in different places. Happy to share what we learnt about roof grants.",
+        "place": "Kettlewick",
+        "link": "",
+        "email": null,
+        "interests": ["Young people", "Older people"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000286",
+        "name": "Alfie Bell",
+        "organisation": false,
+        "grade": "Friend",
+        "postNominals": "",
+        "about": "Retired bookkeeper who now helps small groups with their first set of accounts.",
+        "place": "Low Fellgate",
+        "link": "",
+        "email": null,
+        "interests": ["Young people", "Fundraising"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000252",
+        "name": "Amara Jackson",
+        "organisation": false,
+        "grade": "Practitioner",
+        "postNominals": "MHCF",
+        "about": "I look after two old buildings that leak in different places. Happy to share what we learnt about roof grants.",
+        "place": "Kettlewick",
+        "link": "",
+        "email": null,
+        "interests": ["Buildings and halls", "The coast and nature"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000287",
+        "name": "Ambleford Boxing Academy",
+        "organisation": true,
+        "grade": "Organisation",
+        "postNominals": "",
+        "about": "",
+        "place": "Brantmoor",
+        "link": "",
+        "email": null,
+        "interests": ["Buildings and halls", "Trustees and governance"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000288",
+        "name": "Ashcombe Vale Refugee Welcome Limited",
+        "organisation": true,
+        "grade": "Organisation",
+        "postNominals": "",
+        "about": "",
+        "place": "Hollinsea",
+        "link": "",
+        "email": null,
+        "interests": ["Buildings and halls", "The coast and nature"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000289",
+        "name": "Bethan Kelly",
+        "organisation": false,
+        "grade": "Honorary member",
+        "postNominals": "Hon MHCF",
+        "about": "I run a lunch club for older people and have done for eleven years. Ask me about volunteers, rotas and getting a kitchen past an inspection.",
+        "place": "Hollinsea",
+        "link": "",
+        "email": null,
+        "interests": ["Young people", "Older people"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000290",
+        "name": "Bethan Khan",
+        "organisation": false,
+        "grade": "Friend",
+        "postNominals": "",
+        "about": "Retired bookkeeper who now helps small groups with their first set of accounts.",
+        "place": "Low Fellgate",
+        "link": "",
+        "email": null,
+        "interests": ["Buildings and halls", "Trustees and governance"]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Brantmoor Digital Den",
+        "organisation": true,
+        "grade": "Organisation",
+        "postNominals": "",
+        "about": "",
+        "place": "Low Fellgate",
+        "link": "",
+        "email": null,
+        "interests": ["Digital skills", "Fundraising"]
+      }
+    ],
+    "total": 63,
+    "nextCursor": null
+  }
+}

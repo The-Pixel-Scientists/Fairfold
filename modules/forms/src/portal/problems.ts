@@ -5,34 +5,38 @@
 
 import { idempotencyProblems, ProblemError } from '@pixel-scientists/domain/api';
 
-import { publicFormProblems } from '../contracts/index.ts';
+import { portalFormProblems, publicFormProblems } from '../contracts/index.ts';
 
 export interface FieldProblem {
   field: string;
   message: string;
 }
 
-export type SubmitFailure = 'form_changed' | 'proof_invalid' | 'other';
+export type SubmitFailure =
+  | 'form_changed'
+  /** Closed, full, or already answered by this person: sending again can't help. */
+  | 'form_over'
+  | 'proof_invalid'
+  | 'other';
+
+const over: readonly string[] = Object.values(portalFormProblems).map(({ type }) => type);
+
+/** The problems this module adds, whose words are its own. */
+const own = [...Object.values(publicFormProblems), ...Object.values(portalFormProblems)];
 
 export function failureOf(error: ProblemError): SubmitFailure {
   if (error.type === publicFormProblems.formChanged.type) return 'form_changed';
+  if (over.includes(error.type)) return 'form_over';
   if (error.type === publicFormProblems.proofInvalid.type) return 'proof_invalid';
   return 'other';
 }
 
-/** The words for a refusal: the catalogue's own for the two this module adds. */
+/** The words for a refusal: the catalogue's own for the problems this module adds. */
 export function wordsFor(error: unknown): string {
   if (!(error instanceof ProblemError)) {
     return 'Something went wrong. Check your connection and try again.';
   }
-  switch (failureOf(error)) {
-    case 'form_changed':
-      return publicFormProblems.formChanged.detail;
-    case 'proof_invalid':
-      return publicFormProblems.proofInvalid.detail;
-    case 'other':
-      return error.message;
-  }
+  return own.find(({ type }) => type === error.type)?.detail ?? error.message;
 }
 
 /** The answers the server refused, by the id of the question: `body.answers.f_name` is `f_name`. */

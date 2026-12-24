@@ -486,6 +486,7 @@ describe('organisation', () => {
               newValue: 'Riverside Trust',
               changedAt: '2026-11-01T09:00:00.000Z',
               changedBy: id(5),
+              clientId: null,
             },
           ],
           nextCursor: null,

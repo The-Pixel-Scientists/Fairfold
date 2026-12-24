@@ -60,7 +60,13 @@ export const form = {
   closesAt: null,
   retentionMonths: 12,
   confirmationMessage: '',
+  responseLimit: null,
+  oneEach: false,
+  closedMessage: '',
+  sendReceipt: false,
+  followUp: false,
   status: 'draft',
+  archivedAt: null,
   latestVersion: null,
   createdAt: '2027-01-04T09:00:00Z',
   updatedAt: '2027-01-04T09:00:00Z',
@@ -73,10 +79,13 @@ export const summaryOf = (over: Record<string, unknown> = {}) => ({
   kind: form.kind,
   opensAt: form.opensAt,
   closesAt: form.closesAt,
+  responseLimit: form.responseLimit,
   status: form.status,
+  archivedAt: form.archivedAt,
   latestVersion: form.latestVersion,
   updatedAt: form.updatedAt,
   responses: 0,
+  toFollowUp: null,
   ...over,
 });
 
@@ -103,6 +112,9 @@ export const responseSummary = (over: Record<string, unknown> = {}) => ({
   submittedAt: '2027-03-02T10:00:00Z',
   sentWithoutCheck: false,
   spamReason: null,
+  followUp: 'new',
+  assignedTo: null,
+  followedUpAt: null,
   ...over,
 });
 

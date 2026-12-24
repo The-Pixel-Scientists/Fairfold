@@ -12,7 +12,7 @@ import type { DB, FormsFormVersion } from '@pixel-scientists/db/generated/forms'
 import type { ExpressionBuilder } from '@pixel-scientists/db';
 import type { FormDefinition } from '@pixel-scientists/domain/forms';
 import type { DraftRow, FormRow, StaffStore, VersionRow } from '@pixel-scientists/forms/server';
-import type { FormKind, Respondents } from '@pixel-scientists/forms/contracts';
+import type { FormKind, FormSettingsInput, Respondents } from '@pixel-scientists/forms/contracts';
 
 import type { TenantTransaction } from '../database.ts';
 
@@ -44,6 +44,12 @@ const FORM_COLUMNS = [
   'closes_at',
   'retention_months',
   'confirmation_message',
+  'response_limit',
+  'one_each',
+  'closed_message',
+  'send_receipt',
+  'follow_up',
+  'archived_at',
   'created_at',
   'updated_at',
 ] as const;
@@ -83,6 +89,12 @@ async function toForms(db: Db, rows: readonly Stored[]): Promise<FormRow[]> {
     closesAt: row.closes_at,
     retentionMonths: row.retention_months,
     confirmationMessage: row.confirmation_message,
+    responseLimit: row.response_limit,
+    oneEach: row.one_each,
+    closedMessage: row.closed_message,
+    sendReceipt: row.send_receipt,
+    followUp: row.follow_up,
+    archivedAt: row.archived_at,
     latestVersion: latest.get(row.id) ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -99,6 +111,21 @@ const asDraft = (row: {
   version: row.version,
   definition: row.definition,
   updatedAt: row.updated_at,
+});
+
+const settingColumns = (settings: FormSettingsInput) => ({
+  title: settings.title,
+  description: settings.description === '' ? null : settings.description,
+  respondents: settings.respondents,
+  kind: settings.kind,
+  opens_at: settings.opensAt,
+  closes_at: settings.closesAt,
+  confirmation_message: settings.confirmationMessage,
+  response_limit: settings.responseLimit,
+  one_each: settings.oneEach,
+  closed_message: settings.closedMessage,
+  send_receipt: settings.sendReceipt,
+  follow_up: settings.followUp,
 });
 
 const text = (definition: FormDefinition | null): string | null =>
@@ -141,18 +168,30 @@ export function formsStore(tx: TenantTransaction): StaffStore {
       if (formIds.length === 0) return new Map();
       const rows = await db
         .selectFrom('forms.response')
-        .select((eb) => ['form_id', eb.fn.countAll<string>().as('responses')])
+        .select((eb) => [
+          'form_id',
+          eb.fn.countAll<string>().as('responses'),
+          eb.fn.countAll<string>().filterWhere('follow_up', '<>', 'done').as('to_follow_up'),
+        ])
         .where('form_id', 'in', formIds)
         .where('status', '=', 'submitted')
         .where('spam_reason', 'is', null)
         .groupBy('form_id')
         .execute();
-      return new Map(rows.map((row) => [row.form_id, Number(row.responses)]));
+      return new Map(
+        rows.map((row) => [
+          row.form_id,
+          { received: Number(row.responses), toFollowUp: Number(row.to_follow_up) },
+        ]),
+      );
     },
     async list({ status, kind, after, limit }) {
       let query = selectForms(db);
       if (kind !== undefined) query = query.where('kind', '=', kind);
-      if (status !== undefined) {
+      if (status !== 'every') {
+        query = query.where('archived_at', status === 'archived' ? 'is not' : 'is', null);
+      }
+      if (status === 'published' || status === 'draft') {
         query = query.where((eb) =>
           status === 'published' ? published(eb) : eb.not(published(eb)),
         );
@@ -184,13 +223,7 @@ export function formsStore(tx: TenantTransaction): StaffStore {
         .insertInto('forms.form')
         .values((eb) => ({
           tenant_id: tenant(eb),
-          title: settings.title,
-          description: settings.description === '' ? null : settings.description,
-          respondents: settings.respondents,
-          kind: settings.kind,
-          opens_at: settings.opensAt,
-          closes_at: settings.closesAt,
-          confirmation_message: settings.confirmationMessage,
+          ...settingColumns(settings),
           created_by: actor,
           updated_by: actor,
         }))
@@ -214,15 +247,28 @@ export function formsStore(tx: TenantTransaction): StaffStore {
       await db
         .updateTable('forms.form')
         .set({
-          title: settings.title,
-          description: settings.description === '' ? null : settings.description,
-          respondents: settings.respondents,
-          kind: settings.kind,
-          opens_at: settings.opensAt,
-          closes_at: settings.closesAt,
-          confirmation_message: settings.confirmationMessage,
+          ...settingColumns(settings),
           updated_by: actor,
         })
+        .where('id', '=', formId)
+        .executeTakeFirstOrThrow();
+    },
+
+    async close(formId, actor) {
+      await db
+        .updateTable('forms.form')
+        .set((eb) => ({ closes_at: eb.fn<Date>('now', []), updated_by: actor }))
+        .where('id', '=', formId)
+        .executeTakeFirstOrThrow();
+    },
+
+    async setArchived(formId, archived, actor) {
+      await db
+        .updateTable('forms.form')
+        .set((eb) => ({
+          archived_at: archived ? eb.fn<Date>('now', []) : null,
+          updated_by: actor,
+        }))
         .where('id', '=', formId)
         .executeTakeFirstOrThrow();
     },

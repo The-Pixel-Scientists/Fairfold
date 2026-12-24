@@ -21,7 +21,7 @@ import {
   FormField,
   Link,
   Select,
-  buttonClassName,
+  buttonLook,
   useLeaveGuard,
   useNavigate,
   useParams,
@@ -64,11 +64,11 @@ const ROLES: readonly { role: Role; title: string; hint: string; adding: string 
   },
 ];
 
-const backClassName = buttonClassName('secondary', 'w-full sm:w-auto');
+const backLook = buttonLook('secondary', 'w-full sm:w-auto');
 
 function Back({ applicationId }: { applicationId: string }) {
   return (
-    <Link to={applicationPath(applicationId)} className={backClassName}>
+    <Link to={applicationPath(applicationId)} {...backLook}>
       Back to your application
     </Link>
   );

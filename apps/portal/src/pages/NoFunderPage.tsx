@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DemoPersonas, Link, buttonClassName } from '@pixel-scientists/ui';
+import { DemoPersonas, Link, buttonLook } from '@pixel-scientists/ui';
 
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import { HOW_APPLYING_WORKS_PATH } from '../paths.ts';
@@ -22,10 +22,7 @@ export default function NoFunderPage() {
         <p>If you do not have the link, ask the funder to send it to you again.</p>
       </PageIntro>
       <div>
-        <Link
-          to={HOW_APPLYING_WORKS_PATH}
-          className={buttonClassName('secondary', 'w-full sm:w-auto')}
-        >
+        <Link to={HOW_APPLYING_WORKS_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
           Read how applying works
         </Link>
       </div>

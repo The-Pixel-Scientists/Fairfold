@@ -21,7 +21,13 @@ import { kindKeys } from '../words.ts';
 
 const TITLE_ID = 'form-title';
 
-/** A new form starts as a draft for people who sign in, with nothing else set. Settings come later. */
+/** The kinds that ask something of staff, so each response is followed up unless the settings say otherwise. */
+const followedUp: readonly FormKind[] = ['registration', 'enquiry', 'interest'];
+
+/**
+ * A new form starts as a draft for people who sign in, who are emailed that
+ * their response is in. Everything else is set later, in its settings.
+ */
 const start = (title: string, kind: FormKind): FormSettingsInput => ({
   title,
   description: '',
@@ -30,6 +36,11 @@ const start = (title: string, kind: FormKind): FormSettingsInput => ({
   opensAt: null,
   closesAt: null,
   confirmationMessage: '',
+  responseLimit: null,
+  oneEach: false,
+  closedMessage: '',
+  sendReceipt: true,
+  followUp: followedUp.includes(kind),
 });
 
 /** Whether trying the same submission again with its key is safe: the request may not have arrived. */

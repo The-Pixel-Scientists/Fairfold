@@ -31,6 +31,7 @@ export function Panel({
   const titleId = useId();
   return (
     <section
+      data-part="panel"
       aria-labelledby={title === undefined ? undefined : titleId}
       className={cx(
         'flex min-w-0 flex-col gap-4 rounded-lg border border-divider bg-surface p-gutter',

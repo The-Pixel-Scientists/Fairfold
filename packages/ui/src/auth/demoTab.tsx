@@ -7,7 +7,7 @@
 // it ends with the tab, is never sent anywhere, and no page asks the API
 // whether this is a demo, so an ordinary deployment makes no extra request.
 
-import { buttonClassName } from '../Button.tsx';
+import { buttonLook } from '../Button.tsx';
 
 const DEMO_TAB = 'tps.demo-tab';
 
@@ -37,7 +37,7 @@ export function isDemoTab(): boolean {
 export function DemoPersonasLink({ className }: { className?: string }) {
   if (!isDemoTab()) return null;
   return (
-    <a href="/" className={buttonClassName('primary', className)}>
+    <a href="/" {...buttonLook('primary', className)}>
       Choose another persona
     </a>
   );

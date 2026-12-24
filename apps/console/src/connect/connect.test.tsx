@@ -25,11 +25,20 @@ const client = {
   permissions: ['grants.applications.read'],
   ceiling: 'internal',
   requestsPerMinute: 120,
+  changesApproved: null,
   lastUsedAt: null,
   revokedAt: null,
   createdAt: stamp,
   updatedAt: stamp,
   secrets: [],
+};
+
+const changing = {
+  ...client,
+  name: 'Synthetic events system',
+  permissions: ['engage.mailings.read', 'engage.events.manage'],
+  ceiling: 'personal',
+  changesApproved: { membershipId: uuid(12), name: 'Synthetic Member', at: stamp, active: true },
 };
 
 const webhook = {
@@ -134,6 +143,8 @@ const api = {
   events: 'GET /console/webhook-event-types',
   secret: `POST /console/api-clients/${CLIENT}/secrets`,
   createClient: 'POST /console/api-clients',
+  updateClient: `PUT /console/api-clients/${CLIENT}`,
+  approve: `POST /console/api-clients/${CLIENT}/approval`,
 };
 
 const session = (options: Parameters<typeof consoleSession>[0] = {}) => ({
@@ -248,6 +259,90 @@ describe('the integrations page', () => {
       permissions: ['grants.applications.read'],
       ceiling: 'internal',
     });
+  });
+
+  it('ticks what a client must read once a change is chosen, and sends both', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session({ roles: ['tenant_admin'] }),
+      ...reads([], []),
+      [api.createClient]: { status: 201, body: changing },
+    });
+    openConsole('/northfield/integrations');
+
+    await user.click(await screen.findByRole('button', { name: 'New API client' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New API client' });
+    await user.type(within(dialog).getByRole('textbox', { name: /Name/ }), 'Synthetic events');
+    const changes = within(dialog).getByRole('group', { name: 'What it may create and change' });
+    expect(changes.textContent).toContain(
+      'No client can award, pay, decide, delete a record or change who has access.',
+    );
+    await user.click(within(changes).getByRole('checkbox', { name: /change events/i }));
+    await user.click(within(dialog).getByRole('button', { name: 'Make client' }));
+    // Its events carry who came, so it is not made until it may use personal data.
+    const problems = await within(dialog).findByRole('alert', { name: 'There is a problem' });
+    expect(problems.textContent).toContain('What you chose to change carries personal data.');
+    expect(sent.map((entry) => entry.key)).not.toContain(api.createClient);
+    await user.click(within(dialog).getByRole('radio', { name: /^Personal data/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Make client' }));
+
+    const request = sent.find((entry) => entry.key === api.createClient);
+    expect(request?.body).toMatchObject({
+      permissions: ['engage.mailings.read', 'engage.events.manage'],
+    });
+  });
+
+  it('changes a client from what it has now', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session({ roles: ['tenant_admin'] }),
+      ...reads([changing], []),
+      [api.updateClient]: ok(changing),
+    });
+    openConsole('/northfield/integrations');
+
+    await user.click(await screen.findByRole('button', { name: 'Change Synthetic events system' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change Synthetic events system' });
+    const limit = within(dialog).getByRole('textbox', { name: /Requests a minute/ });
+    await user.clear(limit);
+    await user.type(limit, '30');
+    await user.click(within(dialog).getByRole('button', { name: 'Save client' }));
+
+    expect(sent.find((entry) => entry.key === api.updateClient)?.body).toEqual({
+      name: 'Synthetic events system',
+      permissions: ['engage.mailings.read', 'engage.events.manage'],
+      ceiling: 'personal',
+      requestsPerMinute: 30,
+    });
+  });
+
+  it('says who approved what a client changes, and asks for it again once they have left', async () => {
+    const user = userEvent.setup();
+    const left = { ...changing, changesApproved: { ...changing.changesApproved, active: false } };
+    const sent = stubApi({
+      ...session({ roles: ['tenant_admin'] }),
+      ...reads([left], []),
+      [api.approve]: ok(changing),
+    });
+    openConsole('/northfield/integrations');
+
+    const clients = await screen.findByRole('table', { name: /API clients/ });
+    expect(clients.textContent).toContain(
+      'Synthetic Member, who is no longer active, approved its changes on',
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Approve again what Synthetic events system may change' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Approve what Synthetic events system may change?',
+    });
+    expect(
+      within(dialog)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Make and change events, and record who was invited and who came']);
+    await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    expect(sent.map((entry) => entry.key)).toContain(api.approve);
   });
 
   it('shows nothing of it to someone without access', async () => {

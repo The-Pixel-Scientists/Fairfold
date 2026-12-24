@@ -4,7 +4,8 @@
 
 import {
   dateFormatOf,
-  clientPermissions,
+  clientChangePermissions,
+  clientReadPermissions,
   modules,
   permissions,
   formatDay as writeDay,
@@ -27,13 +28,33 @@ import type {
 } from '../contracts/index.ts';
 
 /** What a client may read, in the catalogue's own words. */
-export const permissionOptions = clientPermissions.map((id) => ({
+export const readOptions = clientReadPermissions.map((id) => ({
   value: id,
   label: permissions[id].label,
 }));
 
+/**
+ * What a client may create and change. The catalogue's words say what the
+ * permission lets a member do, which is more: a client never verifies,
+ * merges, cancels or removes.
+ */
+const changeLabels: Readonly<Record<string, string>> = {
+  'party.records.manage':
+    'Change the details of organisations and people, and who works with an organisation',
+  'crm.records.manage':
+    'Add organisations and people, and record interactions, relationships and ids from other systems',
+  'crm.lists.manage': 'Make lists, and choose who is on them',
+  'impact.results.manage': 'Record and correct results, and add learning notes',
+  'engage.events.manage': 'Make and change events, and record who was invited and who came',
+};
+
+export const changeOptions = clientChangePermissions.map((id) => ({
+  value: id,
+  label: changeLabels[id] ?? permissions[id].label,
+}));
+
 export const permissionWords = (id: string): string =>
-  permissionOptions.find((option) => option.value === id)?.label ?? id;
+  [...readOptions, ...changeOptions].find((option) => option.value === id)?.label ?? id;
 
 export const ceilingOptions = [
   {
@@ -44,7 +65,7 @@ export const ceilingOptions = [
   {
     value: 'personal',
     label: 'Personal data',
-    hint: 'The client may read personal data where it holds the permission. Special category data never leaves.',
+    hint: 'The client may read and send personal data where it holds the permission. Changing anything but a list needs this. Special category data never leaves.',
   },
 ] as const;
 

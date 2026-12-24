@@ -36,14 +36,15 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Eighteen tools fill their contract today: the people and organisations tool
+Twenty-two tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
 Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`),
 Organisation Profile (`passport`), Recruitment (`people`), Case Management
-(`cases`), Funding Map (`atlas`), Integrations (`connect`) and Bid Manager
-(`finder`). Other tools join as their contributions are built.
+(`cases`), Funding Map (`atlas`), Integrations (`connect`), Bid Manager
+(`finder`), Activities (`dca`), Fundraising (`fundraising`) and Membership
+(`membership`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -127,6 +128,55 @@ What the less obvious columns mean:
 - Every column is internal. A funder with Forms switched off gets both tables
   empty.
 
+### `dca`, version 1
+
+| Table                  | One row for                                                                                                                | Columns                                                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dca_project`          | Each project of its own the organisation has, closed ones included                                                         | `id`, `reference`, `name`, `project_kind`, `stage`, `phase`, `activity`, `starts_on`, `ends_on`, `currency`, `closed_at`, `created_at`                |
+| `dca_milestone`        | Each milestone of a project                                                                                                | `id`, `project_id`, `name`, `due_on`, `done_on`                                                                                                       |
+| `dca_partner`          | Each organisation or person outside the staff on a project, once for each role                                             | `id`, `project_id`, `party_id`, `partner_role`, `from_on`, `to_on`                                                                                    |
+| `dca_budget_line`      | Each line of a project's budget                                                                                            | `id`, `project_id`, `category`, `support_cost`, `amount_minor`                                                                                        |
+| `dca_cost`             | Each cost recorded on a project, leaving out any taken out since. What is paid under a contract is in dca_contract_payment | `id`, `project_id`, `category`, `support_cost`, `spent_on`, `amount_minor`                                                                            |
+| `dca_contract`         | Each contract with a supplier, ended ones included                                                                         | `id`, `project_id`, `supplier_party_id`, `reference`, `title`, `category`, `value_minor`, `currency`, `signed_on`, `starts_on`, `ends_on`, `ended_on` |
+| `dca_contract_payment` | Each payment planned or made under a contract                                                                              | `id`, `contract_id`, `due_on`, `amount_minor`, `status`, `paid_on`                                                                                    |
+| `dca_support`          | Each time help was given to a grantee beside its money                                                                     | `id`, `grantee_party_id`, `grant_id`, `project_id`, `support_kind`, `given_on`, `minutes`                                                             |
+
+- `project_kind`, `stage`, `activity`, `partner_role`, `category` and
+  `support_kind` are the organisation's own words. `phase` says where a stage
+  falls in a project's life: `before`, `during` or `after`.
+- Amounts are in the project's currency, which is on `dca_project` and
+  `dca_contract`. `support_cost` is true where the category counts as a
+  support cost in the report on charitable activities.
+- What a project has cost is its `dca_cost` rows and the `dca_contract_payment`
+  rows that are `paid`, added together.
+- `grant_id` is the application's id in the grants tool. A payment asked for
+  through Payments is in `finance_payment` too, joined by its `source_id`.
+- Quotes, notes, reasons and the names of staff are left out. Every column is
+  internal.
+
+### `fundraising`, version 1
+
+| Table                  | One row for                                                                       | Columns                                                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fundraising_campaign` | Each campaign and each appeal inside one, closed ones included                    | `id`, `parent_id`, `name`, `campaign_kind`, `starts_on`, `ends_on`, `target_minor`, `currency`, `fund_id`, `closed_at`                                                                |
+| `fundraising_ask`      | Each sum asked of a trust, a company or a major donor, won and lost ones included | `id`, `party_id`, `ask_kind`, `stage`, `outcome`, `stage_since`, `amount_minor`, `currency`, `likelihood`, `decision_on`, `campaign_id`, `fund_id`, `closed_on`, `created_at` |
+| `fundraising_promise`  | Each regular gift and each pledge, stopped ones included                          | `id`, `promise_kind`, `donor_party_id`, `amount_minor`, `currency`, `frequency`, `method`, `starts_on`, `ends_on`, `stopped_on`, `campaign_id`, `fund_id`                             |
+| `fundraising_legacy`   | Each gift left in a will                                                          | `id`, `share`, `stage`, `outcome`, `told_on`, `estimate_minor`, `currency`, `expected_on`, `campaign_id`, `fund_id`, `closed_on`                                                      |
+| `fundraising_gift`     | Each gift that came in, leaving out any taken out since                           | `id`, `donor_party_id`, `received_on`, `amount_minor`, `currency`, `method`, `campaign_id`, `fund_id`, `promise_id`, `legacy_id`, `ask_id`                                            |
+| `fundraising_claim`    | Each Gift Aid claim, in pounds                                                    | `id`, `number`, `status`, `to_on`, `gifts`, `donations_minor`, `tax_minor`, `sent_on`, `settled_on`, `received_minor`                                                                 |
+
+- `campaign_kind`, `ask_kind`, `stage` and `method` are the organisation's own
+  words. `outcome` says where a stage leaves things: `open`, `won` or `lost`
+  for an ask, and `open`, `paid` or `lost` for a legacy.
+- Amounts are in the row's own currency. A campaign has raised what its gifts
+  come to, with those of the appeals whose `parent_id` it is.
+- `amount_minor` on `fundraising_promise` is each payment of a regular gift,
+  and the whole of a pledge.
+- `tax_minor` is what a Gift Aid claim asks for, after what it gives back.
+- `donor_party_id` and `party_id` are ids on the shared record. Notes,
+  letters, what a donor said a gift is for, the names of estates, and the names
+  and addresses on declarations are left out. Every column is internal.
+
 ### `finance`, version 1
 
 | Table                      | One row for                                             | Columns                                                                                                                                                        |
@@ -154,9 +204,10 @@ column is internal.
   report the fund: `unrestricted`, `designated`, `restricted` or `endowment`.
 - A budget now is its `amount_minor`, plus the `applied` moves to that fund
   and period, less the `applied` moves from them.
-- `source_id` is an award's or an instalment's id in the grants tool, as
-  `source_kind` says (`award` or `award_payment`). An award's payments are
-  shared between its funds in proportion unless a payment has rows of its own.
+- `source_id` is an award's or an instalment's id in the grants tool, or a
+  project's or one of its costs' in Activities, as `source_kind` says (`award`,
+  `award_payment`, `project` or `project_cost`). What is paid is shared between
+  the funds in proportion unless a payment has rows of its own.
 - Who gave a fund, what they asked for, and the reasons given for a warning
   or a move are left out. Every column is internal.
 
@@ -420,6 +471,28 @@ An application has no `person_id`, so nothing here joins to `person`: that
 someone applied for a job stays on the Recruitment pages. Scores, what anyone
 wrote, pay and equality answers stay behind too. Every column is internal. A
 funder with Recruitment switched off gets every table empty.
+
+### `membership`, version 1
+
+| Table                | One row for                                                                                                    | Columns                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `member_grade`       | Every grade of membership, those no longer in use included                                                     | `id`, `name`, `who`, `months`, `price_minor`, `development_target`, `archived_at`                                   |
+| `member`             | Everyone who has applied or belonged, people and organisations                                                 | `id`, `person_id`, `organisation_id`, `status`, `grade_id`, `joined_on`, `ended_on`, `leaving_reason`, `created_at` |
+| `member_application` | Every application to join or to change grade, without its message, its answers or what was said back           | `id`, `member_id`, `kind`, `grade_id`, `source`, `status`, `created_at`, `decided_at`                               |
+| `member_term`        | Every term of membership, with the grade it was in                                                             | `id`, `member_id`, `grade_id`, `starts_on`, `ends_on`                                                               |
+| `member_charge`      | Every amount a member was asked for, cancelled ones included                                                   | `id`, `member_id`, `kind`, `amount_minor`, `currency`, `due_on`, `status`, `settled_on`, `grade_id`                 |
+| `member_payment`     | Every payment recorded towards an amount, with refunds and corrections below nought, and without its reference | `id`, `charge_id`, `kind`, `amount_minor`, `paid_on`                                                                |
+| `member_booking`     | Every place a member took at an event, those given up included                                                 | `id`, `event_id`, `member_id`, `status`, `created_at`                                                               |
+| `member_activity`    | Every professional development activity a member logged, without its title or what they learned                | `id`, `member_id`, `done_on`, `kind`, `amount`                                                                      |
+| `member_review`      | Every member picked for a review of professional development, with how it was decided and not what was said    | `id`, `review_id`, `member_id`, `year_starts_on`, `status`, `decided_at`                                            |
+
+A member is their `person_id` or their `organisation_id`, which join to
+`person` and `organisation`. Someone belongs on a day when a `member_term`
+covers it and their `ended_on` has not passed. Amounts are in minor units, and
+adding up `member_payment` gives what was paid, less refunds and corrections.
+What anyone wrote stays behind: messages, plans, what was learned, payment
+references and directory entries. Every column is internal. A funder with
+Membership switched off gets every table empty.
 
 ## What never reaches the warehouse
 

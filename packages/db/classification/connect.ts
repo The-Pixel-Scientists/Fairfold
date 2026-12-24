@@ -77,6 +77,8 @@ export const connect = {
     permissions: internal,
     ceiling: internal,
     requests_per_minute: internal,
+    changes_approved_by: internal,
+    changes_approved_at: internal,
     last_used_at: internal,
     revoked_at: internal,
     ...times,

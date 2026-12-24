@@ -41,6 +41,11 @@ export type Fixture = {
   criterionId: string;
   /** A pending invitation. */
   invitationId: string;
+  /** A system the funder brings data from, and a matching saved for its files. */
+  importSourceId: string;
+  importMatchingId: string;
+  /** A website the funder lets show its forms. */
+  embedOriginId: string;
 };
 
 export interface Named extends Call {
@@ -84,6 +89,14 @@ const organisation = {
   legalForm: 'registered_charity',
   identifiers: [],
   registeredAddress: { line1: '1 Probe Road', town: 'Probe', postcode: 'EA1 2ST' },
+};
+export const matching = {
+  name: 'Probe',
+  sourceId: null,
+  kind: 'applications',
+  columns: [{ field: 'reference', heading: 'Probe' }],
+  choices: [],
+  dates: 'day_first',
 };
 const score = (f: Fixture) => [{ criterionId: f.criterionId, score: 1, comment: '' }];
 
@@ -836,7 +849,7 @@ export const cases: Record<string, Case> = {
     json: { values: {} },
   })),
 
-  // Settings, team and the audit log.
+  // Settings and team.
   'GET /console/settings': list(() => ({})),
   'PUT /console/settings': own(OWN_FUNDER),
   'GET /console/settings/wording': list(() => ({})),
@@ -852,6 +865,16 @@ export const cases: Record<string, Case> = {
   'DELETE /console/settings/theme/tokens': own(OWN_FUNDER),
   'PUT /console/settings/theme/logo': own(OWN_FUNDER),
   'DELETE /console/settings/theme/logo': own(OWN_FUNDER),
+  'GET /console/settings/portal-css': list(() => ({})),
+  'PUT /console/settings/portal-css/draft': own(OWN_FUNDER),
+  'DELETE /console/settings/portal-css/draft': own(OWN_FUNDER),
+  'PUT /console/settings/portal-css': own(OWN_FUNDER),
+  'DELETE /console/settings/portal-css': own(OWN_FUNDER),
+  'GET /console/settings/embed-origins': list(() => ({})),
+  'POST /console/settings/embed-origins': own(OWN_FUNDER),
+  'DELETE /console/settings/embed-origins/:originId': record((f) => ({
+    params: { originId: f.embedOriginId },
+  })),
   'GET /console/settings/modules': list(() => ({})),
   'PATCH /console/settings/modules': own(OWN_FUNDER),
   'GET /console/settings/currencies': list(() => ({})),
@@ -876,6 +899,23 @@ export const cases: Record<string, Case> = {
   })),
   'DELETE /console/team/members/:membershipId': record((f) => ({
     params: { membershipId: f.reviewerMembershipId },
+  })),
+  // Bringing data in from another system.
+  'GET /console/imports': list(() => ({})),
+  'GET /console/import-setup': list(() => ({ query: { kind: 'applications' } })),
+  'POST /console/import-sources': own(OWN_FUNDER),
+  'PUT /console/import-sources/:sourceId': record((f) => ({
+    params: { sourceId: f.importSourceId },
+    json: { name: 'Probe' },
+  })),
+  'DELETE /console/import-sources/:sourceId': record((f) => ({
+    params: { sourceId: f.importSourceId },
+  })),
+  'PUT /console/import-matchings': record((f) => ({
+    json: { ...matching, sourceId: f.importSourceId },
+  })),
+  'DELETE /console/import-matchings/:matchingId': record((f) => ({
+    params: { matchingId: f.importMatchingId },
   })),
 
   // The Field App. The walk has no phone or send of the first funder's, so an

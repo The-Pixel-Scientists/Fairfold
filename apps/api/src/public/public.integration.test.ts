@@ -162,6 +162,7 @@ describe('a tenant’s name and theme', () => {
       name: 'Test tenant',
       theme: { brandColour: defaultTheme.brandColour, preset: 'standard', hasLogo: false },
       formats: 'en-GB',
+      portalCss: false,
       open: [],
     });
   });
@@ -173,6 +174,7 @@ describe('a tenant’s name and theme', () => {
       name: 'Test tenant',
       theme: { brandColour: '#0b5394', preset: 'rounded', hasLogo: true },
       formats: 'en-GB',
+      portalCss: false,
       open: [],
     });
     expect(response.body).not.toContain(themed.id);
@@ -244,6 +246,7 @@ describe('the stylesheet of a tenant with its own tokens', () => {
       name: 'Test tenant',
       theme: { brandColour: '#0b5394', preset: 'rounded', hasLogo: false },
       formats: 'en-GB',
+      portalCss: false,
       open: [],
     });
   });
@@ -352,11 +355,11 @@ describe('the connection', () => {
     await get(`${themed.slug}/logo`);
     await get(suspended.slug);
 
-    // The name, then what each public tool has open: Grants, Volunteers and Recruitment.
-    expect(statements).toHaveLength(7);
+    // The name, then what each public tool has open: Grants, Volunteers, Recruitment and Membership.
+    expect(statements).toHaveLength(8);
     for (const statement of statements) {
       expect(statement).toMatch(
-        /app\.public_tenant(?:_logo)?\(|public_open_rounds|public_roles|public_vacancies/,
+        /app\.public_tenant(?:_logo)?\(|public_open_rounds|public_roles|public_vacancies|public_grades/,
       );
       expect(statement).not.toMatch(/set_config|current_setting|app\.tenant_id|BEGIN|SET /i);
     }

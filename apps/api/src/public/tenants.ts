@@ -6,12 +6,15 @@
 // functions, which answer for an active tenant alone. An unknown, suspended
 // or malformed slug, and a tenant with no logo, all answer the same 404.
 // The stylesheet is built from the tenant's own tokens when it has them, and
-// from its preset look when it has none or they no longer pass the checks.
+// from its preset look when it has none or they no longer pass the checks. Its
+// own CSS (ADR 0046) is cleaned each time, whatever was let in when it was saved.
 
 import { defaultTheme, formatCountryOf, type TokenSet } from '@pixel-scientists/domain/platform';
 import {
   themeCss,
   type getLogo,
+  type getPublicPortalCss,
+  type getPublicPortalCssDraft,
   type getPublicTenant,
   type getThemeCss,
 } from '@pixel-scientists/domain/platform/settings';
@@ -20,6 +23,7 @@ import type { PublicTenantRow } from '@pixel-scientists/db';
 
 import type { PublicTenants } from '../database.ts';
 import type { OpenToAll } from '../modules/types.ts';
+import { cleanPortalCss } from '../platform/settings/portal-css/clean.ts';
 import { ApiError } from '../problems.ts';
 import type { Handler } from '../routes/register.ts';
 
@@ -51,11 +55,30 @@ function stylesheet(found: PublicTenantRow, log: PublicLog | undefined): string 
   }
 }
 
+/** How many cleaned stylesheets to keep, so a busy portal's is not read afresh for each visitor. */
+const KEPT_SHEETS = 50;
+
+/** Cleans a funder's CSS on every answer, keeping the last few results by the text they came from. */
+function portalCssCleaner() {
+  const kept = new Map<string, string>();
+  return (source: string): string => {
+    const css = kept.get(source) ?? cleanPortalCss(source).css;
+    kept.delete(source);
+    kept.set(source, css);
+    const [oldest] = kept.keys();
+    if (kept.size > KEPT_SHEETS && oldest !== undefined) kept.delete(oldest);
+    return css;
+  };
+}
+
+/** `portalCss` is whether the operator lets funders use their own CSS (ADR 0046). */
 export function publicHandlers(
   tenants: PublicTenants,
   log?: PublicLog,
   openToAll: readonly OpenToAll[] = [],
+  portalCss = true,
 ) {
+  const clean = portalCssCleaner();
   const getPublicTenantHandler: Handler<typeof getPublicTenant> = async ({ input }) => {
     const found = await tenants.tenant(input.params.slug);
     if (found === undefined) throw notFound();
@@ -70,6 +93,7 @@ export function publicHandlers(
     return {
       name: found.name,
       theme: found.theme,
+      portalCss: portalCss && found.hasPortalCss,
       formats: formatCountryOf(found.formats),
       open: open.flat(),
     };
@@ -91,5 +115,23 @@ export function publicHandlers(
     };
   };
 
-  return { getPublicTenantHandler, getThemeCssHandler, getLogoHandler };
+  const ownCss = async (slug: string, draftId: string | null) => {
+    const source = portalCss ? await tenants.portalCss(slug, draftId) : undefined;
+    if (source === undefined) throw notFound();
+    return { type: 'text/css' as const, body: clean(source) };
+  };
+
+  const getPublicPortalCssHandler: Handler<typeof getPublicPortalCss> = ({ input }) =>
+    ownCss(input.params.slug, null);
+
+  const getPublicPortalCssDraftHandler: Handler<typeof getPublicPortalCssDraft> = ({ input }) =>
+    ownCss(input.params.slug, input.params.draftId);
+
+  return {
+    getPublicPortalCssHandler,
+    getPublicPortalCssDraftHandler,
+    getPublicTenantHandler,
+    getThemeCssHandler,
+    getLogoHandler,
+  };
 }

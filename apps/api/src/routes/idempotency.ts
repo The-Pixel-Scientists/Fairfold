@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Idempotency keys for create routes (ADR 0028). The key is reserved inside
+// Idempotency keys for create routes (ADR 0028), and for every change an API
+// client makes (ADR 0066). The key is reserved inside
 // the request's tenant transaction, after the policy check and before the
 // handler. A repeat of the same request answers what the route's replay
 // reader reads now; the same key with another request is refused. Nothing
@@ -19,7 +20,8 @@ type KeyTables = {
   'app.idempotency_key': {
     id: Generated<string>;
     tenant_id: string;
-    membership_id: string;
+    membership_id: string | null;
+    client_id: string | null;
     route_id: string;
     key: string;
     request_hash: Buffer;
@@ -83,8 +85,11 @@ export function requestHash(
   return createHash('sha256').update(JSON.stringify(request), 'utf8').digest();
 }
 
+/** Whose key it is. Keys are kept apart by owner, so two callers never answer for each other. */
+export type KeyOwner = { readonly membershipId: string } | { readonly clientId: string };
+
 export interface Reservation {
-  readonly membershipId: string;
+  readonly owner: KeyOwner;
   readonly routeId: string;
   readonly key: string;
   readonly hash: Buffer;
@@ -105,11 +110,15 @@ const createdId = (body: unknown): string | null => {
  */
 export async function withIdempotencyKey<T>(
   tx: TenantTransaction,
-  { membershipId, routeId, key, hash, status }: Reservation,
+  { owner, routeId, key, hash, status }: Reservation,
   create: () => Promise<T>,
   replay: (createdId: string | null) => Promise<T>,
 ): Promise<T> {
   const db = tx.$extendTables<KeyTables>();
+  const [column, ownerId] =
+    'clientId' in owner
+      ? (['client_id', owner.clientId] as const)
+      : (['membership_id', owner.membershipId] as const);
 
   // A second insert of the same key waits here for the first transaction to end.
   await setLocalLockTimeout(tx, '5s');
@@ -119,12 +128,12 @@ export async function withIdempotencyKey<T>(
       .insertInto('app.idempotency_key')
       .values((eb) => ({
         tenant_id: eb.fn<string>('app.current_tenant_id', []),
-        membership_id: membershipId,
+        [column]: ownerId,
         route_id: routeId,
         key,
         request_hash: hash,
       }))
-      .onConflict((oc) => oc.columns(['tenant_id', 'membership_id', 'route_id', 'key']).doNothing())
+      .onConflict((oc) => oc.columns(['tenant_id', column, 'route_id', 'key']).doNothing())
       .returning('id')
       .executeTakeFirst();
   } catch (error) {
@@ -147,7 +156,7 @@ export async function withIdempotencyKey<T>(
     .selectFrom('app.idempotency_key')
     .select(['request_hash', 'state', 'created_id'])
     .where('tenant_id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
-    .where('membership_id', '=', membershipId)
+    .where(column, '=', ownerId)
     .where('route_id', '=', routeId)
     .where('key', '=', key)
     .executeTakeFirst();

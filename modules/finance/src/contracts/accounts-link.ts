@@ -109,6 +109,10 @@ export const accountsPurposes = {
     label: 'Grants awarded',
     about: 'The cost of grants, for a programme or fund with no account of its own.',
   },
+  work: {
+    label: 'Work you run yourselves',
+    about: 'Payments to suppliers on your own projects, for a fund with no account of its own.',
+  },
   payable: { label: 'Grants payable', about: 'What you have awarded and not yet paid.' },
   bank: {
     label: 'Bank account',
@@ -193,6 +197,7 @@ export const accountsLinkSettingsSchema = z
     arriveAs: choice(keysOf(arriveAs), financeMessages.accountsAs),
     accounts: z.strictObject({
       grants: accountCode.nullable(),
+      work: accountCode.nullable(),
       payable: accountCode.nullable(),
       bank: accountCode.nullable(),
       returned: accountCode.nullable(),
@@ -316,7 +321,7 @@ export type AccountsKind = keyof typeof accountsKinds;
 
 /** Why a record cannot go yet. */
 export const accountsHolds = {
-  no_account: 'No account is chosen for its programme, its fund or grants as a whole.',
+  no_account: 'No account is chosen for its programme, its fund or what it pays for.',
   no_payable: 'No account is chosen for grants payable.',
   no_bank: 'No bank account is chosen.',
   other_currency: 'It is in a currency your accounts are not kept in, and a journal has to be.',

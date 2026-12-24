@@ -2,7 +2,7 @@
 
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { form, formId, version, versionSummary } from '../fixtures.test.ts';
 import { ok, openForms, permissions, setUpFormsTests, stubApi } from '../harness.test.tsx';
@@ -48,6 +48,37 @@ describe('the share page', () => {
     await user.click(screen.getByRole('button', { name: 'Copy code' }));
     expect(await screen.findByText('Copied')).toBeTruthy();
     expect(await navigator.clipboard.readText()).toBe(code());
+  });
+
+  it('draws the link as a QR code to download, named after the form', async () => {
+    const user = userEvent.setup();
+    const files: Blob[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: (file: Blob) => {
+          files.push(file);
+          return 'blob:code';
+        },
+        revokeObjectURL: vi.fn(),
+      }),
+    );
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+    openShare();
+
+    const panel = await screen.findByRole('region', { name: 'QR code' });
+    expect(
+      within(panel).getByRole('img', { name: 'QR code of the link to the form' }),
+    ).toBeTruthy();
+    await user.click(within(panel).getByRole('button', { name: 'Download for print (SVG)' }));
+
+    expect(names).toEqual(['Drop-in-feedback-QR-code.svg']);
+    expect(await files[0]?.text()).toContain('<svg xmlns=');
   });
 
   it('leaves the script out for a website that takes none, at a height staff choose', async () => {

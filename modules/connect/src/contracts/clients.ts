@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // API clients (ADR 0044): a program a funder runs on its own systems, which
-// reads Fairfold through the API. A tenant administrator makes one, chooses
-// what it may read from the permissions the catalogue marks for clients, and
-// sets whether it may read personal data. A client never holds a permission
-// that decides or changes access, and special category data never reaches
-// one.
+// reads Fairfold through the API and, where an administrator allows it,
+// creates and changes chosen kinds of record (ADR 0066). A tenant
+// administrator makes one, chooses what it may do from the permissions the
+// catalogue marks for clients, and sets whether it may use personal data. A
+// client never holds a permission that decides or changes access, and
+// special category data never reaches one.
 //
 // A client proves itself with a secret, shown once when it is made and kept
 // only as a hash. Secrets last at most 12 months; a client has up to 2 at a
@@ -14,8 +15,10 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { outsideCeilings } from '@pixel-scientists/domain/api';
 import {
+  clientChangePermissions,
   clientGrantable,
   clientPermissions,
+  clientReadFor,
   permissionSchema,
   type Permission,
 } from '@pixel-scientists/domain/platform';
@@ -50,23 +53,50 @@ const clientPermissionSchema = z
   .meta({ enum: [...clientPermissions] })
   .pipe(permissionSchema);
 
+/** Whether a client holding these creates or changes records, which a member must have approved. */
+export const changesRecords = (permissions: readonly Permission[]): boolean =>
+  permissions.some((id) => clientChangePermissions.includes(id));
+
+/**
+ * The changes a client can make with no personal data: a list holds ids and
+ * a name of its own. Every route of the others carries personal data, which
+ * apps/api's connect-guide.test.ts holds this to.
+ */
+export const changesWithoutPersonalData: readonly Permission[] = ['crm.lists.manage'];
+
+const needsPersonalData = (permissions: readonly Permission[]): boolean =>
+  permissions.some((id) => changesRecords([id]) && !changesWithoutPersonalData.includes(id));
+
 /** Making or changing a client. */
-export const clientInputSchema = z.strictObject({
-  name: line(100, connectMessages.clientName),
-  permissions: z
-    .array(clientPermissionSchema)
-    .min(1, says(connectMessages.permissions))
-    .max(20, says(connectMessages.permissions))
-    .refine(...listedOnce),
-  /** `internal` keeps personal data out; `personal` lets it through where a route carries it. */
-  ceiling: choice(outsideCeilings, connectMessages.ceiling),
-  /** The most requests the client may make in a minute. */
-  requestsPerMinute: z
-    .int(says(connectMessages.requestsPerMinute))
-    .min(1, says(connectMessages.requestsPerMinute))
-    .max(MAX_CLIENT_REQUESTS_PER_MINUTE, says(connectMessages.requestsPerMinute))
-    .default(DEFAULT_CLIENT_REQUESTS_PER_MINUTE),
-});
+export const clientInputSchema = z
+  .strictObject({
+    name: line(100, connectMessages.clientName),
+    permissions: z
+      .array(clientPermissionSchema)
+      .min(1, says(connectMessages.permissions))
+      .max(20, says(connectMessages.permissions))
+      .refine(...listedOnce)
+      .refine(
+        (held) =>
+          held.every((id) => {
+            const reads = clientReadFor(id);
+            return reads === null || held.includes(reads);
+          }),
+        says(connectMessages.readsWithChanges),
+      ),
+    /** `internal` keeps personal data out; `personal` lets it through where a route carries it. */
+    ceiling: choice(outsideCeilings, connectMessages.ceiling),
+    /** The most requests the client may make in a minute. */
+    requestsPerMinute: z
+      .int(says(connectMessages.requestsPerMinute))
+      .min(1, says(connectMessages.requestsPerMinute))
+      .max(MAX_CLIENT_REQUESTS_PER_MINUTE, says(connectMessages.requestsPerMinute))
+      .default(DEFAULT_CLIENT_REQUESTS_PER_MINUTE),
+  })
+  .refine(({ ceiling, permissions }) => ceiling === 'personal' || !needsPersonalData(permissions), {
+    ...says(connectMessages.changesNeedPersonalData),
+    path: ['ceiling'],
+  });
 
 export type ClientInput = z.infer<typeof clientInputSchema>;
 
@@ -86,6 +116,20 @@ export const clientSchema = z.object({
   permissions: z.array(permissionSchema),
   ceiling: z.enum(outsideCeilings),
   requestsPerMinute: z.int(),
+  /**
+   * Who approved what the client may change, and when: the member who last
+   * chose it (ADR 0066). They answer for the client's changes, and the audit
+   * log names them beside each. Null for a client that only reads. `active`
+   * is false once they have left the team or been suspended.
+   */
+  changesApproved: z
+    .object({
+      at: timestampSchema,
+      membershipId: idSchema,
+      name: z.string().nullable(),
+      active: z.boolean(),
+    })
+    .nullable(),
   /** When the client last exchanged a secret for a token; null if never. */
   lastUsedAt: timestampSchema.nullable(),
   revokedAt: timestampSchema.nullable(),

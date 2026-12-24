@@ -38,10 +38,10 @@ export { mailLogAddress, newMailLogToken, type MailLogDependencies } from './mai
 export { crmNewRecordHandlers, type NewRecordParties } from './new-records.ts';
 export { crmRepoint } from './repoint.ts';
 export {
+  crmImports,
   importHandlers as crmImportHandlers,
   importParser as crmImportParser,
   type ImportDependencies,
-  type NewParty,
   type ParseOutcome,
 } from './import/index.ts';
 export type { PartyReads } from './parties.ts';

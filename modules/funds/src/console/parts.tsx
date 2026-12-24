@@ -27,7 +27,7 @@ export function useParam(name: string): string {
 const sections = [
   { to: FUNDS_PATH, label: 'Overview' },
   { to: BUDGETS_PATH, label: 'Budgets' },
-  { to: `${AWARDS_PATH}?show=all`, label: 'Awards' },
+  { to: `${AWARDS_PATH}?show=all`, label: 'Awards and projects' },
   { to: MOVES_PATH, label: 'Moves' },
   { to: SETTINGS_PATH, label: 'Types and periods' },
 ];

@@ -161,6 +161,17 @@ describe('loadConfig', () => {
   });
 });
 
+describe("an organisation's own portal stylesheet", () => {
+  it('is allowed unless the operator says off, and any other word is refused', () => {
+    expect(loadConfig(deployed).portalCss).toBe(true);
+    expect(loadConfig({ ...deployed, TPS_PORTAL_CSS: 'on' }).portalCss).toBe(true);
+    expect(loadConfig({ ...deployed, TPS_PORTAL_CSS: 'off' }).portalCss).toBe(false);
+    expect(() => loadConfig({ ...deployed, TPS_PORTAL_CSS: 'no' })).toThrow(
+      'TPS_PORTAL_CSS must be on or off.',
+    );
+  });
+});
+
 describe('trusted proxies', () => {
   const TRUST = 'TPS_API_TRUST_PROXY';
 

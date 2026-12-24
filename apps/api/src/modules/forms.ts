@@ -6,7 +6,8 @@
 // responses and the anonymous routes are here; their SQL is in
 // forms-store.ts and forms-responses-store.ts, which the module's handlers
 // read and write through, and forms-public.ts, which calls the database's two
-// approved functions.
+// approved functions. The emails, and the jobs that send them, are in
+// forms-emails.ts.
 //
 // The anonymous routes and the lookup by reference need the two server keys,
 // so a server without them has neither. The party re-point (forms-repoint.ts)
@@ -14,7 +15,10 @@
 // module, whose manifest has no dependency on the db or party packages.
 
 import {
+  archiveForm,
+  closeForm,
   consoleResponseRoutes,
+  copyForm,
   createForm,
   createFormFromTemplate,
   FORM_DEFINITION_MAX_BYTES,
@@ -34,6 +38,7 @@ import {
   previewFormDraft,
   publishForm,
   publicFormRoutes,
+  restoreForm,
   saveFormDraft,
   updateFormRetention,
   updateFormSettings,
@@ -48,10 +53,12 @@ import { ensurePersonForUser, savePartyAnswers } from '@pixel-scientists/party/s
 
 import type { MemberContext } from '../context.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
+import { memberNames } from '../platform/members/names.ts';
 import { readStored as readTenantFields } from '../platform/settings/fields.ts';
 import type { TenantTransaction } from '../database.ts';
 import { route, type Route } from '../routes/register.ts';
-import { formsPublicDependencies, publicProblems } from './forms-public.ts';
+import { formsEmailJobs, queueReceipt } from './forms-emails.ts';
+import { formsPublicDependencies, portalProblems, publicProblems } from './forms-public.ts';
 import { formsResponseStore } from './forms-responses-store.ts';
 import { embedFunder, formsStore } from './forms-store.ts';
 import { formsRepoint } from './forms-repoint.ts';
@@ -65,6 +72,7 @@ const DRAFT_BODY_LIMIT_BYTES = 2 * FORM_DEFINITION_MAX_BYTES;
 export const formsComposition: ModuleFactory = ({
   database,
   embedOrigin,
+  jobs,
   log,
   mail,
   platform,
@@ -93,6 +101,10 @@ export const formsComposition: ModuleFactory = ({
     notFound: platform.notFound,
     refuse: platform.refuse,
     formChanged: publicProblems.form_changed,
+    cannotAnswer: (why) => portalProblems[why](),
+    memberNames,
+    responseReaders: (tx) => platform.membersWith(tx, 'forms.responses.read'),
+    queueReceipt: queueReceipt(jobs),
     store: formsResponseStore,
     hashKey: keys === undefined ? undefined : Buffer.from(keys.hashKey.reveal(), 'utf8'),
     ensurePerson: ensurePersonForUser,
@@ -103,10 +115,21 @@ export const formsComposition: ModuleFactory = ({
     route(consoleResponseRoutes.listResponses, responses.listResponses),
     route(consoleResponseRoutes.getResponseTotals, responses.getResponseTotals),
     route(consoleResponseRoutes.getAnswerSummary, responses.getAnswerSummary),
+    route(consoleResponseRoutes.getResponseTrend, responses.getResponseTrend),
+    route(consoleResponseRoutes.compareAnswers, responses.compareAnswers),
+    route(consoleResponseRoutes.getFormWatch, responses.getFormWatch),
+    route(consoleResponseRoutes.setFormWatch, responses.setFormWatch),
     route(consoleResponseRoutes.exportResponses, responses.exportResponses),
     route(consoleResponseRoutes.getResponse, responses.getResponse),
     route(consoleResponseRoutes.markResponseSpam, responses.markResponseSpam),
     route(consoleResponseRoutes.unmarkResponseSpam, responses.unmarkResponseSpam),
+    route(consoleResponseRoutes.followUpResponse, responses.followUpResponse),
+    route(consoleResponseRoutes.listResponseNotes, responses.listResponseNotes),
+    route(consoleResponseRoutes.addResponseNote, responses.addResponseNote, {
+      replay: ({ tx, context, input, id }) =>
+        responses.replayNote({ tx, context, input, id: platform.created(id) }),
+    }),
+    route(consoleResponseRoutes.getFollowUpsWaiting, responses.getFollowUpsWaiting),
     route(portalFormRoutes.getPortalForm, responses.getPortalForm),
     route(portalFormRoutes.getMyFormDraft, responses.getMyFormDraft),
     route(portalFormRoutes.saveMyFormDraft, responses.saveMyFormDraft),
@@ -133,6 +156,7 @@ export const formsComposition: ModuleFactory = ({
     subjectData: [formsSubjectData],
     repoints: [formsRepoint],
     warehouse: [formsWarehouse],
+    jobs: formsEmailJobs(mail),
     routes: [
       route(listForms, staff.listForms),
       route(createForm, staff.createForm, { replay: readForm }),
@@ -144,6 +168,10 @@ export const formsComposition: ModuleFactory = ({
         }),
       ),
       route(updateFormSettings, staff.updateFormSettings),
+      route(copyForm, staff.copyForm, { replay: readForm }),
+      route(closeForm, staff.closeForm),
+      route(archiveForm, staff.archiveForm),
+      route(restoreForm, staff.restoreForm),
       route(listFormRetention, staff.listFormRetention),
       route(getFormRetention, staff.getFormRetention),
       route(updateFormRetention, staff.updateFormRetention),

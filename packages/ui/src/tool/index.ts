@@ -17,13 +17,24 @@ export {
 export type { Denied } from './Page.tsx';
 export { PagedTable } from './PagedTable.tsx';
 export type { PagedTableProps } from './PagedTable.tsx';
-export { PersonPicker, PersonField } from './PersonPicker.tsx';
-export type { FoundPerson } from './PersonPicker.tsx';
+export { OwnLists } from './OwnLists.tsx';
+export { PersonPicker, PersonField, PickedField } from './PersonPicker.tsx';
+export type { Found, FoundPerson } from './PersonPicker.tsx';
+export { SearchForm } from './SearchForm.tsx';
 export { WaitingList } from './WaitingList.tsx';
 export type { WaitingItem } from './WaitingList.tsx';
 export { keep, send, moved, Entry, wrongIn, without, typedNumber } from './entries.tsx';
 export type { Kept } from './entries.tsx';
-export { TextField, AreaField, ChoiceField, named, titled } from './fields.tsx';
+export {
+  TextField,
+  AreaField,
+  ChoiceField,
+  MoneyField,
+  inCurrency,
+  minorOf,
+  named,
+  titled,
+} from './fields.tsx';
 export { useFilters, oneOf, anId, aDay, FilterSelect } from './filters.tsx';
 export type { Filters } from './filters.tsx';
 export { usePaged } from './paged.ts';

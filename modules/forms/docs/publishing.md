@@ -14,9 +14,24 @@ Open the form, then choose **Form settings**.
 3. **Opens** and **Closes** are optional and are in UK time. Leave **Opens**
    empty to open when you publish. Leave **Closes** empty to keep the form
    open. The closing time must be after the opening time.
-4. **Confirmation message** is optional. People see it after they send their
+4. **Places** is optional: how many responses the form takes, such as the seats
+   at an event. Once they are all in, nobody else can answer. When two people
+   send at once for the last place, one gets it and the other is told the form
+   is full. A response you mark as spam gives its place back.
+5. **Take one response from each person** is for forms that only people who sign in
+   answer, because nobody else can be told apart. Someone who has answered is
+   shown a link to what they sent. Leave it off for a form that more than one
+   volunteer role asks for, or people can only apply for one of those roles.
+6. **Message once the form is closed or full** is what people read when they
+   come too late. Say what they can do instead, such as join a waiting list.
+7. **Confirmation message** is optional. People see it after they send their
    answers. If you leave it empty, they see "Thank you. We have your answers."
-5. Choose **Save settings**. The page says "Settings saved."
+8. **Email people to say their response has arrived** sends your confirmation
+   message and a link to their own copy, never their answers. Only people who
+   sign in get it, because nobody else gives an address.
+9. **Follow up each response** gives staff a list to work through. See
+   [Follow up responses](responses-and-totals.md#follow-up-responses).
+10. Choose **Save settings**. The page says "Settings saved."
 
 Forms that anyone can answer cannot ask for files or answers counted only in
 totals. See [Anonymous forms and spam](anonymous-forms-and-spam.md).
@@ -69,6 +84,31 @@ The **Who can answer** setting in force when you publish is recorded on that
 version. If you change it, publish again for the change to apply to new
 answers.
 
+## Share the form
+
+Open the form and choose **Share**. The page gives you the form's link and a
+**QR code** for a poster, a leaflet or a slide. Download the code as a picture
+(PNG), or for print (SVG), which stays sharp at any size. Print it at least
+2 cm wide with its white border, and scan it once yourself first. The code is
+drawn in your browser and holds the form's link and nothing else, so nobody is
+counted or followed when they scan it.
+
+A form that anyone can answer can also sit in a page of your own website. See
+[Show a form on your own website](embedding.md).
+
+## Close, archive or bring back
+
+These are at the end of **Form settings**.
+
+- **Close form now** stops responses at once by setting the closing time to
+  now. Someone part way through cannot send, and is told so. To open the form
+  again, change or clear **Closes**.
+- **Archive form** puts away a form you have finished with. Nobody can answer
+  it, its address says "not found", and it cannot be changed. Its responses
+  stay, can still be read and followed up, and are deleted on their dates.
+- **Bring this form back** undoes that. The form is as it was, so one that had not
+  closed takes responses again.
+
 ## How long responses are kept
 
 Under **How long responses are kept**, **Months to keep responses** accepts
@@ -89,8 +129,8 @@ form with its months, and a page for each where they change it. Someone who
 may do both reaches the same list from the **Retention** button on **Forms**.
 
 The database sets each response's end date when it is sent, and no screen or
-route changes it. Deleting responses when that date passes is not available
-yet; see [Responses and totals](responses-and-totals.md).
+route changes it. A nightly job deletes responses once that date passes; see
+[Responses and totals](responses-and-totals.md).
 
 ## Rules that apply
 

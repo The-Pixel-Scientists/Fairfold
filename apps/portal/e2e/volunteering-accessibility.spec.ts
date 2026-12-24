@@ -41,9 +41,12 @@ const applicationForm = {
     status: 200,
     body: {
       id: FORM_ID,
+      state: 'open',
       title: 'Help us find you a role',
       description: '',
       closesAt: null,
+      closedMessage: '',
+      responseId: null,
       formVersionId: VERSION_ID,
       definition,
     },

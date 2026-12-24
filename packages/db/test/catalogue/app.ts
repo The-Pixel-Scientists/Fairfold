@@ -26,6 +26,8 @@ export const app: SchemaCatalogue = {
     // Public tenant pages and sign-in, with no tenant set (ADR 0019).
     ['app.public_tenant(text)', ['app_api', 'app_auth']],
     ['app.public_tenant_logo(text)', ['app_api']],
+    // A funder's own CSS for its portal by slug, with no tenant set (ADR 0046).
+    ['app.public_portal_css(text, uuid)', ['app_api']],
     // A tenant's allowed embedding origins by slug, with no tenant set (ADR 0035).
     ['app.embed_origins(text)', ['app_api']],
     // The operator command alone (ADR 0019).
@@ -79,10 +81,29 @@ export const app: SchemaCatalogue = {
           ...['tenant_id', 'brand_colour', 'preset', 'logo_type', 'tokens'].map(
             (column) => `SELECT on column app.tenant_theme.${column}`,
           ),
+          ...['tenant_id', 'css'].map((column) => `SELECT on column app.portal_css.${column}`),
         ],
         policies: [
           'app.tenant policy public_tenant_select',
           'app.tenant_theme policy public_tenant_select',
+          'app.portal_css policy public_tenant_select',
+        ],
+      },
+    ],
+    [
+      'app.public_portal_css(text, uuid)',
+      {
+        owner: 'owner_app_public_portal_css',
+        rights: [
+          'USAGE on schema app',
+          ...['id', 'slug', 'status'].map((column) => `SELECT on column app.tenant.${column}`),
+          ...['tenant_id', 'css', 'draft', 'draft_id'].map(
+            (column) => `SELECT on column app.portal_css.${column}`,
+          ),
+        ],
+        policies: [
+          'app.tenant policy public_portal_css_select',
+          'app.portal_css policy public_portal_css_select',
         ],
       },
     ],
@@ -186,17 +207,42 @@ export const app: SchemaCatalogue = {
       {
         owner: 'owner_app_apply_retention',
         // Its targets are the crm import tables (migration 0064) and form
-        // responses and their tokens (migration 0113), and closed rights
-        // requests, lifted legal holds and old breaches (migration 0435). It reads the tenant's
-        // settings, writes its own event, and releases a deleted job's file;
-        // never a column the database sets.
+        // responses and their tokens (migration 0113), closed rights
+        // requests, lifted legal holds and old breaches (migration 0435), and
+        // the names and addresses Gift Aid was claimed with, which it empties
+        // and never deletes (migration 0447). It reads the tenant's settings,
+        // writes its own event, and releases a deleted job's file; never a
+        // column the database sets.
         rights: [
           'USAGE on schema app',
           'USAGE on schema crm',
           'USAGE on schema forms',
+          'USAGE on schema fundraising',
+          'USAGE on schema party',
           'USAGE on schema privacy',
           'EXECUTE on function app.current_tenant_id()',
           'EXECUTE on function app.release_file(uuid)',
+          ...['tenant_id', 'id', 'status'].map(
+            (column) => `SELECT on column party.party.${column}`,
+          ),
+          ...['tenant_id', 'id', 'donor_party_id', 'keep_until', 'emptied_at'].map(
+            (column) => `SELECT on column fundraising.claim_line.${column}`,
+          ),
+          ...['title', 'first_name', 'last_name', 'house', 'postcode', 'emptied_at'].map(
+            (column) => `UPDATE on column fundraising.claim_line.${column}`,
+          ),
+          ...[
+            'tenant_id',
+            'id',
+            'donor_party_id',
+            'gift_id',
+            'ended_on',
+            'keep_until',
+            'emptied_at',
+          ].map((column) => `SELECT on column fundraising.declaration.${column}`),
+          ...['title', 'first_name', 'last_name', 'house', 'address', 'postcode', 'emptied_at'].map(
+            (column) => `UPDATE on column fundraising.declaration.${column}`,
+          ),
           ...['tenant_id', 'policy', 'days'].map(
             (column) => `SELECT on column app.retention_policy.${column}`,
           ),
@@ -212,6 +258,10 @@ export const app: SchemaCatalogue = {
             (column) => `SELECT on column forms.respondent_token.${column}`,
           ),
           'DELETE on forms.respondent_token',
+          ...['tenant_id', 'id', 'response_id', 'retain_until'].map(
+            (column) => `SELECT on column forms.response_note.${column}`,
+          ),
+          'DELETE on forms.response_note',
           ...['tenant_id', 'id', 'retain_until', 'respondent_person_id'].map(
             (column) => `SELECT on column forms.response.${column}`,
           ),
@@ -247,6 +297,7 @@ export const app: SchemaCatalogue = {
           'crm.import_row policy retention_delete',
           'crm.import_job policy retention_delete',
           'forms.respondent_token policy retention_delete',
+          'forms.response_note policy retention_delete',
           'forms.response policy retention_delete',
           ...[
             'rights_request',
@@ -258,6 +309,8 @@ export const app: SchemaCatalogue = {
             'breach',
             'breach_assessment',
           ].map((table) => `privacy.${table} policy retention_delete`),
+          'fundraising.claim_line policy retention_empty',
+          'fundraising.declaration policy retention_empty',
           'app.audit_event policy retention_insert',
         ],
       },

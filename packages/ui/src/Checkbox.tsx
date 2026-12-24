@@ -14,6 +14,8 @@ export interface CheckboxProps {
   /** Some of a group ticked, such as some rows of a table. The box shows a dash and is read as mixed. */
   indeterminate?: boolean;
   onCheckedChange: (checked: boolean) => void;
+  /** The id of words under the box that say more about it. */
+  'aria-describedby'?: string;
   className?: string;
 }
 
@@ -28,6 +30,7 @@ export function Checkbox({
   checked,
   indeterminate = false,
   onCheckedChange,
+  'aria-describedby': describedBy,
   className,
 }: CheckboxProps) {
   const input = useRef<HTMLInputElement>(null);
@@ -49,6 +52,7 @@ export function Checkbox({
         ref={input}
         type="checkbox"
         checked={checked}
+        aria-describedby={describedBy}
         onChange={(event) => {
           onCheckedChange(event.currentTarget.checked);
         }}

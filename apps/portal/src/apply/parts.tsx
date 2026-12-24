@@ -4,7 +4,7 @@
 // heading while it loads, a titled part of a page, the steps that follow, and
 // where focus goes when a screen opens.
 
-import { Button, Link, LoadingState, buttonClassName, cx, useLocation } from '@pixel-scientists/ui';
+import { Button, Link, LoadingState, buttonLook, cx, useLocation } from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 import { Fragment, useEffect, useId } from 'react';
 import type { ReactNode } from 'react';
@@ -87,7 +87,7 @@ export function ApplyPage<T>({ read, retry, loading, view, missing }: ApplyPageP
       {read.status === 'failed' &&
         (gone ? (
           <div>
-            <Link to={missing.to} className={buttonClassName('secondary', 'w-full sm:w-auto')}>
+            <Link to={missing.to} {...buttonLook('secondary', 'w-full sm:w-auto')}>
               {missing.link}
             </Link>
           </div>

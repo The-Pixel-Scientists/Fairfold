@@ -88,15 +88,15 @@ Every screen of a funding round, built and still in design, is in the
 | [Governance](modules/governance)         | Boards, board packs, decisions, risks, policies and incidents                                   | First version on the demo; v1.0 planned for 8 January 2027, the registers in v1.1 |
 | [Communications](modules/engage)         | Newsletters, feedback and stories, with consent                                                 | First version on the demo; v1.0 planned for 8 January 2027                        |
 | [Integrations](modules/connect)          | A plugin API, connections to other systems and controlled access for AI agents through MCP      | First version on the demo; v1.0 planned for 8 January 2027                        |
-| [Activities](modules/dca)                | A charity's own direct charitable activities, beside its grants                                 | Planned for September 2027                                                        |
+| [Activities](modules/dca)                | A charity's own projects, buying and contracts, reported beside its grants                      | First version on the demo; planned for v1.1                                       |
 | [Fund Accounting](modules/funds)         | Restricted funds, budgets, and what each award draws on                                         | First version on the demo; planned for v1.1                                       |
 | [Recruitment](modules/people)            | Fair recruitment, from the decision to recruit to an accepted offer                             | First version built on synthetic data, for v1.1                                   |
 | [Volunteers](modules/volunteers)         | Finding, checking, scheduling and thanking volunteers                                           | First version built on synthetic data, for v1.1                                   |
 | [Field App](modules/field)               | Visits and other work away from the office, on a phone with no signal                           | First version built, for v1.1                                                     |
 | [Bid Manager](modules/finder)            | Finding funders and managing bids                                                               | First version built; planned for v1.1                                             |
-| [Fundraising](modules/fundraising)       | Supporters, donations and campaigns                                                             | Planned for December 2027                                                         |
+| [Fundraising](modules/fundraising)       | Supporters, gifts, campaigns, legacies and Gift Aid, on the shared record                       | First version on the demo; planned for v1.1                                       |
 | [Case Management](modules/cases)         | Casework for the people a charity supports                                                      | First version built, for v1.1                                                     |
-| [Membership](modules/membership)         | Members, subscriptions, events and CPD                                                          | Planned for December 2027                                                         |
+| [Membership](modules/membership)         | Members, subscriptions, events and professional development                                     | First version built on synthetic data, for v1.1                                   |
 | [Funding Map](modules/atlas)             | Who funds what, and where, from the grants funders publish                                      | First version built; planned for v1.1                                             |
 | [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | First version built; planned for v1.1                                             |
 
@@ -125,6 +125,7 @@ One repository holds the platform and every tool, as a pnpm workspace
 | [`packages/db`](packages/db)         | `@pixel-scientists/db`      | Database schema, SQL migrations, row-level security, tenant context and the field classification map |
 | [`packages/ui`](packages/ui)         | `@pixel-scientists/ui`      | Accessible components, design tokens and the router shared by the console and portal                 |
 | [`packages/config`](packages/config) | `@pixel-scientists/config`  | The programme configuration schema and its validators                                                |
+| [`packages/sdk`](packages/sdk)       | `@pixel-scientists/sdk`     | A typed client for the API and a check for its webhooks, for developers outside Fairfold             |
 | [`modules`](modules)                 |                             | One folder per tool, plus the shared record (`party`); the planned tools are placeholders            |
 | [`infra`](infra)                     |                             | Docker Compose services, container images and Semgrep rules                                          |
 | [`scripts`](scripts)                 |                             | Development, test and licence-check tooling                                                          |

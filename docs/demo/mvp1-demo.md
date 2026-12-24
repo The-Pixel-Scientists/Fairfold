@@ -529,9 +529,8 @@ A role gives a right only while its tool is on.
 - **Show:** search for "Brinkholt Arts" and open the near-duplicate pair;
   compare the two records, which changes nothing; merge them, after the prompt
   to confirm it is you. Open a list and a saved segment.
-- **Avoid:** importing from a CSV file. The screen checks and confirms an
-  import but no route takes the upload yet. Reversing a merge is not built,
-  so merge only the pair you mean to show.
+- **Show too:** **Bring data in**, with two past imports from an "Old grants
+  database". Open the later one to see what it added, changed and left alone.
 - Guide: [CRM](../../modules/crm/docs/index.md).
 
 ### Due Diligence

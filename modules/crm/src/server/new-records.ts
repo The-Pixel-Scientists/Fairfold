@@ -26,7 +26,11 @@ export interface NewRecordParties {
   create(
     tx: Tx,
     party: NewParty,
-    by: { readonly membershipId: string; readonly permission?: NewPartyPermission },
+    by: {
+      readonly membershipId: string;
+      readonly permission?: NewPartyPermission;
+      readonly clientId?: string;
+    },
   ): Promise<string>;
 }
 
@@ -113,9 +117,11 @@ export function crmNewRecordHandlers(deps: CrmDependencies, parties: NewRecordPa
     input,
   }: Args<{ body: NewParty }>): Promise<{ id: string; kind: NewParty['kind'] }> {
     const party = input.body;
+    const { client } = context.session;
     const id = await parties.create(tx, party, {
       membershipId: context.membership.id,
       permission: 'crm.records.manage',
+      ...(client === undefined ? {} : { clientId: client.id }),
     });
     await context.audit.record({
       action: `party.${party.kind}.created`,

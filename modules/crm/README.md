@@ -13,6 +13,8 @@ email address or identifier.
 - Possible duplicates, a side-by-side comparison, and merges that a named
   member of staff confirms.
 - Lists and saved segments. Neither is consent to contact anyone.
+- Imports from a CSV file that add records and, matched by their reference in
+  the system they came from, update them.
 - Through the API only for now: verifying an identifier, adding a person to
   an organisation, and recording a note, call, meeting or email.
 
@@ -20,7 +22,7 @@ The [guides](docs/index.md) say which jobs have a screen today.
 
 ## What comes later
 
-- Links to other systems, such as Twenty or Salesforce.
+- Sending changes back to another system.
 
 ## Switching it on
 

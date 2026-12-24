@@ -16,6 +16,7 @@ import { useHandlers } from './uses.ts';
 export { fundsApprovalKinds } from './approvals.ts';
 export { fundsSubjectRules } from './audit.ts';
 export type { FundsContext, FundsDependencies, SourceUse, UseSource } from './context.ts';
+export { namedFunds, type FundName } from './names.ts';
 export { fundParts, type FundPart } from './parts.ts';
 export { fundsRepoint } from './repoint.ts';
 export { fundsSearch } from './search.ts';

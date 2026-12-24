@@ -1,0 +1,176 @@
+# Membership
+
+Choose **Membership** in the main navigation. It keeps who your members are,
+what they owe, what they come to and how they develop. If it is not there,
+switch the module on first ([Modules](modules.md)).
+
+## Who can do what
+
+| Task                                                  | Permission                                                               |
+| ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| See members, applications, amounts, events, figures   | View members, applications and what members owe                          |
+| Add and change members, renew, lapse, record who left | Work with members: add and change them, renew, lapse and record who left |
+| Accept or turn down an application                    | Decide who becomes a member                                              |
+| Ask for money and record payments                     | Ask members for money, and record what they paid                         |
+| Plan events, give places, record who came             | Run members' events: places, prices and who came                         |
+| Read development records and evidence                 | View members' professional development and evidence                      |
+| Pick a sample and decide each record                  | Review professional development by sample                                |
+| Change grades, prices, rules and lists                | Set up membership: grades, prices, renewals, lists and the directory     |
+
+**Administrator** and **Membership manager** have all eight. Change who has
+what under [Team and roles](team-and-roles.md). Deciding an application asks
+people to confirm who they are if they signed in a while ago.
+
+## Set it up
+
+The first time you open **Membership**, choose **Use the suggested set-up**.
+Then open **Settings** and make it yours. Nobody can apply until you open a
+grade.
+
+- **Grades and prices.** Name your grades and say who can hold each: people,
+  organisations or either. Give a price for a term, how many months a term
+  lasts (leave it empty for life) and a joining fee if you have one. A grade can
+  give letters to use after a name, ask for an amount of development each year
+  and have a form of its own. A new price is for the next term: nobody who has
+  been asked already is asked again. Prices are in your organisation's currency,
+  and stay in the one they are in once you have asked anyone to pay.
+- **When a term starts and ends.** Each member's year can run from the day they
+  joined, or everyone's can start in the same month. With one year for all, you
+  can ask someone who joins part way through, or renews after their days
+  allowed have run out, for only the months left. Tick **A new member's first
+  term starts only once they have paid** if you want the money first.
+- **Someone else approves each application.** The person who asks for approval
+  cannot give it.
+- **Asking people to pay and to renew.** How long they have to pay, how long
+  before the end of a term you ask for the next one, when to remind them, and
+  how long after the end they keep what members get. **How to pay** is shown
+  beside everything a member owes, so put your account details there.
+- **What people see.** A welcome for the portal, and whether the directory is
+  for anyone, for members only, or switched off.
+- **Professional development.** Whether members log it here, what you count it
+  in, such as hours or points, and the month the year starts.
+- **Lists.** Reasons for leaving, ways to pay, reasons for writing off, kinds
+  of development, and interests for the directory.
+
+Taking a grade or a name off a list keeps it on the records that have it.
+
+## Answer applications
+
+People apply on your portal, for themselves or for an organisation the shared
+record says they are a contact of. You can also add a member yourself under
+**Members**.
+
+Open an application to read what they sent beside what the grade asks for, then
+choose **Accept** or **Do not accept**. Before you accept, you see what they
+will be asked to pay. What you write with the answer shows on the portal. A
+member who asks for another grade goes through the same steps, and their
+membership carries on as it is until you answer.
+
+## Renew, lapse and leave
+
+Fairfold asks for the next term once, when the time you set begins, and sends
+the reminders you chose. It asks at the price of the grade that day. The next
+term starts when it is paid for. A grade that costs nothing is renewed when the
+member chooses **Renew** or you do it for them.
+
+When a term ends and is not renewed, the member is **Late to renew** and keeps
+what members get. After the days you allow, they show under **Time to renew has
+run out**. **Nothing lapses on its own.** Tick the members, choose **Let
+membership lapse**, and it ends for those whose term is over.
+
+**Record leaving** ends a membership on the day you give. A subscription for a
+term that has not started is cancelled, and so is a change of grade they had asked
+for. What someone owes for time they had stays, and you can write it off. Someone
+who comes back is given what was left of a term you had asked them to pay for,
+unless you gave some of the money back.
+
+**Change grade** starts the new grade today. Their term ends when it was going
+to, and they pay the new price from the next term. If you have asked for that term
+already, what they owe changes to the new grade's price and length. If they have
+paid part of it, the price stays as it was, and you can ask for the difference or
+give it back. Someone who moves from a grade for life gets an end to their term.
+
+## Money
+
+Fairfold records what members owe and what they paid. It does not take payments
+or read your bank account.
+
+Every subscription, joining fee and event place is an amount under **Money**.
+Open one to record a payment, a refund or a change. Paying part leaves the rest
+owed. To go through a bank statement, tick several amounts and choose **Record
+as paid**.
+
+- If you made a mistake, choose **Take back** beside the payment. The payment
+  and the correction both stay in the history.
+- **Write off** ends an amount without a payment. Tick **They still get the
+  membership it was for** when you waive a fee.
+- Refunding everything that was paid cancels the amount.
+
+Do not type card numbers anywhere. A reference is only for finding the payment
+on your statement. Prices include whatever tax you charge: Fairfold does not
+work out VAT.
+
+## Events for members
+
+Choose **Plan an event**. It is an event in
+[Communications](communications.md) as well, so its title, day and place are in
+both. Say how many places there are, when booking closes and what each grade
+pays. Someone who has a place and something to pay finds it with the rest of
+what they owe.
+
+Members book on the portal while they are up to date or late to renew.
+For an organisation, choose which of its contacts is coming. Afterwards, tick
+who came and choose what to record. People who came can add the event to their
+development record.
+
+## Professional development
+
+On the portal, members write a plan, set goals, log what they did and add
+evidence such as a certificate. They can change this year and the two before
+it. **Development** shows how much each member has logged against what their
+grade asks for. The page notes in the audit log that you read someone's record.
+
+To check a sample, choose **Reviews**, then **Start a review**. Pick the year,
+the grades and how many members. Fairfold draws them at random and keeps how it
+did, so you can show the draw was fair. Members are asked to send their record
+by the day you choose, and cannot change it while you look.
+
+**A person decides each record.** Fairfold shows how much was logged and never
+says whether it is enough. Choose met, not met, send it back with a question,
+or excuse them. Someone cannot decide their own. A review closes once every
+member in it is decided.
+
+## The directory
+
+Members are in the directory only if they say so, and it shows only their name,
+their grade and what they write there. They choose whether to show their email
+address. It leaves out anyone whose membership has ended. If you open it to
+anyone, people can search it without signing in. Members who were in it before
+then are still shown to other members only, until they save their entry again. The
+portal tells them so.
+
+## Emails
+
+Members are told by email that there is something to read on the portal. The
+email does not say what they owe or how an application went. For an
+organisation, it goes to the contacts who look after the membership. The
+**Emails** tab on a member's page shows what was sent and whether it arrived.
+If an application has no email address, its page says so.
+
+## Figures
+
+**Figures** shows how many members you had at the end of each month, who joined
+and who went, how many terms were renewed and what was paid, for one grade or
+all of them. Someone whose term has run out is not counted until they renew.
+Membership is also in the warehouse, so you can build your own reports in
+[Reporting](reporting.md).
+
+## When someone asks about their data
+
+A person's copy of their data includes their membership, what they paid, their
+events, their development record and what your staff wrote about them. It lists
+their evidence files without holding them, so download those from the member's
+**Development** tab if they ask. Erasing a person clears everything written by
+them or about them, deletes their evidence and takes them out of the directory.
+Amounts and days stay, with no name, so your accounts still add up. Records are
+kept until then: Membership has no time limit of its own.

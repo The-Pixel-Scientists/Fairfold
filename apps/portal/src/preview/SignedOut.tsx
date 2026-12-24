@@ -5,7 +5,7 @@
 // Club application was sent, so the work it keeps is the draft still open.
 // Nothing here ends a real session.
 
-import { Link, buttonClassName } from '@pixel-scientists/ui';
+import { Link, buttonLook } from '@pixel-scientists/ui';
 
 import { PageColumn } from '../PageColumn.tsx';
 import { HOME_PATH } from '../paths.ts';
@@ -33,7 +33,7 @@ export default function SignedOut() {
 
       <div className="flex flex-col gap-4">
         <div>
-          <Link to={HOME_PATH} className={buttonClassName('primary', 'w-full sm:w-auto')}>
+          <Link to={HOME_PATH} {...buttonLook('primary', 'w-full sm:w-auto')}>
             Sign in again
           </Link>
         </div>

@@ -10,7 +10,9 @@ import type { ReactNode } from 'react';
  */
 export function PageColumn({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 py-4 sm:py-10">{children}</div>
+    <div data-part="column" className="mx-auto flex w-full max-w-2xl flex-col gap-8 py-4 sm:py-10">
+      {children}
+    </div>
   );
 }
 
@@ -24,7 +26,7 @@ export interface PageIntroProps {
 /** The page's heading, and the few plain sentences under it that say what this screen is for. */
 export function PageIntro({ title, breadcrumbs, children }: PageIntroProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <div data-part="intro" className="flex flex-col gap-4">
       {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
       <PageHeading className="text-3xl sm:text-4xl">{title}</PageHeading>
       {children ? (

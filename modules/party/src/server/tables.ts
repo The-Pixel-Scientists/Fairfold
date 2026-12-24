@@ -99,6 +99,7 @@ type PartyTables = {
     old_value: string | null;
     new_value: string | null;
     changed_by: string | null;
+    client_id: Generated<string | null>;
     changed_at: Generated<Date>;
   };
   'party.consent': {

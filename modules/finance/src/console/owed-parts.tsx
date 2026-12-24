@@ -3,6 +3,7 @@
 // What the pages about money owed, and about the accounts package, share.
 
 import {
+  AccessAdvice,
   EmptyState,
   Link,
   Notice,
@@ -51,7 +52,7 @@ export function PaymentsScreen({
         <>
           <PageHeading>{title}</PageHeading>
           <EmptyState title="You cannot see this page">
-            <p>Ask an administrator at your organisation if you need it.</p>
+            <AccessAdvice>Ask an administrator at your organisation if you need it.</AccessAdvice>
           </EmptyState>
         </>
       )}
