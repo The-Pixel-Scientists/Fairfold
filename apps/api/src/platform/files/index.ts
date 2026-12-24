@@ -52,6 +52,13 @@ export type {
   UploadRef,
 } from './types.ts';
 
+/**
+ * How long a scanner has to say it is still there after a scan it could not
+ * finish. The upload's transaction is open and idle meanwhile, and the
+ * database closes one idle for 60 seconds.
+ */
+const STILL_THERE_MS = 3000;
+
 /** clamd for a file too large to hold, with longer to send and scan it. */
 const largeScan =
   (settings: FileSettings): ScanStream =>
@@ -66,8 +73,12 @@ export function createFileService(
   parts: { readonly storage?: UploadStorage; readonly jobs?: JobSender } = {},
 ): FileService {
   const slots = createSlots(settings.maxStores);
-  const versionNow = () => signatureVersion(settings.clamd);
-  const version = cachedVersion(versionNow);
+  const version = cachedVersion(() => signatureVersion(settings.clamd));
+  const versionNow = () =>
+    signatureVersion({
+      ...settings.clamd,
+      timeoutMs: Math.min(settings.clamd.timeoutMs, STILL_THERE_MS),
+    });
   const scanBytes = (bytes: Uint8Array) => scan(settings.clamd, bytes);
   const store = createStore({ storage, scan: scanBytes, slots, version, versionNow });
   const sending = {

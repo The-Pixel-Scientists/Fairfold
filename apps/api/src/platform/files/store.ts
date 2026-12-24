@@ -31,7 +31,7 @@ export interface StoreDependencies {
   readonly slots: Slots;
   /** clamd's signature version now, or null if it cannot say. */
   readonly version: () => Promise<number | null>;
-  /** The same, always asked of clamd itself. */
+  /** The same, always asked of clamd itself, and answered within a few seconds. */
   readonly versionNow: () => Promise<number | null>;
 }
 
@@ -73,7 +73,8 @@ export function createStore(deps: StoreDependencies) {
       const version = await deps.version();
       const verdict = await deps.scan(bytes);
       // An error may be the file's, such as a password, or a scanner that is not there: ask which.
-      if (verdict === 'error' && (await deps.versionNow()) === null) {
+      // One that gave no version has said so already, and each wait holds the transaction open.
+      if (verdict === 'error' && (version === null || (await deps.versionNow()) === null)) {
         throw new ApiError(503, scannerAwayMessage, { reason: 'scanner_unavailable' });
       }
       const changes = {
