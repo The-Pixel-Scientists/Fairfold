@@ -235,6 +235,10 @@ load_secrets() {
   done
   export_secret storage_identities "$(storage_identities)"
   export_secret storage_security "$(storage_security)"
+  # The file store reads both only as it starts, and Compose does not restart a
+  # service because its secrets changed. compose.yaml labels it with this digest.
+  TPS_STORAGE_SETTINGS_DIGEST=$({ storage_identities; storage_security; } | sha256sum | cut -d' ' -f1)
+  export TPS_STORAGE_SETTINGS_DIGEST
   if [ -s "$SECRETS_DIR/smtp_password" ]; then
     keep_secret smtp_password
     export_secret smtp_password "${SECRET[smtp_password]}"
