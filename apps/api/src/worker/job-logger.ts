@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The logger the job wrapper gets. It keeps queue name, job id, request id,
-// error code and payload paths only, never the error itself, so no message
-// from Postgres reaches a log, and counts each failure by queue and code.
+// error code, payload paths and the error, of which the logger writes what
+// serializeError() keeps: its class, its SQLSTATE and the words of an error
+// we wrote, such as the status the file store answered. No message from
+// Postgres or a library reaches a log. It counts each failure by queue and code.
 
 import type { JobLogger } from '@pixel-scientists/db/jobs';
 
@@ -20,9 +22,9 @@ export interface RunLogger extends JobLogger {
 
 export function jobLogger(log: Log): RunLogger {
   return {
-    error({ queue, jobId, requestId, code, paths }, message) {
+    error({ err, queue, jobId, requestId, code, paths }, message) {
       if (typeof queue === 'string' && typeof code === 'string') recordJobFailure({ queue, code });
-      log.error({ queue, jobId, requestId, code, paths }, message);
+      log.error({ queue, jobId, requestId, code, paths, err }, message);
     },
     info({ queue, jobId, policy, table, deleted, anonymised }, message) {
       log.info({ queue, jobId, policy, table, deleted, anonymised }, message);

@@ -49,6 +49,8 @@ export interface PrepareJob {
     readonly entityId: string;
     readonly changes: AuditChanges;
   }) => Promise<void>;
+  /** Logs the error behind a failure this job records on the run, keeping nothing that can hold a value. */
+  readonly recordsFailure?: ((code: string, error: unknown) => void) | undefined;
 }
 
 /** `done`: the run is prepared, failed or already finished. `missing`: no such run in this tenant. */
@@ -97,6 +99,7 @@ export function preparePublication(deps: PreparationDependencies) {
             .execute();
         } catch (error) {
           outcome.code = error instanceof Failure ? error.code : 'output_failed';
+          job.recordsFailure?.(outcome.code, error);
           throw error;
         }
       });

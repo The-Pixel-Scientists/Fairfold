@@ -151,27 +151,33 @@ export function erasureJob(deps: ErasureDependencies): ModuleJob<(typeof erasure
       const parties = target.subjects.map((subject) => subject.partyId);
       if (await deps.held(trx, parties)) return fail('precondition_failed', partyId);
 
-      const erased = await attempt(trx, async () => {
-        await db
-          .updateTable('app.job_request')
-          .set({ status: 'running' })
-          .where('id', '=', requestId)
-          .execute();
-        const counts = await runErasure(trx, deps.contributions, target.subjects);
-        for (const subject of target.subjects) {
-          await trx
-            .selectNoFrom((eb) =>
-              eb.fn('app.destroy_subject_key', [eb.val(subject.partyId)]).as('destroyed'),
-            )
+      const erased = await attempt(
+        trx,
+        async () => {
+          await db
+            .updateTable('app.job_request')
+            .set({ status: 'running' })
+            .where('id', '=', requestId)
             .execute();
-        }
-        await recordAudit(trx, actor, {
-          action: 'platform.erasure.completed',
-          entityId: requestId,
-          subjectPartyId: partyId,
-          changes: countsAsChanges(counts),
-        });
-      });
+          const counts = await runErasure(trx, deps.contributions, target.subjects);
+          for (const subject of target.subjects) {
+            await trx
+              .selectNoFrom((eb) =>
+                eb.fn('app.destroy_subject_key', [eb.val(subject.partyId)]).as('destroyed'),
+              )
+              .execute();
+          }
+          await recordAudit(trx, actor, {
+            action: 'platform.erasure.completed',
+            entityId: requestId,
+            subjectPartyId: partyId,
+            changes: countsAsChanges(counts),
+          });
+        },
+        (error) => {
+          job.recordsFailure?.('internal', error);
+        },
+      );
       if (!erased) return fail('internal', partyId);
     },
   };

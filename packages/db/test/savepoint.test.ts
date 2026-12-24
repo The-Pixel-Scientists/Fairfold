@@ -78,6 +78,27 @@ describe('attempt()', { timeout: 30_000 }, () => {
     expect(await written(db, tenant, [before, undone, after])).toEqual([before, after].sort());
   });
 
+  it.each(failures)(
+    'hands the error to the caller that asks for it when it %s',
+    async (_, fail) => {
+      const dropped: unknown[] = [];
+      const after = randomUUID();
+      await withTenant(db, tenant, async (trx) => {
+        await attempt(
+          trx,
+          async () => {
+            await fail(trx);
+          },
+          (error) => dropped.push(error),
+        );
+        await write(trx, after);
+      });
+
+      expect(dropped).toEqual([expect.any(Error)]);
+      expect(await written(db, tenant, [after])).toEqual([after]);
+    },
+  );
+
   it('undoes an inner attempt that finished when the outer work fails', async () => {
     const [outer, inner, after] = [randomUUID(), randomUUID(), randomUUID()];
 

@@ -168,48 +168,54 @@ export function subjectAccessJob(
       }
 
       let failure: JobErrorCode = 'internal';
-      const made = await attempt(trx, async () => {
-        await db
-          .updateTable('app.job_request')
-          .set({ status: 'running' })
-          .where('id', '=', requestId)
-          .execute();
-        const data = await collectSubjectAccess(trx, deps.contributions, deps.mergeSet, partyId);
-        if (!isPerson(data)) {
-          failure = 'not_found';
-          throw new JobError('not_found');
-        }
-        // The class was fixed when the request was made: the file may not hold more than it says.
-        if (isHigherThan(outputSensitivity(data), request.output_sensitivity)) {
-          failure = 'precondition_failed';
-          throw new JobError('precondition_failed');
-        }
-        const chunks = exportChunks(
-          {
-            tenantId: request.tenant_id,
+      const made = await attempt(
+        trx,
+        async () => {
+          await db
+            .updateTable('app.job_request')
+            .set({ status: 'running' })
+            .where('id', '=', requestId)
+            .execute();
+          const data = await collectSubjectAccess(trx, deps.contributions, deps.mergeSet, partyId);
+          if (!isPerson(data)) {
+            failure = 'not_found';
+            throw new JobError('not_found');
+          }
+          // The class was fixed when the request was made: the file may not hold more than it says.
+          if (isHigherThan(outputSensitivity(data), request.output_sensitivity)) {
+            failure = 'precondition_failed';
+            throw new JobError('precondition_failed');
+          }
+          const chunks = exportChunks(
+            {
+              tenantId: request.tenant_id,
+              subjectPartyId: partyId,
+              createdAt: new Date().toISOString(),
+            },
+            withMonitoringNotice(data),
+          );
+          const fileId = await deps.outputs.store(trx, {
+            name: 'subject-access-export.json',
+            contentType: 'application/json',
+            bytes: Buffer.concat(Array.from(chunks, (chunk) => Buffer.from(chunk, 'utf8'))),
+            createdBy: request.requested_by,
+          });
+          await db
+            .updateTable('app.job_request')
+            .set({ status: 'ready', output_file_id: fileId })
+            .where('id', '=', requestId)
+            .execute();
+          await recordAudit(trx, actor, {
+            action: 'platform.subject_access.completed',
+            entityId: requestId,
             subjectPartyId: partyId,
-            createdAt: new Date().toISOString(),
-          },
-          withMonitoringNotice(data),
-        );
-        const fileId = await deps.outputs.store(trx, {
-          name: 'subject-access-export.json',
-          contentType: 'application/json',
-          bytes: Buffer.concat(Array.from(chunks, (chunk) => Buffer.from(chunk, 'utf8'))),
-          createdBy: request.requested_by,
-        });
-        await db
-          .updateTable('app.job_request')
-          .set({ status: 'ready', output_file_id: fileId })
-          .where('id', '=', requestId)
-          .execute();
-        await recordAudit(trx, actor, {
-          action: 'platform.subject_access.completed',
-          entityId: requestId,
-          subjectPartyId: partyId,
-          changes: { 'app.job_request.output_file_id': { after: fileId } },
-        });
-      });
+            changes: { 'app.job_request.output_file_id': { after: fileId } },
+          });
+        },
+        (error) => {
+          job.recordsFailure?.(failure, error);
+        },
+      );
       if (!made) return fail(failure, partyId);
     },
   };

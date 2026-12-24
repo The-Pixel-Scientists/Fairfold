@@ -146,6 +146,7 @@ export function auditLogExportJob(
           });
         } catch (error) {
           if (error instanceof JobError) code = error.code;
+          job.recordsFailure?.(code, error);
           throw error;
         }
       });

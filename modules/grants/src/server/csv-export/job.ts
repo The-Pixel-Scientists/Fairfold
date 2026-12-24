@@ -50,6 +50,8 @@ export interface CsvExportJob {
     readonly entityId: string;
     readonly changes: AuditChanges;
   }) => Promise<void>;
+  /** Logs the error behind a failure this job records on the request, keeping nothing that can hold a value. */
+  readonly recordsFailure?: ((code: string, error: unknown) => void) | undefined;
 }
 
 /**
@@ -126,30 +128,36 @@ export function makeCsvExport(deps: CsvExportJobDependencies) {
 
     // Making the file runs in a savepoint: if the data or the writer fails, nothing of it stays,
     // and the request ends `failed` in the same commit, with no message from the failure.
-    const made = await attempt(tx, async () => {
-      const timeZone = await deps.tenantTimeZone(tx, await tenantOf(tx));
-      const cells = await exportCells(tx, view, rows, timeZone);
-      const fileId = await deps.store(tx, {
-        heading: plan.heading,
-        rows: cells,
-        fileName: `saved-view-${new Date().toISOString().slice(0, 10)}.csv`,
-        requesterId: request.requested_by,
-      });
-      await db
-        .updateTable('app.job_request')
-        .set({ status: 'ready', output_file_id: fileId })
-        .where('id', '=', job.jobRequestId)
-        .execute();
-      await job.audit({
-        action: 'platform.document.generated',
-        entityId: job.jobRequestId,
-        changes: {
-          'app.file.id': { after: fileId },
-          'grants.saved_view.id': { after: view.id },
-          'grants.application.id': { before: null, after: rows.length },
-        },
-      });
-    });
+    const made = await attempt(
+      tx,
+      async () => {
+        const timeZone = await deps.tenantTimeZone(tx, await tenantOf(tx));
+        const cells = await exportCells(tx, view, rows, timeZone);
+        const fileId = await deps.store(tx, {
+          heading: plan.heading,
+          rows: cells,
+          fileName: `saved-view-${new Date().toISOString().slice(0, 10)}.csv`,
+          requesterId: request.requested_by,
+        });
+        await db
+          .updateTable('app.job_request')
+          .set({ status: 'ready', output_file_id: fileId })
+          .where('id', '=', job.jobRequestId)
+          .execute();
+        await job.audit({
+          action: 'platform.document.generated',
+          entityId: job.jobRequestId,
+          changes: {
+            'app.file.id': { after: fileId },
+            'grants.saved_view.id': { after: view.id },
+            'grants.application.id': { before: null, after: rows.length },
+          },
+        });
+      },
+      (error) => {
+        job.recordsFailure?.('internal', error);
+      },
+    );
     if (!made) return fail('internal');
     return 'done';
   };

@@ -258,6 +258,7 @@ async function logWaiting(
       if (!done) {
         // An outage is retried with the message still waiting; anything else is a message Fairfold cannot read.
         if (failure instanceof ApiError && failure.status === 503) throw failure;
+        job.recordsFailure?.('unreadable', failure);
         outcome = { status: 'refused', problem: 'unreadable' };
       }
     }

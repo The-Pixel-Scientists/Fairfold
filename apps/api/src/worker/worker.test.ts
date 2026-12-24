@@ -13,6 +13,9 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { captureLogs } from '../../test/support.ts';
+import { createLogger } from '../logger.ts';
+import { SafeError } from '../serialize-error.ts';
 import { jobActor } from './job-actor.ts';
 import { jobLogger } from './job-logger.ts';
 import { handlerRegistry } from './registry.ts';
@@ -103,6 +106,48 @@ describe('the job audit actor and logger', () => {
     );
     expect(JSON.stringify(error.mock.calls)).not.toContain('secret');
     expect(error.mock.calls[0]?.[0]).toMatchObject({ queue: 'q', jobId: 'j', code: 'internal' });
+  });
+
+  /** The one line the worker writes for a job that failed with this error. */
+  function lineFor(err: unknown) {
+    const logs = captureLogs();
+    const fields = { queue: 'q', jobId: 'j', requestId: 'r', code: 'internal', err };
+    jobLogger(createLogger({ level: 'info', destination: logs.stream })).error(fields, 'Failed.');
+    const [line] = logs.lines();
+    return { line, text: JSON.stringify(line) };
+  }
+
+  it('says what the file store answered, so a full one can be told from a fault here', () => {
+    const { line } = lineFor(new SafeError('Storage refused a write with status 507.'));
+    expect(line).toMatchObject({
+      queue: 'q',
+      requestId: 'r',
+      code: 'internal',
+      err: { message: 'Storage refused a write with status 507.' },
+    });
+  });
+
+  it('keeps an error to its class and code, never a value from the record', () => {
+    const query = "insert into party.person values ('jane.doe@example.test')";
+    const database = Object.assign(new Error('duplicate key: jane.doe@example.test'), {
+      severity: 'ERROR',
+      code: '23505',
+      detail: 'Key (email)=(jane.doe@example.test) already exists.',
+      where: query,
+      parameters: ['jane.doe@example.test'],
+      constraint: 'person_email',
+    });
+    const wrapped = new TypeError('jane.doe@example.test is not a function', { cause: database });
+    const { line, text } = lineFor(wrapped);
+
+    expect(text).not.toContain('jane.doe');
+    expect(text).not.toContain('insert into');
+    expect(line).toMatchObject({
+      err: {
+        type: 'TypeError',
+        cause: { message: 'database error 23505', constraint: 'person_email' },
+      },
+    });
   });
 });
 

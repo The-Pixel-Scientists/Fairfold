@@ -226,6 +226,7 @@ const status = (funder: Funder, requestId: string, member = funder.member) =>
   );
 
 const events: unknown[] = [];
+const failures: unknown[] = [];
 
 const runJob = (funder: Funder, requestId: string) =>
   withTenant(worker, trustedTenantId(funder.tenant.id), (trx) => {
@@ -236,6 +237,7 @@ const runJob = (funder: Funder, requestId: string) =>
         events.push(event);
         await recordAudit(trx, actor, event);
       },
+      recordsFailure: (code, error) => failures.push([code, error]),
     });
   });
 
@@ -554,6 +556,8 @@ describe('the job', () => {
     );
     expect(event?.changes).toEqual({ 'app.job_request.failure_code': { after: 'internal' } });
     expect(JSON.stringify(event)).not.toContain('Disk full for Gwŷr');
+    // The worker's logger gets the error, and decides what of it to write.
+    expect(failures).toEqual([['internal', expect.any(Error)]]);
   });
 
   it('does nothing in another tenant, and nothing while grants is off', async () => {

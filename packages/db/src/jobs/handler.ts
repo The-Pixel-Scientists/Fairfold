@@ -52,6 +52,12 @@ export interface RunningJob<D> {
   readonly data: D;
   /** The job's request id and causing user, for follow-on sends and audit events. */
   readonly context: JobContext;
+  /**
+   * Log a failure the job is about to record on its own request, and so
+   * finish without throwing. The logger keeps what cannot hold a value. The
+   * worker always gives one; a test may leave it out.
+   */
+  readonly recordsFailure?: ((code: string, error: unknown) => void) | undefined;
 }
 
 /** A tenant job gets its transaction; a platform job gets the worker's client. */
@@ -106,6 +112,13 @@ export async function runJob<DB>(
   const { queue } = handler;
   let requestId: string | null = null;
   let paths: string[] | undefined;
+  const log = (fields: Record<string, unknown>, message: string): void => {
+    try {
+      setup.logger.error({ queue: queue.name, jobId: job.id, requestId, ...fields }, message);
+    } catch {
+      // A failing logger must not change how the job is settled.
+    }
+  };
   try {
     const parsed = queue.payload.safeParse(job.data);
     if (!parsed.success) {
@@ -126,6 +139,9 @@ export async function runJob<DB>(
       id: job.id,
       data,
       context: { sender: setup.sender, requestId, causingUserId },
+      recordsFailure: (failed: string, error: unknown) => {
+        log({ err: error, code: failed }, 'A job recorded a failure.');
+      },
     };
     if (queue.kind === 'platform') {
       await handler.handle(setup.db, running);
@@ -137,14 +153,7 @@ export async function runJob<DB>(
   } catch (error) {
     const code = codeOf(error);
     if (error instanceof EventParseError) paths = [...error.paths];
-    try {
-      setup.logger.error(
-        { err: error, queue: queue.name, jobId: job.id, requestId, code, paths },
-        'A job failed.',
-      );
-    } catch {
-      // A failing logger must not change how the job is settled.
-    }
+    log({ err: error, code, paths }, 'A job failed.');
     return { id: job.id, status: 'failed', output: { code, requestId } };
   }
 }

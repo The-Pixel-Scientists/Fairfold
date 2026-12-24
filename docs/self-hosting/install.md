@@ -562,3 +562,32 @@ own ends TLS in front of it instead:
   port 80 reaches it from the internet.
 - **Uploads say the file could not be checked.** The scanner is still loading
   (about a minute after a start) or short of memory.
+- **An export, a board pack, a report file or an erasure failed.** The page
+  says so and gives no reason. The worker's log has it, on a line that says
+  `A job recorded a failure.` or `A job failed.` See the next section.
+
+### Find out why a job failed
+
+Bash, on the server:
+
+```bash
+./fairfold compose logs --since 24h worker | grep '"level":"error"'
+```
+
+Each line gives the `queue`, the `requestId`, a `code` and, under `err`, the
+kind of error and what caused it. It never holds a name, an answer, or the
+words of a query, so you can send a line to whoever helps you. Look at `err`
+and its `cause`, the full disk first:
+
+| The line says | What it means | What to do |
+| --- | --- | --- |
+| `Storage refused a write with status 500` (or `507`) | The file store could not keep the file. Its disk is usually full | `df -h` on the server, or the store's own console if yours is elsewhere. Make room, then ask for the export again |
+| `Storage refused a write with status 403` | The file store does not accept the key it was given | Check the storage keys. If you changed them, `./fairfold up` starts the store with the new ones |
+| `Storage could not be reached` | The file store is stopped, or its address is wrong | `./fairfold status`, then `./fairfold compose logs seaweedfs` |
+| `The output was not scanned clean` | The virus scanner refused the file, or was not ready | `./fairfold compose logs clamd`. It needs about a minute after a start, and over 1 GB of memory |
+| `database error 53100` | The database's disk is full | Make room before anything else: nothing can be saved until you do |
+| `database error 57014` or `55P03` | The database took too long, or another change held the record | Ask again at a quieter time |
+| Any other `database error`, or a `type` such as `TypeError` | A fault in Fairfold | [Tell us](https://github.com/The-Pixel-Scientists/Fairfold/issues), with the line and the version at the foot of any page |
+
+A failed export or erasure is not tried again by itself, and changed
+nothing. Ask for it again once the cause is fixed.

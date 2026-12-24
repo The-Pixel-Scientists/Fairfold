@@ -99,6 +99,7 @@ export function csvExportJob(
       const outcome = await make(trx, {
         jobRequestId: payload.data.jobRequest,
         audit: (event) => recordAudit(trx, jobActor(job), event),
+        recordsFailure: job.recordsFailure,
       });
       if (outcome === 'missing') throw new JobError('not_found');
     },

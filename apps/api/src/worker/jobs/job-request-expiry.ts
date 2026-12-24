@@ -68,8 +68,11 @@ export interface ExpiryPorts {
   /** The party's id if the tenant still holds that party. */
   readonly heldParty: (id: string) => Promise<string | undefined>;
   readonly record: (event: AuditEvent) => Promise<void>;
-  /** Run `work` in a savepoint; false, with its changes undone, if it threw. */
-  readonly attempt: (work: () => Promise<void>) => Promise<boolean>;
+  /** Run `work` in a savepoint; false, with its changes undone and the error given to `dropped`, if it threw. */
+  readonly attempt: (
+    work: () => Promise<void>,
+    dropped: (error: unknown) => void,
+  ) => Promise<boolean>;
 }
 
 /** Expire the tenant's due requests, remove their outputs, and return how many expired. */
@@ -89,23 +92,27 @@ export async function expireDueRequests(
     if (due.length === 0) break;
     for (const request of due) {
       const removed: { key: string | null } = { key: null };
-      const done = await ports.attempt(async () => {
-        removed.key = await ports.expire(request.id);
-        const named =
-          request.kind === 'subject_access'
-            ? subjectAccessRequestSchema.safeParse(request.filters)
-            : undefined;
-        const held = named?.success ? await ports.heldParty(named.data.partyId) : undefined;
-        await ports.record({
-          action: EXPIRED,
-          entityId: request.id,
-          ...(held === undefined ? {} : { subjectPartyId: held }),
-          changes: { 'app.job_request.status': { after: 'expired' } },
-        });
-      });
+      const done = await ports.attempt(
+        async () => {
+          removed.key = await ports.expire(request.id);
+          const named =
+            request.kind === 'subject_access'
+              ? subjectAccessRequestSchema.safeParse(request.filters)
+              : undefined;
+          const held = named?.success ? await ports.heldParty(named.data.partyId) : undefined;
+          await ports.record({
+            action: EXPIRED,
+            entityId: request.id,
+            ...(held === undefined ? {} : { subjectPartyId: held }),
+            changes: { 'app.job_request.status': { after: 'expired' } },
+          });
+        },
+        (error) => {
+          log.error({ ...failure, err: error }, 'A job request was not expired.');
+        },
+      );
       if (!done) {
         left.push(request.id);
-        log.error(failure, 'A job request was not expired.');
         continue;
       }
       expired++;
@@ -116,8 +123,8 @@ export async function expireDueRequests(
   for (const key of keys) {
     try {
       await removal.delete(key);
-    } catch {
-      log.error(failure, 'An expired output was not removed.');
+    } catch (error) {
+      log.error({ ...failure, err: error }, 'An expired output was not removed.');
     }
   }
   if (expired > 0) {
@@ -152,7 +159,7 @@ function tenantPorts(trx: Transaction<unknown>, actor: JobActor): ExpiryPorts {
     heldParty: async (id) =>
       (await db.selectFrom('party.party').select('id').where('id', '=', id).executeTakeFirst())?.id,
     record: (event) => recordAudit(trx, actor, event),
-    attempt: (work) => attempt(trx, work),
+    attempt: (work, dropped) => attempt(trx, work, dropped),
   };
 }
 

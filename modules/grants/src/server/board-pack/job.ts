@@ -42,6 +42,8 @@ export interface BoardPackJob {
     readonly entityId: string;
     readonly changes: AuditChanges;
   }) => Promise<void>;
+  /** Logs the error behind a failure this job records on the request, keeping nothing that can hold a value. */
+  readonly recordsFailure?: ((code: string, error: unknown) => void) | undefined;
 }
 
 /**
@@ -121,50 +123,56 @@ export function makeBoardPack(deps: BoardPackJobDependencies) {
 
     // Making the file runs in a savepoint: if the data, renderer or writer fails, nothing of it
     // stays, and the request ends `failed` in the same commit, with no message from the failure.
-    const made = await attempt(tx, async () => {
-      const organisations = new Map<string, string>();
-      if (showsOrganisation(requester)) {
-        const names = await readOrganisationSnapshotNames(
-          { tx },
-          applications.flatMap(({ snapshotId }) => (snapshotId === null ? [] : [snapshotId])),
-        );
-        for (const { id, snapshotId } of applications) {
-          const name = snapshotId === null ? undefined : names.get(snapshotId);
-          if (name !== undefined) organisations.set(id, name);
+    const made = await attempt(
+      tx,
+      async () => {
+        const organisations = new Map<string, string>();
+        if (showsOrganisation(requester)) {
+          const names = await readOrganisationSnapshotNames(
+            { tx },
+            applications.flatMap(({ snapshotId }) => (snapshotId === null ? [] : [snapshotId])),
+          );
+          for (const { id, snapshotId } of applications) {
+            const name = snapshotId === null ? undefined : names.get(snapshotId);
+            if (name !== undefined) organisations.set(id, name);
+          }
         }
-      }
-      const timeZone = await deps.tenantTimeZone(tx, await tenantOf(tx));
-      const now = new Date();
-      const model = buildModel(
-        template,
-        requester,
-        applications,
-        organisations,
-        timeZone,
-        await funderFormats(tx),
-      );
-      const fileId = await deps.store(tx, {
-        chunks: deps.render(model, now),
-        fileName: `board-pack-${now.toISOString().slice(0, 10)}.pdf`,
-        requesterId: request.requested_by,
-        fieldIds,
-        answerClasses,
-      });
-      await db
-        .updateTable('app.job_request')
-        .set({ status: 'ready', output_file_id: fileId })
-        .where('id', '=', job.jobRequestId)
-        .execute();
-      await job.audit({
-        action: 'platform.document.generated',
-        entityId: job.jobRequestId,
-        changes: {
-          'app.file.id': { after: fileId },
-          'app.document_template_version.id': { after: template.id },
-          'grants.application.id': { before: null, after: applications.length },
-        },
-      });
-    });
+        const timeZone = await deps.tenantTimeZone(tx, await tenantOf(tx));
+        const now = new Date();
+        const model = buildModel(
+          template,
+          requester,
+          applications,
+          organisations,
+          timeZone,
+          await funderFormats(tx),
+        );
+        const fileId = await deps.store(tx, {
+          chunks: deps.render(model, now),
+          fileName: `board-pack-${now.toISOString().slice(0, 10)}.pdf`,
+          requesterId: request.requested_by,
+          fieldIds,
+          answerClasses,
+        });
+        await db
+          .updateTable('app.job_request')
+          .set({ status: 'ready', output_file_id: fileId })
+          .where('id', '=', job.jobRequestId)
+          .execute();
+        await job.audit({
+          action: 'platform.document.generated',
+          entityId: job.jobRequestId,
+          changes: {
+            'app.file.id': { after: fileId },
+            'app.document_template_version.id': { after: template.id },
+            'grants.application.id': { before: null, after: applications.length },
+          },
+        });
+      },
+      (error) => {
+        job.recordsFailure?.('internal', error);
+      },
+    );
     if (!made) return fail('internal');
     return 'done';
   };
