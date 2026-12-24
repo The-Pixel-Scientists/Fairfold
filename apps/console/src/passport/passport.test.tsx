@@ -150,6 +150,7 @@ const request = {
   opened: false,
   askedAgain: false,
   answeredAt: null,
+  otherOrganisation: null,
 };
 
 const received = {
@@ -177,6 +178,12 @@ const received = {
   ],
   documents: [],
   newerId: null,
+  otherOrganisation: null,
+};
+
+const other = {
+  asked: { name: 'Millbrook Youth Theatre', numbers: ['1123456', '01234567'] },
+  sent: { name: 'Quillfeather Trust', numbers: [] },
 };
 
 const found = (kind: string, id: string, label: string) => ({
@@ -539,5 +546,41 @@ describe('a profile received', () => {
     expect(bodyOf(sent, `PUT /console/received-profiles/${RECEIVED}/people/${ENTRY}`)).toEqual({
       personId: PERSON,
     });
+  });
+
+  it.each([
+    [
+      'the profile',
+      `${AT}/received/${RECEIVED}`,
+      {
+        [`GET /console/received-profiles/${RECEIVED}`]: ok({
+          ...received,
+          otherOrganisation: other,
+        }),
+      },
+    ],
+    [
+      'the request',
+      `${AT}/requests/${REQUEST}`,
+      {
+        [`GET /console/profile-requests/${REQUEST}`]: ok({
+          ...request,
+          status: 'received',
+          answeredAt: stamp,
+          receivedId: RECEIVED,
+          otherOrganisation: other,
+        }),
+      },
+    ],
+  ])('says on %s that it may be a different organisation', async (_, at, routes) => {
+    stubApi({ ...session(['programme_manager']), ...routes });
+    openConsole(at);
+    expect(await screen.findByText('This may be a different organisation')).toBeTruthy();
+    expect(screen.getByText('You asked').parentElement?.textContent).toContain(
+      'Millbrook Youth Theatre, registered number 1123456 and 01234567',
+    );
+    expect(screen.getByText('The profile is for').parentElement?.textContent).toContain(
+      'Quillfeather Trust, no registered number given',
+    );
   });
 });

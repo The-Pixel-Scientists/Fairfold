@@ -86,6 +86,11 @@ still apply without it.
 The copy opens from the request, the application or the organisation. It keeps
 the date it was approved and never changes. Its documents are your own copies.
 
+Whoever has the code can answer with their own organisation's profile. When the
+name or registered number that comes back is not the one you asked, the request
+and the copy both say **This may be a different organisation** and show the two
+side by side. Check with the organisation before you rely on it.
+
 The people in it are only names until you match one to a person on your
 records. Match them where you can: a subject access request or an erasure then
 finds the name in the copy.

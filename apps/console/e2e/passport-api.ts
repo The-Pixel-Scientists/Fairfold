@@ -353,6 +353,7 @@ const request: ProfileRequest = {
   opened: false,
   askedAgain: false,
   answeredAt: null,
+  otherOrganisation: null,
 };
 
 const requestSummary = {
@@ -391,6 +392,7 @@ const received: ReceivedProfile = {
     },
   ],
   newerId: null,
+  otherOrganisation: null,
 };
 
 const templates: RequestTemplate[] = [

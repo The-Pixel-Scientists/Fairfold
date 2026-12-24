@@ -40,6 +40,7 @@ import {
   type Tx,
 } from './context.ts';
 import { fileViews } from './files.ts';
+import { otherOrganisation } from './other.ts';
 import { decodeCursor, PAGE_SIZE, toPage } from './page.ts';
 
 /** The furthest off a request may close. */
@@ -120,7 +121,14 @@ export function requestHandlers(deps: PassportDependencies) {
 
   async function readRequest(tx: Tx, requestId: string): Promise<ProfileRequest> {
     const row = await selectRequests(tx)
-      .select(['r.sections', 'r.documents', 'r.opened_at', 'r.asked_from', 'r.answered_at'])
+      .select([
+        'r.sections',
+        'r.documents',
+        'r.opened_at',
+        'r.asked_from',
+        'r.answered_at',
+        'p.shared_content',
+      ])
       .where('r.id', '=', requestId)
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
@@ -132,6 +140,13 @@ export function requestHandlers(deps: PassportDependencies) {
       opened: row.opened_at !== null,
       askedAgain: row.asked_from !== null,
       answeredAt: isoOrNull(row.answered_at),
+      otherOrganisation:
+        row.received_id === null
+          ? null
+          : otherOrganisation(
+              await deps.organisationOnRecord(tx, row.organisation_id),
+              storedContent(row.shared_content),
+            ),
     };
   }
 
@@ -456,7 +471,8 @@ export function requestHandlers(deps: PassportDependencies) {
       .where('received_id', '=', receivedId)
       .orderBy('position')
       .execute();
-    const names = await deps.organisations(tx, [row.organisation_id]);
+    const onRecord = await deps.organisationOnRecord(tx, row.organisation_id);
+    const content = storedContent(row.shared_content);
     await context.audit.read({
       action: 'passport.received_profile.viewed',
       entityId: receivedId,
@@ -465,13 +481,13 @@ export function requestHandlers(deps: PassportDependencies) {
       id: row.id,
       requestId: row.request_id,
       organisationId: row.organisation_id,
-      organisationName: names.get(row.organisation_id) ?? null,
+      organisationName: onRecord?.name ?? null,
       applicationId: row.application_id,
       purpose: row.purpose,
       receivedAt: iso(row.received_at),
       asked: knownSections(row.asked_sections),
       sections: knownSections(row.sections),
-      content: storedContent(row.shared_content),
+      content,
       people: people.map(toReceivedPerson),
       documents: documents.flatMap((document) => {
         const wanted = asked[document.position];
@@ -490,6 +506,7 @@ export function requestHandlers(deps: PassportDependencies) {
             ];
       }),
       newerId: newer?.id ?? null,
+      otherOrganisation: otherOrganisation(onRecord, content),
     };
   }
 

@@ -31,6 +31,7 @@ import {
 import { applicationForProfile, readApplicantContact } from '@pixel-scientists/grants/server';
 import {
   organisationNames,
+  organisationSummaries,
   partiesGone,
   partyNewRecords,
   peopleByIds,
@@ -138,6 +139,10 @@ export const passportComposition: ModuleFactory = ({
       return records.create(tx, person, { membershipId, permission: MANAGE });
     },
     organisations: organisationNames,
+    organisationOnRecord: async (tx, organisationId) => {
+      const [found] = await organisationSummaries(tx, [organisationId]);
+      return found === undefined ? null : { name: found.name, numbers: found.identifiers };
+    },
     applicationOrganisation: async (tx, applicationId) =>
       (await readApplicantContact(tx, applicationId))?.organisationId ?? null,
     applicationForProfile,
