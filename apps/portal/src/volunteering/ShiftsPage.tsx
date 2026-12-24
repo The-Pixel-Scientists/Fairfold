@@ -12,13 +12,15 @@ import {
   takeShift,
 } from '@pixel-scientists/volunteers/contracts';
 import type { MyShift, MyShiftList } from '@pixel-scientists/volunteers/contracts';
-import { Button, FormField, Select, Tag } from '@pixel-scientists/ui';
+import { AddToCalendar, Button, FormField, Select, Tag } from '@pixel-scientists/ui';
+import type { PageCalendarEntry } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { Block } from '../apply/parts.tsx';
 import { useRead } from '../party/useRead.ts';
 import { AskFirst, Card, Said, OwnScreen, useChange } from '../own/parts.tsx';
+import { VOLUNTEER_SHIFTS_PATH } from '../paths.ts';
 import { VolunteerPage } from './parts.tsx';
 import type { Change } from '../own/parts.tsx';
 
@@ -26,6 +28,15 @@ const readShifts = () => callApi(listMyShifts, {});
 
 /** How many shifts to take show at a time. */
 const STEP = 20;
+
+const calendarEntry = (shift: MyShift): PageCalendarEntry => ({
+  id: `shift-${shift.id}`,
+  title: `Volunteering: ${shift.role.title}`,
+  when: { startsAt: shift.startsAt, endsAt: shift.endsAt },
+  place: shift.place,
+  notes: shift.note,
+  to: VOLUNTEER_SHIFTS_PATH,
+});
 
 function Shift({ shift, change }: { shift: MyShift; change: Change<MyShiftList> }) {
   const when = formatShift(shift, change.data.timeZone);
@@ -82,6 +93,9 @@ function Shift({ shift, change }: { shift: MyShift; change: Change<MyShiftList> 
           />
         </div>
       )}
+      {shift.mine && !shift.cancelled && (
+        <AddToCalendar entries={[calendarEntry(shift)]} about={when} className="w-full sm:w-auto" />
+      )}
       {shift.mine && !shift.cancelled && shift.canGiveUp && (
         <div>
           <AskFirst
@@ -116,6 +130,7 @@ function Shifts({ first }: { first: MyShiftList }) {
   const [limit, setLimit] = useState(STEP);
   const { shifts } = change.data;
   const mine = shifts.filter((shift) => shift.mine);
+  const going = mine.filter((shift) => !shift.cancelled);
   const open = shifts.filter((shift) => !shift.mine);
   const roles = [...new Map(open.map(({ role }) => [role.id, role])).values()].sort((a, b) =>
     a.title.localeCompare(b.title, LANGUAGE),
@@ -133,6 +148,13 @@ function Shifts({ first }: { first: MyShiftList }) {
               <Shift key={shift.id} shift={shift} change={change} />
             ))}
           </ul>
+        )}
+        {going.length > 1 && (
+          <AddToCalendar
+            label="Add all your shifts to your calendar"
+            entries={going.map(calendarEntry)}
+            className="w-full sm:w-auto"
+          />
         )}
       </Block>
       <Block title="Shifts you could take">

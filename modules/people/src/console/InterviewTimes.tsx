@@ -6,7 +6,16 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { addDays, instantAt, localAt, todayIn } from '@pixel-scientists/domain/platform';
-import { Button, Checkbox, DataTable, Notice, Tag, useCan, useSubmit } from '@pixel-scientists/ui';
+import {
+  AddToCalendar,
+  Button,
+  Checkbox,
+  DataTable,
+  Notice,
+  Tag,
+  useCan,
+  useSubmit,
+} from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import {
   None,
@@ -34,6 +43,7 @@ import {
   removeInterview,
 } from '../contracts/index.ts';
 import type { Slot, SlotList, Vacancy } from '../contracts/index.ts';
+import { vacancyPath } from './paths.ts';
 import { slotColumns } from './tables.tsx';
 import { candidateName } from './words.ts';
 
@@ -346,6 +356,9 @@ export function InterviewTimes({
         ]
       : []),
   ];
+  const booked = list.slots.filter(
+    ({ candidate, startsAt }) => candidate !== null && Date.parse(startsAt) > now,
+  );
   const slot = asking?.slot;
   const who =
     slot?.candidate === null || slot === undefined ? 'They' : candidateName(slot.candidate);
@@ -371,6 +384,23 @@ export function InterviewTimes({
         rowKey={(row) => row.id}
         empty={<p className="text-body text-muted">{empty}</p>}
       />
+      {booked.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <AddToCalendar
+            label="Add the booked interviews to your calendar"
+            entries={booked.map((row) => ({
+              id: `interview-${row.id}`,
+              title: `Interview: ${row.vacancy.name}, ${row.stage.name}`,
+              when: { startsAt: row.startsAt, endsAt: row.endsAt },
+              place: row.place,
+              to: vacancyPath(row.vacancy.id),
+            }))}
+          />
+          <p className="text-sm text-muted">
+            Your calendar gets the job, not the candidate’s name.
+          </p>
+        </div>
+      )}
       {asking?.kind === 'change' && (
         <ChangeTimeDialog
           slot={asking.slot}

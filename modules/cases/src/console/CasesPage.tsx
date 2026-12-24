@@ -7,6 +7,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import { formatNumber, todayIn } from '@pixel-scientists/domain/platform';
 import {
+  AddToCalendar,
   EmptyState,
   Link,
   Notice,
@@ -24,6 +25,7 @@ import type { ReactNode } from 'react';
 
 import { getCaseOverview } from '../contracts/index.ts';
 import type { CaseLists, CaseOverview } from '../contracts/index.ts';
+import { calendarEntry, CALENDAR_HINT } from './calendar.ts';
 import { CaseTable } from './CaseTable.tsx';
 import { loadLists } from './loaders.ts';
 import { CaseSections, LinkButton, Section } from './Page.tsx';
@@ -68,6 +70,7 @@ function MyWork({ overview, lists }: { overview: CaseOverview; lists: CaseLists 
   const zone = useTenantTimeZone();
   const today = todayIn(zone);
   const [now] = useState(() => Date.now());
+  const ahead = overview.appointments.filter(({ startsAt }) => Date.parse(startsAt) >= now);
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Panel title="Your appointments">
@@ -89,6 +92,15 @@ function MyWork({ overview, lists }: { overview: CaseOverview; lists: CaseLists 
               </Doing>
             ))}
           </ul>
+        )}
+        {ahead.length > 0 && (
+          <div className="flex flex-col gap-2 pt-3">
+            <AddToCalendar
+              label="Add these to your calendar"
+              entries={ahead.map((item) => calendarEntry(item, item.case))}
+            />
+            <p className="text-sm text-muted">{CALENDAR_HINT}</p>
+          </div>
         )}
       </Panel>
       <Panel title="Your actions">

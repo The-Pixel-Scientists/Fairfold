@@ -47,6 +47,9 @@ or leave it, and you can bid for something that scored badly.
 5. Under **Files and notes**, keep the funder's guidance and what they said on
    the phone. **Tasks** gives a piece of work to a colleague.
 
+**Add the deadline to your calendar** puts the day the funder must have it by in
+your own calendar.
+
 **Before it goes** at the top of the page lists what is left to do. Leave out
 names, and anything else that says who a person you help is.
 

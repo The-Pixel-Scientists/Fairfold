@@ -46,7 +46,7 @@ month, with 1 to 4 withheld.
 ## What it does not do yet
 
 - Clients have no sign-in of their own, and no reminders are sent.
-- Appointments do not reach anyone's calendar.
+- An appointment added to a calendar does not move there when it changes here.
 - Partners refer through a form, and cannot see what came of it.
 - A copy of a case is read and handed over by a person. Other people's names are
   not blacked out for them.

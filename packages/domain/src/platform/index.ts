@@ -170,6 +170,7 @@ export {
 } from './money.ts';
 export { addDays, addMonths, todayIn } from './today.ts';
 export { instantAt, localAt } from './clock.ts';
+export { CALENDAR_TYPE, calendarFile, type CalendarEntry, type CalendarWhen } from './calendar.ts';
 export type {
   NoticeOutcome,
   PersonEmail,

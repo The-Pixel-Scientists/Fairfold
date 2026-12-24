@@ -3,6 +3,7 @@
 import { call, ProblemError } from '@pixel-scientists/domain/api';
 import { formatNumber, messages } from '@pixel-scientists/domain/platform';
 import {
+  AddToCalendar,
   Button,
   DataTable,
   FormField,
@@ -41,6 +42,7 @@ import {
   cameCount,
   eventDays,
   eventStage,
+  todayIso,
   useAttendanceWord,
   useEventKindWord,
 } from './eventWords.ts';
@@ -51,6 +53,7 @@ import {
   crmOrganisationPath,
   crmPersonPath,
   editEventPath,
+  eventPath,
   ENGAGE_PATH,
   EVENTS_PATH,
   formPagePath,
@@ -532,6 +535,19 @@ function EventView({ initial }: { initial: Event }) {
             },
           ]}
         />
+        {open && (event.endsOn ?? event.startsOn) >= todayIso() && (
+          <AddToCalendar
+            entries={[
+              {
+                id: `event-${event.id}`,
+                title: event.title,
+                when: { startsOn: event.startsOn, endsOn: event.endsOn },
+                place: event.place,
+                to: eventPath(event.id),
+              },
+            ]}
+          />
+        )}
         {event.description !== '' && (
           <div className="max-w-3xl whitespace-pre-wrap break-words text-body text-ink">
             {event.description}

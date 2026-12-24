@@ -105,7 +105,6 @@ function compare(left: SortValue, right: SortValue): number {
 }
 
 /** Offers text to the browser to save as a file; the text goes nowhere else. */
-/** Saves text the page made as a file the browser downloads. */
 export function saveText(name: string, text: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const link = document.createElement('a');

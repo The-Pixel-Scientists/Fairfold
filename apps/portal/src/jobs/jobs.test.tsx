@@ -137,6 +137,7 @@ describe('my applications', () => {
     expect(await screen.findByText(/^Your interview is /)).toBeTruthy();
     expect(sent.some(({ key }) => key === choose)).toBe(true);
     expect(screen.getByRole('button', { name: 'Choose another time' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add to your calendar' })).toBeTruthy();
   });
 
   it('asks before accepting an offer, and sends the answer with a note', async () => {

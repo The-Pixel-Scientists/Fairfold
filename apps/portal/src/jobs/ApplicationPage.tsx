@@ -22,6 +22,7 @@ import {
 } from '@pixel-scientists/people/contracts';
 import type { MyApplication } from '@pixel-scientists/people/contracts';
 import {
+  AddToCalendar,
   Button,
   Dialog,
   FileQuestion,
@@ -43,7 +44,7 @@ import { AskFirst, Facts, OwnScreen, Said, Standing, useChange } from '../own/pa
 import type { Change } from '../own/parts.tsx';
 import { SavedNotice } from '../party/Saved.tsx';
 import { useRead } from '../party/useRead.ts';
-import { JOB_APPLICATIONS_PATH, jobEqualityPath } from '../paths.ts';
+import { JOB_APPLICATIONS_PATH, jobApplicationPath, jobEqualityPath } from '../paths.ts';
 import { JobPageFrame } from './parts.tsx';
 
 interface PartProps {
@@ -184,6 +185,7 @@ function Offer({ application, change }: PartProps) {
 function Interview({ application, change }: PartProps) {
   const { interview, slots, timeZone, id } = application;
   const [changing, setChanging] = useState(false);
+  const [now] = useState(() => Date.now());
   if (interview === null && slots.length === 0) return null;
   const choosing = slots.length > 0 && (interview === null || changing);
   return (
@@ -195,6 +197,20 @@ function Interview({ application, change }: PartProps) {
             <p className="whitespace-pre-line [overflow-wrap:anywhere]">{interview.place}</p>
           )}
         </div>
+      )}
+      {interview !== null && Date.parse(interview.endsAt) > now && (
+        <AddToCalendar
+          entries={[
+            {
+              id: `interview-${interview.id}`,
+              title: `Interview: ${application.job}`,
+              when: { startsAt: interview.startsAt, endsAt: interview.endsAt },
+              place: interview.place,
+              to: jobApplicationPath(id),
+            },
+          ]}
+          className="w-full sm:w-auto"
+        />
       )}
       {interview !== null && slots.length > 0 && !changing && (
         <div>

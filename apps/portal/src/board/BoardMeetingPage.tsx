@@ -4,9 +4,10 @@
 // its minutes once they are agreed. Draft minutes stay with the secretary.
 
 import { apiBasePath } from '@pixel-scientists/domain/api';
+import { todayIn } from '@pixel-scientists/domain/platform';
 import { downloadTrusteePack, getTrusteeMeeting } from '@pixel-scientists/governance/contracts';
 import type { TrusteeMeeting } from '@pixel-scientists/governance/contracts';
-import { buttonLook, useParams } from '@pixel-scientists/ui';
+import { AddToCalendar, buttonLook, useParams, useTenantTimeZone } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -14,12 +15,13 @@ import { Block } from '../apply/parts.tsx';
 import { ReadPage } from '../party/parts.tsx';
 import { useRead } from '../party/useRead.ts';
 import { boardCrumb, BoardScreen, dayOf, DecisionCard, MeetingTags } from './parts.tsx';
-import { BOARD_MEETINGS_PATH } from './paths.ts';
+import { BOARD_MEETINGS_PATH, boardMeetingPath } from './paths.ts';
 
 const packHref = (meetingId: string) =>
   `${apiBasePath}${downloadTrusteePack.path.replace(':meetingId', encodeURIComponent(meetingId))}`;
 
 function Meeting({ meeting }: { meeting: TrusteeMeeting }) {
+  const today = todayIn(useTenantTimeZone());
   return (
     <>
       <div className="flex flex-col gap-3">
@@ -27,10 +29,24 @@ function Meeting({ meeting }: { meeting: TrusteeMeeting }) {
           <span>{meeting.board.name}</span>
           <MeetingTags meeting={meeting} />
         </p>
-        <div>
+        <div className="flex flex-wrap items-center gap-3">
           <a href={packHref(meeting.id)} download {...buttonLook('primary', 'w-full sm:w-auto')}>
             Download the pack (PDF)
           </a>
+          {meeting.status === 'planned' && meeting.heldOn >= today && (
+            <AddToCalendar
+              entries={[
+                {
+                  id: `meeting-${meeting.id}`,
+                  title: `${meeting.board.name}: ${meeting.title}`,
+                  when: { startsOn: meeting.heldOn },
+                  place: meeting.location,
+                  to: boardMeetingPath(meeting.id),
+                },
+              ]}
+              className="w-full sm:w-auto"
+            />
+          )}
         </div>
       </div>
       <Block title="Agenda">

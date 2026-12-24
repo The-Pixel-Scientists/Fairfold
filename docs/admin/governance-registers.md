@@ -113,7 +113,8 @@ already have an account through their own record, they get access straight away.
 
 They can then:
 
-- read each meeting's agenda, download its pack, and read the minutes once
+- read each meeting's agenda, add its date to their calendar, download its
+  pack, and read the minutes once
   they are approved. Draft minutes reach them in the pack for the next
   meeting, where they are asked to approve them;
 - look up what their groups decided;

@@ -120,7 +120,8 @@ both. Say how many places there are, when booking closes and what each grade
 pays. Someone who has a place and something to pay finds it with the rest of
 what they owe.
 
-Members book on the portal while they are up to date or late to renew.
+Members book on the portal while they are up to date or late to renew. Someone
+with a place can add the event to their own calendar.
 For an organisation, choose which of its contacts is coming. Afterwards, tick
 who came and choose what to record. People who came can add the event to their
 development record.

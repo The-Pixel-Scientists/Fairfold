@@ -96,6 +96,10 @@ and for how many weeks it repeats. If you let them, volunteers who are active
 in the role take places on the portal, and are asked first when a shift
 overlaps another of theirs.
 
+On the portal, **Add to your calendar** beside a shift saves a file that any
+calendar app opens. If the shift moves, they add it again and the old entry
+moves with it.
+
 After a shift, open it to record who came. The hours of everyone who came are
 logged and confirmed as you save. If you were on the shift yourself, your own
 hours wait for someone else to confirm.

@@ -168,6 +168,42 @@ describe('shifts', () => {
   });
 });
 
+describe('shifts in a calendar', () => {
+  const list = answers['GET /portal/volunteering/shifts'];
+  const own = list.shifts.find((shift) => shift.mine);
+  if (own === undefined) throw new Error('The fixture has no shift of theirs.');
+  const page = '/northfield/volunteering/shifts';
+
+  it('offers each shift they have, and all of them together', async () => {
+    const second = { ...own, id: uuid(901), startsAt: '2027-02-02T14:00:00.000Z' };
+    stub({
+      'GET /portal/volunteering/shifts': ok({
+        ...list,
+        shifts: [{ ...own, cancelled: false }, second],
+      }),
+    });
+    openPortal(page);
+    expect(await screen.findAllByRole('button', { name: /^Add to your calendar: / })).toHaveLength(
+      2,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Add all your shifts to your calendar' }),
+    ).toBeTruthy();
+  });
+
+  it('does not offer a cancelled shift, or one they have no place on', async () => {
+    stub({
+      'GET /portal/volunteering/shifts': ok({
+        ...list,
+        shifts: [{ ...own, cancelled: true }, ...list.shifts.filter((shift) => !shift.mine)],
+      }),
+    });
+    openPortal(page);
+    expect(await screen.findByText('Cancelled')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /calendar/ })).toBeNull();
+  });
+});
+
 describe('hours', () => {
   const hours = answers['GET /portal/volunteering/hours'];
 
