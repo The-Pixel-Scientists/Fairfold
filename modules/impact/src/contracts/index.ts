@@ -58,6 +58,13 @@ export {
   type ReportChoiceQuery,
 } from './programmes.ts';
 export {
+  MAX_PROJECT_RESULTS,
+  projectOutcomesQuerySchema,
+  projectOutcomesSchema,
+  type ProjectOutcomes,
+  type ProjectOutcomesQuery,
+} from './project-outcomes.ts';
+export {
   MAX_EVIDENCE,
   MAX_RESULT_EXPORT_ROWS,
   resultExportQuerySchema,
@@ -104,6 +111,7 @@ export {
   listReportChoices,
   listAskableIndicators,
   listReportedFigures,
+  getProjectOutcomes,
   listGrantFigures,
   listResults,
   listTargets,

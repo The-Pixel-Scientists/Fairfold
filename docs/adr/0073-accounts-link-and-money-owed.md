@@ -81,8 +81,8 @@ Option 3.
 ### Accounts and categories
 
 Only the package's own accounts are offered, read from it. An organisation
-chooses one account each for grants awarded, grants payable, the bank and
-money paid back. A fund, a programme or a kind of money owed can name its
+chooses one account each for grants awarded, work it runs itself (ADR 0074),
+grants payable, the bank and money paid back. A fund, a programme or a kind of money owed can name its
 own. A fund's account wins over a programme's, because it is the donor's
 restriction the accounts must report. Programmes and funds may also go to the
 package's tracking categories. A record whose programme or fund has no option

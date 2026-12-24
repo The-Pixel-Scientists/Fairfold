@@ -15,13 +15,14 @@ import {
   PageHeader,
   Select,
   useLoad,
+  usePaperColours,
   useParams,
   useSession,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import { LANGUAGE, csvText, isCurrency, minorDigitsOf } from '@pixel-scientists/domain/platform';
 import type { Column } from '@pixel-scientists/ui';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import type { PaymentRun, PaymentRunItem } from '../contracts/index.ts';
 import { saveText } from './download.ts';
@@ -92,29 +93,6 @@ export function remittanceCsv(
       ]),
     ),
   );
-}
-
-/** Light colours for as long as the page is being printed, then the person's own scheme again. */
-function usePaperColours() {
-  useEffect(() => {
-    const root = document.documentElement;
-    let onScreen: string | undefined;
-    const toPaper = () => {
-      onScreen = root.dataset.scheme;
-      root.dataset.scheme = 'light';
-    };
-    const toScreen = () => {
-      if (onScreen !== undefined) root.dataset.scheme = onScreen;
-      onScreen = undefined;
-    };
-    window.addEventListener('beforeprint', toPaper);
-    window.addEventListener('afterprint', toScreen);
-    return () => {
-      window.removeEventListener('beforeprint', toPaper);
-      window.removeEventListener('afterprint', toScreen);
-      toScreen();
-    };
-  }, []);
 }
 
 const columnsIn = (currency: string): readonly Column<PaymentRunItem>[] => [

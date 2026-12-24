@@ -206,7 +206,7 @@ const accounts = {
       sends: ['awards', 'payments', 'returns', 'repayments', 'owed'],
       paymentsAs: 'bill',
       arriveAs: 'draft',
-      accounts: { grants: '300', payable: '840', bank: 'bank-1', returned: null },
+      accounts: { grants: '300', work: '320', payable: '840', bank: 'bank-1', returned: null },
       programmeCategoryId: 'programme',
       fundCategoryId: 'fund',
     },

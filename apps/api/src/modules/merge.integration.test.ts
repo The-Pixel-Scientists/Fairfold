@@ -173,6 +173,8 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
       'people',
       'cases',
       'finder',
+      'dca',
+      'fundraising',
     ]);
   });
 

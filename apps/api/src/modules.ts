@@ -7,6 +7,7 @@
 
 import { offlineDatabase } from '@pixel-scientists/db';
 import type { JobSender } from '@pixel-scientists/db/jobs';
+import { projectFrameworks } from '@pixel-scientists/dca/server';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 import { downloadJobFile } from '@pixel-scientists/domain/files';
 import {
@@ -197,9 +198,11 @@ import { casesComposition } from './modules/cases.ts';
 import { connectComposition } from './modules/connect.ts';
 import { consentComposition } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
+import { dcaComposition } from './modules/dca.ts';
 import { engageComposition } from './modules/engage.ts';
 import { fieldComposition } from './modules/field.ts';
 import { formsComposition } from './modules/forms.ts';
+import { fundraisingComposition } from './modules/fundraising.ts';
 import { fundsComposition } from './modules/funds.ts';
 import { insightComposition } from './modules/insight.ts';
 import { atlasComposition } from './modules/atlas.ts';
@@ -499,6 +502,8 @@ export const moduleCompositions: readonly ModuleFactory[] = [
   casesComposition,
   atlasComposition,
   finderComposition,
+  dcaComposition,
+  fundraisingComposition,
 ];
 
 /** What party, grants, the platform's documents and governance contribute (their re-points included), in the order the erasure runs them, with impact's and governance's warehouse tables. */
@@ -677,6 +682,7 @@ export function composeModules(
     grantLabels,
     sentReports,
     reportTitles,
+    projects: projectFrameworks,
   });
   const governance = governanceHandlers({
     notFound,
@@ -1285,6 +1291,7 @@ export function composeModules(
       route(impactRoutes.downloadFigureEvidence, impact.downloadFigureEvidence),
       route(impactRoutes.listReportedFigures, impact.listReportedFigures),
       route(impactRoutes.listGrantFigures, impact.listGrantFigures),
+      route(impactRoutes.getProjectOutcomes, impact.getProjectOutcomes),
       route(impactRoutes.acceptFigure, impact.acceptFigure),
       route(impactRoutes.queryFigure, impact.queryFigure),
       route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),

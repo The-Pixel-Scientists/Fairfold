@@ -93,6 +93,15 @@ const HANDLERS = [
   // Reads alone: where a bid's request stands, and the types it is read with.
   'modules/finder/src/server/overview.ts',
   'modules/finder/src/server/context.ts',
+  // Activities (ADR 0074): a member puts a supplier forward, and someone else
+  // approves or rejects it; the kind reads where a request stands.
+  'modules/dca/src/server/buying.ts',
+  'modules/dca/src/server/approvals.ts',
+  'modules/dca/src/server/context.ts',
+  // Its audit rule and its part of a subject access answer name the column alone.
+  'modules/dca/src/contracts/audit.ts',
+  'modules/dca/src/server/audit.ts',
+  'modules/dca/src/server/subject-data.ts',
 ];
 
 describe('who can change an approval', () => {

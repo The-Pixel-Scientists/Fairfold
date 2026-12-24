@@ -15,6 +15,7 @@ import {
   localWords,
   momentWords,
   numberFormatOf,
+  organisationFormats,
   plainAmount,
   plainNumber,
   setFormats,
@@ -150,6 +151,7 @@ describe('the formats in force', () => {
     expect(numbers.format(1234.5)).toBe('1.234,5');
     setFormats({ member: 'en-US' });
     expect([numbers.format(1234.5), dates.format(day)]).toEqual(['1,234.5', 'April 1, 2027']);
+    expect(organisationFormats()).toBe('de-DE');
     setFormats({ member: null });
     expect(currentFormats()).toBe('de-DE');
   });

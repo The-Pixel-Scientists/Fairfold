@@ -52,6 +52,12 @@
       "path": "../../modules/funds/tsconfig.web.json"
     },
     {
+      "path": "../../modules/dca/tsconfig.web.json"
+    },
+    {
+      "path": "../../modules/fundraising/tsconfig.web.json"
+    },
+    {
       "path": "../../modules/governance/tsconfig.web.json"
     },
     {

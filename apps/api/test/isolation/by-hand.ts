@@ -6,7 +6,9 @@
 
 import { defaultCaseLists } from '@pixel-scientists/cases/contracts';
 import { defaultTokens } from '@pixel-scientists/domain/platform';
+import { shippedDcaSettings } from '@pixel-scientists/dca/contracts';
 import { shippedOwedSettings } from '@pixel-scientists/finance/contracts';
+import { shippedFundraisingSettings } from '@pixel-scientists/fundraising/contracts';
 import { shippedFundTypes } from '@pixel-scientists/funds/contracts';
 import { registerDefaults } from '@pixel-scientists/governance/contracts';
 import { suggestedSettings as suggestedRecruitment } from '@pixel-scientists/people/contracts';
@@ -72,6 +74,15 @@ const payment = (idFor: (name: string) => string) => ({
   basis: 'liability',
   paidOn: null,
 });
+const project = body({ kindKey: 'research', stageKey: 'planned', activityKey: null });
+const spending = body({ categoryKey: 'travel' });
+const support = body({ kindKey: 'advice' });
+const campaign = body({ kindKey: 'appeal' });
+const ask = body({ kindKey: 'trust', stageKey: 'asked' });
+const legacy = body({ stageKey: 'told' });
+/** A gift comes from one promise, legacy or ask. */
+const gift = body({ methodKey: 'transfer', legacyId: null, askId: null });
+const giftFile = body({ methodKey: 'transfer' });
 const labels: ByHand = (idFor) => ({ body: { add: [idFor('labelId')], remove: undefined } });
 const caseRecord: ByHand = (idFor) => ({
   body: { recordType: 'cases.case', recordId: idFor('caseId') },
@@ -170,6 +181,48 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   }),
   'PUT /console/payments/accounts-link/mappings': body({ subject: 'owed_kind', key: 'unspent' }),
   'PUT /console/fund-settings': body({ types: shippedFundTypes }),
+  'POST /console/projects': project,
+  'PUT /console/projects/:projectId': project,
+  'PUT /console/projects/:projectId/budget': body({
+    lines: [{ categoryKey: 'travel', description: '', amountMinor: 1000 }],
+  }),
+  'POST /console/projects/:projectId/team': body({ roleKey: 'advice' }),
+  'POST /console/projects/:projectId/partners': body({ roleKey: 'adviser' }),
+  'POST /console/projects/:projectId/costs': spending,
+  'POST /console/projects/:projectId/documents': body({ purchaseId: null, contractId: null }),
+  'POST /console/purchases': spending,
+  'PUT /console/purchases/:purchaseId': spending,
+  'POST /console/supplier-contracts': spending,
+  'PUT /console/supplier-contracts/:supplierContractId': spending,
+  'POST /console/grantee-support': support,
+  'PUT /console/grantee-support/:supportId': support,
+  'PUT /console/activity-settings': () => ({ body: shippedDcaSettings }),
+  // A figure is from a grant, or from a project of the funder's own.
+  'POST /console/indicator-results': oneOf('body', 'projectId'),
+  'POST /console/gifts': gift,
+  'PUT /console/gifts/:giftId': gift,
+  'POST /console/gift-imports/check': giftFile,
+  'POST /console/gift-imports': giftFile,
+  'POST /console/promised-gifts': body({ kind: 'regular', methodKey: 'transfer', dates: [] }),
+  'PUT /console/promised-gifts/:promiseId': body({
+    kind: 'regular',
+    methodKey: 'transfer',
+    dates: [],
+  }),
+  'POST /console/legacies': legacy,
+  'PUT /console/legacies/:legacyId': legacy,
+  'POST /console/fundraising-campaigns': campaign,
+  'PUT /console/fundraising-campaigns/:campaignId': campaign,
+  'POST /console/fundraising-asks': ask,
+  'PUT /console/fundraising-asks/:askId': ask,
+  'POST /console/fundraising-asks/:askId/move': body({ stageKey: 'talking' }),
+  'POST /console/gift-aid-declarations': body({
+    postcode: 'SW1A 1AA',
+    fromOn: null,
+    confirmedOn: null,
+  }),
+  'PUT /console/gift-aid-declarations/:declarationId': body({ postcode: 'SW1A 1AA' }),
+  'PUT /console/fundraising-settings': () => ({ body: shippedFundraisingSettings }),
   'POST /console/fund-periods': period,
   'PUT /console/fund-periods/:periodId': period,
   'POST /console/volunteering/shifts': shift,

@@ -245,6 +245,16 @@ export interface AccountsAward {
   }[];
 }
 
+/** A project of the organisation's own, as the accounts package is told of it. */
+export interface AccountsProject {
+  readonly id: string;
+  readonly name: string;
+  /** What it takes in all, which its funds share out. */
+  readonly amountMinor: number;
+  /** The ids of its contracts' payments, which its payments here name as their source. */
+  readonly paymentIds: readonly string[];
+}
+
 /** The funds, and the parts of awards and payments that draw on them, by the award's or payment's id. */
 export interface AccountsFunds {
   readonly funds: readonly {
@@ -270,6 +280,8 @@ export interface AccountsWork {
 export interface AccountsParts {
   /** Every award the applicant has been told of; none where the grant tool is off. */
   readonly awards: (tx: Tx) => Promise<readonly AccountsAward[]>;
+  /** Every project with any money to it; none where Activities is off. */
+  readonly projects: (tx: Tx) => Promise<readonly AccountsProject[]>;
   /** Every programme; none where the grant tool is off. */
   readonly programmes: (
     tx: Tx,

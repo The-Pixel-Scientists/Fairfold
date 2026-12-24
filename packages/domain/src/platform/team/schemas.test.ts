@@ -44,6 +44,10 @@ describe('team schemas', () => {
       'safeguarding_lead',
       'bid_manager',
       'bid_signatory',
+      'activities_manager',
+      'purchasing_approver',
+      'fundraiser',
+      'gift_aid_claimer',
     ]);
   });
 

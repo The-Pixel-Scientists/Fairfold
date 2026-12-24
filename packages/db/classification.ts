@@ -17,9 +17,11 @@ import * as authFile from './classification/auth.ts';
 import * as casesFile from './classification/cases.ts';
 import * as connectFile from './classification/connect.ts';
 import * as crmFile from './classification/crm.ts';
+import * as dcaFile from './classification/dca.ts';
 import * as engageFile from './classification/engage.ts';
 import * as fieldFile from './classification/field.ts';
 import * as formsFile from './classification/forms.ts';
+import * as fundraisingFile from './classification/fundraising.ts';
 import * as governanceFile from './classification/governance.ts';
 import * as grantsFile from './classification/grants.ts';
 import * as financeFile from './classification/finance.ts';
@@ -160,6 +162,8 @@ export const PROCESSING_PURPOSES = [
   'volunteering',
   'recruitment',
   'casework',
+  'charitable_activities',
+  'fundraising',
 ] as const;
 export type ProcessingPurpose = (typeof PROCESSING_PURPOSES)[number];
 
@@ -200,7 +204,8 @@ export type ProcessorRole = (typeof PROCESSOR_ROLES)[number];
  * `visitor` is anyone whose request or sign-in attempt reaches the service,
  * known or not. `organisation_officer` is a trustee, director or other
  * officer a public register names; `listed_person` is someone a published
- * sanctions list names. `donor` is anyone who gives the tenant money.
+ * sanctions list names. `donor` is anyone who gives the tenant money, and
+ * `supplier` anyone it buys from or works with on a project of its own.
  * `client` is someone the organisation supports, and `client_contact` whoever
  * referred them or is called in an emergency.
  */
@@ -217,6 +222,7 @@ export const DATA_SUBJECTS = [
   'candidate',
   'client',
   'client_contact',
+  'supplier',
 ] as const;
 export type DataSubject = (typeof DATA_SUBJECTS)[number];
 
@@ -306,6 +312,8 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   finder: finderFile.finder,
   atlas: atlasFile.atlas,
   passport: passportFile.passport,
+  dca: dcaFile.dca,
+  fundraising: fundraisingFile.fundraising,
 });
 
 export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
@@ -327,6 +335,8 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   finder: finderFile.finderSubjects,
   atlas: atlasFile.atlasSubjects,
   passport: passportFile.passportSubjects,
+  dca: dcaFile.dcaSubjects,
+  fundraising: fundraisingFile.fundraisingSubjects,
   forms: formsFile.formsSubjects,
   cases: casesFile.casesSubjects,
   field: fieldFile.fieldSubjects,
@@ -364,6 +374,8 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   finder: finderFile,
   atlas: atlasFile,
   passport: passportFile,
+  dca: dcaFile,
+  fundraising: fundraisingFile,
 };
 
 export const processing: ProcessingMap = mergeSchemaMaps(

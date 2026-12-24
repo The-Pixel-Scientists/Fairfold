@@ -161,7 +161,29 @@
     "answerId": "@absent",
     "bidId": "@absent",
     "fitQuestionId": "@absent",
-    "choiceId": "@absent"
+    "choiceId": "@absent",
+    "projectId": "@absent",
+    "milestoneId": "@absent",
+    "teamMemberId": "@absent",
+    "costId": "@absent",
+    "purchaseId": "@absent",
+    "quoteId": "@absent",
+    "purchaseApprovalId": "@absent",
+    "supplierContractId": "@absent",
+    "contractPaymentId": "@absent",
+    "supportId": "@absent",
+    "sharedCostId": "@absent",
+    "granteeId": "@absent",
+    "supporterId": "@absent",
+    "giftId": "@absent",
+    "promiseId": "@absent",
+    "legacyId": "@absent",
+    "campaignId": "@absent",
+    "askId": "@absent",
+    "declarationId": "@absent",
+    "claimId": "@absent",
+    "claimLineId": "@absent",
+    "letterId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -184,7 +206,9 @@
       "passport": "/organisation-profile",
       "cases": "/cases",
       "atlas": "/funding-map",
-      "finder": "/bid-manager"
+      "finder": "/bid-manager",
+      "dca": "/activities",
+      "fundraising": "/fundraising"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

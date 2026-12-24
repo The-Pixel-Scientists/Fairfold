@@ -27,7 +27,7 @@ const about: Record<ReadyModuleId, string> = {
   governance: 'Boards, meetings, decisions and who may approve what.',
   engage: 'Mailings and stories, sent and published only with consent.',
   connect: 'API clients and signed webhooks for your own systems.',
-  funds: 'Your funds and budgets, and which fund each award is paid from.',
+  funds: 'Your funds and budgets, and which fund each award or project is paid from.',
   volunteers:
     'Roles, applications, checks, shifts, hours and expenses for people who give their time.',
   field: 'Records taken out on a phone, filled in without a signal and sent back.',
@@ -38,6 +38,9 @@ const about: Record<ReadyModuleId, string> = {
     'People you support: referrals, assessments, plans and notes, kept to those who need them.',
   atlas: 'Who funds what, and where, from open grants data, beside your own grants.',
   finder: 'The funders you might ask, the bids you write, who signs them off, and how they went.',
+  fundraising:
+    'Supporters, gifts, campaigns, thank-you letters and Gift Aid claims you send to HMRC.',
+  dca: 'The work you do yourselves: projects, buying, contracts and help for grantees.',
 };
 
 function ModuleList({ initial }: { initial: readonly ModuleState[] }) {
