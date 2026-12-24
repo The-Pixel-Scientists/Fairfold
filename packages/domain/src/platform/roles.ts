@@ -563,6 +563,7 @@ export const roles = {
       'platform.tasks.use',
       'platform.lists.download',
       'party.records.read',
+      'crm.records.read',
       'crm.records.manage',
       'fundraising.records.read',
       'fundraising.gifts.manage',
