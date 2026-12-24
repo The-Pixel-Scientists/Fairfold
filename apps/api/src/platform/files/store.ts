@@ -13,6 +13,7 @@ import {
   fileNameMatchesType,
   fileNameSchema,
   MAX_FILE_BYTES,
+  scannerAwayMessage,
   sniffStoredFileType,
   type FileRefusal,
 } from '@pixel-scientists/domain/files';
@@ -30,6 +31,8 @@ export interface StoreDependencies {
   readonly slots: Slots;
   /** clamd's signature version now, or null if it cannot say. */
   readonly version: () => Promise<number | null>;
+  /** The same, always asked of clamd itself. */
+  readonly versionNow: () => Promise<number | null>;
 }
 
 /** What a refused scan is called to the person. */
@@ -69,6 +72,10 @@ export function createStore(deps: StoreDependencies) {
       // Read before the scan, so a newer database that arrives meanwhile is scanned again at download.
       const version = await deps.version();
       const verdict = await deps.scan(bytes);
+      // An error may be the file's, such as a password, or a scanner that is not there: ask which.
+      if (verdict === 'error' && (await deps.versionNow()) === null) {
+        throw new ApiError(503, scannerAwayMessage, { reason: 'scanner_unavailable' });
+      }
       const changes = {
         'app.file.content_type': { after: type },
         'app.file.size_bytes': { after: bytes.length },

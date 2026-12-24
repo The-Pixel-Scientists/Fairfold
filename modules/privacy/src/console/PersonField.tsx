@@ -4,6 +4,7 @@
 // request or a legal hold never names an id someone typed. The term goes in
 // the request body and is never kept.
 
+import { PickerFrame } from '@pixel-scientists/ui';
 import { PersonPicker, type FoundPerson } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
@@ -17,7 +18,7 @@ interface Props {
 export function PersonField({ error, initial }: Props) {
   const [person, setPerson] = useState<FoundPerson | null>(initial ?? null);
   return (
-    <div id="personId" tabIndex={-1} className="flex flex-col gap-2">
+    <PickerFrame id="personId" error={error}>
       <input type="hidden" name="personId" value={person?.id ?? ''} />
       {person === null ? (
         <PersonPicker
@@ -43,7 +44,6 @@ export function PersonField({ error, initial }: Props) {
           )}
         </p>
       )}
-      {error !== undefined && <p className="font-medium text-danger">{error}</p>}
-    </div>
+    </PickerFrame>
   );
 }

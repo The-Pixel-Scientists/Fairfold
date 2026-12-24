@@ -172,7 +172,17 @@ describe('DataTable', () => {
   });
 
   it('leaves nothing to press in the headings when there are no rows', () => {
-    render(<Example rows={[]} empty={<p>No applications yet</p>} />);
+    render(
+      <Example
+        rows={[]}
+        empty={<p>No applications yet</p>}
+        selection={{
+          selected: new Set(),
+          onSelectedChange: vi.fn(),
+          label: (row) => `Select ${row.organisation}`,
+        }}
+      />,
+    );
     expect(screen.queryAllByRole('columnheader').length).toBeGreaterThan(0);
     expect(within(screen.getByRole('table')).queryAllByRole('button')).toEqual([]);
     expect(within(screen.getByRole('table')).queryAllByRole('checkbox')).toEqual([]);

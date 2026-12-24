@@ -66,9 +66,10 @@ export function createFileService(
   parts: { readonly storage?: UploadStorage; readonly jobs?: JobSender } = {},
 ): FileService {
   const slots = createSlots(settings.maxStores);
-  const version = cachedVersion(() => signatureVersion(settings.clamd));
+  const versionNow = () => signatureVersion(settings.clamd);
+  const version = cachedVersion(versionNow);
   const scanBytes = (bytes: Uint8Array) => scan(settings.clamd, bytes);
-  const store = createStore({ storage, scan: scanBytes, slots, version });
+  const store = createStore({ storage, scan: scanBytes, slots, version, versionNow });
   const sending = {
     storage,
     scanner,

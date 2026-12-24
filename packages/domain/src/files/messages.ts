@@ -30,6 +30,10 @@ export const fileRefusalMessages: Readonly<Record<FileRefusal, string>> = {
   scanner_busy: 'We are checking other files. Wait a minute, then try again.',
 };
 
+/** What someone sees when no file can be checked, whatever is in theirs. */
+export const scannerAwayMessage =
+  'We cannot check files for viruses at the moment, so your file was not uploaded. There is nothing wrong with the file. Try again later.';
+
 /**
  * What people see about a withheld file (ADR 0030). A download of one gets
  * the same 404 as a missing file, so these are for the record's screens only.

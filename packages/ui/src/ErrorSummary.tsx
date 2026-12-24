@@ -57,7 +57,12 @@ export function ErrorSummary({
     const field = document.getElementById(fieldId);
     if (!field) return;
     event.preventDefault();
-    focusElement(field);
+    // A field around a search box sends focus to what can be used in it.
+    const inside =
+      field.dataset.focus === 'inside'
+        ? field.querySelector<HTMLElement>('[role="combobox"], button')
+        : null;
+    focusElement(inside ?? field);
   }
 
   return (

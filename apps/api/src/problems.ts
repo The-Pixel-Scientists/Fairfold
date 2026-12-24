@@ -9,6 +9,9 @@
 // The text comes from this file, from an ApiError thrown on purpose, or from
 // the domain package's message catalogue. Everything else gets the generic
 // text for its status.
+//
+// A browser that opened an address itself gets the same words as a page
+// (problem-page.ts), since no screen of ours is there to read a problem.
 
 import { STATUS_CODES } from 'node:http';
 
@@ -17,6 +20,12 @@ import { messages } from '@pixel-scientists/domain/platform';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { setResponseHeaders } from './headers.ts';
+import {
+  openedInBrowser,
+  PROBLEM_PAGE_CONTENT_TYPE,
+  PROBLEM_PAGE_CSP,
+  problemPage,
+} from './problem-page.ts';
 import { SafeError } from './serialize-error.ts';
 import { fieldProblems, type FieldProblem, type ValidationEntry } from './validation-problems.ts';
 
@@ -216,6 +225,13 @@ export function sendProblem(
   };
   // Sent as text, so a response schema declared on the route cannot reshape it.
   setResponseHeaders(request, reply);
+  if (openedInBrowser(request)) {
+    return reply
+      .code(status)
+      .header('content-security-policy', PROBLEM_PAGE_CSP)
+      .header('content-type', PROBLEM_PAGE_CONTENT_TYPE)
+      .send(problemPage(request, status, detail));
+  }
   return reply
     .code(status)
     .header('content-type', PROBLEM_CONTENT_TYPE)

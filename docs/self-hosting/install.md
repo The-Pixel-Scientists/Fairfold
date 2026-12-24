@@ -560,8 +560,10 @@ own ends TLS in front of it instead:
   `./fairfold compose logs egress` names it.
 - **Let's Encrypt fails.** Check both DNS records point at this server and
   port 80 reaches it from the internet.
-- **Uploads say the file could not be checked.** The scanner is still loading
-  (about a minute after a start) or short of memory.
+- **Uploads say we cannot check files at the moment.** The scanner is still
+  loading (about a minute after a start) or short of memory. If they say the
+  file could not be checked, the scanner is running and could not read that
+  file, often because it has a password.
 - **An export, a board pack, a report file or an erasure failed.** The page
   says so and gives no reason. The worker's log has it, on a line that says
   `A job recorded a failure.` or `A job failed.` See the next section.

@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react';
 
 import { asProblem } from '../auth/problems.ts';
 import { Button } from '../Button.tsx';
-import { Combobox } from '../combobox/index.ts';
+import { Combobox, PickerFrame } from '../combobox/index.ts';
 import { NeedsSharedRecord } from '../session/NeedsSharedRecord.tsx';
 import { useCan } from '../session/SessionProvider.tsx';
 
@@ -92,7 +92,7 @@ export function PartyField({
 
   const shown = ready && outcome?.term === term ? outcome : null;
   return (
-    <div id={id} tabIndex={-1} className="flex flex-col gap-2">
+    <PickerFrame id={id} error={error}>
       {party === null && !search ? (
         <NeedsSharedRecord label={label} />
       ) : party === null ? (
@@ -130,7 +130,6 @@ export function PartyField({
           </Button>
         </div>
       )}
-      {error !== undefined && <p className="text-body font-medium text-danger">{error}</p>}
-    </div>
+    </PickerFrame>
   );
 }
