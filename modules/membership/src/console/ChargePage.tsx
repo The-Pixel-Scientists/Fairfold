@@ -37,7 +37,7 @@ import { loadCharge, loadChargePage } from './loaders.ts';
 import { ChangeDialog, PaymentDialog, WriteOffDialog } from './MoneyDialogs.tsx';
 import { Gate } from './Page.tsx';
 import { memberPath, MEMBERSHIP_PATH, MONEY_PATH } from './paths.ts';
-import { chargeKindWords, chargeStanding, nameOf } from './words.ts';
+import { chargeKindWords, chargeStanding, chargeWords, nameOf } from './words.ts';
 
 const paymentWords: Readonly<Record<Payment['kind'], string>> = {
   payment: 'Payment',
@@ -147,7 +147,7 @@ function ChargeView({ initial, choices }: { initial: Charge; choices: MemberChoi
   const [round, setRound] = useState(0);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [said, setSaid] = useState('');
-  useRecordTitle(charge.words);
+  useRecordTitle(chargeWords(charge));
   const close = () => {
     setAsking(null);
   };
@@ -177,11 +177,11 @@ function ChargeView({ initial, choices }: { initial: Charge; choices: MemberChoi
   return (
     <>
       <PageHeader
-        title={charge.words}
+        title={chargeWords(charge)}
         breadcrumbs={[
           { label: 'Membership', to: MEMBERSHIP_PATH },
           { label: 'Money', to: MONEY_PATH },
-          { label: charge.words },
+          { label: chargeWords(charge) },
         ]}
         eyebrow={<Tag tone={tone}>{label}</Tag>}
         description={

@@ -15,6 +15,7 @@ import type {
   ApplicationStatus,
   ChargeKind,
   ChargeStatus,
+  ChargeSummary,
   Member,
   Party,
   ReviewStatus,
@@ -48,6 +49,13 @@ export const chargeKindWords: Readonly<Record<ChargeKind, string>> = {
   event: 'Event',
   other: 'Something else',
 };
+
+/** What a charge was for. Erasing a member takes its words, so then its kind is all that is left. */
+export const chargeWords = ({ words, kind }: Pick<ChargeSummary, 'words' | 'kind'>): string =>
+  words || chargeKindWords[kind];
+
+/** What stands in for a goal or an activity whose words were erased with the member. */
+export const NO_WORDS = 'No longer on record';
 
 export const chargeStatusWords: Readonly<Record<ChargeStatus, Said>> = {
   open: { label: 'To pay', tone: 'info' },

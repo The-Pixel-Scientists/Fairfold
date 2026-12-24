@@ -31,7 +31,7 @@ import { PayAllDialog, WriteOffDialog } from './MoneyDialogs.tsx';
 import { Gate } from './Page.tsx';
 import { SectionNav } from './SectionNav.tsx';
 import { chargeColumns } from './tables.tsx';
-import { chargeKindWords, chargeStatusWords, nameOf } from './words.ts';
+import { chargeKindWords, chargeStatusWords, chargeWords, nameOf } from './words.ts';
 
 const known = { status: oneOf(['overdue', ...chargeStatuses]), kind: oneOf(chargeKinds) };
 
@@ -160,7 +160,8 @@ function List({ choices }: { choices: MemberChoices }) {
                 selected,
                 onSelectedChange: setSelected,
                 selectable: (row: ChargeSummary) => row.status === 'open',
-                label: (row: ChargeSummary) => `Select ${row.words}, ${nameOf(row.member.party)}`,
+                label: (row: ChargeSummary) =>
+                  `Select ${chargeWords(row)}, ${nameOf(row.member.party)}`,
               },
             }
           : {})}

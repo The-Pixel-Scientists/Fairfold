@@ -197,6 +197,15 @@ describe('an application', () => {
 describe('money', () => {
   const pay = `POST ${BASE}/charges/${CHARGE}/payments`;
 
+  it('calls a charge by its kind once its words were erased with the member', async () => {
+    const at = `GET ${BASE}/charges/${CHARGE}`;
+    const charge = answer(at) as { member: { party: object } };
+    const member = { ...charge.member, party: { ...charge.member.party, name: null } };
+    stub({ [at]: ok({ ...charge, kind: 'subscription', words: '', member }) });
+    openConsole(`/northfield/membership/money/${CHARGE}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Subscription' })).toBeTruthy();
+  });
+
   it('records part of what is owed, in pence, with how it came', async () => {
     const user = userEvent.setup();
     const charge = answer(`GET ${BASE}/charges/${CHARGE}`);
