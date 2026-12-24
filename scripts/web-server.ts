@@ -15,7 +15,9 @@
 // <style> element can give it the nonce. Scripts never get one.
 //
 // Files are read once, at start-up, and served from memory, so no request
-// reaches the file system. Only Node.js built-ins are used, so a release
+// reaches the file system. Text goes out compressed to a browser that takes
+// gzip, since a front end such as Cloud Run's does not do it: each file is
+// compressed the first time it is asked for, and kept. Only Node.js built-ins are used, so a release
 // image needs just this file and the build.
 //
 // With --api, requests under /api/ go to the API unchanged, so the app
@@ -56,7 +58,8 @@ import {
   type ServerResponse,
 } from 'node:http';
 import { extname, join, relative, sep } from 'node:path';
-import { parseArgs } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 
 /** The value of html.cspNonce in each app's vite.config.ts. */
 export const NONCE_PLACEHOLDER = 'TPS_CSP_NONCE';
@@ -72,6 +75,14 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
 };
+
+/** The types worth compressing; an image or a font is compressed already. */
+const COMPRESSED = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt']);
+
+/** Below this, compressing saves less than a packet. */
+const MIN_COMPRESSED_BYTES = 1024;
+
+const compress = promisify(gzip);
 
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   // Browsers ignore it over plain HTTP, and keep it once a proxy adds TLS.
@@ -135,6 +146,14 @@ interface BuiltFile {
   cacheControl: string;
   /** A strong validator, so a browser that asks again for an unchanged file gets an empty 304 (#240). */
   etag: string;
+  /** The file compressed, made once; undefined for one not worth it. */
+  gzipped?: () => Promise<Buffer>;
+}
+
+/** Runs `make` the first time it is asked, and answers the same promise after. */
+function once<T>(make: () => Promise<T>): () => Promise<T> {
+  let made: Promise<T> | undefined;
+  return () => (made ??= make());
 }
 
 /** Every file under `root`, keyed by its URL path. */
@@ -153,10 +172,24 @@ function readBuild(root: string): Map<string, BuiltFile> {
         ? 'public, max-age=31536000, immutable'
         : 'no-cache',
       etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 32)}"`,
+      ...(COMPRESSED.has(extname(path)) && body.length >= MIN_COMPRESSED_BYTES
+        ? { gzipped: once(() => compress(body)) }
+        : {}),
     });
   }
   return files;
 }
+
+/** Whether the browser takes gzip: named in Accept-Encoding, and not with a weight of nought. */
+function takesGzip(request: IncomingMessage): boolean {
+  return (request.headers['accept-encoding'] ?? '')
+    .toLowerCase()
+    .split(',')
+    .some((coding) => /^\s*gzip\s*(?:;\s*q=(?!0(?:\.0*)?\s*$).*)?$/.test(coding));
+}
+
+/** The compressed file is other bytes, so it has an ETag of its own (RFC 9110, section 8.8.3.3). */
+const gzipEtag = (etag: string): string => `${etag.slice(0, -1)}-gzip"`;
 
 /** Whether a request's If-None-Match names this file's ETag, weak or strong, or is `*`. */
 function unchanged(request: IncomingMessage, file: BuiltFile): boolean {
@@ -165,7 +198,7 @@ function unchanged(request: IncomingMessage, file: BuiltFile): boolean {
   return header
     .split(',')
     .map((value) => value.trim().replace(/^W\//, ''))
-    .some((value) => value === file.etag || value === '*');
+    .some((value) => [file.etag, gzipEtag(file.etag), '*'].includes(value));
 }
 
 /**
@@ -179,17 +212,27 @@ function sendFile(
   file: BuiltFile,
   policy: string,
 ): void {
+  const { gzipped } = file;
+  const zipped = gzipped !== undefined && takesGzip(request);
   const headers = {
     'Cache-Control': file.cacheControl,
-    ETag: file.etag,
+    ETag: zipped ? gzipEtag(file.etag) : file.etag,
     'Content-Security-Policy': policy,
+    ...(gzipped === undefined ? {} : { Vary: 'Accept-Encoding' }),
   };
   if (unchanged(request, file)) {
     response.writeHead(304, headers);
     response.end();
     return;
   }
-  send(response, 200, file.body, { ...headers, 'Content-Type': file.contentType });
+  const typed = { ...headers, 'Content-Type': file.contentType };
+  if (!zipped) {
+    send(response, 200, file.body, typed);
+    return;
+  }
+  void gzipped().then((body) => {
+    send(response, 200, body, { ...typed, 'Content-Encoding': 'gzip' });
+  });
 }
 
 function send(

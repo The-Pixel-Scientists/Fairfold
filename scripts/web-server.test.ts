@@ -5,6 +5,7 @@ import { createServer, request, type IncomingHttpHeaders, type Server } from 'no
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -24,6 +25,9 @@ import {
 
 const PAGE = `<!doctype html><html><head><meta property="csp-nonce" nonce="${NONCE_PLACEHOLDER}" /><script type="module" nonce="${NONCE_PLACEHOLDER}" src="/assets/app-1a2b.js"></script></head><body></body></html>`;
 
+/** Long enough to be worth compressing. */
+const BIG = 'console.log("Fairfold");\n'.repeat(200);
+
 let folder: string;
 let server: Server;
 let port: number;
@@ -35,6 +39,8 @@ beforeAll(async () => {
   writeFileSync(join(root, 'index.html'), PAGE);
   writeFileSync(join(root, 'assets', 'app-1a2b.js'), 'console.log("app");');
   writeFileSync(join(root, 'assets', 'app-3c4d.css'), 'body { margin: 0; }');
+  writeFileSync(join(root, 'assets', 'big-5e6f.js'), BIG);
+  writeFileSync(join(root, 'assets', 'photo-7a8b.png'), BIG);
   writeFileSync(join(root, 'robots.txt'), 'User-agent: *');
   writeFileSync(join(root, 'field-app.json'), '{"name":"Fairfold Field App"}');
   writeFileSync(join(folder, 'secret.txt'), 'not for the browser');
@@ -55,23 +61,32 @@ interface Answer {
   body: string;
 }
 
-/** A raw request, so the path reaches the server exactly as written. */
-function get(path: string, method = 'GET'): Promise<Answer> {
+/** A raw request, so the path reaches the server exactly as written, and the bytes it answers. */
+function fetchRaw(
+  path: string,
+  headers: Readonly<Record<string, string>> = {},
+  method = 'GET',
+): Promise<Omit<Answer, 'body'> & { body: Buffer }> {
   return new Promise((resolve, reject) => {
-    const outgoing = request({ host: '127.0.0.1', port, path, method }, (response) => {
+    const outgoing = request({ host: '127.0.0.1', port, path, method, headers }, (response) => {
       const chunks: Buffer[] = [];
       response.on('data', (chunk: Buffer) => chunks.push(chunk));
       response.on('end', () => {
         resolve({
           status: response.statusCode ?? 0,
           headers: response.headers,
-          body: Buffer.concat(chunks).toString('utf8'),
+          body: Buffer.concat(chunks),
         });
       });
     });
     outgoing.on('error', reject);
     outgoing.end();
   });
+}
+
+async function get(path: string, method = 'GET'): Promise<Answer> {
+  const answer = await fetchRaw(path, {}, method);
+  return { ...answer, body: answer.body.toString('utf8') };
 }
 
 function nonceOf(policy: IncomingHttpHeaders[string]): string | undefined {
@@ -145,6 +160,38 @@ describe('createWebServer', () => {
 
     const robots = await get('/robots.txt');
     expect(robots.headers['cache-control']).toBe('no-cache');
+  });
+
+  it('compresses text for a browser that takes gzip, and says so to a cache', async () => {
+    const path = '/assets/big-5e6f.js';
+    const zipped = await fetchRaw(path, { 'accept-encoding': 'br, gzip;q=0.8' });
+    expect(zipped.headers['content-encoding']).toBe('gzip');
+    expect(zipped.headers['vary']).toBe('Accept-Encoding');
+    expect(Number(zipped.headers['content-length'])).toBe(zipped.body.length);
+    expect(zipped.body.length).toBeLessThan(BIG.length / 4);
+    expect(gunzipSync(zipped.body).toString('utf8')).toBe(BIG);
+
+    for (const accept of ['br', 'gzip;q=0', 'gzip; q=0.000', 'x-gzip-other']) {
+      const plain = await fetchRaw(path, { 'accept-encoding': accept });
+      expect(plain.headers['content-encoding'], accept).toBeUndefined();
+      expect(plain.headers['vary']).toBe('Accept-Encoding');
+      expect(plain.body.toString('utf8')).toBe(BIG);
+      expect(plain.headers.etag).not.toBe(zipped.headers.etag);
+    }
+    const again = await fetchRaw(path, {
+      'accept-encoding': 'gzip',
+      'if-none-match': String(zipped.headers.etag),
+    });
+    expect(again).toMatchObject({ status: 304, headers: { etag: zipped.headers.etag } });
+    expect(again.body).toHaveLength(0);
+  });
+
+  it('leaves an image and a very short file as they are', async () => {
+    for (const path of ['/assets/photo-7a8b.png', '/assets/app-1a2b.js']) {
+      const answer = await fetchRaw(path, { 'accept-encoding': 'gzip' });
+      expect(answer.headers['content-encoding'], path).toBeUndefined();
+      expect(answer.headers['vary'], path).toBeUndefined();
+    }
   });
 
   it('answers an unchanged file with an empty 304, and a changed one in full (#240)', async () => {
