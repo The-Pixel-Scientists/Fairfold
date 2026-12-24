@@ -450,7 +450,7 @@ describe('signing in', { timeout: 60_000 }, () => {
     return asMigratorIn(tenant.id, async (client) =>
       (
         await client.query<{ action: string }>(
-          'SELECT action FROM app.audit_event WHERE entity_id = $1',
+          'SELECT action FROM app.audit_event WHERE entity_id = $1 ORDER BY occurred_at',
           [entityId],
         )
       ).rows.map((row) => row.action),
