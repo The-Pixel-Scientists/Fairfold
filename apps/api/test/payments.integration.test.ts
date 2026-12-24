@@ -673,10 +673,10 @@ describe('bank details in use', () => {
     const run = await ok<Run>(call(clerk, 'POST', '/runs', { requestIds: [request] }), 201);
 
     const stop = (id: string) =>
-      call<Version>(checkerA, 'POST', `/bank-details/${id}/stop`, { reason: 'entered_in_error' });
+      call(checkerA, 'POST', `/bank-details/${id}/stop`, { reason: 'entered_in_error' });
     await refused(stop(old.id), 'notStoppable');
     // The run holds these details, so they stay on the record of what it was to pay.
-    expect(await ok<Version>(stop(current.id))).toMatchObject({
+    expect(await ok(stop(current.id))).toMatchObject({
       status: 'withdrawn',
       accountLast4: '4444',
     });

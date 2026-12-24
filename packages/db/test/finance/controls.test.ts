@@ -255,10 +255,7 @@ describe('approving bank details', () => {
   });
 
   it('leaves a payee with no details once those in use are stopped, whatever they replaced', async () => {
-    const { payee } = await addApprovedVersion(tenant, workflows, clerk, [
-      checkerA,
-      checkerB,
-    ]);
+    const { payee } = await addApprovedVersion(tenant, workflows, clerk, [checkerA, checkerB]);
     const { version: second } = await addApprovedVersion(
       tenant,
       workflows,
