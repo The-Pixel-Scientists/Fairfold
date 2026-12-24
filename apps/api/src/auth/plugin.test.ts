@@ -511,10 +511,16 @@ describe("an API client's token request", () => {
       expect(response.statusCode, origin).toBe(403);
       expect(reason(logs), origin).toBe('origin');
     }
+    for (const type of ['application/json', 'multipart/form-data; boundary=x', 'text/plain']) {
+      const response = await app.inject(post({ 'content-type': type }));
+      expect(response.statusCode, type).toBe(415);
+      expect(response.json(), type).toMatchObject({
+        detail:
+          'Send the request as a form, with the content type application/x-www-form-urlencoded.',
+      });
+      expect(reason(logs), type).toBe('not_form');
+    }
     const refused = [
-      post({ 'content-type': 'application/json' }),
-      post({ 'content-type': 'multipart/form-data; boundary=x' }),
-      post({ 'content-type': 'text/plain' }),
       post({}, '/api/public/oauth/other'),
       post({}, '/api/public/oauth/token/again'),
       post({}, '/api/auth/sign-out'),
