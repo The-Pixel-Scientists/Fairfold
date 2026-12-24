@@ -423,6 +423,35 @@ describe('a share', () => {
     expect(await screen.findByText('Shared with Eastmere Trust.')).toBeTruthy();
     expect(sent.filter(({ key }) => key.endsWith('/approve'))).toHaveLength(2);
   });
+
+  it('says why it was refused after they confirmed who they are', async () => {
+    const user = userEvent.setup();
+    const refusal = 'Someone else has decided this already.';
+    let fresh = false;
+    stubApi({
+      ...session(),
+      ...reads,
+      [`POST /console/profile-shares/${SHARE}/approve`]: () =>
+        fresh ? problem(409, refusal) : problem(403, 'Confirm it is you again, then try again.'),
+      'POST /auth/step-up': () => {
+        fresh = true;
+        return ok(consoleSession({ modules: ['grants', 'passport'], roles: ['tenant_admin'] }));
+      },
+    });
+    openConsole(`${AT}/shares/${SHARE}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Approve and share' }));
+    const question = { name: 'Share this with Eastmere Trust?' };
+    const confirm = await screen.findByRole('dialog', question);
+    await user.click(within(confirm).getByRole('button', { name: 'Approve and share' }));
+    await user.type(await screen.findByLabelText(/Password/), 'a synthetic password');
+    await user.type(screen.getByLabelText(/code/i), '123456');
+    await user.click(screen.getByRole('button', { name: /Confirm|Continue/ }));
+
+    expect(
+      await within(await screen.findByRole('dialog', question)).findByText(refusal),
+    ).toBeTruthy();
+  });
 });
 
 describe('asking for a profile', () => {

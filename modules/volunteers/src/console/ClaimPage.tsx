@@ -424,7 +424,7 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
       {asking === 'pay' && (
         <PayDialog {...dialog} onSaved={saved('The claim is recorded as paid.')} />
       )}
-      {(asking === 'approve' || asking === 'refuse') && !stepUp.asking && (
+      {(asking === 'approve' || asking === 'refuse') && (
         <ConfirmDialog
           title={asking === 'approve' ? 'Approve this claim?' : 'Refuse this claim?'}
           description={
@@ -435,6 +435,7 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
           submit={asking === 'approve' ? 'Approve claim' : 'Refuse claim'}
           tone={asking === 'approve' ? 'primary' : 'danger'}
           onClose={close}
+          paused={stepUp.asking}
           action={decide(asking)}
         />
       )}

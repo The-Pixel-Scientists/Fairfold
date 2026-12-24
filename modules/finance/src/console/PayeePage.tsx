@@ -543,12 +543,13 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
             }}
           />
         )}
-        {stopping !== null && !stepUp.asking && (
+        {stopping !== null && (
           <ConfirmDialog
             title={`Stop using the account ${ending(version.accountLast4).toLowerCase()}?`}
             description="Payments to this payee wait from now on. To pay them again, someone enters new details, others approve them, and their waiting period passes."
             submit="Stop using them"
             tone="danger"
+            paused={stepUp.asking}
             action={async () => {
               await change(
                 () => stopDetails(version.id, stopping),
