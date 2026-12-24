@@ -11,7 +11,7 @@ import { z } from 'zod';
 
 import { financeMessages, says, type FinanceMessage } from './messages.ts';
 
-const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
+export const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 /** The same, except a line break. */
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 
@@ -123,3 +123,12 @@ export function onceEach<T>(
 
 /** What a refinement adds to an issue for a message from the catalogue. */
 export const issueOf = (message: FinanceMessage) => ({ message, params: says(message).params });
+
+/** A code of the accounts package's, such as an account's. */
+export const accountCodeSchema = shaped(
+  /^[A-Za-z0-9 ._:/#-]{1,100}$/,
+  financeMessages.accountsCode,
+);
+
+/** The accounts package's own id for something, such as a category. */
+export const packageIdSchema = shaped(/^[A-Za-z0-9_-]{1,100}$/, financeMessages.accountsOption);

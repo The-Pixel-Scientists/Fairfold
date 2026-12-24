@@ -17,6 +17,7 @@ beforeEach(() => {
 
 const line = (change: Partial<CodedLine> = {}): CodedLine => ({
   account: '300',
+  name: null,
   bank: false,
   amountMinor: 125_050,
   about: 'Young Makers Fund',
@@ -162,6 +163,7 @@ describe('sending', () => {
                 category: 'Fund',
                 id: standInCategories.restricted,
                 name: 'Restricted',
+                code: null,
               },
             ],
           }),

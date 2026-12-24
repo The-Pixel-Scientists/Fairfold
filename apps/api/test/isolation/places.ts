@@ -394,6 +394,7 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/payments/accounts-link/records/:recordId': of('finance.accounts_record', {
     recordId: 'id',
   }),
+  '/console/payments/accounts-link/files/:fileId': of('finance.accounts_file', { fileId: 'id' }),
 
   // Activities.
   '/console/projects/:projectId': of('dca.project', { projectId: 'id' }, 'closed_at IS NULL'),
@@ -1077,6 +1078,7 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   contactPersonId: 'personId',
   attendeePersonId: 'personId',
   payee: 'partyId',
+  file: 'fileId',
   payer: 'partyId',
   party: 'partyId',
   donor: 'partyId',

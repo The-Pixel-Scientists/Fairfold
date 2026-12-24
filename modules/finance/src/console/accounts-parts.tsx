@@ -2,12 +2,14 @@
 //
 // What the pages about the link to the accounts package share.
 
-import { DataTable, Tag } from '@pixel-scientists/ui';
+import { DataTable, EmptyState, Link, Tag } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect } from 'react';
 
-import type { AccountsLine } from '../contracts/index.ts';
+import { recordStatuses } from '../contracts/index.ts';
+import type { AccountsLine, AccountsRecord } from '../contracts/index.ts';
 import { None } from './owed-parts.tsx';
+import { ACCOUNTS_PATH } from './paths.ts';
 import { pounds } from './words.ts';
 
 const EVERY_MS = 3000;
@@ -32,6 +34,13 @@ export function useWatch(waiting: boolean, read: () => Promise<unknown>): void {
       clearInterval(timer);
     };
   }, [waiting, read]);
+}
+
+/** Where a record stands. One in a file is on its way only once somebody imports it. */
+export function statusWords({ status, file }: Pick<AccountsRecord, 'status' | 'file'>): string {
+  if (file !== null && status === 'waiting') return 'In a file';
+  if (file !== null && status === 'sent') return 'Imported';
+  return recordStatuses[status];
 }
 
 /** The same in a few words, for a row of a list. */
@@ -124,6 +133,57 @@ export function LineTable({
       columns={columns}
       rows={lines.map((line, at) => ({ ...line, at }))}
       rowKey={(line) => String((line as AccountsLine & { at: number }).at)}
+    />
+  );
+}
+
+/** For the pages that are only about a file, where there is no link or it is to a package itself. */
+export function NoFile() {
+  return (
+    <EmptyState title="Your accounts are not linked by a file">
+      <p>
+        This is for an accounts package you import a file into.{' '}
+        <Link to={ACCOUNTS_PATH}>See how yours is linked</Link>.
+      </p>
+    </EmptyState>
+  );
+}
+
+interface FileRow {
+  readonly at: number;
+  readonly cells: readonly string[];
+}
+
+/** Some lines of a file, as it is laid out. A column may have no heading of its own. */
+export function FileRows({
+  caption,
+  headings,
+  rows,
+}: {
+  caption: string;
+  headings: readonly string[];
+  rows: readonly (readonly string[])[];
+}) {
+  return (
+    <DataTable
+      caption={caption}
+      captionHidden
+      columns={[
+        {
+          key: 'line',
+          header: 'Line',
+          rowHeader: true,
+          cell: ({ at }: FileRow) => <span className="font-normal text-muted">{at + 1}</span>,
+        },
+        ...headings.map((heading, column) => ({
+          key: String(column),
+          header: heading === '' ? `Column ${String(column + 1)}` : heading,
+          cell: ({ cells }: FileRow) =>
+            (cells[column] ?? '') === '' ? <None words="Empty" /> : cells[column],
+        })),
+      ]}
+      rows={rows.map((cells, at) => ({ at, cells }))}
+      rowKey={({ at }) => String(at)}
     />
   );
 }

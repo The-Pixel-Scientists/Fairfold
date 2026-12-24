@@ -267,6 +267,7 @@ export const finance = {
     accounts: internal,
     programme_category_id: internal,
     fund_category_id: internal,
+    file_layout: internal,
     refreshed_at: internal,
     checked_at: internal,
     created_at: internal,
@@ -284,6 +285,7 @@ export const finance = {
     parent_id: internal,
     name: internal,
     class: internal,
+    code: internal,
   },
   'finance.accounts_mapping': {
     ...key,
@@ -329,9 +331,27 @@ export const finance = {
     ledger_paid_on: internal,
     sent_at: internal,
     checked_at: internal,
+    file_id: internal,
+    put_right_at: internal,
+    put_right_by: internal,
     created_at: internal,
     created_by: internal,
     updated_at: internal,
+  },
+  'finance.accounts_file': {
+    ...key,
+    link_id: internal,
+    number: internal,
+    status: internal,
+    records: internal,
+    total_minor: internal,
+    currency: internal,
+    first_on: internal,
+    last_on: internal,
+    created_at: internal,
+    created_by: internal,
+    settled_at: internal,
+    settled_by: internal,
   },
 } as const satisfies ClassificationRegistry;
 
@@ -394,6 +414,10 @@ export const financeSubjects: SubjectPathRegistry = {
   },
   'finance.accounts_contact': { kind: 'party', column: 'party_id' },
   'finance.accounts_record': { kind: 'party', column: 'party_id' },
+  'finance.accounts_file': {
+    kind: 'none',
+    reason: 'What a file of many records came to. Each record names its own payee.',
+  },
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -434,4 +458,5 @@ export const financeProcessing: ProcessingRegistry<typeof finance> = {
   'finance.accounts_mapping': payments([], []),
   'finance.accounts_contact': payments(['applicant'], []),
   'finance.accounts_record': payments(['applicant'], ['financial']),
+  'finance.accounts_file': payments([], []),
 };

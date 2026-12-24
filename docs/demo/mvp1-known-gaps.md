@@ -57,7 +57,8 @@ than it is. Each module's own readme has the same list for that tool, and the
   question for one round, not a programme or a year, and in a small round a
   breakdown hides most of its figures.
 - **Payments.** The link to Xero was tested against a stand-in, not a live
-  organisation, and no other accounts package can be linked yet. Money owed
+  organisation, and other accounts packages are linked by a file
+  to import, whose layouts were not tried in a live copy of each. Money owed
   cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, and nothing yet deletes them once that record's time is up.

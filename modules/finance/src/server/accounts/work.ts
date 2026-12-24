@@ -13,15 +13,15 @@
 import { accountsRecordAction } from '../audit.ts';
 import { iso, financeDb, type AccountsWork, type Tx } from '../context.ts';
 import {
+  accountsPackages,
   isAccountsProblem,
   type AccountsKind,
-  type AccountsLink,
   type AccountsProblem,
   type ArriveAs,
   type FinanceAuditAction,
   type LedgerStatus,
 } from '../../contracts/index.ts';
-import { codedLinesSchema } from '../../contracts/accounts-kept.ts';
+import { codedLinesSchema, packageKeySchema } from '../../contracts/accounts-kept.ts';
 import {
   AccountsFailure,
   type AccountsClient,
@@ -112,6 +112,9 @@ export async function workOnLink(
     .executeTakeFirst();
   if (link === undefined) return 'missing';
   if (link.status === 'ended' || link.status === 'stopped') return [];
+  const key = packageKeySchema.parse(link.package);
+  // There is nothing to ask of a package that a member imports a file into.
+  if (accountsPackages[key].journals) return [];
 
   function credentials(): PackageCredentials | null {
     if (link === undefined || link.sealed_secret === null || link.key_version === null) return null;
@@ -134,7 +137,7 @@ export async function workOnLink(
   });
 
   try {
-    const client = deps.open(link.package as AccountsLink['package'], credentials());
+    const client = deps.open(key, credentials());
     if (work.task === 'refresh') {
       await refresh(tx, deps, client, linkId);
       const waiting = await db
@@ -444,12 +447,13 @@ async function check(
   return rows.length === CHECK_SIZE;
 }
 
-/** The tenant's link to read back from today: the open one, unless it has stopped. */
+/** The tenant's link to read back from today: the open one, unless it has stopped or there is nothing to ask. */
 export async function linkToCheck(tx: Tx): Promise<string | undefined> {
   const row = await financeDb(tx)
     .selectFrom(LINK)
     .select('id')
     .where('status', '=', 'working')
+    .where('package', '!=', 'file')
     .executeTakeFirst();
   return row?.id;
 }

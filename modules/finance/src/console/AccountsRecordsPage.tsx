@@ -4,6 +4,7 @@
 // package last said about it.
 
 import {
+  Button,
   DataTable,
   EmptyState,
   Link,
@@ -18,14 +19,26 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
-import { accountsKinds, ledgerStatuses, recordShows, recordStatuses } from '../contracts/index.ts';
+import {
+  accountsKinds,
+  accountsPackages,
+  ledgerStatuses,
+  recordShows,
+} from '../contracts/index.ts';
 import type { AccountsRecord } from '../contracts/index.ts';
+import { statusWords } from './accounts-parts.tsx';
 import { loadAccountsRecords } from './loaders.ts';
 import { None, PaymentsScreen } from './owed-parts.tsx';
-import { ACCOUNTS_PATH, accountsRecordPath, PAYMENTS_PATH } from './paths.ts';
+import { ACCOUNTS_PATH, accountsFilePath, accountsRecordPath, PAYMENTS_PATH } from './paths.ts';
 import { count, formatDate, ledgerTones, pounds, recordTones } from './words.ts';
 
 const TITLE = 'Records sent';
+
+/** What the filter calls these where they go in a file. */
+const fileShows: Readonly<Record<string, string>> = {
+  waiting: 'In a file, not marked as imported',
+  sent: 'Imported',
+};
 
 const columns: readonly Column<AccountsRecord>[] = [
   {
@@ -63,11 +76,17 @@ const columns: readonly Column<AccountsRecord>[] = [
     cell: (record) => (
       <span className="flex flex-wrap gap-1">
         {record.ledgerStatus === null ? (
-          <Tag tone={recordTones[record.status]}>{recordStatuses[record.status]}</Tag>
+          <Tag tone={recordTones[record.status]}>{statusWords(record)}</Tag>
         ) : (
           <Tag tone={ledgerTones[record.ledgerStatus]}>{ledgerStatuses[record.ledgerStatus]}</Tag>
         )}
         {record.difference !== null && <Tag tone="warning">Different</Tag>}
+        {record.file !== null && (
+          <Link to={accountsFilePath(record.file.id)} className="block w-full text-sm">
+            File {record.file.number}
+            <span className="sr-only">, with {record.number} in it</span>
+          </Link>
+        )}
       </span>
     ),
   },
@@ -88,8 +107,12 @@ export default function AccountsRecordsPage() {
         ]}
       />
       <WhenLoaded state={state} label="Loading the records" retry={retry}>
-        {({ list: found }) =>
-          found === null ? (
+        {({ overview, list: found }) => {
+          const journals =
+            overview.link !== null && accountsPackages[overview.link.package].journals;
+          // The address names a file where someone came from its page.
+          const inFile = list.value('file') !== '';
+          return found === null ? (
             <EmptyState title="No accounts package is linked">
               <p>
                 <Link to={ACCOUNTS_PATH}>Link one first</Link>, and what you send shows here.
@@ -104,10 +127,13 @@ export default function AccountsRecordsPage() {
                   {
                     name: 'show',
                     label: 'Show',
-                    options: Object.entries(recordShows).map(([value, label]) => ({
-                      value,
-                      label,
-                    })),
+                    // Nobody refuses a file, and what is in one is not on its way.
+                    options: Object.entries(recordShows)
+                      .filter(([value]) => !journals || value !== 'failed')
+                      .map(([value, label]) => ({
+                        value,
+                        label: journals ? (fileShows[value] ?? label) : label,
+                      })),
                   },
                   {
                     name: 'kind',
@@ -118,8 +144,18 @@ export default function AccountsRecordsPage() {
                     ],
                   },
                 ]}
-                found={count(found.total, 'record')}
-              />
+                found={`${count(found.total, 'record')}${inFile ? ' in this file' : ''}`}
+              >
+                {inFile && (
+                  <Button
+                    onClick={() => {
+                      list.change({ file: '' });
+                    }}
+                  >
+                    Show every file
+                  </Button>
+                )}
+              </PagedToolbar>
               <DataTable
                 caption="Records sent to your accounts, newest first"
                 captionHidden
@@ -140,8 +176,8 @@ export default function AccountsRecordsPage() {
                 label="Pages of records"
               />
             </Panel>
-          )
-        }
+          );
+        }}
       </WhenLoaded>
     </PaymentsScreen>
   );
