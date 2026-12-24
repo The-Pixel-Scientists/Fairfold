@@ -75,9 +75,11 @@ async function empty(tx: Tx, partyId: string) {
     .execute();
   const gifts = await db
     .updateTable('fundraising.gift')
-    .set({ note: '', restriction: '' })
+    .set({ note: '', restriction: '', reference: null })
     .where('donor_party_id', '=', partyId)
-    .where((eb) => eb.or([eb('note', '<>', ''), eb('restriction', '<>', '')]))
+    .where((eb) =>
+      eb.or([eb('note', '<>', ''), eb('restriction', '<>', ''), eb('reference', 'is not', null)]),
+    )
     .returning('id')
     .execute();
   const letters = await db

@@ -136,8 +136,8 @@ export const subjectTables: Readonly<
         'method_key',
       ),
       ...personal('note'),
-      ...internal('promise_id', 'received_on', 'reference'),
-      ...personal('restriction'),
+      ...internal('promise_id', 'received_on'),
+      ...personal('reference', 'restriction'),
       ...internal(
         'status',
         'tenant_id',
