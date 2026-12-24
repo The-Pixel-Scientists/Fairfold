@@ -174,34 +174,47 @@ async function marked(client: pg.ClientBase): Promise<boolean> {
   return rows[0]?.demo === true;
 }
 
+/** What migrator owns, but for the extensions' schema and public, which stay. */
+const OWNED = `n.nspowner = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = current_user)
+           AND n.nspname <> 'public'
+           AND n.nspname NOT LIKE 'pg\\_%'`;
+
 /**
- * Drop every schema migrator owns, with everything in it, in one
- * transaction, once the mark is checked inside it. The extension schema
- * belongs to the admin role and stays, as does public.
+ * Drop every schema migrator owns, with everything in it, checking the mark
+ * each time. A table at a time: a drop locks every index, constraint and
+ * policy it takes with it, and all of them at once is some 22,000 locks, more
+ * than a small server's lock table holds. `app` goes last, as every other
+ * table refers to it. A wipe that stops part way leaves the demo broken until
+ * the next one, which goes on from there.
  */
-async function wipe(client: pg.ClientBase, database: string): Promise<void> {
-  await client.query('BEGIN');
-  try {
-    await client.query(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'`);
-    if (!(await marked(client))) {
-      throw new Error(`Refusing to reset ${database}: it is not a demo database.`);
+export async function wipe(client: pg.ClientBase, database: string): Promise<void> {
+  const drop = async (statement: string): Promise<void> => {
+    await client.query('BEGIN');
+    try {
+      await client.query(`SET LOCAL lock_timeout = '${LOCK_TIMEOUT}'`);
+      if (!(await marked(client))) {
+        throw new Error(`Refusing to reset ${database}: it is not a demo database.`);
+      }
+      await client.query(statement);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
     }
-    const { rows } = await client.query<{ name: string }>(
-      `SELECT n.nspname AS name
-         FROM pg_catalog.pg_namespace n
-        WHERE n.nspowner = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = current_user)
-          AND n.nspname <> 'public'
-          AND n.nspname NOT LIKE 'pg\\_%'`,
-    );
-    if (rows.length > 0) {
-      const names = rows.map(({ name }) => client.escapeIdentifier(name)).join(', ');
-      await client.query(`DROP SCHEMA ${names} CASCADE`);
-    }
-    await client.query('COMMIT');
-  } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  }
+  };
+  const { rows: tables } = await client.query<{ name: string }>(
+    `SELECT pg_catalog.format('%I.%I', n.nspname, c.relname) AS name
+       FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+      WHERE ${OWNED} AND c.relkind IN ('r', 'p')
+      ORDER BY n.nspname = 'app', c.oid DESC`,
+  );
+  // A partition goes with its table, so it may be gone already.
+  for (const { name } of tables) await drop(`DROP TABLE IF EXISTS ${name} CASCADE`);
+  const { rows: schemas } = await client.query<{ name: string }>(
+    `SELECT pg_catalog.quote_ident(n.nspname) AS name FROM pg_catalog.pg_namespace n
+      WHERE ${OWNED} ORDER BY n.nspname = 'app', n.nspname`,
+  );
+  for (const { name } of schemas) await drop(`DROP SCHEMA ${name} CASCADE`);
 }
 
 async function connect(env: Env, database: string): Promise<pg.Client> {
