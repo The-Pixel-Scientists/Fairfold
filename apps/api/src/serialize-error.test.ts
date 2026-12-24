@@ -2,7 +2,9 @@
 
 import { runInNewContext } from 'node:vm';
 
+import { ResponseSerializationError } from 'fastify-type-provider-zod';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { isError, SafeError, serializeError } from './serialize-error.ts';
 
@@ -17,6 +19,21 @@ describe('isError', () => {
     expect(foreign instanceof Error).toBe(false);
     expect(isError(foreign)).toBe(true);
     expect(isError({ message: 'not an error' })).toBe(false);
+  });
+
+  it("recognises one of Fastify's own, which Error.isError does not", () => {
+    const answer = new ResponseSerializationError('GET', '/console/things', {
+      cause: new z.core.$ZodError([
+        { code: 'custom', path: ['name'], message: 'jane@example.com', input: 'jane@example.com' },
+      ]),
+    });
+    expect(isError(answer)).toBe(true);
+    const output = serializeError(answer);
+    expect(output).toMatchObject({
+      type: 'FastifyError',
+      code: 'FST_ERR_RESPONSE_SERIALIZATION',
+    });
+    expect(JSON.stringify(output)).not.toContain('jane@example.com');
   });
 });
 
