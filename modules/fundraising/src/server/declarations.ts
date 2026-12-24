@@ -34,6 +34,16 @@ export interface DeclarationParams {
 /** Who the donor is and where they live: named in an audit event and never repeated. */
 const UNKEPT = ['wording', 'title', 'first_name', 'last_name', 'house', 'address', 'postcode'];
 
+/** A declaration's name and address, emptied. */
+export const NO_NAME = {
+  title: null,
+  first_name: null,
+  last_name: null,
+  house: null,
+  address: null,
+  postcode: null,
+} as const;
+
 const declarations = (tx: Tx) =>
   fundraisingDb(tx)
     .selectFrom('fundraising.declaration')

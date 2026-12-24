@@ -2,7 +2,8 @@
 //
 // Fundraising's contribution to erasure (ADR 0016, ADR 0027, ADR 0075).
 // The notes, letters and words about an erased supporter are emptied, and
-// so is a Gift Aid declaration nothing was claimed on. The rows stay as the
+// so is a Gift Aid declaration nothing was claimed on. What they promised is
+// stopped, and a legacy's contact comes off it. The rows stay as the
 // record of what the charity was given, and with the party erased they name
 // nobody.
 //
@@ -22,21 +23,9 @@ import type {
   ErasureKept,
 } from '@pixel-scientists/domain/platform/subject-access';
 
-import { fundraisingDb, type Tx } from './context.ts';
-
-async function isErased(tx: Tx, partyId: string): Promise<boolean> {
-  const { erased } = await tx
-    .selectNoFrom((eb) =>
-      eb
-        .fn<boolean>('party.is_erased', [
-          eb.fn<string>('app.current_tenant_id', []),
-          eb.cast<string>(eb.val(partyId), 'uuid'),
-        ])
-        .as('erased'),
-    )
-    .executeTakeFirstOrThrow();
-  return erased;
-}
+import { ESTATE_REMOVED } from '../contracts/index.ts';
+import { fundraisingDb, isErased, type Tx } from './context.ts';
+import { NO_NAME } from './declarations.ts';
 
 /** What an ask was for, once who was asked is erased. The table's own trigger knows it. */
 const REMOVED = 'Removed';
@@ -55,16 +44,33 @@ async function empty(tx: Tx, partyId: string) {
     .execute();
   const promises = await db
     .updateTable('fundraising.promise')
-    .set({ note: '', stop_reason: '' })
+    // No gift of theirs is recorded again, so one still running would be missed for ever.
+    .set((eb) => ({
+      note: '',
+      stop_reason: '',
+      stopped_on: eb.fn.coalesce(
+        'stopped_on',
+        eb.fn<string>('greatest', [eb.cast<string>(eb.fn('now', []), 'date'), 'starts_on']),
+      ),
+    }))
     .where('donor_party_id', '=', partyId)
-    .where((eb) => eb.or([eb('note', '<>', ''), eb('stop_reason', '<>', '')]))
+    .where((eb) =>
+      eb.or([eb('note', '<>', ''), eb('stop_reason', '<>', ''), eb('stopped_on', 'is', null)]),
+    )
     .returning('id')
     .execute();
   const legacies = await db
     .updateTable('fundraising.legacy')
-    .set({ estate_name: '', note: '' })
+    .set({ estate_name: ESTATE_REMOVED, note: '' })
     .where('donor_party_id', '=', partyId)
-    .where((eb) => eb.or([eb('estate_name', '<>', ''), eb('note', '<>', '')]))
+    .where((eb) => eb.or([eb('estate_name', '<>', ESTATE_REMOVED), eb('note', '<>', '')]))
+    .returning('id')
+    .execute();
+  // An executor or solicitor who is erased comes off, so staff can name another.
+  const contacts = await db
+    .updateTable('fundraising.legacy')
+    .set({ contact_party_id: null })
+    .where('contact_party_id', '=', partyId)
     .returning('id')
     .execute();
   const gifts = await db
@@ -93,15 +99,7 @@ async function empty(tx: Tx, partyId: string) {
     .execute();
   const declarations = await db
     .updateTable('fundraising.declaration')
-    .set((eb) => ({
-      title: null,
-      first_name: null,
-      last_name: null,
-      house: null,
-      address: null,
-      postcode: null,
-      emptied_at: eb.fn<Date>('now', []),
-    }))
+    .set((eb) => ({ ...NO_NAME, emptied_at: eb.fn<Date>('now', []) }))
     .where('donor_party_id', '=', partyId)
     .where('emptied_at', 'is', null)
     .where((eb) =>
@@ -115,7 +113,7 @@ async function empty(tx: Tx, partyId: string) {
   return {
     'fundraising.ask': asks.length,
     'fundraising.promise': promises.length,
-    'fundraising.legacy': legacies.length,
+    'fundraising.legacy': new Set([...legacies, ...contacts].map(({ id }) => id)).size,
     'fundraising.gift': gifts.length,
     'fundraising.letter': letters.length,
     'fundraising.claim_line': lines.length,

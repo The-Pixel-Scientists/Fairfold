@@ -386,10 +386,11 @@ CREATE TRIGGER set_updated_at BEFORE INSERT OR UPDATE ON fundraising.legacy
   FOR EACH ROW EXECUTE FUNCTION app.set_updated_at();
 CREATE TRIGGER refuse_erased_party BEFORE INSERT OR UPDATE OF donor_party_id ON fundraising.legacy
   FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
+-- An erasure takes the contact off, so staff can name another.
 CREATE TRIGGER refuse_erased_contact BEFORE INSERT OR UPDATE OF contact_party_id ON fundraising.legacy
-  FOR EACH ROW EXECUTE FUNCTION party.refuse_erased_party('contact_party_id');
+  FOR EACH ROW WHEN (NEW.contact_party_id IS NOT NULL) EXECUTE FUNCTION party.refuse_erased_party('contact_party_id');
 CREATE TRIGGER refuse_erased_words BEFORE UPDATE OF estate_name, note ON fundraising.legacy
-  FOR EACH ROW WHEN (NEW.estate_name <> '' OR NEW.note <> '') EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
+  FOR EACH ROW WHEN (NEW.estate_name <> 'Name removed' OR NEW.note <> '') EXECUTE FUNCTION party.refuse_erased_party('donor_party_id');
 GRANT SELECT,
       INSERT (tenant_id, estate_name, donor_party_id, contact_party_id, share, stage_key,
               told_on, estimate_minor, currency, expected_on, campaign_id, fund_id, note,
@@ -601,7 +602,7 @@ GRANT SELECT,
               first_name, last_name, house, address, postcode, overseas, confirmed_on,
               created_by, updated_by),
       UPDATE (donor_party_id, title, first_name, last_name, house, address, postcode, overseas,
-              confirmed_on, ended_on, keep_until, updated_by)
+              confirmed_on, ended_on, keep_until, emptied_at, updated_by)
    ON fundraising.declaration TO app_api;
 
 -- A claim to HMRC. Fairfold sends nothing: a person downloads the schedule,
@@ -914,8 +915,8 @@ GRANT UPDATE (status, outcome_code) ON fundraising.letter TO app_worker;
 -- An erasure, which the worker also runs, empties the words about them, and
 -- the declarations that nothing was claimed on.
 GRANT UPDATE (name, note, next_step) ON fundraising.ask TO app_worker;
-GRANT UPDATE (note, stop_reason) ON fundraising.promise TO app_worker;
-GRANT UPDATE (estate_name, note) ON fundraising.legacy TO app_worker;
+GRANT UPDATE (note, stop_reason, stopped_on) ON fundraising.promise TO app_worker;
+GRANT UPDATE (estate_name, note, contact_party_id) ON fundraising.legacy TO app_worker;
 GRANT UPDATE (note, restriction) ON fundraising.gift TO app_worker;
 GRANT UPDATE (title, first_name, last_name, house, address, postcode, emptied_at)
    ON fundraising.declaration TO app_worker;

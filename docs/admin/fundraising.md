@@ -154,8 +154,9 @@ The [warehouse snapshot](exports.md) has gifts, promises, asks, legacies,
 campaigns and claims, without people's names, notes, letters or addresses.
 
 A supporter gets what is recorded about them in a [subject access
-export](retention-and-subject-access.md). Erasing them empties notes and letters
-and keeps the amounts, with no name. HMRC asks you to keep Gift Aid records for
+export](retention-and-subject-access.md). Erasing them empties notes and letters,
+stops their regular gifts and pledges, and keeps the amounts, with no name. If
+they were the contact for a legacy, choose another. HMRC asks you to keep Gift Aid records for
 six years after the financial year they belong to, so a declaration you have
 claimed on, and the claim itself, keep the name and address until then. They are
 emptied the night after, unless the donor is under a [legal

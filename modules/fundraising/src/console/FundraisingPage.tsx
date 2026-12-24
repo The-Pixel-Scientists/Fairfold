@@ -23,7 +23,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column, NoticeTone } from '@pixel-scientists/ui';
 
-import { comingKindLabels, estateLabel } from '../contracts/index.ts';
+import { comingKindLabels } from '../contracts/index.ts';
 import type { Coming, ComingKind, FundraisingOverview } from '../contracts/index.ts';
 import { loadOverview } from './loaders.ts';
 import { FundraisingScreen, FundraisingSections } from './parts.tsx';
@@ -318,7 +318,7 @@ const comingColumns: readonly Column<Coming>[] = [
     rowHeader: true,
     cell: (row) => (
       <span className="block min-w-48 whitespace-normal">
-        <Link to={recordPaths[row.kind](row.recordId)}>{estateLabel(row.title)}</Link>
+        <Link to={recordPaths[row.kind](row.recordId)}>{row.title}</Link>
         {row.about !== '' && (
           <span className="block text-sm font-normal text-muted">{row.about}</span>
         )}

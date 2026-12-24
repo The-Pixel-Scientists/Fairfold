@@ -18,7 +18,7 @@ import {
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import { useCallback } from 'react';
 
-import { estateLabel, legacyShareLabels } from '../contracts/index.ts';
+import { legacyShareLabels } from '../contracts/index.ts';
 import type { Legacy } from '../contracts/index.ts';
 import { loadLegacy, loadLegacyHistory } from './loaders.ts';
 import { FundraisingScreen, linked, SupporterLink, useParam } from './parts.tsx';
@@ -28,7 +28,7 @@ import { count, formatDate, legacyTones, money, personName } from './words.ts';
 
 function LegacyRecord({ legacy }: { legacy: Legacy }) {
   const canGive = useCan('fundraising.gifts.manage');
-  const title = estateLabel(legacy.estateName);
+  const title = legacy.estateName;
   useRecordTitle(title);
   const loadHistory = useCallback(
     (query: RecordHistoryQuery) => loadLegacyHistory(legacy.id, query),

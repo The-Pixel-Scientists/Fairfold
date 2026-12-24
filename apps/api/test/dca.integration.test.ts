@@ -578,6 +578,37 @@ describe('a contract', () => {
     expect((await get<Project>(`/projects/${project.id}`)).figures.spentMinor).toBe(30_000);
   });
 
+  it('stops counting what was only planned once it ends', async () => {
+    const project = await aProject({ activityKey: null });
+    await aBudget(project, 100_000);
+    const contract = await aContract(project);
+    const path = `/supplier-contracts/${contract.id}`;
+    const pay = (amountMinor: number, dueOn: string) =>
+      post<Contract>(`${path}/payments`, { description: '', dueOn, amountMinor });
+    const { payments } = await pay(30_000, inDays(-2));
+    await pay(50_000, inDays(-1));
+    await post<Contract>(`${path}/payments/${payments[0]?.id ?? ''}/paid`, {
+      paidOn: inDays(-1),
+      reference: null,
+    });
+    const figures = async () => (await get<Project>(`/projects/${project.id}`)).figures;
+    expect(await figures()).toMatchObject({ spentMinor: 30_000, promisedMinor: 50_000 });
+
+    await post<Contract>(`${path}/end`, { endedOn: inDays(0), note: '' });
+    expect(await figures()).toMatchObject({
+      spentMinor: 30_000,
+      promisedMinor: 0,
+      leftMinor: 70_000,
+    });
+    // Fund Accounting sees the same once the project closes.
+    await switchModule(t.tenantA, 'funds');
+    const treasurer = await staff(t.tenantA, ['funds_manager']);
+    await post<Project>(`/projects/${project.id}/close`, { note: '' });
+    const use = await get<UseDetail>(`/award-funds/${project.id}`, treasurer);
+    expect(use.amountMinor).toBe(30_000);
+    await switchModule(t.tenantA, 'funds', false);
+  });
+
   it('shows in the list and on the landing page as it nears its end', async () => {
     const project = await aProject();
     const ending = await aContract(project, { endsOn: inDays(40), noticeDays: 30 });

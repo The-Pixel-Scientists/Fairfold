@@ -29,7 +29,6 @@ import { useState } from 'react';
 
 import {
   benefitLimit,
-  estateLabel,
   GIFT_AID_CURRENCY,
   fundraisingMessages,
   fundraisingRefusals,
@@ -92,7 +91,7 @@ function startOf({ gift, promise, legacy, ask, donor }: Loaded) {
     const { campaign, fund, currency } = legacy;
     return {
       donor: null,
-      source: { kind: 'legacy' as const, id: legacy.id, name: estateLabel(legacy.estateName) },
+      source: { kind: 'legacy' as const, id: legacy.id, name: legacy.estateName },
       of: { campaign, fund, currency, method: null, amountMinor: null },
     };
   }
@@ -134,7 +133,7 @@ function SourceField({
     })),
     ...legacies.map((legacy) => ({
       value: sourceValue({ kind: 'legacy', id: legacy.id }),
-      label: `Legacy: ${estateLabel(legacy.estateName)}`,
+      label: `Legacy: ${legacy.estateName}`,
     })),
   ];
   const options =

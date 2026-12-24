@@ -6,7 +6,7 @@
 // budget, or what it has spent and promised once that is more.
 
 import { dcaDb, type DcaDependencies, type Tx } from './context.ts';
-import { readWork, type ProjectFacts } from './work.ts';
+import { paymentsOwing, readWork, type ProjectFacts } from './work.ts';
 
 export interface ProjectUse {
   readonly id: string;
@@ -26,7 +26,7 @@ export interface ProjectUse {
 
 const paymentsOf = (project: ProjectFacts) =>
   project.contracts.flatMap((contract) =>
-    contract.payments.map((payment) => ({
+    paymentsOwing(contract).map((payment) => ({
       id: payment.id,
       on: payment.state === 'paid' ? (payment.paidOn ?? payment.dueOn) : payment.dueOn,
       amountMinor: payment.amountMinor,

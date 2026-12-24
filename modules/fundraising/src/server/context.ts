@@ -202,6 +202,21 @@ export const present = (ids: readonly (string | null | undefined)[]): string[] =
   ...new Set(ids.filter((id) => typeof id === 'string')),
 ];
 
+/** Whether a party is erased, as the database's own guards ask it. */
+export async function isErased(tx: Tx, partyId: string): Promise<boolean> {
+  const { erased } = await tx
+    .selectNoFrom((eb) =>
+      eb
+        .fn<boolean>('party.is_erased', [
+          eb.fn<string>('app.current_tenant_id', []),
+          eb.cast<string>(eb.val(partyId), 'uuid'),
+        ])
+        .as('erased'),
+    )
+    .executeTakeFirstOrThrow();
+  return erased;
+}
+
 /** The name of a database refusal: its constraint, where the error carries one. */
 export function constraintOf(error: unknown): string | undefined {
   const { constraint } = error as { constraint?: unknown };
@@ -227,13 +242,19 @@ const refusals: Readonly<Record<string, keyof typeof fundraisingRefusals>> = {
   declaration_gift_once: 'declarationOnce',
 };
 
+/** Whether party.refuse_erased_party() refused it: nobody writes about someone who was erased. */
+const refusedAsErased = (error: unknown): boolean => {
+  const { code, message } = error as { code?: unknown; message?: unknown };
+  return code === '55000' && message === "An erased party's data never changes.";
+};
+
 /** Runs a write, and answers a rule the database refused it by in the words for it. */
 export function refusing(deps: FundraisingDependencies, words: typeof fundraisingRefusals) {
   return async function refused<T>(write: () => Promise<T>): Promise<T> {
     try {
       return await write();
     } catch (error) {
-      const refusal = refusals[constraintOf(error) ?? ''];
+      const refusal = refusedAsErased(error) ? 'erased' : refusals[constraintOf(error) ?? ''];
       throw refusal === undefined ? error : deps.refuse(409, words[refusal]);
     }
   };
@@ -242,6 +263,21 @@ export function refusing(deps: FundraisingDependencies, words: typeof fundraisin
 /** A value as text to compare: the database answers with a bigint as text, and '' says no more than null. */
 const comparable = (value: unknown): string =>
   JSON.stringify(typeof value === 'number' ? String(value) : value === '' ? null : (value ?? null));
+
+/**
+ * The columns of `after` that differ from `before`, to write and no others: the
+ * database refuses a write that names a column about someone who was erased,
+ * even where its value stays as it was.
+ */
+export const onlyChanged = <T extends object>(
+  before: Readonly<Record<string, unknown>>,
+  after: T,
+): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(after).filter(
+      ([column, value]) => comparable(before[column]) !== comparable(value),
+    ),
+  ) as Partial<T>;
 
 /** The changed fields of `after`, by column, for an audit event. A field in `unkept` is named alone. */
 export function changesBetween(

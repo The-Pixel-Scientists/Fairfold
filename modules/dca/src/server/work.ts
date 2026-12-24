@@ -218,9 +218,16 @@ export async function readContracts(
   });
 }
 
+/**
+ * A contract's payments that are made or still to be made. One only planned
+ * stops being owed when its contract ends.
+ */
+export const paymentsOwing = ({ endedOn, payments }: ContractFacts): readonly PaymentFacts[] =>
+  endedOn === null ? payments : payments.filter(({ state }) => state !== 'planned');
+
 /** What a contract has cost and has still to cost its project. */
 export const contractFlows = (contract: ContractFacts): ProjectFlow[] => [
-  ...contract.payments.map((payment) => paymentFlow(payment, contract.categoryKey)),
+  ...paymentsOwing(contract).map((payment) => paymentFlow(payment, contract.categoryKey)),
   ...(contract.unplannedMinor > 0
     ? [
         {

@@ -88,6 +88,8 @@ export function says(message: DcaMessage) {
 
 /** The detail of each problem dca's routes answer with 400 or 409. */
 export const dcaRefusals = {
+  erased:
+    'They were erased, so nothing more is written about them. Clear what you wrote and try again.',
   referenceTaken: 'Another project already has this reference. Enter a different one.',
   contractReferenceTaken: 'Another contract already has this reference. Enter a different one.',
   sharedTaken: 'This year already has a shared cost with that name. Change that one instead.',

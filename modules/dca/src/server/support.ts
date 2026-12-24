@@ -7,6 +7,7 @@
 
 import {
   dcaMessages,
+  dcaRefusals,
   SUPPORT_PAGE_SIZE,
   type GranteeGrants,
   type Support,
@@ -17,6 +18,8 @@ import {
   changesBetween,
   dcaDb,
   fieldProblem,
+  onlyChanged,
+  refusing,
   type Args,
   type DcaDependencies,
   type Tx,
@@ -53,6 +56,7 @@ const values = (body: SupportInput) => ({
 
 export function supportHandlers(deps: DcaDependencies) {
   const field = fieldProblem(deps);
+  const refused = refusing(deps, dcaRefusals);
 
   const rowsOf = (tx: Tx) =>
     dcaDb(tx)
@@ -270,11 +274,13 @@ export function supportHandlers(deps: DcaDependencies) {
     const after = values(body);
     const changes = changesBetween('dca.support', before, after, UNKEPT);
     if (Object.keys(changes).length > 0) {
-      await dcaDb(tx)
-        .updateTable('dca.support')
-        .set({ ...after, updated_by: context.membership.id })
-        .where('id', '=', supportId)
-        .execute();
+      await refused(() =>
+        dcaDb(tx)
+          .updateTable('dca.support')
+          .set({ ...onlyChanged(before, after), updated_by: context.membership.id })
+          .where('id', '=', supportId)
+          .execute(),
+      );
       await context.audit.record({ action: 'dca.support.changed', entityId: supportId, changes });
     }
     return readSupport(tx, supportId);

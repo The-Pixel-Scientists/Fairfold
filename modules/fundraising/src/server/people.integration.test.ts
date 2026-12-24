@@ -303,8 +303,12 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
       note: '',
       next_step: '',
     });
-    expect(await row('fundraising.promise')).toMatchObject({ note: '' });
-    expect(await row('fundraising.legacy')).toMatchObject({ estate_name: '' });
+    // Nobody can record a gift of theirs again, so nothing more is waited for.
+    expect(await row('fundraising.promise')).toMatchObject({
+      note: '',
+      stopped_on: expect.any(Date) as Date,
+    });
+    expect(await row('fundraising.legacy')).toMatchObject({ estate_name: 'Name removed' });
     expect(await row('fundraising.letter')).toMatchObject({ subject: null, body: null });
     expect(await row('fundraising.declaration')).toMatchObject({ last_name: null, house: null });
     // A claim nobody has sent yet loses the gift. One that was sent keeps who it was from.

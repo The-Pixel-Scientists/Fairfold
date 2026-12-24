@@ -29,8 +29,10 @@ import {
   fundraisingDb,
   iso,
   matches,
+  onlyChanged,
   pageOf,
   readTenant,
+  refusing,
   staffOf,
   supporterOf,
   type Args,
@@ -165,6 +167,7 @@ export function stageTotals(
 
 export function askHandlers(deps: FundraisingDependencies) {
   const field = fieldProblem(deps);
+  const refused = refusing(deps, fundraisingRefusals);
 
   async function listAsks({ tx, context, input }: Args<{ query: AskFilter }>): Promise<AskList> {
     const { q, show, kind, stage, owner, party, campaign, page } = input.query;
@@ -380,11 +383,13 @@ export function askHandlers(deps: FundraisingDependencies) {
   ): Promise<Ask> {
     const changes = changesBetween('fundraising.ask', before, after, UNKEPT);
     if (Object.keys(changes).length > 0) {
-      await fundraisingDb(tx)
-        .updateTable('fundraising.ask')
-        .set({ ...after, updated_by: context.membership.id })
-        .where('id', '=', askId)
-        .execute();
+      await refused(() =>
+        fundraisingDb(tx)
+          .updateTable('fundraising.ask')
+          .set({ ...onlyChanged(before, after), updated_by: context.membership.id })
+          .where('id', '=', askId)
+          .execute(),
+      );
       await context.audit.record({ action, entityId: askId, changes });
     }
     return readAsk(tx, askId);

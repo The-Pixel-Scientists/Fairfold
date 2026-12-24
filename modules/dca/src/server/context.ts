@@ -252,17 +252,38 @@ const refusals: Readonly<Record<string, keyof typeof dcaRefusals>> = {
   shared_cost_once: 'sharedTaken',
 };
 
+/** Whether party.refuse_erased_party() refused it: nobody writes about someone who was erased. */
+const refusedAsErased = (error: unknown): boolean => {
+  const { code, message } = error as { code?: unknown; message?: unknown };
+  return code === '55000' && message === "An erased party's data never changes.";
+};
+
 /** Runs a write, and answers a rule the database refused it by in the words for it. */
 export function refusing(deps: DcaDependencies, words: typeof dcaRefusals) {
   return async function refused<T>(write: () => Promise<T>): Promise<T> {
     try {
       return await write();
     } catch (error) {
-      const refusal = refusals[constraintOf(error) ?? ''];
+      const refusal = refusedAsErased(error) ? 'erased' : refusals[constraintOf(error) ?? ''];
       throw refusal === undefined ? error : deps.refuse(409, words[refusal]);
     }
   };
 }
+
+/**
+ * The columns of `after` that differ from `before`, to write and no others: the
+ * database refuses a write that names a column about someone who was erased,
+ * even where its value stays as it was.
+ */
+export const onlyChanged = <T extends object>(
+  before: Readonly<Record<string, unknown>>,
+  after: T,
+): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(after).filter(
+      ([column, value]) => JSON.stringify(before[column] ?? null) !== JSON.stringify(value ?? null),
+    ),
+  ) as Partial<T>;
 
 /** The changed fields of `after`, by column, for an audit event. A field in `unkept` is named alone. */
 export function changesBetween(
