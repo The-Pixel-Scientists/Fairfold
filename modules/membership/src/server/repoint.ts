@@ -38,6 +38,7 @@ type MemberFacts = Pick<
   | 'status'
   | 'grade_id'
   | 'joined_on'
+  | 'returned_on'
   | 'ended_on'
   | 'leaving_reason_id'
   | 'note'
@@ -457,6 +458,7 @@ function mergedStatus(kept: MemberFacts, gone: MemberFacts) {
     ended_on: from.ended_on,
     leaving_reason_id: from.leaving_reason_id,
     joined_on: joined,
+    returned_on: from.returned_on,
     number: kept.number ?? gone.number,
     note: [kept.note, gone.note]
       .filter((note) => note !== '')
@@ -485,6 +487,7 @@ async function repoint(
       'leaving_reason_id',
       'note',
       eb.cast<string | null>('joined_on', 'text').as('joined_on'),
+      eb.cast<string | null>('returned_on', 'text').as('returned_on'),
       eb.cast<string | null>('ended_on', 'text').as('ended_on'),
     ])
     .$narrowType<{ status: MemberRow['status'] }>()

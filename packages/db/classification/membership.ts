@@ -101,6 +101,7 @@ export const membership = {
     status: internal,
     grade_id: internal,
     joined_on: internal,
+    returned_on: internal,
     ended_on: internal,
     leaving_reason_id: internal,
     note: personal,

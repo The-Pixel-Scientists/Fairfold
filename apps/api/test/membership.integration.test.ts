@@ -682,9 +682,33 @@ describe('joining', () => {
       // Nothing stops someone who was turned down from asking again.
       expect((await applies(account, 'Student member')).statusCode).toBe(200);
       await answer(send('DELETE', `/${memberId}/application`, undefined, account));
+      // The answers sent already belong to the application they came with.
+      expect(await get<GradeState>(`/grades/${grade('Member')}`, account)).toMatchObject({
+        answered: false,
+      });
+      await refused(applies(account), 'answerFirst');
+      expect((await applies(account, 'Student member')).statusCode).toBe(200);
+      await answer(send('DELETE', `/${memberId}/application`, undefined, account));
     } finally {
       await save({}, (kept) => ({ ...kept, formId: null }));
     }
+  });
+
+  it('is not accepted into a grade that has been taken out of use since', async () => {
+    const { memberId, account } = await joined('Lucentio');
+    await answer(applies(account, 'Student member'));
+    const id = await applicationOf(memberId);
+    const retire = (at: string) =>
+      rowsOf(t.tenantA, `UPDATE membership.grade SET archived_at = ${at} WHERE id = $1`, [
+        grade('Student member'),
+      ]);
+    await retire('now()');
+    try {
+      await refused(decide(id), 'gradeGone');
+    } finally {
+      await retire('NULL');
+    }
+    expect((await decide(id)).statusCode).toBe(200);
   });
 
   it('is done for an organisation by its contact, for as long as they are one', async () => {
@@ -1125,6 +1149,82 @@ describe('renewing, lapsing and leaving', () => {
     expect(back.terms.map(({ startsOn }) => startsOn)).toContain(today);
     // Nothing more is asked, and the next renewal can be.
     expect(await chargesOf(mine.id)).toHaveLength(1);
+  });
+
+  it('does not hold an old term against someone who comes back and has yet to pay', async () => {
+    await save({ startsWhenPaid: true });
+    try {
+      const account = await anAccount('Jaques');
+      const mine = await aMember({
+        partyId: account.personId,
+        joinedOn: day(-800),
+        startsOn: day(-800),
+        endsOn: day(-436),
+      });
+      await answer(send('POST', '/members/lapses', { memberIds: [mine.id] }));
+      await answer(applies(account));
+      await answer(decide(await applicationOf(mine.id)));
+      expect(await get<Belongs>(`/members/${mine.id}`)).toMatchObject({ standing: 'unpaid' });
+      const over = await answer<MemberPage>(send('POST', '/members/search', { standing: 'over' }));
+      expect(over.items.map(({ id }) => id)).not.toContain(mine.id);
+      // Accepted four days ago, and pays today.
+      await rowsOf(t.tenantA, 'UPDATE membership.member SET returned_on = $2 WHERE id = $1', [
+        mine.id,
+        day(-4),
+      ]);
+      await rowsOf(
+        t.tenantA,
+        `UPDATE membership.charge SET covers_from = $2, covers_to = $3
+          WHERE member_id = $1 AND status = 'open'`,
+        [mine.id, day(-4), day(360)],
+      );
+      const charge = (await chargesOf(mine.id)).find(({ status }) => status === 'open');
+      await answer(pay(charge?.id ?? '', 6000), 201);
+      const paid = await get<Belongs>(`/members/${mine.id}`);
+      expect(paid.standing).toBe('current');
+      expect(paid.terms.map(({ startsOn }) => startsOn)).toContain(today);
+    } finally {
+      await save({ startsWhenPaid: false });
+    }
+  });
+
+  it('gives an end to a term for life when its member moves to a grade with one', async () => {
+    const change = (id: string, name: string) =>
+      send('POST', `/members/${id}/grade`, { gradeId: grade(name) });
+    for (const startsOn of [day(-100), today]) {
+      const member = await aMember({ startsOn, endsOn: null }, 'Sylvius');
+      const moved = await answer<Belongs>(change(member.id, 'Student member'));
+      expect(moved).toMatchObject({ forLife: false, endsOn: addDays(addMonths(today, 12), -1) });
+    }
+  });
+
+  it('moves a renewal somebody has paid part of to the new grade, at the price they had', async () => {
+    const member = await aMember({ startsOn: day(-355), endsOn: day(9) }, 'Corin');
+    await answer(send('POST', '/members/renewals', { memberIds: [member.id] }));
+    const [renewal] = await chargesOf(member.id);
+    await answer(pay(renewal?.id ?? '', 1000), 201);
+    await answer(send('POST', `/members/${member.id}/grade`, { gradeId: grade('Student member') }));
+    await answer(pay(renewal?.id ?? '', 5000), 201);
+    const after = await get<Belongs>(`/members/${member.id}`);
+    expect(after.terms.filter(({ endsOn }) => (endsOn ?? '') >= today)).toHaveLength(2);
+    expect(
+      after.terms.filter(({ endsOn }) => (endsOn ?? '') >= today).map((term) => term.grade.name),
+    ).toEqual(['Student member', 'Student member']);
+  });
+
+  it('still reminds a member who moved to a grade that costs nothing', async () => {
+    const member = await aMember({ startsOn: day(-355), endsOn: day(9) }, 'Touchstone');
+    await answer(send('POST', '/members/renewals', { memberIds: [member.id] }));
+    await answer(send('POST', `/members/${member.id}/grade`, { gradeId: grade('Student member') }));
+    expect((await chargesOf(member.id)).map(({ status }) => status)).toEqual(['cancelled']);
+    await scan();
+    expect(
+      await rowsOf(
+        t.tenantA,
+        'SELECT kind FROM membership.notice WHERE member_id = $1 AND step IS NOT NULL',
+        [member.id],
+      ),
+    ).toEqual([{ kind: 'reminder' }]);
   });
 
   it('records what the daily job asks a member for', async () => {
@@ -1607,6 +1707,30 @@ describe('the person or organisation behind it', () => {
     expect(JSON.stringify(after)).not.toContain('Lear');
     expect(after).toMatchObject({ status: 'left', party: { name: null, current: false } });
     expect(await chargesOf(memberId)).not.toEqual([]);
+    expect((await get<MemberEvent>(`/events/${event.id}`)).booked).toBe(0);
+  });
+
+  it('gives up the place an erased contact had at an event to come', async () => {
+    const personId = await aPerson(t.tenantA, 'Oswald');
+    const works = await aMember({
+      kind: 'organisation',
+      partyId: await anOrganisation(personId),
+      gradeId: grade('Organisation'),
+      contactIds: [personId],
+    });
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput()), 201);
+    await answer(send('POST', `/events/${event.id}/bookings`, { memberId: works.id, personId }));
+    expect((await get<MemberEvent>(`/events/${event.id}`)).booked).toBe(1);
+    const request = await asMigratorIn(t.tenantA.id, (client) =>
+      addErasureRequest(client, t.tenantA, manager.membershipId, personId),
+    );
+    expect(await erase(t.tenantA, personId, request)).toHaveProperty('row');
+    const counts = await asWorker((tx) =>
+      membershipErasure({ events: sharedEvents }).erase(tx, [
+        { partyId: personId, givenName: null, familyName: null, email: null, accountId: null },
+      ]),
+    );
+    expect(counts).toMatchObject({ 'membership.member': 0, 'membership.booking': 1 });
     expect((await get<MemberEvent>(`/events/${event.id}`)).booked).toBe(0);
   });
 

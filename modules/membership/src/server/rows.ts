@@ -32,6 +32,14 @@ export const memberRows = (tx: Tx) =>
             term.cast<string | null>('t.ends_on', 'text').as('ends_text'),
           ])
           .whereRef('t.member_id', '=', 'm.id')
+          // Someone accepted again starts afresh: a term from before then is over and done with.
+          .where((term) =>
+            term.or([
+              term('m.returned_on', 'is', null),
+              term('t.ends_on', 'is', null),
+              term('t.ends_on', '>=', term.ref('m.returned_on')),
+            ]),
+          )
           .orderBy('t.starts_on', 'desc')
           .limit(1)
           .as('last'),
@@ -49,6 +57,7 @@ export const memberRows = (tx: Tx) =>
       'm.created_at',
       'g.name as grade_name',
       eb.cast<string | null>('m.joined_on', 'text').as('joined_on'),
+      eb.cast<string | null>('m.returned_on', 'text').as('returned_on'),
       eb.cast<string | null>('m.ended_on', 'text').as('ended_on'),
       'last.term_id',
       'last.starts_text as term_starts_on',

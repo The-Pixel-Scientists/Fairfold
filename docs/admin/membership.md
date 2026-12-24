@@ -85,7 +85,9 @@ who comes back after paying for a term they never had is given it from that day.
 
 **Change grade** starts the new grade today. Their term ends when it was going
 to, and they pay the new price from the next term. If you have asked for that term
-already, what they owe changes to the new grade's price and length.
+already, what they owe changes to the new grade's price and length. If they have
+paid part of it, the price stays as it was, and you can ask for the difference or
+give it back. Someone who moves from a grade for life gets an end to their term.
 
 ## Money
 

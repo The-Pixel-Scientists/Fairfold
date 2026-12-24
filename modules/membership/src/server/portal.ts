@@ -357,7 +357,19 @@ export function portalHandlers(deps: MembershipDependencies) {
     return grade;
   }
 
-  /** The form a grade asks people to answer first, with the caller's latest answers to it. */
+  /** Someone's latest answers to a form, unless an application was sent with them already. */
+  async function freshAnswers(tx: Tx, formId: string, personId: string): Promise<string | null> {
+    const responseId = await deps.forms.latestResponse(tx, formId, personId);
+    if (responseId === null) return null;
+    const used = await membershipDb(tx)
+      .selectFrom('membership.application')
+      .select('id')
+      .where('response_id', '=', responseId)
+      .executeTakeFirst();
+    return used === undefined ? responseId : null;
+  }
+
+  /** The form a grade asks people to answer first, with the caller's answers for this application. */
   async function answersTo(
     tx: Tx,
     context: MembershipContext,
@@ -368,8 +380,7 @@ export function portalHandlers(deps: MembershipDependencies) {
     const personId = await deps.personFor(tx, context.session.userId);
     return {
       formId: grade.formId,
-      responseId:
-        personId === null ? null : await deps.forms.latestResponse(tx, grade.formId, personId),
+      responseId: personId === null ? null : await freshAnswers(tx, grade.formId, personId),
     };
   }
 

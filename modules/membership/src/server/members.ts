@@ -60,7 +60,7 @@ import {
   suits,
   type GradeRow,
 } from './settings.ts';
-import { canRenewNow, developmentYear } from './terms.ts';
+import { canRenewNow, developmentYear, termFrom } from './terms.ts';
 import { withdrawing } from './withdrawing.ts';
 
 export interface OnMember<P = object> {
@@ -495,6 +495,7 @@ export function memberHandlers(deps: MembershipDependencies) {
     const db = membershipDb(tx);
     const by = context.membership.id;
     const today = await todayFor(tx);
+    const rules = await bills.rulesNow(tx);
     await db
       .updateTable('membership.member')
       .set({ grade_id: grade.id, updated_by: by })
@@ -517,7 +518,11 @@ export function memberHandlers(deps: MembershipDependencies) {
         .set({ ends_on: addDays(today, -1), updated_by: by })
         .where('id', '=', term.id)
         .execute();
-      await bills.startTerm(tx, context, row.id, grade.id, { startsOn: today, endsOn: term.ends });
+      await bills.startTerm(tx, context, row.id, grade.id, {
+        startsOn: today,
+        // A term for life ends once the grade is no longer one for life.
+        endsOn: term.ends ?? termFrom(today, grade.months, rules).endsOn,
+      });
     }
     // Any term from today on, and any renewal still to pay, is for the new grade.
     await db
@@ -527,6 +532,13 @@ export function memberHandlers(deps: MembershipDependencies) {
       .where('starts_on', '>=', today)
       .where('grade_id', '!=', grade.id)
       .execute();
+    if (term?.starts === today && term.ends === null && grade.months !== null) {
+      await db
+        .updateTable('membership.term')
+        .set({ ends_on: termFrom(today, grade.months, rules).endsOn, updated_by: by })
+        .where('id', '=', term.id)
+        .execute();
+    }
     await bills.repriceRenewal(tx, context, row, grade);
     await context.audit.record({
       action: 'membership.member.grade_changed',
@@ -677,13 +689,13 @@ export function memberHandlers(deps: MembershipDependencies) {
     let done = 0;
     for (const row of rows) {
       const latest = latestOf(row);
-      // Only someone whose term is over. One who never paid for a first term lapses from the day they joined.
+      // Only someone whose term is over. One who never paid for a first term lapses from the day they joined, or came back.
       const lapses =
         row.status === 'member' && (latest.endsOn === null ? !latest.had : latest.endsOn < today);
       if (!lapses) continue;
       await end(tx, context, row, {
         status: 'lapsed',
-        on: latest.endsOn ?? row.joined_on ?? today,
+        on: latest.endsOn ?? row.returned_on ?? row.joined_on ?? today,
         reasonId: null,
       });
       await bills.tell(tx, context, row, 'ended');

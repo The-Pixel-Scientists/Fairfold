@@ -321,6 +321,7 @@ export function billing(deps: MembershipDependencies) {
           grade_id: grade.id,
           number,
           joined_on: member.joined_on ?? today,
+          returned_on: isNew ? null : today,
           ended_on: null,
           leaving_reason_id: null,
           updated_by: context.membership.id,
@@ -444,8 +445,8 @@ export function billing(deps: MembershipDependencies) {
       .execute();
   }
 
-  /** What was asked for terms that have not started, and that nobody has paid towards. */
-  async function unstarted(tx: Tx, memberId: string): Promise<string[]> {
+  /** What was asked for terms that have not started, and that somebody or nobody has paid towards. */
+  async function unstarted(tx: Tx, memberId: string, partPaid = false): Promise<string[]> {
     const rows = await membershipDb(tx)
       .selectFrom('membership.charge as c')
       .select('c.id')
@@ -453,16 +454,15 @@ export function billing(deps: MembershipDependencies) {
       .where('c.kind', '=', 'subscription')
       .where('c.status', '=', 'open')
       .where('c.term_id', 'is', null)
-      .where((eb) =>
-        eb.not(
-          eb.exists(
-            eb
-              .selectFrom('membership.payment as p')
-              .select('p.id')
-              .whereRef('p.charge_id', '=', 'c.id'),
-          ),
-        ),
-      )
+      .where((eb) => {
+        const paid = eb.exists(
+          eb
+            .selectFrom('membership.payment as p')
+            .select('p.id')
+            .whereRef('p.charge_id', '=', 'c.id'),
+        );
+        return partPaid ? paid : eb.not(paid);
+      })
       .execute();
     return rows.map((row) => row.id);
   }
@@ -482,6 +482,8 @@ export function billing(deps: MembershipDependencies) {
    * Asks for a new grade's price, for as long as that grade lasts, where the
    * next term was asked for at the old one. A term that follows straight on
    * is asked for in full, and one from the day someone joined for its share.
+   * One that has been paid towards keeps its price and its days, and is for
+   * the new grade: staff ask for a difference, or give one back.
    */
   async function repriceRenewal(
     tx: Tx,
@@ -490,6 +492,23 @@ export function billing(deps: MembershipDependencies) {
     grade: GradeRow,
   ): Promise<void> {
     const rules = await rulesNow(tx);
+    for (const charge of await holdCharges(tx, await unstarted(tx, member.id, true))) {
+      const ends =
+        charge.covers_to ??
+        (charge.covers_from === null
+          ? null
+          : termFrom(charge.covers_from, grade.months, rules).endsOn);
+      await membershipDb(tx)
+        .updateTable('membership.charge')
+        .set({
+          grade_id: grade.id,
+          words: chargeWords.subscription(grade.name),
+          covers_to: ends,
+          updated_by: context.membership.id,
+        })
+        .where('id', '=', charge.id)
+        .execute();
+    }
     for (const charge of await holdCharges(tx, await unstarted(tx, member.id))) {
       const { id, covers_from: startsOn } = charge;
       if (startsOn === null) continue;

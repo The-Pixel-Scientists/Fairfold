@@ -217,6 +217,7 @@ export interface MembershipMember {
   number: string | null;
   organisation_id: string | null;
   person_id: string | null;
+  returned_on: Timestamp | null;
   status: Generated<string>;
   tenant_id: string;
   updated_at: Generated<Timestamp>;

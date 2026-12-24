@@ -191,6 +191,9 @@ CREATE TABLE membership.member (
     CHECK (status IN ('applying', 'member', 'lapsed', 'left', 'refused')),
   grade_id uuid NOT NULL,
   joined_on date,
+  -- The day someone who had lapsed or left was last accepted again. A term
+  -- that ended before it says nothing about where they stand now.
+  returned_on date,
   ended_on date,
   leaving_reason_id uuid,
   -- Staff's own note. The member never reads it.
@@ -211,6 +214,7 @@ CREATE TABLE membership.member (
     status IN ('applying', 'refused', 'left') OR (joined_on IS NOT NULL AND number IS NOT NULL)),
   CONSTRAINT member_ended CHECK ((ended_on IS NOT NULL) = (status IN ('lapsed', 'left'))),
   CONSTRAINT member_days CHECK (ended_on >= joined_on),
+  CONSTRAINT member_returned CHECK (returned_on >= joined_on),
   CONSTRAINT member_reason CHECK (leaving_reason_id IS NULL OR status = 'left'),
   FOREIGN KEY (tenant_id, person_id) REFERENCES party.person (tenant_id, id)
     ON DELETE RESTRICT,
@@ -282,8 +286,8 @@ CREATE TRIGGER keep_erased BEFORE UPDATE ON membership.member
 GRANT SELECT, DELETE,
       INSERT (tenant_id, person_id, organisation_id, number, status, grade_id, joined_on, note,
               created_by, updated_by),
-      UPDATE (person_id, organisation_id, number, status, grade_id, joined_on, ended_on,
-              leaving_reason_id, note, updated_by)
+      UPDATE (person_id, organisation_id, number, status, grade_id, joined_on, returned_on,
+              ended_on, leaving_reason_id, note, updated_by)
    ON membership.member TO app_api;
 GRANT SELECT ON membership.member TO app_worker;
 GRANT UPDATE (note, status, ended_on) ON membership.member TO app_worker;
