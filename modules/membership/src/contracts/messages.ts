@@ -103,7 +103,7 @@ export const membershipRefusals = {
   numberTaken: 'Another member has that number.',
   sameGrade: 'They hold that grade already.',
   notMember: 'They are not a member now.',
-  leftEarly: 'Enter a day that is not before they joined, and not in the future.',
+  leftEarly: 'Enter a day that is not before they joined or came back, and not in the future.',
   termLong: 'Their term ends too far ahead. Check the last day.',
   decided: 'This application has been answered already. Read it again to see where it stands.',
   askFirst: 'Ask a colleague to approve this application. Your organisation has two people agree.',

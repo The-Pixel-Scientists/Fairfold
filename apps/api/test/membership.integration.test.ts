@@ -55,7 +55,7 @@ import { isCurrentContact } from '@pixel-scientists/party/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
-import { databaseSettings, withClient } from '../../../packages/db/test/connect.ts';
+import { databaseSettings } from '../../../packages/db/test/connect.ts';
 import { addErasureRequest, erase } from '../../../packages/db/test/erasure/fixtures.ts';
 import { formRow, publishVersion, responseRow } from '../../../packages/db/test/forms/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
@@ -68,6 +68,7 @@ import {
 import { recordAudit } from '../src/audit/writer.ts';
 import type { Email } from '../src/email/sender.ts';
 import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
+import { sweepTenant } from '../src/platform/retention/sweep.ts';
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
@@ -693,18 +694,10 @@ describe('joining', () => {
         );
         await client.query('ALTER TABLE forms.response ENABLE TRIGGER keep_response');
       });
-      const swept = await withClient('app_worker', async (client) => {
-        await client.query('BEGIN');
-        await client.query("SELECT pg_catalog.set_config('app.tenant_id', $1, true)", [
-          t.tenantA.id,
-        ]);
-        const { rows } = await client.query<{ target: string; deleted: number }>(
-          "SELECT target, deleted FROM app.apply_retention('forms_responses')",
-        );
-        await client.query('COMMIT');
-        return rows;
-      });
-      expect(swept).toContainEqual({ target: 'forms.response', deleted: 1 });
+      const { applied } = await asWorker((tx) => sweepTenant(tx, 20));
+      expect(applied).toContainEqual(
+        expect.objectContaining({ policy: 'forms_responses', table: 'forms.response', deleted: 1 }),
+      );
       expect(await get<Application>(`/applications/${id}`)).toMatchObject({
         status: 'refused',
         answers: null,
@@ -1213,6 +1206,86 @@ describe('renewing, lapsing and leaving', () => {
     expect(back.terms.map(({ startsOn }) => startsOn)).toContain(today);
     // Nothing more is asked, and the next renewal can be.
     expect(await chargesOf(mine.id)).toHaveLength(1);
+  });
+
+  describe('to a dearer grade', () => {
+    const honorary = (change: Partial<GradeInput>) => (kept: GradeInput) =>
+      kept.name === 'Honorary member' ? { ...kept, ...change } : kept;
+    beforeAll(() => save({}, honorary({ open: true, months: 12, priceMinor: 9000 })));
+    afterAll(() =>
+      save({ startsWhenPaid: false }, honorary({ open: false, months: null, priceMinor: 0 })),
+    );
+
+    it('gives someone who comes back the term they had paid for, and says so first', async () => {
+      const account = await anAccount('Orsino');
+      const mine = await answer<MyMemberships>(applies(account));
+      const memberId = mine.memberships[0]?.id ?? '';
+      await answer(decide(await applicationOf(memberId)));
+      const first = (await chargesOf(memberId)).find(({ kind }) => kind === 'subscription');
+      await answer(pay(first?.id ?? '', 6000), 201);
+      await answer(send('POST', `/members/${memberId}/leaving`, { reasonId: null, leftOn: today }));
+      await answer(applies(account, 'Honorary member'));
+      const waiting = await applicationOf(memberId);
+      // As with a change of grade, the days paid for stay paid for, and staff ask for a difference.
+      expect((await get<Application>(`/applications/${waiting}`)).wouldOwe).toEqual([]);
+      await answer(decide(waiting));
+      expect(await get<Belongs>(`/members/${memberId}`)).toMatchObject({
+        grade: { name: 'Honorary member' },
+        endsOn: first?.coversTo,
+      });
+      expect((await chargesOf(memberId)).map(({ kind }) => kind).sort()).toEqual([
+        'joining',
+        'subscription',
+      ]);
+    });
+
+    it('puts a term they had paid for in part in the grade they come back to', async () => {
+      await save({ startsWhenPaid: true });
+      const account = await anAccount('Feste');
+      const mine = await aMember({
+        partyId: account.personId,
+        startsOn: day(-355),
+        endsOn: day(9),
+      });
+      await answer(send('POST', '/members/renewals', { memberIds: [mine.id] }));
+      const [renewal] = await chargesOf(mine.id);
+      await answer(pay(renewal?.id ?? '', 1000), 201);
+      await answer(
+        send('POST', `/members/${mine.id}/leaving`, { reasonId: null, leftOn: day(-1) }),
+      );
+      await answer(applies(account, 'Honorary member'));
+      await answer(decide(await applicationOf(mine.id)));
+      await answer(pay(renewal?.id ?? '', 5000), 201);
+      expect(
+        await rowsOf(
+          t.tenantA,
+          `SELECT g.name FROM membership.term x JOIN membership.grade g ON g.id = x.grade_id
+            WHERE x.member_id = $1 ORDER BY x.starts_on DESC LIMIT 1`,
+          [mine.id],
+        ),
+      ).toEqual([{ name: 'Honorary member' }]);
+    });
+  });
+
+  it('refuses a leaving date from before someone came back', async () => {
+    const mine = await aMember({ joinedOn: day(-800), startsOn: day(-800), endsOn: day(-436) });
+    await answer(send('POST', '/members/lapses', { memberIds: [mine.id] }));
+    await answer(
+      send('POST', '/applications', {
+        kind: 'person',
+        partyId: mine.party.id,
+        gradeId: grade('Member'),
+        message: '',
+        contactIds: [],
+      }),
+      201,
+    );
+    await answer(decide(await applicationOf(mine.id)));
+    const leaves = (leftOn: string) =>
+      send('POST', `/members/${mine.id}/leaving`, { reasonId: null, leftOn });
+    expect((await leaves(day(-700))).statusCode).toBe(400);
+    expect((await get<Belongs>(`/members/${mine.id}`)).terms).toHaveLength(2);
+    await answer(leaves(today));
   });
 
   it('gives back on the same day what someone had paid for when they left', async () => {
@@ -1746,7 +1819,13 @@ describe('the directory', () => {
       expect((await answer<PublicDirectory>(inPublic({ words: 'ariel' }))).items).toEqual([]);
       expect((await mineNow(account)).directory).toMatchObject({ shown: true, forAnyone: false });
       expect(await names()).toHaveLength(1);
+      // Nor is it the same as by anyone who has signed in.
+      const outsider = await anAccount('Stephano');
+      const seen = async () =>
+        (await answer<DirectoryPage>(look(outsider, { words: 'Ariel' }))).items;
+      expect(await seen()).toEqual([]);
       await answer(send('PUT', `/${memberId}/directory`, entry({ forAnyone: true }), account));
+      expect(await seen()).toHaveLength(1);
       const open = await answer<PublicDirectory>(inPublic({ words: 'ariel' }));
       expect(open.items.map(({ name }) => name)).toEqual(['Ariel Applicant']);
       await answer(send('POST', `/${memberId}/leaving`, { reasonId: null }, account));
@@ -1969,14 +2048,20 @@ describe('the person or organisation behind it', () => {
       }),
       201,
     );
-    const { ok } = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+    const merged = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
       membershipRepoint.repoint(tx, {
         loserId: loser.party.id,
         survivorId: account.personId,
         kind: 'person',
       }),
     );
-    expect(ok).toBe(true);
+    expect(merged.ok).toBe(true);
+    // One of the two applications was withdrawn, and the merge says which.
+    expect(merged.ok ? merged.rows : []).toContainEqual({
+      table: 'membership.application',
+      rowId: expect.any(String) as string,
+      change: 'link_ended',
+    });
     const kept = await get<Belongs>(`/members/${keeps.id}`);
     expect(kept).toMatchObject({ status: 'member', standing: 'current', endsOn: day(29) });
     // The days both had stay where they were, and the rest follow on.

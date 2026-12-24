@@ -94,10 +94,14 @@ const directoryColumns = [
   'total',
 ] as const;
 
-/** One page of the caller's own organisation's directory, or null for a page that is not one. */
+/**
+ * One page of the caller's own organisation's directory, or null for a page
+ * that is not one. Entries kept to members are left out unless `isMember`.
+ */
 export async function membersDirectory(
   tx: Tx,
   query: DirectoryQuery,
+  isMember: boolean,
 ): Promise<DirectoryPage | null> {
   const rest = wanted(query);
   if (rest === null) return null;
@@ -107,7 +111,7 @@ export async function membersDirectory(
         .fn<DirectoryRow>('membership.directory_page', [
           eb.fn('app.current_tenant_id', []),
           ...rest(eb),
-          eb.val(false),
+          eb.val(!isMember),
         ])
         .as('found'),
     )

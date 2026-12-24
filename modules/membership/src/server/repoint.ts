@@ -12,7 +12,7 @@
 // it stays under is then history only: it has left, and counts for nobody.
 // What nobody should be asked or answer twice is settled: a second open
 // application is withdrawn, and a second unpaid amount for the same term is
-// cancelled.
+// cancelled. The merge's own record names both.
 
 import { funderToday, moveRows } from '@pixel-scientists/db';
 import {
@@ -29,6 +29,10 @@ import type { MemberRow } from './rows.ts';
 
 const repointed = (table: string, ids: readonly { id: string }[]): RepointRow[] =>
   ids.map(({ id }) => ({ table, rowId: id, change: 'repointed' }));
+
+/** What the merge settled because nobody should be asked or answer twice. */
+const ended = (table: string, ids: readonly { id: string }[]): RepointRow[] =>
+  ids.map(({ id }) => ({ table, rowId: id, change: 'link_ended' }));
 
 type MemberFacts = Pick<
   MemberRow,
@@ -97,11 +101,7 @@ async function movePeople(tx: Tx, loserId: string, survivorId: string): Promise<
     .returning('id')
     .execute();
   return [
-    ...dropped.map(({ id }) => ({
-      table: 'membership.contact',
-      rowId: id,
-      change: 'link_ended' as const,
-    })),
+    ...ended('membership.contact', dropped),
     ...repointed('membership.contact', contacts),
     ...repointed('membership.booking', bookings),
     ...repointed('membership.notice', notices),
@@ -119,8 +119,8 @@ async function cancelTwice(
   other: string,
   today: string,
   settled: boolean,
-): Promise<void> {
-  await membershipDb(tx)
+): Promise<{ id: string }[]> {
+  return membershipDb(tx)
     .updateTable('membership.charge')
     .set({ status: 'cancelled', settled_on: today })
     .where('member_id', '=', on)
@@ -162,6 +162,7 @@ async function cancelTwice(
           ),
       ),
     )
+    .returning('id')
     .execute();
 }
 
@@ -185,14 +186,16 @@ async function moveRecords(
     .where('status', 'in', ['waiting', 'asked'])
     .execute();
   const second = kept.joined_on === null && gone.joined_on !== null ? to : from;
-  if (open.length > 1) {
-    await db
-      .updateTable('membership.application')
-      .set({ status: 'withdrawn', decided_at: new Date() })
-      .where('member_id', '=', second)
-      .where('status', 'in', ['waiting', 'asked'])
-      .execute();
-  }
+  const withdrawn =
+    open.length > 1
+      ? await db
+          .updateTable('membership.application')
+          .set({ status: 'withdrawn', decided_at: new Date() })
+          .where('member_id', '=', second)
+          .where('status', 'in', ['waiting', 'asked'])
+          .returning('id')
+          .execute()
+      : [];
   const applications = await db
     .updateTable('membership.application')
     .set(set)
@@ -250,8 +253,10 @@ async function moveRecords(
       movedTerms.map((id) => ({ id })),
     ),
   );
-  await cancelTwice(tx, to, from, today, true);
-  await cancelTwice(tx, from, to, today, false);
+  const cancelled = [
+    ...(await cancelTwice(tx, to, from, today, true)),
+    ...(await cancelTwice(tx, from, to, today, false)),
+  ];
   // What was asked for a term goes with it, and nothing is asked for twice.
   const charges = await db
     .updateTable('membership.charge')
@@ -412,7 +417,11 @@ async function moveRecords(
   } else {
     await db.deleteFrom('membership.directory_entry').where('member_id', '=', from).execute();
   }
-  return moved;
+  return [
+    ...ended('membership.application', withdrawn),
+    ...ended('membership.charge', cancelled),
+    ...moved,
+  ];
 }
 
 /** Whether anything is still under a member row that could not move. */
