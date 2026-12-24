@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -169,6 +169,13 @@ describe('DataTable', () => {
     const cell = screen.getByRole('cell', { name: 'No applications yet' });
     expect(cell.getAttribute('colspan')).toBe(String(columns.length));
     expect(screen.getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('leaves nothing to press in the headings when there are no rows', () => {
+    render(<Example rows={[]} empty={<p>No applications yet</p>} />);
+    expect(screen.queryAllByRole('columnheader').length).toBeGreaterThan(0);
+    expect(within(screen.getByRole('table')).queryAllByRole('button')).toEqual([]);
+    expect(within(screen.getByRole('table')).queryAllByRole('checkbox')).toEqual([]);
   });
 
   it('does not show the empty message when there are rows', () => {
