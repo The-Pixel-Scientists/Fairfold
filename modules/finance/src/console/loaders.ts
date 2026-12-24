@@ -8,6 +8,7 @@ import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit
 import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
 
 import {
+  accountsFileQuerySchema,
   accountsRecordQuerySchema,
   financeRoutes as routes,
   owedListQuerySchema,
@@ -16,13 +17,16 @@ import {
 import { shift } from './PaymentsOverview.tsx';
 import { today } from './words.ts';
 import type {
+  AccountsCodes,
   AccountsCredentials,
+  AccountsFileInput,
   AccountsLinkInput,
   AccountsLinkSettings,
   AccountsMappingInput,
   AccountsPick,
   BankDetailsInput,
   CloseReason,
+  FileLayout,
   PaymentLedgerQuery,
   LedgerExportQuery,
   LedgerLayout,
@@ -241,3 +245,38 @@ export const retryRecord = (recordId: string) =>
   call(routes.retryAccountsRecord, accountsRecord(recordId));
 export const putBackRecord = (recordId: string) =>
   call(routes.putBackAccountsRecord, accountsRecord(recordId));
+export const putRightRecord = (recordId: string) =>
+  call(routes.putRightAccountsRecord, accountsRecord(recordId));
+
+export const saveAccountsCodes = (body: AccountsCodes) => call(routes.setAccountsCodes, { body });
+export const saveAccountsLayout = (body: FileLayout) => call(routes.setAccountsLayout, { body });
+
+/** The files made, or null where the link is not to a file. */
+export async function loadAccountsFiles(search: string) {
+  const overview = await loadAccounts();
+  return {
+    overview,
+    list:
+      (overview.link?.layout ?? null) === null
+        ? null
+        : await call(routes.listAccountsFiles, {
+            query: queryFrom(accountsFileQuerySchema, search),
+          }),
+  };
+}
+export const makeAccountsFile = (body: AccountsFileInput) =>
+  call(routes.makeAccountsFile, { body });
+
+const accountsFile = (fileId: string) => ({ params: { fileId } });
+export const loadAccountsFile = (fileId: string) =>
+  call(routes.getAccountsFile, accountsFile(fileId));
+export const loadAccountsFileText = (fileId: string) =>
+  call(routes.getAccountsFileText, accountsFile(fileId));
+export const loadAccountsFileHistory = (fileId: string, query: RecordHistoryQuery) =>
+  call(routes.getAccountsFileHistory, { ...accountsFile(fileId), query });
+export const markFileImported = (fileId: string) =>
+  call(routes.importedAccountsFile, accountsFile(fileId));
+export const markFileNotImported = (fileId: string) =>
+  call(routes.notImportedAccountsFile, accountsFile(fileId));
+export const takeBackFile = (fileId: string) =>
+  call(routes.takeBackAccountsFile, accountsFile(fileId));

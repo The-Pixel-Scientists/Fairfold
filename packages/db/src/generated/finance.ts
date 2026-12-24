@@ -36,8 +36,26 @@ export interface FinanceAccountsContact {
   tenant_id: string;
 }
 
+export interface FinanceAccountsFile {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  first_on: Timestamp;
+  id: Generated<string>;
+  last_on: Timestamp;
+  link_id: string;
+  number: number;
+  records: number;
+  settled_at: Timestamp | null;
+  settled_by: string | null;
+  status: Generated<string>;
+  tenant_id: string;
+  total_minor: Int8;
+}
+
 export interface FinanceAccountsItem {
   class: string | null;
+  code: string | null;
   external_id: string;
   id: Generated<string>;
   kind: string;
@@ -56,6 +74,7 @@ export interface FinanceAccountsLink {
   created_by: string;
   ended_at: Timestamp | null;
   ended_by: string | null;
+  file_layout: Json | null;
   fund_category_id: string | null;
   id: Generated<string>;
   key_version: number | null;
@@ -99,6 +118,7 @@ export interface FinanceAccountsRecord {
   down: Generated<boolean>;
   due_on: Timestamp | null;
   external_id: string | null;
+  file_id: string | null;
   id: Generated<string>;
   kind: string;
   ledger_paid_on: Timestamp | null;
@@ -110,6 +130,8 @@ export interface FinanceAccountsRecord {
   path: string | null;
   problem: string | null;
   problem_detail: string | null;
+  put_right_at: Timestamp | null;
+  put_right_by: string | null;
   reason: Generated<string>;
   sent_at: Timestamp | null;
   settles_id: string | null;
@@ -372,6 +394,7 @@ export interface FinanceReference {
 
 export interface DB {
   'finance.accounts_contact': FinanceAccountsContact;
+  'finance.accounts_file': FinanceAccountsFile;
   'finance.accounts_item': FinanceAccountsItem;
   'finance.accounts_link': FinanceAccountsLink;
   'finance.accounts_mapping': FinanceAccountsMapping;

@@ -78,6 +78,7 @@ function besideSteps(
   }
   if (accounts?.link && can.send) {
     const { failed, ready } = accounts.counts;
+    const inFile = accounts.link.layout !== null;
     if (accounts.link.status === 'stopped') {
       steps.push({
         key: 'accounts-stopped',
@@ -94,8 +95,16 @@ function besideSteps(
           failed > 0
             ? `${count(failed, 'record')} refused by your accounts package`
             : `${count(ready, 'record')} ready for your accounts package`,
-        detail: failed > 0 ? 'Each says why.' : 'Nothing goes until someone sends it.',
-        action: { to: ACCOUNTS_PATH, label: failed > 0 ? 'Put them right' : 'Look and send' },
+        detail:
+          failed > 0
+            ? 'Each says why.'
+            : inFile
+              ? 'Make a file of them to import.'
+              : 'Nothing goes until someone sends it.',
+        action: {
+          to: ACCOUNTS_PATH,
+          label: failed > 0 ? 'Put them right' : inFile ? 'Make a file' : 'Look and send',
+        },
       });
     }
   }

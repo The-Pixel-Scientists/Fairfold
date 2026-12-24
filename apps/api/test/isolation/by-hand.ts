@@ -7,7 +7,7 @@
 import { defaultCaseLists } from '@pixel-scientists/cases/contracts';
 import { defaultTokens } from '@pixel-scientists/domain/platform';
 import { shippedDcaSettings } from '@pixel-scientists/dca/contracts';
-import { shippedOwedSettings } from '@pixel-scientists/finance/contracts';
+import { shippedOwedSettings, startingLayout } from '@pixel-scientists/finance/contracts';
 import { shippedFundraisingSettings } from '@pixel-scientists/fundraising/contracts';
 import { shippedFundTypes } from '@pixel-scientists/funds/contracts';
 import { registerDefaults } from '@pixel-scientists/governance/contracts';
@@ -185,6 +185,18 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
     fundCategoryId: null,
   }),
   'PUT /console/payments/accounts-link/mappings': body({ subject: 'owed_kind', key: 'unspent' }),
+  'PUT /console/payments/accounts-link/codes': () => ({
+    body: {
+      currency: 'GBP',
+      accounts: [{ code: '4000', name: 'Grants' }],
+      banks: [],
+      categories: [],
+    },
+  }),
+  'PUT /console/payments/accounts-link/layout': () => ({ body: startingLayout('plain') }),
+  'POST /console/payments/accounts-link/files': () => ({
+    body: { upTo: '2027-01-31', records: null },
+  }),
   'PUT /console/fund-settings': body({ types: shippedFundTypes }),
   'POST /console/projects': project,
   'PUT /console/projects/:projectId': project,

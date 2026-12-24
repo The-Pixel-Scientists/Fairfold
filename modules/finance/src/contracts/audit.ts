@@ -56,6 +56,7 @@ export const financeAuditActions = defineAuditActions('finance', [
   'finance.accounts_link.created',
   'finance.accounts_link.credentials_changed',
   'finance.accounts_link.changed',
+  'finance.accounts_link.codes_changed',
   'finance.accounts_link.ended',
   // The package refused the link, or could not be reached, and sending stopped.
   'finance.accounts_link.stopped',
@@ -69,6 +70,13 @@ export const financeAuditActions = defineAuditActions('finance', [
   'finance.accounts_record.unnamed_changed',
   // The package now says something else about a record it was sent.
   'finance.accounts_record.status_read',
+  'finance.accounts_record.put_right',
+  // A file made for the package to import (ADR 0088).
+  'finance.accounts_file.made',
+  'finance.accounts_file.downloaded',
+  'finance.accounts_file.imported',
+  'finance.accounts_file.not_imported',
+  'finance.accounts_file.taken_back',
 ]);
 
 export type FinanceAuditAction = (typeof financeAuditActions)[number];

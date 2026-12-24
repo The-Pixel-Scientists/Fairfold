@@ -8,9 +8,17 @@ Your accounts stay the book of record. Fairfold keeps no balances and works
 out no tax. Nothing is sent until someone sends it, and nothing in Fairfold is
 marked paid because your accounts say so.
 
-You can link **Xero**, or try the link out with **practice accounts**, which
-are made up and send nothing anywhere. Other packages are not yet available:
-use the [ledger export](ledger-export.md) for those.
+There are three ways to do it:
+
+- **Xero** is linked directly. Records go to it, and come back with where they
+  stand.
+- **A file to import** is for every other package. Fairfold makes a file of
+  journals laid out the way your package wants it, you import it, and say so.
+- **Practice accounts** are made up and send nothing anywhere. Use them to try
+  the link out.
+
+The [ledger export](ledger-export.md) is something else: a plain list of
+payments between two dates, which does not remember what you exported before.
 
 > The link to Xero is new and has been tested against a copy of how Xero
 > answers, not yet against a live organisation. Try it on Xero's demo company
@@ -21,11 +29,11 @@ use the [ledger export](ledger-export.md) for those.
 | Task                                                                          | Permission                                                    | Roles that have it                                   |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------- |
 | See the link, what is ready and what was sent                                 | View payment requests and payment runs                        | Prepare payments, Approve payments, Release payments |
-| Send records, leave them out, try again, put back, read the accounts again    | Send records to your accounts package                         | Prepare payments                                     |
-| Link a package, choose what is sent and where, change credentials, end the link | Set up the link to your accounts package                    | Approve payments                                     |
+| Send records, make files, leave records out, try again, put back, read the accounts again | Send records to your accounts package                         | Prepare payments                                     |
+| Link a package, choose what is sent and where, enter codes, lay out the file, change credentials, end the link | Set up the link to your accounts package                    | Approve payments                                     |
 
-Linking, changing the settings and ending the link ask you to confirm it is
-you.
+Linking, changing the settings, codes or layout, and ending the link ask you to
+confirm it is you.
 
 ## Link Xero
 
@@ -46,6 +54,42 @@ whoever runs your Fairfold server must have set `TPS_CONNECT_SECRET`.
 
 Fairfold reads your accounts, which takes a few seconds.
 
+## Link by a file to import
+
+This needs nothing from your accounts package and nothing set up on the server.
+
+1. Choose **Payments**, **Your accounts package**, then **A file to import**.
+   Say which package you import it into, the currency your accounts are kept
+   in, and the date to start from.
+2. **Enter your codes.** Fairfold cannot read them from your package. Put one
+   to a line, the code then the name, or take them from a CSV file your
+   package exports. You need the accounts that grants, payments and money owed
+   go to, and the bank accounts you pay from, not your whole list. If your
+   package goes by names alone, enter only the names.
+3. Add a **category** for anything else your package sorts lines by, such as a
+   department, a class or a cost centre. You can have six.
+4. **Choose what is sent and where it goes**, as below.
+5. **Check the layout.** Open **Layout** and compare it with the template or
+   sample file your package gives you. You can move, change, add and remove
+   columns, and change the headings, dates and separator. A made-up file at the
+   foot of the page changes as you do.
+
+There are layouts to start from for Sage 50, QuickBooks Online, Xero and Sage
+Intacct, and a plain one for anything else. They follow what each publishes
+about importing journals, and have not been imported into a live copy of each.
+Try one small file first. In particular:
+
+- **Sage 50**: check that `T9` is your code for transactions outside VAT.
+- **QuickBooks Online**: it goes by account names. It also wants a customer or
+  supplier on a line to its own debtors and creditors accounts, which a file
+  from Fairfold does not give, so use another account for grants payable and
+  money owed to you.
+- **Xero**: check that `No VAT` is the name of your tax rate for it.
+- **Sage Intacct**: check that `GJ` is the journal to post to.
+
+The file is saved as UTF-8. If accented letters look wrong, choose UTF-8 when
+you import it.
+
 ## Choose what is sent and where it goes
 
 Open **Settings** on the same page.
@@ -58,7 +102,8 @@ Open **Settings** on the same page.
 - **How journals, bills and invoices arrive**: as drafts someone approves in
   your accounts, or ready to use.
 - **Where it goes**: an account each for grants awarded, work you run
-  yourselves, grants payable, the bank and money paid back.
+  yourselves, grants payable, the bank and money paid back. With a file there
+  is one more, for money owed to you.
 - **Tracking categories** for programmes and for funds, if you use them.
 
 Under **Programmes, funds and kinds** you can give any of them an account of
@@ -66,7 +111,11 @@ its own, and choose its tracking option. A fund's account comes first, then
 the programme's, then the general one.
 
 If an account or option is missing, add it in your accounts package and
-choose **Read the accounts again**.
+choose **Read the accounts again**. With a file, add it to your codes.
+
+With a file, how a payment arrives and whether things arrive as drafts are not
+asked. Every record is a journal, and your package decides what importing one
+does.
 
 ## Send records
 
@@ -80,7 +129,36 @@ want, up to 200 at a time, and choose **Send**.
   put it back later.
 - If an award changes after you sent it, the difference shows as ready.
 
+## Make a file
+
+**Ready for a file** lists the same things. Either choose a date and **Make
+the file** of everything ready up to it, or tick the records you want.
+
+- A file holds up to 500 records, the oldest first. Make another for the rest.
+- Every record is a journal of two lines or more, whose debits and credits come
+  to the same.
+- Records in a currency your accounts are not kept in are held, because a
+  journal has no rate of its own. Leave them out and enter them by hand.
+
+The file has a page of its own. **Download** it, import it, then choose **It
+has been imported**. What is in it is in no other file from the moment it is
+made.
+
+- If your package refuses the file, change the layout and download it again.
+  What is in it stays the same.
+- If the wrong records are in it, or an account was wrong, choose **Take it
+  back**. Everything in it is ready again. Only do this if none of it went into
+  your accounts.
+- If you marked it by mistake, choose **It was not imported**.
+
+Fairfold cannot see into your accounts, so it takes your word for what was
+imported. If something is taken back or written off in Fairfold after its file
+was imported, the record shows as **different**. Correct your accounts, then
+choose **It has been put right**.
+
 ## Afterwards
+
+This part is about a package linked directly.
 
 Once a day Fairfold reads where each record stands. **Records sent** shows it.
 
@@ -97,7 +175,8 @@ If the link stops, the page says why. A new secret goes in under
 ## End the link
 
 **End the link** deletes the credentials and stops everything. What was sent
-stays in your accounts. If you link again, start from a later date, or the
+stays in your accounts. With a file, import or take back every file first,
+because you cannot open them afterwards. If you link again, start from a later date, or the
 same records will be offered a second time.
 
 ## Personal data
@@ -105,3 +184,7 @@ same records will be offered a second time.
 A person or organisation you pay becomes a contact in your accounts package,
 with their name and nothing else. Erasing them in Fairfold does not erase that
 contact. If someone asks to be erased, look there too.
+
+A file names who was paid. Once downloaded it is yours to look after, so delete
+it when you have imported it. A file downloaded again after somebody is erased
+no longer names them. Each download is in the audit log.

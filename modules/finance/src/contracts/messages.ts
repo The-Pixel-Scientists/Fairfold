@@ -87,6 +87,23 @@ export const financeMessages = {
   accountsSubject: 'Choose a programme, a fund or a kind of money owed that is on the list.',
   accountsRecords: 'Choose from 1 to 200 records.',
   accountsReason: 'Say why this is left out, in 1,000 characters or fewer.',
+  fileStart: 'Choose what you import the file into.',
+  fileRecords: 'Choose from 1 to 500 records.',
+  fileUpTo: 'Enter the last date to include.',
+  fileHolds: 'Choose what the column holds from the list.',
+  fileWords: 'Use fewer characters.',
+  fileMost: 'Enter a whole number from 1 to 300, or leave it empty.',
+  fileSide: 'Enter the word, in 20 characters or fewer.',
+  fileSides: 'Use a different word for a debit and for a credit.',
+  fileColumns:
+    'Have a column for the account and for the amount: a debit and a credit, one amount with a sign, or an amount and its side. Have 40 columns at most.',
+  fileCodes: 'Enter from 1 to 3,000 codes.',
+  fileBanks: 'Enter 100 bank accounts at most.',
+  fileCodeName: 'Enter a name for each code, in 200 characters or fewer.',
+  fileCodeTwice: 'This code is on the list twice.',
+  fileCategories: 'Have six categories at most.',
+  fileCategoryName: 'Enter a name for the category, in 100 characters or fewer.',
+  fileCategoryTwice: 'Another category has this name.',
 } as const;
 
 export type FinanceMessage = (typeof financeMessages)[keyof typeof financeMessages];
@@ -162,6 +179,14 @@ export const financeRefusals = {
   accountsNotFailed: 'Only a record that was refused can be tried again. Reload to see it.',
   accountsGone:
     'What this was for has been taken back in Fairfold, so there is nothing to send. Put it back on the list to clear it.',
+  accountsIsFile:
+    'You import a file into your accounts package, so nothing is sent to it. Make a file instead.',
+  accountsNotFile: 'Your accounts package is linked, so there is no file to make.',
+  accountsNoCodes: 'Enter your account codes first.',
+  accountsFileEmpty: 'Nothing is ready to put in a file. Look again at what is held.',
+  accountsFileNotMade: 'This file has been marked as imported or taken back. Reload to see it.',
+  accountsFileNotImported: 'This file is not marked as imported. Reload to see it.',
+  accountsNotDifferent: 'Fairfold and your accounts already agree on this. Reload to see it.',
   accountsNotLeftOut: 'Only a record that was left out can be put back. Reload to see it.',
 } as const;
 

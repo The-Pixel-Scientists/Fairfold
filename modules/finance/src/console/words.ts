@@ -13,6 +13,7 @@ import {
 import type { TagTone } from '@pixel-scientists/ui';
 
 import type {
+  AccountsFileStatus,
   AccountsLinkStatus,
   ChaseStatus,
   LedgerStatus,
@@ -102,6 +103,12 @@ export const recordTones = {
   failed: 'danger',
   left_out: 'neutral',
 } as const satisfies Record<RecordStatus, TagTone>;
+
+export const fileTones = {
+  made: 'warning',
+  imported: 'success',
+  taken_back: 'neutral',
+} as const satisfies Record<AccountsFileStatus, TagTone>;
 
 export const ledgerTones = {
   draft: 'neutral',

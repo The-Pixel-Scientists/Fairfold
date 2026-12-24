@@ -9,6 +9,8 @@
 // warehouse snapshot, and `financeSubjectData` and `financeErasure` take
 // part in subject access and erasure.
 
+import { codeHandlers } from './accounts/codes.ts';
+import { fileHandlers } from './accounts/files.ts';
 import { linkHandlers } from './accounts/link.ts';
 import { recordHandlers } from './accounts/records.ts';
 import { bankDetailsHandlers } from './bank-details.ts';
@@ -55,6 +57,7 @@ export {
 
 export function financeHandlers(deps: FinanceDependencies) {
   const link = linkHandlers(deps);
+  const records = recordHandlers(deps, link);
   return {
     ...bankDetailsHandlers(deps),
     ...requestHandlers(deps),
@@ -62,7 +65,9 @@ export function financeHandlers(deps: FinanceDependencies) {
     ...ledgerHandlers(deps),
     ...owedHandlers(deps),
     ...link.handlers,
-    ...recordHandlers(deps, link),
+    ...records.handlers,
+    ...codeHandlers(deps, link),
+    ...fileHandlers(deps, link, records),
   };
 }
 export { sharedBankDetails, type SharedBankDetails } from './shared-details.ts';

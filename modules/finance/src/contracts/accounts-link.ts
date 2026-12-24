@@ -15,11 +15,14 @@ import { idSchema } from '@pixel-scientists/domain';
 import { currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
+import { fileLayoutSchema, fileStartKeys } from './accounts-layout.ts';
 import {
+  accountCodeSchema,
   choice,
   dateSchema,
   day,
   issueOf,
+  packageIdSchema,
   pageSchema,
   shaped,
   searchSchema,
@@ -35,7 +38,11 @@ export const ACCOUNTS_PAGE_SIZE = 50;
 /** The most records one press of Send takes. */
 export const MAX_SEND = 200;
 
-/** The accounts packages Fairfold can link to. Adding one adds its entry here and its adapter in the server. */
+/**
+ * The accounts packages Fairfold can link to. Adding one adds its entry here
+ * and its adapter in the server. One that takes `journals` is asked nothing:
+ * a member imports a file into it, so everything goes as debits and credits.
+ */
 export const accountsPackages = {
   xero: {
     label: 'Xero',
@@ -44,6 +51,16 @@ export const accountsPackages = {
     about:
       'In Xero, someone who looks after your organisation makes an app for Fairfold and gives you its client ID and secret. The admin guide says which permissions it needs.',
     credentials: true,
+    journals: false,
+  },
+  file: {
+    label: 'A file to import',
+    accountLabel: '',
+    secretLabel: '',
+    about:
+      'For any other package. Fairfold makes a file of journals laid out the way your package wants it, and you import it.',
+    credentials: false,
+    journals: true,
   },
   practice: {
     label: 'Practice accounts',
@@ -52,6 +69,7 @@ export const accountsPackages = {
     about:
       'Try the link out with made-up accounts before you connect your own. Nothing leaves Fairfold.',
     credentials: false,
+    journals: false,
   },
 } as const;
 
@@ -122,9 +140,19 @@ export const accountsPurposes = {
     label: 'Money paid back',
     about: 'Where money that comes back goes. Leave it empty to take it off the cost of the grant.',
   },
+  receivable: {
+    label: 'Money owed to you',
+    about: 'What others owe you, until it comes in.',
+  },
 } as const;
 
 export type AccountsPurpose = keyof typeof accountsPurposes;
+
+/** The purposes a package needs an account for. Only journals say where money owed to you is kept: an invoice says it by itself. */
+export const purposesOf = (key: AccountsPackageKey): AccountsPurpose[] =>
+  keysOf(accountsPurposes).filter(
+    (purpose) => purpose !== 'receivable' || accountsPackages[key].journals,
+  );
 
 /** Where the link stands. */
 export const accountsLinkStatuses = {
@@ -163,9 +191,6 @@ export type AccountsProblem = keyof typeof accountsProblems;
 export const isAccountsProblem = (code: string): code is AccountsProblem =>
   Object.hasOwn(accountsProblems, code);
 
-const externalId = shaped(/^[A-Za-z0-9_-]{1,100}$/, financeMessages.accountsOption);
-const accountCode = shaped(/^[A-Za-z0-9 ._:/#-]{1,100}$/, financeMessages.accountsCode);
-
 const credentials = {
   accountName: shaped(/^[A-Za-z0-9._@:-]{1,200}$/, financeMessages.accountsName),
   secret: shaped(/^[\x21-\x7e]{1,1000}$/, financeMessages.accountsSecret),
@@ -175,6 +200,14 @@ export const accountsLinkInputSchema = z.discriminatedUnion('package', [
   z.strictObject({
     package: z.literal('xero'),
     ...credentials,
+    startOn: day(financeMessages.accountsStart),
+  }),
+  z.strictObject({
+    package: z.literal('file'),
+    /** The currency the accounts are kept in. */
+    currency: currencySchema,
+    /** The layout to start from. */
+    layout: choice(fileStartKeys, financeMessages.fileStart),
     startOn: day(financeMessages.accountsStart),
   }),
   z.strictObject({ package: z.literal('practice'), startOn: day(financeMessages.accountsStart) }),
@@ -196,14 +229,15 @@ export const accountsLinkSettingsSchema = z
     paymentsAs: choice(keysOf(paymentsAs), financeMessages.accountsAs),
     arriveAs: choice(keysOf(arriveAs), financeMessages.accountsAs),
     accounts: z.strictObject({
-      grants: accountCode.nullable(),
-      work: accountCode.nullable(),
-      payable: accountCode.nullable(),
-      bank: accountCode.nullable(),
-      returned: accountCode.nullable(),
+      grants: accountCodeSchema.nullable(),
+      work: accountCodeSchema.nullable(),
+      payable: accountCodeSchema.nullable(),
+      bank: accountCodeSchema.nullable(),
+      returned: accountCodeSchema.nullable(),
+      receivable: accountCodeSchema.nullable(),
     }),
-    programmeCategoryId: externalId.nullable(),
-    fundCategoryId: externalId.nullable(),
+    programmeCategoryId: packageIdSchema.nullable(),
+    fundCategoryId: packageIdSchema.nullable(),
   })
   .superRefine(({ programmeCategoryId, fundCategoryId }, ctx) => {
     if (programmeCategoryId !== null && programmeCategoryId === fundCategoryId) {
@@ -230,15 +264,19 @@ export const accountsLinkSchema = z.object({
   checkedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
   settings: accountsLinkSettingsSchema,
+  /** The columns of the file, for the package that is one. */
+  layout: fileLayoutSchema.nullable(),
 });
 
 export type AccountsLink = z.infer<typeof accountsLinkSchema>;
 
 /** What still has to be chosen before anything can be sent. */
 export const accountsSteps = {
+  codes: 'Enter your account codes.',
   grants_account: 'Choose the account for grants awarded.',
   payable_account: 'Choose the account for grants payable.',
   bank_account: 'Choose the bank account.',
+  receivable_account: 'Choose the account for money owed to you.',
   sends: 'Choose what to send.',
 } as const;
 
@@ -249,6 +287,8 @@ export const accountsOverviewSchema = z.object({
   link: accountsLinkSchema.nullable(),
   /** Whether this server can keep a package's credentials. */
   canKeepCredentials: z.boolean(),
+  /** The organisation's own currencies, its base currency first. */
+  currencies: z.array(currencySchema),
   steps: z.array(z.enum(keysOf(accountsSteps))),
   counts: z.object({
     ready: z.int(),
@@ -259,6 +299,8 @@ export const accountsOverviewSchema = z.object({
     sent: z.int(),
     leftOut: z.int(),
     differs: z.int(),
+    /** Files made that nobody has said were imported. */
+    files: z.int(),
   }),
   /** Programmes, funds and kinds of money owed with no account or category of their own. */
   unmapped: z.int(),
@@ -266,7 +308,13 @@ export const accountsOverviewSchema = z.object({
 
 export type AccountsOverview = z.infer<typeof accountsOverviewSchema>;
 
-const itemSchema = z.object({ id: z.string(), name: z.string(), class: z.string().nullable() });
+const itemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  class: z.string().nullable(),
+  /** The code of an option entered by hand. Every other item goes by its id. */
+  code: z.string().nullable(),
+});
 
 export type AccountsItem = z.infer<typeof itemSchema>;
 
@@ -300,8 +348,8 @@ export type AccountsChoices = z.infer<typeof accountsChoicesSchema>;
 export const accountsMappingInputSchema = z.strictObject({
   subject: choice(keysOf(mappingSubjects), financeMessages.accountsSubject),
   key: shaped(/^[a-z0-9][a-z0-9_-]{1,39}$/, financeMessages.accountsSubject),
-  accountCode: accountCode.nullable(),
-  optionId: externalId.nullable(),
+  accountCode: accountCodeSchema.nullable(),
+  optionId: packageIdSchema.nullable(),
 });
 
 export type AccountsMappingInput = z.infer<typeof accountsMappingInputSchema>;
@@ -324,6 +372,8 @@ export const accountsHolds = {
   no_account: 'No account is chosen for its programme, its fund or what it pays for.',
   no_payable: 'No account is chosen for grants payable.',
   no_bank: 'No bank account is chosen.',
+  no_receivable: 'No account is chosen for money owed to you.',
+  gone_account: 'An account it goes to is no longer on your list of codes.',
   other_currency: 'It is in a currency your accounts are not kept in, and a journal has to be.',
   bill_first: 'Send the bill it pays first.',
   invoice_first: 'Send the money owed it settles first.',
@@ -399,17 +449,17 @@ export const readyListSchema = z.object({
 
 export type ReadyList = z.infer<typeof readyListSchema>;
 
-const pick = z.strictObject({
+export const accountsPickSchema = z.strictObject({
   kind: z.enum(keysOf(accountsKinds)),
   sourceId: idSchema,
   turn: z.int().min(1).max(1000),
 });
 
-export type AccountsPick = z.infer<typeof pick>;
+export type AccountsPick = z.infer<typeof accountsPickSchema>;
 
 export const sendInputSchema = z.strictObject({
   records: z
-    .array(pick)
+    .array(accountsPickSchema)
     .min(1, says(financeMessages.accountsRecords))
     .max(MAX_SEND, says(financeMessages.accountsRecords)),
 });
@@ -458,7 +508,8 @@ export const accountsDifferences = {
   paid_there:
     'Your accounts say this bill is paid, and Fairfold has no payment for it. Check which is right.',
   voided_there: 'This was voided or removed in your accounts, and it still stands in Fairfold.',
-  gone_here: 'This was taken back in Fairfold after it was sent. Void it in your accounts.',
+  gone_here:
+    'This was taken back in Fairfold after it was sent. Void or reverse it in your accounts.',
   written_off_here:
     'This was written off in Fairfold, and is still open in your accounts. Write it off there.',
 } as const;
@@ -479,6 +530,10 @@ export const accountsRecordSchema = z.object({
   difference: z.enum(keysOf(accountsDifferences)).nullable(),
   sentAt: timestampSchema.nullable(),
   checkedAt: timestampSchema.nullable(),
+  /** The file it is in, where the package takes one. */
+  file: z.object({ id: idSchema, number: z.int() }).nullable(),
+  /** When a member said that a difference was put right in the accounts. */
+  putRightAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
 });
 
@@ -498,6 +553,8 @@ export type RecordShow = keyof typeof recordShows;
 export const accountsRecordQuerySchema = z.strictObject({
   show: z.enum(keysOf(recordShows)).default('all'),
   kind: z.enum(keysOf(accountsKinds)).optional(),
+  /** The records of one file. */
+  file: idSchema.optional(),
   q: searchSchema,
   page: pageSchema,
 });

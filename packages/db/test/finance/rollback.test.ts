@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The down scripts of migrations 0143, 0144, 0423 and 0424 refuse, changing nothing,
+// The down scripts of migrations 0143, 0144, 0423, 0424 and 0460 refuse, changing nothing,
 // while a finance table holds a row, even one that row-level security hides
 // from migrator. Each runs in a transaction that is always rolled back.
 
@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { MIGRATIONS_FOLDER } from '../../scripts/migrations.ts';
 import { addMember, asMigratorIn, asRoleIn, createTestTenant, insertRow } from '../tenants.ts';
 import { addPayee, addRequest, addStaff } from './fixtures.ts';
-import { addOwed, linkRow } from './owed-fixtures.ts';
+import { addOwed, fileLinkRow, linkRow } from './owed-fixtures.ts';
 
 describe('migrations 0143 and 0144 down', { timeout: 30_000 }, () => {
   it("refuse while finance holds a row, even another tenant's", async () => {
@@ -49,6 +49,24 @@ describe('migrations 0423 and 0424 down', { timeout: 30_000 }, () => {
       await client.query('ROLLBACK TO SAVEPOINT first');
       await expect(client.query(await down('0423_finance_money_owed'))).rejects.toThrow(
         'Migration 0423 cannot be rolled back while its tables hold rows',
+      );
+    });
+  });
+});
+
+describe('migration 0460 down', { timeout: 30_000 }, () => {
+  const down = () =>
+    readFile(join(MIGRATIONS_FOLDER, '0460_finance_accounts_file', 'down.sql'), 'utf8');
+
+  it("refuses while a link is to a file, even another tenant's", async () => {
+    const [tenant, other] = [await createTestTenant(), await createTestTenant()];
+    await asMigratorIn(tenant.id, async (client) => {
+      const member = await addMember(client, tenant, ['programme_manager']);
+      await insertRow(client, 'finance.accounts_link', fileLinkRow(tenant, member));
+    });
+    await asRoleIn('migrator', other.id, async (client) => {
+      await expect(client.query(await down())).rejects.toThrow(
+        'Migration 0460 cannot be rolled back while a link is to a file',
       );
     });
   });

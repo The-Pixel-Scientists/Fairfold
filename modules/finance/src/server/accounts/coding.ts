@@ -10,6 +10,10 @@
 // for its own work. Where awards are sent, what an award owes sits in
 // grants payable, so a payment on it comes off there and its cost is not
 // counted twice.
+//
+// A package that takes a file (ADR 0088) is given nothing but journals, so
+// each record gets the other side as well: debits above nothing and credits
+// below it, which add up to nothing.
 
 import { splitMinor } from '@pixel-scientists/domain/platform';
 
@@ -64,6 +68,8 @@ export interface PackageItem {
   readonly parentId: string | null;
   readonly name: string;
   readonly class: string | null;
+  /** An option's code, for a list entered by hand. */
+  readonly code?: string | null;
 }
 
 export interface Mapping {
@@ -74,6 +80,8 @@ export interface Mapping {
 export interface Setup {
   readonly settings: AccountsLinkSettings;
   readonly currency: string | null;
+  /** Whether the package takes journals alone. */
+  readonly journals: boolean;
   readonly items: readonly PackageItem[];
   readonly mappingOf: (
     subject: 'programme' | 'fund' | 'owed_kind',
@@ -88,6 +96,55 @@ export interface Coded {
 }
 
 export function codeEntry(entry: Entry, setup: Setup): Coded {
+  const coded = linesOf(entry, setup);
+  return setup.journals ? asJournal(entry, coded, setup) : coded;
+}
+
+/** The kinds that bring money or a debt in, so what they are for is the credit. */
+const COMES_IN: readonly AccountsKind[] = ['return', 'repayment', 'owed', 'owed_receipt'];
+
+/** The record as debits and credits that balance, with whatever keeps it from being one. */
+function asJournal(entry: Entry, { lines, holds, uncoded }: Coded, setup: Setup): Coded {
+  const { accounts } = setup.settings;
+  const found = new Set(holds);
+  const owedToUs = (amountMinor: number): CodedLine => {
+    if (accounts.receivable === null) found.add('no_receivable');
+    return {
+      account: accounts.receivable ?? '',
+      name: null,
+      bank: false,
+      amountMinor,
+      about: entry.detail,
+      options: [],
+    };
+  };
+  const others = lines.filter((line) => !line.bank);
+  const bank = lines.filter((line) => line.bank);
+  const sides = (() => {
+    // An award is one already, against grants payable.
+    if (entry.kind === 'award') return lines;
+    // Money that comes in for something owed takes it off what is owed.
+    if (entry.kind === 'owed_receipt') return [...bank, owedToUs(-entry.amountMinor)];
+    if (entry.kind === 'owed') return [owedToUs(entry.amountMinor), ...others.map(turned)];
+    return COMES_IN.includes(entry.kind)
+      ? [...bank, ...others.map(turned)]
+      : [...others, ...bank.map(turned)];
+  })();
+  if (entry.currency !== setup.currency) found.add('other_currency');
+  const named = sides.map((line) => {
+    const item = setup.items.find(
+      ({ kind, id }) => kind === (line.bank ? 'bank' : 'account') && id === line.account,
+    );
+    if (line.account !== '' && item === undefined) found.add('gone_account');
+    return { ...line, name: item?.name ?? null };
+  });
+  if (entry.kind === 'owed_receipt') found.delete('no_account');
+  return { lines: named, holds: [...found], uncoded: entry.kind !== 'owed_receipt' && uncoded };
+}
+
+const turned = (line: CodedLine): CodedLine => ({ ...line, amountMinor: -line.amountMinor });
+
+function linesOf(entry: Entry, setup: Setup): Coded {
   const { settings, items } = setup;
   const holds = new Set<AccountsHold>();
   let uncoded = false;
@@ -97,6 +154,7 @@ export function codeEntry(entry: Entry, setup: Setup): Coded {
     return [
       {
         account: bank ?? '',
+        name: null,
         bank: true,
         amountMinor: entry.amountMinor,
         about: entry.detail,
@@ -113,7 +171,13 @@ export function codeEntry(entry: Entry, setup: Setup): Coded {
     const category = items.find((item) => item.kind === 'category' && item.id === option?.parentId);
     return option === undefined || category === undefined
       ? undefined
-      : { categoryId: category.id, category: category.name, id: option.id, name: option.name };
+      : {
+          categoryId: category.id,
+          category: category.name,
+          id: option.id,
+          name: option.name,
+          code: option.code ?? null,
+        };
   };
   const programme =
     entry.programmeId === null ? undefined : setup.mappingOf('programme', entry.programmeId);
@@ -167,6 +231,7 @@ export function codeEntry(entry: Entry, setup: Setup): Coded {
     const same = lines.get(key);
     lines.set(key, {
       account: account ?? '',
+      name: null,
       bank: false,
       amountMinor: amountMinor + (same?.amountMinor ?? 0),
       about: entry.detail,
@@ -180,6 +245,7 @@ export function codeEntry(entry: Entry, setup: Setup): Coded {
     if (setup.currency !== null && entry.currency !== setup.currency) holds.add('other_currency');
     coded.push({
       account: payable ?? '',
+      name: null,
       bank: false,
       amountMinor: -entry.amountMinor * sign,
       about: entry.detail,
@@ -196,11 +262,11 @@ export function readableLines(
   lines: readonly CodedLine[],
   items: readonly PackageItem[],
 ): AccountsLine[] {
-  return lines.map(({ account, bank, amountMinor, about, options }) => ({
+  return lines.map(({ account, name, bank, amountMinor, about, options }) => ({
     account,
     accountName:
       items.find((item) => item.kind === (bank ? 'bank' : 'account') && item.id === account)
-        ?.name ?? null,
+        ?.name ?? name,
     bank,
     amountMinor,
     about,

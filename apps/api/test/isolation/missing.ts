@@ -895,6 +895,21 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     'dca.project',
   );
   await make('dca.document', { project_id: project, file_id: await file(), title: 'Plan', ...by });
+  // Payments. The demo is linked to practice accounts, which take no file.
+  const { id: accountsLink = '' } = await one(
+    "SELECT id FROM finance.accounts_link WHERE status <> 'ended'",
+    'finance.accounts_link',
+  );
+  await make('finance.accounts_file', {
+    link_id: accountsLink,
+    number: 1,
+    records: 1,
+    total_minor: 10_000,
+    currency: 'GBP',
+    first_on: '2026-05-01',
+    last_on: '2026-05-01',
+    ...by,
+  });
   // Governance. The demo's policies are all words on the page.
   const policy = await insertRow(
     client,

@@ -17,6 +17,7 @@ const settings: AccountsLinkSettings = {
     payable: '840',
     bank: 'practice-current',
     returned: null,
+    receivable: null,
   },
   programmeCategoryId: 'programme',
   fundCategoryId: 'fund',
@@ -32,6 +33,7 @@ const mappings: Record<string, Mapping> = {
 const setup = (change: Partial<AccountsLinkSettings> = {}): Setup => ({
   settings: { ...settings, ...change },
   currency: 'GBP',
+  journals: false,
   items: practiceItems,
   mappingOf: (subject, key) => mappings[`${subject} ${key}`],
 });
@@ -107,7 +109,14 @@ describe('coding a payment', () => {
   });
 
   it('says what is missing before it can go', () => {
-    const none = { grants: null, work: null, payable: null, bank: null, returned: null };
+    const none = {
+      grants: null,
+      work: null,
+      payable: null,
+      bank: null,
+      returned: null,
+      receivable: null,
+    };
     const bare = entry({ kind: 'payment', programmeId: null, funds: [] });
     expect(codeEntry(bare, setup({ accounts: none })).holds).toEqual(['no_account', 'no_bank']);
     expect(codeEntry({ ...bare, to: 'payable' }, setup({ accounts: none })).holds).toEqual([
@@ -166,5 +175,68 @@ it('names each account as the package does', () => {
     account: '840',
     accountName: 'Grants payable',
     bank: false,
+  });
+});
+
+describe('coding for a file of journals', () => {
+  const journal = (one: Entry, change: Partial<Setup> = {}) =>
+    codeEntry(one, {
+      ...setup({ accounts: { ...settings.accounts, receivable: '610' } }),
+      journals: true,
+      ...change,
+    });
+  const sides = (one: Entry) => journal(one).lines.map((line) => [line.account, line.amountMinor]);
+  const none = { programmeId: null, funds: [] };
+
+  it('gives every kind of record two sides that come to the same', () => {
+    expect(sides(entry())).toEqual([
+      ['310', 501],
+      ['320', 500],
+      ['840', -1001],
+    ]);
+    expect(sides(entry({ kind: 'payment', to: 'payable', ...none }))).toEqual([
+      ['840', 1001],
+      ['practice-current', -1001],
+    ]);
+    expect(sides(entry({ kind: 'return', to: 'payable', ...none }))).toEqual([
+      ['practice-current', 1001],
+      ['840', -1001],
+    ]);
+    expect(sides(entry({ kind: 'repayment', to: 'returned', ...none }))).toEqual([
+      ['practice-current', 1001],
+      ['300', -1001],
+    ]);
+    expect(sides(entry({ kind: 'owed', to: { owedKind: 'unspent' }, ...none }))).toEqual([
+      ['610', 1001],
+      ['300', -1001],
+    ]);
+    expect(sides(entry({ kind: 'owed_receipt', to: { owedKind: 'unspent' }, ...none }))).toEqual([
+      ['practice-current', 1001],
+      ['610', -1001],
+    ]);
+  });
+
+  it('keeps the name each account has now', () => {
+    expect(journal(entry()).lines.map((line) => line.name)).toEqual([
+      'Grants to people',
+      'Programme costs',
+      'Grants payable',
+    ]);
+  });
+
+  it('is held without an account for what is owed, with a code that has gone, or in another currency', () => {
+    const owed = entry({ kind: 'owed', to: { owedKind: 'unspent' }, ...none });
+    expect(codeEntry(owed, { ...setup(), journals: true }).holds).toEqual(['no_receivable']);
+    expect(journal(entry(), { items: [] }).holds).toEqual(['gone_account']);
+    expect(journal(entry({ kind: 'payment', currency: 'EUR' })).holds).toEqual(['other_currency']);
+  });
+
+  it('needs no other account for money received than the one it is owed on', () => {
+    const received = entry({ kind: 'owed_receipt', to: { owedKind: 'unspent' }, ...none });
+    const accounts = { ...settings.accounts, grants: null, receivable: '610' };
+    expect(codeEntry(received, { ...setup({ accounts }), journals: true })).toMatchObject({
+      holds: [],
+      uncoded: false,
+    });
   });
 });

@@ -102,6 +102,8 @@ There are two:
   link out.
 
 Sage Intacct and QuickBooks Online are next, in the order ADR 0041 gives.
+[ADR 0088](0088-a-file-any-accounts-package-can-import.md) puts a file that any
+package can import before them.
 
 ### Sending without sending twice
 

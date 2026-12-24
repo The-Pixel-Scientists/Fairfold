@@ -9,6 +9,9 @@ import { idSchema } from '@pixel-scientists/domain';
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
 
 import {
+  ACCOUNTS_CODES_PATH,
+  ACCOUNTS_FILES_PATH,
+  ACCOUNTS_LAYOUT_PATH,
   ACCOUNTS_PATH,
   ACCOUNTS_RECORDS_PATH,
   ACCOUNTS_SETTINGS_PATH,
@@ -86,6 +89,27 @@ export const financeConsoleRoutes: readonly RouteDefinition[] = [
     title: 'Record in your accounts',
     params: ids,
     load: () => import('./AccountsRecordPage.tsx'),
+  },
+  {
+    path: ACCOUNTS_CODES_PATH,
+    title: 'Your account codes',
+    load: () => import('./AccountsCodesPage.tsx'),
+  },
+  {
+    path: ACCOUNTS_LAYOUT_PATH,
+    title: 'Layout of the file',
+    load: () => import('./AccountsLayoutPage.tsx'),
+  },
+  {
+    path: ACCOUNTS_FILES_PATH,
+    title: 'Files for your accounts',
+    load: () => import('./AccountsFilesPage.tsx'),
+  },
+  {
+    path: `${ACCOUNTS_FILES_PATH}/:fileId`,
+    title: 'File for your accounts',
+    params: ids,
+    load: () => import('./AccountsFilePage.tsx'),
   },
 ];
 
