@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { idSchema } from '../../id.ts';
 import { messages } from '../messages.ts';
 import { moduleIds, moduleSchema } from '../modules.ts';
+import { SEARCH_LABEL_MAX_CHARACTERS } from './label.ts';
 import { reviewerKinds, type SearchAudience } from './provider.ts';
 import { searchTermSchema } from './term.ts';
 
@@ -31,7 +32,7 @@ export const searchRequestSchema = z.strictObject({
 export type SearchRequestBody = z.input<typeof searchRequestSchema>;
 
 const kindSchema = z.string().regex(/^[a-z]+\.[a-z][a-z_]*$/);
-const labelSchema = z.string().min(1).max(200);
+const labelSchema = z.string().min(1).max(SEARCH_LABEL_MAX_CHARACTERS);
 const reviewerKindSchema = z.enum(reviewerKinds);
 
 const staffResultSchema = z.strictObject({

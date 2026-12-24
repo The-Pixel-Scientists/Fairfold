@@ -28,6 +28,7 @@ export {
 export { DEMO_MARK, isDemoDatabase } from './demo.ts';
 export { tenantRoleRows, type TenantRoleRow } from './tenant-roles.ts';
 export { setLocalLockTimeout } from './lock-timeout.ts';
+export { nameLikeness, nameMatches } from './name-search.ts';
 export { offlineDatabase, offlineTransaction } from './offline.ts';
 export {
   chargeRateLimits,

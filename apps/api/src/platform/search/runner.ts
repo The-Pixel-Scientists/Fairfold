@@ -32,7 +32,7 @@ import type { RequestAudit } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 
 /** The most results in one answer, over every group: this many full groups. */
-const FULL_GROUPS = 3;
+const FULL_GROUPS = 6;
 export const SEARCH_TOTAL_LIMIT = FULL_GROUPS * SEARCH_GROUP_LIMIT;
 
 /** A module's provider, and the search that runs it in a request's transaction. */

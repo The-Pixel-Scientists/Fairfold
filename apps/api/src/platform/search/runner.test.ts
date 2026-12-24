@@ -297,20 +297,22 @@ describe('runSearch', () => {
       entry(staffApplications, hits('grants.application', 'grants', SEARCH_GROUP_LIMIT + 1)),
       entry(crmContacts, hits('crm.contact', 'crm', SEARCH_GROUP_LIMIT + 1)),
     ];
-    const extra = entry(
-      defineSearchProvider({
-        ...crmContacts,
-        module: 'assure',
-        kind: 'assure.lookup',
-        permission: 'assure.lookup.read',
-      }),
-      hits('assure.lookup', 'assure', SEARCH_GROUP_LIMIT + 1),
+    const extras = (['assure', 'finder', 'funds', 'people'] as const).map((module) =>
+      entry(
+        defineSearchProvider({
+          ...crmContacts,
+          module,
+          kind: `${module}.lookup`,
+          permission: 'assure.lookup.read',
+        } as Parameters<typeof defineSearchProvider>[0]),
+        hits(`${module}.lookup`, module, SEARCH_GROUP_LIMIT + 1),
+      ),
     );
     const answer = await runSearch({
       tx: txWith([
         ...grantsOn,
         { module: 'crm', enabled: true },
-        { module: 'assure', enabled: true },
+        ...['assure', 'finder', 'funds', 'people'].map((module) => ({ module, enabled: true })),
       ]),
       permissions: holding(
         'party.records.read',
@@ -320,11 +322,14 @@ describe('runSearch', () => {
       ),
       audit: auditLog().audit,
       term,
-      entries: [...providers.map(({ entry: made }) => made), extra.entry],
+      entries: [
+        ...providers.map(({ entry: made }) => made),
+        ...extras.map(({ entry: made }) => made),
+      ],
     });
     const total = answer.groups.reduce((sum, group) => sum + group.results.length, 0);
     expect(total).toBe(SEARCH_TOTAL_LIMIT);
-    expect(answer.groups.at(-1)).toMatchObject({ module: 'assure', results: [], more: true });
+    expect(answer.groups.at(-1)).toMatchObject({ module: 'people', results: [], more: true });
   });
 
   it('answers a caller who holds only a reviewer provider as a blind reviewer, with the reference alone', async () => {

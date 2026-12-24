@@ -11,6 +11,7 @@
 // label: the server audits person results, never the provider.
 
 import {
+  clipLabel,
   defineSearchProvider,
   searchableFields,
   type SearchFunction,
@@ -53,17 +54,6 @@ export const personSearch = defineSearchProvider({
   label: 'personal',
   readAction: 'party.person.viewed',
 });
-
-/** The longest label the response contract allows. */
-const LABEL_MAX = 200;
-
-/** A label cut to the contract's limit, ending in an ellipsis and never half a character. */
-function clipLabel(label: string): string {
-  if (label.length <= LABEL_MAX) return label;
-  const cut = label.slice(0, LABEL_MAX - 1);
-  const last = cut.charCodeAt(cut.length - 1);
-  return `${last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut}…`;
-}
 
 const NOT_GONE = ['merged', 'erased'] as const;
 

@@ -10,6 +10,10 @@ import type { SearchResponse } from '@pixel-scientists/domain/platform/search';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { addBidParts } from '../../../../../packages/db/test/finder/fixtures.ts';
+import { addFund } from '../../../../../packages/db/test/funds/fixtures.ts';
+import { vacancyRow } from '../../../../../packages/db/test/people/fixtures.ts';
+import { roleRow } from '../../../../../packages/db/test/volunteers/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
@@ -18,6 +22,7 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../../../packages/db/test/tenants.ts';
+import { switchModule } from '../../../test/modules-on.ts';
 import { captureLogs, smtpTestSettings, testAuth, testSession } from '../../../test/support.ts';
 import { buildApp } from '../../app.ts';
 import { loadConfig, Secret } from '../../config.ts';
@@ -219,6 +224,82 @@ describe('what a search finds', () => {
     const before = await count();
     await found(managerA, { term: TERM });
     expect(await count()).toEqual(before);
+  });
+});
+
+describe('the tools that have a record of their own to find', () => {
+  const NAME = 'Pumpkinseed';
+  const tools = ['finder', 'funds', 'volunteers', 'people'] as const;
+  const made = {} as Record<'a' | 'b', Record<string, string>>;
+  let admin: Member;
+
+  const seed = (tenant: TestTenant, name: string) =>
+    asMigratorIn(tenant.id, async (client) => {
+      const { funder, bid, member } = await addBidParts(client, tenant);
+      await client.query('UPDATE finder.funder SET name = $2 WHERE id = $1', [funder, name]);
+      await client.query('UPDATE finder.bid SET title = $2 WHERE id = $1', [bid, `${name} garden`]);
+      return {
+        'finder.bid': bid,
+        'finder.funder': funder,
+        'funds.fund': await addFund(client, tenant, member, { name: `${name} fund` }),
+        'volunteers.role': await insertRow(
+          client,
+          'volunteers.role',
+          roleRow(tenant, member, { title: `${name} picker` }),
+        ),
+        'people.vacancy': await insertRow(
+          client,
+          'people.vacancy',
+          vacancyRow(tenant, member, { title: `Head of ${name}`, reference: 'HR-7' }),
+        ),
+      };
+    });
+
+  beforeAll(async () => {
+    admin = await addMember(tenantA, 'console', 'tenant_admin');
+    for (const tenant of [tenantA, tenantB]) {
+      for (const module of tools) await switchModule(tenant, module);
+    }
+    made.a = await seed(tenantA, NAME);
+    made.b = await seed(tenantB, NAME);
+  });
+
+  it('finds each by its name, with where it stands, and never another tenant’s', async () => {
+    const answer = await found(admin, { term: NAME.toLowerCase() });
+    const results = answer.groups.flatMap((group): { kind: string; id: string }[] => [
+      ...group.results,
+    ]);
+    expect(Object.fromEntries(results.map(({ kind, id }) => [kind, id]))).toEqual(made.a);
+    expect(results).toHaveLength(5);
+    expect(results).toContainEqual({
+      kind: 'people.vacancy',
+      id: made.a['people.vacancy'],
+      label: `Head of ${NAME}`,
+      detail: 'HR-7',
+    });
+  });
+
+  it('finds a name spelled nearly the same', async () => {
+    const answer = await found(admin, { term: 'Pumkinseed', modules: ['finder'] });
+    expect(resultIds(answer)).toContain(made.a['finder.funder']);
+  });
+
+  it('gives a member only what their roles let them read', async () => {
+    const kinds = async (role: string) =>
+      (await found(await addMember(tenantA, 'console', role), { term: NAME })).groups.map(
+        ({ module }) => module,
+      );
+    expect(await kinds('bid_manager')).toEqual(['finder']);
+    expect(await kinds('volunteer_coordinator')).toEqual(['volunteers']);
+    expect(await kinds('recruiter')).toEqual(['people']);
+    expect(await kinds('case_worker')).toEqual([]);
+  });
+
+  it('finds nothing of a tool that is switched off', async () => {
+    await switchModule(tenantA, 'funds', false);
+    const answer = await found(admin, { term: NAME });
+    expect(answer.groups.map(({ module }) => module)).not.toContain('funds');
+    await switchModule(tenantA, 'funds');
   });
 });
 

@@ -18,6 +18,7 @@ export { fundsSubjectRules } from './audit.ts';
 export type { FundsContext, FundsDependencies, SourceUse, UseSource } from './context.ts';
 export { fundParts, type FundPart } from './parts.ts';
 export { fundsRepoint } from './repoint.ts';
+export { fundsSearch } from './search.ts';
 export { fundsSubjectData } from './subject-data.ts';
 export { fundTasks } from './tasks.ts';
 export { fundsWarehouse } from './warehouse.ts';

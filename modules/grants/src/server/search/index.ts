@@ -11,6 +11,7 @@
 // organisation's name and the round's title.
 
 import {
+  clipLabel,
   defineSearchProvider,
   searchableFields,
   type SearchFunction,
@@ -41,8 +42,7 @@ export const applicationSearch = defineSearchProvider({
 
 export const awardSearch = defineSearchProvider({ ...applicationSearch, kind: 'grants.award' });
 
-/** The longest label, and the longest word for where it stands, the response contract allows. */
-const LABEL_MAX = 200;
+/** The longest word for where a record stands the response contract allows. */
 const DETAIL_MAX = 100;
 
 const STATUSES = Object.keys(submissionStatuses) as [
@@ -53,14 +53,6 @@ const STATUSES = Object.keys(submissionStatuses) as [
 const organisations = partySearch.find(
   ({ provider }) => provider.kind === 'party.organisation',
 )?.search;
-
-/** Text cut to a limit and never half a character. */
-function clip(text: string, max: number): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max - 1);
-  const last = cut.charCodeAt(cut.length - 1);
-  return `${last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut}…`;
-}
 
 type StandingTables = {
   'grants.decision': { application_id: string; outcome: Outcome; amount_minor: string | null };
@@ -173,11 +165,10 @@ async function find(tx: Tx, request: SearchRequest, awarded: boolean) {
     .sort((a, b) => at(a.row.organisation_id) - at(b.row.organisation_id) || a.order - b.order)
     .map(({ row }) => ({
       id: row.id,
-      label: clip(
+      label: clipLabel(
         `${rank.get(row.organisation_id)?.name ?? ''}, ${row.programme}, ${row.title}`,
-        LABEL_MAX,
       ),
-      detail: clip(
+      detail: clipLabel(
         (awarded ? grantStanding : submissionStanding)({
           ...row,
           closed: Boolean(row.closed),

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { AppShell, Link, cx, hasPermission } from '@pixel-scientists/ui';
+import { AppShell, Link, cx } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { productName } from '../product.ts';
 import { AccountControls, FunderMark } from './AccountControls.tsx';
+import { findable } from './search/addresses.ts';
 import { GlobalSearch } from './search/GlobalSearch.tsx';
 import { navLinkClassName } from './navLink.ts';
 import { Version } from './Version.tsx';
@@ -64,7 +65,7 @@ function HeaderSearch({ session }: { session: SessionData }) {
   useEffect(() => {
     if (open) box.current?.querySelector('input')?.focus();
   }, [open]);
-  if (!hasPermission(session, 'platform.search.use')) return null;
+  if (findable(session).length === 0) return null;
   return (
     <>
       <button
