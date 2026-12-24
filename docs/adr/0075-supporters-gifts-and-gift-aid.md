@@ -117,12 +117,15 @@ somebody who looks after it.
 - Subject access gives a supporter everything recorded about them.
 - Erasure empties notes, letters, estate names, what an ask was for and a
   donor's words about a gift, and takes them off a claim nobody has sent. Amounts and days stay, and
-  name nobody.
+  name nobody. It stops what they promised, because no gift from them can be
+  recorded again, and takes them off a legacy they were the contact for.
 - HMRC asks for Gift Aid records to be kept for **six years** after the end of
   the financial year they relate to. A claim that is sent puts that day on its
   lines and on the declarations behind it. Until then they survive an erasure.
   After it, a nightly job empties the names and addresses, unless the
   declaration still covers new gifts or the donor is under a legal hold.
+  A claim put back to a draft keeps the day for a donor already erased, and
+  once no claim needs their declaration it is emptied there and then.
   Before anyone is erased, staff see what stays and until when, on the basis
   `gift_aid_records` (ADR 0070).
 - The database refuses to write about an erased person. A merge moves

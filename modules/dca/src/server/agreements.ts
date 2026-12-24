@@ -33,6 +33,7 @@ import {
   fieldProblem,
   iso,
   matches,
+  onlyChanged,
   pageOf,
   refusing,
   type Args,
@@ -346,6 +347,8 @@ export function agreementHandlers(deps: DcaDependencies) {
         .select('cancelled_at')
         .where('id', '=', purchaseId)
         .where('project_id', '=', projectId)
+        // Whoever is cancelling it at the same moment goes first, or waits.
+        .forUpdate()
         .executeTakeFirst();
       if (purchase === undefined) throw deps.notFound();
       if (purchase.cancelled_at !== null) throw deps.refuse(409, dcaRefusals.purchaseCancelled);
@@ -456,7 +459,7 @@ export function agreementHandlers(deps: DcaDependencies) {
       await refused(() =>
         dcaDb(tx)
           .updateTable('dca.contract')
-          .set({ ...values, updated_by: context.membership.id })
+          .set({ ...onlyChanged(before, values), updated_by: context.membership.id })
           .where('id', '=', contractId)
           .execute(),
       );

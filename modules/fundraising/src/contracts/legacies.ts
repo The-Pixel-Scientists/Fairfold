@@ -37,8 +37,8 @@ export const legacyShareLabels: Readonly<Record<LegacyShare, string>> = {
   unknown: 'Not known yet',
 };
 
-/** An estate's name, which an erasure empties. */
-export const estateLabel = (name: string): string => (name === '' ? 'Name removed' : name);
+/** What an erasure puts in place of an estate's name. The table's own trigger knows it. */
+export const ESTATE_REMOVED = 'Name removed';
 
 export const legacyInputSchema = z.strictObject({
   estateName: line(200, fundraisingMessages.estateName),

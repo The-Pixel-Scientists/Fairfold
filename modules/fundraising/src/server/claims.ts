@@ -38,6 +38,7 @@ import {
   type FundraisingDependencies,
   type Tx,
 } from './context.ts';
+import { NO_NAME } from './declarations.ts';
 import { readSettings } from './settings.ts';
 import { claimBy, giftsStanding, readAidFacts } from './standing.ts';
 
@@ -338,6 +339,26 @@ export function claimHandlers(deps: FundraisingDependencies) {
         .returning('id')
         .executeTakeFirstOrThrow(),
     );
+    // Whoever is changing one of these gifts, or taking it out, goes first or waits.
+    await db
+      .selectFrom('fundraising.gift as g')
+      .select('g.id')
+      .where('g.status', '=', 'recorded')
+      .where('g.received_on', '<=', body.toOn)
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('fundraising.claim_line as l')
+              .select('l.id')
+              .whereRef('l.gift_id', '=', 'g.id')
+              .where('l.kind', '=', 'gift'),
+          ),
+        ),
+      )
+      .orderBy('g.id')
+      .forUpdate()
+      .execute();
     const ready = giftsStanding(tx, await readAidFacts(deps, tx))
       .innerJoin('fundraising.declaration as d', 'd.id', 'gift.declaration_id')
       .where('gift.standing', '=', 'ready')
@@ -445,6 +466,38 @@ export function claimHandlers(deps: FundraisingDependencies) {
     return row;
   }
 
+  /**
+   * Once lines have left a draft, a declaration is kept only as long as the
+   * lines that remain need it. An erased donor's that no line needs is
+   * emptied, as their erasure would have done.
+   */
+  async function release(
+    tx: Tx,
+    lines: readonly { readonly declaration_id: string }[],
+  ): Promise<void> {
+    if (lines.length === 0) return;
+    const db = fundraisingDb(tx);
+    const ids = [...new Set(lines.map((line) => line.declaration_id))];
+    await db
+      .updateTable('fundraising.declaration')
+      .set((eb) => ({
+        keep_until: eb
+          .selectFrom('fundraising.claim_line as l')
+          .select((of) => of.fn.max<string | null>('l.keep_until').as('until'))
+          .whereRef('l.declaration_id', '=', 'fundraising.declaration.id'),
+      }))
+      .where('id', 'in', ids)
+      .execute();
+    await db
+      .updateTable('fundraising.declaration')
+      .set((eb) => ({ ...NO_NAME, emptied_at: eb.fn<Date>('now', []) }))
+      .where('id', 'in', ids)
+      .where('keep_until', 'is', null)
+      .where('emptied_at', 'is', null)
+      .where((eb) => eb.fn<boolean>('party.is_erased', ['tenant_id', 'donor_party_id']))
+      .execute();
+  }
+
   async function deleteClaim({
     tx,
     context,
@@ -458,7 +511,12 @@ export function claimHandlers(deps: FundraisingDependencies) {
       changes: { 'fundraising.claim.number': { before: number, after: null } },
     });
     const db = fundraisingDb(tx);
-    await db.deleteFrom('fundraising.claim_line').where('claim_id', '=', claimId).execute();
+    const lines = await db
+      .deleteFrom('fundraising.claim_line')
+      .where('claim_id', '=', claimId)
+      .returning('declaration_id')
+      .execute();
+    await release(tx, lines);
     await db.deleteFrom('fundraising.claim').where('id', '=', claimId).execute();
     return undefined;
   }
@@ -476,9 +534,10 @@ export function claimHandlers(deps: FundraisingDependencies) {
       .deleteFrom('fundraising.claim_line')
       .where('id', '=', claimLineId)
       .where('claim_id', '=', claimId)
-      .returning(['gift_id', 'kind'])
+      .returning(['gift_id', 'kind', 'declaration_id'])
       .executeTakeFirst();
     if (line === undefined) throw deps.refuse(409, fundraisingRefusals.claimLineGone);
+    await release(tx, [line]);
     await context.audit.record({
       action: 'fundraising.claim.changed',
       entityId: claimId,
@@ -596,7 +655,8 @@ export function claimHandlers(deps: FundraisingDependencies) {
   /**
    * Sets how long a claim's names and addresses are kept, and those on the
    * declarations it was made on: a declaration for the longest that any
-   * claim needs it.
+   * claim needs it. With no day, as a claim goes back to a draft, a donor who
+   * has been erased keeps the one they had, or nothing would ever empty them.
    */
   async function keep(tx: Tx, claimId: string, until: string | null): Promise<void> {
     const db = fundraisingDb(tx);
@@ -604,6 +664,11 @@ export function claimHandlers(deps: FundraisingDependencies) {
       .updateTable('fundraising.claim_line')
       .set({ keep_until: until })
       .where('claim_id', '=', claimId)
+      .$if(until === null, (lines) =>
+        lines.where((eb) =>
+          eb.not(eb.fn<boolean>('party.is_erased', ['tenant_id', 'donor_party_id'])),
+        ),
+      )
       .execute();
     await db
       .updateTable('fundraising.declaration')
@@ -704,14 +769,16 @@ export function claimHandlers(deps: FundraisingDependencies) {
     });
     await keep(tx, row.id, null);
     // A gift taken out since it was sent was never claimed after all.
-    await fundraisingDb(tx)
+    const lines = await fundraisingDb(tx)
       .deleteFrom('fundraising.claim_line')
       .where('claim_id', '=', row.id)
       .where('kind', '=', 'gift')
       .where('gift_id', 'in', (eb) =>
         eb.selectFrom('fundraising.gift').select('id').where('status', '=', 'voided'),
       )
+      .returning('declaration_id')
       .execute();
+    await release(tx, lines);
     return readClaim(tx, row.id);
   }
 

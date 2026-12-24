@@ -32,6 +32,7 @@ export const fundraisingMessages = {
   lapseMonths: 'Enter a whole number of months from 1 to 120.',
   reference:
     'Enter a reference of up to 60 letters, numbers, spaces and . / _ : # - that starts with a letter or number.',
+  askCurrency: 'This ask is in another currency. Choose one in the same currency.',
   donor: 'Choose a person or an organisation from the search results.',
   receivedOn: 'Enter the day it came in, which cannot be after today.',
   amount: 'Enter an amount above zero, up to 1,000,000,000.',
@@ -139,6 +140,9 @@ export const fundraisingRefusals = {
   claimEmptied:
     'The names and addresses on this claim were removed when their time was up, so its schedule cannot be made again.',
   claimLineGone: 'That gift is not on this claim.',
+  erased:
+    'This supporter was erased, so nothing more is written about them. Clear what you wrote and try again.',
+  promiseErased: 'This supporter was erased, so nothing more is expected from them.',
   thanked:
     'One of these gifts has already been thanked for. Open the list again to see what is left.',
   noEmail: 'One of these people cannot be written to by email. Print their letter instead.',

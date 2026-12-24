@@ -23,8 +23,10 @@ import {
   fundraisingDb,
   iso,
   matches,
+  onlyChanged,
   pageOf,
   present,
+  refusing,
   staffOf,
   supporterOf,
   type Args,
@@ -110,6 +112,7 @@ export const toCome = ({ stage, estimateMinor, receivedMinor }: LegacyRow): numb
 
 export function legacyHandlers(deps: FundraisingDependencies) {
   const field = fieldProblem(deps);
+  const refused = refusing(deps, fundraisingRefusals);
 
   async function listLegacies({ tx, input }: Args<{ query: LegacyFilter }>): Promise<LegacyList> {
     const { q, show, stage, donor, page } = input.query;
@@ -288,11 +291,13 @@ export function legacyHandlers(deps: FundraisingDependencies) {
     }
     const changes = changesBetween('fundraising.legacy', before, after, UNKEPT);
     if (Object.keys(changes).length > 0) {
-      await db
-        .updateTable('fundraising.legacy')
-        .set({ ...after, updated_by: context.membership.id })
-        .where('id', '=', legacyId)
-        .execute();
+      await refused(() =>
+        db
+          .updateTable('fundraising.legacy')
+          .set({ ...onlyChanged(before, after), updated_by: context.membership.id })
+          .where('id', '=', legacyId)
+          .execute(),
+      );
       const subject = body.donorId ?? before.donor_party_id;
       await context.audit.record({
         action: 'fundraising.legacy.changed',

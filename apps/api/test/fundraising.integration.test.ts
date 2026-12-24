@@ -9,6 +9,7 @@
 // goes from what is ready to what HMRC paid.
 
 import { randomUUID } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
 import {
@@ -49,11 +50,14 @@ import {
   type SupporterList,
   type ThanksList,
 } from '@pixel-scientists/fundraising/contracts';
+import { fundraisingErasure } from '@pixel-scientists/fundraising/server';
 import type { Fund } from '@pixel-scientists/funds/contracts';
+import { partyErasure, partyErasureTarget } from '@pixel-scientists/party/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
 import { databaseSettings } from '../../../packages/db/test/connect.ts';
+import { addErasureRequest } from '../../../packages/db/test/erasure/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
@@ -153,6 +157,18 @@ const aPerson = async (change: Record<string, string> = {}, tenant = t.tenantA) 
     addPerson(client, tenant, { given_name: 'Robin', family_name: family, email, ...change }),
   );
   return { id, email, name: `${change['given_name'] ?? 'Robin'} ${family}` };
+};
+
+/** Erases someone, as the worker's own job does. */
+const erase = async (person: string) => {
+  await asMigratorIn(t.tenantA.id, (client) =>
+    addErasureRequest(client, t.tenantA, fundraiser.membershipId, person),
+  );
+  await withTenant(worker, trustedTenantId(t.tenantA.id), async (tx) => {
+    const subjects = (await partyErasureTarget(tx, person))?.subjects ?? [];
+    await partyErasure.erase(tx, subjects);
+    await fundraisingErasure.erase(tx, subjects);
+  });
 };
 
 const anOrganisation = (name = `Synthetic Trust ${randomUUID().slice(0, 8)}`) =>
@@ -528,6 +544,73 @@ describe('regular gifts, pledges and legacies', () => {
       fundraisingMessages.promise,
       400,
     );
+  });
+
+  it('counts towards an ask only in the currency of that ask', async () => {
+    const donor = await aPerson();
+    const ask = await post<Ask>('/fundraising-asks', askBody(donor.id), 201);
+    await refused(
+      call(
+        fundraiser,
+        'POST',
+        '/promised-gifts',
+        promiseBody(donor.id, { askId: ask.id, currency: 'EUR' }),
+      ),
+      fundraisingMessages.askCurrency,
+      400,
+    );
+    const { id } = await post<PromiseRecord>(
+      '/promised-gifts',
+      promiseBody(donor.id, { askId: ask.id }),
+      201,
+    );
+    await refused(
+      call(
+        fundraiser,
+        'PUT',
+        `/promised-gifts/${id}`,
+        promiseBody(donor.id, { askId: ask.id, currency: 'EUR' }),
+      ),
+      fundraisingMessages.askCurrency,
+      400,
+    );
+  });
+
+  it('can be closed once the people in it are erased', async () => {
+    const donor = await aPerson();
+    const solicitor = await aPerson();
+    const running = await post<PromiseRecord>('/promised-gifts', promiseBody(donor.id), 201);
+    const ask = await post<Ask>('/fundraising-asks', askBody(donor.id), 201);
+    const body = legacyBody({ donorId: donor.id, contactId: solicitor.id });
+    const legacy = await post<Legacy>('/legacies', body, 201);
+    await erase(solicitor.id);
+    expect((await get<Legacy>(`/legacies/${legacy.id}`)).contact).toBeNull();
+    const another = await aPerson();
+    const replaced = await put<Legacy>(`/legacies/${legacy.id}`, {
+      ...body,
+      contactId: another.id,
+    });
+    expect(replaced.contact?.id).toBe(another.id);
+
+    await erase(donor.id);
+    const stopped = await get<PromiseRecord>(`/promised-gifts/${running.id}`);
+    expect(stopped).toMatchObject({ state: 'stopped', stoppedOn: inDays(0), stopReason: '' });
+    await refused(
+      call(fundraiser, 'POST', `/promised-gifts/${running.id}/resume`),
+      fundraisingRefusals.promiseErased,
+    );
+    const wordless = {
+      ...body,
+      contactId: another.id,
+      estateName: 'Name removed',
+      stageKey: 'paid',
+    };
+    const write = (change: object) =>
+      call(fundraiser, 'PUT', `/legacies/${legacy.id}`, { ...wordless, ...change });
+    await refused(write({ note: 'Rang the estate.' }), fundraisingRefusals.erased);
+    expect((await answer<Legacy>(write({}))).closedOn).toBe(inDays(0));
+    const moved = await post<Ask>(`/fundraising-asks/${ask.id}/move`, { stageKey: 'lost' });
+    expect(moved.closedOn).toBe(inDays(0));
   });
 
   it('follows a legacy from the first word of it to the last payment', async () => {
@@ -930,6 +1013,55 @@ describe('Gift Aid', () => {
     expect(
       (await call(claimer, 'DELETE', `/gift-aid-claims/${next.id}`, undefined, true)).statusCode,
     ).toBe(204);
+  });
+
+  it('forgets an erased donor once no claim needs them', async () => {
+    const donor = await aPerson();
+    await aGift(donor.id);
+    const { id: declarationId } = await aDeclaration(donor.id);
+    const claim = await claiming<Claim>('/gift-aid-claims', { toOn: inDays(0) }, 201);
+    const path = `/gift-aid-claims/${claim.id}`;
+    const held = () =>
+      asMigratorIn(t.tenantA.id, async (client) => {
+        const { rows } = await client.query<{ last_name: string | null; kept: boolean }>(
+          `SELECT last_name, keep_until IS NOT NULL AS kept
+             FROM fundraising.declaration WHERE id = $1`,
+          [declarationId],
+        );
+        return rows[0];
+      });
+    await claiming(`${path}/sent`, { sentOn: inDays(0), hmrcReference: null, note: '' });
+    await erase(donor.id);
+    expect(await held()).toEqual({ last_name: 'Synthetic', kept: true });
+    // Back in a draft, it is still wanted, and still has a day to go by.
+    await claiming(`${path}/step-back`);
+    expect(await held()).toEqual({ last_name: 'Synthetic', kept: true });
+    expect((await call(claimer, 'DELETE', path, undefined, true)).statusCode).toBe(204);
+    expect(await held()).toEqual({ last_name: null, kept: false });
+  });
+
+  it('leaves out a gift that is being taken out as the claim is made up', async () => {
+    const donor = await aPerson();
+    const [going, staying] = [await aGift(donor.id), await aGift(donor.id, { amountMinor: 3_000 })];
+    await aDeclaration(donor.id);
+    let started: Promise<Claim> | undefined;
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      await client.query(
+        `UPDATE fundraising.gift
+            SET status = 'voided', void_reason = 'refunded', voided_at = now(), voided_by = $2
+          WHERE id = $1`,
+        [going.id, fundraiser.membershipId],
+      );
+      started = claiming<Claim>('/gift-aid-claims', { toOn: inDays(0) }, 201);
+      // Long enough for the claim to reach the gift this has not let go of yet.
+      await setTimeout(500);
+    });
+    const claim = await started;
+    const gifts = claim?.lines.map(({ giftId }) => giftId);
+    expect(gifts).toContain(staying.id);
+    expect(gifts).not.toContain(going.id);
+    const path = `/gift-aid-claims/${claim?.id ?? ''}`;
+    expect((await call(claimer, 'DELETE', path, undefined, true)).statusCode).toBe(204);
   });
 
   it('holds up a gift that brought too much in return, by the same sum as the form', async () => {

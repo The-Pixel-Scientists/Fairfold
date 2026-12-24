@@ -33,9 +33,12 @@ import {
   changesBetween,
   fieldProblem,
   fundraisingDb,
+  isErased,
   iso,
   matches,
+  onlyChanged,
   pageOf,
+  refusing,
   staffOf,
   supporterOf,
   type Args,
@@ -218,6 +221,7 @@ export async function describePromises(
 
 export function promiseHandlers(deps: FundraisingDependencies) {
   const field = fieldProblem(deps);
+  const refused = refusing(deps, fundraisingRefusals);
 
   async function listPromises({ tx, input }: Args<{ query: PromiseFilter }>): Promise<PromiseList> {
     const { q, show, kind, donor, campaign, page } = input.query;
@@ -345,13 +349,15 @@ export function promiseHandlers(deps: FundraisingDependencies) {
       throw field('donorId', fundraisingMessages.donor);
     }
     await checkMoney(deps, tx, body, had);
-    if (body.askId !== null && body.askId !== had?.ask_id) {
+    // Gifts on it count towards the ask, so both are in one currency.
+    if (body.askId !== null && (body.askId !== had?.ask_id || body.currency !== had.currency)) {
       const ask = await fundraisingDb(tx)
         .selectFrom('fundraising.ask')
-        .select('id')
+        .select('currency')
         .where('id', '=', body.askId)
         .executeTakeFirst();
       if (ask === undefined) throw field('askId', fundraisingMessages.ask);
+      if (ask.currency !== body.currency) throw field('askId', fundraisingMessages.askCurrency);
     }
   }
 
@@ -480,11 +486,13 @@ export function promiseHandlers(deps: FundraisingDependencies) {
         : {}),
     };
     if (Object.keys(changes).length > 0) {
-      await db
-        .updateTable('fundraising.promise')
-        .set({ ...after, updated_by: context.membership.id })
-        .where('id', '=', promiseId)
-        .execute();
+      await refused(() =>
+        db
+          .updateTable('fundraising.promise')
+          .set({ ...onlyChanged(before, after), updated_by: context.membership.id })
+          .where('id', '=', promiseId)
+          .execute(),
+      );
       if (moved) {
         await db
           .deleteFrom('fundraising.promise_date')
@@ -544,6 +552,10 @@ export function promiseHandlers(deps: FundraisingDependencies) {
   }: Args<PromiseParams>): Promise<PromiseRecord> {
     const before = await locked(tx, params.promiseId);
     if (before.stopped_on === null) throw deps.refuse(409, fundraisingRefusals.promiseRunning);
+    // Nothing more is recorded from them, so it would only ever be missed.
+    if (await isErased(tx, before.donor_party_id)) {
+      throw deps.refuse(409, fundraisingRefusals.promiseErased);
+    }
     return set({ tx, context }, params.promiseId, 'resumed', before, {
       stopped_on: null,
       stop_reason: '',

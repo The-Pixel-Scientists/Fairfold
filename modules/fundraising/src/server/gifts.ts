@@ -8,7 +8,6 @@ import { currencyOf, LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   basicRateOn,
-  estateLabel,
   fundraisingMessages,
   fundraisingRefusals,
   GIFTS_PAGE_SIZE,
@@ -32,6 +31,7 @@ import {
   fundraisingDb,
   iso,
   isoOrNull,
+  onlyChanged,
   pattern,
   present,
   readTenant,
@@ -190,7 +190,7 @@ async function estateNames(
     .select(['id', 'estate_name'])
     .where('id', 'in', wanted)
     .execute();
-  return new Map(rows.map(({ id, estate_name: name }) => [id, { id, name: estateLabel(name) }]));
+  return new Map(rows.map(({ id, estate_name: name }) => [id, { id, name: name }]));
 }
 
 /** The names of the funds some rows name; empty where none does. */
@@ -369,7 +369,7 @@ export function giftHandlers(deps: FundraisingDependencies) {
         .select(['id', 'estate_name'])
         .where('id', '=', row.legacy_id)
         .executeTakeFirstOrThrow();
-      return { kind: 'legacy', id: legacy.id, name: estateLabel(legacy.estate_name) };
+      return { kind: 'legacy', id: legacy.id, name: legacy.estate_name };
     }
     if (row.ask_id === null) return null;
     const ask = await db
@@ -566,7 +566,7 @@ export function giftHandlers(deps: FundraisingDependencies) {
       await refused(() =>
         fundraisingDb(tx)
           .updateTable('fundraising.gift')
-          .set({ ...after, updated_by: context.membership.id })
+          .set({ ...onlyChanged(before, after), updated_by: context.membership.id })
           .where('id', '=', giftId)
           .execute(),
       );

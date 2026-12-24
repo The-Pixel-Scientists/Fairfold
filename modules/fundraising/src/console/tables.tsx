@@ -8,7 +8,6 @@ import { Link, None, Tag } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import {
-  estateLabel,
   legacyShareLabels,
   letterStatusLabels,
   letterWayLabels,
@@ -265,7 +264,7 @@ export const legacyColumns: readonly Column<LegacyRow>[] = [
     rowHeader: true,
     cell: (legacy) => (
       <span className="block min-w-40 whitespace-normal">
-        <Link to={legacyPath(legacy.id)}>{estateLabel(legacy.estateName)}</Link>
+        <Link to={legacyPath(legacy.id)}>{legacy.estateName}</Link>
         <span className="block text-sm font-normal text-muted">
           {legacyShareLabels[legacy.share]}
         </span>
