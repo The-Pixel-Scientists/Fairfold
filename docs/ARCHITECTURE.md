@@ -9,8 +9,9 @@ are two such exceptions today, listed under rules 2 and 4.
 1. **Portable.** Everything runs on vanilla PostgreSQL 16 or later in Docker.
    Application code uses no feature that exists only on Google Cloud or any
    other single cloud. Cloud-specific configuration lives only in
-   `infra/terraform/`. The managed service runs on Google Cloud, and the same
-   code must deploy to other UK and EU providers without changes.
+   `infra/terraform/`. A managed service, which is not offered at the moment,
+   would run on Google Cloud, and the same code must deploy to other UK and EU
+   providers without changes.
 
 2. **Tenant isolation by row-level security.** Every tenant-owned table has a
    `tenant_id` column and a row-level security policy. The application

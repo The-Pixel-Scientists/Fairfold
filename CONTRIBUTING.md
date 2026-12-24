@@ -25,8 +25,9 @@ held back, so improvements reach every funder that uses it.
   reviewed faster, especially in security-sensitive areas.
 - `main` is protected. Changes reach it through a pull request with a green
   pipeline.
-- Changes to authentication, row-level security, the audit log, migrations
-  and data export always get a line-by-line review from a maintainer.
+- A person does not review every change.
+  [AI-assisted contributions](docs/AI-CONTRIBUTIONS.md) says what checks a
+  change does go through.
 
 ## Release branches
 
@@ -56,7 +57,7 @@ git commit -s
 ```
 
 The sign-off confirms you wrote the change, or otherwise have the right to
-submit it under the project licence, and that you have reviewed it.
+submit it under the project licence. Read it through before you sign it.
 
 ## Definition of done
 

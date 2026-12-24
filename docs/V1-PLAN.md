@@ -46,7 +46,7 @@ The party core is now in V1: organisations, people, the relationships between th
 The October milestone does not meet two items in the definition of done below. Both are known debt, to clear before staging and Gate 1:
 
 - Acceptance criteria pass in staging. The milestone runs on the local stack.
-- A second engineer approves the work. One maintainer reviews it.
+- A second engineer approves the work. There is one maintainer, who does not review every change.
 
 Until then, the October build is a demonstration on synthetic data. It is not ready for a real applicant.
 
