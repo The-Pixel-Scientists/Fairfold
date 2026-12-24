@@ -485,6 +485,9 @@ function VolunteerView({ initial, choices }: { initial: Volunteer; choices: Choi
   const dialog = { volunteer, choices, onClose: close };
   const now = volunteer.involvements.filter(({ endedOn }) => endedOn === null);
   const past = volunteer.involvements.filter(({ endedOn }) => endedOn !== null);
+  // Until someone is taken on, the day they are on record from is the day they applied.
+  const onlyApplied =
+    now.length > 0 && past.length === 0 && now.every(({ stage }) => stage.kind === 'applying');
 
   return (
     <>
@@ -509,7 +512,7 @@ function VolunteerView({ initial, choices }: { initial: Volunteer; choices: Choi
         }
         description={
           <>
-            {`Volunteering since ${formatDay(volunteer.sinceOn)}. `}
+            {`${onlyApplied ? 'Applied on' : 'Volunteering since'} ${formatDay(volunteer.sinceOn)}. `}
             {person.current && crm && (
               <Link to={crmPersonPath(person.personId)}>Their record in CRM</Link>
             )}

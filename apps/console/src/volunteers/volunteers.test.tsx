@@ -132,6 +132,19 @@ describe('a volunteer’s page', () => {
     involvements: { id: string; readiness: { met: boolean; good: number }[] }[];
   };
 
+  it('says when someone applied until they are taken on (#490)', async () => {
+    const applying = { id: uuid(900), name: 'Applied', kind: 'applying' };
+    stub({
+      [`${read}/volunteers/${VOLUNTEER}`]: ok({
+        ...volunteer,
+        involvements: volunteer.involvements.map((one) => ({ ...one, stage: applying })),
+      }),
+    });
+    openConsole(`/northfield/volunteers/people/${VOLUNTEER}`);
+    expect(await screen.findByText(/Applied on \d/)).toBeTruthy();
+    expect(screen.queryByText(/Volunteering since/)).toBeNull();
+  });
+
   it('says what is missing before moving someone on, and moves them only once told to', async () => {
     const user = userEvent.setup();
     const [first, ...others] = volunteer.involvements;
@@ -274,6 +287,19 @@ describe('an expense claim', () => {
     await waitFor(() => {
       expect(sent.find(({ key }) => key === decide)?.body).toEqual({ outcome: 'approve' });
     });
+  });
+
+  it('asks about receipts only for what comes with one (#490)', async () => {
+    const user = userEvent.setup();
+    stub({
+      [`${read}/claims/${CLAIM}`]: ok({ ...claim, status: 'claimed', approval: null }),
+    });
+    openConsole(`/northfield/volunteers/expenses/${CLAIM}`);
+    await user.click(await screen.findByRole('button', { name: 'Check claim' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Check this claim' }));
+    expect(dialog.getAllByRole('checkbox')).toHaveLength(1);
+    expect(dialog.getByRole('checkbox', { name: /^Parking/ })).toBeTruthy();
+    expect(dialog.getByText(/^Mileage, .*88 miles/)).toBeTruthy();
   });
 
   it('offers no decision to the member who checked it', async () => {

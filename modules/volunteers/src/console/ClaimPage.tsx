@@ -78,30 +78,47 @@ function CheckDialog({ claim, onSaved, onClose }: DialogProps) {
       }),
     );
   });
+  // What is paid at a rate, such as mileage, comes with no receipt.
+  const receipts = claim.lines.filter(({ quantity }) => quantity === null);
+  const atRate = claim.lines.filter(({ quantity }) => quantity !== null);
   return (
     <FormDialog
       title="Check this claim"
-      description={`${money(claim.totalMinor, claim.currency)} for ${nameOf(claim.person)}. Tick each receipt you have seen. Someone else then approves it.`}
+      description={`${money(claim.totalMinor, claim.currency)} for ${nameOf(claim.person)}. ${receipts.length === 0 ? 'It is all paid at a rate, so there are no receipts to see.' : 'Tick each receipt you have seen.'} Someone else then approves it.`}
       submit="Ask for approval"
       form={form}
       onClose={onClose}
     >
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-body font-medium text-ink">Receipts seen</legend>
-        {claim.lines.map((line) => (
-          <Checkbox
-            key={line.id}
-            label={`${line.kind.name}, ${formatDay(line.spentOn)}, ${money(line.amountMinor, claim.currency)}`}
-            checked={seen.has(line.id)}
-            onCheckedChange={(checked) => {
-              const next = new Set(seen);
-              if (checked) next.add(line.id);
-              else next.delete(line.id);
-              setSeen(next);
-            }}
-          />
-        ))}
-      </fieldset>
+      {receipts.length > 0 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-body font-medium text-ink">Receipts seen</legend>
+          {receipts.map((line) => (
+            <Checkbox
+              key={line.id}
+              label={`${line.kind.name}, ${formatDay(line.spentOn)}, ${money(line.amountMinor, claim.currency)}`}
+              checked={seen.has(line.id)}
+              onCheckedChange={(checked) => {
+                const next = new Set(seen);
+                if (checked) next.add(line.id);
+                else next.delete(line.id);
+                setSeen(next);
+              }}
+            />
+          ))}
+        </fieldset>
+      )}
+      {atRate.length > 0 && (
+        <div className="text-body">
+          <p className="font-medium text-ink">Paid at a rate, with no receipt</p>
+          <ul className="mt-1 list-disc pl-5 text-muted">
+            {atRate.map(({ id, kind, quantity, spentOn, amountMinor }) => (
+              <li key={id}>
+                {`${kind.name}, ${formatDay(spentOn)}, ${counted(quantity ?? 0, kind.unit, `${kind.unit}s`)}, ${money(amountMinor, claim.currency)}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </FormDialog>
   );
 }
@@ -211,7 +228,12 @@ const columnsIn = (currency: string): readonly Column<ClaimItem>[] => [
   {
     key: 'receipt',
     header: 'Receipt',
-    cell: (row) => (row.receiptSeen ? 'Seen' : <None words="Not seen" />),
+    cell: (row) =>
+      row.receiptSeen ? (
+        'Seen'
+      ) : (
+        <None words={row.quantity === null ? 'Not seen' : 'Paid at a rate, so there is none'} />
+      ),
   },
 ];
 
