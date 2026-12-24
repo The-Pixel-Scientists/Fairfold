@@ -9,7 +9,7 @@
 // response's end date.
 
 import type pg from 'pg';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { withClient } from '../connect.ts';
 import { addPerson } from '../party/fixtures.ts';
@@ -31,9 +31,12 @@ import {
   noteRow,
   responseRow,
   submit,
+  SUBMIT,
+  submitValues,
   switchFormsOn,
   watcherRow,
   type FormsParts,
+  type Submitted,
 } from './fixtures.ts';
 
 let tenant: TestTenant;
@@ -127,6 +130,36 @@ describe("a form's places", { timeout: 60_000 }, () => {
     });
     expect(await submit(first)).toEqual({ response_id: taken.response_id, code: null });
     expect(await answer({ ...parts, person: await person() })).toBe('response_places');
+  });
+
+  it('give the same receipt when one request for the last place arrives twice at once', async () => {
+    const parts = await formWith({ response_limit: 1 });
+    const request = {
+      slug: tenant.slug,
+      formId: parts.form,
+      formVersionId: parts.version,
+      keyHash: hash(),
+      requestHash: hash(),
+    };
+    await withClient('app_api', async (first) => {
+      await first.query('BEGIN');
+      const { rows } = await first.query<Submitted>(SUBMIT, submitValues(request));
+      const again = submit(request);
+      await vi.waitFor(async () => {
+        const { rows: waiting } = await first.query<{ count: number }>(
+          `SELECT count(*)::int AS count FROM pg_catalog.pg_locks
+            WHERE NOT granted AND pg_catalog.pg_backend_pid() = ANY (pg_catalog.pg_blocking_pids(pid))`,
+        );
+        expect(waiting[0]?.count).toBeGreaterThan(0);
+      });
+      await first.query('COMMIT');
+      expect(rows[0]?.code).toBeNull();
+      expect(await again).toEqual({ response_id: rows[0]?.response_id, code: null });
+      expect(await submit({ ...request, keyHash: hash() })).toEqual({
+        response_id: null,
+        code: 'full',
+      });
+    });
   });
 
   it('are between 1 and 100,000', async () => {

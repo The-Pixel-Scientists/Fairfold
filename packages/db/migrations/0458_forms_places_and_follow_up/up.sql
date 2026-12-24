@@ -285,7 +285,8 @@ BEGIN
     RETURN;
   END IF;
 
-  -- A second pass reads the response whose key the first pass's insert met.
+  -- A second pass reads the response whose key the first pass's insert met,
+  -- or the one that took the last place if the same request sent it.
   FOR attempt IN 1..2 LOOP
     SELECT r.id, r.request_hash INTO earlier
       FROM forms.response r
@@ -333,8 +334,10 @@ BEGIN
         RAISE;
       END IF;
       response_id := NULL;
-      code := 'full';
-      RETURN;
+      IF attempt = 2 THEN
+        code := 'full';
+        RETURN;
+      END IF;
     END;
   END LOOP;
   RAISE EXCEPTION 'An idempotency key met a response this transaction cannot see.'

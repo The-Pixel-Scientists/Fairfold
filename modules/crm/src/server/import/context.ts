@@ -41,6 +41,7 @@ export interface ImportDependencies {
     ): Promise<string>;
     /** The records a file's rows match, and the staff change of one (ADR 0067). */
     readonly existing: PartyImportRecords<Tx>['existing'];
+    readonly held: PartyImportRecords<Tx>['held'];
     readonly change: PartyImportRecords<Tx>['change'];
   };
   /** A SHA-256 digest, so a row keeps what it was compared with and no value. */

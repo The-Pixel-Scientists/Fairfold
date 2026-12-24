@@ -856,6 +856,31 @@ describe('a file from a named system, brought in again', () => {
     expect((await personOf(1))?.phone).toBe('020 7946 0555');
   });
 
+  it('waits for a change someone is part way through, and leaves it alone', async () => {
+    const id = await bring(line(1, '020 7946 0100', ''));
+    const personId = (await personOf(1))?.id;
+    const confirming = await asMigratorIn(a.id, async (client) => {
+      await client.query("UPDATE party.person SET phone = '020 7946 0666' WHERE id = $1", [
+        personId,
+      ]);
+      const result = confirm(id, 'skip');
+      await vi.waitFor(
+        async () => {
+          const { rows } = await client.query<{ waiting: boolean }>(
+            `SELECT EXISTS (SELECT FROM pg_catalog.pg_locks
+                             WHERE NOT granted AND pg_catalog.pg_backend_pid()
+                                   = ANY (pg_catalog.pg_blocking_pids(pid))) AS waiting`,
+          );
+          expect(rows[0]?.waiting).toBe(true);
+        },
+        { timeout: 10_000 },
+      );
+      return { result };
+    });
+    expect(await confirming.result).toEqual({ ...nothing, movedOn: 1 });
+    expect((await personOf(1))?.phone).toBe('020 7946 0666');
+  });
+
   it('never changes an email address, and says so', async () => {
     const id = await bring(`P-${tag}-1,Ivo,Row1,someone.else@example.test,,\r\n`);
     const [row] = await rowsOf(id);

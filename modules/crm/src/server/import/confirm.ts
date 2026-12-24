@@ -186,7 +186,7 @@ export function confirmHandlers(deps: CrmDependencies, imports: ImportDependenci
       compared: string | null,
       linking: boolean,
     ): Promise<ImportRowOutcome> {
-      const [record] = await imports.parties.existing(tx, target, [partyId]);
+      const record = await imports.parties.held(tx, target, partyId);
       if (
         record?.open !== true ||
         imports.digest(comparedText(importId, record)) !== compared ||

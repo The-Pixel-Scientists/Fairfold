@@ -72,6 +72,11 @@ export type PartyImportOutcome =
 export interface PartyImportRecords<Tx> {
   /** The records of one kind among `ids`; one of the other kind, or not in the tenant, is left out. */
   existing(tx: Tx, kind: PartyKind, ids: readonly Id[]): Promise<readonly ExistingParty[]>;
+  /**
+   * One record, locked until the transaction ends, so what the caller compared is still what it
+   * changes. Undefined for a record of the other kind, or not in the tenant.
+   */
+  held(tx: Tx, kind: PartyKind, id: Id): Promise<ExistingParty | undefined>;
   /** Changes the record and keeps its value history. It writes no audit event; the caller does. */
   change(
     tx: Tx,

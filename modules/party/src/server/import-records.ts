@@ -14,6 +14,7 @@ import {
   profileInputSchema,
   type ExistingParty,
   type PartyImportRecords,
+  type PartyKind,
 } from '../contracts/index.ts';
 import { changePartyFields } from './fields.ts';
 import { mayCreate, type NewRecordDependencies } from './new-records.ts';
@@ -86,12 +87,28 @@ async function people(db: PartyDb, ids: readonly string[]): Promise<ExistingPart
   }));
 }
 
+const read = (db: PartyDb, kind: PartyKind, ids: readonly string[]) =>
+  kind === 'organisation' ? organisations(db, ids) : people(db, ids);
+
 export function partyImportRecords(deps: NewRecordDependencies): PartyImportRecords<Tx> {
   return {
     async existing(tx, kind, ids) {
       if (ids.length === 0) return [];
+      return read(partyDb(tx), kind, ids);
+    },
+
+    async held(tx, kind, id) {
       const db = partyDb(tx);
-      return kind === 'organisation' ? organisations(db, ids) : people(db, ids);
+      // The party first and then its details, the order every other change takes them in.
+      await partyState(db, id, kind);
+      await db
+        .selectFrom(kind === 'organisation' ? 'party.organisation' : 'party.person')
+        .select('id')
+        .where('id', '=', id)
+        .forUpdate()
+        .execute();
+      // Read after the lock, so a change that was waited for is seen.
+      return (await read(db, kind, [id]))[0];
     },
 
     async change(tx, change, by) {
