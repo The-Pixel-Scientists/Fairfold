@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { ProblemError } from '@pixel-scientists/domain/api';
 import { setFormats, wordFor, wordingOf, type WordingKey } from '@pixel-scientists/domain/platform';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -30,6 +31,11 @@ function stateFor(session: SessionData | null, previous: SessionState): SessionS
   if (session !== null) return { status: 'ready', session };
   return { status: 'signed-out', reason: previous.status === 'ready' ? 'timeout' : null };
 }
+
+const failedBy = (error: unknown): SessionState => ({
+  status: 'failed',
+  busy: error instanceof ProblemError && error.status === 429,
+});
 
 /** Numbers and dates follow the session before anything is drawn from it (ADR 0064). */
 function useFormatsOf(session: SessionData | null) {
@@ -71,8 +77,8 @@ export function SessionProvider({
 
   const reload = useCallback(() => {
     setState({ status: 'loading' });
-    refresh().catch(() => {
-      setState({ status: 'failed' });
+    refresh().catch((error: unknown) => {
+      setState(failedBy(error));
     });
   }, [refresh]);
 
@@ -82,8 +88,8 @@ export function SessionProvider({
       (session) => {
         if (current) setState((previous) => stateFor(session, previous));
       },
-      () => {
-        if (current) setState({ status: 'failed' });
+      (error: unknown) => {
+        if (current) setState(failedBy(error));
       },
     );
     return () => {

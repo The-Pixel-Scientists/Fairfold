@@ -29,6 +29,7 @@ import { useState } from 'react';
 import { askAgain, linkReceivedPerson, passportMessages } from '../contracts/index.ts';
 import type { ReceivedDocument, ReceivedPerson, ReceivedProfile } from '../contracts/index.ts';
 import { loadReceived } from './loaders.ts';
+import { OtherOrganisationNotice } from './OtherOrganisation.tsx';
 import { FormDialog, Gate, LinkButton, None, RowButton, Said, useParam } from './Page.tsx';
 import {
   applicationPath,
@@ -226,6 +227,9 @@ function Received({
   };
   return (
     <>
+      {received.otherOrganisation !== null && (
+        <OtherOrganisationNotice other={received.otherOrganisation} />
+      )}
       {received.newerId !== null && (
         <Notice
           title="There is a newer copy"

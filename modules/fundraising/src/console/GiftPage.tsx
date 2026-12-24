@@ -95,6 +95,10 @@ function VoidDialog({
   );
 }
 
+/** Until everything a claim needs is there, the tax is only what could be claimed. */
+const aidTerm = ({ claim, aid }: Gift): string =>
+  claim !== null ? 'Tax claimed' : aid === 'ready' ? 'You can claim' : 'You could claim';
+
 function GiftAidPanel({ gift }: { gift: Gift }) {
   const canGive = useCan('fundraising.gifts.manage');
   // What to do about a gift says nothing useful of one that was taken out.
@@ -131,7 +135,7 @@ function GiftAidPanel({ gift }: { gift: Gift }) {
             ? []
             : [
                 {
-                  term: gift.claim === null ? 'You can claim' : 'Tax claimed',
+                  term: aidTerm(gift),
                   value: money(gift.taxMinor, gift.currency),
                 },
               ]),

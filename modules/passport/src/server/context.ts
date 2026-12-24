@@ -9,6 +9,7 @@ import type { DB } from '@pixel-scientists/db/generated/passport';
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 
 import type { PassportAuditAction, PassportMessage } from '../contracts/index.ts';
+import type { OrganisationOnRecord } from './other.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
@@ -95,6 +96,11 @@ export interface PassportDependencies {
     tx: Tx,
     organisationIds: readonly string[],
   ) => Promise<ReadonlyMap<string, string>>;
+  /** An organisation's name and registered numbers from the shared record, or null when it is not there. */
+  readonly organisationOnRecord: (
+    tx: Tx,
+    organisationId: string,
+  ) => Promise<OrganisationOnRecord | null>;
   /** The organisation that made an application, or null for one that is a draft or not there. */
   readonly applicationOrganisation: (tx: Tx, applicationId: string) => Promise<string | null>;
   /**

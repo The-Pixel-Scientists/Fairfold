@@ -95,8 +95,8 @@ describe('redirectFor: signed in with MFA done', () => {
 
 describe('redirectFor: while there is nothing to go on', () => {
   it('waits while the session loads or when it could not be read', () => {
-    for (const status of ['loading', 'failed'] as const) {
-      expect(redirectFor('member', { status }, '/', null)).toBeNull();
+    for (const state of [{ status: 'loading' }, { status: 'failed', busy: false }] as const) {
+      expect(redirectFor('member', state, '/', null)).toBeNull();
     }
   });
 });

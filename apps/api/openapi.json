@@ -567056,6 +567056,36 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "otherOrganisation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "asked": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "numbers": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["name", "numbers"],
+                              "additionalProperties": false
+                            },
+                            "sent": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "numbers": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["name", "numbers"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["asked", "sent"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
                     }
                   },
                   "required": [
@@ -567072,7 +567102,8 @@
                     "documents",
                     "opened",
                     "askedAgain",
-                    "answeredAt"
+                    "answeredAt",
+                    "otherOrganisation"
                   ],
                   "additionalProperties": false
                 }
@@ -567772,6 +567803,36 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "otherOrganisation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "asked": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "numbers": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["name", "numbers"],
+                              "additionalProperties": false
+                            },
+                            "sent": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "numbers": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["name", "numbers"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["asked", "sent"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
                     }
                   },
                   "required": [
@@ -567788,7 +567849,8 @@
                     "documents",
                     "opened",
                     "askedAgain",
-                    "answeredAt"
+                    "answeredAt",
+                    "otherOrganisation"
                   ],
                   "additionalProperties": false
                 }
@@ -568119,6 +568181,36 @@
                             },
                             { "type": "null" }
                           ]
+                        },
+                        "otherOrganisation": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "asked": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": { "type": "string" },
+                                    "numbers": { "type": "array", "items": { "type": "string" } }
+                                  },
+                                  "required": ["name", "numbers"],
+                                  "additionalProperties": false
+                                },
+                                "sent": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": { "type": "string" },
+                                    "numbers": { "type": "array", "items": { "type": "string" } }
+                                  },
+                                  "required": ["name", "numbers"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": ["asked", "sent"],
+                              "additionalProperties": false
+                            },
+                            { "type": "null" }
+                          ]
                         }
                       },
                       "required": [
@@ -568135,7 +568227,8 @@
                         "documents",
                         "opened",
                         "askedAgain",
-                        "answeredAt"
+                        "answeredAt",
+                        "otherOrganisation"
                       ],
                       "additionalProperties": false
                     },
@@ -568461,6 +568554,36 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "otherOrganisation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "asked": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "numbers": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["name", "numbers"],
+                              "additionalProperties": false
+                            },
+                            "sent": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "numbers": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["name", "numbers"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["asked", "sent"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
                     }
                   },
                   "required": [
@@ -568477,7 +568600,8 @@
                     "documents",
                     "opened",
                     "askedAgain",
-                    "answeredAt"
+                    "answeredAt",
+                    "otherOrganisation"
                   ],
                   "additionalProperties": false
                 }
@@ -569072,6 +569196,36 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "otherOrganisation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "asked": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "numbers": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["name", "numbers"],
+                              "additionalProperties": false
+                            },
+                            "sent": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "numbers": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["name", "numbers"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["asked", "sent"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
                     }
                   },
                   "required": [
@@ -569087,7 +569241,8 @@
                     "content",
                     "people",
                     "documents",
-                    "newerId"
+                    "newerId",
+                    "otherOrganisation"
                   ],
                   "additionalProperties": false
                 }
@@ -569681,6 +569836,36 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "otherOrganisation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "asked": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "numbers": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["name", "numbers"],
+                              "additionalProperties": false
+                            },
+                            "sent": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "numbers": { "type": "array", "items": { "type": "string" } }
+                              },
+                              "required": ["name", "numbers"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["asked", "sent"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
                     }
                   },
                   "required": [
@@ -569697,7 +569882,8 @@
                     "documents",
                     "opened",
                     "askedAgain",
-                    "answeredAt"
+                    "answeredAt",
+                    "otherOrganisation"
                   ],
                   "additionalProperties": false
                 }

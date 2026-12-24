@@ -21,6 +21,7 @@ import {
   claimer,
   formReads,
   fundraiser,
+  GIFT,
   gift,
   giftRow,
   id,
@@ -84,6 +85,14 @@ describe('Gift Aid', () => {
     );
     expect(await screen.findByRole('heading', { level: 1, name: 'Claim 7' })).toBeTruthy();
     expect(sent.to('POST /gift-aid-claims')).toHaveLength(1);
+  });
+
+  it('says who can start a claim to someone who may not', async () => {
+    stubFetch({ 'GET /gift-aid': ok(aid()) });
+    open('/fundraising/gift-aid', fundraiser);
+    expect(await screen.findByText('You cannot start a claim')).toBeTruthy();
+    expect(screen.getByText(/Whoever makes your organisation’s Gift Aid claims can/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Start a claim' })).toBeNull();
   });
 
   it('waits for the charity’s name, and offers no claim to someone who may not make one', async () => {
@@ -239,6 +248,37 @@ describe('a declaration', () => {
         confirmedOn: null,
       },
     ]);
+  });
+});
+
+describe('a declaration before the charity’s name is known', () => {
+  const unnamed = { ...settings, giftAid: { ...settings.giftAid, charityName: '' } };
+  const reads = { ...formReads, 'GET /fundraising-settings': ok(unnamed) };
+  const from = `/fundraising/gift-aid/declarations/new?donor=${ada.id}&gift=${GIFT}`;
+
+  it('goes to the settings and comes back with the same donor and gift', async () => {
+    stubFetch({
+      ...reads,
+      [readSupporter]: ok(supporter()),
+      'PUT /fundraising-settings': (body) => ok(body),
+    });
+    open(from, fundraiser);
+    await userEvent.click(await screen.findByRole('link', { name: 'Enter it in settings' }));
+    await userEvent.type(
+      await screen.findByLabelText('Charity name, as HMRC knows it'),
+      'The Northfield Foundation',
+    );
+    expect(screen.queryByRole('link', { name: 'Go back to the declaration' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Save Gift Aid details' }));
+    const back = await screen.findByRole('link', { name: 'Go back to the declaration' });
+    expect(back.getAttribute('href')).toBe(from);
+  });
+
+  it('sends someone who may not change the settings to a person who can', async () => {
+    stubFetch({ ...reads, [readSupporter]: ok(supporter()) });
+    open(from, claimer);
+    expect(await screen.findByText(/Ask someone who can change/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Enter it in settings' })).toBeNull();
   });
 });
 

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-  Button,
   Link,
   LoadingState,
   PageHeading,
@@ -15,6 +14,7 @@ import { useEffect, useState } from 'react';
 
 import { AuthFrame } from '../AuthFrame.tsx';
 import { redirectFor, usePageSearch } from '../redirects.ts';
+import { SessionFailed } from '../SessionFailed.tsx';
 import { takeSsoReturn } from '../stepUp.ts';
 
 const reasons: Record<string, string> = {
@@ -82,13 +82,7 @@ export function SsoSigningInPage() {
   if (state.status === 'failed') {
     return (
       <AuthFrame>
-        <PageHeading>We could not check your session</PageHeading>
-        <p className="text-body text-muted">Check your connection, then try again.</p>
-        <div>
-          <Button variant="primary" onClick={reload}>
-            Try again
-          </Button>
-        </div>
+        <SessionFailed busy={state.busy} onRetry={reload} />
       </AuthFrame>
     );
   }
@@ -117,13 +111,7 @@ export function SsoConfirmedPage() {
   if (state.status === 'failed') {
     return (
       <AuthFrame>
-        <PageHeading>We could not check your session</PageHeading>
-        <p className="text-body text-muted">Check your connection, then try again.</p>
-        <div>
-          <Button variant="primary" onClick={reload}>
-            Try again
-          </Button>
-        </div>
+        <SessionFailed busy={state.busy} onRetry={reload} />
       </AuthFrame>
     );
   }

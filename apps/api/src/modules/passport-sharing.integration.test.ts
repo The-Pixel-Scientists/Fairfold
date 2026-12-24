@@ -322,7 +322,12 @@ describe('a share, from asking to the copy', () => {
   it('starts with a request and a code that is shown once and works once', async () => {
     const input = newRequest({ purpose: 'Hall repairs' });
     request = await ok<ProfileRequest>(asker, 'POST', '/console/profile-requests', input);
-    expect(request).toMatchObject({ status: 'open', opened: false, receivedId: null });
+    expect(request).toMatchObject({
+      status: 'open',
+      opened: false,
+      receivedId: null,
+      otherOrganisation: null,
+    });
     expect(await refused(asker, 'POST', '/console/profile-requests', input)).toBe(
       'There is already an open request to this organisation for this purpose.',
     );
@@ -398,6 +403,12 @@ describe('a share, from asking to the copy', () => {
 
     const answered = await readRequest(request.id);
     expect(answered.status).toBe('received');
+    // The funder asked one organisation and the code was answered by another.
+    const otherOrganisation = {
+      asked: { name: 'Northfield Allotment Society', numbers: [] },
+      sent: { name: 'Quillfeather Community Trust', numbers: [] },
+    };
+    expect(answered.otherOrganisation).toEqual(otherOrganisation);
     const at = `/console/received-profiles/${answered.receivedId ?? ''}`;
     received = await ok<ReceivedProfile>(asker, 'GET', at);
     expect(received).toMatchObject({
@@ -410,6 +421,7 @@ describe('a share, from asking to the copy', () => {
         { title: null, notHeld: true, file: null },
       ],
       newerId: null,
+      otherOrganisation,
     });
     expect(JSON.stringify(received)).not.toContain('Not for the funder');
 

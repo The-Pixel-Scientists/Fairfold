@@ -2,6 +2,7 @@
 
 import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
+  AccessAdvice,
   Button,
   DataTable,
   DateField,
@@ -205,6 +206,21 @@ function GiftAidOverview({ aid }: { aid: GiftAid }) {
         >
           Write to the donor, then enter the day you did on their page.{' '}
           <Link to={withQuery(GIFTS_PATH, { aid: 'unconfirmed' })}>See the gifts it holds up</Link>
+        </Notice>
+      )}
+      {!canClaim && (draft !== undefined || !nothing) && (
+        <Notice
+          tone="info"
+          title={
+            draft === undefined
+              ? 'You cannot start a claim'
+              : `Claim ${String(draft.number)} is started, and you cannot change it`
+          }
+        >
+          <AccessAdvice>
+            Whoever makes your organisation’s Gift Aid claims can. If nobody does yet, ask an
+            administrator.
+          </AccessAdvice>
         </Notice>
       )}
       <Stats

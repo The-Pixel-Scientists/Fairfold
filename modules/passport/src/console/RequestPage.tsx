@@ -20,6 +20,7 @@ import { cancelRequest, makeCode } from '../contracts/index.ts';
 import type { ProfileRequest } from '../contracts/index.ts';
 import { AskedList } from './Asked.tsx';
 import { loadRequest } from './loaders.ts';
+import { OtherOrganisationNotice } from './OtherOrganisation.tsx';
 import { ConfirmDialog, Gate, LinkButton, Said, useParam } from './Page.tsx';
 import {
   applicationPath,
@@ -121,6 +122,9 @@ function OneRequest({
   ];
   return (
     <>
+      {request.otherOrganisation !== null && (
+        <OtherOrganisationNotice other={request.otherOrganisation} />
+      )}
       {request.receivedId !== null && (
         <Notice
           tone="success"

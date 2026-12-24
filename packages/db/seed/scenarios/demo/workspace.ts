@@ -135,7 +135,9 @@ const documents: readonly (readonly [code: string, title: string, versions: read
 const details = {
   otherName: 'The Den',
   legalForm: 'Charitable incorporated organisation',
-  charityNumber: inventedIdentifier('GB-CHC', 640),
+  // The number Hollinsea has on record for the Den (writeIdentifiers in working.ts), or its
+  // copy of this profile would say that it may be from a different organisation.
+  charityNumber: inventedIdentifier('GB-CHC', 99_999),
   companyNumber: null,
   foundedOn: '2020-09-14',
   purpose:

@@ -42,6 +42,17 @@ function stub(
 
 const heading = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name });
 
+/** The settings before anybody has set the tool up: suggestions that share one made-up id. */
+function suggestions(settings: object) {
+  const NEW = '00000000-0000-0000-0000-000000000000';
+  return Object.fromEntries(
+    Object.entries({ ...settings, setUp: false }).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? value.map((item: object) => ({ ...item, id: NEW })) : value,
+    ]),
+  );
+}
+
 beforeEach(() => {
   // The day the answers were captured, so what is past and to come is as it was.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T11:30:00Z') });
@@ -59,6 +70,13 @@ describe('the overview', () => {
 });
 
 describe('the list of candidates', () => {
+  it('offers no stage to filter by before recruitment is set up', async () => {
+    stub({ [`${read}/settings`]: ok(suggestions(answer(`GET ${BASE}/settings`))) });
+    openConsole('/northfield/recruitment/candidates');
+    const filter = await screen.findByRole('combobox', { name: 'Stage' });
+    expect(within(filter).getAllByRole('option')).toHaveLength(1);
+  });
+
   it('sends a name searched for in the body, and never puts it in an address', async () => {
     const user = userEvent.setup();
     const sent = stub();

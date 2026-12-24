@@ -34,7 +34,7 @@ import { IDENTITY_FIELDS, IdentityFields, identityOf, noIdentity } from './Ident
 import { splitName } from './import/rows.ts';
 import { idFrom, loadDeclarationForm, loadUndeclared, saveDeclaration } from './loaders.ts';
 import { FundraisingScreen, ReadOnly } from './parts.tsx';
-import { FUNDRAISING_PATH, GIFT_AID_PATH, SETTINGS_PATH, supporterPath } from './paths.ts';
+import { FUNDRAISING_PATH, GIFT_AID_PATH, settingsForDeclaration, supporterPath } from './paths.ts';
 import { formatDate, money, today } from './words.ts';
 
 const TITLE = 'Record a declaration';
@@ -241,6 +241,7 @@ export default function DeclarationFormPage() {
   const { search } = useLocation();
   const { state, retry } = useLoad(loadDeclarationForm, idFrom(search, 'donor'));
   const canGive = useCan('fundraising.gifts.manage');
+  const canSet = useCan('fundraising.settings.manage');
   return (
     <FundraisingScreen title={TITLE}>
       <PageHeader
@@ -257,7 +258,14 @@ export default function DeclarationFormPage() {
             loaded.settings.giftAid.charityName === '' ? (
               <Notice tone="warning" title="Say what HMRC knows your charity as">
                 A declaration has to name the charity.{' '}
-                <Link to={SETTINGS_PATH}>Enter it in settings</Link> first.
+                {canSet ? (
+                  <>
+                    <Link to={settingsForDeclaration(search)}>Enter it in settings</Link> first. You
+                    can come straight back to this declaration.
+                  </>
+                ) : (
+                  'Ask someone who can change the Fundraising settings to enter it first.'
+                )}
               </Notice>
             ) : (
               <DeclarationForm loaded={loaded} startGiftId={idFrom(search, 'gift')} />

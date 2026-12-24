@@ -73,6 +73,13 @@ describe('sending people to sign in', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeTruthy();
   });
 
+  it('says to wait, not to look at the connection, after too many requests', async () => {
+    stubApi({ 'GET /auth/session': problem(429, 'There have been too many requests.') });
+    openConsole('/northfield/');
+    expect(await screen.findByText(/too many requests.*Wait a minute/)).toBeTruthy();
+    expect(screen.queryByText(/connection/)).toBeNull();
+  });
+
   it('keeps the page the visitor wanted, and goes there after sign in', async () => {
     stubApi({
       'GET /auth/session': signedOut,

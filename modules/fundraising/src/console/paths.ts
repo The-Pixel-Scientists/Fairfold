@@ -36,3 +36,24 @@ export const letterPath = (letterId: string) => `${LETTERS_PATH}/${letterId}`;
 /** A page opened with something already chosen. Only ids and the names of filters go in an address. */
 export const withQuery = (path: string, values: Readonly<Record<string, string>>): string =>
   `${path}?${new URLSearchParams(values).toString()}`;
+
+/** The donor and the gift in an address. The page that reads them checks they are ids. */
+const declarationFor = (search: string): Record<string, string> => {
+  const query = new URLSearchParams(search);
+  return Object.fromEntries(
+    ['donor', 'gift'].flatMap((name) => {
+      const value = query.get(name);
+      return value === null ? [] : [[name, value]];
+    }),
+  );
+};
+
+/** The settings, holding the donor and gift of a declaration that has to wait for them. */
+export const settingsForDeclaration = (search: string): string =>
+  withQuery(SETTINGS_PATH, { for: 'declaration', ...declarationFor(search) });
+
+/** The declaration the settings were opened for, or null when they were opened for themselves. */
+export const declarationWaiting = (search: string): string | null =>
+  new URLSearchParams(search).get('for') === 'declaration'
+    ? withQuery(NEW_DECLARATION_PATH, declarationFor(search))
+    : null;

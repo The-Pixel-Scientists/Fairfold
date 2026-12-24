@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-  Button,
   LoadingState,
   PageHeading,
   useLocation,
@@ -17,6 +16,7 @@ import { AccessPage } from './AccessPage.tsx';
 import { AuthFrame } from './AuthFrame.tsx';
 import { redirectFor, usePageSearch } from './redirects.ts';
 import type { PageKind } from './redirects.ts';
+import { SessionFailed } from './SessionFailed.tsx';
 
 /**
  * Every page of the funder's console is wrapped in a Screen, which keeps each
@@ -48,15 +48,7 @@ export function Screen({ kind, children }: { kind: PageKind; children: ReactNode
   if (state.status === 'failed') {
     return (
       <AuthFrame>
-        <PageHeading>We could not check your session</PageHeading>
-        <p className="text-body text-muted">
-          Check your connection, then try again. If this keeps happening, tell your administrator.
-        </p>
-        <div>
-          <Button variant="primary" onClick={reload}>
-            Try again
-          </Button>
-        </div>
+        <SessionFailed busy={state.busy} onRetry={reload} />
       </AuthFrame>
     );
   }

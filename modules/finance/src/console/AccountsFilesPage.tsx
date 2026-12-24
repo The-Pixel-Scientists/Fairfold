@@ -13,6 +13,7 @@ import {
   Pager,
   Panel,
   Tag,
+  useCan,
   useLoad,
   usePagedList,
   WhenLoaded,
@@ -72,6 +73,7 @@ const columns: readonly Column<AccountsFile>[] = [
 
 export default function AccountsFilesPage() {
   const list = usePagedList();
+  const canSend = useCan('finance.accounts.send');
   const { state, retry } = useLoad(loadAccountsFiles, list.key);
   return (
     <PaymentsScreen title={TITLE}>
@@ -100,7 +102,12 @@ export default function AccountsFilesPage() {
                 empty={
                   <p className="text-body text-muted">
                     No file has been made yet.{' '}
-                    <Link to={ACCOUNTS_PATH}>Make one from what is ready</Link>.
+                    {canSend ? (
+                      <Link to={ACCOUNTS_PATH}>Make one from what is ready</Link>
+                    ) : (
+                      'Someone who sends records to your accounts can make one'
+                    )}
+                    .
                   </p>
                 }
               />

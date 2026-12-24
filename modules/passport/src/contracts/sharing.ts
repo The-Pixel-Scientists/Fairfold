@@ -94,6 +94,19 @@ export const profileRequestSummarySchema = z.strictObject(requestFields);
 
 export type ProfileRequestSummary = z.infer<typeof profileRequestSummarySchema>;
 
+/** The organisation asked and the one the profile describes, side by side. */
+const organisationSideSchema = z.strictObject({
+  name: z.string(),
+  numbers: z.array(z.string()),
+});
+
+export const otherOrganisationSchema = z.strictObject({
+  asked: organisationSideSchema,
+  sent: organisationSideSchema,
+});
+
+export type OtherOrganisation = z.infer<typeof otherOrganisationSchema>;
+
 export const profileRequestSchema = z.strictObject({
   ...requestFields,
   sections: z.array(z.enum(profileSections)),
@@ -103,6 +116,8 @@ export const profileRequestSchema = z.strictObject({
   /** Asked for without a code, through a connection made before. */
   askedAgain: z.boolean(),
   answeredAt: timestampSchema.nullable(),
+  /** Both sides when the profile that came does not look like the organisation asked, or null. */
+  otherOrganisation: otherOrganisationSchema.nullable(),
 });
 
 export type ProfileRequest = z.infer<typeof profileRequestSchema>;
@@ -401,6 +416,8 @@ export const receivedProfileSchema = z.strictObject({
   documents: z.array(receivedDocumentSchema),
   /** A later copy from the same organisation, or null when this is the newest. */
   newerId: idSchema.nullable(),
+  /** Both sides when this does not look like the organisation asked, or null. */
+  otherOrganisation: otherOrganisationSchema.nullable(),
 });
 
 export type ReceivedProfile = z.infer<typeof receivedProfileSchema>;

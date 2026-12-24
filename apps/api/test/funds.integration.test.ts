@@ -521,6 +521,21 @@ describe('a move between budgets', () => {
 
 describe("the landing page and the year's budgets", () => {
   it('count what each list holds', async () => {
+    // A closed award with no fund is nobody's job, so neither the count nor the list has it.
+    const closed = await anAward();
+    await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'grants.closeout', {
+        tenant_id: t.tenantA.id,
+        application_id: closed.id,
+        award_minor: 1_500_000,
+        paid_minor: 0,
+        released_minor: 1_500_000,
+        underspend_minor: 0,
+        closed_by: t.managerA.membershipId,
+      }),
+    );
+    const unfunded = await get<UseList>('/award-funds?show=none');
+    expect(unfunded.uses.map(({ id }) => id)).not.toContain(closed.id);
     const overview = await get<FundsOverview>('/funds-overview');
     const total = async (path: string) => (await get<{ total: number }>(path)).total;
     expect(overview.todo.awardsUnfunded).toBe(await total('/award-funds?show=none'));
