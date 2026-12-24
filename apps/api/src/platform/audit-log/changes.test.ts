@@ -50,6 +50,12 @@ describe('readableChanges', () => {
       'app.retention_policy.policy': { after: 'form_drafts' },
       'forms.response.id': { after: 12 },
     });
+    expect(
+      stored({ policy: 'gift_aid_records', target: 'fundraising.declaration', anonymised: 3 }),
+    ).toEqual({
+      'app.retention_policy.policy': { after: 'gift_aid_records' },
+      'fundraising.declaration.id': { after: 3 },
+    });
     expect(stored({ count: 40 })).toEqual({ 'app.audit_event.id': { after: 40 } });
     // app.restore_erasure_ledger_row
     expect(stored({ kind: 'party_erased', subjectKeyId: null })).toEqual({

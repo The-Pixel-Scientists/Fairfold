@@ -44,7 +44,7 @@ const PLAIN_NAMES: Readonly<Record<string, string>> = {
 
 /** The changes with a field id for each, whoever wrote them. */
 function byField(changes: Readonly<Record<string, unknown>>): (readonly [string, unknown])[] {
-  const { counts, target, deleted, ...rest } = changes;
+  const { counts, target, deleted, anonymised, ...rest } = changes;
   return [
     ...Object.entries(rest).map(([name, value]) => {
       const field = PLAIN_NAMES[name];
@@ -53,7 +53,9 @@ function byField(changes: Readonly<Record<string, unknown>>): (readonly [string,
     ...(isMap(counts) ? Object.entries(counts) : []).map(
       ([table, count]) => [`${table}.id`, { after: count }] as const,
     ),
-    ...(typeof target === 'string' ? [[`${target}.id`, { after: deleted }] as const] : []),
+    ...(typeof target === 'string'
+      ? [[`${target}.id`, { after: deleted ?? anonymised }] as const]
+      : []),
   ];
 }
 
