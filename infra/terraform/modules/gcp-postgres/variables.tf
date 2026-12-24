@@ -86,3 +86,9 @@ variable "max_connections" {
   type        = number
   default     = null
 }
+
+variable "max_locks_per_transaction" {
+  description = "The max_locks_per_transaction flag, or null for PostgreSQL's 64. A demo that is wiped routinely sets it."
+  type        = number
+  default     = null
+}

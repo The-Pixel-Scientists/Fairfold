@@ -171,10 +171,12 @@ case $step in
     ;;
   database)
     # db-f1-micro allows 25 connections; the two APIs and the worker can
-    # open more between them.
+    # open more between them. v1.0.0's reset drops everything at once, which
+    # takes more locks than the default allows 60 connections.
     TF_VAR_operators_group=$(gcloud config get-value account 2>/dev/null) \
       TF_VAR_operators_kind=user TF_VAR_availability_type=ZONAL TF_VAR_tier=db-f1-micro \
-      TF_VAR_backups=false TF_VAR_max_connections=60 apply database
+      TF_VAR_backups=false TF_VAR_max_connections=60 \
+      TF_VAR_max_locks_per_transaction=512 apply database
     ;;
   images)
     tag=${TPS_DEMO_TAG:-v0.2.0}
