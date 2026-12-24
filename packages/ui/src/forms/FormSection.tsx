@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { FieldProblemLike } from '../auth/problems.ts';
-import { ErrorSummary } from '../ErrorSummary.tsx';
+import { ErrorSummary, labelledProblem } from '../ErrorSummary.tsx';
 import type { ErrorSummaryItem } from '../ErrorSummary.tsx';
 import { PageHeading } from '../PageHeading.tsx';
 import { ContentBlock, Question } from './Question.tsx';
@@ -80,10 +80,9 @@ export function FormSection({
   const [refused, setRefused] = useState(0);
   const shown = new Set(visible.map((field) => field.id));
   const fields = section.fields.filter((field) => shown.has(field.id));
-  const problemsFor = (id: string) =>
-    [...refusals, ...problems].filter(
-      (problem) => problem.field === id || problem.field.startsWith(`${id}.`),
-    );
+  const about = (id: string) => (problem: FieldProblemLike) =>
+    problem.field === id || problem.field.startsWith(`${id}.`);
+  const problemsFor = (id: string) => [...refusals, ...problems].filter(about(id));
 
   /** Files refused in a question replace the ones refused before, and bring the summary back into focus. */
   function refuse(fieldId: string, messages: readonly string[]) {
@@ -97,10 +96,15 @@ export function FormSection({
   const summary: ErrorSummaryItem[] = fields.flatMap((field) =>
     field.type === 'content'
       ? []
-      : problemsFor(field.id).map((problem) => ({
-          fieldId: controlId(problem.field),
-          message: problem.message,
-        })),
+      : [
+          // A refusal starts with the name of its file.
+          ...refusals.filter(about(field.id)),
+          // Five questions can all say "Choose an answer to this question", so each is named.
+          ...problems.filter(about(field.id)).map((problem) => ({
+            ...problem,
+            message: labelledProblem(field.label, problem.message),
+          })),
+        ].map(({ field: at, message }) => ({ fieldId: controlId(at), message })),
   );
 
   return (

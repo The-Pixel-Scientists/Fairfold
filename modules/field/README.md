@@ -1,7 +1,6 @@
 # Field App
 
-**A first version is built, for v1.1.** It works with synthetic data only until
-independent testing is done, like the rest of Fairfold.
+**A first version is built, for v1.1.**
 
 Field App is for work where there is no signal. A member of staff takes a
 record out on a phone, fills it in and photographs what they see, and sends it

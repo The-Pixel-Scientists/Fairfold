@@ -15,13 +15,13 @@ import { ApplyPage, ApplyScreen } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
-import { crumbs, loadingApplication, noApplication } from './views.tsx';
+import { loadingApplication, noApplication, placeOf } from './views.tsx';
 
 function sentView({ application, files }: ApplicationWithFiles): View {
   const { definition } = application.form;
   const heading = {
     title: 'What was sent',
-    breadcrumbs: crumbs(application, 'What was sent'),
+    ...placeOf(application, 'What was sent'),
   };
   if (application.status === 'in_progress' || application.submittedAt === null) {
     return {

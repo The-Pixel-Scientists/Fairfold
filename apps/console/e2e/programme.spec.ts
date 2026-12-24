@@ -45,7 +45,7 @@ test.describe('setting up a programme', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'No programmes yet' })).toBeVisible();
 
     await createProgramme(page);
-    await expect(page).toHaveTitle(`Programme ${SUFFIX}`);
+    await expect(page).toHaveTitle(`Community Spaces Fund – Programme ${SUFFIX}`);
     await expect(page.getByRole('heading', { level: 3, name: 'No rounds yet' })).toBeVisible();
     await addRound(page);
     await addRubric(page);

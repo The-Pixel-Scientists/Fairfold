@@ -222,6 +222,3 @@ export function useOnce() {
     }
   };
 }
-
-/** Tells the privacy screen whether the page has unsaved changes, so a link inside the tool asks first. */
-export const UnsavedContext = createContext<(unsaved: boolean) => void>(() => undefined);

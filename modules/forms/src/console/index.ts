@@ -37,18 +37,21 @@ export const formsRoutes: readonly RouteDefinition[] = [
   {
     path: '/forms/templates/:templateId',
     title: 'Template',
+    named: true,
     params: ids,
     load: () => import('./templates/TemplatePage.tsx'),
   },
   {
     path: '/forms/:formId',
     title: 'Form',
+    named: true,
     params: ids,
     load: () => import('./builder/BuilderPage.tsx'),
   },
   {
     path: '/forms/:formId/settings',
     title: 'Form settings',
+    named: true,
     params: ids,
     load: () => import('./settings/SettingsPage.tsx'),
   },
@@ -61,12 +64,14 @@ export const formsRoutes: readonly RouteDefinition[] = [
   {
     path: '/forms/:formId/retention',
     title: 'How long responses are kept',
+    named: true,
     params: ids,
     load: () => import('./retention/RetentionPage.tsx'),
   },
   {
     path: '/forms/:formId/responses',
     title: 'Responses',
+    named: true,
     params: ids,
     load: () => import('./responses/ResponsesPage.tsx'),
   },

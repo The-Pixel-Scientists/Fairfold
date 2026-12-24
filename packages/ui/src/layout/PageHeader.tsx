@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 
 import { PageHeading } from '../PageHeading.tsx';
+import { useHeadingTitle } from '../router/context.ts';
 import { Breadcrumbs } from './Breadcrumbs.tsx';
 import type { BreadcrumbItem } from './Breadcrumbs.tsx';
 
@@ -29,6 +30,7 @@ export function PageHeader({
   actions,
   children,
 }: PageHeaderProps) {
+  useHeadingTitle(title, breadcrumbs);
   return (
     <div className="flex flex-col gap-3">
       {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}

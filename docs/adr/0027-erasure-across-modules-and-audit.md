@@ -304,6 +304,10 @@ person's data back. So the guards and the engine lock the party row:
   tenant is this one revoked (ADR 0010). Its `user_id` is then cleared; the
   membership check allows a null `user_id` only on a removed membership.
   The membership row stays, because audit events and actor columns name it.
+  As built, the API does this when the erasure is asked for, once nothing
+  else refuses it, because the worker may not change a membership. The row
+  keeps its `user_id`, and a later portal sign-in by the same account opens
+  the membership again, with no link to the erased person.
   The account, and its memberships in other tenants, are untouched: a
   tenant erases only its own data. Erasing the account is the platform's
   (see "Erasing an account").
@@ -646,6 +650,14 @@ holder's request:
 
   Re-apply is idempotent, writes one `platform.erasure_ledger.reapplied`
   event with counts, and each re-erasure writes its own events.
+
+  The function reaches the party, the memberships, the keys and the
+  applications' answers and files. The operator command
+  `restore:erase-again` runs it for each tenant and then, in the same
+  transaction, every module's contribution for each listed party that is
+  present, and writes `platform.erasure.reapplied` with their counts by
+  table. Until v0.12.4 only the function ran, so what the other tools held
+  came back (#457).
 
 - **Keys stay out of the long tiers.** The backup leaves `app.subject_key`
   rows out of the data snapshot and writes them, still wrapped, as a

@@ -287,9 +287,9 @@ until this first complete run. A re-run on the same day stops with
 
 Then prove you can restore. Follow
 [Restore the service from a backup](restore.md) into a new, empty instance
-with synthetic data, and keep the restore record. The restore command that
-ADR 0011 describes does not exist yet, so the by-hand steps apply. Until a
-restore has worked once, treat every recovery time as a target.
+with synthetic data, and keep the restore record. `./fairfold restore` is for
+the Compose kit, so on Cloud SQL the by-hand steps apply. Until a restore has
+worked once, treat every recovery time as a target.
 
 ## 8. What to watch
 
@@ -312,17 +312,14 @@ Also watch for a missed backup (no complete run for 26 hours), and for
 
 ## Before real personal data
 
-Do not put real applicant or grantee data in this cell yet. It is a
-demonstration on synthetic data. The Gate 1 items below must be done first,
-and some are the operator's to provide, not the software's:
+Do these before real applicant or grantee data goes into the cell. They are
+the operator's to provide, not the software's:
 
-- An independent penetration test, with high findings fixed.
-- Cyber Essentials Plus certification.
 - A data protection impact assessment, and a data processing agreement signed
   with each funder.
 - A restore from backup, tested (step 7).
-- A manual WCAG 2.2 AA audit of the applicant journey.
-- A second engineer's review of the code, and the open security-review fixes.
+- The [hardening checklist](../self-hosting/hardening.md).
+- Whatever testing and certification your organisation or your funders ask for.
 
 The code provides tenant isolation, an append-only audit log, encrypted
 backups and signed releases. It does not provide the certifications, the

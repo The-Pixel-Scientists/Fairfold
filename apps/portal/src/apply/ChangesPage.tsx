@@ -45,7 +45,7 @@ import { grantPath } from '../paths.ts';
 import { dateOf } from './format.ts';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
-import { crumbs, loadingApplication, noApplication } from './views.tsx';
+import { loadingApplication, noApplication, placeOf } from './views.tsx';
 
 const TITLE = 'Changes to your grant';
 
@@ -393,7 +393,7 @@ function view(loaded: Loaded): View {
   return {
     heading: {
       title: TITLE,
-      breadcrumbs: crumbs(loaded.application, TITLE),
+      ...placeOf(loaded.application, TITLE),
       intro: <p>Ask the funder for more time, to move money, or for another change.</p>,
     },
     body: <Changes {...loaded} />,

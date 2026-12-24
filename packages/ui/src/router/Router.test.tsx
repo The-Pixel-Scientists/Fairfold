@@ -1,12 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { InvalidAppPathError, Link, Router, useLocation, useRecordTitle } from './index.ts';
+import { PageHeader } from '../layout/index.ts';
+import { HEADING_WITHIN_MS } from './focusKeeper.ts';
+import {
+  InvalidAppPathError,
+  Link,
+  Router,
+  useAnnounce,
+  useAnnounceResult,
+  useLeaveGuard,
+  useLocation,
+  useRecordTitle,
+} from './index.ts';
 import type { PageModule, RouteDefinition, SearchSchema } from './index.ts';
 import {
   Application,
@@ -208,11 +219,15 @@ describe('Router: moving to another page', () => {
 
     await user.click(screen.getByRole('link', { name: 'Open application 42' }));
 
+    // It waits for a heading first, as most pages show theirs once they have loaded.
     const text = await screen.findByText('No heading here');
-    await waitFor(() => {
-      expect(document.activeElement?.contains(text)).toBe(true);
-    });
-    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
+    await waitFor(
+      () => {
+        expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
+      },
+      { timeout: HEADING_WITHIN_MS * 2 },
+    );
+    expect(document.activeElement?.contains(text)).toBe(true);
   });
 
   it('announces a second visit to a page with the same title', async () => {
@@ -817,5 +832,179 @@ describe('Router: the record a page shows', () => {
     await waitFor(() => {
       expect(document.title).toBe('Programmes – Fairfold console');
     });
+  });
+
+  it('comes from the heading of a page whose route says it is named', async () => {
+    const Board = () => {
+      const [name, setName] = useState('Board or group');
+      return (
+        <>
+          <PageHeader title={name} />
+          <button
+            type="button"
+            onClick={() => {
+              setName('Trustees');
+            }}
+          >
+            Load
+          </button>
+        </>
+      );
+    };
+    const Members = () => (
+      <PageHeader
+        title="Members"
+        breadcrumbs={[{ label: 'Governance' }, { label: 'Trustees' }, { label: 'Members' }]}
+      />
+    );
+    const named: RouteDefinition[] = [
+      { path: '/board', title: 'Board or group', named: true, component: Board },
+      { path: '/members', title: 'Members', named: true, component: Members },
+      { path: '/private', title: 'Erasure', component: Board },
+    ];
+    const { unmount } = renderRouter('/board', <Router routes={named} />);
+    expect(document.title).toBe('Board or group');
+    await userEvent.click(screen.getByRole('button', { name: 'Load' }));
+    expect(document.title).toBe('Trustees – Board or group');
+    unmount();
+
+    // A page about part of a record is named by the record it is part of.
+    const members = renderRouter('/members', <Router routes={named} />);
+    expect(document.title).toBe('Trustees – Members');
+    members.unmount();
+
+    // A route that does not ask for it keeps the name out of the browser's history.
+    renderRouter('/private', <Router routes={named} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Load' }));
+    expect(document.title).toBe('Erasure');
+  });
+});
+
+describe('Router: screens at one path', () => {
+  function Tool() {
+    const { search } = useLocation();
+    const [dirty, setDirty] = useState(false);
+    useLeaveGuard(dirty);
+    const view = new URLSearchParams(search).get('view');
+    return (
+      <>
+        <PageHeader title={view === 'board' ? 'Grants at a glance' : 'Boards'} />
+        <Link to="/tool?view=boards&sort=name">Sort by name</Link>
+        <Link to="/tool?view=board&id=1">Open the board</Link>
+        <button
+          type="button"
+          onClick={() => {
+            setDirty(true);
+          }}
+        >
+          Change
+        </button>
+      </>
+    );
+  }
+  const toolRoutes: RouteDefinition[] = [
+    {
+      path: '/tool',
+      title: 'Reporting',
+      component: Tool,
+      screen: ({ view, id }) =>
+        view === 'boards'
+          ? { key: 'boards', title: 'Boards' }
+          : view === 'board'
+            ? { key: `board:${String(id)}`, title: 'Board', named: true }
+            : null,
+    },
+  ];
+  const heading = (name: string) => screen.getByRole('heading', { level: 1, name });
+
+  it('titles, announces and focuses another screen, and leaves a filter alone', async () => {
+    renderRouter('/tool?view=boards', <Router routes={toolRoutes} />);
+    expect(document.title).toBe('Boards');
+
+    const sort = screen.getByRole('link', { name: 'Sort by name' });
+    await userEvent.click(sort);
+    expect(document.activeElement).toBe(sort);
+
+    await userEvent.click(screen.getByRole('link', { name: 'Open the board' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(heading('Grants at a glance'));
+    });
+    expect(document.title).toBe('Grants at a glance – Board');
+    expect(screen.getByText('Navigated to Board')).toBeTruthy();
+  });
+
+  it('asks before unsaved changes on one screen are left for another', async () => {
+    renderRouter('/tool?view=boards', <Router routes={toolRoutes} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Change' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Open the board' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Leave this page?' });
+    expect(document.title).toBe('Boards');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Leave and lose changes' }));
+    await waitFor(() => {
+      expect(heading('Grants at a glance')).toBeTruthy();
+    });
+  });
+});
+
+describe('Router: what a page has said', () => {
+  function List() {
+    const announce = useAnnounce();
+    const { search } = useLocation();
+    const count = search === '?stage=review' ? 2 : 5;
+    useAnnounceResult(search, `${String(count)} applications`);
+    return (
+      <>
+        <h1>Applications</h1>
+        <Link to="/list?stage=review">In review</Link>
+        <Link to="/">Programmes</Link>
+        <button
+          type="button"
+          onClick={() => {
+            announce('Moved to Assessment.');
+          }}
+        >
+          Move
+        </button>
+      </>
+    );
+  }
+  const listRoutes: RouteDefinition[] = [
+    { path: '/', title: 'Programmes', component: Home },
+    { path: '/list', title: 'Applications', component: List },
+  ];
+  const open = () => renderRouter('/list', <Router routes={listRoutes} />);
+
+  it('speaks through the router, each time it is asked to', async () => {
+    open();
+    await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+    await waitFor(() => {
+      expect(announcement()).toBe('Moved to Assessment.');
+    });
+    const first = document.querySelector('[aria-live="polite"] span');
+    await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+    await waitFor(() => {
+      expect(document.querySelector('[aria-live="polite"] span')).not.toBe(first);
+    });
+    expect(announcement()).toBe('Moved to Assessment.');
+  });
+
+  it('says the result of a filter, and not what the page opened with', async () => {
+    open();
+    expect(announcement()).toBe('');
+    await userEvent.click(screen.getByRole('link', { name: 'In review' }));
+    await waitFor(() => {
+      expect(announcement()).toBe('2 applications');
+    });
+  });
+
+  it('gives way to the next page, and is not said again there', async () => {
+    open();
+    await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Programmes' }));
+    await waitFor(() => {
+      expect(announcement()).toBe('Navigated to Programmes');
+    });
+    await new Promise((done) => setTimeout(done, 300));
+    expect(announcement()).toBe('Navigated to Programmes');
   });
 });

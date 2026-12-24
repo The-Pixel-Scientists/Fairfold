@@ -46,7 +46,7 @@ import {
 import type { LineDraft } from './budgetDraft.ts';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
-import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
+import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 interface Loaded {
   application: Application;
@@ -351,7 +351,7 @@ function view(loaded: Loaded): View {
   const { application, budget } = loaded;
   if (budget.request === 'none' && budget.lines.length === 0) {
     return {
-      heading: { title: 'Project budget', breadcrumbs: crumbs(application, 'Project budget') },
+      heading: { title: 'Project budget', ...placeOf(application, 'Project budget') },
       body: (
         <Block title="No budget to give">
           <p className="max-w-prose text-body text-ink">
@@ -367,7 +367,7 @@ function view(loaded: Loaded): View {
   return {
     heading: {
       title: 'Project budget',
-      breadcrumbs: crumbs(application, 'Project budget'),
+      ...placeOf(application, 'Project budget'),
       intro: budget.canChange ? (
         <>
           <p>

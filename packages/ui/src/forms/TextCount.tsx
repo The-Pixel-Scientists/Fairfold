@@ -48,15 +48,20 @@ export function TextCount({ id, text, maxWords, maxCharacters, helpers }: TextCo
   }
   const spoken = lines.map((item) => item.text).join('. ');
 
-  const [announced, setAnnounced] = useState(spoken);
+  // Nothing is said until the answer changes: a page of long answers would
+  // otherwise read out every count as it opens.
+  const [arrival] = useState(spoken);
+  const [announced, setAnnounced] = useState('');
+  const changed = announced !== '' || spoken !== arrival;
   useEffect(() => {
+    if (!changed) return undefined;
     const timer = setTimeout(() => {
       setAnnounced(spoken);
     }, ANNOUNCE_AFTER_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [spoken]);
+  }, [changed, spoken]);
 
   return (
     <>

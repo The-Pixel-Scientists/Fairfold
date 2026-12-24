@@ -383,6 +383,29 @@ function executable only by `restore_operator` and `app_worker`, which
 returns ids alone and refuses outside restore mode. They never use
 `app.tenant_ids()`, which lists active tenants only.
 
+**Built, 23 December 2026 (#457).** Step 10 is the operator command
+`restore:erase-again`, which runs as `app_worker`. Until the restore tooling
+brings its roles, there is no `app.restore_tenant_ids()`: `app.tenant_ids()`
+itself lists every tenant while restore mode is set (migration 0392), and the
+command refuses outside it.
+
+**Built, 24 December 2026 (#108).** On the Compose kit `./fairfold restore` does
+steps 2 to 12 with `packages/db/scripts/restore.ts`, and any server whose
+superuser the operator holds can run the same script. It differs from the
+design below in these ways:
+
+- It connects as the superuser, because loading a dump with its owners and
+  rights needs one. There is no `restore_operator` or `app.finish_restore(...)`;
+  the script makes the same check before it clears restore mode.
+- It restores beside the live database, and the two swap names in one
+  transaction at the end.
+- Step 6 cancels every waiting job, with no list of exceptions. The worker
+  schedules its recurring jobs again when it starts.
+- Step 8 takes newer ledger rows from the live database, and confirms each by
+  its audit event there. The off-site copy of the ledger is not built.
+- A tenant left with no admin still stops the restore, and its two routes are
+  not built. The restore record is a line in `restores.log`.
+
 Every restore, of any layer and to any point, follows these steps:
 
 1. Before restoring to any point earlier than the latest, export the current
@@ -441,7 +464,8 @@ Every restore, of any layer and to any point, follows these steps:
    nothing, is reported as a possible planted object, and stays listed on every
    later restore until its copies expire.
 10. `app.reapply_erasure_ledger()` re-applies the ledger of every tenant on that
-    list from the restored table. Where
+    list from the restored table, and every module's erasure contribution then
+    runs for each party it lists, in the same transaction. Where
     [ADR 0027](0027-erasure-across-modules-and-audit.md#backups-and-restores)
     stops it for a tenant that would be left with no admin, that tenant holds
     the whole restore until the operator takes one of two routes. Each is an
@@ -486,7 +510,7 @@ Every restore, of any layer and to any point, follows these steps:
     `set_config(..., true)` inside its own body. Its reads and writes stay under
     the ordinary tenant policies, so no policy crosses tenants and ADR 0003's
     helper does not change. For each tenant it checks for the
-    `platform.erasure_ledger.reapplied` event and the sweep audit event of this
+    `platform.erasure.reapplied` event and the sweep audit event of this
     restore, tied to it by the restore's request id. A tenant where re-apply
     stopped has no such event. If any is missing it names those tenants, nothing
     commits, and steps 10 and 11 can safely run again for them. No option skips

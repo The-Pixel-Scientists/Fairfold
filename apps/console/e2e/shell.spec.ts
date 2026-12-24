@@ -332,7 +332,7 @@ test.describe('reduced motion', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Component gallery' })).toBeVisible();
 
     const name = await page
-      .locator('[role="status"] [aria-hidden="true"]')
+      .locator('[role="status"] [aria-hidden="true"]:empty')
       .evaluate((element) => getComputedStyle(element).animationName);
     expect(name).not.toBe('none');
   });
@@ -345,7 +345,7 @@ test.describe('reduced motion', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Component gallery' })).toBeVisible();
 
     const spinner = await page
-      .locator('[role="status"] [aria-hidden="true"]')
+      .locator('[role="status"] [aria-hidden="true"]:empty')
       .evaluate((element) => getComputedStyle(element).animationName);
     expect(spinner).toBe('none');
 

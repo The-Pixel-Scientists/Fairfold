@@ -9,13 +9,14 @@ import {
   PageHeader,
   Panel,
   Textarea,
+  useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
-import { useContext, useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { getPortalSetting, updatePortalSetting } from '../../contracts/index.ts';
 import type { PortalSetting } from '../../contracts/index.ts';
-import { UnsavedContext, useRead } from '../hooks.ts';
+import { useRead } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
 import { PrivacySections } from '../PrivacySections.tsx';
 
@@ -25,17 +26,11 @@ function Setting({ initial }: { initial: PortalSetting }) {
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [done, setDone] = useState(false);
-  const setUnsaved = useContext(UnsavedContext);
   const dirty =
     draft.takesRequests !== saved.takesRequests ||
     draft.staffCheck !== saved.staffCheck ||
     draft.introduction !== saved.introduction;
-  useEffect(() => {
-    setUnsaved(dirty);
-    return () => {
-      setUnsaved(false);
-    };
-  }, [dirty, setUnsaved]);
+  useLeaveGuard(dirty);
   const change = (next: Partial<PortalSetting>) => {
     setDone(false);
     setDraft({ ...draft, ...next });

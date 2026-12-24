@@ -111,8 +111,12 @@ Then update the cron lines if they name a version folder.
   `rollback` then says so and changes nothing. It also puts `fairfold.env`
   back as it was before the upgrade, so an outgoing proxy you turned on since
   is off again. Your newer settings are in `fairfold.env.rolled-back`.
-- **Otherwise,** restore the backup taken at step 1 into a fresh install of
-  the old release ([Backups and restores](backup-and-restore.md#restore-for-real)).
+- **Otherwise,** go back to the old release's folder, pull its images again
+  with `./fairfold pull --version <old release>`, and restore the backup taken
+  at step 1 with `./fairfold restore --replace`
+  ([Backups and restores](backup-and-restore.md#restore-for-real)). Releases up
+  to v0.12.3 do not have the command. Anything entered since the upgrade is
+  lost.
 
 ## The server itself
 

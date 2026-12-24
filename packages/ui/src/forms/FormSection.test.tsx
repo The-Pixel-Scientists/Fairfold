@@ -145,9 +145,9 @@ describe('FormSection', () => {
       expect(document.activeElement).toBe(summary);
       const links = within(summary).getAllByRole('link');
       expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-        ['Enter an answer to this question.', '#f_name'],
-        ['Choose an answer to this question.', '#f_region'],
-        ['Enter a real postcode, like SW1A 1AA.', '#f_address-postcode'],
+        ['Name: Enter an answer to this question.', '#f_name'],
+        ['Region: Choose an answer to this question.', '#f_region'],
+        ['Address: Enter a real postcode, like SW1A 1AA.', '#f_address-postcode'],
       ]);
 
       await user.click(links[1] as HTMLElement);

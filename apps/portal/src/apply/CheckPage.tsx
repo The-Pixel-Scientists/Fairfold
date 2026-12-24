@@ -51,7 +51,7 @@ import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
-import { canChange, crumbs, loadingApplication, noApplication, notDraft } from './views.tsx';
+import { canChange, loadingApplication, noApplication, notDraft, placeOf } from './views.tsx';
 
 const screenPath = (application: Application, screen: QuestionScreen): string =>
   screen.id === ELIGIBILITY_SCREEN
@@ -306,7 +306,7 @@ function checkView({ application, files }: ApplicationWithFiles, reload: () => v
   return {
     heading: {
       title: 'Check your answers',
-      breadcrumbs: crumbs(application, 'Check your answers'),
+      ...placeOf(application, 'Check your answers'),
       intro: (
         <>
           <p>

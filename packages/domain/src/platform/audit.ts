@@ -181,6 +181,9 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.erasure.requested',
   'platform.erasure.completed',
   'platform.erasure.failed',
+  // The tools' part of erasing people again after a restore, one event per
+  // tenant for each run (ADR 0027). Its entity is the restore's request id.
+  'platform.erasure.reapplied',
   'platform.subject_key.destroyed',
   'platform.audit_event.purged',
   'platform.audit_log.exported',

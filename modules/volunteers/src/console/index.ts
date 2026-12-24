@@ -65,6 +65,7 @@ export const volunteersConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: `${VOLUNTEER_ROLES_PATH}/:roleId/edit`,
     title: 'Change a role',
+    named: true,
     params,
     load: () => import('./EditRolePage.tsx'),
   },

@@ -6,18 +6,12 @@ lists what it does not do yet, in plain words, so nobody mistakes it for more
 than it is. Each module's own readme has the same list for that tool, and the
 [roadmap](../ROADMAP.md) says when each item is planned.
 
-## Before real personal data goes in
+## Checks and paperwork
 
-v1.0 is ready to install and try. It is not yet ready for real applicants'
-data, and the [quickstart](../self-hosting/quickstart.md) and
-[install guide](../self-hosting/install.md) say the same. These come first,
-and most of them are for whoever runs the install:
-
-- **Independent testing.** The penetration test, Cyber Essentials Plus and
-  the external accessibility audit have not run.
-  Automated axe checks run on every page the tests visit, which is not
-  enough to claim WCAG 2.2 AA. The screen reader check by hand (NVDA on
-  Windows, VoiceOver on macOS) has a script but no recorded result yet.
+- **Screen readers.** The screen reader script has been run with Orca on
+  Linux, not with NVDA on Windows or VoiceOver on macOS. Automated axe checks
+  run on every page the tests visit. Neither is enough to claim WCAG 2.2 AA.
+  The [register](../accessibility/known-issues.md) lists the faults we know of.
 - **A second reviewer.** One maintainer reviews the code today. Sign-in and
   row-level security have not had an independent review.
 - **Your own paperwork.** Registration with the regulator, a data protection
@@ -157,6 +151,9 @@ These are not part of v1.0. They go into the releases after it.
   a date in the German format reads "1 April 2027" in words.
 - **Emergency access.** Each use of it is kept with the reason sealed, and
   nothing yet deletes the record once its keeping time is up.
+- **Restoring a backup** is one command on the Compose kit only. Elsewhere it is
+  a list of steps in the [restore runbook](../runbooks/restore.md), and an
+  off-site backup cannot be loaded into Cloud SQL.
 - **Uploads** stop at 100 MB for a PDF or an image and 50 MB for a Word, Excel
   or OpenDocument file, on application forms and in the import of historic
   files. Documents about a candidate or on a case, and evidence for visits,

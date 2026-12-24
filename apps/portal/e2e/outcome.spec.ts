@@ -82,7 +82,7 @@ test.describe('after a decision is released', () => {
     await card.getByRole('link', { name: `Read your outcome for ${NAME}` }).click();
 
     await expect(h1(page, 'Your application was successful')).toBeFocused();
-    await expect(page).toHaveTitle(`Your outcome ${SUFFIX}`);
+    await expect(page).toHaveTitle(`Community Spaces Fund, Spring 2027 – Your outcome ${SUFFIX}`);
     await expect(main(page)).toContainText('You have been awarded £12,500');
     await expect(page.getByRole('heading', { level: 2, name: 'What happens next' })).toBeVisible();
     await expect(main(page)).not.toContainText(INSIDE_WORDS);

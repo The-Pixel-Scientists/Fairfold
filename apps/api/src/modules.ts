@@ -454,6 +454,8 @@ export interface ModuleInputs {
   mail?: Mail;
   /** The embed host's origin, where one is configured (ADR 0035). */
   embedOrigin?: string | undefined;
+  /** The auth module, for the team and single sign-on routes and to end an erased person's sign-ins. */
+  auth?: TeamAuth & Partial<SsoAuth>;
   /** Whether funders may use their own CSS on the portal (ADR 0046). Left out, they may. */
   portalCss?: boolean | undefined;
   settings?: ModuleSettings;
@@ -476,6 +478,7 @@ export function moduleDependencies(inputs: ModuleInputs): ModuleDependencies {
     jobCopies: inputs.jobCopies ?? noJobCopies,
     mail: inputs.mail ?? noMail,
     embedOrigin: inputs.embedOrigin ?? null,
+    auth: inputs.auth ?? noAuth,
     portalCss: inputs.portalCss ?? true,
     outbound,
     settings: inputs.settings ?? noSettings,
@@ -642,11 +645,7 @@ export const subjectDataContributions = (inputs: ModuleInputs = {}) =>
   composedFor(inputs).subjectData;
 
 export function composeModules(
-  inputs: ModuleInputs & {
-    publicTenants: PublicTenants;
-    /** The auth module, for the team and single sign-on routes. */
-    auth?: TeamAuth & Partial<SsoAuth>;
-  },
+  inputs: ModuleInputs & { publicTenants: PublicTenants },
   factories: readonly ModuleFactory[] = moduleCompositions,
 ): ComposedModules {
   const deps = moduleDependencies(inputs);
@@ -745,7 +744,7 @@ export function composeModules(
         portalOrigin: deps.mail.portalOrigin,
       }),
       ...retentionRoutes,
-      ...erasureRoutes(deps.jobs, heldBy(composed.holds)),
+      ...erasureRoutes(deps.jobs, heldBy(composed.holds), deps.auth),
       route(
         getWarehouseSnapshot,
         warehouseSnapshotHandler({

@@ -62,6 +62,11 @@ export function withFilter(query: SubmissionQuery, change: FilterChange): Submis
   return submissionQuerySchema.parse({ ...next, ...orderOf(query) });
 }
 
+/** The filters alone, in the address's words: the same for every page and order of one list. */
+export function filterSearchOf(query: SubmissionQuery): string {
+  return searchOf(withSort(query, { key: 'submitted', direction: 'descending' }));
+}
+
 /** The order a query asks for, and nothing else of it. */
 export function orderOf({ sort, dir }: SubmissionQuery): Pick<SubmissionQuery, 'sort' | 'dir'> {
   return { ...(sort !== undefined && { sort }), ...(dir !== undefined && { dir }) };

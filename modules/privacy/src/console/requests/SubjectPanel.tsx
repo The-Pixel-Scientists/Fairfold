@@ -179,7 +179,8 @@ export function SubjectPanel({ request, person, onStarted }: Props) {
 
   const open = request.clock.state !== 'closed';
   const identityPassed = ['verified', 'not_needed'].includes(request.identityCheck);
-  const exportable = canExport && open && identityPassed;
+  const exportable =
+    canExport && open && identityPassed && ['access', 'portability'].includes(request.kind);
   const erasable = canErase && open && identityPassed && request.kind === 'erasure';
   const { exportRequestId, erasureRequestId } = request;
   const { state: read } = useRead(

@@ -42,12 +42,11 @@ four ways:
 - answers from people who are often beneficiaries, with no account.
 
 Arguments for the lighter check: the data classes are the ones the platform
-already holds; the write path is small, narrow and tested; the January
-penetration test and the launch gate pack cover part of the new surface.
+already holds; the write path is small, narrow and tested; the launch gate
+pack covers part of the new surface.
 
 Arguments for a full gate: the surface is new and public; a bug could let
-anyone write to the database or fill it with spam; the platform has not yet
-had an outside test of it.
+anyone write to the database or fill it with spam.
 
 A full module gate would add:
 
@@ -55,7 +54,6 @@ A full module gate would add:
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Data protection impact assessment addendum                       | Not in the code; written and signed off by the operator                     |
 | Threat model                                                     | Not in the code; written by the operator                                    |
-| Penetration test of the public surface, every high finding fixed | Planned for January; not in the code                                        |
 | Audit of the controls                                            | Not in the code                                                             |
 | Complete field classification                                    | In the code, for every forms column (`packages/db/classification/forms.ts`) |
 | Runbooks                                                         | Not written for forms yet                                                   |
@@ -71,7 +69,7 @@ way; change this line to the decision and its date.
 The code provides tenant isolation, an audit trail of publishes, spam marking
 and response reads, per-column classification, and a write path that sets no
 tenant and takes no session. The operator provides the keys, the hosting, the
-penetration test, the impact assessment, the retention of backups, and the
+impact assessment, the retention of backups, and the
 deletion of expired responses until the platform does it.
 
 Nothing here claims that forms is compliant with any standard. It lists the

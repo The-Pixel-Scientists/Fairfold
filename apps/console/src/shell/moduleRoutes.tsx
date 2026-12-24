@@ -10,6 +10,7 @@ import { consoleModules } from '../modules.ts';
 import type { ConsoleModule } from '../modules.ts';
 import { titleSuffix } from '../product.ts';
 import { moduleItem, visibleItems } from './navigation.ts';
+import { screens } from './screens.ts';
 
 function NoScreens({ label }: { label: string }) {
   return (
@@ -68,6 +69,7 @@ export function moduleRoutesFor(entries: readonly ConsoleModule[]): RouteDefinit
       {
         path: entry.path,
         title: modules[entry.id].label,
+        ...(screens[entry.id] === undefined ? {} : { screen: screens[entry.id] }),
         load: () => Promise.resolve({ default: page }),
       },
     ];

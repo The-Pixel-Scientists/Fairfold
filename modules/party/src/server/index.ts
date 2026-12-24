@@ -84,9 +84,9 @@ export { partySearch } from './search/index.ts';
 export { partyWarehouse } from './warehouse.ts';
 export { partyPersonalData } from './warehouse-personal.ts';
 export {
+  fileErasureRequest,
   partyErasure,
   partyErasureTarget,
-  runningErasureRequest,
   type ErasureTarget,
 } from './erasure.ts';
 export { partyMergeSet, partySubjectData } from './subject-data.ts';

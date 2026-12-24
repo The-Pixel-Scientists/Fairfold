@@ -50,7 +50,7 @@ import { useRead } from '../party/useRead.ts';
 import { applicationPath } from '../paths.ts';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
-import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
+import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 interface Loaded {
   application: Application;
@@ -574,7 +574,7 @@ function view(loaded: Loaded): View {
   return {
     heading: {
       title: 'Your figures',
-      breadcrumbs: crumbs(loaded.application, 'Your figures'),
+      ...placeOf(loaded.application, 'Your figures'),
       intro: (
         <p>
           What {loaded.application.organisation.name} has achieved against the figures the funder

@@ -11,6 +11,8 @@ import {
   PageHeader,
   PageHeading,
   ShortcutsDialog,
+  useAnnounce,
+  useAnnounceResult,
   useCan,
   useNavigate,
   useSearch,
@@ -42,6 +44,13 @@ const shortcuts: readonly ShortcutGroup[] = [
 
 const count = (events: number) => `${String(events)} ${events === 1 ? 'event' : 'events'}`;
 
+const NO_MATCHES = 'No events match these filters';
+
+const shownOf = ({ events, nextCursor }: AuditRows) =>
+  nextCursor === null
+    ? `Showing all ${count(events.length)}, newest first.`
+    : `Showing the newest ${count(events.length)}. Load more to see older ones.`;
+
 interface ResultsProps {
   rows: AuditRows;
   loadMore: () => Promise<string | null>;
@@ -55,14 +64,17 @@ function Results({ rows, loadMore, onShortcuts }: ResultsProps) {
   const [opened, setOpened] = useState<AuditEvent | null>(null);
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const announce = useAnnounce();
   const shown = rows.events.length;
+  const summary = shownOf(rows);
 
   // Once older events are in, focus goes to the first of them, so the person carries on from where the list grew.
   useEffect(() => {
     if (firstNew.current === null || shown <= firstNew.current) return;
     table.current?.querySelectorAll<HTMLElement>('tbody > tr[data-row]')[firstNew.current]?.focus();
     firstNew.current = null;
-  }, [shown]);
+    announce(summary);
+  }, [announce, shown, summary]);
 
   async function more() {
     if (loading) return;
@@ -79,11 +91,7 @@ function Results({ rows, loadMore, onShortcuts }: ResultsProps) {
 
   return (
     <>
-      <p role="status" className="text-body text-muted">
-        {rows.nextCursor === null
-          ? `Showing all ${count(shown)}, newest first.`
-          : `Showing the newest ${count(shown)}. Load more to see older ones.`}
-      </p>
+      <p className="text-body text-muted">{summary}</p>
       <div ref={table}>
         <AuditTable events={rows.events} zone={rows.zone} onOpen={setOpened} onHelp={onShortcuts} />
       </div>
@@ -124,6 +132,14 @@ function AuditLog({ filters }: { filters: AuditFilters }) {
   const [exportProblem, setExportProblem] = useState<string | null>(null);
   const search = searchOf(filters);
   const filtered = isFiltered(filters);
+  useAnnounceResult(
+    search,
+    state.status !== 'ready'
+      ? null
+      : state.value.events.length === 0
+        ? NO_MATCHES
+        : shownOf(state.value),
+  );
   const clear = () => {
     navigate(auditLogPath());
   };
@@ -154,7 +170,6 @@ function AuditLog({ filters }: { filters: AuditFilters }) {
       />
       <ExportProgress requestId={exportId} problem={exportProblem} />
       <Filters
-        key={`filters${search}`}
         filters={filters}
         onApply={(next) => {
           navigate(auditLogPath(searchOf(next)));
@@ -180,7 +195,7 @@ function AuditLog({ filters }: { filters: AuditFilters }) {
       {state.status === 'ready' &&
         (state.value.events.length === 0 ? (
           <EmptyState
-            title={filtered ? 'No events match these filters' : 'No events yet'}
+            title={filtered ? NO_MATCHES : 'No events yet'}
             action={filtered ? <Button onClick={clear}>Clear filters</Button> : undefined}
           >
             <p>

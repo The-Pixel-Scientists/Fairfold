@@ -118,8 +118,10 @@ Options 1 and 4.
   `backup_reader`, to the client's S3-compatible store with object lock.
   The job reaches a store without TLS only on loopback, so its container
   forwards a loopback port to SeaweedFS over the internal network, as the
-  stack's mail forwarder does. It connects to PostgreSQL directly, with TLS. `./fairfold restore-drill` restores the
-  newest snapshot into a throwaway PostgreSQL and times it. On Google
+  stack's mail forwarder does. It connects to PostgreSQL directly, with TLS.
+  `./fairfold restore-drill` restores the newest snapshot into a throwaway
+  PostgreSQL and times it, and `./fairfold restore` restores one for real,
+  into a second database that changes names with the live one at the end. On Google
   Cloud, Cloud SQL's own backups and a timed point-in-time clone stand in
   for v1.0 (ADR 0011, decided 11 December 2026).
 

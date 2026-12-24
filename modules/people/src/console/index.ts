@@ -38,6 +38,7 @@ export const peopleConsoleRoutes: readonly RouteDefinition[] = [
   {
     path: `${VACANCIES_PATH}/:vacancyId/edit`,
     title: 'Change a vacancy',
+    named: true,
     params,
     load: () => import('./EditVacancyPage.tsx'),
   },

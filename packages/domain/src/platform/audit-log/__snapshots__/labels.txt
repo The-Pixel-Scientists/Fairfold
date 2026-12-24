@@ -83,6 +83,7 @@ platform.subject_access.failed: Subject access failed
 platform.erasure.requested: Erasure requested
 platform.erasure.completed: Erasure completed
 platform.erasure.failed: Erasure failed
+platform.erasure.reapplied: Erasure reapplied
 platform.subject_key.destroyed: Subject key destroyed
 platform.audit_event.purged: Audit event purged
 platform.audit_log.exported: Audit log exported
