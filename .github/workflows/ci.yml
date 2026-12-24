@@ -129,8 +129,8 @@ jobs:
     name: Migrations and database tests
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
-    # 13 to 17 minutes on most runners, and past 20 on a slow one.
-    timeout-minutes: 30
+    # 24 minutes on most runners now that the new tools are in, and past 30 on a slow one.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -190,7 +190,8 @@ jobs:
     name: End-to-end and accessibility tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # The slowest shard takes 45 to 75 minutes, by how fast a runner it gets.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -257,7 +258,8 @@ jobs:
       matrix.browser == 'firefox' && ', Firefox' || matrix.browser == 'webkit' && ', WebKit' || '' }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # The slowest part takes 25 to 57 minutes, by how fast a runner it gets.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
