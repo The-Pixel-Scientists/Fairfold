@@ -119,9 +119,9 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
     return (
       <div className="flex flex-col gap-stack">
         <PageHeading>Settings</PageHeading>
-        <EmptyState title="You cannot change this funder's settings">
+        <EmptyState title="You cannot change these settings">
           <AccessAdvice>
-            Ask an administrator at your funder to change them, or to give you access.
+            Ask an administrator at your organisation to change them, or to give you access.
           </AccessAdvice>
         </EmptyState>
       </div>

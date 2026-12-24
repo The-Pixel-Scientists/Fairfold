@@ -132,7 +132,7 @@ function AuditLog({ filters }: { filters: AuditFilters }) {
     <>
       <PageHeader
         title="Audit log"
-        description="Who did what, and when, in your funder's account. Nobody can change or delete an entry."
+        description="Who did what, and when, in your organisation's account. Nobody can change or delete an entry."
         actions={
           <div className="flex flex-wrap gap-2">
             {canExport && (

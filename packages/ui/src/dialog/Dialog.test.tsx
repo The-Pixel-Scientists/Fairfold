@@ -24,7 +24,7 @@ function Example({ onChange }: { onChange?: (open: boolean) => void }) {
           setOpen(true);
         }}
       >
-        Switch funder
+        Switch organisation
       </Button>
       <Dialog
         open={open}
@@ -32,8 +32,8 @@ function Example({ onChange }: { onChange?: (open: boolean) => void }) {
           onChange?.(next);
           setOpen(next);
         }}
-        title="Switch funder"
-        description="Choose the funder to work for."
+        title="Switch organisation"
+        description="Choose the organisation to work for."
         actions={
           <>
             <Button
@@ -64,18 +64,18 @@ describe('Dialog', () => {
     render(<Example />);
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Switch funder' }));
+    await user.click(screen.getByRole('button', { name: 'Switch organisation' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Switch funder' });
+    const dialog = await screen.findByRole('dialog', { name: 'Switch organisation' });
     expect(dialog.getAttribute('aria-describedby')).toBeTruthy();
-    expect(dialog.textContent).toContain('Choose the funder to work for.');
-    expect(screen.getByRole('heading', { level: 2, name: 'Switch funder' })).toBeTruthy();
+    expect(dialog.textContent).toContain('Choose the organisation to work for.');
+    expect(screen.getByRole('heading', { level: 2, name: 'Switch organisation' })).toBeTruthy();
   });
 
   it('puts focus on the control marked data-autofocus', async () => {
     const user = userEvent.setup();
     render(<Example />);
-    await user.click(screen.getByRole('button', { name: 'Switch funder' }));
+    await user.click(screen.getByRole('button', { name: 'Switch organisation' }));
 
     const primary = await screen.findByRole('button', { name: 'Switch to Northfield' });
     await waitFor(() => {
@@ -104,21 +104,21 @@ describe('Dialog', () => {
   it('keeps Tab inside the dialog, and hides the page behind it', async () => {
     const user = userEvent.setup();
     render(<Example />);
-    await user.click(screen.getByRole('button', { name: 'Switch funder' }));
+    await user.click(screen.getByRole('button', { name: 'Switch organisation' }));
     await screen.findByRole('dialog');
 
     for (let press = 0; press < 6; press += 1) {
       await user.tab();
       expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     }
-    expect(screen.queryByRole('button', { name: 'Switch funder', hidden: false })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Switch organisation', hidden: false })).toBeNull();
   });
 
   it('closes on Escape and gives focus back to the button that opened it', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<Example onChange={onChange} />);
-    const opener = screen.getByRole('button', { name: 'Switch funder' });
+    const opener = screen.getByRole('button', { name: 'Switch organisation' });
     await user.click(opener);
     await screen.findByRole('dialog');
 

@@ -139,7 +139,7 @@ export function AccountControls({ session }: { session: SessionData }) {
               setSwitching(true);
             }}
           >
-            Switch funder
+            Switch organisation
           </Button>
         )}
         <Link
@@ -185,8 +185,8 @@ export function AccountControls({ session }: { session: SessionData }) {
           // After the dialog has given focus back, the list closes as usual again.
           if (!now) setTimeout(() => (dialogUp.current = false), 0);
         }}
-        title="Switch funder"
-        description="Choose the funder to work for. You will be taken to its console."
+        title="Switch organisation"
+        description="Choose the organisation to work for. You will be taken to its console."
       >
         <FunderList memberships={others} />
       </Dialog>

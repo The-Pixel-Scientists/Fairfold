@@ -11,8 +11,8 @@ once this version serves it.
 ## Change your funder's details
 
 1. Choose **Settings**, then **General**.
-2. Under **Funder details**, change any of these:
-   - **Funder name**. Staff and applicants see it. It also appears in emails.
+2. Under **Organisation details**, change any of these:
+   - **Organisation name**. Staff and applicants see it. It also appears in emails.
    - **Time zone**. Dates and deadlines use it. Choose a place, such as
      `Europe/London`.
    - **Financial year starts in**. Choose a month.
@@ -226,5 +226,5 @@ Settings changes do not ask you to confirm it is you again.
 
 ## If you cannot see Settings
 
-You need the **Administrator** role. Anyone else sees "You cannot change this
-funder's settings". Ask an administrator at your funder.
+You need the **Administrator** role. Anyone else sees "You cannot change these
+settings". Ask an administrator at your organisation.

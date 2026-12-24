@@ -89,7 +89,7 @@ checkStates([
       }),
     open: async (page) => {
       await page.goto('/northfield/settings/retention');
-      await expect(table(page).getByText('Your funder')).toBeVisible();
+      await expect(table(page).getByText('Your organisation')).toBeVisible();
     },
   },
   {

@@ -334,7 +334,7 @@ export default function ReportFormPage({ reportId }: { reportId?: string }) {
       />
       {!canManage ? (
         <Notice tone="neutral" icon="lock" title="You cannot set up reports">
-          Ask an administrator at your funder to give you the role that sets up reports.
+          Ask an administrator at your organisation to give you the role that sets up reports.
         </Notice>
       ) : reportId === undefined ? (
         <Form before={null} />

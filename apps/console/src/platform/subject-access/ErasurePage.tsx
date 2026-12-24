@@ -35,7 +35,7 @@ import { SUBJECT_ACCESS_PATH, erasureStatusPath, personPath } from './paths.ts';
 
 const reasonLabels: Record<ErasureReason, string> = {
   subject_request: 'The person asked for their data to be erased',
-  tenant_instruction: 'Your funder has decided to erase it',
+  tenant_instruction: 'Your organisation has decided to erase it',
 };
 
 const consequences = [

@@ -203,7 +203,7 @@ test.describe('route announcements', () => {
     page,
   }) => {
     await page.goto('/northfield/settings?view=first');
-    const name = page.getByRole('textbox', { name: 'Funder name' });
+    const name = page.getByRole('textbox', { name: 'Organisation name' });
     await expect(name).toBeVisible();
     await name.focus();
     // Another history entry for the same page: stepping back and forward between

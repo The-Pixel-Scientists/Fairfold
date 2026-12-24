@@ -133,7 +133,7 @@ function SaveForm({ query, onSaved }: SaveFormProps) {
       <FormField
         id="name"
         label="Name"
-        hint="Everyone at your funder sees it. Do not put a person's name in it."
+        hint="Everyone at your organisation sees it. Do not put a person's name in it."
         error={form.errorFor('name')}
       >
         <Input name="name" autoComplete="off" />
@@ -224,7 +224,7 @@ export function SavedViews({ query, onOpen }: SavedViewsProps) {
         open={saving}
         onOpenChange={setSaving}
         title="Save view"
-        description="Saves the filters and the order the list shows now, with every column, so anyone at your funder can open them again."
+        description="Saves the filters and the order the list shows now, with every column, so anyone at your organisation can open them again."
       >
         {saving && (
           <SaveForm

@@ -276,7 +276,7 @@ describe('who may open the settings', () => {
     openConsole('/northfield/settings/look');
 
     expect(await heading('Settings')).toBeTruthy();
-    expect(screen.getByText("You cannot change this funder's settings")).toBeTruthy();
+    expect(screen.getByText('You cannot change these settings')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: 'Brand colour' })).toBeNull();
     expect(sent.map(({ key }) => key)).toEqual([SESSION]);
   });

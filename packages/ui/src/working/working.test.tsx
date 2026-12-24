@@ -32,7 +32,7 @@ const session: SessionData = {
   mfa: 'complete',
   expiresAt: '2099-01-01T00:00:00.000Z',
   user: { email: 'ada@example.org' },
-  permissions: [],
+  permissions: ['party.records.read'],
   activeMembership: northfield,
   memberships: [northfield],
 };

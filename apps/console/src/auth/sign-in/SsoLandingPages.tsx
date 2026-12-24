@@ -26,7 +26,7 @@ const reasons: Record<string, string> = {
   not_invited:
     'You are not on the team yet. Ask an administrator to invite you, then sign in through your organisation again.',
   foreign_domain:
-    'Your organisation signed you in with an email address this funder has not set up for single sign-on. Sign in with your password, or ask your administrator.',
+    'Your organisation signed you in with an email address that is not set up here for single sign-on. Sign in with your password, or ask your administrator.',
   email_missing:
     'Your organisation did not share a confirmed email address. Ask your administrator to send the email claim.',
   provider_refused: "Your organisation's sign-in did not finish. Try again in a few minutes.",

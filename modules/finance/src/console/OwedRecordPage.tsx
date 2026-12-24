@@ -64,7 +64,7 @@ import {
   ReceiptDialog,
   ReminderDialog,
 } from './owed-dialogs.tsx';
-import { None, PaymentsScreen, useParam } from './owed-parts.tsx';
+import { None, PaymentsScreen, SourceLink, useParam } from './owed-parts.tsx';
 import { accountsRecordPath, OWED_PATH, PAYMENTS_PATH } from './paths.ts';
 import { chaseTones, count, formatDate, owedTones, pounds, writeOffTones } from './words.ts';
 
@@ -550,7 +550,7 @@ function OwedRecord({ loaded, kinds }: { loaded: OwedDetail; kinds: readonly Owe
               : [
                   {
                     term: 'From the grant',
-                    value: <Link to={owed.grant.path}>{owed.grant.title}</Link>,
+                    value: <SourceLink to={owed.grant.path}>{owed.grant.title}</SourceLink>,
                   },
                 ]),
             ...(owed.accountsRecordId !== null && canSeeAccounts

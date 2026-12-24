@@ -43,7 +43,7 @@ export const words: Record<ExportKind, ExportWords> = {
 /** What a failed job says, by the worker's failure code, and what to do next. */
 const failures: Record<string, string> = {
   requester_cannot_read:
-    'You no longer have access to what this includes. Ask an administrator at your funder to check your roles.',
+    'You no longer have access to what this includes. Ask an administrator at your organisation to check your roles.',
   not_found: 'Something it included has been removed. Choose again and start a new one.',
   precondition_failed: 'The saved view or an application has changed. Start a new one.',
 };

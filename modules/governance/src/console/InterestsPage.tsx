@@ -17,6 +17,8 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { PersonField } from '@pixel-scientists/ui/tool';
+import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useId, useState } from 'react';
 
 import {
@@ -31,8 +33,7 @@ import { loadInterests } from './loaders.ts';
 import { FormDialog, Gate, RemoveDialog, RowButton } from './Page.tsx';
 import { GOVERNANCE_PATH } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
-import { OrganisationField, PersonField } from './PersonPicker.tsx';
-import type { FoundPerson } from './PersonPicker.tsx';
+import { OrganisationField } from './OrganisationField.tsx';
 import { naming, topField } from './problems.ts';
 import { formatDay, personWords } from './words.ts';
 

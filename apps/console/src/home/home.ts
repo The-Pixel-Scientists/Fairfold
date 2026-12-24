@@ -36,6 +36,8 @@ import { getAtlasTodo } from '@pixel-scientists/atlas/contracts';
 import { getFinderTodo } from '@pixel-scientists/finder/contracts';
 import { getProfile } from '@pixel-scientists/passport/contracts';
 import type { TodoKind } from '@pixel-scientists/passport/contracts';
+import { getRecruitmentOverview } from '@pixel-scientists/people/contracts';
+import { getVolunteerOverview } from '@pixel-scientists/volunteers/contracts';
 import {
   getBreachOverview,
   getDpiaOverview,
@@ -160,6 +162,8 @@ const PARTS = {
   accounts: { name: 'your accounts package', waits: true },
   fundingMap: { name: 'the Funding Map', waits: true },
   bids: { name: 'your bids', waits: true },
+  volunteers: { name: 'volunteering', waits: true },
+  recruitment: { name: 'recruitment', waits: true },
   funds: { name: 'funds', waits: true },
   checks: { name: 'due diligence checks', waits: true },
   matches: { name: 'sanctions matches', waits: true },
@@ -216,6 +220,8 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     accounts,
     fundingMap,
     bids,
+    volunteers,
+    recruitment,
     dashboards,
     field,
     casework,
@@ -279,6 +285,13 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     on('atlas') && can('atlas.map.read') ? settle('fundingMap', callApi(getAtlasTodo, {})) : null,
     // Bids waiting to be signed off are already among the approvals above.
     on('finder') && can('finder.bids.manage') ? settle('bids', callApi(getFinderTodo, {})) : null,
+    on('volunteers') && can('volunteers.records.manage')
+      ? settle('volunteers', callApi(getVolunteerOverview, {}))
+      : null,
+    // Whoever only scores has their own candidates here, and nothing else.
+    on('people') && can('people.candidates.read')
+      ? settle('recruitment', callApi(getRecruitmentOverview, {}))
+      : null,
     on('insight') && can('insight.reports.read')
       ? settle('dashboards', callApi(listDashboards, {}))
       : null,
@@ -705,6 +718,64 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         detail: 'The Funding Map still shows the last good copy.',
         to: '/funding-map/sources',
         action: 'See why',
+      });
+    }
+  }
+  if (volunteers !== null) {
+    const { waiting } = volunteers;
+    add({
+      key: 'volunteer_applications',
+      tone: 'warning',
+      count: waiting.applications,
+      one: 'person has applied to volunteer',
+      other: 'people have applied to volunteer',
+      detail: 'Each is waiting to hear what happens next.',
+      to: '/volunteers/applications',
+      action: 'Answer them',
+    });
+    add({
+      key: 'volunteer_checks',
+      tone: 'warning',
+      count: waiting.lapsed,
+      one: 'volunteer check has lapsed',
+      other: 'volunteer checks have lapsed',
+      detail: 'A reference, a check or training their role asks for is out of date.',
+      to: '/volunteers/checks?state=lapsed',
+      action: 'See whose',
+    });
+    add({
+      key: 'volunteer_records',
+      tone: 'info',
+      count: waiting.hours + waiting.attendance,
+      one: 'record of volunteers’ time to finish',
+      other: 'records of volunteers’ time to finish',
+      detail: 'Hours to confirm, and shifts with who came still to record.',
+      to: '/volunteers',
+      action: 'Finish them',
+    });
+  }
+  if (recruitment !== null) {
+    const { waiting } = recruitment;
+    add({
+      key: 'candidates_to_score',
+      tone: 'warning',
+      count: waiting.mine,
+      one: 'candidate for you to score',
+      other: 'candidates for you to score',
+      detail: 'You are on the panel for the job.',
+      to: '/recruitment/scoring',
+      action: 'Score them',
+    });
+    if (can('people.candidates.manage')) {
+      add({
+        key: 'recruitment_steps',
+        tone: 'info',
+        count: waiting.noSlot + waiting.attendance + waiting.checksToSee + waiting.noOutcome,
+        one: 'recruitment step to finish',
+        other: 'recruitment steps to finish',
+        detail: 'Interview times, who came, checks to see and outcomes to give.',
+        to: '/recruitment',
+        action: 'See which',
       });
     }
   }

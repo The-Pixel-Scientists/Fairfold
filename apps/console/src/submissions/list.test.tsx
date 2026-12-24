@@ -264,7 +264,7 @@ describe('the submissions list', () => {
     ).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Submissions' })).toBeTruthy();
     expect(
-      screen.getByText('Ask an administrator at your funder to give you access.'),
+      screen.getByText('Ask an administrator at your organisation to give you access.'),
     ).toBeTruthy();
     expect(sent.map(({ key }) => key)).toEqual([SESSION]);
   });

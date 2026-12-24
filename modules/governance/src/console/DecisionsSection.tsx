@@ -15,6 +15,7 @@ import {
   Textarea,
   useSubmit,
 } from '@pixel-scientists/ui';
+import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useId, useState } from 'react';
 
 import {
@@ -28,7 +29,7 @@ import {
 } from '../contracts/index.ts';
 import type { Decision, Member, VoteChoice } from '../contracts/index.ts';
 import { refuse } from './forms.ts';
-import { OrganisationField, type FoundPerson } from './PersonPicker.tsx';
+import { OrganisationField } from './OrganisationField.tsx';
 import { FormDialog, RemoveDialog, Section } from './Page.tsx';
 import { meetingPath } from './paths.ts';
 import { naming, topField } from './problems.ts';

@@ -55,7 +55,7 @@ test.describe('opening the settings', () => {
     await expect(h1(page, 'General settings')).toBeFocused();
     await expect(page).toHaveTitle(`General settings ${SUFFIX}`);
     await expect(page).toHaveURL(/\/northfield\/settings$/);
-    await expect(page.getByRole('textbox', { name: 'Funder name' })).toHaveValue(
+    await expect(page.getByRole('textbox', { name: 'Organisation name' })).toHaveValue(
       'Northfield Foundation',
     );
     await expect(page.getByRole('combobox', { name: 'Time zone' })).toHaveValue('Europe/London');
@@ -89,7 +89,7 @@ test.describe('opening the settings', () => {
     await page.goto('/northfield/settings');
 
     await expect(h1(page, 'Settings')).toBeVisible();
-    await expect(page.getByText("You cannot change this funder's settings")).toBeVisible();
+    await expect(page.getByText('You cannot change these settings')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0);
   });
 
@@ -114,7 +114,7 @@ test.describe('opening the settings', () => {
     busy = false;
     await page.getByRole('button', { name: 'Try again' }).click();
 
-    await expect(page.getByRole('textbox', { name: 'Funder name' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Organisation name' })).toBeVisible();
   });
 });
 
@@ -124,7 +124,9 @@ test.describe('general settings', () => {
   }) => {
     const { sent } = await stubSettings(page);
     await page.goto('/northfield/settings');
-    await page.getByRole('textbox', { name: 'Funder name' }).fill('Northfield Community Trust');
+    await page
+      .getByRole('textbox', { name: 'Organisation name' })
+      .fill('Northfield Community Trust');
     await page.getByRole('combobox', { name: 'Time zone' }).selectOption('Europe/Paris');
     await page.getByRole('combobox', { name: 'Financial year starts in' }).selectOption('January');
 
@@ -154,7 +156,7 @@ test.describe('general settings', () => {
       ),
     });
     await page.goto('/northfield/settings');
-    await page.getByRole('textbox', { name: 'Funder name' }).fill('!!!');
+    await page.getByRole('textbox', { name: 'Organisation name' }).fill('!!!');
 
     await page.getByRole('button', { name: 'Save settings' }).click();
 
@@ -163,7 +165,7 @@ test.describe('general settings', () => {
     await expect(summary).toContainText(
       'Enter a name that includes at least one letter or number.',
     );
-    await expect(page.getByRole('textbox', { name: 'Funder name' })).toHaveAttribute(
+    await expect(page.getByRole('textbox', { name: 'Organisation name' })).toHaveAttribute(
       'aria-invalid',
       'true',
     );
@@ -350,7 +352,7 @@ test.describe('leaving with changes that are not saved', () => {
     const native = watchNativeDialogs(page);
     await stubSettings(page);
     await page.goto('/northfield/settings');
-    await page.getByRole('textbox', { name: 'Funder name' }).fill('Northfield Trust');
+    await page.getByRole('textbox', { name: 'Organisation name' }).fill('Northfield Trust');
 
     await page
       .getByRole('navigation', { name: 'Settings' })
@@ -365,7 +367,7 @@ test.describe('leaving with changes that are not saved', () => {
     await dialog.getByRole('button', { name: 'Stay on this page' }).click();
 
     await expect(page).toHaveURL(/\/northfield\/settings$/);
-    await expect(page.getByRole('textbox', { name: 'Funder name' })).toHaveValue(
+    await expect(page.getByRole('textbox', { name: 'Organisation name' })).toHaveValue(
       'Northfield Trust',
     );
     await expect(
@@ -378,7 +380,7 @@ test.describe('leaving with changes that are not saved', () => {
     const native = watchNativeDialogs(page);
     await stubSettings(page);
     await page.goto('/northfield/settings');
-    await page.getByRole('textbox', { name: 'Funder name' }).fill('Northfield Trust');
+    await page.getByRole('textbox', { name: 'Organisation name' }).fill('Northfield Trust');
     await page
       .getByRole('navigation', { name: 'Settings' })
       .getByRole('link', { name: 'Modules' })
@@ -404,7 +406,7 @@ test.describe('leaving with changes that are not saved', () => {
       .getByRole('navigation', { name: 'Main' })
       .getByRole('link', { name: 'Settings' })
       .click();
-    await page.getByRole('textbox', { name: 'Funder name' }).fill('Northfield Trust');
+    await page.getByRole('textbox', { name: 'Organisation name' }).fill('Northfield Trust');
 
     await page.goBack();
 
@@ -420,7 +422,7 @@ test.describe('leaving with changes that are not saved', () => {
   test('does not ask once the changes are saved', async ({ page }) => {
     await stubSettings(page);
     await page.goto('/northfield/settings');
-    await page.getByRole('textbox', { name: 'Funder name' }).fill('Northfield Trust');
+    await page.getByRole('textbox', { name: 'Organisation name' }).fill('Northfield Trust');
     await page.getByRole('button', { name: 'Save settings' }).click();
     await expect(page.getByText('Settings saved.')).toBeVisible();
 

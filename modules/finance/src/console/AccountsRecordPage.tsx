@@ -40,7 +40,7 @@ import {
   putBackRecord,
   retryRecord,
 } from './loaders.ts';
-import { PaymentsScreen, useParam } from './owed-parts.tsx';
+import { PaymentsScreen, SourceLink, useParam } from './owed-parts.tsx';
 import {
   ACCOUNTS_PATH,
   ACCOUNTS_RECORDS_PATH,
@@ -142,7 +142,7 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
                 record.path === null ? (
                   record.detail
                 ) : (
-                  <Link to={record.path}>{record.detail}</Link>
+                  <SourceLink to={record.path}>{record.detail}</SourceLink>
                 ),
             },
             { term: 'Dated', value: formatDate(record.dated) },

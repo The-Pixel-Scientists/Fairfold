@@ -97,7 +97,7 @@ function Export({ requestId }: { requestId: string }) {
     <SettingsLayout>
       <PageHeader
         title="Subject access export"
-        description="Everything your funder stores about one person, as one JSON file."
+        description="Everything your organisation stores about one person, as one JSON file."
       />
       <p role="status" className="sr-only">
         {state.status === 'ready' && state.changed ? finalWords[state.value.status] : ''}

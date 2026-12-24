@@ -179,7 +179,7 @@ describe('the programmes page', () => {
       await screen.findByRole('heading', { level: 2, name: 'You cannot set up programmes' }),
     ).toBeTruthy();
     expect(
-      screen.getByText('Ask an administrator at your funder to give you access.'),
+      screen.getByText('Ask an administrator at your organisation to give you access.'),
     ).toBeTruthy();
     expect(screen.queryByText(/role/)).toBeNull();
     expect(sent.map(({ key }) => key)).toEqual([SESSION]);

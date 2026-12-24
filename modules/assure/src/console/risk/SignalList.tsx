@@ -4,7 +4,7 @@
 // and what the funder's own rules ask for next. A signal asks a member to
 // look; it never decides anything.
 
-import { Link, Tag } from '@pixel-scientists/ui';
+import { PermittedLink, Tag } from '@pixel-scientists/ui';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import type { Signal } from '../../contracts/index.ts';
@@ -64,8 +64,13 @@ function Detail({ signal }: { signal: Signal }) {
         <ul className="flex flex-col gap-1">
           {signal.overdue.map((report) => (
             <li key={`${report.applicationId}-${report.dueOn}-${report.title}`}>
-              <Link to={`/submissions/${report.applicationId}`}>{report.title}</Link>, due{' '}
-              {formatDay(report.dueOn)}
+              <PermittedLink
+                permission="grants.applications.read"
+                to={`/submissions/${report.applicationId}`}
+              >
+                {report.title}
+              </PermittedLink>
+              , due {formatDay(report.dueOn)}
             </li>
           ))}
         </ul>

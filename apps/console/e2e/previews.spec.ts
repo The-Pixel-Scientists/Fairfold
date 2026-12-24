@@ -400,7 +400,7 @@ test.describe('on Settings', () => {
   test('@gallery each tab opens and shows its own section', async ({ page }) => {
     await page.goto('/dev/preview/settings');
     const sections = [
-      { tab: 'General', heading: 'Funder details' },
+      { tab: 'General', heading: 'Organisation details' },
       { tab: 'Look and logo', heading: 'Brand colour and preset' },
       { tab: 'Modules', heading: 'Available modules' },
     ];

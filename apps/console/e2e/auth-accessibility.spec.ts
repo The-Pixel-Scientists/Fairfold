@@ -303,21 +303,21 @@ const screens: Screen[] = [
       await stubSignedIn(page, { memberships: [northfield, eastmere] });
       await page.goto('/northfield/');
       await unfoldAccount(page);
-      await expect(page.getByRole('button', { name: 'Switch funder' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Switch organisation' })).toBeVisible();
     },
   },
   {
-    name: 'switch funder dialog',
+    name: 'switch organisation dialog',
     open: async (page) => {
       await stubSignedIn(page, { memberships: [northfield, eastmere] });
       await page.goto('/northfield/');
       await unfoldAccount(page);
-      await page.getByRole('button', { name: 'Switch funder' }).click();
-      await expect(page.getByRole('dialog', { name: 'Switch funder' })).toBeVisible();
+      await page.getByRole('button', { name: 'Switch organisation' }).click();
+      await expect(page.getByRole('dialog', { name: 'Switch organisation' })).toBeVisible();
     },
   },
   {
-    name: 'switch funder dialog with an error',
+    name: 'switch organisation dialog with an error',
     open: async (page) => {
       await stubSignedIn(
         page,
@@ -326,7 +326,7 @@ const screens: Screen[] = [
       );
       await page.goto('/northfield/');
       await unfoldAccount(page);
-      await page.getByRole('button', { name: 'Switch funder' }).click();
+      await page.getByRole('button', { name: 'Switch organisation' }).click();
       await page.getByRole('button', { name: 'Switch to Eastmere Trust' }).click();
       await expect(page.getByRole('alert')).toContainText('You cannot switch to this funder.');
     },

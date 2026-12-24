@@ -146,7 +146,7 @@ test.describe('setting up a programme', () => {
       page.getByRole('heading', { level: 2, name: 'You cannot set up programmes' }),
     ).toBeVisible();
     await expect(
-      page.getByText('Ask an administrator at your funder to give you access.'),
+      page.getByText('Ask an administrator at your organisation to give you access.'),
     ).toBeVisible();
     expect(new Set(funder.sent.map(({ key }) => key))).toEqual(new Set(['GET /auth/session']));
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([

@@ -145,7 +145,7 @@ export function RoundForm({
 
   const zone =
     saved === undefined
-      ? "In your funder's time zone, which the round shows once it is added"
+      ? "In your organisation's time zone, which the round shows once it is added"
       : `In the ${saved.timeZone} time zone`;
 
   return (

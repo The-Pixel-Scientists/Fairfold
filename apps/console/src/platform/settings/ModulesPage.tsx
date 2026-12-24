@@ -71,7 +71,7 @@ function ModuleList({ initial }: { initial: readonly ModuleState[] }) {
   return (
     <SettingsCard title="Available modules">
       <p className="text-body text-muted">
-        Switch a module off to hide it from everyone at your funder. Nothing is deleted.
+        Switch a module off to hide it from everyone at your organisation. Nothing is deleted.
       </p>
       <ul role="list" className="flex flex-col divide-y divide-divider">
         {states.map(({ module, enabled }) => (
@@ -122,7 +122,7 @@ function ModuleList({ initial }: { initial: readonly ModuleState[] }) {
           if (!open) setAsking(null);
         }}
         title={`Switch off ${label}?`}
-        description={`Nobody at your funder can use ${label} while it is off. Nothing is deleted: its data stays and returns when you switch ${label} on again.`}
+        description={`Nobody at your organisation can use ${label} while it is off. Nothing is deleted: its data stays and returns when you switch ${label} on again.`}
         actions={
           <>
             <Button

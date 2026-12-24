@@ -655,6 +655,68 @@ describe('the console home', () => {
     expect(sent.some(({ key }) => key.includes('bid-manager'))).toBe(false);
   });
 
+  it('tells whoever looks after volunteers and vacancies what is waiting', async () => {
+    const answers = (roles: ('volunteer_coordinator' | 'recruiter' | 'reviewer')[]) => ({
+      [SESSION]: ok(consoleSession({ roles, modules: ['volunteers', 'people'] })),
+      'GET /console/volunteering/overview': ok({
+        setUp: true,
+        now: { active: 9, applying: 3, openRoles: 2, minutesLastYear: 0 },
+        waiting: {
+          applications: 3,
+          hours: 2,
+          claimsToCheck: 0,
+          claimsToApprove: 0,
+          claimsToPay: 0,
+          lapsingSoon: 1,
+          lapsed: 1,
+          missing: 0,
+          attendance: 2,
+          placesToFill: 5,
+        },
+        applications: [],
+        shifts: [],
+        evidence: [],
+      }),
+      'GET /console/recruitment/overview': ok({
+        setUp: true,
+        timeZone: 'Europe/London',
+        now: { openVacancies: 1, candidates: 4, interviewsThisWeek: 0, offersOut: 1 },
+        waiting: {
+          toApprove: 0,
+          toAdvertise: 0,
+          toSift: 2,
+          mine: 1,
+          siftToFinish: 0,
+          noSlot: 1,
+          attendance: 0,
+          offersToAnswer: 1,
+          checksToSee: 1,
+          noOutcome: 0,
+          clearing: 0,
+        },
+        vacancies: [],
+        candidates: [],
+        interviews: [],
+      }),
+    });
+    stubApi(answers(['volunteer_coordinator', 'recruiter']));
+    const { unmount } = openConsole('/northfield/');
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles).toHaveLength(5);
+    expect(titles[0]).toContain('3 people have applied to volunteer');
+    expect(titles[1]).toContain('1 volunteer check has lapsed');
+    expect(titles[2]).toContain('1 candidate for you to score');
+    expect(titles[3]).toContain('4 records of volunteers’ time to finish');
+    expect(titles[4]).toContain('2 recruitment steps to finish');
+    unmount();
+
+    const sent = stubApi(answers(['reviewer']));
+    openConsole('/northfield/');
+    await screen.findByRole('heading', { name: 'Home' });
+    expect(sent.some(({ key }) => /volunteering|recruitment/.test(key))).toBe(false);
+  });
+
   it('gives someone who reads reports their dashboards, latest changed first', async () => {
     const dashboard = (n: number, updatedAt: string) => ({
       id: `5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,

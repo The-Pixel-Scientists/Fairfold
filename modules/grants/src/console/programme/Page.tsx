@@ -40,7 +40,7 @@ export function ManagePage({ title, children }: { title: string; children: React
             yourself, or to whoever should set this up, on the <Link to="/team">Team</Link> page.
           </p>
         ) : (
-          <p>Ask an administrator at your funder to give you access.</p>
+          <p>Ask an administrator at your organisation to give you access.</p>
         )}
       </EmptyState>
     </div>

@@ -11,7 +11,7 @@ export interface DialogProps {
   open: boolean;
   /** Called with false when the person presses Escape or clicks outside. Close the dialog there, or keep it open. */
   onOpenChange: (open: boolean) => void;
-  /** Names the dialog by what it is for, for example "Switch funder". */
+  /** Names the dialog by what it is for, for example "Switch organisation". */
   title: string;
   /** Says what the dialog asks. It is read out when the dialog opens. */
   description?: ReactNode;

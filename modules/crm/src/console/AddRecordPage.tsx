@@ -59,13 +59,13 @@ const words = {
   organisation: {
     title: 'Add an organisation',
     description:
-      'Add an organisation your funder works with. We check first for records that look like it, so you do not add one twice.',
+      'Add an organisation you work with. We check first for records that look like it, so you do not add one twice.',
     one: 'organisation',
   },
   person: {
     title: 'Add a person',
     description:
-      'Add a person your funder works with. We check first for records that look like them, so you do not add one twice.',
+      'Add a person you work with. We check first for records that look like them, so you do not add one twice.',
     one: 'person',
   },
 } as const;

@@ -167,7 +167,7 @@ function Content({ initial }: { initial: PublicationRun }) {
       )}
       {draft && run.state !== 'failed' && (
         <Notice tone="warning" title="This is a draft">
-          A named person at your funder must check it before it is used.
+          A named person at your organisation must check it before it is used.
         </Notice>
       )}
       <SummaryList

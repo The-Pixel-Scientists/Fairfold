@@ -31,7 +31,7 @@ const states: SettingsState[] = [
     name: 'general settings',
     open: async (page) => {
       await page.goto('/northfield/settings');
-      await expect(page.getByRole('textbox', { name: 'Funder name' })).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'Organisation name' })).toBeVisible();
     },
   },
   {
@@ -66,7 +66,7 @@ const states: SettingsState[] = [
       }),
     open: async (page) => {
       await page.goto('/northfield/settings');
-      await page.getByRole('textbox', { name: 'Funder name' }).fill('!!!');
+      await page.getByRole('textbox', { name: 'Organisation name' }).fill('!!!');
       await page.getByRole('button', { name: 'Save settings' }).click();
       await expect(summary(page)).toBeFocused();
     },
@@ -75,7 +75,9 @@ const states: SettingsState[] = [
     name: 'general settings after saving',
     open: async (page) => {
       await page.goto('/northfield/settings');
-      await page.getByRole('textbox', { name: 'Funder name' }).fill('Northfield Community Trust');
+      await page
+        .getByRole('textbox', { name: 'Organisation name' })
+        .fill('Northfield Community Trust');
       await page.getByRole('button', { name: 'Save settings' }).click();
       await expect(page.getByText('Settings saved.')).toBeVisible();
     },
@@ -84,7 +86,7 @@ const states: SettingsState[] = [
     name: 'the dialog before leaving with unsaved changes',
     open: async (page) => {
       await page.goto('/northfield/settings');
-      await page.getByRole('textbox', { name: 'Funder name' }).fill('Northfield Trust');
+      await page.getByRole('textbox', { name: 'Organisation name' }).fill('Northfield Trust');
       // The list of settings pages is folded away where there is no room for it.
       const all = page.getByRole('button', { name: 'All settings' });
       if (await all.isVisible()) await all.click();
@@ -257,7 +259,7 @@ const states: SettingsState[] = [
     open: async (page) => {
       await page.goto('/northfield/settings');
       await expect(h1(page, 'Settings')).toBeVisible();
-      await expect(page.getByText("You cannot change this funder's settings")).toBeVisible();
+      await expect(page.getByText('You cannot change these settings')).toBeVisible();
     },
   },
 ];

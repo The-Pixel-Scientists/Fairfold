@@ -2,12 +2,12 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { FormField, Input, Select, Textarea } from '@pixel-scientists/ui';
+import type { FoundPerson } from '@pixel-scientists/ui/tool';
 
 import { placeLegalHold, updateLegalHold } from '../../contracts/index.ts';
 import type { LegalHold } from '../../contracts/index.ts';
 import { ActionDialog, Options, refuse, text } from '../parts.tsx';
 import { PersonField } from '../PersonField.tsx';
-import type { FoundPerson } from '../PersonField.tsx';
 import { holdReasonWords } from '../words.ts';
 
 interface Props {

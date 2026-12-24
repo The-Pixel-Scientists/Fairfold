@@ -79,7 +79,7 @@ describe('the retention page', () => {
     expect(first.getByText('1 year')).toBeTruthy();
     expect(first.getByText('Default')).toBeTruthy();
     const second = rowOf(/notes/);
-    expect(second.getByText('Your funder')).toBeTruthy();
+    expect(second.getByText('Your organisation')).toBeTruthy();
     expect(second.getByText(/^35 days/)).toBeTruthy();
     await expectTitle('Data retention – Fairfold console');
   });
@@ -108,7 +108,7 @@ describe('the retention page', () => {
     expect(await screen.findByText('Audit log period saved.')).toBeTruthy();
     expect(sent.find(({ key }) => key === CHANGE)?.body).toEqual({ days: 3650 });
     expect(rowOf(/Audit log/).getByText('10 years')).toBeTruthy();
-    expect(rowOf(/Audit log/).getByText('Your funder')).toBeTruthy();
+    expect(rowOf(/Audit log/).getByText('Your organisation')).toBeTruthy();
     await waitFor(() => {
       expect(document.activeElement).toBe(
         screen.getByRole('button', { name: 'Change period for Audit log' }),

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Chooses a person from the shared record through the platform search, so a
-// record never names an id someone typed. The term goes in the request
-// body and is never kept.
+// Chooses a person, or an organisation, from the shared record through the
+// platform search, so a record never names an id someone typed. The term goes
+// in the request body and is never kept.
 
 import { call } from '@pixel-scientists/domain/api';
 import {
@@ -10,8 +10,10 @@ import {
   normaliseSearchTerm,
   searchTerm,
 } from '@pixel-scientists/domain/platform/search';
-import { Combobox, asProblem } from '../index.ts';
 import { useEffect, useState } from 'react';
+
+import { Combobox, NeedsSharedRecord, asProblem, useCan } from '../index.ts';
+import type { PartyKind } from '../index.ts';
 
 export interface FoundPerson {
   id: string;
@@ -25,24 +27,28 @@ interface Outcome {
 }
 
 const DEBOUNCE_MS = 250;
-const KIND = 'party.person';
 
-/** People by name or email, for a member who may read the shared record. */
-async function findPeople(term: string): Promise<readonly FoundPerson[]> {
+/** People by name or email, or organisations by name, for a member who may read the shared record. */
+async function findParties(term: string, kind: PartyKind): Promise<readonly FoundPerson[]> {
   const found = await call(searchTerm, { body: { term, modules: ['party'] } });
   if (found.audience !== 'staff') return [];
-  return found.groups.flatMap((group) => group.results).filter((result) => result.kind === KIND);
+  return found.groups.flatMap((group) => group.results).filter((result) => result.kind === kind);
 }
 
-export function PersonPicker({
-  label,
-  hint,
-  onPick,
-}: {
+interface PickerProps {
   label: string;
   hint: string;
+  kind?: PartyKind;
   onPick: (person: FoundPerson) => void;
-}) {
+}
+
+/** The search, or what to do about it for a member whose roles cannot read the shared record. */
+export function PersonPicker(props: PickerProps) {
+  if (!useCan('party.records.read')) return <NeedsSharedRecord label={props.label} />;
+  return <Picker {...props} />;
+}
+
+function Picker({ label, hint, kind = 'party.person', onPick }: PickerProps) {
   const [value, setValue] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const term = normaliseSearchTerm(value);
@@ -52,7 +58,7 @@ export function PersonPicker({
     if (!ready) return;
     let current = true;
     const timer = setTimeout(() => {
-      findPeople(term).then(
+      findParties(term, kind).then(
         (found) => {
           if (current) {
             setOutcome({
@@ -77,7 +83,7 @@ export function PersonPicker({
       current = false;
       clearTimeout(timer);
     };
-  }, [term, ready]);
+  }, [term, ready, kind]);
 
   const shown = ready && outcome?.term === term ? outcome : null;
   return (
@@ -86,7 +92,7 @@ export function PersonPicker({
       hint={hint}
       value={value}
       onValueChange={setValue}
-      groups={[{ id: KIND, label, options: shown?.found ?? [] }]}
+      groups={[{ id: kind, label, options: shown?.found ?? [] }]}
       loading={ready && shown === null}
       status={shown?.status ?? ''}
       onSelect={(id) => {

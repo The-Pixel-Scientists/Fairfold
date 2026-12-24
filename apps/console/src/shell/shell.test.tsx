@@ -201,7 +201,7 @@ describe('the console shell', () => {
     openConsole('/northfield/programmes');
     await heading('Programmes');
 
-    expect(screen.queryByRole('button', { name: 'Switch funder' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Switch organisation' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
   });
 });
@@ -215,17 +215,19 @@ describe('switching funder', () => {
     openConsole('/northfield/programmes');
     await heading('Programmes');
 
-    screen.getByRole('button', { name: 'Switch funder' }).focus();
+    screen.getByRole('button', { name: 'Switch organisation' }).focus();
     await user.keyboard('{Enter}');
 
-    const dialog = await screen.findByRole('dialog', { name: 'Switch funder' });
+    const dialog = await screen.findByRole('dialog', { name: 'Switch organisation' });
     expect(within(dialog).getAllByRole('button')).toHaveLength(1);
     expect(within(dialog).getByRole('button', { name: 'Switch to Eastmere Trust' })).toBeTruthy();
     await user.keyboard('{Escape}');
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Switch funder' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Switch organisation' }),
+    );
   });
 
   it('asks the API to switch, then opens the new funder address', async () => {
@@ -240,7 +242,7 @@ describe('switching funder', () => {
     openConsole('/northfield/programmes');
     await heading('Programmes');
 
-    await user.click(screen.getByRole('button', { name: 'Switch funder' }));
+    await user.click(screen.getByRole('button', { name: 'Switch organisation' }));
     await user.click(await screen.findByRole('button', { name: 'Switch to Eastmere Trust' }));
 
     await waitFor(() => {
@@ -256,7 +258,7 @@ describe('switching funder', () => {
     openConsole('/northfield/programmes');
     await heading('Programmes');
 
-    await user.click(screen.getByRole('button', { name: 'Switch funder' }));
+    await user.click(screen.getByRole('button', { name: 'Switch organisation' }));
     await user.click(await screen.findByRole('button', { name: 'Switch to Eastmere Trust' }));
 
     expect(await screen.findByRole('alert')).toBeTruthy();
@@ -307,12 +309,12 @@ describe('a signed-in person who is not working for this funder', () => {
 });
 
 describe('addresses outside a funder', () => {
-  it('tells someone at the root to use their funder link', async () => {
+  it('tells someone at the root to use their organisation’s link', async () => {
     openConsole('/');
 
-    expect(await heading("Use your funder's link")).toBeTruthy();
-    await expectTitle("Use your funder's link – Fairfold console");
-    expect(screen.getByText(/open the link your funder gave you/)).toBeTruthy();
+    expect(await heading("Use your organisation's link")).toBeTruthy();
+    await expectTitle("Use your organisation's link – Fairfold console");
+    expect(screen.getByText(/open the link you were given/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
   });
 

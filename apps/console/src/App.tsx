@@ -80,7 +80,11 @@ import { TenantProvider, tenantSlugOf } from './tenant.ts';
  * in `reservedSlugs`, or a funder could take the slug and shadow the page.
  */
 export const topLevelRoutes: readonly RouteDefinition[] = [
-  { path: '/', title: "Use your funder's link", load: () => import('./pages/NoFunderPage.tsx') },
+  {
+    path: '/',
+    title: "Use your organisation's link",
+    load: () => import('./pages/NoFunderPage.tsx'),
+  },
   // The component gallery is for development builds only. The production build drops it.
   ...(import.meta.env.DEV
     ? [

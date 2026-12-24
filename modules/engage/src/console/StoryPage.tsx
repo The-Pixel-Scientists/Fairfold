@@ -22,6 +22,8 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { PersonField } from '@pixel-scientists/ui/tool';
+import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -39,7 +41,6 @@ import { StoryHistory } from './History.tsx';
 import { loadStory } from './loaders.ts';
 import { ConfirmDialog, FormDialog, Gate, LinkButton, None, Section, useParam } from './Page.tsx';
 import { editStoryPath, ENGAGE_PATH, STORIES_PATH } from './paths.ts';
-import { PersonField, type FoundPerson } from './PersonPicker.tsx';
 import { StoryPictures } from './pictures/StoryPictures.tsx';
 import { naming, topField } from './problems.ts';
 import {
