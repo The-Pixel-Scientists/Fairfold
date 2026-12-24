@@ -343,8 +343,8 @@ signs in to the charity's own workspace, not the funder's.
 
 Hollinsea also runs two services of its own: one-to-one support, whose cases
 only the people on them can open, and digital coaching, which is open to
-everyone who works on cases. Case Management comes with v1.1, so there are no
-pictures of it here yet.
+everyone who works on cases. There are no pictures of Case
+Management here yet.
 
 **Owen Charlton, case worker**
 

@@ -1,6 +1,6 @@
 # Bid Manager
 
-**Built on main, for v1.1.** For organisations that apply for grants. It keeps
+**First version, new in v1.0.** For organisations that apply for grants. It keeps
 the funders they might ask, works out with them whether a fund is worth
 bidding for, sees each bid from an idea to a result, and shows how they have
 done over the years.

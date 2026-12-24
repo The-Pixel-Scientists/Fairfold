@@ -228,7 +228,7 @@ column is internal.
 | `governance_policy`                | Every policy, retired ones included, without its wording                   | `id`, `title`, `category`, `board_id`, `next_review_on`, `staff_read`, `trustees_read`, `retired_on`                                                            |
 | `governance_incident`              | Each incident, without its title or what happened                          | `id`, `kind`, `severity`, `happened_on`, `reported_on`, `risk_id`, `closed_on`                                                                                  |
 
-The last four joined version 1 in v1.1. `likelihood` and `impact` run from 1
+The last four joined version 1 in v1.0. `likelihood` and `impact` run from 1
 to 5, and `severity` from 1, the least serious, to 4: your own words for each
 level are in the register settings.
 

@@ -1,15 +1,14 @@
 # Governance
 
-**A first version is part of v1.0:** boards and
-groups and who sits on them, their meetings and decisions with each
-member's vote, the register of interests, and who may approve what. The
-registers of risks, policies and incidents and the trustees' own pages follow
-in v1.1.
+**Part of v1.0:** boards and groups and who sits on them, their meetings and
+decisions with each member's vote, the register of interests, who may approve
+what, the registers of risks, policies and incidents, and the trustees' own
+pages.
 
 Trustee boards, board packs, decisions, conflicts of interest, risks, policies
 and incidents in one place.
 
-Like every Fairfold tool, Governance will work on its own or
+Like every Fairfold tool, Governance works on its own or
 alongside the others. It runs on the shared platform: accounts and
 permissions, an audit log, the shared record of organisations and people, and
 the data warehouse. See the [project README](../../README.md) for the whole

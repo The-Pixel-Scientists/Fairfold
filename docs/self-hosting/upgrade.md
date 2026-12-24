@@ -58,7 +58,7 @@ old folder had, stop: copy that file across from the old folder or your
 escrow instead, because a new value cannot read what the old one protected.
 Add any new secret to your escrow copy.
 
-**Coming from v1.0 or earlier,** `install` also makes a certificate for the
+**Coming from v0.12.3 or earlier,** `install` also makes a certificate for the
 database, because from this release every connection to it is encrypted
 ([The database connection](install.md#the-database-connection)). The first
 command that uses the database, normally the backup `upgrade` starts with,

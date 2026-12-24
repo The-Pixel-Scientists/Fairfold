@@ -1,6 +1,6 @@
 # Case Management
 
-**A first version is built, for v1.1.**
+**First version, new in v1.0.**
 
 Case Management is for organisations that support people directly: advice,
 housing, mentoring, family support. A case runs from a referral to its close,

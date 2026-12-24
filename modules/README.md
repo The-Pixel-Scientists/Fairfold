@@ -12,15 +12,10 @@ A module owns its own database schema and reaches the platform and other
 modules only through published contracts
 ([ADR 0016](../docs/adr/0016-modular-suite-and-shared-warehouse.md)).
 
-Grants is the first tool, with the shared record. The wave 1 tools
-(`crm`, `assure`, `forms`, `privacy` and `insight`) have first versions on
-synthetic data, and so have the wave 2 tools (`finance`, `impact`, `governance`,
-`engage` and `connect`), `funds`, `volunteers`, `field`, `passport`, `people`,
-`cases`, `atlas`, `finder`, `dca`, `fundraising` and `membership`. The other folders
-are placeholders for planned tools, registered in the code and hidden until each is
-finished. The [project README](../README.md#the-fairfold-suite)
-lists them all, and the [roadmap](../docs/ROADMAP.md) says when each is
-planned.
+Every tool here is part of v1.0 but one: `assist` only holds a name, stays
+hidden, and is not being built. The
+[project README](../README.md#the-fairfold-suite) lists them all and says which
+are first versions.
 
 ## Adding a tool, and finishing one
 
