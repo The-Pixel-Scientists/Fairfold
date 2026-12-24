@@ -19,6 +19,7 @@ export { dcaSubjectRules } from './audit.ts';
 export type { AwardFacts, DcaContext, DcaDependencies, PaymentStanding } from './context.ts';
 export { dcaErasure } from './erasure.ts';
 export { dcaRepoint } from './repoint.ts';
+export { dcaSearch } from './search.ts';
 export { dcaSubjectData } from './subject-data.ts';
 export { projectTasks } from './tasks.ts';
 export { projectFrameworks } from './outcomes.ts';

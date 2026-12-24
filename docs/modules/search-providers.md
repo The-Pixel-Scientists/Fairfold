@@ -10,8 +10,8 @@ to every provider the caller may use. The design is in
 ## Today
 
 In use by party (organisations and people), grants (applications and
-grants), Bid Manager (bids and funders), Fund Accounting (funds), Volunteers
-(roles) and Recruitment (vacancies). A kind also needs its page and the
+grants), Bid Manager (bids and funders), Fund Accounting (funds), Activities
+(projects), Fundraising (campaigns), Volunteers (roles) and Recruitment (vacancies). A kind also needs its page and the
 permission it is found with in `apps/console/src/shell/search/addresses.ts`:
 a member who could find nothing gets no search box. The route is `POST /console/search`. The index for party is migration
 `0050_party_search`.

@@ -5,7 +5,9 @@
 // search is one line. Every provider is checked when the handler is made, so
 // the API does not start with one that breaks the rules.
 
+import { dcaSearch } from '@pixel-scientists/dca/server';
 import { finderSearch } from '@pixel-scientists/finder/server';
+import { fundraisingSearch } from '@pixel-scientists/fundraising/server';
 import { fundsSearch } from '@pixel-scientists/funds/server';
 import { grantsSearch } from '@pixel-scientists/grants/server';
 import { partySearch } from '@pixel-scientists/party/server';
@@ -23,6 +25,8 @@ export const searchEntries: readonly SearchEntry[] = [
   ...grantsSearch,
   ...finderSearch,
   ...fundsSearch,
+  ...dcaSearch,
+  ...fundraisingSearch,
   ...volunteersSearch,
   ...peopleSearch,
 ];

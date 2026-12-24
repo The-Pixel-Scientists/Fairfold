@@ -452,6 +452,58 @@ describe('the console home', () => {
     );
   });
 
+  it('shows a membership manager who is waiting, and how membership stands', async () => {
+    const overview = {
+      setUp: true,
+      currency: 'GBP',
+      now: {
+        members: 183,
+        organisations: 42,
+        owedMinor: 96_000,
+        paidMinor: 41_250,
+        comingEvents: 3,
+      },
+      waiting: {
+        applications: 4,
+        toApprove: 2,
+        unpaid: 6,
+        renewals: 11,
+        late: 5,
+        over: 1,
+        overdue: 7,
+        attendance: 1,
+        reviews: 0,
+        noContact: 0,
+      },
+      applications: [],
+      over: [],
+      events: [],
+    };
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['membership_manager'], modules: ['membership'] })),
+      'GET /console/membership/overview': ok(overview),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles[0]).toContain('4 membership applications to answer');
+    expect(titles[1]).toContain('1 member has run out of time to renew');
+    expect(titles[2]).toContain('7 membership payments are late');
+    expect(titles[3]).toContain('1 members’ event has no attendance recorded');
+    expect(titles).toHaveLength(4);
+
+    const { section, tiles } = await figuresOf('Membership');
+    expect(tiles).toEqual([
+      'Members183' + '42 of them organisations',
+      'Paid this month£412.50' + '£960 still owed',
+      'Due to renew soon11',
+    ]);
+    expect(section.getByRole('link', { name: 'Open membership' }).getAttribute('href')).toBe(
+      '/northfield/membership',
+    );
+  });
+
   it('shows a reviewer only their own reviews, and asks for nothing else', async () => {
     const sent = stubApi({
       [SESSION]: ok(consoleSession({ roles: ['reviewer'] })),

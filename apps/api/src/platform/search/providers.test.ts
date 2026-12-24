@@ -35,6 +35,8 @@ const sources: Record<string, Record<string, string>> = {
   'finder.bid': { title: 'finder.bid.title' },
   'finder.funder': { name: 'finder.funder.name' },
   'funds.fund': { name: 'funds.fund.name' },
+  'dca.project': { name: 'dca.project.name', reference: 'dca.project.reference' },
+  'fundraising.campaign': { name: 'fundraising.campaign.name' },
   'people.vacancy': { title: 'people.vacancy.title' },
   'volunteers.role': { title: 'volunteers.role.title' },
 };

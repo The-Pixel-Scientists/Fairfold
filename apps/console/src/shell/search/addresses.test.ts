@@ -30,6 +30,8 @@ describe('search addresses', () => {
     expect(addressFor(session, 'finder.bid', id)).toBe(`/bid-manager/bids/${id}`);
     expect(addressFor(session, 'finder.funder', id)).toBe(`/bid-manager/funders/${id}`);
     expect(addressFor(session, 'funds.fund', id)).toBe(`/funds/${id}`);
+    expect(addressFor(session, 'dca.project', id)).toBe(`/activities/projects/${id}`);
+    expect(addressFor(session, 'fundraising.campaign', id)).toBe(`/fundraising/campaigns/${id}`);
     expect(addressFor(session, 'volunteers.role', id)).toBe(`/volunteers/roles/${id}`);
     expect(addressFor(session, 'people.vacancy', id)).toBe(`/recruitment/vacancies/${id}`);
   });

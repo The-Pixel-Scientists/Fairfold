@@ -10,7 +10,9 @@ import type { SearchResponse } from '@pixel-scientists/domain/platform/search';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { projectRow } from '../../../../../packages/db/test/dca/fixtures.ts';
 import { addBidParts } from '../../../../../packages/db/test/finder/fixtures.ts';
+import { campaignRow } from '../../../../../packages/db/test/fundraising/fixtures.ts';
 import { addFund } from '../../../../../packages/db/test/funds/fixtures.ts';
 import { vacancyRow } from '../../../../../packages/db/test/people/fixtures.ts';
 import { roleRow } from '../../../../../packages/db/test/volunteers/fixtures.ts';
@@ -229,7 +231,7 @@ describe('what a search finds', () => {
 
 describe('the tools that have a record of their own to find', () => {
   const NAME = 'Pumpkinseed';
-  const tools = ['finder', 'funds', 'volunteers', 'people'] as const;
+  const tools = ['finder', 'funds', 'dca', 'fundraising', 'volunteers', 'people'] as const;
   const made = {} as Record<'a' | 'b', Record<string, string>>;
   let admin: Member;
 
@@ -242,6 +244,16 @@ describe('the tools that have a record of their own to find', () => {
         'finder.bid': bid,
         'finder.funder': funder,
         'funds.fund': await addFund(client, tenant, member, { name: `${name} fund` }),
+        'dca.project': await insertRow(
+          client,
+          'dca.project',
+          projectRow(tenant, member, { name: `${name} shed`, reference: 'PUMP-1' }),
+        ),
+        'fundraising.campaign': await insertRow(
+          client,
+          'fundraising.campaign',
+          campaignRow(tenant, member, { name: `${name} appeal` }),
+        ),
         'volunteers.role': await insertRow(
           client,
           'volunteers.role',
@@ -270,7 +282,7 @@ describe('the tools that have a record of their own to find', () => {
       ...group.results,
     ]);
     expect(Object.fromEntries(results.map(({ kind, id }) => [kind, id]))).toEqual(made.a);
-    expect(results).toHaveLength(5);
+    expect(results).toHaveLength(7);
     expect(results).toContainEqual({
       kind: 'people.vacancy',
       id: made.a['people.vacancy'],
@@ -282,6 +294,10 @@ describe('the tools that have a record of their own to find', () => {
   it('finds a name spelled nearly the same', async () => {
     const answer = await found(admin, { term: 'Pumkinseed', modules: ['finder'] });
     expect(resultIds(answer)).toContain(made.a['finder.funder']);
+  });
+
+  it('finds a project by its reference', async () => {
+    expect(resultIds(await found(admin, { term: 'pump-1' }))).toEqual([made.a['dca.project']]);
   });
 
   it('gives a member only what their roles let them read', async () => {

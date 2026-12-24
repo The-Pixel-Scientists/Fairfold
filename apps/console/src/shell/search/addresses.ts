@@ -55,6 +55,16 @@ export const searchKinds: Readonly<Record<string, Kind>> = {
     path: (id) => `/funds/${id}`,
     found: { module: 'funds', permission: 'funds.records.read' },
   },
+  'dca.project': {
+    group: 'Projects',
+    path: (id) => `/activities/projects/${id}`,
+    found: { module: 'dca', permission: 'dca.records.read' },
+  },
+  'fundraising.campaign': {
+    group: 'Campaigns',
+    path: (id) => `/fundraising/campaigns/${id}`,
+    found: { module: 'fundraising', permission: 'fundraising.records.read' },
+  },
   'volunteers.role': {
     group: 'Volunteering roles',
     path: (id) => `/volunteers/roles/${id}`,
