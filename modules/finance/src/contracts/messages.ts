@@ -6,7 +6,7 @@
 // written from a catalogue, so messageForIssue() shows them on both sides.
 // Refusals are the detail of a problem the server answers.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const financeMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
@@ -40,7 +40,7 @@ export type FinanceMessage = (typeof financeMessages)[keyof typeof financeMessag
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: FinanceMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }
 
 /** The detail of each problem Payments' routes answer, all 409. */

@@ -5,7 +5,7 @@
 // with says(), which marks it as written from a catalogue, so
 // messageForIssue() shows it on both sides. None repeats a value.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 import type { MergeConflict } from '@pixel-scientists/party/contracts';
 
 export const crmMessages = {
@@ -79,5 +79,5 @@ export type CrmMessage =
 
 /** A refinement's options, for a message from the lists above. */
 export function says(message: CrmMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }

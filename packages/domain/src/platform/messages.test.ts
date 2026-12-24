@@ -3,7 +3,13 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { catalogueParams, fieldForIssue, messageForIssue, messages } from './messages.ts';
+import {
+  catalogueParams,
+  fieldForIssue,
+  inOurWords,
+  messageForIssue,
+  messages,
+} from './messages.ts';
 
 function firstIssue(schema: z.ZodType, value: unknown): z.core.$ZodIssue {
   const result = schema.safeParse(value);
@@ -72,6 +78,19 @@ describe('messageForIssue', () => {
     );
     expect(messageForIssue({ code: 'something_new' })).toBe(messages.notValid);
     expect(messageForIssue({})).toBe(messages.notValid);
+  });
+
+  it("uses a tool's own words for any check, and never a message it was not given", () => {
+    const ours = inOurWords('Use up to 3 letters.');
+    for (const schema of [
+      z.string().regex(/^[a-z]{0,3}$/, ours),
+      z.string().max(3, ours),
+      z.string().refine((value) => value.length < 4, ours),
+    ]) {
+      expect(messageForIssue(firstIssue(schema, 'abcd'))).toBe('Use up to 3 letters.');
+    }
+    const plain = z.string().regex(/^[a-z]{0,3}$/, { error: 'Got abcd' });
+    expect(messageForIssue(firstIssue(plain, 'abcd'))).toBe(messages.notExpectedFormat);
   });
 
   it('cuts a long custom message', () => {

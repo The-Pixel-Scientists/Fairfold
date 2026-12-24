@@ -5,7 +5,7 @@
 // submitted value. Each is attached with says(), which marks it as written
 // from a catalogue, so messageForIssue() shows it on both sides.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const programmeMessages = {
   programmeTitle: 'Enter a title for the programme.',
@@ -40,5 +40,5 @@ export type ProgrammeMessage = (typeof programmeMessages)[keyof typeof programme
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: ProgrammeMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }

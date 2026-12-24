@@ -4,7 +4,7 @@
 // docs/CONTENT-STYLE.md: what is wrong and how to fix it. None repeats a
 // submitted value.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 /** Payments has no rate for the award's currency yet (#144). */
 export const noRateMessage = (currency: string): string =>
@@ -49,5 +49,5 @@ export type FinanceMessage = (typeof financeMessages)[keyof typeof financeMessag
 
 /** Options that attach a catalogue message to a check. */
 export function says(message: FinanceMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }
