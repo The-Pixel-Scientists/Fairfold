@@ -51,7 +51,7 @@ export interface CsvExportJob {
     readonly changes: AuditChanges;
   }) => Promise<void>;
   /** Logs the error behind a failure this job records on the request, keeping nothing that can hold a value. */
-  readonly recordsFailure?: ((code: string, error: unknown) => void) | undefined;
+  readonly recordsFailure?: ((code: string, error?: unknown) => void) | undefined;
 }
 
 /**
@@ -100,9 +100,14 @@ export function makeCsvExport(deps: CsvExportJobDependencies) {
       });
       return 'done';
     };
+    /** Nothing broke: what was asked is not allowed, or is no longer there. */
+    const refuse = (code: CsvExportFailure): Promise<'done'> => {
+      job.recordsFailure?.(code);
+      return fail(code);
+    };
 
     const filters = filtersSchema.safeParse(request.filters);
-    if (!filters.success) return fail('invalid_payload');
+    if (!filters.success) return refuse('invalid_payload');
     const member = await db
       .selectFrom('app.membership')
       .select(['status', 'roles'])
@@ -114,17 +119,17 @@ export function makeCsvExport(deps: CsvExportJobDependencies) {
         : [],
     );
     if (!permissions.has('grants.data.export') || !permissions.has(EXPORT_READ_PERMISSION)) {
-      return fail(REQUESTER_CANNOT_READ);
+      return refuse(REQUESTER_CANNOT_READ);
     }
     const view = await viewForExport(tx, permissions, filters.data.viewId);
-    if (view === 'not_found') return fail('not_found');
-    if (view === 'forbidden') return fail(REQUESTER_CANNOT_READ);
-    if (view === 'unusable') return fail('precondition_failed');
+    if (view === 'not_found') return refuse('not_found');
+    if (view === 'forbidden') return refuse(REQUESTER_CANNOT_READ);
+    if (view === 'unusable') return refuse('precondition_failed');
     const rows = await matchingRows(tx, view.filter);
-    if (rows === undefined) return fail('precondition_failed');
+    if (rows === undefined) return refuse('precondition_failed');
     const plan = exportPlan(view, rows);
     const allowed = new Set(request.field_ids);
-    if (plan.fieldIds.some((id) => !allowed.has(id))) return fail('precondition_failed');
+    if (plan.fieldIds.some((id) => !allowed.has(id))) return refuse('precondition_failed');
 
     // Making the file runs in a savepoint: if the data or the writer fails, nothing of it stays,
     // and the request ends `failed` in the same commit, with no message from the failure.

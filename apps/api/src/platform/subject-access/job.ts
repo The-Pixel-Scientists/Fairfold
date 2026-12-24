@@ -159,12 +159,17 @@ export function subjectAccessJob(
           changes: { 'app.job_request.failure_code': { after: code } },
         });
       };
+      /** Nothing broke: what was asked is not allowed, or is no longer there. */
+      const refuse = (code: JobErrorCode, partyId?: string): Promise<void> => {
+        job.recordsFailure?.(code);
+        return fail(code, partyId);
+      };
 
       const named = subjectAccessRequestSchema.safeParse(request.filters);
-      if (!named.success) return fail('invalid_payload');
+      if (!named.success) return refuse('invalid_payload');
       const { partyId } = named.data;
       if (!(await requesterMayExport(trx, request.requested_by, request.permission))) {
-        return fail('precondition_failed', partyId);
+        return refuse('precondition_failed', partyId);
       }
 
       let failure: JobErrorCode = 'internal';

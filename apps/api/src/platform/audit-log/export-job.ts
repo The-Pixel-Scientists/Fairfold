@@ -90,9 +90,14 @@ export function auditLogExportJob(
           changes: { 'app.job_request.failure_code': { after: code } },
         });
       };
+      /** Nothing broke: what was asked is not allowed, or is no longer there. */
+      const refuse = (code: JobErrorCode): Promise<void> => {
+        job.recordsFailure?.(code);
+        return fail(code);
+      };
 
       const filters = auditExportFiltersSchema.safeParse(request.filters);
-      if (!filters.success) return fail('invalid_payload');
+      if (!filters.success) return refuse('invalid_payload');
       const member = await db
         .selectFrom('app.membership')
         .select(['status', 'roles'])
@@ -104,7 +109,7 @@ export function auditLogExportJob(
           : [],
       );
       if (!REQUIRED.every((permission) => permissions.has(permission))) {
-        return fail('precondition_failed');
+        return refuse('precondition_failed');
       }
 
       let code: JobErrorCode = 'internal';

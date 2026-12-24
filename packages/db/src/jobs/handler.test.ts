@@ -116,4 +116,18 @@ describe('runJob', () => {
       'A job recorded a failure.',
     );
   });
+
+  it('logs the code alone when the job refused what it was asked', async () => {
+    const logger = { error: vi.fn() };
+    const handler = defineHandler<unknown, typeof queue.data, 'platform'>(queue, (_, job) => {
+      job.recordsFailure?.('precondition_failed');
+      return Promise.resolve();
+    });
+    await runJob(setup(logger), handler, { id: 'job-1', data: payload });
+
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+      { queue: queue.name, jobId: 'job-1', requestId, code: 'precondition_failed' },
+      'A job refused what it was asked.',
+    );
+  });
 });

@@ -574,8 +574,8 @@ Bash, on the server:
 ./fairfold compose logs --since 24h worker | grep '"level":"error"'
 ```
 
-Each line gives the `queue`, the `requestId`, a `code` and, under `err`, the
-kind of error and what caused it. It never holds a name, an answer, or the
+Each line gives the `queue`, the `requestId`, a `code` and, where something
+broke, the kind of error and what caused it under `err`. It never holds a name, an answer, or the
 words of a query, so you can send a line to whoever helps you. Look at `err`
 and its `cause`, the full disk first:
 
@@ -588,6 +588,17 @@ and its `cause`, the full disk first:
 | `database error 53100` | The database's disk is full | Make room before anything else: nothing can be saved until you do |
 | `database error 57014` or `55P03` | The database took too long, or another change held the record | Ask again at a quieter time |
 | Any other `database error`, or a `type` such as `TypeError` | A fault in Fairfold | [Tell us](https://github.com/The-Pixel-Scientists/Fairfold/issues), with the line and the version at the foot of any page |
+
+A line that says `A job refused what it was asked` has no `err`, because
+nothing broke. Its `code` says why:
+
+- `precondition_failed`: whoever asked has left, or no longer has the role for
+  it. An erasure is also refused for someone who still has an account with a
+  role here, or whose record is on hold. A file is refused when what it covers
+  changed after it was asked for.
+- `not_found`: the person, the saved view or the template is no longer there.
+- `not_allowed` or `module_off`: for a publication, whoever asked no longer has
+  the role for it, or Reporting is switched off.
 
 A failed export or erasure is not tried again by itself, and changed
 nothing. Ask for it again once the cause is fixed.

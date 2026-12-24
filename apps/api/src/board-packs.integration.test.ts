@@ -538,10 +538,13 @@ describe('the job', () => {
       status: 'failed',
       failureCode: 'precondition_failed',
     });
+    // Nothing broke, so the log gets the code alone.
+    expect(failures.at(-1)).toEqual(['precondition_failed', undefined]);
   });
 
   it('ends failed with a code only, and no file, when the renderer or writer fails', async () => {
     const { requestId } = await request(a, a.applications);
+    failures.length = 0;
     storeFails = true;
     try {
       expect(await runJob(a, requestId)).toBe('done');

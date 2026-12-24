@@ -54,10 +54,11 @@ export interface RunningJob<D> {
   readonly context: JobContext;
   /**
    * Log a failure the job is about to record on its own request, and so
-   * finish without throwing. The logger keeps what cannot hold a value. The
+   * finish without throwing. The logger keeps what cannot hold a value. With
+   * no error, the job refused what it was asked, and the code says why. The
    * worker always gives one; a test may leave it out.
    */
-  readonly recordsFailure?: ((code: string, error: unknown) => void) | undefined;
+  readonly recordsFailure?: ((code: string, error?: unknown) => void) | undefined;
 }
 
 /** A tenant job gets its transaction; a platform job gets the worker's client. */
@@ -139,8 +140,9 @@ export async function runJob<DB>(
       id: job.id,
       data,
       context: { sender: setup.sender, requestId, causingUserId },
-      recordsFailure: (failed: string, error: unknown) => {
-        log({ err: error, code: failed }, 'A job recorded a failure.');
+      recordsFailure: (failed: string, error?: unknown) => {
+        if (error === undefined) log({ code: failed }, 'A job refused what it was asked.');
+        else log({ err: error, code: failed }, 'A job recorded a failure.');
       },
     };
     if (queue.kind === 'platform') {
