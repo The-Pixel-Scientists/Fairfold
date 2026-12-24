@@ -55,7 +55,10 @@ async function open(page: Page, answer: unknown = staff, options = {}) {
   const sent = await stubApi(page, {
     'GET /auth/session': {
       status: 200,
-      body: consoleSession({ permissions: ['platform.search.use'], ...options }),
+      body: consoleSession({
+        permissions: ['platform.search.use', 'grants.applications.read'],
+        ...options,
+      }),
     },
     'GET /console/programmes': { status: 200, body: { programmes: [] } },
     'POST /console/search': search,
