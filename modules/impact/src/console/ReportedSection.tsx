@@ -301,14 +301,20 @@ export function ReportedSection({
                         if (busy === null) void accept(figure);
                       }}
                     >
-                      Accept <span className="sr-only">{label}</span>
+                      Accept{' '}
+                      <span className="sr-only">
+                        {label}, from {figure.grant}
+                      </span>
                     </Button>
                     <Button
                       onClick={() => {
                         setAsking(figure);
                       }}
                     >
-                      Ask the grantee <span className="sr-only">about {label}</span>
+                      Ask the grantee{' '}
+                      <span className="sr-only">
+                        about {label}, for {figure.grant}
+                      </span>
                     </Button>
                   </div>
                 )}

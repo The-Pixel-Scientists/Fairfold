@@ -17,7 +17,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 
 import type { DismissReason, DuplicatePair } from '../../contracts/index.ts';
-import { PartyLink } from '../labels.tsx';
+import { PartyLink, usePartyName } from '../labels.tsx';
 import { Needs } from '../Needs.tsx';
 import { usePaged } from '../paged.ts';
 import { PagedTable } from '../PagedTable.tsx';
@@ -97,6 +97,14 @@ function Dismissal({
   );
 }
 
+/** The two records a row's action is about, for whoever hears the action without seeing its row. */
+function PairNames({ pair }: { pair: DuplicatePair }) {
+  const one = usePartyName(pair.kind, pair.partyId);
+  const other = usePartyName(pair.kind, pair.otherPartyId);
+  if (one === null || other === null) return null;
+  return <span className="sr-only">{`${one} and ${other}`}</span>;
+}
+
 function Duplicates() {
   const [filters, setFilters] = useState<DuplicateFilters>(noDuplicateFilters);
   const paged = usePaged(loadDuplicates, filters);
@@ -129,13 +137,15 @@ function Duplicates() {
       header: 'Actions',
       cell: (pair) => (
         <span className="flex flex-wrap items-center gap-3">
-          <Link to={comparePath(pair.kind, pair.partyId, pair.otherPartyId)}>Compare records</Link>
+          <Link to={comparePath(pair.kind, pair.partyId, pair.otherPartyId)}>
+            Compare records <PairNames pair={pair} />
+          </Link>
           <Button
             onClick={() => {
               setDismissing(pair);
             }}
           >
-            Not a duplicate
+            Not a duplicate <PairNames pair={pair} />
           </Button>
         </span>
       ),
