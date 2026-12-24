@@ -622,6 +622,7 @@ function PurchaseRecord({ loaded }: { loaded: Purchase }) {
         <ApprovalDecisionDialog
           kind={deciding}
           submit={deciding === 'approve' ? 'Approve supplier' : 'Reject supplier'}
+          about={`${waiting.supplier.name}, for ${money(waiting.amountMinor, purchase.currency)}.`}
           paused={stepUp.asking}
           onClose={() => {
             setDeciding(null);

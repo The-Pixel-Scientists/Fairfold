@@ -24,6 +24,8 @@ export interface ApprovalDecisionDialogProps {
   kind: DecisionKind;
   /** The button's words: "Approve request", or the step's own. */
   submit: string;
+  /** What it is about, as a sentence, such as "Hollin Print, for £1,200." Read before anything is decided. */
+  about?: string;
   /**
    * Makes the decision. The key is the same on every try from this dialog, so
    * a retry is not a second decision. Throws the API's problem when it is
@@ -82,6 +84,7 @@ function chosen(kind: DecisionKind, reason: string): Decision | null {
 export function ApprovalDecisionDialog({
   kind,
   submit,
+  about,
   onDecide,
   onClose,
   paused,
@@ -102,7 +105,9 @@ export function ApprovalDecisionDialog({
         if (!open && !form.pending) onClose();
       }}
       title={copy[kind].title}
-      description={copy[kind].description}
+      description={
+        about === undefined ? copy[kind].description : `${about} ${copy[kind].description}`
+      }
       actions={
         <>
           <Button onClick={onClose} data-autofocus={kind === 'approve' ? '' : undefined}>

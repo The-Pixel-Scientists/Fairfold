@@ -599,6 +599,7 @@ function OwedRecord({ loaded, kinds }: { loaded: OwedDetail; kinds: readonly Owe
         <ApprovalDecisionDialog
           kind={deciding.kind}
           submit={deciding.kind === 'approve' ? 'Approve the write-off' : 'Reject the write-off'}
+          about={`Writing off ${pounds(deciding.writeOff.amountMinor, owed.currency)}.`}
           paused={stepUp.asking}
           onClose={() => {
             setDeciding(null);

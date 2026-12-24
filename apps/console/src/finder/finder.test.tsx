@@ -181,10 +181,21 @@ describe('a bid', () => {
     expect(wrote(sent)).toEqual([]);
     await user.click(sure.getByRole('button', { name: 'Sign off' }));
     expect(await screen.findByText('Signed off.')).toBeTruthy();
+    // Someone who only signs off is not told to send it: that is whoever manages the bid.
+    expect(screen.queryByText('Ready to send')).toBeNull();
     expect(bodyOf(sent, `POST ${API}/bids/${ids.bid}/sign-off/decision`)).toEqual({
       outcome: 'sign_off',
     });
     expect(screen.queryByRole('button', { name: 'Sign off' })).toBeNull();
+  });
+
+  it('says what to do next once nothing is left to put right (#490)', async () => {
+    stubApi({ [`GET ${API}/bids/${ids.bid}`]: ok({ ...waitingBid, gaps: [] }) });
+    openConsole(`${AT}/bids/${ids.bid}`);
+    expect(await screen.findByText('Ready to send')).toBeTruthy();
+    expect(
+      screen.getByText(/^Send it to Merrowdale Trust .* use Move to record it as sent/),
+    ).toBeTruthy();
   });
 
   it('offers a reader no way to change it', async () => {

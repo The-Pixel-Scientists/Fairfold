@@ -167,6 +167,11 @@ function BidView({ bid, onChanged }: { bid: Bid; onChanged: (bid: Bid, words: st
           </ul>
         </Notice>
       )}
+      {bid.stage.kind === 'preparing' && bid.gaps.length === 0 && manage && (
+        <Notice tone="success" title="Ready to send">
+          <p>{`Send it to ${bid.funder.name} the way they ask. Then use Move to record it as sent, so its result is followed up.`}</p>
+        </Notice>
+      )}
       <Tabs
         label="Parts of the bid"
         tabs={[
