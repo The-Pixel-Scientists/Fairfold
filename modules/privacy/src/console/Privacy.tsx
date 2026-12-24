@@ -5,7 +5,7 @@
 // the member holds the permission for; the server still checks every request.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { Button, Dialog, LoadingState, NotFoundPage, useSearch } from '@pixel-scientists/ui';
+import { Button, Dialog, NotFoundPage, useSearch } from '@pixel-scientists/ui';
 import type { SearchSchema } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
@@ -18,8 +18,7 @@ import { DpiasPage } from './dpia/DpiasPage.tsx';
 import { OverviewPage } from './overview/OverviewPage.tsx';
 import { HoldPage } from './holds/HoldPage.tsx';
 import { HoldsPage } from './holds/HoldsPage.tsx';
-import { UnsavedContext, useRead, ZoneContext } from './hooks.ts';
-import { loadTimeZone } from './loaders.ts';
+import { UnsavedContext } from './hooks.ts';
 import { useSections } from './PrivacySections.tsx';
 import type { Section } from './PrivacySections.tsx';
 import { views } from './paths.ts';
@@ -69,7 +68,6 @@ const sectionOf: Record<View, Section> = {
 export default function Privacy() {
   const search = useSearch(searchSchema);
   const allowed = useSections();
-  const { state } = useRead(loadTimeZone);
   const unsaved = useRef(false);
   const [leaving, setLeaving] = useState<HTMLAnchorElement | null>(null);
 
@@ -141,17 +139,13 @@ export default function Privacy() {
 
   return (
     <div className="flex flex-col gap-stack" onClickCapture={askBeforeLeaving}>
-      {state.status === 'ready' ? (
-        <UnsavedContext.Provider
-          value={(dirty) => {
-            unsaved.current = dirty;
-          }}
-        >
-          <ZoneContext.Provider value={state.value}>{page}</ZoneContext.Provider>
-        </UnsavedContext.Provider>
-      ) : (
-        <LoadingState label="Loading privacy" className="rounded-lg bg-surface" />
-      )}
+      <UnsavedContext.Provider
+        value={(dirty) => {
+          unsaved.current = dirty;
+        }}
+      >
+        {page}
+      </UnsavedContext.Provider>
       <Dialog
         open={leaving !== null}
         onOpenChange={(open) => {

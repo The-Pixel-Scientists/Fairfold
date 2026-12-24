@@ -18,7 +18,7 @@ import {
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { dateFormatOf } from '@pixel-scientists/domain/platform';
+import { dateFormatOf, formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   breachSteps,
@@ -64,7 +64,7 @@ const channelWords: Readonly<Record<(typeof consentChannels)[number], string>> =
 };
 
 const plural = (count: number, one: string, other: string) =>
-  `${String(count)} ${count === 1 ? one : other}`;
+  `${formatNumber(count)} ${count === 1 ? one : other}`;
 
 /** "3 days left", "Due today" or "2 days overdue". */
 export function daysLeftWords(days: number): string {
@@ -153,12 +153,12 @@ function RequestsPart({ overview, linked }: { overview: RequestOverview; linked:
       <Stats
         label="Open requests by days left"
         items={[
-          { label: 'Overdue', value: String(overview.overdue) },
-          { label: 'Due within 7 days', value: String(overview.dueThisWeek) },
-          { label: 'Due within 30 days', value: String(overview.dueThisMonth) },
-          { label: 'Due later', value: String(overview.dueLater) },
-          { label: 'Clock paused', value: String(overview.paused) },
-          { label: 'Waiting for your reply', value: String(overview.awaitingReply) },
+          { label: 'Overdue', value: formatNumber(overview.overdue) },
+          { label: 'Due within 7 days', value: formatNumber(overview.dueThisWeek) },
+          { label: 'Due within 30 days', value: formatNumber(overview.dueThisMonth) },
+          { label: 'Due later', value: formatNumber(overview.dueLater) },
+          { label: 'Clock paused', value: formatNumber(overview.paused) },
+          { label: 'Waiting for your reply', value: formatNumber(overview.awaitingReply) },
         ]}
       />
       <p className="text-body text-muted">
@@ -206,7 +206,7 @@ function BreachesPart({ overview, linked }: { overview: BreachOverview; linked: 
         label="Breaches by the step they wait for"
         items={breachSteps.map((step) => ({
           label: stepWords[step],
-          value: String(overview.steps[step]),
+          value: formatNumber(overview.steps[step]),
         }))}
       />
       {overview.clockRunning.length > 0 && (
@@ -239,7 +239,7 @@ function DpiasPart({ overview, linked }: { overview: DpiaOverview; linked: boole
         label="DPIAs by status"
         items={(['draft', 'in_review', 'signed_off', 'review_due'] as const).map((status) => ({
           label: dpiaWords[status],
-          value: String(overview.statuses[status]),
+          value: formatNumber(overview.statuses[status]),
         }))}
       />
       {overview.reviews.length > 0 ? (
@@ -288,7 +288,7 @@ function ConsentPart({ overview }: { overview: ConsentOverview }) {
         label="People holding consent now, by channel"
         items={consentChannels.map((channel) => ({
           label: channelWords[channel],
-          value: String(overview.channels[channel]),
+          value: formatNumber(overview.channels[channel]),
         }))}
       />
       <div
@@ -324,9 +324,9 @@ function ConsentPart({ overview }: { overview: ConsentOverview }) {
                 <th scope="row" className="py-2 pr-4 text-left font-medium text-ink">
                   {monthName(month.month)}
                 </th>
-                <td className="py-2 pr-4 text-right tabular-nums">{month.started}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">{month.stopped}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">{month.holding}</td>
+                <td className="py-2 pr-4 text-right tabular-nums">{formatNumber(month.started)}</td>
+                <td className="py-2 pr-4 text-right tabular-nums">{formatNumber(month.stopped)}</td>
+                <td className="py-2 pr-4 text-right tabular-nums">{formatNumber(month.holding)}</td>
                 <td className="py-2" aria-hidden="true">
                   <div
                     className="h-2 rounded-full bg-accent"

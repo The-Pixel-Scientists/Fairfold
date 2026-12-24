@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { asProblem } from '@pixel-scientists/ui';
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { asProblem, useTenantTimeZone } from '@pixel-scientists/ui';
+import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 
 const UNEXPECTED = 'Something went wrong. Try again.';
 
@@ -199,10 +199,8 @@ export function useNow(): string {
   return now;
 }
 
-export const ZoneContext = createContext('Europe/London');
-
-/** The funder's time zone, which every date and deadline here is shown in. */
-export const useZone = (): string => useContext(ZoneContext);
+/** The organisation's time zone, which every date and deadline here is shown in. */
+export const useZone = (): string => useTenantTimeZone();
 
 /**
  * Sends an action under one idempotency key, and keeps the key when the
