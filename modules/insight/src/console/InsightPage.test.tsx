@@ -661,6 +661,19 @@ describe('insight dashboards', () => {
     expect(sent.some(({ key }) => key.includes(OLD))).toBe(false);
   });
 
+  it('offers no change to whoever made it once they have lost the role for it', async () => {
+    stubApi({
+      [`GET /api/console/dashboards/${DASHBOARD}`]: {
+        status: 200,
+        body: { ...dashboard, mine: true, tiles: [] },
+      },
+    });
+    openInsight(`?view=dashboard&id=${DASHBOARD}`, ['insight.reports.read']);
+    expect(await screen.findByText(/Adding some needs the role/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Change dashboard' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove dashboard' })).toBeNull();
+  });
+
   it('makes a dashboard of warehouse reports in the order chosen', async () => {
     const created = { ...dashboard, tiles: [] };
     const sent = stubApi({

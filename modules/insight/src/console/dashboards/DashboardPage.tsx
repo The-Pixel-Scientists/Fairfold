@@ -8,6 +8,7 @@ import {
   Notice,
   PageHeader,
   SummaryList,
+  useCan,
   useLoad,
   useNavigate,
   WhenLoaded,
@@ -72,6 +73,9 @@ function TileCard({ tile }: { tile: Tile }) {
 
 function Content({ dashboard }: { dashboard: Dashboard }) {
   const navigate = useNavigate();
+  const manage = useCan('insight.reports.manage');
+  // Someone who made it may have lost the role that lets them change it.
+  const mayChange = dashboard.mine && manage;
   const [removing, setRemoving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -96,7 +100,7 @@ function Content({ dashboard }: { dashboard: Dashboard }) {
           { label: dashboard.name },
         ]}
         actions={
-          dashboard.mine ? (
+          mayChange ? (
             <>
               <LinkButton
                 to={insightPath('dashboard-edit', { id: dashboard.id })}
@@ -139,9 +143,11 @@ function Content({ dashboard }: { dashboard: Dashboard }) {
       />
       {dashboard.tiles.length === 0 ? (
         <Notice tone="neutral" title="This dashboard has no reports yet">
-          {dashboard.mine
+          {mayChange
             ? 'Choose "Change dashboard" to add the reports you want to see together.'
-            : 'The person who made it has not added any reports yet.'}
+            : dashboard.mine
+              ? 'Adding some needs the role that sets up reports.'
+              : 'The person who made it has not added any reports yet.'}
         </Notice>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">

@@ -11,6 +11,7 @@ import {
   Select,
   Textarea,
   useLeaveGuard,
+  useCan,
   useLoad,
   useNavigate,
   useSubmit,
@@ -357,6 +358,7 @@ function Editing({ dashboardId }: { dashboardId: string }) {
 }
 
 export default function DashboardFormPage({ dashboardId }: { dashboardId?: string }) {
+  const canManage = useCan('insight.reports.manage');
   return (
     <div className="flex flex-col gap-stack">
       <PageHeader
@@ -366,7 +368,15 @@ export default function DashboardFormPage({ dashboardId }: { dashboardId?: strin
           { label: dashboardId === undefined ? 'Create dashboard' : 'Change dashboard' },
         ]}
       />
-      {dashboardId === undefined ? <Creating /> : <Editing dashboardId={dashboardId} />}
+      {!canManage ? (
+        <Notice tone="neutral" icon="lock" title="You cannot set up dashboards">
+          Ask an administrator at your organisation to give you the role that sets up reports.
+        </Notice>
+      ) : dashboardId === undefined ? (
+        <Creating />
+      ) : (
+        <Editing dashboardId={dashboardId} />
+      )}
     </div>
   );
 }
