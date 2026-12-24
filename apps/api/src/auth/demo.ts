@@ -26,6 +26,7 @@ import { copyAuthEvent, recordAuthEvent } from './events.ts';
 import { plainAddress } from './limits.ts';
 import { sessionBody, type RouteDependencies } from './routes.ts';
 import { issueSession, lockUser } from './sessions.ts';
+import { joinAsApplicant } from './sign-in.ts';
 import { appOf, tenantOf } from './sign-up.ts';
 import type { AuthTables } from './tables.ts';
 
@@ -115,6 +116,8 @@ export function demoRoutes(deps: RouteDependencies): Route[] {
       const tokenHash = hashToken(issued.token);
       const session = await sessionContext(deps.api, tokenHash);
       if (session === undefined) throw new Error('The new session could not be read.');
+      // An applicant erased in the demo starts afresh, as one who signs in with a password does.
+      if (app === 'portal') await joinAsApplicant(deps, session.tenant, userId, requestId);
       await copyAuthEvent(deps, issued.event, session.tenant);
       deps.setHeader(requestId, 'set-cookie', sessionCookie(app, issued.token));
       return sessionBody(deps.api, {
