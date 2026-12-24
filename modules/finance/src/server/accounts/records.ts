@@ -364,7 +364,8 @@ export function recordHandlers(
     const link = await linkedFor(tx, recordId, true);
     const state = await readState(deps, tx, link);
     const record = recordIn(state, recordId);
-    if (record.fileId === null || state.differenceOf(record) === null) {
+    const difference = state.differenceOf(record);
+    if (record.fileId === null || difference === null) {
       throw refuse('accountsNotDifferent');
     }
     await financeDb(tx)
@@ -372,13 +373,14 @@ export function recordHandlers(
       .set((eb) => ({
         put_right_at: eb.fn<Date>('now', []),
         put_right_by: context.membership.id,
+        put_right_for: difference,
       }))
       .where('id', '=', record.id)
       .execute();
     await context.audit.record({
       action: accountsRecordAction('finance.accounts_record.put_right', record.partyId),
       entityId: record.id,
-      changes: { [`${RECORD}.put_right_at`]: {} },
+      changes: { [`${RECORD}.put_right_for`]: { before: record.putRightFor, after: difference } },
     });
     return detail(tx, record.id);
   }

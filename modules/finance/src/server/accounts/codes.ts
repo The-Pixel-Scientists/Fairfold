@@ -39,7 +39,10 @@ const ITEMS_AT_ONCE = 2000;
 const categoriesOf = (items: readonly PackageItem[]) =>
   items.filter((item) => item.kind === 'category');
 
-/** A layout nobody has changed yet gets its columns for the categories as they are now. */
+/**
+ * A layout nobody has changed yet gets its columns for the categories as
+ * they are now. Both lists are as read, since the order they come in counts.
+ */
 function follow(
   layout: FileLayout,
   before: readonly PackageItem[],
@@ -136,7 +139,7 @@ export function codeHandlers(
       organisation_currency: body.currency,
       programme_category_id: there(link.settings.programmeCategoryId),
       fund_category_id: there(link.settings.fundCategoryId),
-      file_layout: follow(link.layout, before, after),
+      file_layout: follow(link.layout, before, await readItems(tx, link.id)),
     };
     await db
       .updateTable(LINK)

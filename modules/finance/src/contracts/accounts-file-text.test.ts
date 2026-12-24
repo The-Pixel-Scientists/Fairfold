@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { fileRows, fileText, type Journal } from './accounts-file-text.ts';
 import { accountsCodesSchema } from './accounts-file.ts';
 import {
+  fileColumnSchema,
   fileLayoutSchema,
   fileStartKeys,
   sameLayout,
@@ -141,6 +142,17 @@ describe('the text of a file', () => {
       'Payment, Mill',
     ]);
   });
+
+  it.each(['size', 'debit', 'date', 'number', 'account_code', 'account_name', 'text'] as const)(
+    'has no limit for %s, which would be wrong cut short',
+    (holds) => {
+      const [free, limited] = columns({ holds }, { holds, most: 6 });
+      expect(fileColumnSchema.safeParse(free).success).toBe(true);
+      expect(fileColumnSchema.safeParse(limited).error?.issues).toMatchObject([
+        { path: ['most'], message: financeMessages.fileCut },
+      ]);
+    },
+  );
 
   it('writes an amount in a currency with no pence whole', () => {
     const [row] = fileRows([{ ...journal, currency: 'JPY' }], layout(columns({ holds: 'size' })));

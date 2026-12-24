@@ -63,7 +63,8 @@ taken off the list holds any record that would go to it.
 
 A layout is an ordered list of columns. Each says what it holds, its heading,
 the most characters it may have and whether it is only on a journal's first
-line. A column can hold the same words on every line, for a tax code, or
+line. Only plain words can be cut to fit: an amount, a date, a code or a name to
+match would be a wrong one. A column can hold the same words on every line, for a tax code, or
 nothing at all. There are three ways to write a date and three separators. A
 layout has to say which account, how much and which side, or it is refused.
 
@@ -85,7 +86,8 @@ layout writes a made-up file with the same code that writes the real one.
   everything in it is ready again. The file's number, count and total stay.
 - Something taken back or written off here after its file was imported shows as
   a difference, as it would with Xero. There is no reading back, so a member
-  says when it was put right.
+  says when it was put right. What they put right is kept, so one that stands
+  here again later shows as a difference again.
 - The database holds these rules: what a file held never changes, a record in
   one can only wait, be sent or go with it, and an imported file cannot be taken
   back without first being marked as not imported.

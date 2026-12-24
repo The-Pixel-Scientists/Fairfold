@@ -132,6 +132,7 @@ export interface FinanceAccountsRecord {
   problem_detail: string | null;
   put_right_at: Timestamp | null;
   put_right_by: string | null;
+  put_right_for: string | null;
   reason: Generated<string>;
   sent_at: Timestamp | null;
   settles_id: string | null;

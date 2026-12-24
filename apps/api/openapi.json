@@ -464326,7 +464326,8 @@
                                   "paid_there",
                                   "voided_there",
                                   "gone_here",
-                                  "written_off_here"
+                                  "written_off_here",
+                                  "back_here"
                                 ]
                               },
                               { "type": "null" }
@@ -464828,7 +464829,13 @@
                       "anyOf": [
                         {
                           "type": "string",
-                          "enum": ["paid_there", "voided_there", "gone_here", "written_off_here"]
+                          "enum": [
+                            "paid_there",
+                            "voided_there",
+                            "gone_here",
+                            "written_off_here",
+                            "back_here"
+                          ]
                         },
                         { "type": "null" }
                       ]
@@ -465790,7 +465797,13 @@
                       "anyOf": [
                         {
                           "type": "string",
-                          "enum": ["paid_there", "voided_there", "gone_here", "written_off_here"]
+                          "enum": [
+                            "paid_there",
+                            "voided_there",
+                            "gone_here",
+                            "written_off_here",
+                            "back_here"
+                          ]
                         },
                         { "type": "null" }
                       ]
@@ -466937,7 +466950,13 @@
                       "anyOf": [
                         {
                           "type": "string",
-                          "enum": ["paid_there", "voided_there", "gone_here", "written_off_here"]
+                          "enum": [
+                            "paid_there",
+                            "voided_there",
+                            "gone_here",
+                            "written_off_here",
+                            "back_here"
+                          ]
                         },
                         { "type": "null" }
                       ]

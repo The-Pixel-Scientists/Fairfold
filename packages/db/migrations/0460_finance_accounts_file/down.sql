@@ -54,7 +54,7 @@ BEGIN
 END
 $function$;
 
-REVOKE INSERT (file_id), UPDATE (sent_at, put_right_at, put_right_by)
+REVOKE INSERT (file_id), UPDATE (sent_at, put_right_at, put_right_by, put_right_for)
     ON finance.accounts_record FROM app_api;
 DROP INDEX finance.accounts_record_put_right_by;
 DROP INDEX finance.accounts_record_file;
@@ -65,6 +65,7 @@ ALTER TABLE finance.accounts_record
   DROP COLUMN file_id,
   DROP COLUMN put_right_at,
   DROP COLUMN put_right_by,
+  DROP COLUMN put_right_for,
   ADD CONSTRAINT accounts_record_sent CHECK (
     (status = 'sent') = (external_id IS NOT NULL) AND (status = 'sent') = (sent_at IS NOT NULL)
     AND (status = 'sent' OR ledger_status IS NULL)

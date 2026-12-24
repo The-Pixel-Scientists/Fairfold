@@ -459,7 +459,11 @@ describe('a file for the accounts package', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^Down\s*Date$/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Add a column' }));
     const dialog = await screen.findByRole('dialog');
+    await userEvent.selectOptions(within(dialog).getByLabelText('What it holds'), 'payee');
+    await userEvent.type(within(dialog).getByLabelText(/^Most characters/), '8');
+    // Only words can be cut to fit, so the limit goes with them.
     await userEvent.selectOptions(within(dialog).getByLabelText('What it holds'), 'text');
+    expect(within(dialog).queryByLabelText(/^Most characters/)).toBeNull();
     await userEvent.type(within(dialog).getByLabelText(/^The words/), 'T9');
     await userEvent.type(within(dialog).getByLabelText(/^Heading/), 'Tax Code');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add it' }));
@@ -477,7 +481,7 @@ describe('a file for the accounts package', () => {
         { heading: 'Date' },
         { heading: 'Debit' },
         { heading: 'Credit' },
-        { heading: 'Tax Code', text: 'T9' },
+        { heading: 'Tax Code', text: 'T9', most: null },
       ],
     });
   });

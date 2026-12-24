@@ -512,6 +512,8 @@ export const accountsDifferences = {
     'This was taken back in Fairfold after it was sent. Void or reverse it in your accounts.',
   written_off_here:
     'This was written off in Fairfold, and is still open in your accounts. Write it off there.',
+  back_here:
+    'This stands in Fairfold again after your accounts were corrected for it. Undo that correction there.',
 } as const;
 
 export type AccountsDifference = keyof typeof accountsDifferences;

@@ -788,6 +788,16 @@ describe('a file to import', () => {
   it('takes a list of codes from a member who manages it, and follows it with the layout', async () => {
     expect((await call(clerk, 'PUT', `${LINK}/codes`, codes)).statusCode).toBe(403);
     expect((await call(manager, 'PUT', `${LINK}/codes`, codes, true)).statusCode).toBe(403);
+    // Entered in another order than their names', the layout still follows them.
+    const area = { id: null, name: 'Area', options: [{ code: 'N', name: 'North' }] };
+    const two = await ok<AccountsChoices>(
+      call(manager, 'PUT', `${LINK}/codes`, {
+        ...codes,
+        categories: [...codes.categories, area],
+      }),
+    );
+    expect(two.categories.map(({ name }) => name)).toEqual(['Area', 'Department']);
+    expect((await overview()).link?.layout?.columns[3]?.categoryId).toBe(two.categories[0]?.id);
     const choices = await ok<AccountsChoices>(call(manager, 'PUT', `${LINK}/codes`, codes));
     const [department] = choices.categories;
     expect(department?.options).toMatchObject([{ code: '10', name: 'Arts' }]);
@@ -995,5 +1005,43 @@ describe('a file to import', () => {
     ]);
     expect((await call(clerkB, 'GET', `${FILES}/${made.id}`)).statusCode).toBe(404);
     expect((await call(clerkB, 'POST', `${FILES}/${made.id}/imported`)).statusCode).toBe(404);
+  });
+
+  it('shows a payment sent back once more each time its return is undone and recorded again', async () => {
+    const releaser = await addActor(tenantA, ['payments_releaser']);
+    const source = await pay(randomUUID(), 12_500, daysAgo(2));
+    const sentBack = () =>
+      ok(
+        call(releaser, 'POST', `/payments/requests/${source}/return`, {
+          returnedOn: daysAgo(1),
+          reason: 'account_closed',
+        }),
+      );
+    const undo = () => ok(call(releaser, 'POST', `/payments/requests/${source}/return/undo`));
+    const { link } = await overview();
+    await save({ sends: ['payments', 'returns'] }, link);
+    await sentBack();
+    const file = await make(daysAgo(0));
+    expect(file.kinds).toContainEqual(expect.objectContaining({ kind: 'return', records: 1 }));
+    await settle(file.id, 'imported');
+    const record = (await records(`?file=${file.id}&kind=return`)).find(
+      ({ sourceId }) => sourceId === source,
+    );
+    const now = () =>
+      ok<AccountsRecordDetail>(call(clerk, 'GET', `${LINK}/records/${record?.id ?? ''}`));
+    const right = () => ok(call(clerk, 'POST', `${LINK}/records/${record?.id ?? ''}/put-right`));
+    expect((await now()).difference).toBeNull();
+
+    await undo();
+    expect((await now()).difference).toBe('gone_here');
+    await right();
+    expect((await now()).difference).toBeNull();
+    await sentBack();
+    expect((await now()).difference).toBe('back_here');
+    expect(await records('?show=differs')).toMatchObject([{ id: record?.id }]);
+    await right();
+    expect((await now()).difference).toBeNull();
+    await undo();
+    expect((await now()).difference).toBe('gone_here');
   });
 });

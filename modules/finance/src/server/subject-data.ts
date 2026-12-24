@@ -305,6 +305,7 @@ export const subjectTables: Readonly<
         'file_id',
         'put_right_at',
         'put_right_by',
+        'put_right_for',
         'created_at',
         'created_by',
         'updated_at',
