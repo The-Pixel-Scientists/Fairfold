@@ -192,7 +192,7 @@ export function RoleForm({ role, choices }: { role?: Role; choices: RoleChoices 
         value={draft.leadId}
         none="No one yet"
         onChange={set('leadId')}
-        options={named(choices.members)}
+        options={named(choices.members, role?.lead)}
       />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>

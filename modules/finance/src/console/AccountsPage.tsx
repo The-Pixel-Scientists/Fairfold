@@ -65,7 +65,7 @@ import {
   refreshAccounts,
   sendRecords,
 } from './loaders.ts';
-import { LinkButton, None, PaymentsScreen, StepList } from './owed-parts.tsx';
+import { LinkButton, None, PaymentsScreen, SourceLink, StepList } from './owed-parts.tsx';
 import type { Step } from './owed-parts.tsx';
 import {
   ACCOUNTS_PATH,
@@ -245,10 +245,10 @@ const readyColumns: readonly Column<ReadyRecord>[] = [
           {record.path === null ? (
             record.detail
           ) : (
-            <Link to={record.path}>
+            <SourceLink to={record.path}>
               {record.detail}
               <span className="sr-only">, {record.partyName}</span>
-            </Link>
+            </SourceLink>
           )}
         </span>
       </span>

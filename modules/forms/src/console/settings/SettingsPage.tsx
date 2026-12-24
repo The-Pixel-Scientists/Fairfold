@@ -362,7 +362,8 @@ function Kept({ form }: { form: Form }) {
         Responses are kept for {monthsWords(form.retentionMonths)}, then deleted.
       </p>
       <p className="text-body text-muted">
-        To change this, ask someone at your funder who can change how long form responses are kept.
+        To change this, ask someone at your organisation who can change how long form responses are
+        kept.
       </p>
     </section>
   );

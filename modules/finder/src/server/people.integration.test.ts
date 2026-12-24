@@ -151,8 +151,11 @@ describe('finderRepoint', { timeout: 60_000 }, () => {
         kind: 'person',
       }),
     );
-    // Both were at the first funder, so only the second's place moves.
-    expect(result.ok && result.rows.map(({ table }) => table)).toEqual([TABLE]);
+    // Both were at the first funder, so one place there goes and only the second's moves.
+    expect(result.ok && result.rows.map(({ change }) => change)).toEqual([
+      'link_ended',
+      'repointed',
+    ]);
     expect(await people(b)).toEqual([b.bystander, b.bystander]);
     // The loser was the main contact at both, so whoever they are now still is.
     const main = await asMigratorIn(b.tenant.id, (client) =>
@@ -160,19 +163,27 @@ describe('finderRepoint', { timeout: 60_000 }, () => {
     );
     expect(main.rows).toEqual([{ is_main: true }, { is_main: true }]);
     expect(await people(a)).toEqual([a.person, a.person, a.bystander].sort());
+    // The place that went is not there to give back.
+    const undo = await inApi(b, (tx) =>
+      finderRepoint.restore(tx, {
+        loserId: b.person,
+        survivorId: b.bystander,
+        kind: 'person',
+        rows: result.ok ? result.rows : [],
+      }),
+    );
+    expect(undo).toEqual({ ok: false, conflict: 'module_refused' });
   });
 
-  it('refuses a restore', async () => {
-    expect(
-      await inApi(a, (tx) =>
-        finderRepoint.restore(tx, {
-          loserId: a.person,
-          survivorId: a.bystander,
-          kind: 'person',
-          rows: [],
-        }),
-      ),
-    ).toEqual({ ok: false, conflict: 'module_refused' });
+  it('gives the places back when a merge with somebody at no funder is undone', async () => {
+    const survivorId = await asMigratorIn(a.tenant.id, (client) => addPerson(client, a.tenant));
+    const parties = { loserId: a.person, survivorId, kind: 'person' as const };
+    const before = await people(a);
+    const merged = await inApi(a, (tx) => finderRepoint.repoint(tx, parties));
+    expect(await people(a)).toEqual([survivorId, survivorId, a.bystander].sort());
+    const rows = merged.ok ? merged.rows : [];
+    expect(await inApi(a, (tx) => finderRepoint.restore(tx, { ...parties, rows }))).toEqual(merged);
+    expect(await people(a)).toEqual(before);
   });
 });
 

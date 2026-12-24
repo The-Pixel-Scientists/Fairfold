@@ -29,17 +29,26 @@ export type NoticeKind = 'application' | 'charge' | 'ended' | 'event' | 'develop
 export const chargeWords = {
   joining: (grade: string): string => `Joining fee, ${grade}`,
   subscription: (grade: string): string => `${grade} subscription`,
-  event: (title: string): string => `A place at ${title}`.slice(0, 200),
+  // Cut after a space, the words would end in one, which the database refuses.
+  event: (title: string): string => `A place at ${title}`.slice(0, 200).trimEnd(),
 } as const;
 
-/** What accepting someone into a grade asks them for. */
-export function firstCosts(
+/**
+ * The day a term starts for someone accepted today. Leaving ends a term on the
+ * day it happens, so someone who comes back the same day has a term today
+ * already, and a new one starts tomorrow.
+ */
+const firstDay = (member: MemberRow, today: string): string =>
+  member.joined_on !== null && latestOf(member).endsOn === today ? addDays(today, 1) : today;
+
+/** What accepting someone into a grade asks them for, in a term from `startsOn`. */
+function firstCosts(
   grade: GradeRow,
   rules: RulesRow,
-  today: string,
+  startsOn: string,
   isNew: boolean,
 ): { joining: number; subscription: number; span: Span } {
-  const span = termFrom(today, grade.months, rules);
+  const span = termFrom(startsOn, grade.months, rules);
   return {
     joining: isNew ? grade.joiningMinor : 0,
     subscription: priceOf(grade, span, rules),
@@ -57,10 +66,9 @@ const chargeColumns = [
   'term_id',
 ] as const;
 
-/** An amount held until the request ends. */
-export async function holdCharges(tx: Tx, ids: readonly string[]) {
-  if (ids.length === 0) return [];
-  const rows = await membershipDb(tx)
+/** Amounts as they stand, read without holding them. */
+function chargesWith(tx: Tx, ids: readonly string[]) {
+  return membershipDb(tx)
     .selectFrom('membership.charge')
     .select((eb) => [
       ...chargeColumns,
@@ -68,13 +76,27 @@ export async function holdCharges(tx: Tx, ids: readonly string[]) {
       eb.cast<string | null>('covers_to', 'text').as('covers_to'),
     ])
     .where('id', 'in', [...new Set(ids)])
-    .orderBy('id')
-    .forUpdate()
-    .execute();
+    .orderBy('id');
+}
+
+/** An amount held until the request ends. */
+export async function holdCharges(tx: Tx, ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  const rows = await chargesWith(tx, ids).forUpdate().execute();
   return rows.map((row) => ({ ...row, amount: Number(row.amount_minor) }));
 }
 
 export type HeldCharge = Awaited<ReturnType<typeof holdCharges>>[number];
+
+type Charge = Omit<HeldCharge, 'amount'>;
+
+/** What someone who comes back is given of the terms they had been asked to pay for. */
+export interface Resumed {
+  /** One term after another, each with what was asked for it. */
+  readonly terms: readonly { charge: Charge; span: Span }[];
+  /** One paid in part waits for the rest, and so does everything after it. */
+  readonly waiting: Charge | null;
+}
 
 /** What has been paid towards each amount, refunds and corrections taken off. */
 export async function paidTowards(
@@ -301,6 +323,91 @@ export function billing(deps: MembershipDependencies) {
     return row !== undefined;
   }
 
+  /**
+   * What was left of the terms someone who comes back had been asked to pay
+   * for: leaving cut the one they were in, and took away one that had not
+   * started. They run from today, one after another, to the days they were
+   * for. One not started and only paid in part waits for the rest where the
+   * organisation wants the money first.
+   */
+  async function resumed(
+    tx: Tx,
+    member: MemberRow,
+    rules: RulesRow,
+    today: string,
+    hold: boolean,
+  ): Promise<Resumed> {
+    const found = await membershipDb(tx)
+      .selectFrom('membership.charge')
+      .select('id')
+      .where('member_id', '=', member.id)
+      .where('kind', '=', 'subscription')
+      .where('status', 'in', ['open', 'paid'])
+      .where((eb) => eb.or([eb('covers_to', 'is', null), eb('covers_to', '>=', today)]))
+      .execute();
+    const ids = found.map(({ id }) => id);
+    const charges = hold
+      ? await holdCharges(tx, ids)
+      : ids.length === 0
+        ? []
+        : await chargesWith(tx, ids).execute();
+    const paid = await paidTowards(tx, ids);
+    const { endsOn } = latestOf(member);
+    let from = endsOn !== null && endsOn >= today ? addDays(endsOn, 1) : today;
+    const terms: { charge: Charge; span: Span }[] = [];
+    for (const charge of charges.sort((a, b) =>
+      (a.covers_from ?? '').localeCompare(b.covers_from ?? ''),
+    )) {
+      if (charge.covers_to !== null && charge.covers_to < from) continue;
+      if (charge.term_id === null) {
+        if (charge.status === 'open' && rules.starts_when_paid) return { terms, waiting: charge };
+      } else if (
+        charge.status === 'paid' &&
+        (paid.get(charge.id) ?? 0) < Number(charge.amount_minor)
+      ) {
+        // Part of a term they had begun was given back when they left, so that is settled.
+        continue;
+      }
+      terms.push({ charge, span: { startsOn: from, endsOn: charge.covers_to } });
+      if (charge.covers_to === null) break;
+      from = addDays(charge.covers_to, 1);
+    }
+    return { terms, waiting: null };
+  }
+
+  /**
+   * What accepting someone into a grade gives them and asks them for. Someone
+   * who comes back inside terms they had been asked to pay for has those, in
+   * whichever grade they come back to, as someone who changes grade does:
+   * staff ask for a difference. `span` is a new term, where they need one.
+   * With `hold`, the amounts stay as they are until the request ends.
+   */
+  async function terms(
+    tx: Tx,
+    member: MemberRow,
+    grade: GradeRow,
+    rules: RulesRow,
+    hold = false,
+  ): Promise<{ joining: number; subscription: number; back: Resumed; span: Span | null }> {
+    const today = await todayFor(tx);
+    const isNew = member.joined_on === null;
+    const latest = latestOf(member);
+    const startsOn = firstDay(member, today);
+    const { joining, subscription, span } = firstCosts(grade, rules, startsOn, isNew);
+    const none: Resumed = { terms: [], waiting: null };
+    if (latest.had && latest.endsOn === null) {
+      return { joining, subscription: 0, back: none, span: null };
+    }
+    const back = isNew ? none : await resumed(tx, member, rules, today, hold);
+    const has =
+      back.terms.length > 0 ||
+      back.waiting !== null ||
+      (latest.endsOn !== null && latest.endsOn >= startsOn);
+    return has
+      ? { joining, subscription: 0, back, span: null }
+      : { joining, subscription, back, span };
+  }
+
   /** Makes someone a member: their number, what they are asked for, and their first term. */
   async function admit(
     tx: Tx,
@@ -311,7 +418,7 @@ export function billing(deps: MembershipDependencies) {
   ): Promise<void> {
     const today = await todayFor(tx);
     const isNew = member.joined_on === null;
-    const costs = firstCosts(grade, rules, today, isNew);
+    const { joining, subscription, back, span } = await terms(tx, member, grade, rules, true);
     const number = member.number ?? (await takeNumber(tx));
     try {
       await membershipDb(tx)
@@ -333,97 +440,59 @@ export function billing(deps: MembershipDependencies) {
       throw error;
     }
     const dueOn = addDays(today, rules.pay_days);
-    if (costs.joining > 0) {
+    if (joining > 0) {
       await ask(tx, context, {
         memberId: member.id,
         kind: 'joining',
         words: chargeWords.joining(grade.name),
-        amount: costs.joining,
+        amount: joining,
         dueOn,
         currency: rules.currency,
       });
     }
-    // Someone who comes back inside a term they had already paid for keeps it.
-    const latest = latestOf(member);
-    if (latest.had && latest.endsOn === null) return;
-    if (!isNew && (await resumeTerms(tx, context, member, grade, rules, today))) return;
-    if (latest.endsOn !== null && latest.endsOn >= today) return;
-    const waits = rules.starts_when_paid && costs.subscription > 0;
-    const termId = waits ? null : await startTerm(tx, context, member.id, grade.id, costs.span);
-    if (costs.subscription > 0) {
+    await giveBack(tx, context, member.id, grade, back);
+    if (span === null) return;
+    const waits = rules.starts_when_paid && subscription > 0;
+    const termId = waits ? null : await startTerm(tx, context, member.id, grade.id, span);
+    if (subscription > 0) {
       await ask(tx, context, {
         memberId: member.id,
         kind: 'subscription',
         words: chargeWords.subscription(grade.name),
-        amount: costs.subscription,
+        amount: subscription,
         dueOn,
         currency: rules.currency,
-        covers: { gradeId: grade.id, span: costs.span, termId },
+        covers: { gradeId: grade.id, span, termId },
       });
     }
   }
 
-  /**
-   * Gives someone who comes back what was left of the terms they had been
-   * asked to pay for: leaving cut the one they were in, and took away one that
-   * had not started. They run from today, one after another, to the days they
-   * were for. One not started and only paid in part waits for the rest where
-   * the organisation wants the money first, and so does everything after it.
-   */
-  async function resumeTerms(
+  /** Starts what was left of someone's terms again. What had not started is now for the new grade. */
+  async function giveBack(
     tx: Tx,
     context: MembershipContext,
-    member: MemberRow,
+    memberId: string,
     grade: GradeRow,
-    rules: RulesRow,
-    today: string,
-  ): Promise<boolean> {
-    const db = membershipDb(tx);
-    const found = await db
-      .selectFrom('membership.charge')
-      .select('id')
-      .where('member_id', '=', member.id)
-      .where('kind', '=', 'subscription')
-      .where('status', 'in', ['open', 'paid'])
-      .where((eb) => eb.or([eb('covers_to', 'is', null), eb('covers_to', '>=', today)]))
-      .execute();
-    const charges = await holdCharges(
-      tx,
-      found.map(({ id }) => id),
-    );
-    const paid = await paidTowards(
-      tx,
-      charges.map(({ id }) => id),
-    );
-    const { endsOn } = latestOf(member);
-    let from = endsOn !== null && endsOn >= today ? addDays(endsOn, 1) : today;
-    let resumed = false;
-    for (const charge of charges.sort((a, b) =>
-      (a.covers_from ?? '').localeCompare(b.covers_from ?? ''),
-    )) {
-      if (charge.covers_to !== null && charge.covers_to < from) continue;
+    { terms: left, waiting }: Resumed,
+  ): Promise<void> {
+    const change = (id: string, values: { term_id?: string; covers_from?: string }) =>
+      membershipDb(tx)
+        .updateTable('membership.charge')
+        .set({
+          ...values,
+          grade_id: grade.id,
+          words: chargeWords.subscription(grade.name),
+          updated_by: context.membership.id,
+        })
+        .where('id', '=', id)
+        .execute();
+    for (const { charge, span } of left) {
+      const termId = await startTerm(tx, context, memberId, grade.id, span);
       if (charge.term_id === null) {
-        if (charge.status === 'open' && rules.starts_when_paid) return true;
-      } else if (charge.status === 'paid' && (paid.get(charge.id) ?? 0) < charge.amount) {
-        // Part of a term they had begun was given back when they left, so that is settled.
-        continue;
+        await change(charge.id, { term_id: termId, covers_from: span.startsOn });
       }
-      const termId = await startTerm(tx, context, member.id, grade.id, {
-        startsOn: from,
-        endsOn: charge.covers_to,
-      });
-      if (charge.term_id === null) {
-        await db
-          .updateTable('membership.charge')
-          .set({ term_id: termId, covers_from: from, updated_by: context.membership.id })
-          .where('id', '=', charge.id)
-          .execute();
-      }
-      resumed = true;
-      if (charge.covers_to === null) break;
-      from = addDays(charge.covers_to, 1);
     }
-    return resumed;
+    if (waiting !== null) await change(waiting.id, {});
   }
 
   /**
@@ -588,6 +657,7 @@ export function billing(deps: MembershipDependencies) {
     takeNumber,
     nextTerm,
     renewalOpen,
+    terms,
     admit,
     giveTerm,
     dropUnstarted,

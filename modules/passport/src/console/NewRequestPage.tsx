@@ -18,6 +18,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import { makeRequest, passportMessages } from '../contracts/index.ts';
@@ -27,8 +28,7 @@ import type { Asked } from './Asked.tsx';
 import { loadTemplates } from './loaders.ts';
 import { Gate, LinkButton } from './Page.tsx';
 import { PASSPORT_PATH, REQUESTS_PATH, requestPath } from './paths.ts';
-import { OrganisationField } from './PersonPicker.tsx';
-import type { FoundPerson } from './PersonPicker.tsx';
+import { OrganisationField } from './OrganisationField.tsx';
 import { naming, topField } from './problems.ts';
 import { refuse } from './refuse.ts';
 

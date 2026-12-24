@@ -26,7 +26,7 @@ import {
   topField,
   typedNumber,
 } from '@pixel-scientists/ui/tool';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { createMemberEvent, membershipMessages, updateMemberEvent } from '../contracts/index.ts';
 import type { MemberChoices, MemberEvent, MemberEventInput } from '../contracts/index.ts';
@@ -85,8 +85,14 @@ export function EventForm({ event, choices }: { event?: MemberEvent; choices: Me
   const kindWord = useEventKindWord();
   const [initial] = useState(() => draftOf(event, choices.currency));
   const [draft, setDraft] = useState(initial);
-  const [done, setDone] = useState(false);
-  useLeaveGuard(!done && draft !== initial);
+  const [savedTo, setSavedTo] = useState<string | null>(null);
+  useLeaveGuard(savedTo === null && draft !== initial);
+
+  // Leave once the guard has gone: it goes when the page draws again without it.
+  useEffect(() => {
+    if (savedTo !== null) navigate(savedTo);
+  }, [savedTo, navigate]);
+
   const set =
     <K extends keyof Draft>(key: K) =>
     (value: Draft[K]) => {
@@ -115,8 +121,7 @@ export function EventForm({ event, choices }: { event?: MemberEvent; choices: Me
         event === undefined
           ? await call(createMemberEvent, { body })
           : await call(updateMemberEvent, { params: { eventId: event.id }, body });
-      setDone(true);
-      navigate(eventPath(saved.id));
+      setSavedTo(eventPath(saved.id));
     }),
   );
   return (

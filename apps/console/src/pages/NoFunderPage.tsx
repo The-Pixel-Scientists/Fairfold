@@ -15,13 +15,13 @@ export default function NoFunderPage() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 py-4 sm:py-10">
       <DemoPersonas app="console" load={loadPersonas} signIn={signInAs} />
       <div className="flex flex-col gap-stack">
-        <PageHeading>Use your funder's link</PageHeading>
+        <PageHeading>Use your organisation's link</PageHeading>
         <p className="max-w-prose text-body">
-          To sign in to the console, open the link your funder gave you. It ends with your funder's
-          name, like {window.location.host}/northfield.
+          To sign in to the console, open the link you were given. It ends with the name of your
+          organisation, like {window.location.host}/northfield.
         </p>
         <p className="max-w-prose text-body text-muted">
-          If you do not have the link, ask the administrator at your funder.
+          If you do not have the link, ask the administrator at your organisation.
         </p>
         {import.meta.env.DEV && (
           <p className="text-body">

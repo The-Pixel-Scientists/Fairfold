@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { normaliseSearchTerm } from '@pixel-scientists/domain/platform/search';
-import { Combobox, hasPermission, useNavigate } from '@pixel-scientists/ui';
+import { Combobox, useNavigate } from '@pixel-scientists/ui';
 import type { ComboboxGroup, SessionData } from '@pixel-scientists/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { findable, findableWords } from './addresses.ts';
 import { SEARCH_PATH } from './paths.ts';
 import { useSearchTerm } from './SearchTerm.tsx';
 import { termProblem, useSearch } from './useSearch.ts';
@@ -85,7 +86,7 @@ function SearchBox({ session }: { session: SessionData }) {
       <Combobox
         compact
         label="Search"
-        hint={`Organisations, people, submissions and grants. Shortcut: ${SHORTCUT}`}
+        hint={`${findableWords(session)}. Shortcut: ${SHORTCUT}`}
         inputRef={input}
         value={value}
         onValueChange={setValue}
@@ -101,7 +102,7 @@ function SearchBox({ session }: { session: SessionData }) {
   );
 }
 
-/** The search box, for a member who may use search; nothing for anyone else. */
+/** The search box, for a member with something to find; nothing for anyone else. */
 export function GlobalSearch({ session }: { session: SessionData }) {
-  return hasPermission(session, 'platform.search.use') ? <SearchBox session={session} /> : null;
+  return findable(session).length > 0 ? <SearchBox session={session} /> : null;
 }

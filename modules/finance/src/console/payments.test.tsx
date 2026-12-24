@@ -578,6 +578,15 @@ describe("a payee's bank details", () => {
     expect(screen.getByRole('button', { name: 'Stop using these details' })).toBeTruthy();
   });
 
+  it('are not offered a stop once they are in use, which would only be refused', async () => {
+    stubFetch({
+      [`GET ${detailsPath}`]: { status: 200, body: list([version({ status: 'active' })]) },
+    });
+    open(`/payments/payees/${PAYEE}`, session(['finance.bank_details.approve']));
+    expect(await screen.findByText(/can no longer be stopped/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Stop using these details' })).toBeNull();
+  });
+
   it('are shown whole only on request', async () => {
     const sent = stubFetch({
       [`GET ${detailsPath}`]: { status: 200, body: list([version({ status: 'active' })]) },

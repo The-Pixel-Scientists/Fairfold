@@ -166,8 +166,8 @@ function DialogExamples() {
       <Dialog
         open={plain}
         onOpenChange={setPlain}
-        title="Switch funder"
-        description="Choose the funder to work for. You will be taken to its console."
+        title="Switch organisation"
+        description="Choose the organisation to work for. You will be taken to its console."
         actions={
           <>
             <Button

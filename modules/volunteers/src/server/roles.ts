@@ -95,7 +95,7 @@ export function roleHandlers(deps: VolunteersDependencies) {
       lead:
         row.lead_id === null
           ? null
-          : { id: row.lead_id, name: names.get(row.lead_id) ?? 'A member with no name' },
+          : { id: row.lead_id, name: names.get(row.lead_id) ?? 'Someone who has left' },
       applying: people?.['applying'] ?? 0,
       active: people?.['active'] ?? 0,
       paused: people?.['paused'] ?? 0,

@@ -22,6 +22,8 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { PersonField } from '@pixel-scientists/ui/tool';
+import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { askAgain, linkReceivedPerson, passportMessages } from '../contracts/index.ts';
@@ -38,8 +40,6 @@ import {
   requestPath,
   REQUESTS_PATH,
 } from './paths.ts';
-import { PersonField } from './PersonPicker.tsx';
-import type { FoundPerson } from './PersonPicker.tsx';
 import { naming, topField } from './problems.ts';
 import { refuse } from './refuse.ts';
 import { SharedProfile } from './SharedProfile.tsx';
@@ -201,7 +201,7 @@ function Received({
     key: 'match',
     header: 'On record here',
     cell: (row) => (
-      <span className="flex flex-wrap gap-x-3">
+      <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {row.personId === null ? (
           !ask && <None words="Not matched" />
         ) : crm ? (

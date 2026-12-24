@@ -202,7 +202,7 @@ function RoleForm({
       <FormField
         id="grant-role-member"
         label="Who"
-        hint="Anyone at your funder who can view submissions. Whoever holds the role now stops the day before."
+        hint="Anyone at your organisation who can view submissions. Whoever holds the role now stops the day before."
       >
         <Select
           value={member}

@@ -75,6 +75,7 @@ describe('a code', () => {
     expect(typed('oOiIl-00000-00000-00000').data?.code).toBe('00111000000000000000');
     expect(typed('ABCDE').success).toBe(false);
     expect(typed('U'.repeat(20)).success).toBe(false);
+    expect(typed('A'.repeat(61)).error?.issues[0]?.message).toContain('Enter the code');
   });
 });
 

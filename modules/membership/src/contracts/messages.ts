@@ -6,7 +6,7 @@
 // from a catalogue, so messageForIssue() shows them on both sides. Refusals
 // are the detail of a problem the server answers.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const membershipMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
@@ -80,7 +80,7 @@ export type MembershipMessage = (typeof membershipMessages)[keyof typeof members
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: MembershipMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }
 
 /** The detail of each problem the module's routes answer: 400 at a field or for `page`, 409 for the rest. */
@@ -103,7 +103,7 @@ export const membershipRefusals = {
   numberTaken: 'Another member has that number.',
   sameGrade: 'They hold that grade already.',
   notMember: 'They are not a member now.',
-  leftEarly: 'Enter a day that is not before they joined, and not in the future.',
+  leftEarly: 'Enter a day that is not before they joined or came back, and not in the future.',
   termLong: 'Their term ends too far ahead. Check the last day.',
   decided: 'This application has been answered already. Read it again to see where it stands.',
   askFirst: 'Ask a colleague to approve this application. Your organisation has two people agree.',

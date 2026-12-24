@@ -12,7 +12,13 @@
 // and so does the organisation someone came to an event for. The tenant is the
 // transaction's, so it is not an argument.
 
-import type { RepointInput, RepointParty, RepointResult } from '@pixel-scientists/party/contracts';
+import { moveRows } from '@pixel-scientists/db';
+import {
+  givesBack,
+  type RepointInput,
+  type RepointParty,
+  type RepointResult,
+} from '@pixel-scientists/party/contracts';
 
 import { engageDb, type Tx } from './context.ts';
 
@@ -98,9 +104,16 @@ async function repoint(tx: Tx, { loserId, survivorId }: RepointInput): Promise<R
   };
 }
 
-/** engage's entry in the registry the merge executor runs. An unmerge is not built, so a restore always refuses. */
+/** engage's entry in the registry the merge executor runs. */
 export const engageRepoint: RepointParty<Tx> = {
   module: 'engage',
   repoint,
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  restore: givesBack(moveRows, {
+    person: {
+      'engage.delivery': 'person_id',
+      'engage.story_consent': 'person_id',
+      'engage.event_attendee': 'person_id',
+    },
+    organisation: { 'engage.event_attendee': 'organisation_id' },
+  }),
 };

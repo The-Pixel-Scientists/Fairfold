@@ -25,5 +25,5 @@ export function AccessAdvice({ children }: AccessAdviceProps) {
       </p>
     );
   }
-  return <p>{children ?? 'Ask an administrator at your funder to give you access.'}</p>;
+  return <p>{children ?? 'Ask an administrator at your organisation to give you access.'}</p>;
 }

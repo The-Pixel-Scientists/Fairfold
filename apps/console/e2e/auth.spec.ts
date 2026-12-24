@@ -359,7 +359,7 @@ test.describe('the console shell', () => {
       'Audits',
       'Reviewer workload',
     ]);
-    await expect(page.getByRole('button', { name: 'Switch funder' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Switch organisation' })).toHaveCount(0);
   });
 
   test('leaves out pages the person has no permission for', async ({ page }) => {
@@ -423,8 +423,8 @@ test.describe('the console shell', () => {
     await expect(h1(page, 'Home')).toBeVisible();
 
     await page.getByRole('button', { name: /, your account$/ }).click();
-    await page.getByRole('button', { name: 'Switch funder' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Switch funder' });
+    await page.getByRole('button', { name: 'Switch organisation' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Switch organisation' });
     await expect(page.getByRole('button', { name: 'Switch to Eastmere Trust' })).toBeFocused();
     await dialog.getByRole('button', { name: 'Switch to Eastmere Trust' }).click();
 
@@ -442,11 +442,11 @@ test.describe('the console shell', () => {
     await stubSignedIn(page, { memberships: [northfield, eastmere] });
     await page.goto('/northfield/');
     await expect(h1(page, 'Home')).toBeVisible();
-    const opener = page.getByRole('button', { name: 'Switch funder' });
+    const opener = page.getByRole('button', { name: 'Switch organisation' });
 
     await page.getByRole('button', { name: /, your account$/ }).click();
     await opener.click();
-    await expect(page.getByRole('dialog', { name: 'Switch funder' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Switch organisation' })).toBeVisible();
     await page.keyboard.press('Escape');
 
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -542,8 +542,8 @@ test.describe('outside a funder', () => {
   test('says to use the funder link at the root', async ({ page }) => {
     await page.goto('/');
 
-    await expect(h1(page, "Use your funder's link")).toBeVisible();
-    await expect(page).toHaveTitle(`Use your funder's link ${SUFFIX}`);
+    await expect(h1(page, "Use your organisation's link")).toBeVisible();
+    await expect(page).toHaveTitle(`Use your organisation's link ${SUFFIX}`);
     await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0);
   });
 });

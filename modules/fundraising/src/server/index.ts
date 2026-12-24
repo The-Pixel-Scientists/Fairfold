@@ -29,6 +29,7 @@ export type {
 export { fundraisingErasure } from './erasure.ts';
 export { sendLetter, type LetterJobDependencies, type SendOutcome } from './letters.ts';
 export { fundraisingRepoint } from './repoint.ts';
+export { fundraisingSearch } from './search.ts';
 export { fundraisingSubjectData } from './subject-data.ts';
 export { askTasks } from './tasks.ts';
 export { fundraisingWarehouse } from './warehouse.ts';

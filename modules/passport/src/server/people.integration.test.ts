@@ -177,6 +177,20 @@ describe('passportRepoint', { timeout: 60_000 }, () => {
       passportRepoint.repoint(tx, { loserId: b.bystander, survivorId: survivor, kind: 'person' }),
     );
     expect(again.ok && again.rows.map(({ table }) => table)).toEqual([...NAMED]);
+    // Undone, what this merge moved goes back and what the first moved stays.
+    const undo = await inApi(b, (tx) =>
+      passportRepoint.restore(tx, {
+        loserId: b.bystander,
+        survivorId: survivor,
+        kind: 'person',
+        rows: again.ok ? again.rows : [],
+      }),
+    );
+    expect(undo).toEqual(again);
+    for (const table of Object.keys(subjectTables)) {
+      const people = (await stored(b, table)).map((row) => row.person_id);
+      expect(people.sort()).toEqual([b.bystander, survivor].sort());
+    }
   });
 
   it("takes a merged organisation's requests to the one that is kept", async () => {
@@ -192,19 +206,6 @@ describe('passportRepoint', { timeout: 60_000 }, () => {
       ok: true,
       rows: [{ table: 'passport.profile_request', rowId: b.held.request, change: 'repointed' }],
     });
-  });
-
-  it('refuses a restore', async () => {
-    expect(
-      await inApi(a, (tx) =>
-        passportRepoint.restore(tx, {
-          loserId: a.person,
-          survivorId: a.bystander,
-          kind: 'person',
-          rows: [],
-        }),
-      ),
-    ).toEqual({ ok: false, conflict: 'module_refused' });
   });
 });
 

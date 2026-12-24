@@ -20,11 +20,11 @@ import { loadLetter } from './loaders.ts';
 import { FundraisingScreen, SupporterLink, useParam } from './parts.tsx';
 import { FUNDRAISING_PATH, giftPath, LETTERS_PATH, THANKS_PATH, withQuery } from './paths.ts';
 import { LetterSheet } from './thanks/LetterSheet.tsx';
-import { formatDate, letterTones, money, personName } from './words.ts';
+import { formatDate, isOnRecord, letterTones, money, personName, supporterWords } from './words.ts';
 
 function LetterRecord({ letter }: { letter: Letter }) {
   usePaperColours();
-  const title = `Thank-you to ${letter.donor.name}`;
+  const title = `Thank-you to ${supporterWords(letter.donor)}`;
   useRecordTitle(title);
   const { subject, body, status } = letter;
   const kept = subject !== null && body !== null;
@@ -55,9 +55,11 @@ function LetterRecord({ letter }: { letter: Letter }) {
             {status === 'failed'
               ? 'Their mail server would not take it, so check the address in CRM.'
               : 'They cannot be written to by email.'}{' '}
-            <Link to={withQuery(THANKS_PATH, { donor: letter.donor.id })}>
-              Thank them another way
-            </Link>
+            {isOnRecord(letter.donor) && (
+              <Link to={withQuery(THANKS_PATH, { donor: letter.donor.id })}>
+                Thank them another way
+              </Link>
+            )}
           </Notice>
         )}
         <Panel title="About this thank-you">
@@ -91,7 +93,11 @@ function LetterRecord({ letter }: { letter: Letter }) {
         </Panel>
       </div>
       {kept ? (
-        <LetterSheet to={letter.person ?? letter.donor.name} subject={subject} body={body} />
+        <LetterSheet
+          to={letter.person ?? supporterWords(letter.donor)}
+          subject={subject}
+          body={body}
+        />
       ) : (
         <p className="text-body text-muted">
           {letter.way === 'noted'

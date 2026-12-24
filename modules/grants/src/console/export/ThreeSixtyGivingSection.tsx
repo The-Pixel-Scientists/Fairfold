@@ -14,7 +14,7 @@ const included = [
   "The round's title and the programme's summary",
   'The amount and the date it was awarded',
   "The recipient's name and identifier, with its charity or company number",
-  'Your funder identifier and name, and the programme title',
+  'Your organisation identifier and name, and the programme title',
 ];
 
 const leftOut = [

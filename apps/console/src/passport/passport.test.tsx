@@ -467,7 +467,7 @@ describe('asking for a profile', () => {
     const user = userEvent.setup();
     const OTHER = uuid(41);
     const sent = stubApi({
-      ...session(),
+      ...session(['tenant_admin', 'programme_manager']),
       'GET /console/profile-request-templates': ok({ templates: [] }),
       'POST /console/search': ok(found('party.organisation', OTHER, 'Riverside Choir')),
       'POST /console/profile-requests': { status: 201, body: request },
@@ -517,7 +517,7 @@ describe('a profile received', () => {
   it('says what was left out, and matches somebody in it to a person on record', async () => {
     const user = userEvent.setup();
     const sent = stubApi({
-      ...session(),
+      ...session(['tenant_admin', 'programme_manager']),
       [`GET /console/received-profiles/${RECEIVED}`]: ok(received),
       'POST /console/search': ok(found('party.person', PERSON, 'Mary Somerville')),
       [`PUT /console/received-profiles/${RECEIVED}/people/${ENTRY}`]: ok({

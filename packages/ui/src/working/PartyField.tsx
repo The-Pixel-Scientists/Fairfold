@@ -15,6 +15,8 @@ import { useEffect, useState } from 'react';
 import { asProblem } from '../auth/problems.ts';
 import { Button } from '../Button.tsx';
 import { Combobox } from '../combobox/index.ts';
+import { NeedsSharedRecord } from '../session/NeedsSharedRecord.tsx';
+import { useCan } from '../session/SessionProvider.tsx';
 
 export type PartyKind = 'party.person' | 'party.organisation';
 
@@ -58,6 +60,7 @@ export function PartyField({
   party,
   onChange,
 }: PartyFieldProps) {
+  const search = useCan('party.records.read');
   const [value, setValue] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const term = normaliseSearchTerm(value);
@@ -90,7 +93,9 @@ export function PartyField({
   const shown = ready && outcome?.term === term ? outcome : null;
   return (
     <div id={id} tabIndex={-1} className="flex flex-col gap-2">
-      {party === null ? (
+      {party === null && !search ? (
+        <NeedsSharedRecord label={label} />
+      ) : party === null ? (
         <Combobox
           label={label}
           hint={hint}

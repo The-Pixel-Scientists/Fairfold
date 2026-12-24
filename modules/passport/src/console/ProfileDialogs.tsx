@@ -22,6 +22,8 @@ import {
   Textarea,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { PersonField } from '@pixel-scientists/ui/tool';
+import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useId, useState } from 'react';
 
 import {
@@ -45,8 +47,6 @@ import type {
   ProfileYear,
 } from '../contracts/index.ts';
 import { FormDialog } from './Page.tsx';
-import { PersonField } from './PersonPicker.tsx';
-import type { FoundPerson } from './PersonPicker.tsx';
 import { naming, topField } from './problems.ts';
 import { accountsWords } from './words.ts';
 

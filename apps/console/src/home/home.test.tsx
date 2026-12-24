@@ -452,6 +452,58 @@ describe('the console home', () => {
     );
   });
 
+  it('shows a membership manager who is waiting, and how membership stands', async () => {
+    const overview = {
+      setUp: true,
+      currency: 'GBP',
+      now: {
+        members: 183,
+        organisations: 42,
+        owedMinor: 96_000,
+        paidMinor: 41_250,
+        comingEvents: 3,
+      },
+      waiting: {
+        applications: 4,
+        toApprove: 2,
+        unpaid: 6,
+        renewals: 11,
+        late: 5,
+        over: 1,
+        overdue: 7,
+        attendance: 1,
+        reviews: 0,
+        noContact: 0,
+      },
+      applications: [],
+      over: [],
+      events: [],
+    };
+    stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['membership_manager'], modules: ['membership'] })),
+      'GET /console/membership/overview': ok(overview),
+    });
+    openConsole('/northfield/');
+
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles[0]).toContain('4 membership applications to answer');
+    expect(titles[1]).toContain('1 member has run out of time to renew');
+    expect(titles[2]).toContain('7 membership payments are late');
+    expect(titles[3]).toContain('1 members’ event has no attendance recorded');
+    expect(titles).toHaveLength(4);
+
+    const { section, tiles } = await figuresOf('Membership');
+    expect(tiles).toEqual([
+      'Members183' + '42 of them organisations',
+      'Paid this month£412.50' + '£960 still owed',
+      'Due to renew soon11',
+    ]);
+    expect(section.getByRole('link', { name: 'Open membership' }).getAttribute('href')).toBe(
+      '/northfield/membership',
+    );
+  });
+
   it('shows a reviewer only their own reviews, and asks for nothing else', async () => {
     const sent = stubApi({
       [SESSION]: ok(consoleSession({ roles: ['reviewer'] })),
@@ -823,6 +875,68 @@ describe('the console home', () => {
     openConsole('/northfield/');
     await screen.findByRole('heading', { name: 'Home' });
     expect(sent.some(({ key }) => key.includes('bid-manager'))).toBe(false);
+  });
+
+  it('tells whoever looks after volunteers and vacancies what is waiting', async () => {
+    const answers = (roles: ('volunteer_coordinator' | 'recruiter' | 'reviewer')[]) => ({
+      [SESSION]: ok(consoleSession({ roles, modules: ['volunteers', 'people'] })),
+      'GET /console/volunteering/overview': ok({
+        setUp: true,
+        now: { active: 9, applying: 3, openRoles: 2, minutesLastYear: 0 },
+        waiting: {
+          applications: 3,
+          hours: 2,
+          claimsToCheck: 0,
+          claimsToApprove: 0,
+          claimsToPay: 0,
+          lapsingSoon: 1,
+          lapsed: 1,
+          missing: 0,
+          attendance: 2,
+          placesToFill: 5,
+        },
+        applications: [],
+        shifts: [],
+        evidence: [],
+      }),
+      'GET /console/recruitment/overview': ok({
+        setUp: true,
+        timeZone: 'Europe/London',
+        now: { openVacancies: 1, candidates: 4, interviewsThisWeek: 0, offersOut: 1 },
+        waiting: {
+          toApprove: 0,
+          toAdvertise: 0,
+          toSift: 2,
+          mine: 1,
+          siftToFinish: 0,
+          noSlot: 1,
+          attendance: 0,
+          offersToAnswer: 1,
+          checksToSee: 1,
+          noOutcome: 0,
+          clearing: 0,
+        },
+        vacancies: [],
+        candidates: [],
+        interviews: [],
+      }),
+    });
+    stubApi(answers(['volunteer_coordinator', 'recruiter']));
+    const { unmount } = openConsole('/northfield/');
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
+    expect(titles).toHaveLength(5);
+    expect(titles[0]).toContain('3 people have applied to volunteer');
+    expect(titles[1]).toContain('1 volunteer check has lapsed');
+    expect(titles[2]).toContain('1 candidate for you to score');
+    expect(titles[3]).toContain('4 records of volunteers’ time to finish');
+    expect(titles[4]).toContain('2 recruitment steps to finish');
+    unmount();
+
+    const sent = stubApi(answers(['reviewer']));
+    openConsole('/northfield/');
+    await screen.findByRole('heading', { name: 'Home' });
+    expect(sent.some(({ key }) => /volunteering|recruitment/.test(key))).toBe(false);
   });
 
   it('gives someone who reads reports their dashboards, latest changed first', async () => {

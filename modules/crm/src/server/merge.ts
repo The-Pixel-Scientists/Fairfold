@@ -27,6 +27,7 @@ import {
   crmMessages,
   makePreviewToken,
   mergeConflictMessages,
+  unmergeConflictMessages,
   previewBasisText,
   type MergePreview,
   type MergeRecord,
@@ -339,7 +340,7 @@ export function mergeHandlers(deps: CrmDependencies) {
         change: row.change,
       })),
     });
-    if (!outcome.unmerged) throw deps.refuse(409, mergeConflictMessages[outcome.conflict]);
+    if (!outcome.unmerged) throw deps.refuse(409, unmergeConflictMessages[outcome.conflict]);
 
     const record = await db
       .insertInto('crm.merge_record')

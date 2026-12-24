@@ -24,7 +24,7 @@ const months = [
 /** The funder's name, time zone and financial year. */
 export function GeneralTab() {
   return (
-    <Panel title="Funder details">
+    <Panel title="Organisation details">
       <form
         noValidate
         onSubmit={(event) => {
@@ -32,7 +32,7 @@ export function GeneralTab() {
         }}
         className="flex flex-col gap-4"
       >
-        <FormField label="Funder name" hint="Staff and applicants see this name.">
+        <FormField label="Organisation name" hint="Staff and applicants see this name.">
           <Input name="name" defaultValue={funder.name} autoComplete="organization" />
         </FormField>
         <FormField label="Time zone" hint="Dates and deadlines use this time zone.">

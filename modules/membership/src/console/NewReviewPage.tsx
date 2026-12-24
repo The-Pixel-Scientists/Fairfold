@@ -26,7 +26,7 @@ import {
   topField,
   typedNumber,
 } from '@pixel-scientists/ui/tool';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { drawDevelopmentReview } from '../contracts/index.ts';
 import type { MemberChoices } from '../contracts/index.ts';
@@ -66,8 +66,14 @@ function Form({ choices, startsOn }: { choices: MemberChoices; startsOn: string 
     replyBy: '',
   }));
   const [draft, setDraft] = useState(initial);
-  const [done, setDone] = useState(false);
-  useLeaveGuard(!done && draft !== initial);
+  const [savedTo, setSavedTo] = useState<string | null>(null);
+  useLeaveGuard(savedTo === null && draft !== initial);
+
+  // Leave once the guard has gone: it goes when the page draws again without it.
+  useEffect(() => {
+    if (savedTo !== null) navigate(savedTo);
+  }, [savedTo, navigate]);
+
   const set = (key: Exclude<keyof typeof draft, 'gradeIds'>) => (value: string) => {
     setDraft({ ...draft, [key]: value });
   };
@@ -89,8 +95,7 @@ function Form({ choices, startsOn }: { choices: MemberChoices; startsOn: string 
           replyBy: draft.replyBy,
         },
       });
-      setDone(true);
-      navigate(reviewPath(review.id));
+      setSavedTo(reviewPath(review.id));
     }),
   );
   return (

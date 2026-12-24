@@ -6,7 +6,7 @@
 // catalogue, so messageForIssue() shows them on both sides. Refusals are
 // the detail of a problem the server answers.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const fundraisingMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
@@ -98,10 +98,7 @@ export const fundraisingMessages = {
 export type FundraisingMessage = (typeof fundraisingMessages)[keyof typeof fundraisingMessages];
 
 /** Attaches a catalogue message to a schema check. */
-export const says = (message: FundraisingMessage) => ({
-  error: message,
-  params: catalogueParams,
-});
+export const says = (message: FundraisingMessage) => inOurWords(message);
 
 export const fundraisingRefusals = {
   campaignNameTaken: 'You already have a campaign with this name.',

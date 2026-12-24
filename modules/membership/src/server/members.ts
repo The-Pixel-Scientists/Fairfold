@@ -628,7 +628,8 @@ export function memberHandlers(deps: MembershipDependencies) {
     { leftOn, reasonId }: LeaveInput,
   ): Promise<void> {
     if (row.status !== 'member') throw refuse('notMember');
-    if (leftOn > (await todayFor(tx)) || leftOn < (row.joined_on ?? '')) {
+    // The terms from before they came back are history, and leaving again does not change them.
+    if (leftOn > (await todayFor(tx)) || leftOn < (row.returned_on ?? row.joined_on ?? '')) {
       throw field('leftOn', 'leftEarly');
     }
     if (

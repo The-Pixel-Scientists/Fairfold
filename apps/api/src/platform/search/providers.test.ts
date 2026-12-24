@@ -32,6 +32,13 @@ const sources: Record<string, Record<string, string>> = {
     organisation_name: 'party.organisation.name',
     organisation_identifier: 'party.organisation_identifier.identifier',
   },
+  'finder.bid': { title: 'finder.bid.title' },
+  'finder.funder': { name: 'finder.funder.name' },
+  'funds.fund': { name: 'funds.fund.name' },
+  'dca.project': { name: 'dca.project.name', reference: 'dca.project.reference' },
+  'fundraising.campaign': { name: 'fundraising.campaign.name' },
+  'people.vacancy': { title: 'people.vacancy.title' },
+  'volunteers.role': { title: 'volunteers.role.title' },
 };
 
 const rank = (level: Sensitivity): number => SENSITIVITIES.indexOf(level);

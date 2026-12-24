@@ -26,11 +26,11 @@ export function useParam(name: string): string {
 const denied = {
   'impact.frameworks.read': {
     title: 'You cannot see outcomes',
-    advice: 'Ask an administrator at your funder to give you access to Impact.',
+    advice: 'Ask an administrator at your organisation to give you access to Impact.',
   },
   'impact.frameworks.manage': {
     title: 'You cannot set up outcomes',
-    advice: 'Ask an administrator at your funder to let you set up outcomes frameworks.',
+    advice: 'Ask an administrator at your organisation to let you set up outcomes frameworks.',
   },
 } as const;
 

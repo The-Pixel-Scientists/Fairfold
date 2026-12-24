@@ -12,14 +12,15 @@
 // it stays under is then history only: it has left, and counts for nobody.
 // What nobody should be asked or answer twice is settled: a second open
 // application is withdrawn, and a second unpaid amount for the same term is
-// cancelled.
+// cancelled. The merge's own record names both.
 
-import { funderToday } from '@pixel-scientists/db';
-import type {
-  RepointInput,
-  RepointParty,
-  RepointResult,
-  RepointRow,
+import { funderToday, moveRows } from '@pixel-scientists/db';
+import {
+  givesBack,
+  type RepointInput,
+  type RepointParty,
+  type RepointResult,
+  type RepointRow,
 } from '@pixel-scientists/party/contracts';
 import { addDays } from '@pixel-scientists/domain/platform';
 
@@ -28,6 +29,10 @@ import type { MemberRow } from './rows.ts';
 
 const repointed = (table: string, ids: readonly { id: string }[]): RepointRow[] =>
   ids.map(({ id }) => ({ table, rowId: id, change: 'repointed' }));
+
+/** What the merge settled because nobody should be asked or answer twice. */
+const ended = (table: string, ids: readonly { id: string }[]): RepointRow[] =>
+  ids.map(({ id }) => ({ table, rowId: id, change: 'link_ended' }));
 
 type MemberFacts = Pick<
   MemberRow,
@@ -48,7 +53,7 @@ type MemberFacts = Pick<
 async function movePeople(tx: Tx, loserId: string, survivorId: string): Promise<RepointRow[]> {
   const db = membershipDb(tx);
   // Someone who looked after one membership under both records looks after it once.
-  await db
+  const dropped = await db
     .deleteFrom('membership.contact')
     .where('person_id', '=', loserId)
     .where('member_id', 'in', (eb) =>
@@ -57,6 +62,7 @@ async function movePeople(tx: Tx, loserId: string, survivorId: string): Promise<
         .select('kept.member_id')
         .where('kept.person_id', '=', survivorId),
     )
+    .returning('id')
     .execute();
   const contacts = await db
     .updateTable('membership.contact')
@@ -95,6 +101,7 @@ async function movePeople(tx: Tx, loserId: string, survivorId: string): Promise<
     .returning('id')
     .execute();
   return [
+    ...ended('membership.contact', dropped),
     ...repointed('membership.contact', contacts),
     ...repointed('membership.booking', bookings),
     ...repointed('membership.notice', notices),
@@ -112,8 +119,8 @@ async function cancelTwice(
   other: string,
   today: string,
   settled: boolean,
-): Promise<void> {
-  await membershipDb(tx)
+): Promise<{ id: string }[]> {
+  return membershipDb(tx)
     .updateTable('membership.charge')
     .set({ status: 'cancelled', settled_on: today })
     .where('member_id', '=', on)
@@ -155,6 +162,7 @@ async function cancelTwice(
           ),
       ),
     )
+    .returning('id')
     .execute();
 }
 
@@ -178,14 +186,16 @@ async function moveRecords(
     .where('status', 'in', ['waiting', 'asked'])
     .execute();
   const second = kept.joined_on === null && gone.joined_on !== null ? to : from;
-  if (open.length > 1) {
-    await db
-      .updateTable('membership.application')
-      .set({ status: 'withdrawn', decided_at: new Date() })
-      .where('member_id', '=', second)
-      .where('status', 'in', ['waiting', 'asked'])
-      .execute();
-  }
+  const withdrawn =
+    open.length > 1
+      ? await db
+          .updateTable('membership.application')
+          .set({ status: 'withdrawn', decided_at: new Date() })
+          .where('member_id', '=', second)
+          .where('status', 'in', ['waiting', 'asked'])
+          .returning('id')
+          .execute()
+      : [];
   const applications = await db
     .updateTable('membership.application')
     .set(set)
@@ -243,8 +253,10 @@ async function moveRecords(
       movedTerms.map((id) => ({ id })),
     ),
   );
-  await cancelTwice(tx, to, from, today, true);
-  await cancelTwice(tx, from, to, today, false);
+  const cancelled = [
+    ...(await cancelTwice(tx, to, from, today, true)),
+    ...(await cancelTwice(tx, from, to, today, false)),
+  ];
   // What was asked for a term goes with it, and nothing is asked for twice.
   const charges = await db
     .updateTable('membership.charge')
@@ -405,7 +417,11 @@ async function moveRecords(
   } else {
     await db.deleteFrom('membership.directory_entry').where('member_id', '=', from).execute();
   }
-  return moved;
+  return [
+    ...ended('membership.application', withdrawn),
+    ...ended('membership.charge', cancelled),
+    ...moved,
+  ];
 }
 
 /** Whether anything is still under a member row that could not move. */
@@ -508,6 +524,8 @@ async function repoint(
     return { ok: true, rows: [...rows, ...repointed('membership.member', moved)] };
   }
   const today = await funderToday(tx);
+  // Two rows become one, which an unmerge cannot take apart.
+  rows.push({ table: 'membership.member', rowId: loser.id, change: 'link_ended' });
   rows.push(...(await moveRecords(tx, loser, survivor, today)));
   if (await isEmpty(tx, loser.id)) {
     await db.deleteFrom('membership.member').where('id', '=', loser.id).execute();
@@ -533,9 +551,22 @@ async function repoint(
   return { ok: true, rows };
 }
 
-/** membership's entry in the registry the merge executor runs. An unmerge is not built here, so a restore always refuses. */
+/**
+ * membership's entry in the registry the merge executor runs.
+ * An unmerge gives back a membership whose whole row moved, with the places
+ * and notices of its person. Where both were members, their records were
+ * joined, and it refuses.
+ */
 export const membershipRepoint: RepointParty<Tx> = {
   module: 'membership',
   repoint,
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  restore: givesBack(moveRows, {
+    person: {
+      'membership.member': 'person_id',
+      'membership.contact': 'person_id',
+      'membership.booking': 'person_id',
+      'membership.notice': 'person_id',
+    },
+    organisation: { 'membership.member': 'organisation_id' },
+  }),
 };

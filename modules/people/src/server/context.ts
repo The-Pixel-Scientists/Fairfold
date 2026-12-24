@@ -276,8 +276,8 @@ export function helpers(deps: PeopleDependencies) {
   return { refuse, field, place, now, personOf };
 }
 
-/** What a member with no name of their own is called where one is needed. */
-export const NO_NAME = 'A member with no name';
+/** A member who has left, or who has no name of their own. */
+export const NO_NAME = 'Someone who has left';
 
 /** The tenant's time zone and currency. */
 export async function tenantOf(tx: Tx): Promise<{ timeZone: string; currency: string }> {

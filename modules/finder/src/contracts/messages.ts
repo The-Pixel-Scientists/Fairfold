@@ -3,7 +3,7 @@
 // finder's message catalogue (architecture rule 13), shared by the console
 // and the server.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const finderMessages = {
   hiddenCharacters: 'Remove line breaks and hidden characters.',
@@ -73,4 +73,4 @@ export const finderMessages = {
 export type FinderMessage = (typeof finderMessages)[keyof typeof finderMessages];
 
 /** Attaches a catalogue message to a check, so both sides show it. */
-export const says = (message: FinderMessage) => ({ error: message, params: catalogueParams });
+export const says = (message: FinderMessage) => inOurWords(message);

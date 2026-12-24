@@ -15,7 +15,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { memberRefSchema } from './answers.ts';
@@ -35,7 +35,7 @@ export const revisionMessages = {
 
 export type RevisionMessage = (typeof revisionMessages)[keyof typeof revisionMessages];
 
-const says = (message: RevisionMessage) => ({ error: message, params: catalogueParams });
+const says = (message: RevisionMessage) => inOurWords(message);
 
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 

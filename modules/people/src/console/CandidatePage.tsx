@@ -139,6 +139,8 @@ function Scores({
   onReturn: ((sheet: Sheet) => void) | null;
 }) {
   const top = candidate.scoreWords.length - 1;
+  // Nobody scores a shortlist again once it is over, so there is nothing to send back.
+  const shortlisted = candidate.stage.kind !== 'sift';
   return (
     <Section title="Scores">
       {candidate.sheetsHeldBack > 0 && (
@@ -156,7 +158,7 @@ function Scores({
             <li key={sheet.id} className="flex flex-col gap-3 border-b border-divider pb-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <SheetHeading sheet={sheet} top={top} />
-                {onReturn !== null && (
+                {onReturn !== null && !(sheet.step === 'sift' && shortlisted) && (
                   <Button
                     onClick={() => {
                       onReturn(sheet);
@@ -441,8 +443,8 @@ function CandidateView({ initial, settings }: { initial: Candidate; settings: Se
       </p>
       {cleared && (
         <Notice title="Their record has been deleted">
-          Your settings ask for this some time after an application ends. The figures still count
-          them, and nothing here says who they were.
+          They asked for it, or your settings did, some time after the application ended. The
+          figures still count them, and nothing here says who they were.
         </Notice>
       )}
       {hidden && (

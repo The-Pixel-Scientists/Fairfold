@@ -21,7 +21,7 @@ export default function Settings() {
           </Eyebrow>
         }
         title="Settings"
-        description="How your funder appears to staff and applicants, and which Fairfold tools are on. Only administrators can change these."
+        description="How your organisation appears to staff and applicants, and which Fairfold tools are on. Only administrators can change these."
       />
       <div className="max-w-3xl">
         <Tabs

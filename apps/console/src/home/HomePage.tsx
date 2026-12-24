@@ -296,7 +296,7 @@ function loadFor(key: string) {
 
 function HomeFor({ session }: { session: SessionData }) {
   const { state, retry } = useLoad(loadFor, accessKey(session));
-  const funder = session.activeMembership?.tenant.name ?? 'your funder';
+  const funder = session.activeMembership?.tenant.name ?? 'your organisation';
   // Only a member who may read applications sees how the grants stand.
   const grants = session.permissions.includes('grants.applications.read');
   return (

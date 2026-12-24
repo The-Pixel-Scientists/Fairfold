@@ -14,12 +14,12 @@ import {
   NotFoundPage,
   PageHeader,
   Tag,
-  hasPermission,
   useSession,
 } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 import { useId, useState } from 'react';
 
+import { findable, findableWords } from './addresses.ts';
 import { useSearchTerm } from './SearchTerm.tsx';
 import { termProblem, useSearch } from './useSearch.ts';
 import type { SearchOutcome } from './useSearch.ts';
@@ -27,7 +27,7 @@ import type { SearchOutcome } from './useSearch.ts';
 export default function SearchPage() {
   const { state } = useSession();
   if (state.status !== 'ready') return null;
-  if (!hasPermission(state.session, 'platform.search.use')) return <NotFoundPage />;
+  if (findable(state.session).length === 0) return <NotFoundPage />;
   return <Search session={state.session} />;
 }
 
@@ -38,7 +38,7 @@ function Search({ session }: { session: SessionData }) {
     <>
       <PageHeader
         title="Search"
-        description="Find organisations, people, submissions and grants. Search by a name, an email address or a charity or company number."
+        description={`${findableWords(session)}. Search by a name${findable(session).includes('Organisations') ? ', an email address or a charity or company number' : ''}.`}
       />
       {/* A new form for each term, so one searched from the header shows here. */}
       <SearchForm key={term} term={term} onSearch={hold} />

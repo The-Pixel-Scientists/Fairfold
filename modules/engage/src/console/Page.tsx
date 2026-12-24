@@ -34,23 +34,23 @@ export function useParam(name: string): string {
 const denied = {
   'engage.mailings.read': {
     title: 'You cannot see mailings',
-    advice: 'Ask an administrator at your funder to give you access to Communications.',
+    advice: 'Ask an administrator at your organisation to give you access to Communications.',
   },
   'engage.mailings.manage': {
     title: 'You cannot write mailings',
-    advice: 'Ask an administrator at your funder to let you write mailings.',
+    advice: 'Ask an administrator at your organisation to let you write mailings.',
   },
   'engage.stories.manage': {
     title: 'You cannot write stories',
-    advice: 'Ask an administrator at your funder to let you write stories.',
+    advice: 'Ask an administrator at your organisation to let you write stories.',
   },
   'engage.page.manage': {
     title: 'You cannot change the public page',
-    advice: 'Ask an administrator at your funder to let you look after the public page.',
+    advice: 'Ask an administrator at your organisation to let you look after the public page.',
   },
   'engage.events.manage': {
     title: 'You cannot make events',
-    advice: 'Ask an administrator at your funder to let you make events.',
+    advice: 'Ask an administrator at your organisation to let you make events.',
   },
 } as const;
 

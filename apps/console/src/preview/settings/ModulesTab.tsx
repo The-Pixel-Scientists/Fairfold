@@ -26,7 +26,7 @@ export function ModulesTab() {
     <div className="flex flex-col gap-stack">
       <Panel title="Available modules">
         <p className="text-body text-muted">
-          Switch a module off to hide it from everyone at your funder. Nothing is deleted.
+          Switch a module off to hide it from everyone at your organisation. Nothing is deleted.
         </p>
         <ul role="list" className="flex flex-col divide-y divide-divider">
           <li className={rowClassName}>

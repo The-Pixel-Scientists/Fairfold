@@ -48,5 +48,6 @@ export {
 } from './monitoring-counts.ts';
 export { sendCandidateNotice } from './notices.ts';
 export { peopleRepoint } from './repoint.ts';
+export { peopleSearch } from './search.ts';
 export { peopleSubjectData } from './subject-data.ts';
 export { peopleWarehouse } from './warehouse.ts';

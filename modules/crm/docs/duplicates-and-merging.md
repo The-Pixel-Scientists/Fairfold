@@ -209,6 +209,13 @@ as an application submitted on the record you kept, the undo is refused and
 nothing changes: move those records back by hand, or leave the records
 merged.
 
+An undo is also refused where a tool joined two sets of records into one.
+Volunteers does so when both people volunteered, Membership when both were
+members or looked after the same membership, and Funding Map when both were
+contacts at the same funder. The page then says "This merge cannot be undone,
+because a tool joined what it held on the two records. Put it right in that
+tool." The review before a merge says that this can happen.
+
 A merge made before 6 December 2026 cannot be undone, because its record does
 not list what it moved. A merge made before 20 December 2026 can be undone,
 but its record does not list the shared list memberships or the duplicate

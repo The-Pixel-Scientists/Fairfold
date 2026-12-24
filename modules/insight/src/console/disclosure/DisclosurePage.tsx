@@ -143,7 +143,7 @@ function Content({ initial }: { initial: DisclosureRule }) {
               term: 'Version',
               value:
                 rule.version === null
-                  ? 'The platform minimum, which your funder has not changed'
+                  ? 'The platform minimum, which your organisation has not changed'
                   : String(rule.version),
             },
             ...(rule.updatedAt === null

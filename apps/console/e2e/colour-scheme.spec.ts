@@ -120,7 +120,7 @@ test.describe('the switch in the footer', () => {
 
   test('is on the start page too', async ({ page }) => {
     await page.goto('/');
-    await expect(h1(page, "Use your funder's link")).toBeVisible();
+    await expect(h1(page, "Use your organisation's link")).toBeVisible();
 
     await choose(page, 'Dark');
 

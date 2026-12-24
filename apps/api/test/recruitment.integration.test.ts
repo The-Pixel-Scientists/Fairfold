@@ -1124,7 +1124,8 @@ describe('the person behind it', () => {
         peopleRepoint.repoint(tx, { loserId, survivorId, kind: 'person' }),
       );
     expect(await merge(t.tenantB)).toEqual({ ok: true, rows: [] });
-    expect(await merge(t.tenantA)).toMatchObject({ ok: true, rows: [{ rowId: candidate.id }] });
+    const merged = await merge(t.tenantA);
+    expect(merged).toMatchObject({ ok: true, rows: [{ rowId: candidate.id }] });
     const about = await answer<PersonRecruitment>(
       send('POST', '/people/search', { person: survivorId }),
     );
@@ -1146,5 +1147,15 @@ describe('the person behind it', () => {
         JSON.stringify(await peopleWarehouse.tables.job_application_move(tx, tenant)),
       ).toContain('Did not show the essential criteria');
     });
+
+    const rows = merged.ok ? merged.rows : [];
+    const undo = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      peopleRepoint.restore(tx, { loserId, survivorId, kind: 'person', rows }),
+    );
+    expect(undo).toEqual({ ok: true, rows });
+    const back = await answer<PersonRecruitment>(
+      send('POST', '/people/search', { person: loserId }),
+    );
+    expect(back.candidates.map(({ id }) => id)).toEqual([candidate.id]);
   });
 });

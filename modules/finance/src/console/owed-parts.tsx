@@ -4,11 +4,12 @@
 
 import {
   AccessAdvice,
-  buttonClassName,
   EmptyState,
   Link,
   Notice,
   PageHeading,
+  PermittedLink,
+  buttonClassName,
   useCan,
   useParams,
 } from '@pixel-scientists/ui';
@@ -73,6 +74,16 @@ export function LinkButton({
     <Link to={to} className={buttonClassName(variant)}>
       {children}
     </Link>
+  );
+}
+
+/** A link to the grant or the money owed that a record came from. Who sends payments cannot always open a grant. */
+export function SourceLink({ to, children }: { to: string; children: ReactNode }) {
+  if (!to.startsWith('/grants/')) return <Link to={to}>{children}</Link>;
+  return (
+    <PermittedLink permission="grants.applications.read" to={to}>
+      {children}
+    </PermittedLink>
   );
 }
 

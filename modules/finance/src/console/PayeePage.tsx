@@ -524,7 +524,7 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
             }
           />
         )}
-        {(status === 'cooling_off' || status === 'active') && canApprove && (
+        {status === 'cooling_off' && canApprove && (
           <ChoiceForm
             label="Stop these details being used, with a reason"
             hint="Payments to this payee then wait until new details are approved."
@@ -538,6 +538,12 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
               )()
             }
           />
+        )}
+        {status === 'active' && canApprove && (
+          <p className="text-body text-muted">
+            These details are in use, so they can no longer be stopped. If they are wrong, cancel
+            any payment run this payee is in, and enter the correct details as a new change.
+          </p>
         )}
       </div>
     </Panel>

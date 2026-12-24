@@ -9,8 +9,11 @@ to every provider the caller may use. The design is in
 
 ## Today
 
-In use by party (organisations and people) and grants (applications and
-grants). The route is `POST /console/search`. The index for party is migration
+In use by party (organisations and people), grants (applications and
+grants), Bid Manager (bids and funders), Fund Accounting (funds), Activities
+(projects), Fundraising (campaigns), Volunteers (roles) and Recruitment (vacancies). A kind also needs its page and the
+permission it is found with in `apps/console/src/shell/search/addresses.ts`:
+a member who could find nothing gets no search box. The route is `POST /console/search`. The index for party is migration
 `0050_party_search`.
 
 The box in the header shows the first few records of each kind. Its last row,
@@ -76,6 +79,10 @@ transaction, so RLS keeps every match in the caller's tenant.
   say what was decided. The runner refuses one in a reviewer's results.
 - Leave out records that no longer exist for search, such as merged or
   erased parties.
+
+For a record found by its name alone, `nameMatches()` and `nameLikeness()`
+from `@pixel-scientists/db` are the whole condition and order. Bid Manager's
+`modules/finder/src/server/search.ts` is the model.
 
 Party's person search is the model for personal columns:
 `modules/party/src/server/search/index.ts`. Grants' application search shows

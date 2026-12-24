@@ -17,6 +17,7 @@ setUpConsoleTests();
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const MEMBER = uuid(1);
 const JOINING = uuid(3);
+const EVENT = uuid(5);
 const CHARGE = uuid(7);
 const REVIEW = uuid(8);
 const PRACTITIONER = uuid(11);
@@ -196,6 +197,15 @@ describe('an application', () => {
 describe('money', () => {
   const pay = `POST ${BASE}/charges/${CHARGE}/payments`;
 
+  it('calls a charge by its kind once its words were erased with the member', async () => {
+    const at = `GET ${BASE}/charges/${CHARGE}`;
+    const charge = answer(at) as { member: { party: object } };
+    const member = { ...charge.member, party: { ...charge.member.party, name: null } };
+    stub({ [at]: ok({ ...charge, kind: 'subscription', words: '', member }) });
+    openConsole(`/northfield/membership/money/${CHARGE}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Subscription' })).toBeTruthy();
+  });
+
   it('records part of what is owed, in pence, with how it came', async () => {
     const user = userEvent.setup();
     const charge = answer(`GET ${BASE}/charges/${CHARGE}`);
@@ -250,6 +260,20 @@ describe('money', () => {
     await heading('Friend subscription');
     expect(screen.queryByRole('button', { name: 'Record a payment' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Write off' })).toBeNull();
+  });
+});
+
+describe('an event', () => {
+  it('opens once a change is saved, without asking about changes that are safe', async () => {
+    const user = userEvent.setup();
+    const event = answer(`GET ${BASE}/events/${EVENT}`) as { title: string };
+    stub({ [`PUT ${BASE}/events/${EVENT}`]: ok(event) });
+    openConsole(`/northfield/membership/events/${EVENT}/edit`);
+
+    await user.type(await screen.findByLabelText('Title'), ' for all');
+    await user.click(screen.getByRole('button', { name: 'Save event' }));
+    expect(await heading(event.title)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

@@ -4,7 +4,7 @@
 // of docs/CONTENT-STYLE.md: what is wrong and how to fix it. No message
 // repeats a body, a label or the name of anyone mentioned.
 
-import { catalogueParams } from '../platform/messages.ts';
+import { inOurWords } from '../platform/messages.ts';
 
 export const notesMessages = {
   enterNote: 'Enter a note.',
@@ -22,5 +22,5 @@ export type NotesMessage = (typeof notesMessages)[keyof typeof notesMessages];
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: NotesMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }

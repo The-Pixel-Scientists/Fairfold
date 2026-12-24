@@ -74,7 +74,7 @@ function TeamView() {
   const loaded = state.status === 'ready' ? state.value : null;
   const team = changed ?? loaded?.team ?? null;
   const membership = session.status === 'ready' ? session.session.activeMembership : null;
-  const funder = membership?.tenant.name ?? 'this funder';
+  const funder = membership?.tenant.name ?? 'this organisation';
   const selfId = membership?.id ?? '';
 
   // When a dialog closes on a row that has gone, focus would be lost, so it goes to the list.

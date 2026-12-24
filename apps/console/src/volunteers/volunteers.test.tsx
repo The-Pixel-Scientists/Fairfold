@@ -153,6 +153,27 @@ describe('a volunteer’s page', () => {
   });
 });
 
+describe('a role', () => {
+  it('still shows whoever left while looking after it, so it can be handed on', async () => {
+    const user = userEvent.setup();
+    const role = `/roles/${uuid(1)}`;
+    const held = answers[`${read}${role}` as never] as object;
+    const lead = { id: uuid(98), name: 'Someone who has left' };
+    const sent = stub({
+      [`${read}${role}`]: ok({ ...held, lead }),
+      [`PUT ${BASE}${role}`]: ok(held),
+    });
+    openConsole(`/northfield/volunteers${role}/edit`);
+    const box = await screen.findByLabelText<HTMLSelectElement>('Who looks after it (optional)');
+    expect(box.selectedOptions[0]?.text).toBe('Someone who has left');
+    await user.selectOptions(box, 'No one yet');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toMatchObject({ leadId: null });
+    });
+  });
+});
+
 describe('hours', () => {
   it('can choose only the entries waiting to be confirmed, and confirms them together', async () => {
     const user = userEvent.setup();

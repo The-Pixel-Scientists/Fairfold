@@ -4,7 +4,7 @@
 // wrong and how to fix it. Each is attached with says(), which marks it as
 // written from a catalogue, so messageForIssue() shows it on both sides.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const reminderMessages = {
   daysBefore: 'Enter at least one number of days before the closing time.',
@@ -18,5 +18,5 @@ export type ReminderMessage = (typeof reminderMessages)[keyof typeof reminderMes
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: ReminderMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }

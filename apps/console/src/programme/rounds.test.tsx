@@ -57,7 +57,7 @@ describe('adding a round', () => {
     expect(within(crumbs).getByRole('link', { name: 'Community Spaces Fund' })).toBeTruthy();
     expect(screen.getByLabelText('Opening date').getAttribute('type')).toBe('date');
     expect(screen.getByLabelText('Closing time').getAttribute('type')).toBe('time');
-    expect(screen.getAllByText(/In your funder's time zone/)).toHaveLength(2);
+    expect(screen.getAllByText(/In your organisation's time zone/)).toHaveLength(2);
     const late = screen.getByRole('group', { name: 'Late applications' });
     expect(
       within(late).getByRole<HTMLInputElement>('radio', { name: 'Refuse late applications' })

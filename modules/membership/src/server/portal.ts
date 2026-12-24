@@ -269,10 +269,11 @@ export function portalHandlers(deps: MembershipDependencies) {
     };
   }
 
+  const belongs = (rules: RulesRow, rows: readonly MemberRow[], today: string): boolean =>
+    rows.some((row) => inGoodStanding(standingFor(row, today, rules.grace_days)));
+
   const mayLook = (rules: RulesRow, rows: readonly MemberRow[], today: string): boolean =>
-    rules.directory === 'anyone' ||
-    (rules.directory === 'members' &&
-      rows.some((row) => inGoodStanding(standingFor(row, today, rules.grace_days))));
+    rules.directory === 'anyone' || (rules.directory === 'members' && belongs(rules, rows, today));
 
   const getMyMemberships = ({ tx, context }: Args<unknown>): Promise<MyMemberships> =>
     memberships(tx, context);
@@ -526,10 +527,11 @@ export function portalHandlers(deps: MembershipDependencies) {
   }: Args<{ body: DirectoryQuery }>): Promise<DirectoryPage> {
     const rules = await bills.rulesNow(tx);
     if (rules.directory === 'off') throw refuse('noDirectory');
-    if (!mayLook(rules, (await reach(tx, context)).rows, await todayFor(tx))) {
-      throw refuse('directoryMembers');
-    }
-    const page = await membersDirectory(tx, input.body);
+    const { rows } = await reach(tx, context);
+    const today = await todayFor(tx);
+    if (!mayLook(rules, rows, today)) throw refuse('directoryMembers');
+    // Being signed in is not belonging: anyone else reads what the public does.
+    const page = await membersDirectory(tx, input.body, belongs(rules, rows, today));
     if (page === null) throw deps.refuse(400, membershipRefusals.page);
     return page;
   }

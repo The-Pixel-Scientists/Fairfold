@@ -856,6 +856,24 @@ describe('saying thank you', () => {
     expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(true);
   });
 
+  it('leaves out a donor who has been erased, whose gifts still count', async () => {
+    const donor = await aPerson();
+    const gift = await aGift(donor.id);
+    const waiting = () => get<ThanksList>(`/supporter-thanks?donor=${donor.id}`);
+    expect((await waiting()).donors).toHaveLength(1);
+    const { toThank } = (await get<FundraisingOverview>('/fundraising-overview')).todo;
+
+    await erase(donor.id);
+    expect((await waiting()).donors).toEqual([]);
+    expect((await get<FundraisingOverview>('/fundraising-overview')).todo.toThank).toBe(
+      toThank - 1,
+    );
+    expect(await get<Gift>(`/gifts/${gift.id}`)).toMatchObject({
+      donor: { id: donor.id, name: '' },
+      amountMinor: gift.amountMinor,
+    });
+  });
+
   it('writes to someone at an organisation, and only about gifts it gave', async () => {
     const trust = await anOrganisation('Wrenfield Synthetic Trust');
     const contact = await aPerson();

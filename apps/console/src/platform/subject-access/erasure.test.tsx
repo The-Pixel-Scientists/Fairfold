@@ -104,7 +104,7 @@ describe('the erasure confirmation', () => {
     const words = 'This person is a member of your team. Remove their membership first.';
     const { user } = await openConfirmation({ [REQUEST_ERASURE]: problem(409, words) });
 
-    await user.click(screen.getByRole('radio', { name: /Your funder has decided/ }));
+    await user.click(screen.getByRole('radio', { name: /Your organisation has decided/ }));
     await user.click(screen.getByRole('checkbox', { name: 'I understand this cannot be undone' }));
     await user.click(button());
 

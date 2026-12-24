@@ -57,7 +57,7 @@ test.describe('erasure', () => {
     const stub = await stubGovernance(page);
     await openConfirmation(page);
 
-    await page.getByRole('radio', { name: /Your funder has decided/ }).check();
+    await page.getByRole('radio', { name: /Your organisation has decided/ }).check();
     await page.getByRole('checkbox', { name: 'I understand this cannot be undone' }).check();
     await button(page).click();
 

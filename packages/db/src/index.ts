@@ -35,6 +35,7 @@ export {
 export { DEMO_MARK, isDemoDatabase } from './demo.ts';
 export { tenantRoleRows, type TenantRoleRow } from './tenant-roles.ts';
 export { setLocalLockTimeout } from './lock-timeout.ts';
+export { nameLikeness, nameMatches } from './name-search.ts';
 export { offlineDatabase, offlineTransaction } from './offline.ts';
 export {
   chargeRateLimits,
@@ -49,6 +50,7 @@ export {
 export { asMailLogger, asOperator, asWarehouseReader, withOperator } from './operator.ts';
 export { recordsByPurpose, recordsOfProcessing } from './records-of-processing.ts';
 export { attempt } from './savepoint.ts';
+export { moveRows, type PartyColumn } from './move-rows.ts';
 export { funderFormats, funderToday } from './funder-day.ts';
 export { drawSample, randomSeed, rankOf } from './sample.ts';
 export { sessionContext, touchSession, type SessionContextRow } from './sessions.ts';

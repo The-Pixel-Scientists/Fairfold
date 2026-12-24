@@ -21,6 +21,7 @@ export {
   type SearchRequest,
   type Sensitivity,
 } from './provider.ts';
+export { clipLabel } from './label.ts';
 export { searchRoutes, searchTerm } from './routes.ts';
 export {
   SEARCH_GROUP_LIMIT,

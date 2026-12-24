@@ -82,7 +82,9 @@ membership lapse**, and it ends for those whose term is over.
 term that has not started is cancelled, and so is a change of grade they had asked
 for. What someone owes for time they had stays, and you can write it off. Someone
 who comes back is given what was left of a term you had asked them to pay for,
-unless you gave some of the money back.
+unless you gave some of the money back. That holds if they come back to a dearer
+grade too: they pay its price from the next term, and you can ask for the
+difference.
 
 **Change grade** starts the new grade today. Their term ends when it was going
 to, and they pay the new price from the next term. If you have asked for that term

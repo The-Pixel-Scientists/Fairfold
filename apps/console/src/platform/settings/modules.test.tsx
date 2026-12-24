@@ -140,6 +140,6 @@ describe('the modules page', () => {
     openConsole('/northfield/settings/modules');
 
     expect(await heading('Settings')).toBeTruthy();
-    expect(screen.getByText("You cannot change this funder's settings")).toBeTruthy();
+    expect(screen.getByText('You cannot change these settings')).toBeTruthy();
   });
 });

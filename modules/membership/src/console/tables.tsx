@@ -20,6 +20,7 @@ import {
   applicationWords,
   chargeKindWords,
   chargeStanding,
+  chargeWords,
   nameOf,
   standingWords,
 } from './words.ts';
@@ -139,7 +140,7 @@ export const chargeColumns = (withMember: boolean): readonly Column<ChargeSummar
     rowHeader: true,
     cell: (row) => (
       <span className="block max-w-72 whitespace-normal">
-        <Link to={chargePath(row.id)}>{row.words}</Link>
+        <Link to={chargePath(row.id)}>{chargeWords(row)}</Link>
         <span className="block text-sm text-muted">{chargeKindWords[row.kind]}</span>
       </span>
     ),

@@ -5,8 +5,14 @@
 // search is one line. Every provider is checked when the handler is made, so
 // the API does not start with one that breaks the rules.
 
+import { dcaSearch } from '@pixel-scientists/dca/server';
+import { finderSearch } from '@pixel-scientists/finder/server';
+import { fundraisingSearch } from '@pixel-scientists/fundraising/server';
+import { fundsSearch } from '@pixel-scientists/funds/server';
 import { grantsSearch } from '@pixel-scientists/grants/server';
 import { partySearch } from '@pixel-scientists/party/server';
+import { peopleSearch } from '@pixel-scientists/people/server';
+import { volunteersSearch } from '@pixel-scientists/volunteers/server';
 import { checkSearchProvider, type searchTerm } from '@pixel-scientists/domain/platform/search';
 
 import type { Handler } from '../../routes/register.ts';
@@ -14,7 +20,16 @@ import { runSearch, type SearchEntry } from './runner.ts';
 
 export { runSearch, SEARCH_TOTAL_LIMIT, type SearchEntry, type SearchRun } from './runner.ts';
 
-export const searchEntries: readonly SearchEntry[] = [...partySearch, ...grantsSearch];
+export const searchEntries: readonly SearchEntry[] = [
+  ...partySearch,
+  ...grantsSearch,
+  ...finderSearch,
+  ...fundsSearch,
+  ...dcaSearch,
+  ...fundraisingSearch,
+  ...volunteersSearch,
+  ...peopleSearch,
+];
 
 export function searchHandler(
   entries: readonly SearchEntry[] = searchEntries,

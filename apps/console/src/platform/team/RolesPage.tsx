@@ -115,7 +115,9 @@ function RolesView() {
         <h3 className="font-semibold break-words text-ink">
           {roleLabel(role.key)}
           {role.kind === 'changed' && (
-            <span className="ml-2 text-sm font-normal text-muted">(changed by your funder)</span>
+            <span className="ml-2 text-sm font-normal text-muted">
+              (changed by your organisation)
+            </span>
           )}
         </h3>
         {roleDescription(role.key, own) !== '' && (

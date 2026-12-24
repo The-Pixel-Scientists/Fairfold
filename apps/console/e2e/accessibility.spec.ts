@@ -28,7 +28,7 @@ const pages = [
   {
     name: 'start page',
     path: '/',
-    heading: "Use your funder's link",
+    heading: "Use your organisation's link",
     signedIn: false,
     gallery: false,
   },
@@ -81,7 +81,7 @@ for (const variant of variants) {
     test('@a11y the skip link has no axe violations while it has focus', async ({ page }) => {
       await page.goto('/');
       await expect(
-        page.getByRole('heading', { level: 1, name: "Use your funder's link" }),
+        page.getByRole('heading', { level: 1, name: "Use your organisation's link" }),
       ).toBeVisible();
 
       await page.keyboard.press('Tab');
@@ -104,7 +104,7 @@ for (const variant of variants) {
     test('@a11y @gallery an open dialog has no axe violations', async ({ page }) => {
       await page.goto('/dev/components');
       await page.getByRole('button', { name: 'Open dialog' }).click();
-      await expect(page.getByRole('dialog', { name: 'Switch funder' })).toBeVisible();
+      await expect(page.getByRole('dialog', { name: 'Switch organisation' })).toBeVisible();
 
       await expectNoViolations(page);
       await expectNoHorizontalScroll(page);

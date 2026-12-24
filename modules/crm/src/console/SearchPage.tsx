@@ -147,7 +147,7 @@ export default function SearchPage() {
     <div className="flex flex-col gap-stack">
       <PageHeader
         title="Organisations and people"
-        description="Search the organisations and people your funder works with. Open a record to see its identifiers, contacts and history."
+        description="Search the organisations and people you work with. Open a record to see its identifiers, contacts and history."
         actions={
           manage ? (
             <>

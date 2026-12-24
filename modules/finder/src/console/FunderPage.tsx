@@ -19,6 +19,8 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { PersonPicker } from '@pixel-scientists/ui/tool';
+import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import { addContact, finderMessages, removeContact, updateContact } from '../contracts/index.ts';
@@ -31,8 +33,6 @@ import { loadFunder } from './loaders.ts';
 import { ConfirmDialog, FormDialog, Gate, LinkButton, RowButton, Said, useParam } from './Page.tsx';
 import { BidTable, FundTable } from './parts.tsx';
 import { FINDER_PATH, FUNDERS_PATH, NEW_BID_PATH, openFunderPath, withChoices } from './paths.ts';
-import { PersonPicker } from './PersonPicker.tsx';
-import type { FoundPerson } from './PersonPicker.tsx';
 import { naming } from './problems.ts';
 import { refuse } from './refuse.ts';
 import { number, percent, shortMoney } from './words.ts';

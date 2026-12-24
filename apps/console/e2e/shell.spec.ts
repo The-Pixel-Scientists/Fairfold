@@ -13,7 +13,7 @@ import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 import { stubSignedIn } from './auth-api.ts';
 
 const SUFFIX = `– ${productName} console`;
-const START_PAGE = "Use your funder's link";
+const START_PAGE = "Use your organisation's link";
 /** An address that is not a funder's slug, so it is not found without asking the API. */
 const NOT_A_FUNDER = '/Not-A-Funder';
 
@@ -406,7 +406,7 @@ test.describe('dialogs', () => {
 
     await opener.click();
 
-    const dialog = page.getByRole('dialog', { name: 'Switch funder' });
+    const dialog = page.getByRole('dialog', { name: 'Switch organisation' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Switch to Eastmere Trust' })).toBeFocused();
     for (let press = 0; press < 4; press += 1) {

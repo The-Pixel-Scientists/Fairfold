@@ -12,6 +12,8 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { PersonField } from '@pixel-scientists/ui/tool';
+import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useId, useState } from 'react';
 
 import {
@@ -24,8 +26,6 @@ import {
 import type { BoardAttendance, Member } from '../contracts/index.ts';
 import { refuse } from './forms.ts';
 import { FormDialog, RemoveDialog, RowButton, Section } from './Page.tsx';
-import { PersonField } from './PersonPicker.tsx';
-import type { FoundPerson } from './PersonPicker.tsx';
 import { naming, topField } from './problems.ts';
 import { formatDay, personWords, termText } from './words.ts';
 

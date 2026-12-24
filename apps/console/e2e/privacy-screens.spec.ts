@@ -338,6 +338,19 @@ test.describe('export and erasure', () => {
               count: 1,
               until: '2033-06-01',
             },
+            // Two tables kept for one reason are one line, with the later day.
+            {
+              basis: 'gift_aid_records',
+              table: 'fundraising.claim_line',
+              count: 13,
+              until: '2031-03-31',
+            },
+            {
+              basis: 'gift_aid_records',
+              table: 'fundraising.declaration',
+              count: 1,
+              until: '2032-03-31',
+            },
           ],
         }),
       },
@@ -349,6 +362,8 @@ test.describe('export and erasure', () => {
       slow,
     );
     await expect(stays).toContainText('Charities Act 2011, section 131');
+    await expect(stays.getByRole('listitem')).toHaveCount(2);
+    await expect(stays).toContainText('Gift Aid declarations, until 31 March 2032.');
     await expect(page.getByRole('button', { name: "Erase this person's data" })).toBeVisible();
   });
 

@@ -195,7 +195,7 @@ function OwnerSelect({
     <FormField
       id={id}
       label="Owner"
-      hint="Optional. Anyone at your funder who can view submissions."
+      hint="Optional. Anyone at your organisation who can view submissions."
     >
       <Select
         value={value}

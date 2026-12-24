@@ -41,13 +41,17 @@ import type { GrantTotals, GrantYears } from '@pixel-scientists/grants/contracts
 import { listDashboards, listReportDefinitions } from '@pixel-scientists/insight/contracts';
 import { getAtlasTodo } from '@pixel-scientists/atlas/contracts';
 import { getFinderTodo } from '@pixel-scientists/finder/contracts';
+import { getMembershipOverview } from '@pixel-scientists/membership/contracts';
 import { getProfile } from '@pixel-scientists/passport/contracts';
 import type { TodoKind } from '@pixel-scientists/passport/contracts';
+import { getRecruitmentOverview } from '@pixel-scientists/people/contracts';
+import { getVolunteerOverview } from '@pixel-scientists/volunteers/contracts';
 import {
   getBreachOverview,
   getDpiaOverview,
   getRequestOverview,
 } from '@pixel-scientists/privacy/contracts';
+import { money } from '@pixel-scientists/ui/tool';
 
 import { callApi } from '../api.ts';
 
@@ -167,8 +171,11 @@ const PARTS = {
   accounts: { name: 'your accounts package', waits: true },
   fundingMap: { name: 'the Funding Map', waits: true },
   bids: { name: 'your bids', waits: true },
+  volunteers: { name: 'volunteering', waits: true },
+  recruitment: { name: 'recruitment', waits: true },
   activities: { name: 'your projects', waits: true },
   fundraising: { name: 'fundraising', waits: true },
+  membership: { name: 'membership', waits: true },
   funds: { name: 'funds', waits: true },
   checks: { name: 'due diligence checks', waits: true },
   matches: { name: 'sanctions matches', waits: true },
@@ -226,8 +233,11 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     accounts,
     fundingMap,
     bids,
+    volunteers,
+    recruitment,
     activities,
     fundraising,
+    membership,
     dashboards,
     field,
     casework,
@@ -292,6 +302,13 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     on('atlas') && can('atlas.map.read') ? settle('fundingMap', callApi(getAtlasTodo, {})) : null,
     // Bids waiting to be signed off are already among the approvals above.
     on('finder') && can('finder.bids.manage') ? settle('bids', callApi(getFinderTodo, {})) : null,
+    on('volunteers') && can('volunteers.records.manage')
+      ? settle('volunteers', callApi(getVolunteerOverview, {}))
+      : null,
+    // Whoever only scores has their own candidates here, and nothing else.
+    on('people') && can('people.candidates.read')
+      ? settle('recruitment', callApi(getRecruitmentOverview, {}))
+      : null,
     // What projects need is for whoever runs them or buys for them.
     on('dca') && can('dca.records.read') && (can('dca.projects.manage') || can('dca.buying.manage'))
       ? settle('activities', callApi(dcaRoutes.getDcaOverview, {}))
@@ -301,6 +318,15 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
     can('fundraising.records.read') &&
     (can('fundraising.gifts.manage') || can('fundraising.campaigns.manage'))
       ? settle('fundraising', callApi(fundraisingRoutes.getFundraisingOverview, {}))
+      : null,
+    // Applications a colleague has asked someone to approve are among the approvals above.
+    on('membership') &&
+    can('membership.records.read') &&
+    (can('membership.records.manage') ||
+      can('membership.applications.decide') ||
+      can('membership.money.manage') ||
+      can('membership.events.manage'))
+      ? settle('membership', callApi(getMembershipOverview, {}))
       : null,
     on('insight') && can('insight.reports.read')
       ? settle('dashboards', callApi(listDashboards, {}))
@@ -664,6 +690,57 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
       });
     }
   }
+  if (membership !== null) {
+    const { waiting } = membership;
+    if (can('membership.applications.decide')) {
+      add({
+        key: 'member_applications',
+        tone: 'warning',
+        count: waiting.applications,
+        one: 'membership application to answer',
+        other: 'membership applications to answer',
+        detail: 'Accept them, or say why not.',
+        to: '/membership/applications?status=waiting',
+        action: 'Answer them',
+      });
+    }
+    if (can('membership.records.manage')) {
+      add({
+        key: 'members_over',
+        tone: 'warning',
+        count: waiting.over,
+        one: 'member has run out of time to renew',
+        other: 'members have run out of time to renew',
+        detail: 'Ask them once more, or let their membership lapse.',
+        to: '/membership/members?standing=over',
+        action: 'See who',
+      });
+    }
+    if (can('membership.money.manage')) {
+      add({
+        key: 'members_owe',
+        tone: 'warning',
+        count: waiting.overdue,
+        one: 'membership payment is late',
+        other: 'membership payments are late',
+        detail: 'Asked for, and past the day it was due.',
+        to: '/membership/money?status=overdue',
+        action: 'See them',
+      });
+    }
+    if (can('membership.events.manage')) {
+      add({
+        key: 'members_attendance',
+        tone: 'info',
+        count: waiting.attendance,
+        one: 'members’ event has no attendance recorded',
+        other: 'members’ events have no attendance recorded',
+        detail: 'They have happened. Say who came.',
+        to: '/membership/events?when=past',
+        action: 'Record it',
+      });
+    }
+  }
   if (owed !== null) {
     add({
       key: 'owed',
@@ -835,6 +912,64 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
         detail: 'The Funding Map still shows the last good copy.',
         to: '/funding-map/sources',
         action: 'See why',
+      });
+    }
+  }
+  if (volunteers !== null) {
+    const { waiting } = volunteers;
+    add({
+      key: 'volunteer_applications',
+      tone: 'warning',
+      count: waiting.applications,
+      one: 'person has applied to volunteer',
+      other: 'people have applied to volunteer',
+      detail: 'Each is waiting to hear what happens next.',
+      to: '/volunteers/applications',
+      action: 'Answer them',
+    });
+    add({
+      key: 'volunteer_checks',
+      tone: 'warning',
+      count: waiting.lapsed,
+      one: 'volunteer check has lapsed',
+      other: 'volunteer checks have lapsed',
+      detail: 'A reference, a check or training their role asks for is out of date.',
+      to: '/volunteers/checks?state=lapsed',
+      action: 'See whose',
+    });
+    add({
+      key: 'volunteer_records',
+      tone: 'info',
+      count: waiting.hours + waiting.attendance,
+      one: 'record of volunteers’ time to finish',
+      other: 'records of volunteers’ time to finish',
+      detail: 'Hours to confirm, and shifts with who came still to record.',
+      to: '/volunteers',
+      action: 'Finish them',
+    });
+  }
+  if (recruitment !== null) {
+    const { waiting } = recruitment;
+    add({
+      key: 'candidates_to_score',
+      tone: 'warning',
+      count: waiting.mine,
+      one: 'candidate for you to score',
+      other: 'candidates for you to score',
+      detail: 'You are on the panel for the job.',
+      to: '/recruitment/scoring',
+      action: 'Score them',
+    });
+    if (can('people.candidates.manage')) {
+      add({
+        key: 'recruitment_steps',
+        tone: 'info',
+        count: waiting.noSlot + waiting.attendance + waiting.checksToSee + waiting.noOutcome,
+        one: 'recruitment step to finish',
+        other: 'recruitment steps to finish',
+        detail: 'Interview times, who came, checks to see and outcomes to give.',
+        to: '/recruitment',
+        action: 'See which',
       });
     }
   }
@@ -1121,6 +1256,33 @@ export async function loadHome({ can, on }: HomeAccess): Promise<Home> {
               ? `Nothing falls in the next ${count(fundraising.warnDays)} days`
               : `${fundraisingComingLabels[next.kind]}: ${next.title}`,
         },
+      ],
+    });
+  }
+
+  // Members, for whoever looks after them.
+  if (membership !== null && membership.now.members > 0) {
+    const { now, waiting, currency } = membership;
+    figures.push({
+      key: 'membership',
+      title: 'Membership',
+      to: '/membership',
+      action: 'Open membership',
+      items: [
+        {
+          label: 'Members',
+          value: count(now.members),
+          detail:
+            now.organisations === 0
+              ? 'All of them are people'
+              : `${count(now.organisations)} of them organisations`,
+        },
+        {
+          label: 'Paid this month',
+          value: money(now.paidMinor, currency),
+          detail: `${money(now.owedMinor, currency)} still owed`,
+        },
+        { label: 'Due to renew soon', value: count(waiting.renewals) },
       ],
     });
   }

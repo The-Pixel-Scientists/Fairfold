@@ -29,6 +29,7 @@ export {
 } from './reminders.ts';
 export { sendVolunteerNotice, volunteerNoticeEmail } from './notices.ts';
 export { volunteersRepoint } from './repoint.ts';
+export { volunteersSearch } from './search.ts';
 export { volunteersSubjectData } from './subject-data.ts';
 export { volunteersWarehouse } from './warehouse.ts';
 

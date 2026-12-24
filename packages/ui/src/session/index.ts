@@ -2,6 +2,7 @@
 
 export { AccessAdvice } from './AccessAdvice.tsx';
 export type { AccessAdviceProps } from './AccessAdvice.tsx';
+export { NeedsSharedRecord } from './NeedsSharedRecord.tsx';
 export { PermittedLink } from './PermittedLink.tsx';
 export type { PermittedLinkProps } from './PermittedLink.tsx';
 export {

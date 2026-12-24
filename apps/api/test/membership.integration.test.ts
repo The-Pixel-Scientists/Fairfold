@@ -68,6 +68,7 @@ import {
 import { recordAudit } from '../src/audit/writer.ts';
 import type { Email } from '../src/email/sender.ts';
 import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
+import { sweepTenant } from '../src/platform/retention/sweep.ts';
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
@@ -683,6 +684,24 @@ describe('joining', () => {
       const id = await applicationOf(memberId);
       expect((await get<Application>(`/applications/${id}`)).answers).not.toBeNull();
       await answer(decide(id, 'refuse'));
+      // Their answers go when the form's own retention says so, and the application stays.
+      await asMigratorIn(t.tenantA.id, async (client) => {
+        await client.query('ALTER TABLE forms.response DISABLE TRIGGER keep_response');
+        await client.query(
+          `UPDATE forms.response SET retain_until = now() - interval '2 days'
+            WHERE id = (SELECT response_id FROM membership.application WHERE id = $1)`,
+          [id],
+        );
+        await client.query('ALTER TABLE forms.response ENABLE TRIGGER keep_response');
+      });
+      const { applied } = await asWorker((tx) => sweepTenant(tx, 20));
+      expect(applied).toContainEqual(
+        expect.objectContaining({ policy: 'forms_responses', table: 'forms.response', deleted: 1 }),
+      );
+      expect(await get<Application>(`/applications/${id}`)).toMatchObject({
+        status: 'refused',
+        answers: null,
+      });
       expect(await mineNow(account)).toMatchObject({
         standing: 'refused',
         application: { status: 'refused', words: 'Welcome.' },
@@ -1189,6 +1208,86 @@ describe('renewing, lapsing and leaving', () => {
     expect(await chargesOf(mine.id)).toHaveLength(1);
   });
 
+  describe('to a dearer grade', () => {
+    const honorary = (change: Partial<GradeInput>) => (kept: GradeInput) =>
+      kept.name === 'Honorary member' ? { ...kept, ...change } : kept;
+    beforeAll(() => save({}, honorary({ open: true, months: 12, priceMinor: 9000 })));
+    afterAll(() =>
+      save({ startsWhenPaid: false }, honorary({ open: false, months: null, priceMinor: 0 })),
+    );
+
+    it('gives someone who comes back the term they had paid for, and says so first', async () => {
+      const account = await anAccount('Orsino');
+      const mine = await answer<MyMemberships>(applies(account));
+      const memberId = mine.memberships[0]?.id ?? '';
+      await answer(decide(await applicationOf(memberId)));
+      const first = (await chargesOf(memberId)).find(({ kind }) => kind === 'subscription');
+      await answer(pay(first?.id ?? '', 6000), 201);
+      await answer(send('POST', `/members/${memberId}/leaving`, { reasonId: null, leftOn: today }));
+      await answer(applies(account, 'Honorary member'));
+      const waiting = await applicationOf(memberId);
+      // As with a change of grade, the days paid for stay paid for, and staff ask for a difference.
+      expect((await get<Application>(`/applications/${waiting}`)).wouldOwe).toEqual([]);
+      await answer(decide(waiting));
+      expect(await get<Belongs>(`/members/${memberId}`)).toMatchObject({
+        grade: { name: 'Honorary member' },
+        endsOn: first?.coversTo,
+      });
+      expect((await chargesOf(memberId)).map(({ kind }) => kind).sort()).toEqual([
+        'joining',
+        'subscription',
+      ]);
+    });
+
+    it('puts a term they had paid for in part in the grade they come back to', async () => {
+      await save({ startsWhenPaid: true });
+      const account = await anAccount('Feste');
+      const mine = await aMember({
+        partyId: account.personId,
+        startsOn: day(-355),
+        endsOn: day(9),
+      });
+      await answer(send('POST', '/members/renewals', { memberIds: [mine.id] }));
+      const [renewal] = await chargesOf(mine.id);
+      await answer(pay(renewal?.id ?? '', 1000), 201);
+      await answer(
+        send('POST', `/members/${mine.id}/leaving`, { reasonId: null, leftOn: day(-1) }),
+      );
+      await answer(applies(account, 'Honorary member'));
+      await answer(decide(await applicationOf(mine.id)));
+      await answer(pay(renewal?.id ?? '', 5000), 201);
+      expect(
+        await rowsOf(
+          t.tenantA,
+          `SELECT g.name FROM membership.term x JOIN membership.grade g ON g.id = x.grade_id
+            WHERE x.member_id = $1 ORDER BY x.starts_on DESC LIMIT 1`,
+          [mine.id],
+        ),
+      ).toEqual([{ name: 'Honorary member' }]);
+    });
+  });
+
+  it('refuses a leaving date from before someone came back', async () => {
+    const mine = await aMember({ joinedOn: day(-800), startsOn: day(-800), endsOn: day(-436) });
+    await answer(send('POST', '/members/lapses', { memberIds: [mine.id] }));
+    await answer(
+      send('POST', '/applications', {
+        kind: 'person',
+        partyId: mine.party.id,
+        gradeId: grade('Member'),
+        message: '',
+        contactIds: [],
+      }),
+      201,
+    );
+    await answer(decide(await applicationOf(mine.id)));
+    const leaves = (leftOn: string) =>
+      send('POST', `/members/${mine.id}/leaving`, { reasonId: null, leftOn });
+    expect((await leaves(day(-700))).statusCode).toBe(400);
+    expect((await get<Belongs>(`/members/${mine.id}`)).terms).toHaveLength(2);
+    await answer(leaves(today));
+  });
+
   it('gives back on the same day what someone had paid for when they left', async () => {
     const account = await anAccount('Orlando');
     const mine = await answer<MyMemberships>(applies(account));
@@ -1205,6 +1304,38 @@ describe('renewing, lapsing and leaving', () => {
     expect((await chargesOf(memberId)).filter(({ kind }) => kind === 'subscription')).toHaveLength(
       1,
     );
+  });
+
+  it('starts a term tomorrow for someone who comes back the day they left with nothing paid', async () => {
+    for (const [name, price] of [
+      ['Student member', 0],
+      ['Member', 6000],
+    ] as const) {
+      const account = await anAccount('Rosalind');
+      const mine = await aMember({
+        partyId: account.personId,
+        gradeId: grade(name),
+        joinedOn: day(-100),
+        startsOn: day(-100),
+        endsOn: day(200),
+      });
+      await answer(send('POST', `/members/${mine.id}/leaving`, { reasonId: null, leftOn: today }));
+      await answer(applies(account, name));
+      const { wouldOwe } = await get<Application>(`/applications/${await applicationOf(mine.id)}`);
+      await answer(decide(await applicationOf(mine.id)));
+      const back = await get<Belongs>(`/members/${mine.id}`);
+      expect(back.standing).toBe('current');
+      expect(back.terms.map(({ startsOn }) => startsOn)).toContain(day(1));
+      const asked = (await chargesOf(mine.id)).filter(({ status }) => status === 'open');
+      expect(asked.map(({ coversFrom }) => coversFrom)).toEqual(price === 0 ? [] : [day(1)]);
+      expect(asked.map(({ amountMinor }) => amountMinor)).toEqual(
+        wouldOwe.map(({ amountMinor }) => amountMinor),
+      );
+      await scan();
+      expect((await chargesOf(mine.id)).filter(({ status }) => status === 'open')).toHaveLength(
+        asked.length,
+      );
+    }
   });
 
   it('does not hold an old term against someone who comes back and has yet to pay', async () => {
@@ -1421,6 +1552,16 @@ describe('events for members', () => {
       before.waiting.attendance - 1,
     );
     expect((await get<Figures>('/figures')).events.came).toBeGreaterThanOrEqual(2);
+  });
+
+  it('are booked and asked for whatever the length of their title', async () => {
+    const { account, memberId } = await joined('Celia');
+    // Cut to fit what the member is asked for, this title would end in a space.
+    const title = `${'A'.repeat(188)} ${'B'.repeat(11)}`;
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput({ title })), 201);
+    await answer(send('POST', `/events/${event.id}/place`, { memberId }, account));
+    const charge = (await chargesOf(memberId)).find(({ kind }) => kind === 'event');
+    expect(charge?.words).toBe(`A place at ${'A'.repeat(188)}`);
   });
 
   it('keep a place that is paid for at the moment it is given up', async () => {
@@ -1678,7 +1819,13 @@ describe('the directory', () => {
       expect((await answer<PublicDirectory>(inPublic({ words: 'ariel' }))).items).toEqual([]);
       expect((await mineNow(account)).directory).toMatchObject({ shown: true, forAnyone: false });
       expect(await names()).toHaveLength(1);
+      // Nor is it the same as by anyone who has signed in.
+      const outsider = await anAccount('Stephano');
+      const seen = async () =>
+        (await answer<DirectoryPage>(look(outsider, { words: 'Ariel' }))).items;
+      expect(await seen()).toEqual([]);
       await answer(send('PUT', `/${memberId}/directory`, entry({ forAnyone: true }), account));
+      expect(await seen()).toHaveLength(1);
       const open = await answer<PublicDirectory>(inPublic({ words: 'ariel' }));
       expect(open.items.map(({ name }) => name)).toEqual(['Ariel Applicant']);
       await answer(send('POST', `/${memberId}/leaving`, { reasonId: null }, account));
@@ -1808,11 +1955,22 @@ describe('the person or organisation behind it', () => {
         membershipRepoint.repoint(tx, { loserId, survivorId, kind: 'person' }),
       );
     expect(await merge(t.tenantB)).toEqual({ ok: true, rows: [] });
-    expect((await merge(t.tenantA)).ok).toBe(true);
+    const joined = await merge(t.tenantA);
+    expect(joined.ok).toBe(true);
     const about = await answer<PartyMembership>(
       send('POST', '/parties/search', { kind: 'person', partyId: survivorId }),
     );
     expect(about.members).toHaveLength(1);
+    // Two memberships made into one cannot be told apart again.
+    const undo = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      membershipRepoint.restore(tx, {
+        loserId,
+        survivorId,
+        kind: 'person',
+        rows: joined.ok ? joined.rows : [],
+      }),
+    );
+    expect(undo).toEqual({ ok: false, conflict: 'module_refused' });
 
     const data = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
       collectModuleData(tx, [membershipSubjectData], [survivorId]),
@@ -1829,6 +1987,31 @@ describe('the person or organisation behind it', () => {
         expect(rows, name).not.toMatch(/Cordelia|STMT 12|truss/);
       }
     });
+  });
+
+  it('is given back when a merge with somebody who was never a member is undone', async () => {
+    const member = await aMember({}, 'Viola');
+    const parties = {
+      loserId: member.party.id,
+      survivorId: (await anAccount('Sebastian')).personId,
+      kind: 'person' as const,
+    };
+    const holder = async (partyId: string) =>
+      (
+        await answer<PartyMembership>(send('POST', '/parties/search', { kind: 'person', partyId }))
+      ).members.map(({ id }) => id);
+    const merged = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      membershipRepoint.repoint(tx, parties),
+    );
+    const rows = merged.ok ? merged.rows : [];
+    expect(rows.map(({ table }) => table)).toContain('membership.member');
+    expect(await holder(parties.survivorId)).toEqual([member.id]);
+    const undo = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      membershipRepoint.restore(tx, { ...parties, rows }),
+    );
+    expect(undo).toEqual({ ok: true, rows });
+    expect(await holder(parties.loserId)).toEqual([member.id]);
+    expect(await holder(parties.survivorId)).toEqual([]);
   });
 
   it('keeps someone a member when two records with terms over the same days are merged', async () => {
@@ -1865,14 +2048,20 @@ describe('the person or organisation behind it', () => {
       }),
       201,
     );
-    const { ok } = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+    const merged = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
       membershipRepoint.repoint(tx, {
         loserId: loser.party.id,
         survivorId: account.personId,
         kind: 'person',
       }),
     );
-    expect(ok).toBe(true);
+    expect(merged.ok).toBe(true);
+    // One of the two applications was withdrawn, and the merge says which.
+    expect(merged.ok ? merged.rows : []).toContainEqual({
+      table: 'membership.application',
+      rowId: expect.any(String) as string,
+      change: 'link_ended',
+    });
     const kept = await get<Belongs>(`/members/${keeps.id}`);
     expect(kept).toMatchObject({ status: 'member', standing: 'current', endsOn: day(29) });
     // The days both had stay where they were, and the rest follow on.

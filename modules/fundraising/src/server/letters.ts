@@ -82,7 +82,9 @@ export async function waitingForThanks(deps: FundraisingDependencies, tx: Tx, do
     own.push(row);
     byDonor.set(row.donor_party_id, own);
   }
-  return byDonor;
+  // Nobody is left to thank once a donor is erased.
+  const known = await deps.supporters(tx, [...byDonor.keys()]);
+  return new Map([...byDonor].filter(([id]) => known.has(id)));
 }
 
 /** Letters that did not go, and whose gifts nobody has thanked for since. */

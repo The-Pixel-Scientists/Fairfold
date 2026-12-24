@@ -85,7 +85,7 @@ function Policies({ initial }: { initial: RetentionPolicy[] }) {
         rowKey={(policy) => policy.policyId}
         empty={
           <EmptyState title="No retention periods to set" headingLevel="h3">
-            <p>This funder has no data with a period you can change.</p>
+            <p>Your organisation has no data with a period you can change.</p>
           </EmptyState>
         }
         columns={[
@@ -109,7 +109,7 @@ function Policies({ initial }: { initial: RetentionPolicy[] }) {
           {
             key: 'changed',
             header: 'Set by',
-            cell: (policy) => (policy.changed ? 'Your funder' : 'Default'),
+            cell: (policy) => (policy.changed ? 'Your organisation' : 'Default'),
           },
           {
             key: 'action',

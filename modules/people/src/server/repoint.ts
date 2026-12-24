@@ -6,7 +6,13 @@
 // application for the same job, the loser's stays where it is: both were
 // made, and choosing between them is not the merge's to do.
 
-import type { RepointInput, RepointParty, RepointResult } from '@pixel-scientists/party/contracts';
+import { moveRows } from '@pixel-scientists/db';
+import {
+  givesBack,
+  type RepointInput,
+  type RepointParty,
+  type RepointResult,
+} from '@pixel-scientists/party/contracts';
 
 import { peopleDb, type Tx } from './context.ts';
 
@@ -42,9 +48,9 @@ async function repoint(
   };
 }
 
-/** people's entry in the registry the merge executor runs. An unmerge is not built here, so a restore always refuses. */
+/** people's entry in the registry the merge executor runs. */
 export const peopleRepoint: RepointParty<Tx> = {
   module: 'people',
   repoint,
-  restore: () => Promise.resolve({ ok: false, conflict: 'module_refused' }),
+  restore: givesBack(moveRows, { person: { 'people.candidate': 'person_id' } }),
 };

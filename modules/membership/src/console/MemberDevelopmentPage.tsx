@@ -27,7 +27,7 @@ import { Progress, yearLabel, yearsTo } from './development.tsx';
 import { loadMemberDevelopment } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { DEVELOPMENT_PATH, memberPath, MEMBERS_PATH, MEMBERSHIP_PATH } from './paths.ts';
-import { nameOf } from './words.ts';
+import { nameOf, NO_WORDS } from './words.ts';
 
 const known = { year: (value: string) => /^20\d\d$/.test(value) };
 
@@ -43,7 +43,7 @@ function Goals({ goals }: { goals: readonly Goal[] }) {
       {goals.map((goal) => (
         <li key={goal.id} className="flex flex-col gap-1 py-3 text-body text-ink">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{goal.words}</span>
+            <span className="font-medium">{goal.words || NO_WORDS}</span>
             {goal.doneOn === null ? (
               <Tag tone="neutral">
                 {goal.dueOn === null ? 'To do' : `By ${formatDay(goal.dueOn)}`}
@@ -77,7 +77,7 @@ function Activities({
       {activities.map((activity) => (
         <li key={activity.id} className="flex flex-col gap-1 py-4 text-body text-ink">
           <span className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-medium">{activity.title}</span>
+            <span className="font-medium">{activity.title || NO_WORDS}</span>
             <span className="tabular-nums">{formatAmount(activity.amount, unit)}</span>
           </span>
           <span className="text-sm text-muted">

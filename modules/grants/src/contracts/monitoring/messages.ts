@@ -6,7 +6,7 @@
 // and none says whether anyone else answered. Each is attached with says(),
 // which marks it as written from a catalogue.
 
-import { catalogueParams } from '@pixel-scientists/domain/platform';
+import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const monitoringMessages = {
   fileQuestion: 'Remove this file question. Equality monitoring forms do not take files.',
@@ -30,5 +30,5 @@ export type MonitoringMessage = (typeof monitoringMessages)[keyof typeof monitor
 
 /** A refinement's options, for a message from the list above. */
 export function says(message: MonitoringMessage) {
-  return { error: message, params: catalogueParams };
+  return inOurWords(message);
 }

@@ -128,7 +128,7 @@ export default function InsightPage() {
     return (
       <EmptyState title="You cannot open insight">
         <AccessAdvice>
-          Ask an administrator at your funder to give you a role that can read reports.
+          Ask an administrator at your organisation to give you a role that can read reports.
         </AccessAdvice>
       </EmptyState>
     );
@@ -151,7 +151,7 @@ export default function InsightPage() {
       ) : (
         <EmptyState title="You cannot open this page">
           <AccessAdvice>
-            Ask an administrator at your funder to give you a role that can.
+            Ask an administrator at your organisation to give you a role that can.
           </AccessAdvice>
         </EmptyState>
       )}

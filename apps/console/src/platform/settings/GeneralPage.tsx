@@ -91,12 +91,12 @@ function GeneralForm({ initial }: { initial: Saved }) {
   }
 
   return (
-    <SettingsCard title="Funder details">
+    <SettingsCard title="Organisation details">
       <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
         <ErrorSummary key={form.attempt} errors={form.errors} />
         <FormField
           id="name"
-          label="Funder name"
+          label="Organisation name"
           hint="Staff and applicants see this name."
           error={form.errorFor('name')}
         >

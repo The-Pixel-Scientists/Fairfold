@@ -19,7 +19,8 @@ const DAYS_OFF = 'GET /console/settings/days-off';
 const SAVE_DAYS_OFF = 'PUT /console/settings/days-off';
 const saved = { name: 'Northfield Foundation', timeZone: 'Europe/London', fiscalYearStartMonth: 4 };
 
-const nameField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Funder name' });
+const nameField = () =>
+  screen.getByRole<HTMLInputElement>('textbox', { name: 'Organisation name' });
 const zoneField = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Time zone' });
 const monthField = () =>
   screen.getByRole<HTMLSelectElement>('combobox', { name: 'Financial year starts in' });
@@ -33,7 +34,7 @@ async function openGeneral(handlers: Record<string, Parameters<typeof stubApi>[0
   });
   openConsole('/northfield/settings');
   await heading('General settings');
-  await screen.findByRole('textbox', { name: 'Funder name' });
+  await screen.findByRole('textbox', { name: 'Organisation name' });
   return sent;
 }
 
@@ -78,7 +79,7 @@ describe('the general settings page', { timeout: 20_000 }, () => {
     expect(await screen.findByText('We could not load this page')).toBeTruthy();
     expect(screen.getByText(messages.serviceFailed)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('textbox', { name: 'Funder name' })).toBeTruthy();
+    expect(await screen.findByRole('textbox', { name: 'Organisation name' })).toBeTruthy();
   });
 
   it('saves the changes, says so, and updates the name in the header', async () => {
@@ -175,7 +176,7 @@ describe('the general settings page', { timeout: 20_000 }, () => {
       }),
     });
     openConsole('/northfield/settings');
-    await screen.findByRole('textbox', { name: 'Funder name' });
+    await screen.findByRole('textbox', { name: 'Organisation name' });
 
     await user.click(screen.getByRole('link', { name: 'Look' }));
 
