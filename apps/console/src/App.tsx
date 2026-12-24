@@ -15,6 +15,7 @@ import { fundraisingConsoleRoutes } from '@pixel-scientists/fundraising/console'
 import { governanceConsoleRoutes } from '@pixel-scientists/governance/console';
 import { grantsRoutes } from '@pixel-scientists/grants/console';
 import { impactConsoleRoutes } from '@pixel-scientists/impact/console';
+import { membershipConsoleRoutes } from '@pixel-scientists/membership/console';
 import { peopleConsoleRoutes } from '@pixel-scientists/people/console';
 import { volunteersConsoleRoutes } from '@pixel-scientists/volunteers/console';
 import {
@@ -115,6 +116,7 @@ export const tenantRoutes: readonly RouteDefinition[] = [
     ...toolRoutes('field', fieldConsoleRoutes),
     ...toolRoutes('passport', passportConsoleRoutes),
     ...toolRoutes('people', peopleConsoleRoutes),
+    ...toolRoutes('membership', membershipConsoleRoutes),
     ...toolRoutes('cases', casesConsoleRoutes),
     ...toolRoutes('atlas', atlasConsoleRoutes),
     ...toolRoutes('finder', finderConsoleRoutes),

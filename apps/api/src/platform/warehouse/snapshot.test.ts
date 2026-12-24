@@ -172,6 +172,20 @@ function contributions(readers: Partial<Record<string, Reader>> = {}) {
         'job_offer',
       ]),
     },
+    {
+      module: 'membership',
+      tables: feed([
+        'member_grade',
+        'member',
+        'member_application',
+        'member_term',
+        'member_charge',
+        'member_payment',
+        'member_booking',
+        'member_activity',
+        'member_review',
+      ]),
+    },
     { module: 'cases', tables: feed(['case_service', 'case_month']) },
     { module: 'connect', tables: feed(['agent_proposal']) },
     {

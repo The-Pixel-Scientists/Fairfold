@@ -27,6 +27,7 @@ import {
   LinkButton,
   moved,
   naming,
+  OwnLists,
   pathField,
   send,
   TextField,
@@ -88,6 +89,8 @@ const listWords: Readonly<Record<ListName, { title: string; about: string; add: 
     add: 'Add something to see',
   },
 };
+
+const ownLists = listNames.map((list) => ({ list, ...listWords[list] }));
 
 type StageDraft = Kept<SettingsInput['stages'][number]> & { readonly candidates: number };
 type ItemDraft = Kept<SettingsInput['lists'][number]>;
@@ -403,67 +406,15 @@ function Form({ settings, onSaved }: { settings: Settings; onSaved: (next: Setti
           )}
         </div>
       </Panel>
-      {listNames.map((list) => {
-        const own = draft.lists.flatMap((each, index) =>
-          each.list === list ? [{ each, index }] : [],
-        );
-        const words = listWords[list];
-        return (
-          <Panel key={list} title={words.title}>
-            <div className="flex flex-col gap-4">
-              <p className="max-w-prose text-body text-muted">{words.about}</p>
-              <ol className="flex flex-col divide-y divide-divider border-y border-divider empty:hidden">
-                {own.map(({ each, index }, place) => (
-                  <Entry
-                    key={each.key}
-                    name={each.name}
-                    index={place}
-                    last={place === own.length - 1}
-                    onMove={(to) => {
-                      setDraft({
-                        ...draft,
-                        lists: moved(draft.lists, index, own[to]?.index ?? index),
-                      });
-                    }}
-                    onRemove={() => {
-                      setDraft({ ...draft, lists: without(draft.lists, index) });
-                    }}
-                  >
-                    <TextField
-                      form={form}
-                      id={`lists-${String(index)}-name`}
-                      label="Name"
-                      value={each.name}
-                      onChange={(name) => {
-                        setDraft({
-                          ...draft,
-                          lists: draft.lists.map((item, at) =>
-                            at === index ? { ...item, name } : item,
-                          ),
-                        });
-                      }}
-                    />
-                  </Entry>
-                ))}
-              </ol>
-              {draft.lists.length < MAX_LIST_ITEMS && (
-                <div>
-                  <Button
-                    onClick={() => {
-                      setDraft({
-                        ...draft,
-                        lists: [...draft.lists, keep({ id: null, list, name: '' })],
-                      });
-                    }}
-                  >
-                    {words.add}
-                  </Button>
-                </div>
-              )}
-            </div>
-          </Panel>
-        );
-      })}
+      <OwnLists
+        form={form}
+        lists={ownLists}
+        items={draft.lists}
+        max={MAX_LIST_ITEMS}
+        onChange={(lists) => {
+          setDraft({ ...draft, lists });
+        }}
+      />
       <div>
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
           Save settings

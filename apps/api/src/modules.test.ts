@@ -141,6 +141,12 @@ import {
   volunteersRoutes,
 } from '@pixel-scientists/volunteers/contracts';
 import {
+  membershipRoutes,
+  portalMembershipRoutes,
+  publicMembershipRoutes,
+} from '@pixel-scientists/membership/contracts';
+import { membershipSubjectRules } from '@pixel-scientists/membership/server';
+import {
   peopleRoutes,
   portalPeopleRoutes,
   publicJobRoutes,
@@ -179,6 +185,7 @@ import {
   moduleDependencies,
 } from './modules.ts';
 import { connectComposition } from './modules/connect.ts';
+import { membershipComposition } from './modules/membership.ts';
 import { peopleComposition } from './modules/people.ts';
 import { volunteersComposition } from './modules/volunteers.ts';
 import { formsComposition } from './modules/forms.ts';
@@ -230,7 +237,8 @@ describe('composeModules', () => {
             contract.module !== 'atlas' &&
             contract.module !== 'finder' &&
             contract.module !== 'dca' &&
-            contract.module !== 'fundraising',
+            contract.module !== 'fundraising' &&
+            contract.module !== 'membership',
         ),
     ).toEqual([
       listAuditEvents,
@@ -463,10 +471,10 @@ describe('the module compositions', () => {
   const firstRoute = composeModules({ publicTenants }).routes[0];
   if (firstRoute === undefined) throw new Error('The platform has no routes.');
 
-  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile, Recruitment, Case Management, Funding Map, Bid Manager, Activities and Fundraising', () => {
+  it('has one composition per wave 1 module, and one each for Payments, Communications, Integrations, Fund Accounting, Volunteers, the Field App, Organisation Profile, Recruitment, Case Management, Funding Map, Bid Manager, Activities, Fundraising and Membership', () => {
     const compositions = moduleCompositions.map((factory) => factory(moduleDependencies({})));
 
-    expect(compositions).toHaveLength(19);
+    expect(compositions).toHaveLength(20);
   });
 
   it('gives the connect composition every route in its contracts, once', () => {
@@ -504,6 +512,20 @@ describe('the module compositions', () => {
     expect(contracts).toHaveLength(expected.length);
     expect(new Set(contracts)).toEqual(new Set(expected));
     expect(composition.subjectRules).toBe(peopleSubjectRules);
+  });
+
+  it('gives the membership composition every route in its contracts, once', () => {
+    const composition = membershipComposition(moduleDependencies({}));
+    const contracts = (composition.routes ?? []).map(({ contract }) => contract);
+    const expected = [
+      ...Object.values(publicMembershipRoutes),
+      ...Object.values(membershipRoutes),
+      ...Object.values(portalMembershipRoutes),
+    ];
+
+    expect(contracts).toHaveLength(expected.length);
+    expect(new Set(contracts)).toEqual(new Set(expected));
+    expect(composition.subjectRules).toBe(membershipSubjectRules);
   });
 
   it('gives the forms composition its routes, scope rules and erasure, and the anonymous routes only with the two keys', () => {
@@ -567,6 +589,7 @@ describe('the module compositions', () => {
       'field',
       'passport',
       'people',
+      'membership',
       'cases',
       'finder',
       'dca',
@@ -613,6 +636,8 @@ describe('the module compositions', () => {
       'passport.document_copy',
       'people.clear_scan',
       'people.notice_send',
+      'membership.daily_scan',
+      'membership.notice_send',
       'cases.erase_due',
       'fundraising.letter_email',
     ]);
@@ -734,6 +759,7 @@ describe('the module compositions', () => {
       'field',
       'passport',
       'people',
+      'membership',
       'cases',
       'finder',
       'dca',
@@ -755,6 +781,7 @@ describe('the module compositions', () => {
       'field',
       'passport',
       'people',
+      'membership',
       'cases',
       'finder',
       'dca',
@@ -770,6 +797,7 @@ describe('the module compositions', () => {
       ...fieldAuditActions,
       ...Object.keys(passportSubjectRules),
       ...Object.keys(peopleSubjectRules),
+      ...Object.keys(membershipSubjectRules),
       ...caseAuditActions,
       ...Object.keys(atlasSubjectRules),
       ...Object.keys(finderSubjectRules),

@@ -105,6 +105,14 @@ export const roles = {
       'people.candidates.manage',
       'people.panel.score',
       'people.settings.manage',
+      'membership.records.read',
+      'membership.records.manage',
+      'membership.applications.decide',
+      'membership.money.manage',
+      'membership.events.manage',
+      'membership.development.read',
+      'membership.development.manage',
+      'membership.settings.manage',
       'cases.figures.read',
       'cases.settings.manage',
       'atlas.map.read',
@@ -406,6 +414,30 @@ export const roles = {
       'people.settings.manage',
     ],
   },
+  membership_manager: {
+    label: 'Membership manager',
+    app: 'console',
+    tool: 'membership',
+    permissions: [
+      'platform.search.use',
+      'platform.tasks.use',
+      'platform.lists.download',
+      'platform.files.download',
+      'party.records.read',
+      'party.records.manage',
+      'crm.records.read',
+      'platform.approvals.read',
+      'platform.approvals.decide',
+      'membership.records.read',
+      'membership.records.manage',
+      'membership.applications.decide',
+      'membership.money.manage',
+      'membership.events.manage',
+      'membership.development.read',
+      'membership.development.manage',
+      'membership.settings.manage',
+    ],
+  },
   // Case Management's three (ADR 0081). Each opens only the cases its holder is on.
   case_worker: {
     label: 'Case worker',
@@ -567,6 +599,7 @@ export const roles = {
       'privacy.requests.send',
       'passport.requests.open',
       'people.applications.own',
+      'membership.own.manage',
     ],
   },
   /**
@@ -597,9 +630,7 @@ export const roleSchema = z.enum(Object.keys(roles) as [Role, ...Role[]]);
  * built, by app. The change that adds one to `roles` takes it off this list,
  * and needs no migration.
  */
-export const plannedRoles: Readonly<Record<string, App>> = {
-  membership_manager: 'console',
-};
+export const plannedRoles: Readonly<Record<string, App>> = {};
 
 /** Whether a role is offered: it belongs to no one tool, or its tool is finished. */
 export function offeredRole(role: Role): boolean {

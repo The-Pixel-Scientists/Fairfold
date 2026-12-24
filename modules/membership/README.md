@@ -1,14 +1,57 @@
 # Membership
 
-**Planned for launch in 2027.** Nothing is built here yet.
+**Part of v1.1.** Built on synthetic data. It follows v1.0, which brings no
+new tools.
 
-Members, subscriptions, events and continuing professional development, for
-membership bodies.
+Members, subscriptions, events and professional development, for membership
+bodies and any organisation with members.
 
-Like every Fairfold tool, Membership will work on its own or
-alongside the others. It will run on the shared platform: accounts and
-permissions, an audit log, the shared record of organisations and people, and
-the data warehouse. See the [project README](../../README.md) for the whole
-suite and what is built today.
+Like every Fairfold tool, Membership works on its own or alongside the others.
+It runs on the shared platform: accounts and permissions, an audit log, the
+shared record of organisations and people, and the data warehouse. See the
+[project README](../../README.md) for the whole suite and what is built today.
 
-Code name: `membership`.
+Code name: `membership`. The
+[administrator guide](../../docs/admin/membership.md) says how to set it up
+and use it, and [ADR 0078](../../docs/adr/0078-membership.md) says why it is
+built as it is.
+
+## What is built
+
+- **An overview.** What is waiting: applications to answer, who is due or late
+  to renew, amounts paid late and development records to check.
+- **People and organisations as members**, in grades the organisation names
+  and prices, for a set number of months or for life.
+- **Applying on the portal**, with a form the organisation builds in Forms or a
+  short message, and a second person to approve if the organisation wants one.
+- **Renewing.** The next term is asked for before the last one ends, with
+  reminders on days the organisation chooses. Nobody lapses until a member of
+  staff says so.
+- **Subscriptions as amounts due and paid.** Part payments, refunds,
+  corrections and write-offs are recorded one by one, or many at once from a
+  bank statement. Fairfold does not take the money.
+- **Events for members**, with places, a price for each grade and who came.
+  The event itself is the one in Communications.
+- **Professional development.** Members plan their year, set goals, log what
+  they did and add evidence. Staff pick a sample to look at, and a person
+  decides each one.
+- **A directory** that members choose to be in, for other members or for
+  anyone.
+- **The members' own pages.** Their membership, what they owe and how to pay,
+  events, development and what the directory says about them. Someone who looks
+  after an organisation's membership has that there too.
+- **Figures over time.** Members each month, who joined and went, how many
+  renewed and what was paid, for one grade or all of them.
+- **On the shared record.** A person's or an organisation's membership shows
+  on its CRM page to staff who may see members.
+- **Reporting.** Members, terms, amounts, payments, places and activities reach
+  the data warehouse without anything anyone wrote
+  ([data contracts](../insight/docs/data-contracts.md#membership-version-1)).
+
+## What is not built yet
+
+- Taking money by card or Direct Debit. Payments are recorded by hand.
+- Bringing in a bank statement or a list of members from a file.
+- VAT. A price is what a member pays, with no tax worked out or shown.
+- Membership cards and certificates.
+- Branches or regions, each with members of its own.

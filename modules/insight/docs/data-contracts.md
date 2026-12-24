@@ -36,15 +36,15 @@ The pages read the contracts, not your data.
 
 ## Contracts in this release
 
-Twenty-one tools fill their contract today: the people and organisations tool
+Twenty-two tools fill their contract today: the people and organisations tool
 (`party`), the grants tool (`grants`), Forms (`forms`), the outcomes tool
 (`impact`), Payments (`finance`), Governance (`governance`), CRM (`crm`), Due
 Diligence (`assure`), Data Protection (`privacy`), Communications (`engage`),
 Fund Accounting (`funds`), Volunteers (`volunteers`), the Field App (`field`),
 Organisation Profile (`passport`), Recruitment (`people`), Case Management
 (`cases`), Funding Map (`atlas`), Integrations (`connect`), Bid Manager
-(`finder`), Activities (`dca`) and Fundraising (`fundraising`). Other tools
-join as their contributions are built.
+(`finder`), Activities (`dca`), Fundraising (`fundraising`) and Membership
+(`membership`). Other tools join as their contributions are built.
 
 ### `party`, version 1
 
@@ -471,6 +471,28 @@ An application has no `person_id`, so nothing here joins to `person`: that
 someone applied for a job stays on the Recruitment pages. Scores, what anyone
 wrote, pay and equality answers stay behind too. Every column is internal. A
 funder with Recruitment switched off gets every table empty.
+
+### `membership`, version 1
+
+| Table                | One row for                                                                                                    | Columns                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `member_grade`       | Every grade of membership, those no longer in use included                                                     | `id`, `name`, `who`, `months`, `price_minor`, `development_target`, `archived_at`                                   |
+| `member`             | Everyone who has applied or belonged, people and organisations                                                 | `id`, `person_id`, `organisation_id`, `status`, `grade_id`, `joined_on`, `ended_on`, `leaving_reason`, `created_at` |
+| `member_application` | Every application to join or to change grade, without its message, its answers or what was said back           | `id`, `member_id`, `kind`, `grade_id`, `source`, `status`, `created_at`, `decided_at`                               |
+| `member_term`        | Every term of membership, with the grade it was in                                                             | `id`, `member_id`, `grade_id`, `starts_on`, `ends_on`                                                               |
+| `member_charge`      | Every amount a member was asked for, cancelled ones included                                                   | `id`, `member_id`, `kind`, `amount_minor`, `currency`, `due_on`, `status`, `settled_on`, `grade_id`                 |
+| `member_payment`     | Every payment recorded towards an amount, with refunds and corrections below nought, and without its reference | `id`, `charge_id`, `kind`, `amount_minor`, `paid_on`                                                                |
+| `member_booking`     | Every place a member took at an event, those given up included                                                 | `id`, `event_id`, `member_id`, `status`, `created_at`                                                               |
+| `member_activity`    | Every professional development activity a member logged, without its title or what they learned                | `id`, `member_id`, `done_on`, `kind`, `amount`                                                                      |
+| `member_review`      | Every member picked for a review of professional development, with how it was decided and not what was said    | `id`, `review_id`, `member_id`, `year_starts_on`, `status`, `decided_at`                                            |
+
+A member is their `person_id` or their `organisation_id`, which join to
+`person` and `organisation`. Someone belongs on a day when a `member_term`
+covers it and their `ended_on` has not passed. Amounts are in minor units, and
+adding up `member_payment` gives what was paid, less refunds and corrections.
+What anyone wrote stays behind: messages, plans, what was learned, payment
+references and directory entries. Every column is internal. A funder with
+Membership switched off gets every table empty.
 
 ## What never reaches the warehouse
 

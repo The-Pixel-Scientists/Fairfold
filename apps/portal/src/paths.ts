@@ -53,6 +53,17 @@ export const JOB_APPLY_PATH = '/job-applications/apply/:vacancyId';
 export const JOB_APPLICATION_PATH = '/job-applications/:candidateId';
 export const JOB_EQUALITY_PATH = '/job-applications/:candidateId/equality';
 
+/** What membership costs and gives, for anyone, and the members who chose to be found. */
+export const MEMBERSHIP_PATH = '/membership';
+export const PUBLIC_DIRECTORY_PATH = '/membership/directory';
+/** A member's own pages, once signed in. */
+export const MY_MEMBERSHIP_PATH = '/my-membership';
+export const MEMBERSHIP_JOIN_PATH = '/my-membership/join/:gradeId';
+export const MEMBER_EVENTS_PATH = '/my-membership/events';
+export const MEMBER_DEVELOPMENT_PATH = '/my-membership/development';
+export const MEMBER_DIRECTORY_PATH = '/my-membership/directory';
+export const MEMBER_ENTRY_PATH = '/my-membership/directory/:memberId';
+
 export const PROGRAMMES_PATH = '/programmes';
 export const PROGRAMME_PATH = '/programmes/:roundId';
 export const START_APPLICATION_PATH = '/programmes/:roundId/start';
@@ -121,6 +132,27 @@ export function jobApplicationPath(candidateId: string): string {
 
 export function jobEqualityPath(candidateId: string): string {
   return `${jobApplicationPath(candidateId)}/equality`;
+}
+
+export function membershipJoinPath(gradeId: string): string {
+  return `${MY_MEMBERSHIP_PATH}/join/${segment(gradeId)}`;
+}
+
+/** One development year's page. Without a year, the one they are in. */
+export function memberDevelopmentPath(year?: number): string {
+  return year === undefined
+    ? MEMBER_DEVELOPMENT_PATH
+    : `${MEMBER_DEVELOPMENT_PATH}?year=${String(year)}`;
+}
+
+/** The development page, with an event they were at ready to log. */
+export function logEventPath(eventId: string): string {
+  return `${MEMBER_DEVELOPMENT_PATH}?event=${segment(eventId)}`;
+}
+
+/** What the directory says of one membership. */
+export function memberEntryPath(memberId: string): string {
+  return `${MEMBER_DIRECTORY_PATH}/${segment(memberId)}`;
 }
 
 /** The path of one programme's round, from the round's id. */

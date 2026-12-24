@@ -6,7 +6,7 @@
 // here. Audit events name rows, stages and days, never a note or a message.
 
 import { funderToday } from '@pixel-scientists/db';
-import { addDays } from '@pixel-scientists/domain/platform';
+import { addDays, addMonths } from '@pixel-scientists/domain/platform';
 
 import type {
   ApplicationPage,
@@ -68,15 +68,6 @@ export function lastTwelveMonths(today: string): string[] {
   return Array.from({ length: 12 }, (_, index) =>
     new Date(Date.UTC(year, month - 11 + index, 1)).toISOString().slice(0, 7),
   );
-}
-
-/** `day` moved on by whole months, kept to the last day of a shorter month. */
-export function addMonths(day: string, months: number): string {
-  const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
-  const last = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(year, month - 1 + months, Math.min(date, last)))
-    .toISOString()
-    .slice(0, 10);
 }
 
 /**

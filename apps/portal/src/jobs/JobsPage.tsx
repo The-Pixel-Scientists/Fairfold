@@ -13,12 +13,12 @@ import { callApi } from '../api.ts';
 import { Paragraphs } from '../apply/parts.tsx';
 import { PublicRead } from '../browse/parts.tsx';
 import { useFunderName } from '../funder.tsx';
-import { Card, startCrumb } from '../own/parts.tsx';
+import { Card, Facts, startCrumb } from '../own/parts.tsx';
 import { PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { jobPath } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
-import { Facts, factsOf } from './parts.tsx';
+import { factsOf } from './parts.tsx';
 
 const TITLE = 'Jobs';
 const breadcrumbs = [startCrumb, { label: TITLE }];

@@ -94,6 +94,8 @@ looks after your servers.
     your grants, and report the two together.
 34. [Supporters, gifts and Gift Aid](fundraising.md): record what people give,
     thank them, run campaigns and claim Gift Aid.
+35. [Membership](membership.md): grades and prices, renewals, money, events,
+    professional development and the directory.
 
 ## What is not available yet
 

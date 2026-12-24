@@ -38,6 +38,7 @@ const permissions = {
   finder: 'finder.bids.read',
   passport: 'passport.profile.read',
   people: 'people.vacancies.read',
+  membership: 'membership.records.read',
   cases: 'cases.cases.read',
   dca: 'dca.records.read',
   fundraising: 'fundraising.records.read',

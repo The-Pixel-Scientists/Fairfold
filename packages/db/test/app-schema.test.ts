@@ -125,6 +125,10 @@ describe('the app schema', () => {
         // Reading a tenant's open jobs before sign-in, and clearing a candidate, migration 0427.
         'owner_people_public_vacancies USAGE',
         'owner_people_clear_candidate USAGE',
+        // What membership costs and the open directory before sign-in, and erasing evidence, migration 0451.
+        'owner_membership_public_grades USAGE',
+        'owner_membership_public_directory USAGE',
+        'owner_membership_erase_evidence USAGE',
         // The public page of what a funder funds and the erasure of a person's stories, migration 0436.
         'owner_engage_public_funding USAGE',
         'owner_engage_public_stories USAGE',
@@ -182,6 +186,8 @@ describe('app.current_tenant_id()', () => {
         'owner_party_is_erased',
         // Clearing a candidate, migration 0427.
         'owner_people_clear_candidate',
+        // Erasing a member's evidence, migration 0451.
+        'owner_membership_erase_evidence',
         // The tenant policies on its tables call it, migration 0040.
         'app_operator',
         // The file sweep and file erasure functions, migration 0042.

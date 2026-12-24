@@ -60,6 +60,9 @@
       "path": "../../modules/volunteers/tsconfig.server.json"
     },
     {
+      "path": "../../modules/membership/tsconfig.server.json"
+    },
+    {
       "path": "../../modules/people/tsconfig.server.json"
     },
     {

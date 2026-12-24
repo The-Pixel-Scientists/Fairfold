@@ -4,8 +4,6 @@ import {
   BulkActionBar,
   Button,
   EmptyState,
-  FormField,
-  Input,
   PageHeader,
   useCan,
   useLoad,
@@ -22,6 +20,7 @@ import {
   PagedTable,
   useFilters,
   usePaged,
+  SearchForm,
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
@@ -49,7 +48,6 @@ function List({
   const manage = useCan('people.candidates.manage');
   const timeZone = useTenantTimeZone();
   const [filters, change] = useFilters(known);
-  const [typed, setTyped] = useState('');
   const [words, setWords] = useState('');
   const [selected, setSelected] = useState(nobody);
   const [moving, setMoving] = useState(false);
@@ -63,34 +61,15 @@ function List({
   const chosen = paged.items.filter(({ id }) => selected.has(id));
   return (
     <div className="flex flex-col gap-4">
-      <form
-        role="search"
-        aria-label="Candidates"
-        className="flex flex-wrap items-end gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
+      <SearchForm
+        what="Candidates"
+        label="Name"
+        hint="Leaves out anyone whose name is hidden from you."
+        onSearch={(next) => {
           setSelected(nobody);
-          setWords(typed.trim());
+          setWords(next);
         }}
       >
-        <FormField
-          id="candidate-name"
-          label="Name"
-          hint="Leaves out anyone whose name is hidden from you."
-          className="min-w-56"
-        >
-          <Input
-            type="search"
-            autoComplete="off"
-            maxLength={100}
-            value={typed}
-            onChange={(event) => {
-              setTyped(event.currentTarget.value);
-              if (event.currentTarget.value === '') setWords('');
-            }}
-          />
-        </FormField>
-        <Button type="submit">Search</Button>
         <FilterSelect
           label="Job"
           all="Every job"
@@ -121,7 +100,7 @@ function List({
             narrow({ stage });
           }}
         />
-      </form>
+      </SearchForm>
       <p role="status" className="text-body text-ink empty:hidden">
         {said}
       </p>

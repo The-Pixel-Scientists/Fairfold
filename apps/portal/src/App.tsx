@@ -53,12 +53,14 @@ import {
   HOW_APPLYING_WORKS_PATH,
   JOBS_PATH,
   JOB_PATH,
+  MEMBERSHIP_PATH,
   OPEN_GRANTS_PATH,
   OPEN_GRANT_PATH,
   ORGANISATIONS_PATH,
   ORGANISATION_PATH,
   PASSWORD_RESET_SENT_PATH,
   PROFILE_PATH,
+  PUBLIC_DIRECTORY_PATH,
   RESET_PASSWORD_PATH,
   SIGNED_OUT_PATH,
   SIGN_IN_PATH,
@@ -69,11 +71,14 @@ import {
 import JobPage from './jobs/JobPage.tsx';
 import JobsPage from './jobs/JobsPage.tsx';
 import { jobRoutes } from './jobs/routes.ts';
+import MembershipPage from './membership/MembershipPage.tsx';
+import { membershipRoutes } from './membership/routes.ts';
 import { routesFor, toolRoutes } from './shell/gate.tsx';
 import {
   boardModule,
   formsModule,
   grantsModule,
+  membershipModule,
   peopleModule,
   volunteersModule,
   yourDataModule,
@@ -127,6 +132,12 @@ const ownRoutes: readonly RouteDefinition[] = [
   },
   { path: JOBS_PATH, title: 'Jobs', component: JobsPage },
   { path: JOB_PATH, title: 'Job', params: hasId('vacancyId'), component: JobPage },
+  { path: MEMBERSHIP_PATH, title: 'Membership', component: MembershipPage },
+  {
+    path: PUBLIC_DIRECTORY_PATH,
+    title: 'Find a member',
+    load: () => import('./membership/PublicDirectoryPage.tsx'),
+  },
   ...fundingRoutes,
   { path: SIGN_UP_PATH, title: 'Create your account', component: SignUpPage },
   { path: CHECK_EMAIL_PATH, title: 'Check your email', component: CheckEmailPage },
@@ -172,6 +183,7 @@ const tools = [
   toolRoutes(boardModule, boardRoutes),
   toolRoutes(volunteersModule, volunteeringRoutes),
   toolRoutes(peopleModule, jobRoutes),
+  toolRoutes(membershipModule, membershipRoutes),
   toolRoutes(yourDataModule, yourDataRoutes),
 ];
 

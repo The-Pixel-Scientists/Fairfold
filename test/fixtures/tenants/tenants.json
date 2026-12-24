@@ -183,7 +183,11 @@
     "declarationId": "@absent",
     "claimId": "@absent",
     "claimLineId": "@absent",
-    "letterId": "@absent"
+    "letterId": "@absent",
+    "chargeId": "@absent",
+    "bookingId": "@absent",
+    "reviewId": "@absent",
+    "gradeId": "@absent"
   },
   "console": {
     "teamPath": "/team",
@@ -208,7 +212,8 @@
       "atlas": "/funding-map",
       "finder": "/bid-manager",
       "dca": "/activities",
-      "fundraising": "/fundraising"
+      "fundraising": "/fundraising",
+      "membership": "/membership"
     },
     "extraLinks": { "grants": ["Programmes", "Submissions"] }
   }

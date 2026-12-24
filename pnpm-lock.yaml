@@ -296,6 +296,9 @@ importers:
       '@pixel-scientists/insight':
         specifier: workspace:*
         version: link:../../modules/insight
+      '@pixel-scientists/membership':
+        specifier: workspace:*
+        version: link:../../modules/membership
       '@pixel-scientists/party':
         specifier: workspace:*
         version: link:../../modules/party
@@ -411,6 +414,9 @@ importers:
       '@pixel-scientists/insight':
         specifier: workspace:*
         version: link:../../modules/insight
+      '@pixel-scientists/membership':
+        specifier: workspace:*
+        version: link:../../modules/membership
       '@pixel-scientists/passport':
         specifier: workspace:*
         version: link:../../modules/passport
@@ -490,6 +496,9 @@ importers:
       '@pixel-scientists/impact':
         specifier: workspace:*
         version: link:../../modules/impact
+      '@pixel-scientists/membership':
+        specifier: workspace:*
+        version: link:../../modules/membership
       '@pixel-scientists/party':
         specifier: workspace:*
         version: link:../../modules/party
@@ -1093,6 +1102,34 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
+
+  modules/membership:
+    dependencies:
+      '@pixel-scientists/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pixel-scientists/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@pixel-scientists/engage':
+        specifier: workspace:*
+        version: link:../engage
+      '@pixel-scientists/party':
+        specifier: workspace:*
+        version: link:../party
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@pixel-scientists/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
 
   modules/party:
     dependencies:

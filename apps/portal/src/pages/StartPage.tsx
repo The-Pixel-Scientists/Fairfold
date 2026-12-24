@@ -10,6 +10,8 @@ import { standaloneLink } from '../links.ts';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import {
   HOW_APPLYING_WORKS_PATH,
+  JOBS_PATH,
+  MEMBERSHIP_PATH,
   OPEN_GRANTS_PATH,
   SIGN_IN_PATH,
   SIGN_UP_PATH,
@@ -64,6 +66,18 @@ const openSections = [
     label: 'Volunteer',
     text: 'See the roles we need volunteers for.',
     path: VOLUNTEER_ROLES_PATH,
+  },
+  {
+    id: 'people',
+    label: 'Jobs',
+    text: 'See the jobs we are recruiting for.',
+    path: JOBS_PATH,
+  },
+  {
+    id: 'membership',
+    label: 'Membership',
+    text: 'See what membership gives you, and what it costs.',
+    path: MEMBERSHIP_PATH,
   },
 ] as const;
 

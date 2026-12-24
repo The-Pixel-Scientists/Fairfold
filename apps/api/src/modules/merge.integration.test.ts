@@ -171,6 +171,7 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
       'field',
       'passport',
       'people',
+      'membership',
       'cases',
       'finder',
       'dca',

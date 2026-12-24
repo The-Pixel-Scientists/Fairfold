@@ -600,6 +600,37 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
   await insertRow(client, 'people.monitoring_response', monitoringRow(tenant, candidate));
   await insertRow(client, 'people.offer', offerRow(tenant, candidate));
 
+  // Membership. The demo's applicant is a member with nothing waiting, and has added no evidence.
+  const belonging = await one(
+    `SELECT m.id AS member, m.grade_id AS grade, g.id AS other, a.id AS activity
+       FROM membership.member m JOIN party.person p ON p.id = m.person_id
+       JOIN membership.activity a ON a.member_id = m.id
+       JOIN membership.grade g ON g.open AND g.id <> m.grade_id
+      WHERE p.user_id IS NOT NULL`,
+    'membership.member m',
+    'membership.activity a',
+    'membership.grade g',
+  );
+  await make('membership.application', {
+    member_id: belonging['member'],
+    kind: 'change',
+    grade_id: belonging['other'],
+    from_grade_id: belonging['grade'],
+    source: 'portal',
+    message: 'A synthetic message.',
+    ...by,
+    updated_by: member,
+  });
+  // Two, for the member to remove one and staff to read the other.
+  for (let files = 0; files < 2; files += 1) {
+    await make('membership.evidence', {
+      member_id: belonging['member'],
+      activity_id: belonging['activity'],
+      file_id: await file(),
+      created_by: member,
+    });
+  }
+
   // Organisations, people and CRM.
   await insertRow(client, 'crm.external_reference', referenceRow(tenant, organisation, member));
   const email = await make('crm.logged_email', {

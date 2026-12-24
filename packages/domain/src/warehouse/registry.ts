@@ -4,10 +4,10 @@
 // feeds the warehouse. Party and grants feed it in MVP1, forms, impact and
 // governance since December 2026, finance (Payments) since v0.5.0, and crm,
 // assure, privacy, engage, funds, volunteers, field, passport, people, cases,
-// atlas, connect, finder, dca and fundraising since v1.1.0; each other
-// module's slot stays empty until its contribution fills it. Every class here
-// matches the classification map (packages/db/classification.ts), which the
-// insight contracts' tests check.
+// atlas, connect, finder, dca, fundraising and membership since v1.1.0; each
+// other module's slot stays empty until its contribution fills it. Every class
+// here matches the classification map (packages/db/classification.ts), which
+// the insight contracts' tests check.
 
 import type { ModuleId } from '../platform/modules.ts';
 import { defineDataContract, type DataContract } from './contract.ts';
@@ -728,6 +728,86 @@ const fundsContract = defineDataContract('funds', 1, {
     settled_at: 'internal',
   },
 });
+const membershipContract = defineDataContract('membership', 1, {
+  member_grade: {
+    id: 'internal',
+    name: 'internal',
+    who: 'internal',
+    months: 'internal',
+    price_minor: 'internal',
+    development_target: 'internal',
+    archived_at: 'internal',
+  },
+  member: {
+    id: 'internal',
+    person_id: 'internal',
+    organisation_id: 'internal',
+    status: 'internal',
+    grade_id: 'internal',
+    joined_on: 'internal',
+    ended_on: 'internal',
+    leaving_reason: 'internal',
+    created_at: 'internal',
+  },
+  member_application: {
+    id: 'internal',
+    member_id: 'internal',
+    kind: 'internal',
+    grade_id: 'internal',
+    source: 'internal',
+    status: 'internal',
+    created_at: 'internal',
+    decided_at: 'internal',
+  },
+  member_term: {
+    id: 'internal',
+    member_id: 'internal',
+    grade_id: 'internal',
+    starts_on: 'internal',
+    ends_on: 'internal',
+  },
+  member_charge: {
+    id: 'internal',
+    member_id: 'internal',
+    kind: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+    due_on: 'internal',
+    status: 'internal',
+    settled_on: 'internal',
+    grade_id: 'internal',
+  },
+  member_payment: {
+    id: 'internal',
+    charge_id: 'internal',
+    kind: 'internal',
+    amount_minor: 'internal',
+    paid_on: 'internal',
+  },
+  member_booking: {
+    id: 'internal',
+    event_id: 'internal',
+    member_id: 'internal',
+    status: 'internal',
+    created_at: 'internal',
+  },
+  member_activity: {
+    id: 'internal',
+    member_id: 'internal',
+    done_on: 'internal',
+    kind: 'internal',
+    amount: 'internal',
+  },
+  member_review: {
+    id: 'internal',
+    review_id: 'internal',
+    member_id: 'internal',
+    year_starts_on: 'internal',
+    status: 'internal',
+    decided_at: 'internal',
+  },
+});
+
 const peopleContract = defineDataContract('people', 1, {
   vacancy: {
     id: 'internal',
@@ -1160,7 +1240,7 @@ export const dataContracts = {
   finder: finderContract,
   fundraising: fundraisingContract,
   cases: casesContract,
-  membership: null,
+  membership: membershipContract,
   assist: null,
   atlas: atlasContract,
   passport: passportContract,

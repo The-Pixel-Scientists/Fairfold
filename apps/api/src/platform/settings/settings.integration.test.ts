@@ -73,6 +73,7 @@ const others = [
   'finder',
   'fundraising',
   'cases',
+  'membership',
   'atlas',
   'passport',
 ];

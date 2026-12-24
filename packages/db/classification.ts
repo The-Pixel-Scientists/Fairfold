@@ -29,6 +29,7 @@ import * as finderFile from './classification/finder.ts';
 import * as fundsFile from './classification/funds.ts';
 import * as impactFile from './classification/impact.ts';
 import * as insightFile from './classification/insight.ts';
+import * as membershipFile from './classification/membership.ts';
 import * as partyFile from './classification/party.ts';
 import * as passportFile from './classification/passport.ts';
 import * as pgbossFile from './classification/pgboss.ts';
@@ -161,6 +162,7 @@ export const PROCESSING_PURPOSES = [
   'fund_accounting',
   'volunteering',
   'recruitment',
+  'membership',
   'casework',
   'charitable_activities',
   'fundraising',
@@ -206,6 +208,8 @@ export type ProcessorRole = (typeof PROCESSOR_ROLES)[number];
  * officer a public register names; `listed_person` is someone a published
  * sanctions list names. `donor` is anyone who gives the tenant money, and
  * `supplier` anyone it buys from or works with on a project of its own.
+ * `member` is someone who has joined the organisation, or looks after an
+ * organisation's membership of it; its own team are `staff_member`.
  * `client` is someone the organisation supports, and `client_contact` whoever
  * referred them or is called in an emergency.
  */
@@ -220,6 +224,7 @@ export const DATA_SUBJECTS = [
   'donor',
   'volunteer',
   'candidate',
+  'member',
   'client',
   'client_contact',
   'supplier',
@@ -306,6 +311,7 @@ export const classification: ClassificationRegistry = mergeSchemaMaps<
   connect: connectFile.connect,
   funds: fundsFile.funds,
   people: peopleFile.people,
+  membership: membershipFile.membership,
   volunteers: volunteersFile.volunteers,
   cases: casesFile.cases,
   field: fieldFile.field,
@@ -331,6 +337,7 @@ export const subjectPaths: SubjectPathRegistry = mergeSchemaMaps({
   connect: connectFile.connectSubjects,
   funds: fundsFile.fundsSubjects,
   people: peopleFile.peopleSubjects,
+  membership: membershipFile.membershipSubjects,
   volunteers: volunteersFile.volunteersSubjects,
   finder: finderFile.finderSubjects,
   atlas: atlasFile.atlasSubjects,
@@ -368,6 +375,7 @@ const schemaFiles: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
   connect: connectFile,
   funds: fundsFile,
   people: peopleFile,
+  membership: membershipFile,
   volunteers: volunteersFile,
   cases: casesFile,
   field: fieldFile,

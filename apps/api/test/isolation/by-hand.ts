@@ -74,6 +74,8 @@ const payment = (idFor: (name: string) => string) => ({
   basis: 'liability',
   paidOn: null,
 });
+// Another funder's way of paying is refused before the amount is looked for.
+const paidIn = body({ paidOn: '2026-02-03', amountMinor: 100, methodId: null });
 const project = body({ kindKey: 'research', stageKey: 'planned', activityKey: null });
 const spending = body({ categoryKey: 'travel' });
 const support = body({ kindKey: 'advice' });
@@ -230,6 +232,9 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/volunteering/volunteers/:volunteerId/evidence': evidence,
   'PUT /console/volunteering/volunteers/:volunteerId/evidence/:evidenceId': evidence,
   'PUT /console/volunteering/settings': () => ({ body: suggestedSettings }),
+  'POST /console/membership/charges/:chargeId/payments': paidIn,
+  'POST /console/membership/charges/:chargeId/refunds': paidIn,
+  'PUT /portal/membership/:memberId/directory': body({ link: 'https://probe.example.org/' }),
   'PUT /console/recruitment/settings': () => ({ body: suggestedRecruitment }),
   'POST /console/recruitment/vacancies': vacancy,
   'PUT /console/recruitment/vacancies/:vacancyId': vacancy,

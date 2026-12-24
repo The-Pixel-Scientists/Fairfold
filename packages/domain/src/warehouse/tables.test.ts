@@ -36,7 +36,7 @@ function classify(level: string, levels: Record<string, string> = {}): Classific
 }
 
 describe('the warehouse model', () => {
-  it('has the shared tables, then the grants, forms, impact, Payments, Governance, CRM, Due Diligence, Data Protection, Communications, Fund Accounting, Volunteers, Organisation Profile, Recruitment, Funding Map and Bid Manager tables', () => {
+  it('has the shared tables, then the grants, forms, impact, Payments, Governance, CRM, Due Diligence, Data Protection, Communications, Fund Accounting, Volunteers, Organisation Profile, Recruitment, Funding Map, Bid Manager and Membership tables', () => {
     expect(warehouseTableNames).toEqual([
       'organisation',
       'organisation_identifier',
@@ -130,6 +130,15 @@ describe('the warehouse model', () => {
       'job_application_move',
       'job_interview',
       'job_offer',
+      'member_grade',
+      'member',
+      'member_application',
+      'member_term',
+      'member_charge',
+      'member_payment',
+      'member_booking',
+      'member_activity',
+      'member_review',
       'case_service',
       'case_month',
       'atlas_gap',
@@ -171,7 +180,7 @@ describe('the warehouse model', () => {
         expect(from.length, `${name}.${column}`).toBeGreaterThan(0);
         for (const source of from)
           expect(source).toMatch(
-            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers|field|passport|people|cases|atlas|connect|finder|dca|fundraising)\.[a-z_]+\.[a-z_]+$/,
+            /^(?:app|party|grants|forms|impact|finance|governance|crm|assure|privacy|engage|funds|volunteers|field|passport|people|cases|atlas|connect|finder|dca|fundraising|membership)\.[a-z_]+\.[a-z_]+$/,
           );
       }
     }

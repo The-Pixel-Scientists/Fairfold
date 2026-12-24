@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-  Button,
-  EmptyState,
-  FormField,
-  Input,
-  PageHeader,
-  useCan,
-  useTenantTimeZone,
-} from '@pixel-scientists/ui';
+import { EmptyState, PageHeader, useCan, useTenantTimeZone } from '@pixel-scientists/ui';
 import {
   count,
   FilterSelect,
@@ -17,8 +9,8 @@ import {
   PagedTable,
   useFilters,
   usePaged,
+  SearchForm,
 } from '@pixel-scientists/ui/tool';
-import { useState } from 'react';
 
 import { vacancyStatuses } from '../contracts/index.ts';
 import type { VacancyPage } from '../contracts/index.ts';
@@ -42,33 +34,18 @@ function List() {
   const see = useCan('people.candidates.read');
   const write = useCan('people.vacancies.manage');
   const [filters, change] = useFilters(known);
-  const [typed, setTyped] = useState(filters.words ?? '');
   const paged = usePaged(pageOfVacancies, JSON.stringify(filters));
   const counts: Partial<VacancyPage['counts']> = paged.first?.counts ?? {};
   return (
     <div className="flex flex-col gap-4">
-      <form
-        role="search"
-        aria-label="Vacancies"
-        className="flex flex-wrap items-end gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          change({ words: typed.trim() });
+      <SearchForm
+        what="Vacancies"
+        label="Job title or reference"
+        initial={filters.words ?? ''}
+        onSearch={(words) => {
+          change({ words });
         }}
       >
-        <FormField id="vacancy-words" label="Job title or reference" className="min-w-56">
-          <Input
-            type="search"
-            autoComplete="off"
-            maxLength={100}
-            value={typed}
-            onChange={(event) => {
-              setTyped(event.currentTarget.value);
-              if (event.currentTarget.value === '') change({ words: '' });
-            }}
-          />
-        </FormField>
-        <Button type="submit">Search</Button>
         <FilterSelect
           label="Where it stands"
           all="Every vacancy"
@@ -84,7 +61,7 @@ function List() {
             change({ status });
           }}
         />
-      </form>
+      </SearchForm>
       <PagedTable
         paged={paged}
         label="Loading vacancies"

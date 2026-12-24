@@ -28,6 +28,7 @@ describe('the data contracts', () => {
       ['finder', 1],
       ['fundraising', 1],
       ['cases', 1],
+      ['membership', 1],
       ['atlas', 1],
       ['passport', 1],
     ]);

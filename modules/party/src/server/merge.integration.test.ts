@@ -61,7 +61,8 @@ function stub(
     | 'connect'
     | 'finder'
     | 'dca'
-    | 'fundraising',
+    | 'fundraising'
+    | 'membership',
   result: RepointResult = { ok: true, rows: [] },
   restored: RepointResult = result,
 ): RepointParty<Tx> & Calls {
@@ -122,6 +123,7 @@ function merges(...extra: RepointParty<Tx>[]) {
       'field',
       'passport',
       'people',
+      'membership',
       'cases',
       'connect',
       'finder',

@@ -86,6 +86,19 @@ const HANDLERS = [
   'modules/people/src/server/approvals.ts',
   'modules/people/src/server/context.ts',
   'modules/people/src/server/vacancies.ts',
+  // Membership (ADR 0078): a member of staff asks for an application to be
+  // approved or takes the request back, and another approves or refuses it.
+  'modules/membership/src/server/applications.ts',
+  // Whoever applied takes their application back, or a membership ends, which
+  // withdraws the request where the same person made it.
+  'modules/membership/src/server/portal.ts',
+  'modules/membership/src/server/withdrawing.ts',
+  // Reads alone: where an application's request stands, the types it is read
+  // with and the column subject access lists.
+  'modules/membership/src/server/application-rows.ts',
+  'modules/membership/src/server/approvals.ts',
+  'modules/membership/src/server/context.ts',
+  'modules/membership/src/server/subject-data.ts',
   // Bid Manager (ADR 0087): a member asks for a bid to be signed off, signs it
   // off, sends it back or withdraws the request.
   'modules/finder/src/server/bids.ts',

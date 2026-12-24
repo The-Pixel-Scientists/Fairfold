@@ -934,6 +934,52 @@ export const permissions = {
     label: 'Apply for jobs and follow your own applications',
     scopes: ['own_person'],
   },
+  'membership.records.read': {
+    app: 'console',
+    label: 'View members, applications and what members owe',
+    scopes: ['tenant'],
+  },
+  'membership.records.manage': {
+    app: 'console',
+    label: 'Work with members: add and change them, renew, lapse and record who left',
+    scopes: ['tenant'],
+  },
+  'membership.applications.decide': {
+    app: 'console',
+    label: 'Decide who becomes a member',
+    scopes: ['tenant'],
+    stepUp: true,
+  },
+  'membership.money.manage': {
+    app: 'console',
+    label: 'Ask members for money, and record what they paid',
+    scopes: ['tenant'],
+  },
+  'membership.events.manage': {
+    app: 'console',
+    label: "Run members' events: places, prices and who came",
+    scopes: ['tenant'],
+  },
+  'membership.development.read': {
+    app: 'console',
+    label: "View members' professional development and evidence",
+    scopes: ['tenant'],
+  },
+  'membership.development.manage': {
+    app: 'console',
+    label: 'Review professional development by sample',
+    scopes: ['tenant'],
+  },
+  'membership.settings.manage': {
+    app: 'console',
+    label: 'Set up membership: grades, prices, renewals, lists and the directory',
+    scopes: ['tenant'],
+  },
+  'membership.own.manage': {
+    app: 'portal',
+    label: 'Join, renew and use your own membership, and any you look after',
+    scopes: ['own_person'],
+  },
   // Which cases is each case's own list of people (ADR 0081), never the role's.
   'cases.cases.read': {
     app: 'console',
@@ -1016,6 +1062,9 @@ export const decidingPermissions = [
   // Taking a candidate further, turning them down and offering them the job are all under one permission.
   'people.vacancies.approve',
   'people.candidates.manage',
+  'membership.applications.decide',
+  // Saying whether a member's record meets a review is under the permission that draws it.
+  'membership.development.manage',
   // Who may open a person's case, and whether their referral is taken.
   'cases.cases.allocate',
   'cases.records.restrict',
