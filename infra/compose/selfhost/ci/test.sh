@@ -16,6 +16,7 @@
 #      mail check arrives, and a new organisation's invitation arrives. The
 #      old API keeps answering until it is replaced; after that the database
 #      refuses a plain connection and one that trusts another certificate.
+#      The file store takes up the new kit's keys (#461), which step 8 uses.
 #      Check a certificate challenge is served.
 #   5. Turn on forms on other websites with TPS_EMBED_HOST: the embed host
 #      answers for one organisation's public routes and nothing else.

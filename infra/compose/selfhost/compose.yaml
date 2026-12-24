@@ -391,6 +391,9 @@ services:
   seaweedfs:
     image: *seaweedfs-image
     restart: unless-stopped
+    # Set by ./fairfold, so an upgrade that changes the store's keys restarts it.
+    labels:
+      org.fairfold.storage-settings: ${TPS_STORAGE_SETTINGS_DIGEST:-}
     security_opt: [no-new-privileges:true]
     command:
       - server
