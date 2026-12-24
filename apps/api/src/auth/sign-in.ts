@@ -53,7 +53,7 @@ const PASSWORD_BREACHED =
  * opens again, so they can apply afresh; one that ever held another role
  * does not, since only an administrator lets staff back in.
  */
-async function joinAsApplicant(
+export async function joinAsApplicant(
   deps: RouteDependencies,
   tenant: TenantId,
   userId: string,

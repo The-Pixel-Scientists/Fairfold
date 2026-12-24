@@ -9,6 +9,7 @@
 import {
   ACCOUNTS_PAGE_SIZE,
   accountsHolds,
+  accountsPackages,
   financeRefusals,
   type AccountsOverview,
   type AccountsPick,
@@ -99,13 +100,13 @@ export function recordHandlers(
     return state.ready.filter(({ entry }) => keys.has(sourceKey(entry)));
   };
 
-  /** Keeps the records, and answers with those no one kept first. */
+  /** Keeps the records, left out for a `reason` or in a file, and answers with how many no one kept first. */
   async function keep(
     tx: Tx,
     context: FinanceContext,
     linkId: string,
     entries: readonly ReadyEntry[],
-    reason: string | null,
+    { reason = null, fileId = null }: { reason?: string | null; fileId?: string | null } = {},
   ): Promise<number> {
     let kept = 0;
     // Someone erased since they were paid has no name left, and the record names nobody.
@@ -136,6 +137,7 @@ export function recordHandlers(
           settles_id: reason === null ? settledBy(entry) : null,
           status: reason === null ? 'waiting' : 'left_out',
           reason: reason ?? '',
+          file_id: fileId,
           created_by: context.membership.id,
         }))
         .onConflict((conflict) =>
@@ -172,11 +174,12 @@ export function recordHandlers(
     input: { body },
   }: Args<{ body: SendInput }>): Promise<SendAnswer> {
     const link = await linked(tx, true);
+    if (accountsPackages[link.package].journals) throw refuse('accountsIsFile');
     if (link.status === 'stopped') throw refuse('accountsStopped');
     if (link.refreshedAt === null) throw refuse('accountsNotRefreshed');
     const state = await readState(deps, tx, link);
     const going = chosen(state, body.records).filter(({ coded }) => coded.holds.length === 0);
-    const queued = await keep(tx, context, link.id, going, null);
+    const queued = await keep(tx, context, link.id, going);
     if (queued > 0) await sendSoon(tx, context, link.id);
     return { queued, skipped: body.records.length - queued };
   }
@@ -188,7 +191,8 @@ export function recordHandlers(
   }: Args<{ body: LeaveOutInput }>): Promise<SendAnswer> {
     const link = await linked(tx, true);
     const state = await readState(deps, tx, link);
-    const queued = await keep(tx, context, link.id, chosen(state, body.records), body.reason);
+    const { reason } = body;
+    const queued = await keep(tx, context, link.id, chosen(state, body.records), { reason });
     return { queued, skipped: body.records.length - queued };
   }
 
@@ -213,6 +217,7 @@ export function recordHandlers(
     const found = state.records
       .filter(show[query.show])
       .filter((record) => query.kind === undefined || record.kind === query.kind)
+      .filter((record) => query.file === undefined || record.fileId === query.file)
       .filter((record) =>
         matches(
           words,
@@ -223,7 +228,7 @@ export function recordHandlers(
       );
     const { rows, page } = pageOf(found, query.page, ACCOUNTS_PAGE_SIZE);
     return {
-      records: rows.map((record) => toRecord(record, names, state.differenceOf(record))),
+      records: rows.map((record) => toRecord(record, names, state)),
       total: found.length,
       page,
       pageSize: ACCOUNTS_PAGE_SIZE,
@@ -255,7 +260,7 @@ export function recordHandlers(
     const members = await deps.memberNames(tx, [record.createdBy]);
     const settles = state.records.find(({ id }) => id === record.settlesId);
     return {
-      ...toRecord(record, names, state.differenceOf(record)),
+      ...toRecord(record, names, state),
       package: link.package,
       lines: readableLines(record.lines, state.items),
       attempts: record.attempts,
@@ -293,6 +298,8 @@ export function recordHandlers(
     if (hold !== undefined) throw deps.refuse(409, accountsHolds[hold]);
     if (now === undefined) throw refuse('accountsGone');
     const { entry, coded } = now;
+    // The award itself would go under a change to it, and then be sent again as a first.
+    if (entry.turn === 1 && record.turn > 1) throw refuse('accountsAwardFirst');
     await financeDb(tx)
       .updateTable(RECORD)
       .set({
@@ -348,14 +355,51 @@ export function recordHandlers(
     return overview(tx);
   }
 
+  /** Nothing can be read back from a package that takes a file, so a member says it was put right. */
+  async function putRightAccountsRecord({
+    tx,
+    context,
+    input: {
+      params: { recordId },
+    },
+  }: RecordArgs): Promise<AccountsRecordDetail> {
+    const link = await linkedFor(tx, recordId, true);
+    const state = await readState(deps, tx, link);
+    const record = recordIn(state, recordId);
+    const difference = state.differenceOf(record);
+    if (record.fileId === null || difference === null) {
+      throw refuse('accountsNotDifferent');
+    }
+    await financeDb(tx)
+      .updateTable(RECORD)
+      .set((eb) => ({
+        put_right_at: eb.fn<Date>('now', []),
+        put_right_by: context.membership.id,
+        put_right_for: difference,
+      }))
+      .where('id', '=', record.id)
+      .execute();
+    await context.audit.record({
+      action: accountsRecordAction('finance.accounts_record.put_right', record.partyId),
+      entityId: record.id,
+      changes: { [`${RECORD}.put_right_for`]: { before: record.putRightFor, after: difference } },
+    });
+    return detail(tx, record.id);
+  }
+
   return {
-    listAccountsReady,
-    sendAccountsRecords,
-    leaveOutAccountsRecords,
-    listAccountsRecords,
-    getAccountsRecord,
-    retryAccountsRecord,
-    putBackAccountsRecord,
+    keep,
+    chosen,
+    handlers: {
+      listAccountsReady,
+      sendAccountsRecords,
+      leaveOutAccountsRecords,
+      listAccountsRecords,
+      getAccountsRecord,
+      retryAccountsRecord,
+      putBackAccountsRecord,
+      putRightAccountsRecord,
+    },
   };
 }
 

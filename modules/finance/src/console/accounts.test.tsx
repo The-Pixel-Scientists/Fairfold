@@ -20,7 +20,14 @@ const linkSettings = {
   sends: ['awards', 'payments'],
   paymentsAs: 'spend',
   arriveAs: 'draft',
-  accounts: { grants: '300', work: '320', payable: '840', bank: 'practice-grants', returned: null },
+  accounts: {
+    grants: '300',
+    work: '320',
+    payable: '840',
+    bank: 'practice-grants',
+    returned: null,
+    receivable: null,
+  },
   programmeCategoryId: 'programme',
   fundCategoryId: null,
 };
@@ -38,10 +45,12 @@ const overview = (overrides: Record<string, unknown> = {}) => ({
     checkedAt: '2026-12-22T07:00:00.000Z',
     createdAt: '2026-04-01T09:00:00.000Z',
     settings: linkSettings,
+    layout: null as unknown,
   },
   canKeepCredentials: true,
+  currencies: ['GBP', 'EUR'],
   steps: [],
-  counts: { ready: 2, held: 1, waiting: 0, failed: 1, sent: 40, leftOut: 1, differs: 0 },
+  counts: { ready: 2, held: 1, waiting: 0, failed: 1, sent: 40, leftOut: 1, differs: 0, files: 0 },
   unmapped: 0,
   ...overrides,
 });
@@ -103,6 +112,8 @@ const sentRecord = (overrides: Record<string, unknown> = {}) => ({
   difference: null,
   sentAt: null,
   checkedAt: null,
+  file: null,
+  putRightAt: null,
   createdAt: '2026-11-30T10:00:00.000Z',
   ...overrides,
 });
@@ -120,17 +131,18 @@ const sentDetail = (overrides: Record<string, unknown> = {}) => ({
 
 const choices = {
   accounts: [
-    { id: '300', name: 'Grants awarded', class: 'expense' },
-    { id: '310', name: 'Prizes', class: 'expense' },
-    { id: '840', name: 'Grants payable', class: 'liability' },
+    { id: '300', name: 'Grants awarded', class: 'expense', code: null },
+    { id: '310', name: 'Prizes', class: 'expense', code: null },
+    { id: '840', name: 'Grants payable', class: 'liability', code: null },
   ],
-  banks: [{ id: 'practice-grants', name: 'Grants account', class: 'bank' }],
+  banks: [{ id: 'practice-grants', name: 'Grants account', class: 'bank', code: null }],
   categories: [
     {
       id: 'programme',
       name: 'Programme',
       class: null,
-      options: [{ id: 'programme-1', name: 'Communities', class: null }],
+      code: null,
+      options: [{ id: 'programme-1', name: 'Communities', class: null, code: null }],
     },
   ],
   mappings: [
@@ -212,12 +224,13 @@ describe('the accounts package', () => {
     expect(screen.queryByLabelText('Client secret')).toBeNull();
   });
 
-  it('offers only practice accounts where the server cannot keep credentials', async () => {
+  it('offers a file and practice accounts where the server cannot keep credentials', async () => {
     stubFetch({ 'GET /accounts-link': ok(overview({ link: null, canKeepCredentials: false })) });
     open('/payments/accounts', manager);
     expect(
-      await screen.findByText('Only practice accounts can be linked on this server'),
+      await screen.findByText('This server cannot link straight to an accounts package yet'),
     ).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /A file to import/ })).toBeTruthy();
     expect(screen.queryByRole('radio', { name: /Xero/ })).toBeNull();
   });
 
@@ -262,5 +275,243 @@ describe('the accounts package', () => {
       accountCode: '310',
       optionId: 'programme-1',
     });
+  });
+});
+
+/** The same link by a file to import. */
+describe('a file for the accounts package', () => {
+  const FILE = id(420);
+  const column = (holds: string, heading: string) => ({
+    holds,
+    heading,
+    text: '',
+    categoryId: null,
+    most: null,
+    first: false,
+  });
+  const layout = {
+    header: true,
+    dates: 'uk',
+    separator: 'comma',
+    debitWord: 'Debit',
+    creditWord: 'Credit',
+    columns: [
+      column('date', 'Date'),
+      column('account_code', 'Account'),
+      column('debit', 'Debit'),
+      column('credit', 'Credit'),
+    ],
+  };
+  const byFile = (overrides: Record<string, unknown> = {}) =>
+    overview({
+      link: { ...overview().link, package: 'file', organisationName: null, layout },
+      ...overrides,
+    });
+  const file = (overrides: Record<string, unknown> = {}) => ({
+    id: FILE,
+    number: 3,
+    status: 'made',
+    records: 1,
+    totalMinor: 250_000,
+    currency: 'GBP',
+    firstOn: '2026-12-12',
+    lastOn: '2026-12-12',
+    madeAt: '2026-12-22T09:00:00.000Z',
+    madeBy: 'Ann Example',
+    settledAt: null,
+    settledBy: null,
+    kinds: [{ kind: 'payment', records: 1, totalMinor: 250_000 }],
+    unnamed: 0,
+    filename: 'accounts-file-3.csv',
+    headings: ['Date', 'Account', 'Debit', 'Credit'],
+    rows: [
+      ['12/12/2026', '300', '2500.00', ''],
+      ['12/12/2026', '1200', '', '2500.00'],
+    ],
+    lines: 2,
+    ...overrides,
+  });
+  const bodyOf = (sent: ReturnType<typeof stubFetch>, method: string) =>
+    sent.find(({ key }) => key.startsWith(method))?.body;
+
+  it('is linked with a layout to start from and a currency', async () => {
+    const sent = stubFetch({
+      'GET /accounts-link': ok(overview({ link: null, canKeepCredentials: false })),
+      'POST /accounts-link': { status: 201, body: byFile({ steps: ['codes'] }) },
+      'GET /accounts-link/ready?show=all&q=&page=1': readyList([]),
+    });
+    open('/payments/accounts', manager);
+    await userEvent.click(await screen.findByRole('radio', { name: /A file to import/ }));
+    await userEvent.selectOptions(screen.getByLabelText('What you import it into'), 'sage50');
+    await userEvent.selectOptions(
+      screen.getByLabelText('Currency your accounts are kept in'),
+      'EUR',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Link it' }));
+    expect(await screen.findByText('Enter your account codes')).toBeTruthy();
+    expect(bodyOf(sent, 'POST')).toMatchObject({
+      package: 'file',
+      layout: 'sage50',
+      currency: 'EUR',
+    });
+  });
+
+  it('is made of the records chosen, and opens', async () => {
+    const sent = stubFetch({
+      'GET /accounts-link': ok(byFile()),
+      'GET /accounts-link/ready?show=all&q=&page=1': readyList([first]),
+      'POST /accounts-link/files': { status: 201, body: file() },
+      [`GET /accounts-link/files/${FILE}`]: ok(file()),
+    });
+    open('/payments/accounts', sender);
+    await userEvent.click(await screen.findByRole('checkbox', { name: /^Select payment of/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Make a file of these' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'File 3' })).toBeTruthy();
+    expect(bodyOf(sent, 'POST')).toEqual({
+      upTo: null,
+      records: [{ kind: 'payment', sourceId: id(410), turn: 1 }],
+    });
+  });
+
+  it('is made of everything ready up to a day', async () => {
+    const sent = stubFetch({
+      'GET /accounts-link': ok(byFile()),
+      'GET /accounts-link/ready?show=all&q=&page=1': readyList([first]),
+      'POST /accounts-link/files': { status: 201, body: file() },
+      [`GET /accounts-link/files/${FILE}`]: ok(file()),
+    });
+    open('/payments/accounts', sender);
+    await userEvent.click(await screen.findByRole('button', { name: 'Make the file' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'File 3' })).toBeTruthy();
+    expect(bodyOf(sent, 'POST')).toMatchObject({ records: null });
+    expect(screen.queryByRole('button', { name: 'Read them again now' })).toBeNull();
+  });
+
+  it('is marked as imported, or taken back once asked', async () => {
+    const sent = stubFetch({
+      [`GET /accounts-link/files/${FILE}`]: ok(file()),
+      [`POST /accounts-link/files/${FILE}/imported`]: ok(file({ status: 'imported' })),
+      [`POST /accounts-link/files/${FILE}/not-imported`]: ok(file()),
+      [`POST /accounts-link/files/${FILE}/take-back`]: ok(
+        file({ status: 'taken_back', kinds: [], rows: [], lines: 0 }),
+      ),
+    });
+    const confirm = async (name: string) => {
+      await userEvent.click(screen.getByRole('button', { name }));
+      const dialog = await screen.findByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('button', { name }));
+    };
+    open(`/payments/accounts/files/${FILE}`, sender);
+    await userEvent.click(await screen.findByRole('button', { name: 'It has been imported' }));
+    expect(await screen.findByText(/1 record now count/)).toBeTruthy();
+    await confirm('It was not imported');
+    expect(await screen.findByText('No longer marked as imported.')).toBeTruthy();
+    await confirm('Take it back');
+    expect(await screen.findByText(/Everything in it is ready again/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Download/ })).toBeNull();
+    expect(sent).toHaveLength(4);
+  });
+
+  it('gives a reader the file to look at, with nothing to press', async () => {
+    stubFetch({ [`GET /accounts-link/files/${FILE}`]: ok(file()) });
+    open(`/payments/accounts/files/${FILE}`, reader);
+    expect(await screen.findByText('Every line of it.', { exact: false })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Download|import|back/i })).toBeNull();
+  });
+
+  it('takes codes pasted in, and says which line is wrong', async () => {
+    const sent = stubFetch({
+      'GET /accounts-link': ok(byFile()),
+      'GET /accounts-link/choices': ok({ ...choices, accounts: [], banks: [], categories: [] }),
+      'PUT /accounts-link/codes': ok(choices),
+    });
+    open('/payments/accounts/codes', manager);
+    const accounts = await screen.findByLabelText('Accounts');
+    await userEvent.click(accounts);
+    await userEvent.paste('4000\tGrants\n\n4000\tGrants again');
+    await userEvent.click(screen.getByRole('button', { name: 'Save the codes' }));
+    expect(
+      (await screen.findAllByText('Line 3: This code is on the list twice.')).length,
+    ).toBeGreaterThan(0);
+    await userEvent.clear(accounts);
+    await userEvent.paste('4000\tGrants');
+    await userEvent.click(screen.getByRole('button', { name: 'Add a category' }));
+    await userEvent.type(screen.getByLabelText('Name'), 'Department');
+    await userEvent.click(screen.getByLabelText('Options of Department'));
+    await userEvent.paste('10, Arts');
+    await userEvent.click(screen.getByRole('button', { name: 'Save the codes' }));
+    expect(await screen.findByText(/^Saved\. Next,/)).toBeTruthy();
+    expect(bodyOf(sent, 'PUT')).toEqual({
+      currency: 'GBP',
+      accounts: [{ code: '4000', name: 'Grants' }],
+      banks: [],
+      categories: [{ id: null, name: 'Department', options: [{ code: '10', name: 'Arts' }] }],
+    });
+  });
+
+  it('is laid out again, with a column moved and another added, and shows how it looks', async () => {
+    const sent = stubFetch({
+      'GET /accounts-link': ok(byFile()),
+      'GET /accounts-link/choices': ok(choices),
+      'PUT /accounts-link/layout': ok(byFile()),
+    });
+    open('/payments/accounts/layout', manager);
+    await userEvent.click(await screen.findByRole('button', { name: /^Down\s*Date$/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add a column' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.selectOptions(within(dialog).getByLabelText('What it holds'), 'payee');
+    await userEvent.type(within(dialog).getByLabelText(/^Most characters/), '8');
+    // Only words can be cut to fit, so the limit goes with them.
+    await userEvent.selectOptions(within(dialog).getByLabelText('What it holds'), 'text');
+    expect(within(dialog).queryByLabelText(/^Most characters/)).toBeNull();
+    await userEvent.type(within(dialog).getByLabelText(/^The words/), 'T9');
+    await userEvent.type(within(dialog).getByLabelText(/^Heading/), 'Tax Code');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add it' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    // Closing the dialog saves nothing by itself.
+    expect(bodyOf(sent, 'PUT')).toBeUndefined();
+    expect(screen.getAllByRole('cell', { name: 'T9' }).length).toBeGreaterThan(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Save the layout' }));
+    expect(await screen.findByText(/^Layout saved/)).toBeTruthy();
+    expect(bodyOf(sent, 'PUT')).toMatchObject({
+      columns: [
+        { heading: 'Account' },
+        { heading: 'Date' },
+        { heading: 'Debit' },
+        { heading: 'Credit' },
+        { heading: 'Tax Code', text: 'T9', most: null },
+      ],
+    });
+  });
+
+  it('refuses a layout with no amount, beside the columns', async () => {
+    stubFetch({
+      'GET /accounts-link': ok(byFile()),
+      'GET /accounts-link/choices': ok(choices),
+    });
+    open('/payments/accounts/layout', manager);
+    await userEvent.click(await screen.findByRole('button', { name: /^Remove\s*Credit$/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save the layout' }));
+    expect(
+      (await screen.findAllByText(/^Have a column for the account and for the amount/)).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('lets a member say a difference was put right', async () => {
+    const inFile = { file: { id: FILE, number: 3 }, package: 'file', status: 'sent' };
+    stubFetch({
+      [`GET /accounts-link/records/${RECORD}`]: ok(
+        sentDetail({ ...inFile, difference: 'gone_here' }),
+      ),
+      [`POST /accounts-link/records/${RECORD}/put-right`]: ok(
+        sentDetail({ ...inFile, putRightAt: '2026-12-23T09:00:00.000Z' }),
+      ),
+    });
+    open(`/payments/accounts/records/${RECORD}`, sender);
+    await userEvent.click(await screen.findByRole('button', { name: 'It has been put right' }));
+    expect(await screen.findByText('Marked as put right.')).toBeTruthy();
+    expect(screen.queryByText('Fairfold and your accounts disagree')).toBeNull();
   });
 });

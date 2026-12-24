@@ -20,22 +20,20 @@ Last updated 24 December 2026.
   [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 - **Now:**
   [v1.0.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.0.0)
-  is those eleven tools, finished and polished, in a signed release that an
-  organisation can install on its own server and domain. Each has had a depth
-  pass: dashboards, history over time, lists that scale, fields and forms each
-  funder defines, and payments in more than one currency, in the UK and
-  abroad. Fixes to it come from the branch `release/1.0`, as v1.0.1 and so on.
-- **On main, for v1.1:** Organisation Profile, the first of the wave 3 and 4
-  tools: an organisation gives its details once and shares them by choice.
-  Funding Map: who funds what, and where, from the grants funders publish, with
-  your own beside them. And Bid Manager, for charities that apply: funders to
-  ask, bids and their deadlines, answers to use again, sign-off, and win rate
-  over time.
-- **After v1.1:** the rest of the wave 3 and 4 tools, which are being built now.
+  is twenty-two tools in a signed release that an organisation can install on
+  its own server and domain. Those eleven have each had a depth pass:
+  dashboards, history over time, lists that scale, fields and forms each funder
+  defines, and payments in more than one currency, in the UK and abroad. The
+  other eleven are first versions: Fund Accounting, Volunteers, Recruitment,
+  Case Management, Field App, Organisation Profile, Funding Map, Bid Manager,
+  Activities, Fundraising and Membership.
+- **Next:** testing the new tools harder, trying the links to accounts packages
+  and to HMRC with the real thing, and fixing what that finds. Fixes come out as
+  v1.0.1 and so on.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
-invented funder, where you sign in with one click as one of nine people.
+invented funder, where you sign in with one click as one of twelve people.
 Everything in it is made up, and it is wiped every night.
 
 ## Releases to v1.0
@@ -52,7 +50,7 @@ deployed to the demo and checked as every persona on the same day.
 | [v0.8.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/7) | Released 18 December | What larger funders need: risks, partners, events, programme business cases, invited and individual applicants, a question bank, document links and history imports, grants in more than one currency, a warehouse feed to BigQuery or PostgreSQL, and email logged against records                                                                                                                                                                                                                                                                                                                                                             |
 | [v0.9.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/4) | Released 18 December | Release candidate work: a second security pass, every journey in Firefox and Safari's engine, a screen reader script, a copy pass, guides, report dashboards and scheduled report emails, fields of every type, forms built from them, and a flow designer for each round's stages. Released with fixes as v0.10.0                                                                                                                                                                                                                                                                                                                              |
 | [v0.12.3](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.12.3) | Released 23 December | From v0.12.0 on: a home page for each role, sortable lists and an overview page for every tool, delegated authority that decides who may approve what, colleagues sharing an application, award changes asked for in the portal, addresses in any country, payments the bank returns, and payments in subject access and erasure. v0.12.2 and v0.12.3 add fixes |
-| [v1.0.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/5) | Released December    | The candidate and its fixes: payments to accounts outside the UK, a history panel on every record (payees, payment runs, forms and frameworks too), CRM segments by the funder's own fields, every type of the funder's own field in the warehouse (with typed words cleaned as they are saved), the signed-in person's name in the header, reports over time with money paid to grantees by quarter, consent counted for each of the funder's own purposes, each organisation's due diligence (risk, checks, visits, registers) on one page, a clean install by someone following only the guides, and whatever the install rehearsal turns up |
+| [v1.0.0](https://github.com/The-Pixel-Scientists/Fairfold/milestone/5) | Released December    | The candidate and its fixes: payments to accounts outside the UK, a history panel on every record (payees, payment runs, forms and frameworks too), CRM segments by the funder's own fields, every type of the funder's own field in the warehouse (with typed words cleaned as they are saved), the signed-in person's name in the header, reports over time with money paid to grantees by quarter, consent counted for each of the funder's own purposes, each organisation's due diligence (risk, checks, visits, registers) on one page, a clean install by someone following only the guides, and whatever the install rehearsal turns up. With it come the first versions of eleven more tools, and the rest of what is [new in v1.0](#new-in-v10) |
 
 ## Self-hosting, alongside every release
 
@@ -85,10 +83,9 @@ work it is:
 - `needs-Aaron` where the work waits on the maintainer, and `parked` for what
   comes after v1.0.
 
-## Built for v1.1
+## New in v1.0
 
-v1.0 has its own branch, which takes fixes only. New work goes to `main` and
-comes out in v1.1:
+What v1.0 adds to v0.12.3, beside the fixes:
 
 - **Fellowships** as a kind of programme: the host, dates, supervisors and
   mentors, reviews, extensions and pauses, the stipend, and each year's cohort
@@ -125,15 +122,41 @@ comes out in v1.1:
 - **Encrypted database connections and an outgoing proxy** in the install kit:
   the first is always on, and the second sends every outgoing request through
   one place ([guide](self-hosting/install.md)).
-- **Forms that work harder**: a limit on places and one response each, closing
+- **Forms that do more**: a limit on places and one response each, closing
   and archiving, follow-up with notes, emails when responses arrive, and results
   that compare groups ([guide](../modules/forms/docs/index.md)).
+- **Organisation Profile** has its first version: an organisation gives its
+  details, people, policies and bank evidence once, and chooses what each
+  funder sees ([guide](admin/organisation-profile.md)).
+- **Bid Manager** has its first version, for charities that apply: funders to
+  ask, bids and their deadlines, answers to use again, sign-off, and win rate
+  over time ([guide](admin/bid-manager.md)).
+- **Funding Map** has its first version: who funds what, and where, from the
+  grants funders publish, with your own beside them
+  ([guide](admin/funding-map.md)).
+- **Volunteers** has its first version: roles, applications, checks, shifts,
+  hours, expenses and thanks ([guide](admin/volunteers.md)).
+- **Recruitment** has its first version: from the decision to recruit, through
+  shortlisting with names hidden, to an accepted offer
+  ([guide](admin/recruitment.md)).
+- **Membership** has its first version: members, subscriptions, events and
+  professional development ([guide](admin/membership.md)).
+- **Case Management** has its first version, for organisations that support
+  people directly: a case from referral to close, which only the people on it
+  can open ([guide](admin/case-management.md)).
+- **Field App** has its first version: monitoring visits taken out on a phone,
+  with or without a signal ([guide](admin/field-app.md)).
+- **AI agents can propose a change** to a record, for a person to decide on
+  ([guide](admin/ai-agents.md)).
+- **Governance** keeps registers of risks, policies and incidents, and trustees
+  read their papers on pages of their own ([guide](admin/governance-registers.md)).
 - **Fund Accounting** has its first version: restricted and unrestricted
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.
 - **Payments** keeps money owed back, such as unspent grants and recoverable
   grants, and links to the organisation's accounts package, starting with
-  Xero. The Xero link still needs checking against a live organisation.
+  Xero, or by a file any package can import. The Xero link and the layouts of
+  the file still need checking against live organisations.
 - **Activities** has its first version: a charity's own projects with their
   budgets, partners and milestones, buying with quotes and approval,
   contracts, help given to grantees, outcomes in Impact, and a report that
@@ -146,14 +169,8 @@ comes out in v1.1:
 ## After v1.0
 
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)
-cover what is planned but not in v1.0. Some of it is built for v1.1:
-[Field App](../modules/field), which takes monitoring visits out on a phone and
-works with no signal, and [Case Management](../modules/cases), for
-organisations that support people directly. [Integrations](../modules/connect)
-also lets an AI agent propose a change to a record for a person to decide on.
-Still to come are the wave 3 and wave 4 tools for
-charities that run services, raise money and manage members (each tool's
-folder in [`modules/`](../modules) says what it will do).
+cover what is planned but not in v1.0. Each tool's folder in
+[`modules/`](../modules) says what it does and what is still to come.
 
 Whoever hosts an organisation's copy of Fairfold holds its certification, such
 as Cyber Essentials, and its data protection impact assessment. The

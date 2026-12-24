@@ -20,6 +20,7 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
+import { consoleOrganisation } from './organisations.ts';
 import { partyConsentHistory, partyNames, type ReadContext } from './reads.ts';
 import type { Tx } from './tables.ts';
 
@@ -178,6 +179,36 @@ describe('partyNames', { timeout: 30_000 }, () => {
       { partyId: organisation, kind: 'organisation', name: 'Brightside Allotment Society' },
       { partyId: current, kind: 'person', name: 'Ada Lovelace' },
     ]);
+  });
+
+  it('lists nobody who has been erased among the contacts staff see (#469)', async () => {
+    const [organisation, current, erased] = await asMigratorIn(a.id, async (client) => {
+      const made = [
+        await addOrganisation(client, a, { name: 'Brightside Allotment Society' }),
+        await addPerson(client, a, { given_name: 'Ada', family_name: 'Lovelace' }),
+        await addPerson(client, a),
+      ] as const;
+      for (const person of [made[1], made[2]]) {
+        await insertRow(client, 'party.relationship', {
+          tenant_id: a.id,
+          type: 'contact_for',
+          subject_id: person,
+          subject_kind: 'person',
+          object_id: made[0],
+          object_kind: 'organisation',
+          starts_on: '2026-01-01',
+        });
+      }
+      await client.query('UPDATE party.person SET email = $1 WHERE id = $2', [
+        `${made[2]}@erased.invalid`,
+        made[2],
+      ]);
+      await client.query("UPDATE party.party SET status = 'erased' WHERE id = $1", [made[2]]);
+      return made;
+    });
+    const found = await asApi(a, (tx) => consoleOrganisation(tx, organisation));
+    expect(found?.contacts.map(({ personId }) => personId)).toEqual([current]);
+    expect(erased).not.toBe(current);
   });
 
   it("returns a person's name, one name when they give only one, and none before they have one", async () => {

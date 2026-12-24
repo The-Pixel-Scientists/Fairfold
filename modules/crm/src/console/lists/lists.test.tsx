@@ -85,7 +85,7 @@ describe('lists', () => {
     const user = userEvent.setup();
     open('/crm/lists', manager);
 
-    await user.click(await screen.findByRole('button', { name: 'Archive list' }));
+    await user.click(await screen.findByRole('button', { name: 'Archive list Cohort 2026' }));
     const dialog = await screen.findByRole('dialog', { name: 'Archive list' });
     expect(dialog.textContent).toContain('The members are kept, and nothing is sent.');
     await user.click(within(dialog).getByRole('button', { name: 'Archive list' }));

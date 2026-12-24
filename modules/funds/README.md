@@ -1,7 +1,6 @@
 # Fund Accounting
 
-**First version, planned for v1.1.** It is on the demo, on synthetic data
-only.
+**First version, new in v1.0.** It has been tested on synthetic data only.
 
 What each restricted, designated and general fund has to spend, what is spent
 and promised from it, and what is free, before the money goes out rather than

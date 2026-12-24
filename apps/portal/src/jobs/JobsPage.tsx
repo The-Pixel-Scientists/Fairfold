@@ -23,6 +23,8 @@ import { factsOf } from './parts.tsx';
 const TITLE = 'Jobs';
 const breadcrumbs = [startCrumb, { label: TITLE }];
 
+const NONE: PublicJobList = { intro: '', timeZone: 'Europe/London', jobs: [] };
+
 /** Enough jobs that looking through them all takes a while. */
 const MANY = 8;
 
@@ -105,14 +107,13 @@ export default function JobsPage() {
   const { read, retry } = useRead(readJobs);
 
   return (
-    <PublicRead title={TITLE} breadcrumbs={breadcrumbs} read={read} retry={retry}>
+    <PublicRead title={TITLE} breadcrumbs={breadcrumbs} read={read} retry={retry} none={NONE}>
       {({ intro, jobs, timeZone }) => (
         <>
           <PageIntro title={TITLE} breadcrumbs={breadcrumbs}>
-            {intro === '' ? (
+            {intro !== '' && <Paragraphs text={intro} />}
+            {intro === '' && jobs.length > 0 && (
               <p>These are the jobs {funder ?? 'the organisation'} is taking applications for.</p>
-            ) : (
-              <Paragraphs text={intro} />
             )}
           </PageIntro>
           <Jobs jobs={jobs} timeZone={timeZone} />

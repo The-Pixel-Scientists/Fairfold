@@ -2,9 +2,10 @@
 //
 // The link to the organisation's accounts package (issue 389): setting it
 // up, what is ready to send, and what needs someone. Nothing goes until a
-// member sends it.
+// member sends it. For a package that takes a file, sending is making the
+// file (ADR 0088).
 
-import { formatNumber } from '@pixel-scientists/domain/platform';
+import { currencyName, currencyOf, formatNumber } from '@pixel-scientists/domain/platform';
 import {
   BulkActionBar,
   Button,
@@ -24,12 +25,14 @@ import {
   Pager,
   Panel,
   RadioGroup,
+  Select,
   Stats,
   Tag,
   Textarea,
   useAction,
   useCan,
   useLoad,
+  useNavigate,
   usePagedList,
   useStepUp,
   useSubmit,
@@ -46,13 +49,18 @@ import {
   accountsPackages,
   accountsProblems,
   accountsSteps,
+  fileStarts,
+  MAX_FILE_RECORDS,
   MAX_SEND,
   readyShows,
 } from '../contracts/index.ts';
 import type {
+  AccountsFileInput,
   AccountsLink,
+  AccountsLinkInput,
   AccountsOverview,
   AccountsPackageKey,
+  FileStart,
   ReadyList,
   ReadyRecord,
 } from '../contracts/index.ts';
@@ -62,13 +70,18 @@ import {
   linkAccounts,
   loadAccounts,
   loadReady,
+  makeAccountsFile,
   refreshAccounts,
   sendRecords,
 } from './loaders.ts';
 import { LinkButton, None, PaymentsScreen, SourceLink, StepList } from './owed-parts.tsx';
 import type { Step } from './owed-parts.tsx';
 import {
+  ACCOUNTS_CODES_PATH,
+  ACCOUNTS_FILES_PATH,
+  ACCOUNTS_LAYOUT_PATH,
   ACCOUNTS_PATH,
+  accountsFilePath,
   ACCOUNTS_RECORDS_PATH,
   ACCOUNTS_SETTINGS_PATH,
   PAYMENTS_PATH,
@@ -93,17 +106,24 @@ function Connect({
   const [accountName, setAccountName] = useState('');
   const [secret, setSecret] = useState('');
   const [startOn, setStartOn] = useState<string | null>(today());
+  const [currency, setCurrency] = useState(overview.currencies[0] ?? 'GBP');
+  const [layout, setLayout] = useState<FileStart>('plain');
   const stepUp = useStepUp();
   const words = accountsPackages[chosen];
-  const form = useSubmit(['package', 'accountName', 'secret', 'startOn'], async () => {
+  const input = (): AccountsLinkInput => {
     const start = { startOn: startOn ?? '' };
-    const linked = await stepUp.run(() =>
-      linkAccounts(
-        chosen === 'practice'
-          ? { package: chosen, ...start }
-          : { package: chosen, accountName, secret, ...start },
-      ),
-    );
+    switch (chosen) {
+      case 'practice':
+        return { package: chosen, ...start };
+      case 'file':
+        return { package: chosen, currency, layout, ...start };
+      case 'xero':
+        return { package: chosen, accountName, secret, ...start };
+    }
+  };
+  const fields = ['package', 'accountName', 'secret', 'layout', 'currency', 'startOn'];
+  const form = useSubmit(fields, async () => {
+    const linked = await stepUp.run(() => linkAccounts(input()));
     if (linked === null) return;
     setSecret('');
     onLinked(linked);
@@ -113,9 +133,10 @@ function Connect({
       <form noValidate onSubmit={form.onSubmit} className="flex max-w-2xl flex-col gap-5">
         <ErrorSummary key={form.attempt} errors={form.errors} />
         {!overview.canKeepCredentials && (
-          <Notice tone="info" title="Only practice accounts can be linked on this server">
-            It is not set up to keep the credentials of an accounts package. Whoever runs it needs
-            to set the connections key first. The admin guide says how.
+          <Notice tone="info" title="This server cannot link straight to an accounts package yet">
+            It is not set up to keep a package's credentials. Whoever runs it needs to set the
+            connections key first, and the admin guide says how. You can make files to import
+            without it.
           </Notice>
         )}
         <RadioGroup
@@ -163,6 +184,47 @@ function Connect({
                   setSecret(event.currentTarget.value);
                 }}
               />
+            </FormField>
+          </>
+        )}
+        {chosen === 'file' && (
+          <>
+            <FormField
+              id="layout"
+              label="What you import it into"
+              hint={`${fileStarts[layout].about} You can change every column afterwards.`}
+              error={form.errorFor('layout')}
+            >
+              <Select
+                value={layout}
+                onChange={(event) => {
+                  setLayout(event.currentTarget.value as FileStart);
+                }}
+              >
+                {Object.entries(fileStarts).map(([value, { label }]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField
+              id="currency"
+              label="Currency your accounts are kept in"
+              error={form.errorFor('currency')}
+            >
+              <Select
+                value={currency}
+                onChange={(event) => {
+                  setCurrency(currencyOf(event.currentTarget.value));
+                }}
+              >
+                {overview.currencies.map((code) => (
+                  <option key={code} value={code}>
+                    {currencyName(code)}
+                  </option>
+                ))}
+              </Select>
             </FormField>
           </>
         )}
@@ -232,7 +294,7 @@ function goesTo({ kind, lines }: ReadyRecord): string {
   return [...new Set(accounts.map((line) => line.accountName ?? line.account))].join(', ');
 }
 
-const readyColumns: readonly Column<ReadyRecord>[] = [
+const readyColumns = (journals: boolean): readonly Column<ReadyRecord>[] => [
   {
     key: 'what',
     header: 'Record',
@@ -291,21 +353,63 @@ const readyColumns: readonly Column<ReadyRecord>[] = [
           <LineList
             lines={record.lines}
             currency={record.currency}
-            journal={record.kind === 'award'}
+            journal={journals || record.kind === 'award'}
           />
         </Disclosure>
       ),
   },
 ];
 
+/** Makes one file of everything ready up to a day, then opens it. */
+function MakeFile({
+  waiting,
+  onMake,
+}: {
+  /** How many records are ready. */
+  waiting: number;
+  onMake: (input: AccountsFileInput) => Promise<void>;
+}) {
+  const [upTo, setUpTo] = useState<string | null>(today());
+  const form = useSubmit(['upTo'], () => onMake({ upTo: upTo ?? '', records: null }));
+  return (
+    <Panel title="Make a file">
+      <form noValidate onSubmit={form.onSubmit} className="flex max-w-2xl flex-col gap-5">
+        <ErrorSummary key={form.attempt} errors={form.errors} />
+        <DateInput
+          id="upTo"
+          legend="Include everything ready that is dated up to"
+          hint={`The end of last month suits most people.${
+            waiting > MAX_FILE_RECORDS
+              ? ` A file holds ${formatNumber(MAX_FILE_RECORDS)} records at most, the oldest first, so make another for the rest.`
+              : ''
+          }`}
+          value={upTo ?? ''}
+          error={form.errorFor('upTo')}
+          onChange={setUpTo}
+        />
+        <div>
+          <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
+            Make the file
+          </Button>
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
 /** What stands in Fairfold and is not in the accounts yet, to send or leave out. */
 function Ready({
   list: found,
+  journals,
+  onMake,
   canSend,
   action,
   onSent,
 }: {
   list: ReadyList;
+  /** Whether they go in a file, as journals. */
+  journals: boolean;
+  onMake: (input: AccountsFileInput) => Promise<void>;
   canSend: boolean;
   action: Action;
   onSent: () => Promise<void>;
@@ -316,7 +420,7 @@ function Ready({
   const picked = found.records.filter((record) => selected.has(keyOf(record)));
   const sendable = picked.filter((record) => record.holds.length === 0);
   return (
-    <Panel title="Ready to send">
+    <Panel title={journals ? 'Ready for a file' : 'Ready to send'}>
       <PagedToolbar
         list={list}
         search="Name or programme"
@@ -349,7 +453,14 @@ function Ready({
           <Button
             variant="primary"
             disabled={sendable.length === 0 || sendable.length > MAX_SEND}
-            onClick={() =>
+            onClick={() => {
+              if (journals) {
+                void action.run(
+                  () => onMake({ upTo: null, records: sendable.map(pickOf) }),
+                  () => '',
+                );
+                return;
+              }
               void action.run(
                 async () => {
                   const answer = await sendRecords(sendable.map(pickOf));
@@ -363,10 +474,13 @@ function Ready({
                       ? ''
                       : ` ${count(skipped, 'record')} did not go, because something changed. Look again.`
                   }`,
-              )
-            }
+              );
+            }}
           >
-            Send{sendable.length === picked.length ? '' : ` ${String(sendable.length)} of them`}
+            {journals ? 'Make a file of ' : 'Send'}
+            {sendable.length === picked.length
+              ? journals && 'these'
+              : `${journals ? '' : ' '}${String(sendable.length)} of them`}
           </Button>
           <Button
             disabled={picked.length === 0}
@@ -379,9 +493,9 @@ function Ready({
         </BulkActionBar>
       )}
       <DataTable
-        caption="Records ready to send, oldest first"
+        caption={`Records ready ${journals ? 'for a file' : 'to send'}, oldest first`}
         captionHidden
-        columns={readyColumns}
+        columns={readyColumns(journals)}
         rows={found.records}
         rowKey={keyOf}
         {...(canSend
@@ -396,7 +510,11 @@ function Ready({
           : {})}
         empty={
           <p className="text-body text-muted">
-            {list.key === '' ? 'Nothing is waiting to go.' : 'Nothing matches.'}
+            {list.key !== ''
+              ? 'Nothing matches.'
+              : journals
+                ? 'Nothing is waiting for a file.'
+                : 'Nothing is waiting to go.'}
           </p>
         }
       />
@@ -428,7 +546,17 @@ function Ready({
 
 function stepsFor({ steps, counts, unmapped }: AccountsOverview, canManage: boolean): Step[] {
   const found: Step[] = [];
-  if (steps.length > 0) {
+  if (steps.includes('codes')) {
+    found.push({
+      key: 'codes',
+      tone: 'warning',
+      title: 'Enter your account codes',
+      detail:
+        'Fairfold cannot read them from your package, so it needs a list of the ones grants go to.',
+      to: ACCOUNTS_CODES_PATH,
+      link: canManage ? 'Enter them' : 'See the list',
+    });
+  } else if (steps.length > 0) {
     found.push({
       key: 'setup',
       tone: 'warning',
@@ -456,6 +584,16 @@ function stepsFor({ steps, counts, unmapped }: AccountsOverview, canManage: bool
       detail: 'Fairfold and your accounts disagree. Someone needs to decide which is right.',
       to: `${ACCOUNTS_RECORDS_PATH}?show=differs`,
       link: 'See which',
+    });
+  }
+  if (counts.files > 0) {
+    found.push({
+      key: 'files',
+      tone: 'info',
+      title: `${count(counts.files, 'file')} not marked as imported`,
+      detail: 'Import each one into your accounts, then say so, or take it back.',
+      to: ACCOUNTS_FILES_PATH,
+      link: 'See the files',
     });
   }
   if (counts.held > 0 && steps.length === 0) {
@@ -503,14 +641,30 @@ function Linked({
   const canSend = useCan('finance.accounts.send');
   const canManage = useCan('finance.accounts.manage');
   const action = useAction();
+  const navigate = useNavigate();
+  const { journals } = accountsPackages[link.package];
+  const make = async (input: AccountsFileInput) => {
+    const made = await makeAccountsFile(input);
+    navigate(accountsFilePath(made.id));
+  };
   const { counts } = overview;
   const again = useCallback(async () => {
     const [next, ready] = await Promise.all([loadAccounts(), loadReady(list.key)]);
     onChanged(next);
     setRead(ready);
   }, [list.key, onChanged]);
-  const reading = link.refreshedAt === null && link.status !== 'stopped';
-  useWatch(link.status === 'new' || counts.waiting > 0, again);
+  const reading = !journals && link.refreshedAt === null && link.status !== 'stopped';
+  useWatch(link.status === 'new' || (!journals && counts.waiting > 0), again);
+  const ready = (list: ReadyList) => (
+    <Ready
+      list={list}
+      journals={journals}
+      onMake={make}
+      canSend={canSend}
+      action={action}
+      onSent={again}
+    />
+  );
   return (
     <>
       {link.status === 'stopped' && link.problem !== null && (
@@ -537,19 +691,26 @@ function Linked({
             label="Records"
             items={[
               {
-                label: 'Ready to send',
+                label: journals ? 'Ready for a file' : 'Ready to send',
                 value: formatNumber(counts.ready),
                 detail:
                   counts.held === 0
                     ? `Since ${formatDate(link.settings.startOn)}`
                     : `${formatNumber(counts.held)} more need something first`,
               },
-              { label: 'On their way', value: formatNumber(counts.waiting) },
+              journals
+                ? {
+                    label: 'In a file',
+                    value: formatNumber(counts.waiting),
+                    detail: 'Not marked as imported',
+                  }
+                : { label: 'On their way', value: formatNumber(counts.waiting) },
               {
                 label: 'In your accounts',
                 value: formatNumber(counts.sent),
-                detail:
-                  link.checkedAt === null
+                detail: journals
+                  ? 'In files marked as imported'
+                  : link.checkedAt === null
                     ? 'Not checked yet'
                     : `Checked ${formatTime(link.checkedAt)}`,
               },
@@ -557,14 +718,17 @@ function Linked({
             ]}
           />
           <StepList steps={stepsFor(overview, canManage)} />
+          {journals && canSend && overview.steps.length === 0 && counts.ready > 0 && (
+            <MakeFile waiting={counts.ready} onMake={make} />
+          )}
           {read === null ? (
             <WhenLoaded state={state} label="Loading what is ready" retry={retry}>
-              {(loaded) => <Ready list={loaded} canSend={canSend} action={action} onSent={again} />}
+              {(loaded) => ready(loaded)}
             </WhenLoaded>
           ) : (
-            <Ready list={read} canSend={canSend} action={action} onSent={again} />
+            ready(read)
           )}
-          {canSend && (
+          {canSend && !journals && (
             <p className="flex flex-wrap items-center gap-3 text-body text-muted">
               What your accounts say is read once a day.
               <Button
@@ -612,8 +776,18 @@ function Accounts({ loaded }: { loaded: AccountsOverview }) {
               {link.organisationCurrency === null ? '' : `, kept in ${link.organisationCurrency}`}
             </span>
           )}
+          {link.layout !== null && link.organisationCurrency !== null && (
+            <span className="text-muted">Kept in {link.organisationCurrency}</span>
+          )}
         </p>
         <p className="flex flex-wrap gap-2">
+          {link.layout !== null && (
+            <>
+              <LinkButton to={ACCOUNTS_FILES_PATH}>Files</LinkButton>
+              <LinkButton to={ACCOUNTS_CODES_PATH}>Codes</LinkButton>
+              <LinkButton to={ACCOUNTS_LAYOUT_PATH}>Layout</LinkButton>
+            </>
+          )}
           <LinkButton to={ACCOUNTS_RECORDS_PATH}>Records sent</LinkButton>
           <LinkButton to={ACCOUNTS_SETTINGS_PATH}>Settings</LinkButton>
         </p>
@@ -629,7 +803,7 @@ export default function AccountsPage() {
     <PaymentsScreen title={TITLE}>
       <PageHeader
         title={TITLE}
-        description="Send awards, payments and money owed to your accounts package, and see where each one stands there. Your accounts stay the book of record, and nothing goes until you send it."
+        description="Send awards, payments and money owed to your accounts package, and see where each one stands there. Your accounts stay the book of record, and nothing goes without you."
         breadcrumbs={[{ label: 'Payments', to: PAYMENTS_PATH }, { label: TITLE }]}
       >
         <PaymentsSections />

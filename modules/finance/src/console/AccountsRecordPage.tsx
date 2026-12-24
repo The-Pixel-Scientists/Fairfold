@@ -30,20 +30,21 @@ import {
   accountsPackages,
   accountsProblems,
   ledgerStatuses,
-  recordStatuses,
 } from '../contracts/index.ts';
 import type { AccountsRecordDetail } from '../contracts/index.ts';
-import { LineTable, useWatch } from './accounts-parts.tsx';
+import { LineTable, statusWords, useWatch } from './accounts-parts.tsx';
 import {
   loadAccountsRecord,
   loadAccountsRecordHistory,
   putBackRecord,
+  putRightRecord,
   retryRecord,
 } from './loaders.ts';
 import { PaymentsScreen, SourceLink, useParam } from './owed-parts.tsx';
 import {
   ACCOUNTS_PATH,
   ACCOUNTS_RECORDS_PATH,
+  accountsFilePath,
   accountsRecordPath,
   PAYMENTS_PATH,
 } from './paths.ts';
@@ -70,7 +71,8 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
   const again = useCallback(async () => {
     setRecord(await loadAccountsRecord(id));
   }, [id]);
-  useWatch(record.status === 'waiting', again);
+  const { file } = record;
+  useWatch(record.status === 'waiting' && file === null, again);
   const history = useCallback(
     (query: RecordHistoryQuery) => loadAccountsRecordHistory(id, query),
     [id],
@@ -80,7 +82,7 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
     <>
       <PageHeader
         title={`${accountsKinds[record.kind]} of ${pounds(record.amountMinor, record.currency)}`}
-        eyebrow={<Tag tone={recordTones[record.status]}>{recordStatuses[record.status]}</Tag>}
+        eyebrow={<Tag tone={recordTones[record.status]}>{statusWords(record)}</Tag>}
         breadcrumbs={[
           { label: 'Payments', to: PAYMENTS_PATH },
           { label: 'Your accounts package', to: ACCOUNTS_PATH },
@@ -127,7 +129,29 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
       {action.said}
       <Problem record={record} />
       {record.difference !== null && (
-        <Notice tone="warning" title="Fairfold and your accounts disagree">
+        <Notice
+          tone="warning"
+          title="Fairfold and your accounts disagree"
+          action={
+            file !== null &&
+            canSend && (
+              <Button
+                onClick={() =>
+                  void action.run(
+                    () => putRightRecord(id),
+                    (next) => {
+                      setRecord(next);
+                      setSaves((n) => n + 1);
+                      return 'Marked as put right.';
+                    },
+                  )
+                }
+              >
+                It has been put right
+              </Button>
+            )
+          }
+        >
           {accountsDifferences[record.difference]}
         </Notice>
       )}
@@ -183,59 +207,80 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
         />
       </Panel>
       {record.status !== 'left_out' && (
-        <Panel title={`In ${label}`}>
-          <SummaryList
-            items={[
-              {
-                term: 'Sent',
-                value:
-                  record.sentAt === null
-                    ? 'Not yet'
-                    : `${formatTime(record.sentAt)}${record.sentBy === null ? '' : ` by ${record.sentBy}`}`,
-              },
-              {
-                term: `What ${label} says`,
-                value:
-                  record.ledgerStatus === null ? (
-                    'Not read yet'
-                  ) : (
-                    <>
-                      <Tag tone={ledgerTones[record.ledgerStatus]}>
-                        {ledgerStatuses[record.ledgerStatus]}
-                      </Tag>
-                      {record.ledgerPaidOn !== null && ` on ${formatDate(record.ledgerPaidOn)}`}
-                      {record.checkedAt !== null && (
-                        <span className="block text-sm text-muted">
-                          Read {formatTime(record.checkedAt)}
-                        </span>
-                      )}
-                    </>
-                  ),
-              },
-              ...(record.link === null
-                ? []
-                : [
-                    {
-                      term: 'Open it',
-                      value: (
-                        <a
-                          href={record.link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-link underline"
-                        >
-                          {record.number} in {label}
-                          <span className="sr-only"> (opens in a new tab)</span>
-                        </a>
-                      ),
-                    },
-                  ]),
-            ]}
-          />
+        <Panel title={file === null ? `In ${label}` : 'In your accounts'}>
+          {file === null ? (
+            <SummaryList
+              items={[
+                {
+                  term: 'Sent',
+                  value:
+                    record.sentAt === null
+                      ? 'Not yet'
+                      : `${formatTime(record.sentAt)}${record.sentBy === null ? '' : ` by ${record.sentBy}`}`,
+                },
+                {
+                  term: `What ${label} says`,
+                  value:
+                    record.ledgerStatus === null ? (
+                      'Not read yet'
+                    ) : (
+                      <>
+                        <Tag tone={ledgerTones[record.ledgerStatus]}>
+                          {ledgerStatuses[record.ledgerStatus]}
+                        </Tag>
+                        {record.ledgerPaidOn !== null && ` on ${formatDate(record.ledgerPaidOn)}`}
+                        {record.checkedAt !== null && (
+                          <span className="block text-sm text-muted">
+                            Read {formatTime(record.checkedAt)}
+                          </span>
+                        )}
+                      </>
+                    ),
+                },
+                ...(record.link === null
+                  ? []
+                  : [
+                      {
+                        term: 'Open it',
+                        value: (
+                          <a
+                            href={record.link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-link underline"
+                          >
+                            {record.number} in {label}
+                            <span className="sr-only"> (opens in a new tab)</span>
+                          </a>
+                        ),
+                      },
+                    ]),
+              ]}
+            />
+          ) : (
+            <SummaryList
+              items={[
+                {
+                  term: 'File',
+                  value: <Link to={accountsFilePath(file.id)}>File {file.number}</Link>,
+                },
+                {
+                  term: 'Marked as imported',
+                  value:
+                    record.sentAt === null
+                      ? 'Not yet'
+                      : `${formatTime(record.sentAt)}${record.sentBy === null ? '' : ` by ${record.sentBy}`}`,
+                },
+                ...(record.putRightAt === null
+                  ? []
+                  : [{ term: 'Marked as put right', value: formatTime(record.putRightAt) }]),
+              ]}
+            />
+          )}
           <LineTable
             lines={record.lines}
             currency={record.currency}
-            journal={record.kind === 'award'}
+            journal={file !== null || record.kind === 'award'}
           />
         </Panel>
       )}

@@ -26,7 +26,9 @@ a ledger, card details or anyone's money
 - Money owed back: what someone agreed to repay, the dates, what came in, who
   chased it and any write-off, which a second person approves. Nothing is ever
   added to a debt.
-- A link to an accounts package: Xero, or practice accounts to try it out on.
+- A link to an accounts package: Xero, a file any other package can import
+  ([ADR 0088](../../docs/adr/0088-a-file-any-accounts-package-can-import.md)), or
+  practice accounts to try it out on.
   It lists the awards, payments and money owed that are not in the accounts
   yet, sends the ones a person picks, and reads back where each stands
   ([ADR 0073](../../docs/adr/0073-accounts-link-and-money-owed.md)). The Xero
@@ -35,8 +37,8 @@ a ledger, card details or anyone's money
 It needs a key to seal bank details, `TPS_BANK_DETAILS_SECRET`
 (`secrets.bankDetailsSecret` in the Helm chart). Without it the tool keeps
 and shows no bank details and releases no payment file. Credentials for an
-accounts package are sealed under `TPS_CONNECT_SECRET`; without it only
-practice accounts can be linked.
+accounts package are sealed under `TPS_CONNECT_SECRET`; without it only a file
+or practice accounts can be linked.
 
 ## What comes later
 

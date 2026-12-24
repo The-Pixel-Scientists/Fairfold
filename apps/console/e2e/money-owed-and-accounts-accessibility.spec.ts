@@ -206,14 +206,23 @@ const accounts = {
       sends: ['awards', 'payments', 'returns', 'repayments', 'owed'],
       paymentsAs: 'bill',
       arriveAs: 'draft',
-      accounts: { grants: '300', work: '320', payable: '840', bank: 'bank-1', returned: null },
+      accounts: {
+        grants: '300',
+        work: '320',
+        payable: '840',
+        bank: 'bank-1',
+        returned: null,
+        receivable: null,
+      },
       programmeCategoryId: 'programme',
       fundCategoryId: 'fund',
     },
+    layout: null as unknown,
   },
   canKeepCredentials: true,
+  currencies: ['GBP', 'EUR'],
   steps: [],
-  counts: { ready: 60, held: 1, waiting: 0, failed: 1, sent: 40, leftOut: 1, differs: 1 },
+  counts: { ready: 60, held: 1, waiting: 0, failed: 1, sent: 40, leftOut: 1, differs: 1, files: 0 },
   unmapped: 2,
 };
 
@@ -257,6 +266,8 @@ const record = {
   difference: 'voided_there',
   sentAt: '2026-12-13T09:00:00.000Z',
   checkedAt: '2026-12-22T07:00:00.000Z',
+  file: null as unknown,
+  putRightAt: null,
   createdAt: '2026-12-13T09:00:00.000Z',
 };
 const refused = {
@@ -276,14 +287,15 @@ const options = (name: string, first: string) => ({
   id: name.toLowerCase(),
   name,
   class: null,
-  options: [{ id: `${name}-1`, name: first, class: null }],
+  code: null,
+  options: [{ id: `${name}-1`, name: first, class: null, code: null }],
 });
 const choices = {
   accounts: [
-    { id: '300', name: 'Grants awarded', class: 'expense' },
-    { id: '840', name: 'Grants payable', class: 'liability' },
+    { id: '300', name: 'Grants awarded', class: 'expense', code: null },
+    { id: '840', name: 'Grants payable', class: 'liability', code: null },
   ],
-  banks: [{ id: 'bank-1', name: 'Grants account', class: 'bank' }],
+  banks: [{ id: 'bank-1', name: 'Grants account', class: 'bank', code: null }],
   categories: [options('Programme', 'Communities'), options('Fund', 'Restricted')],
   mappings: [
     {
@@ -303,6 +315,113 @@ const choices = {
       optionId: null,
     },
   ],
+};
+
+// The same link by a file to import, for a package Fairfold cannot reach.
+const column = (holds: string, heading: string, change: Record<string, unknown> = {}) => ({
+  holds,
+  heading,
+  text: '',
+  categoryId: null,
+  most: null,
+  first: false,
+  ...change,
+});
+const layout = {
+  header: true,
+  dates: 'uk',
+  separator: 'comma',
+  debitWord: 'JD',
+  creditWord: 'JC',
+  columns: [
+    column('side', 'Type'),
+    column('text', 'Account Reference'),
+    column('account_code', 'Nominal A/C Code'),
+    column('option_code', 'Department Code', { categoryId: 'programme' }),
+    column('date', 'Date'),
+    column('number', 'Reference'),
+    column('description', 'Details', { most: 60 }),
+    column('size', 'Net Amount'),
+    column('text', 'Tax Code', { text: 'T9' }),
+    column('text', 'Tax Amount', { text: '0.00' }),
+  ],
+};
+const byFile = {
+  ...accounts,
+  link: {
+    ...accounts.link,
+    package: 'file',
+    accountName: null,
+    organisationName: null,
+    checkedAt: null,
+    layout,
+  },
+  counts: {
+    ready: 60,
+    held: 1,
+    waiting: 22,
+    failed: 0,
+    sent: 40,
+    leftOut: 1,
+    differs: 1,
+    files: 1,
+  },
+};
+const FILE = uuid(420);
+const file = {
+  id: FILE,
+  number: 3,
+  status: 'made',
+  records: 22,
+  totalMinor: 18_700_000,
+  currency: 'GBP',
+  firstOn: '2026-12-01',
+  lastOn: '2026-12-22',
+  madeAt: '2026-12-22T09:00:00.000Z',
+  madeBy: 'Ada Example',
+  settledAt: null,
+  settledBy: null,
+};
+const fileDetail = {
+  ...file,
+  kinds: [
+    { kind: 'award', records: 2, totalMinor: 1_700_000 },
+    { kind: 'payment', records: 20, totalMinor: 17_000_000 },
+  ],
+  unnamed: 1,
+  filename: 'accounts-file-3.csv',
+  headings: layout.columns.map(({ heading }) => heading),
+  rows: [
+    [
+      'JD',
+      '',
+      '300',
+      '10',
+      '01/12/2026',
+      record.number,
+      'Award, Riverside Trust',
+      '8500.00',
+      'T9',
+      '0.00',
+    ],
+    [
+      'JC',
+      '',
+      '840',
+      '',
+      '01/12/2026',
+      record.number,
+      'Award, Riverside Trust',
+      '8500.00',
+      'T9',
+      '0.00',
+    ],
+  ],
+  lines: 44,
+};
+const linkedByFile = {
+  'GET /console/payments/accounts-link': ok(byFile),
+  'GET /console/payments/accounts-link/choices': ok(choices),
 };
 
 const oneOwed = {
@@ -479,6 +598,118 @@ const states = [
       });
       await page.goto('/northfield/payments/accounts/settings');
       await expect(page.getByText('Programmes, funds and kinds')).toBeVisible();
+    },
+  },
+  {
+    name: 'linking by a file to import',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        'GET /console/payments/accounts-link': ok({ ...accounts, link: null }),
+      });
+      await page.goto('/northfield/payments/accounts');
+      await page.getByText('A file to import').click();
+      await expect(page.getByLabel('What you import it into')).toBeVisible();
+    },
+  },
+  {
+    name: 'the records ready for a file, one chosen and opened',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        ...linkedByFile,
+        'GET /console/payments/accounts-link/ready': ok({
+          records: [ready, { ...ready, sourceId: uuid(413), holds: ['gone_account'], lines: [] }],
+          total: 60,
+          page: 1,
+          pageSize: 50,
+        }),
+      });
+      await page.goto('/northfield/payments/accounts');
+      await page
+        .getByRole('checkbox', { name: /^Select/ })
+        .first()
+        .check();
+      await page.getByText('(no category)').click();
+      await expect(page.getByRole('button', { name: /^Make a file of/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'the account codes, one line refused',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, linkedByFile);
+      await page.goto('/northfield/payments/accounts/codes');
+      await page.getByLabel('Bank accounts', { exact: true }).fill('1200, Main\n1200, Reserve');
+      await page.getByRole('button', { name: 'Add a category' }).click();
+      await page.getByRole('button', { name: 'Save the codes' }).click();
+      await expect(page.getByText('There is a problem')).toBeVisible();
+    },
+  },
+  {
+    name: 'the layout of the file',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, linkedByFile);
+      await page.goto('/northfield/payments/accounts/layout');
+      await expect(page.getByLabel('The word for a debit')).toBeVisible();
+    },
+  },
+  {
+    name: 'a column of the file being changed',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, linkedByFile);
+      await page.goto('/northfield/payments/accounts/layout');
+      await page.getByRole('button', { name: 'Change Department Code' }).click();
+      await expect(page.getByLabel('Which category')).toBeVisible();
+    },
+  },
+  {
+    name: 'the files made',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        ...linkedByFile,
+        'GET /console/payments/accounts-link/files': ok({
+          files: [
+            file,
+            { ...file, id: uuid(421), number: 2, status: 'imported' },
+            { ...file, id: uuid(422), number: 1, status: 'taken_back' },
+          ],
+          total: 60,
+          page: 1,
+          pageSize: 25,
+        }),
+      });
+      await page.goto('/northfield/payments/accounts/files');
+      await expect(page.getByRole('link', { name: 'File 3' })).toBeVisible();
+    },
+  },
+  {
+    name: 'one file, waiting to be imported',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        [`GET /console/payments/accounts-link/files/${FILE}`]: ok(fileDetail),
+      });
+      await page.goto(`/northfield/payments/accounts/files/${FILE}`);
+      await expect(page.getByRole('button', { name: 'It has been imported' })).toBeVisible();
+    },
+  },
+  {
+    name: 'one record in a file, taken back here since',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        [`GET /console/payments/accounts-link/records/${RECORD}`]: ok({
+          ...record,
+          ledgerStatus: null,
+          difference: 'gone_here',
+          file: { id: FILE, number: 3 },
+          package: 'file',
+          lines: ready.lines,
+          attempts: 0,
+          sentBy: 'Ada Example',
+          link: null,
+          settles: null,
+          settledBy: [],
+        }),
+      });
+      await page.goto(`/northfield/payments/accounts/records/${RECORD}`);
+      await expect(page.getByRole('button', { name: 'It has been put right' })).toBeVisible();
     },
   },
 ];

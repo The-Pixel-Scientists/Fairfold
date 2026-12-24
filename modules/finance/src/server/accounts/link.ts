@@ -10,6 +10,7 @@ import {
   accountsPackages,
   financeMessages,
   financeRefusals,
+  startingLayout,
   type AccountsChoices,
   type AccountsCredentials,
   type AccountsLink,
@@ -33,6 +34,7 @@ import {
   type Tx,
 } from '../context.ts';
 import { readOwedSettings } from '../owed-settings.ts';
+import { currenciesOf } from '../requests.ts';
 import type { PackageItem } from './coding.ts';
 import { mappingKey, openLink, readItems, readMappings, readState } from './state.ts';
 
@@ -43,7 +45,14 @@ const START: Omit<AccountsLinkSettings, 'startOn'> = {
   sends: ['payments', 'returns', 'repayments'],
   paymentsAs: 'spend',
   arriveAs: 'draft',
-  accounts: { grants: null, work: null, payable: null, bank: null, returned: null },
+  accounts: {
+    grants: null,
+    work: null,
+    payable: null,
+    bank: null,
+    returned: null,
+    receivable: null,
+  },
   programmeCategoryId: null,
   fundCategoryId: null,
 };
@@ -58,9 +67,13 @@ const columnsOf = (settings: AccountsLinkSettings) => ({
   fund_category_id: settings.fundCategoryId,
 });
 
-export function stepsFor({ sends, accounts }: AccountsLinkSettings): AccountsStep[] {
+function stepsFor({ package: key, refreshedAt, settings }: AccountsLink): AccountsStep[] {
+  const { sends, accounts } = settings;
+  const { journals } = accountsPackages[key];
   const has = (...some: AccountsLinkSettings['sends']) => some.some((one) => sends.includes(one));
   const steps: AccountsStep[] = [];
+  // Until there are codes there is nothing to choose from.
+  if (journals && refreshedAt === null) return ['codes'];
   if (sends.length === 0) steps.push('sends');
   if (accounts.grants === null && has('awards', 'payments', 'returns', 'repayments')) {
     steps.push('grants_account');
@@ -69,6 +82,7 @@ export function stepsFor({ sends, accounts }: AccountsLinkSettings): AccountsSte
   if (accounts.bank === null && has('payments', 'returns', 'repayments', 'owed')) {
     steps.push('bank_account');
   }
+  if (journals && accounts.receivable === null && has('owed')) steps.push('receivable_account');
   return steps;
 }
 
@@ -86,13 +100,24 @@ export function linkHandlers(deps: FinanceDependencies) {
 
   async function overview(tx: Tx): Promise<AccountsOverview> {
     const canKeepCredentials = accounts.seal !== undefined;
+    const currencies = await currenciesOf(tx);
     const link = await openLink(tx);
     if (link === null) {
       return {
         link,
         canKeepCredentials,
+        currencies,
         steps: [],
-        counts: { ready: 0, held: 0, waiting: 0, failed: 0, sent: 0, leftOut: 0, differs: 0 },
+        counts: {
+          ready: 0,
+          held: 0,
+          waiting: 0,
+          failed: 0,
+          sent: 0,
+          leftOut: 0,
+          differs: 0,
+          files: 0,
+        },
         unmapped: 0,
       };
     }
@@ -109,7 +134,8 @@ export function linkHandlers(deps: FinanceDependencies) {
     return {
       link,
       canKeepCredentials,
-      steps: stepsFor(link.settings),
+      currencies,
+      steps: stepsFor(link),
       counts: {
         ready: state.ready.length - held,
         held,
@@ -118,6 +144,11 @@ export function linkHandlers(deps: FinanceDependencies) {
         sent: count('sent'),
         leftOut: count('left_out'),
         differs: state.records.filter((record) => state.differenceOf(record) !== null).length,
+        files: new Set(
+          state.records.flatMap(({ status, fileId }) =>
+            status === 'waiting' && fileId !== null ? [fileId] : [],
+          ),
+        ).size,
       },
       unmapped: keys.filter((key) => !state.mappings.has(key)).length,
     };
@@ -143,7 +174,16 @@ export function linkHandlers(deps: FinanceDependencies) {
   }: Args<{ body: AccountsLinkInput }>): Promise<AccountsOverview> {
     if ((await openLink(tx, true)) !== null) throw refuse('accountsLinked');
     const id = deps.newId();
-    const credentials = body.package === 'practice' ? {} : await sealed(tx, id, body);
+    const credentials = body.package === 'xero' ? await sealed(tx, id, body) : {};
+    // There is nobody to connect to, so a file's link works from the start.
+    const file =
+      body.package === 'file'
+        ? {
+            status: 'working',
+            organisation_currency: body.currency,
+            file_layout: JSON.stringify(startingLayout(body.layout)),
+          }
+        : {};
     const { accounts: chosen, ...settings } = columnsOf({ ...START, startOn: body.startOn });
     try {
       await financeDb(tx)
@@ -153,6 +193,7 @@ export function linkHandlers(deps: FinanceDependencies) {
           id,
           package: body.package,
           ...credentials,
+          ...file,
           start_on: settings.start_on,
           sends: settings.sends,
           payments_as: settings.payments_as,
@@ -174,7 +215,7 @@ export function linkHandlers(deps: FinanceDependencies) {
         [`${LINK}.start_on`]: { after: body.startOn },
       },
     });
-    await refresh(tx, context, id);
+    if (!accountsPackages[body.package].journals) await refresh(tx, context, id);
     return overview(tx);
   }
 
@@ -217,8 +258,16 @@ export function linkHandlers(deps: FinanceDependencies) {
   }: Args<{ body: AccountsLinkSettings }>): Promise<AccountsOverview> {
     const link = await linked(tx, true);
     const items = await readItems(tx, link.id);
-    const { grants, work, payable, bank, returned } = body.accounts;
+    const { grants, work, payable, bank, returned, receivable } = body.accounts;
+    const { journals } = accountsPackages[link.package];
     const checks: readonly [boolean, string, FinanceMessage][] = [
+      // A journal is not a bill, and an invoice needs no account of its own.
+      [!journals || body.paymentsAs === 'spend', 'paymentsAs', financeMessages.accountsAs],
+      [
+        holds(items, 'account', receivable) && (journals || receivable === null),
+        'accounts.receivable',
+        financeMessages.accountsCode,
+      ],
       [holds(items, 'account', grants), 'accounts.grants', financeMessages.accountsCode],
       [holds(items, 'account', work), 'accounts.work', financeMessages.accountsCode],
       [holds(items, 'account', payable), 'accounts.payable', financeMessages.accountsCode],
@@ -283,6 +332,7 @@ export function linkHandlers(deps: FinanceDependencies) {
   /** Asks the package for its accounts and categories again, and gets a stopped link going. */
   async function refreshAccountsLink({ tx, context }: Args<unknown>): Promise<AccountsOverview> {
     const link = await linked(tx, true);
+    if (accountsPackages[link.package].journals) throw refuse('accountsIsFile');
     if (link.status === 'stopped') {
       await financeDb(tx)
         .updateTable(LINK)
@@ -311,7 +361,7 @@ export function linkHandlers(deps: FinanceDependencies) {
     const of = (kind: PackageItem['kind'], parentId: string | null = null) =>
       items
         .filter((item) => item.kind === kind && item.parentId === parentId)
-        .map(({ id, name, class: group }) => ({ id, name, class: group }));
+        .map(({ id, name, class: group, code = null }) => ({ id, name, class: group, code }));
     const mapping = (
       subject: AccountsMappingInput['subject'],
       key: string,
@@ -414,6 +464,7 @@ export function linkHandlers(deps: FinanceDependencies) {
   return {
     linked,
     overview,
+    choices,
     handlers: {
       getAccountsOverview: ({ tx }: Args<unknown>) => overview(tx),
       createAccountsLink,

@@ -188,6 +188,25 @@ export const financeComposition: ModuleFactory = (deps) => {
       ),
       route(financeRoutes.retryAccountsRecord, handlers.retryAccountsRecord),
       route(financeRoutes.putBackAccountsRecord, handlers.putBackAccountsRecord),
+      route(financeRoutes.putRightAccountsRecord, handlers.putRightAccountsRecord),
+      // A list of a few thousand codes with their names.
+      route(financeRoutes.setAccountsCodes, handlers.setAccountsCodes, { bodyLimit: 1_000_000 }),
+      route(financeRoutes.setAccountsLayout, handlers.setAccountsLayout),
+      route(financeRoutes.listAccountsFiles, handlers.listAccountsFiles),
+      route(financeRoutes.makeAccountsFile, handlers.makeAccountsFile, {
+        replay: ({ tx, context, id }) =>
+          handlers.getAccountsFile({
+            tx,
+            context,
+            input: { params: { fileId: platform.created(id) } },
+          }),
+      }),
+      route(financeRoutes.getAccountsFile, handlers.getAccountsFile),
+      route(financeRoutes.getAccountsFileText, handlers.getAccountsFileText),
+      route(financeRoutes.getAccountsFileHistory, recordHistory('finance.accounts_file', 'fileId')),
+      route(financeRoutes.importedAccountsFile, handlers.importedAccountsFile),
+      route(financeRoutes.notImportedAccountsFile, handlers.notImportedAccountsFile),
+      route(financeRoutes.takeBackAccountsFile, handlers.takeBackAccountsFile),
     ],
     jobs: [owedEmailJob(deps), ...accountsJobs(deps)],
     subjectRules: financeSubjectRules,

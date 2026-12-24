@@ -1,6 +1,6 @@
 # Organisation Profile
 
-**Built on main, for v1.1.** An organisation gives its details, people,
+**First version, new in v1.0.** An organisation gives its details, people,
 policies, accounts and bank evidence once, and reuses them with every funder
 it applies to. It decides what each funder sees, approves each share, and can
 stop later ones.

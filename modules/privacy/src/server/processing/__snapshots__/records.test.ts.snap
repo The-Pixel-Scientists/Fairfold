@@ -331,6 +331,7 @@ privacy.request_reminder | privacy | data_protection | legal_obligation | intern
 privacy.request_task | privacy | data_protection | legal_obligation | personal | tenant_policy 2190 | other | privacy.request_task.request_id
 privacy.rights_request | privacy | data_protection | legal_obligation | special_category | tenant_policy 2190 | identity,other | privacy.rights_request.subject_person_id
 finance.accounts_contact | finance | payments | contract | internal | tenant_lifetime - | - | finance.accounts_contact.party_id
+finance.accounts_file | finance | payments | contract | internal | tenant_lifetime - | - | -
 finance.accounts_item | finance | payments | contract | internal | tenant_lifetime - | - | -
 finance.accounts_link | finance | payments | contract | internal | tenant_lifetime - | - | -
 finance.accounts_mapping | finance | payments | contract | internal | tenant_lifetime - | - | -

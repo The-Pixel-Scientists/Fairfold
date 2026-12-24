@@ -1,7 +1,6 @@
 # Volunteers
 
-**Part of v1.1.** Built on synthetic data. It follows v1.0, which brings no
-new tools.
+**First version, new in v1.0.** It has been tested on synthetic data only.
 
 Finding, checking, scheduling and thanking volunteers.
 

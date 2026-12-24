@@ -43,6 +43,7 @@ import {
   arriveAs,
   mappingSubjects,
   paymentsAs,
+  purposesOf,
 } from '../contracts/index.ts';
 import type {
   AccountsChoices,
@@ -57,6 +58,7 @@ import type {
   PaymentsAs,
 } from '../contracts/index.ts';
 import { useWatch } from './accounts-parts.tsx';
+import { codeFrom } from './code-list.ts';
 import {
   endAccounts,
   loadAccountsSettings,
@@ -65,8 +67,13 @@ import {
   saveCredentials,
   saveMapping,
 } from './loaders.ts';
-import { None, PaymentsScreen } from './owed-parts.tsx';
-import { ACCOUNTS_PATH, PAYMENTS_PATH } from './paths.ts';
+import { LinkButton, None, PaymentsScreen } from './owed-parts.tsx';
+import {
+  ACCOUNTS_CODES_PATH,
+  ACCOUNTS_LAYOUT_PATH,
+  ACCOUNTS_PATH,
+  PAYMENTS_PATH,
+} from './paths.ts';
 import { linkTones } from './words.ts';
 
 const TITLE = 'Accounts link settings';
@@ -76,9 +83,13 @@ type Mapping = AccountsChoices['mappings'][number];
 const entries = <K extends string, V>(record: Readonly<Record<K, V>>) =>
   Object.entries(record) as [K, V][];
 
-/** An account by its code and name. A bank account's code is an id of the package's own, so it goes by name. */
+/**
+ * An account by its code and name. A bank account read from a package has an
+ * id of the package's own for a code, so it goes by name, and so does an
+ * account on a list with no codes, whose code was made from its name.
+ */
 const nameOf = ({ id, name, class: group }: AccountsItem) =>
-  group === 'bank' ? name : `${id} ${name}`;
+  group === 'bank' || id === codeFrom(name) ? name : `${id} ${name}`;
 
 /** A choice of account, by its code and name, grouped as the package groups them. */
 function AccountSelect({
@@ -133,6 +144,7 @@ const FIELDS = [
   'accounts.payable',
   'accounts.bank',
   'accounts.returned',
+  'accounts.receivable',
   'programmeCategoryId',
   'fundCategoryId',
 ] as const;
@@ -174,8 +186,12 @@ function SettingsForm({
       </Select>
     </FormField>
   );
+  const { journals } = accountsPackages[link.package];
   const wanted = (purpose: AccountsPurpose) =>
-    purpose !== 'payable' || draft.sends.includes('awards');
+    purpose === 'payable'
+      ? draft.sends.includes('awards')
+      : purpose !== 'receivable' || draft.sends.includes('owed');
+  const categoryWord = journals ? 'Category' : 'Tracking category';
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
@@ -200,7 +216,7 @@ function SettingsForm({
               ),
             }))}
           />
-          {draft.sends.includes('payments') && (
+          {draft.sends.includes('payments') && !journals && (
             <RadioGroup
               id="paymentsAs"
               legend="How a payment arrives"
@@ -217,21 +233,23 @@ function SettingsForm({
               }))}
             />
           )}
-          <RadioGroup
-            id="arriveAs"
-            legend="How journals, bills and invoices arrive"
-            name="arriveAs"
-            value={draft.arriveAs}
-            error={form.errorFor('arriveAs')}
-            onValueChange={(value) => {
-              set({ arriveAs: value as ArriveAs });
-            }}
-            options={entries(arriveAs).map(([value, { label, about }]) => ({
-              value,
-              label,
-              hint: about,
-            }))}
-          />
+          {!journals && (
+            <RadioGroup
+              id="arriveAs"
+              legend="How journals, bills and invoices arrive"
+              name="arriveAs"
+              value={draft.arriveAs}
+              error={form.errorFor('arriveAs')}
+              onValueChange={(value) => {
+                set({ arriveAs: value as ArriveAs });
+              }}
+              options={entries(arriveAs).map(([value, { label, about }]) => ({
+                value,
+                label,
+                hint: about,
+              }))}
+            />
+          )}
           <DateInput
             id="startOn"
             legend="Start from"
@@ -246,14 +264,14 @@ function SettingsForm({
       </Panel>
       <Panel title="Where it goes">
         <div className="flex max-w-2xl flex-col gap-5">
-          {entries(accountsPurposes)
-            .filter(([purpose]) => wanted(purpose))
-            .map(([purpose, { label, about }]) => (
+          {purposesOf(link.package)
+            .filter(wanted)
+            .map((purpose) => (
               <FormField
                 key={purpose}
                 id={`accounts.${purpose}`}
-                label={label}
-                hint={about}
+                label={accountsPurposes[purpose].label}
+                hint={accountsPurposes[purpose].about}
                 error={form.errorFor(`accounts.${purpose}`)}
               >
                 <AccountSelect
@@ -272,12 +290,12 @@ function SettingsForm({
             <>
               {category(
                 'programmeCategoryId',
-                'Tracking category for programmes',
+                `${categoryWord} for programmes`,
                 'Each programme is then matched to one of its options below.',
               )}
               {category(
                 'fundCategoryId',
-                'Tracking category for funds',
+                `${categoryWord} for funds`,
                 'Each fund is then matched to one of its options below.',
               )}
             </>
@@ -345,7 +363,11 @@ function MappingDialog({
         <FormField
           id="optionId"
           label={category.name}
-          hint={`One of the options of this tracking category. Add it in ${accountsPackages[link.package].label} first if it is not here, then read your accounts again.`}
+          hint={
+            accountsPackages[link.package].journals
+              ? 'One of its options. Add it to your account codes first if it is not here.'
+              : `One of the options of this tracking category. Add it in ${accountsPackages[link.package].label} first if it is not here, then read your accounts again.`
+          }
           error={form.errorFor('optionId')}
         >
           <Select
@@ -385,7 +407,7 @@ function Mappings({
   const [open, setOpen] = useState<Mapping | null>(null);
   const accountName = (code: string) => {
     const found = choices.accounts.find(({ id }) => id === code);
-    return found === undefined ? `${code} (no longer there)` : `${code} ${found.name}`;
+    return found === undefined ? `${code} (no longer there)` : nameOf(found);
   };
   const optionName = (id: string) =>
     choices.categories.flatMap(({ options }) => options).find((option) => option.id === id)?.name ??
@@ -604,7 +626,11 @@ function EndDialog({
   return (
     <FormDialog
       title={`End the link to ${accountsPackages[link.package].label}`}
-      description="Nothing more is sent and the credentials are deleted. What is already in your accounts stays there. If you link again, start from a later date, or what was sent before will be offered a second time."
+      description={`${
+        accountsPackages[link.package].journals
+          ? 'No more files can be made, and your codes and the layout go with it. Import or take back any file you have not dealt with first.'
+          : 'Nothing more is sent and the credentials are deleted.'
+      } What is already in your accounts stays there. If you link again, start from a later date, or what was sent before will be offered a second time.`}
       submit="End the link"
       tone="danger"
       form={form}
@@ -656,14 +682,20 @@ function Connection({
             ? []
             : [{ term: words.accountLabel, value: link.accountName }]),
           {
-            term: 'Accounts read',
+            term: words.journals ? 'Codes entered' : 'Accounts read',
             value: link.refreshedAt === null ? 'Not yet' : formatTime(link.refreshedAt),
           },
           { term: 'Linked', value: formatTime(link.createdAt) },
         ]}
       />
       <div className="flex flex-wrap gap-2">
-        {canRead && (
+        {words.journals && (
+          <>
+            <LinkButton to={ACCOUNTS_CODES_PATH}>Your account codes</LinkButton>
+            <LinkButton to={ACCOUNTS_LAYOUT_PATH}>Layout of the file</LinkButton>
+          </>
+        )}
+        {canRead && !words.journals && (
           <Button
             onClick={() =>
               void action.run(refreshAccounts, (overview) => {
@@ -728,6 +760,7 @@ const named = (item: AccountsItem | null, code: string) =>
 /** What the settings are, for a member who may not change them. */
 function SettingsShown({ link, choices }: { link: AccountsLink; choices: AccountsChoices }) {
   const { settings } = link;
+  const { journals } = accountsPackages[link.package];
   return (
     <Panel title="What is sent, and where">
       <SummaryList
@@ -739,9 +772,14 @@ function SettingsShown({ link, choices }: { link: AccountsLink; choices: Account
                 ? 'Nothing yet'
                 : settings.sends.map((send) => accountsSends[send].label).join(', '),
           },
-          { term: 'Payments', value: paymentsAs[settings.paymentsAs].label },
-          { term: 'Journals, bills and invoices', value: arriveAs[settings.arriveAs].label },
-          ...entries(accountsPurposes).map(([purpose, { label }]) => {
+          ...(journals
+            ? []
+            : [
+                { term: 'Payments', value: paymentsAs[settings.paymentsAs].label },
+                { term: 'Journals, bills and invoices', value: arriveAs[settings.arriveAs].label },
+              ]),
+          ...purposesOf(link.package).map((purpose) => {
+            const { label } = accountsPurposes[purpose];
             const code = settings.accounts[purpose];
             const items = purpose === 'bank' ? choices.banks : choices.accounts;
             return {

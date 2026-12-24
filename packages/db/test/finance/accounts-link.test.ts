@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The link to the accounts package (migration 0424): each table refuses
+// The link to the accounts package (migrations 0424 and 0460): each table refuses
 // another tenant's rows, a tenant has one open link, the web server never
-// reads a sealed secret, and a record that was sent keeps what was sent.
+// reads a sealed secret, and a record that was sent, or is in a file, keeps
+// what was sent.
 
 import { randomBytes, randomUUID } from 'node:crypto';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { asMember, attempt, type Member } from '../app/workflow-fixtures.ts';
+import { asMember, attempt, committedAs, type Member } from '../app/workflow-fixtures.ts';
 import { expectCrossTenantDenial, type RowFactory } from '../cross-tenant.ts';
 import { addOrganisation } from '../party/fixtures.ts';
 import {
@@ -22,7 +23,7 @@ import {
   type TestTenant,
 } from '../tenants.ts';
 import { addStaff } from './fixtures.ts';
-import { linkRow, recordRow } from './owed-fixtures.ts';
+import { fileLinkRow, fileRow, linkRow, recordRow } from './owed-fixtures.ts';
 
 const staff = (...[client, tenant]: Parameters<RowFactory>): Promise<string> =>
   addMember(client, tenant, ['programme_manager']);
@@ -72,6 +73,10 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
       reason: 'Synthetic reason.',
       lines: '[]',
     });
+  },
+  'finance.accounts_file': async (client, tenant) => {
+    const { member, link } = await linked(client, tenant);
+    return fileRow(tenant, member, link);
   },
 };
 
@@ -204,6 +209,108 @@ describe('the rules of the link', { timeout: 60_000 }, () => {
           [id],
         ),
       ).toBe('ok');
+    });
+  });
+});
+
+describe('the rules of a file', { timeout: 60_000 }, () => {
+  let tenant: TestTenant;
+  let clerk: Member;
+  let link: string;
+  let file: string;
+  let record: string;
+
+  beforeAll(async () => {
+    tenant = await createTestTenant();
+    clerk = await addStaff(tenant);
+    await committedAs(tenant.id, clerk, async (client) => {
+      link = await insertRow(client, 'finance.accounts_link', fileLinkRow(tenant, clerk.id));
+      file = await insertRow(client, 'finance.accounts_file', fileRow(tenant, clerk.id, link));
+      record = await insertRow(
+        client,
+        'finance.accounts_record',
+        recordRow(tenant, clerk.id, link, randomUUID(), { file_id: file }),
+      );
+    });
+  }, 60_000);
+
+  const settle = (status: string) =>
+    [
+      'UPDATE finance.accounts_file SET status = $2, settled_at = now(), settled_by = $3 WHERE id = $1',
+      [file, status, clerk.id],
+    ] as const;
+
+  it('has a layout when the package is a file, and never otherwise', async () => {
+    await asMigratorIn(tenant.id, async (client) => {
+      for (const change of [{ file_layout: null }, { package: 'practice' }]) {
+        const { text, values } = insertStatement(
+          client,
+          'finance.accounts_link',
+          fileLinkRow(tenant, clerk.id, change),
+        );
+        expect(await attempt(client, text, values)).toBe('23514 accounts_link_file');
+      }
+    });
+  });
+
+  it('lets the web server mark its records sent, wait again and go, and change nothing in them', async () => {
+    await asMember(tenant.id, clerk, async (client) => {
+      const change = (set: string, keep = false) =>
+        attempt(client, `UPDATE finance.accounts_record SET ${set} WHERE id = $1`, [record], keep);
+      expect(await change('amount_minor = 1')).toBe('23514 accounts_record_file_fixed');
+      expect(await change("status = 'failed', problem = 'other'")).toBe(
+        '23514 accounts_record_in_file',
+      );
+      expect(await change("status = 'sent', sent_at = now()", true)).toBe('ok');
+      expect(
+        await attempt(client, 'DELETE FROM finance.accounts_record WHERE id = $1', [record]),
+      ).toBe('23514 accounts_record_kept');
+      expect(await change("sent_at = now() + interval '1 day'")).toBe(
+        '23514 accounts_record_sent_fixed',
+      );
+      expect(await change("status = 'waiting', sent_at = NULL", true)).toBe('ok');
+      expect(
+        await attempt(client, 'DELETE FROM finance.accounts_record WHERE id = $1', [record]),
+      ).toBe('ok');
+    });
+  });
+
+  it('is taken back once and only while it is not imported, and keeps what it held', async () => {
+    await asMember(tenant.id, clerk, async (client) => {
+      expect(await attempt(client, ...settle('imported'), true)).toBe('ok');
+      expect(await attempt(client, ...settle('taken_back'))).toBe('23514 accounts_file_order');
+      expect(
+        await attempt(
+          client,
+          "UPDATE finance.accounts_file SET status = 'made', settled_at = NULL, settled_by = NULL WHERE id = $1",
+          [file],
+          true,
+        ),
+      ).toBe('ok');
+      expect(await attempt(client, ...settle('taken_back'), true)).toBe('ok');
+      expect(await attempt(client, ...settle('imported'))).toBe('23514 accounts_file_order');
+      expect(await attempt(client, 'UPDATE finance.accounts_file SET records = 2')).toBe('42501');
+    });
+    await asMigratorIn(tenant.id, async (client) => {
+      expect(await attempt(client, 'UPDATE finance.accounts_file SET records = 2')).toBe(
+        '23514 accounts_file_fixed',
+      );
+    });
+  });
+
+  it('holds a record of its own link alone', async () => {
+    await asMigratorIn(tenant.id, async (client) => {
+      await client.query(
+        "UPDATE finance.accounts_link SET status = 'ended', ended_at = now(), ended_by = $1",
+        [clerk.id],
+      );
+      const other = await insertRow(client, 'finance.accounts_link', fileLinkRow(tenant, clerk.id));
+      const { text, values } = insertStatement(
+        client,
+        'finance.accounts_record',
+        recordRow(tenant, clerk.id, other, randomUUID(), { file_id: file }),
+      );
+      expect(await attempt(client, text, values)).toMatch(/^23503 /);
     });
   });
 });

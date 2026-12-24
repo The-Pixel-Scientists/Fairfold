@@ -351,10 +351,6 @@ describe('bank details', () => {
     expect(await listed()).toMatchObject({ bankDetails: 'cooling_off', accountLast4: null });
     await endCoolingOff(tenantA, version.id);
     expect(await listed()).toMatchObject({ bankDetails: 'active', accountLast4: '3456' });
-    await refused(
-      call(checkerA, 'POST', `/bank-details/${version.id}/stop`, { reason: 'suspected_fraud' }),
-      'coolingOffOver',
-    );
   });
 
   it('are deleted when rejected, and flagged when another payee has the same account', async () => {
@@ -654,6 +650,45 @@ describe('payment runs', () => {
     expect((await ok<{ requests: unknown[] }>(call(clerkB, 'GET', '/requests'))).requests).toEqual(
       [],
     );
+  });
+});
+
+describe('bank details in use', () => {
+  it('can be stopped, and the details they replaced do not come back (#472)', async () => {
+    const payee = await organisation(tenantA, 'Harbour Lights Trust');
+    const inUse = async (accountNumber: string): Promise<Version> => {
+      const entered = await ok<Version>(
+        call(clerk, 'POST', `/payees/${payee}/bank-details`, { ...DETAILS, accountNumber }),
+        201,
+      );
+      const approve = { method: 'phone_on_record' };
+      await ok(call(checkerA, 'POST', `/bank-details/${entered.id}/approve`, approve));
+      await ok(call(checkerB, 'POST', `/bank-details/${entered.id}/approve`, approve));
+      await endCoolingOff(tenantA, entered.id);
+      return entered;
+    };
+    const old = await inUse('11112222');
+    const current = await inUse('33334444');
+    const request = await addRequest(tenantA, payee, { id: clerk.id, token: clerk.token });
+    const run = await ok<Run>(call(clerk, 'POST', '/runs', { requestIds: [request] }), 201);
+
+    const stop = (id: string) =>
+      call(checkerA, 'POST', `/bank-details/${id}/stop`, { reason: 'entered_in_error' });
+    await refused(stop(old.id), 'notStoppable');
+    // The run holds these details, so they stay on the record of what it was to pay.
+    expect(await ok(stop(current.id))).toMatchObject({
+      status: 'withdrawn',
+      accountLast4: '4444',
+    });
+    await refused(stop(current.id), 'notStoppable');
+
+    const { payees } = await ok<{ payees: { partyId: string; bankDetails: string }[] }>(
+      call(clerk, 'GET', '/payees'),
+    );
+    expect(payees.find(({ partyId }) => partyId === payee)).toMatchObject({ bankDetails: 'none' });
+    await ok(call(clerk, 'POST', `/runs/${run.id}/cancel`));
+    await refused(call(clerk, 'POST', '/runs', { requestIds: [request] }), 'nothingToPay');
+    await ok(call(clerk, 'POST', `/requests/${request}/cancel`));
   });
 });
 

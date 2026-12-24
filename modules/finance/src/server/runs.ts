@@ -486,6 +486,8 @@ export function runHandlers(deps: FinanceDependencies) {
             .selectFrom('finance.bank_account_version')
             .select('payee_party_id')
             .where('status', '=', 'approved')
+            // Details that others replaced stay approved, but are not waiting for anything.
+            .where('active_from', '>', new Date())
             .where(
               'payee_party_id',
               'in',

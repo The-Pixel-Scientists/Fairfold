@@ -6,11 +6,20 @@
 // those who change a payee's bank details and those who approve paying it.
 
 import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { MIGRATIONS_FOLDER } from '../../scripts/migrations.ts';
 import { asMember, attempt, committedAs } from '../app/workflow-fixtures.ts';
-import { asMigratorIn, createTestTenant, insertStatement, type TestTenant } from '../tenants.ts';
+import {
+  asMigratorIn,
+  asRoleIn,
+  createTestTenant,
+  insertStatement,
+  type TestTenant,
+} from '../tenants.ts';
 import {
   addApprovedVersion,
   addPayee,
@@ -254,25 +263,52 @@ describe('approving bank details', () => {
     });
   });
 
-  it('cannot stop a version once its cooling-off period is over', async () => {
-    const { payee, version } = await addApprovedVersion(tenant, workflows, clerk, [
-      checkerA,
-      checkerB,
-    ]);
-    await as(checkerA, async (client) => {
-      const { rows } = await client.query<{ id: string; payable: boolean }>(
-        `SELECT finance.active_bank_account_version($1) AS id, finance.payee_payable($1) AS payable`,
-        [payee],
+  it('leaves a payee with no details once those in use are stopped, whatever they replaced', async () => {
+    const { payee } = await addApprovedVersion(tenant, workflows, clerk, [checkerA, checkerB]);
+    const { version: second } = await addApprovedVersion(
+      tenant,
+      workflows,
+      clerk,
+      [checkerA, checkerB],
+      { payee },
+    );
+    const paidTo = () =>
+      as(checkerA, async (client) => {
+        const { rows } = await client.query<{ id: string | null; payable: boolean }>(
+          `SELECT finance.active_bank_account_version($1) AS id, finance.payee_payable($1) AS payable`,
+          [payee],
+        );
+        return rows[0];
+      });
+    expect(await paidTo()).toEqual({ id: second, payable: true });
+    await committedAs(tenant.id, checkerA, (client) =>
+      client.query(
+        `UPDATE ${VERSION} SET status = 'withdrawn', close_reason = 'suspected_fraud' WHERE id = $1`,
+        [second],
+      ),
+    );
+    expect(await paidTo()).toEqual({ id: null, payable: false });
+
+    // Rolling 0393 back would pay the account they replaced, so it refuses, whoever's they are.
+    const down = await readFile(
+      join(MIGRATIONS_FOLDER, '0393_finance_stop_details_in_use', 'down.sql'),
+      'utf8',
+    );
+    await asRoleIn('migrator', (await createTestTenant()).id, async (client) => {
+      await expect(client.query(down)).rejects.toThrow(
+        'Migration 0393 cannot be rolled back while bank details were stopped in use',
       );
-      expect(rows[0]).toEqual({ id: version, payable: true });
-      expect(
-        await attempt(
-          client,
-          `UPDATE ${VERSION} SET status = 'withdrawn', close_reason = 'suspected_fraud' WHERE id = $1`,
-          [version],
-        ),
-      ).toBe('23514 bank_account_version_cooling_off_over');
     });
+
+    // New details, once approved and past their waiting period, are paid as usual.
+    const { version: third } = await addApprovedVersion(
+      tenant,
+      workflows,
+      clerk,
+      [checkerA, checkerB],
+      { payee },
+    );
+    expect(await paidTo()).toEqual({ id: third, payable: true });
   });
 });
 

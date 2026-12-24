@@ -8,6 +8,7 @@ import type { BreadcrumbItem } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import { Screen } from '../auth/Screen.tsx';
+import { useFunder } from '../funder.tsx';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import type { Read } from '../party/useRead.ts';
 
@@ -17,14 +18,28 @@ interface PublicReadProps<T> {
   breadcrumbs: readonly BreadcrumbItem[];
   read: Read<T>;
   retry: () => void;
+  /**
+   * What a list shows when the API finds nothing for a funder it knows: the
+   * public lists answer that the same way as a page that is not there.
+   */
+  none?: T;
   children: (data: T) => ReactNode;
 }
 
 /**
  * A page read from a public route. Every not found looks the same, and says
- * nothing of the funder or the round asked for.
+ * nothing of the funder or the round asked for, unless the page has `none`.
  */
-export function PublicRead<T>({ title, breadcrumbs, read, retry, children }: PublicReadProps<T>) {
+export function PublicRead<T>({
+  title,
+  breadcrumbs,
+  read,
+  retry,
+  none,
+  children,
+}: PublicReadProps<T>) {
+  const funderKnown = useFunder()?.status === 'ready';
+  const empty = funderKnown ? none : undefined;
   return (
     <Screen kind="open">
       <PageColumn>
@@ -35,7 +50,9 @@ export function PublicRead<T>({ title, breadcrumbs, read, retry, children }: Pub
             <LoadingState label="Loading" />
           </>
         )}
-        {read.status === 'failed' && read.missing && <NotFoundPage />}
+        {read.status === 'failed' &&
+          read.missing &&
+          (empty === undefined ? <NotFoundPage /> : children(empty))}
         {read.status === 'failed' && !read.missing && (
           <>
             <PageIntro title={title} breadcrumbs={breadcrumbs}>

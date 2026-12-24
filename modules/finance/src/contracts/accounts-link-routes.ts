@@ -15,6 +15,15 @@ import {
 import { z } from 'zod';
 
 import {
+  accountsCodesSchema,
+  accountsFileDetailSchema,
+  accountsFileInputSchema,
+  accountsFileListSchema,
+  accountsFileQuerySchema,
+  accountsFileTextSchema,
+} from './accounts-file.ts';
+import { fileLayoutSchema } from './accounts-layout.ts';
+import {
   accountsChoicesSchema,
   accountsCredentialsSchema,
   accountsLinkInputSchema,
@@ -37,6 +46,7 @@ const manage = { ...base, permission: 'finance.accounts.manage', stepUp: true } 
 const send = { ...base, permission: 'finance.accounts.send' } as const;
 
 const record = { params: z.strictObject({ recordId: idSchema }) } as const;
+const file = { params: z.strictObject({ fileId: idSchema }) } as const;
 
 const getAccountsOverview = defineRoute({
   ...read,
@@ -181,6 +191,107 @@ const putBackAccountsRecord = defineRoute({
   responses: { 200: accountsOverviewSchema },
 });
 
+const putRightAccountsRecord = defineRoute({
+  ...send,
+  ...record,
+  method: 'POST',
+  path: '/console/payments/accounts-link/records/:recordId/put-right',
+  summary: 'Say that a difference has been put right in the accounts, where nothing can read them',
+  responses: { 200: accountsRecordDetailSchema },
+});
+
+const setAccountsCodes = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/payments/accounts-link/codes',
+  summary: "Enter the package's accounts and categories by hand, for a file to use",
+  body: accountsCodesSchema,
+  responses: { 200: accountsChoicesSchema },
+});
+
+const setAccountsLayout = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/payments/accounts-link/layout',
+  summary: 'Choose the columns and formats of the file',
+  body: fileLayoutSchema,
+  responses: { 200: accountsOverviewSchema },
+});
+
+const listAccountsFiles = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/payments/accounts-link/files',
+  summary: 'List the files made, newest first',
+  query: accountsFileQuerySchema,
+  responses: { 200: accountsFileListSchema },
+});
+
+const makeAccountsFile = defineRoute({
+  ...send,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/payments/accounts-link/files',
+  summary: 'Make a file of what is ready',
+  body: accountsFileInputSchema,
+  responses: { 201: accountsFileDetailSchema },
+});
+
+const getAccountsFile = defineRoute({
+  ...read,
+  ...file,
+  method: 'GET',
+  path: '/console/payments/accounts-link/files/:fileId',
+  summary: 'Read one file: what is in it, and its first lines',
+  responses: { 200: accountsFileDetailSchema },
+});
+
+const getAccountsFileText = defineRoute({
+  ...send,
+  ...file,
+  method: 'GET',
+  path: '/console/payments/accounts-link/files/:fileId/text',
+  summary: 'Download a file, laid out as it is set up now',
+  responses: { 200: accountsFileTextSchema },
+});
+
+const getAccountsFileHistory = defineRoute({
+  ...read,
+  ...file,
+  method: 'GET',
+  path: '/console/payments/accounts-link/files/:fileId/history',
+  summary: 'Read what happened to a file, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
+const importedAccountsFile = defineRoute({
+  ...send,
+  ...file,
+  method: 'POST',
+  path: '/console/payments/accounts-link/files/:fileId/imported',
+  summary: 'Say that a file has been imported',
+  responses: { 200: accountsFileDetailSchema },
+});
+
+const notImportedAccountsFile = defineRoute({
+  ...send,
+  ...file,
+  method: 'POST',
+  path: '/console/payments/accounts-link/files/:fileId/not-imported',
+  summary: 'Say that a file marked as imported was not',
+  responses: { 200: accountsFileDetailSchema },
+});
+
+const takeBackAccountsFile = defineRoute({
+  ...send,
+  ...file,
+  method: 'POST',
+  path: '/console/payments/accounts-link/files/:fileId/take-back',
+  summary: 'Take a file back, so that everything in it is ready again',
+  responses: { 200: accountsFileDetailSchema },
+});
+
 export const accountsLinkRoutes = {
   getAccountsOverview,
   createAccountsLink,
@@ -198,4 +309,15 @@ export const accountsLinkRoutes = {
   getAccountsRecordHistory,
   retryAccountsRecord,
   putBackAccountsRecord,
+  putRightAccountsRecord,
+  setAccountsCodes,
+  setAccountsLayout,
+  listAccountsFiles,
+  makeAccountsFile,
+  getAccountsFile,
+  getAccountsFileText,
+  getAccountsFileHistory,
+  importedAccountsFile,
+  notImportedAccountsFile,
+  takeBackAccountsFile,
 } as const;

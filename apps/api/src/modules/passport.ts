@@ -9,6 +9,7 @@
 
 import { createHash } from 'node:crypto';
 
+import { funderToday } from '@pixel-scientists/db';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import { fileRefusalMessages, fileTypes, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
@@ -76,25 +77,19 @@ const TRANSIENT = new Set(['connection_failed', 'timeout']);
 const MANAGE = 'passport.profile.manage';
 
 type Tables = {
-  'app.tenant': { id: string; timezone: string; base_currency: string };
+  'app.tenant': { id: string; base_currency: string };
   'app.tenant_module': { module: string; enabled: boolean };
 };
 
-const tenantRow = (tx: TenantTransaction) =>
-  tx
-    .$extendTables<Tables>()
-    .selectFrom('app.tenant')
-    .where((eb) => eb('id', '=', eb.fn<string>('app.current_tenant_id', [])));
-
-const today = async (tx: TenantTransaction): Promise<string> => {
-  const { timezone } = await tenantRow(tx).select('timezone').executeTakeFirstOrThrow();
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-};
+const baseCurrency = async (tx: TenantTransaction): Promise<string> =>
+  (
+    await tx
+      .$extendTables<Tables>()
+      .selectFrom('app.tenant')
+      .select('base_currency')
+      .where((eb) => eb('id', '=', eb.fn<string>('app.current_tenant_id', [])))
+      .executeTakeFirstOrThrow()
+  ).base_currency;
 
 const toolOn = async (tx: TenantTransaction): Promise<boolean> =>
   (
@@ -165,9 +160,8 @@ export const passportComposition: ModuleFactory = ({
       );
     },
     members: memberNames,
-    today,
-    currency: async (tx) =>
-      (await tenantRow(tx).select('base_currency').executeTakeFirstOrThrow()).base_currency,
+    today: funderToday,
+    currency: baseCurrency,
   });
   const { replays } = handlers;
 
@@ -205,7 +199,7 @@ export const passportComposition: ModuleFactory = ({
       if (!(await toolOn(trx))) return;
       await scanDocumentReminders(
         trx,
-        { today: await today(trx), recipients: await membersWith(trx, MANAGE) },
+        { today: await funderToday(trx), recipients: await membersWith(trx, MANAGE) },
         async (tx, reminderId) => {
           await sendJob(tx, documentReminderSendQueue, { reminderId }, job.context, {
             singletonOn: ['reminderId'],

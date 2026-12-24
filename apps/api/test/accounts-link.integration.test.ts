@@ -3,7 +3,7 @@
 // The link to the accounts package (issue 389, ADR 0073) through the whole
 // API and the worker's jobs, against the test database: set up by one
 // member, sent from by another, with practice accounts and then with a
-// stand-in for Xero. Nothing goes until a member sends it, nothing goes
+// stand-in for Xero, and last with a file to import (ADR 0088). Nothing goes until a member sends it, nothing goes
 // twice, and what the package says is shown and never acted on.
 
 import { randomUUID } from 'node:crypto';
@@ -15,6 +15,10 @@ import {
   financeMessages,
   financeRefusals,
   type AccountsChoices,
+  type AccountsCodes,
+  type AccountsFileDetail,
+  type AccountsFileList,
+  type AccountsFileText,
   type AccountsLinkSettings,
   type AccountsOverview,
   type AccountsRecordDetail,
@@ -331,6 +335,7 @@ describe('practice accounts', () => {
           payable: null,
           bank: 'practice-current',
           returned: null,
+          receivable: null,
         },
         programmeCategoryId: 'programme',
       },
@@ -361,6 +366,7 @@ describe('practice accounts', () => {
           payable: '840',
           bank: 'practice-current',
           returned: null,
+          receivable: null,
         },
       },
       link,
@@ -481,7 +487,14 @@ describe('Xero', () => {
       {
         sends: ['payments'],
         paymentsAs: 'bill',
-        accounts: { grants: '300', work: '320', payable: '840', bank: standInBank, returned: null },
+        accounts: {
+          grants: '300',
+          work: '320',
+          payable: '840',
+          bank: standInBank,
+          returned: null,
+          receivable: null,
+        },
         fundCategoryId: standInCategories.fund,
       },
       link,
@@ -608,7 +621,16 @@ describe('Xero', () => {
     expect(failed).toMatchObject({ problem: 'refused', problemDetail: 'Period is locked.' });
     const { link } = await overview();
     await save(
-      { accounts: { grants: null, work: null, payable: null, bank: null, returned: null } },
+      {
+        accounts: {
+          grants: null,
+          work: null,
+          payable: null,
+          bank: null,
+          returned: null,
+          receivable: null,
+        },
+      },
       link,
     );
     await refused(
@@ -623,7 +645,14 @@ describe('Xero', () => {
       {
         sends: ['payments'],
         paymentsAs: 'spend',
-        accounts: { grants: '300', work: '320', payable: '840', bank: standInBank, returned: null },
+        accounts: {
+          grants: '300',
+          work: '320',
+          payable: '840',
+          bank: standInBank,
+          returned: null,
+          receivable: null,
+        },
         fundCategoryId: null,
       },
       link,
@@ -688,7 +717,13 @@ describe('Xero', () => {
       }),
     );
     const { link } = await overview();
-    const accounts = { grants: '300', payable: '840', bank: standInBank, returned: null };
+    const accounts = {
+      grants: '300',
+      payable: '840',
+      bank: standInBank,
+      returned: null,
+      receivable: null,
+    };
     const sends = { sends: ['payments'], paymentsAs: 'spend' } as const;
     await save({ ...sends, sends: ['payments'], accounts: { ...accounts, work: null } }, link);
     const paid = await pay(payments[0]?.id ?? '', 80_000, daysAgo(1), trust, [
@@ -706,5 +741,307 @@ describe('Xero', () => {
       holds: [],
       lines: [{ account: '320', amountMinor: 80_000 }, { bank: true }],
     });
+  });
+});
+
+describe('a file to import', () => {
+  const FILES = `${LINK}/files`;
+  const codes: AccountsCodes = {
+    currency: 'GBP',
+    accounts: [
+      { code: '4000', name: 'Grants' },
+      { code: '4100', name: 'Our own work' },
+      { code: '2200', name: 'Grants payable' },
+    ],
+    banks: [{ code: '1200', name: 'Current account' }],
+    categories: [{ id: null, name: 'Department', options: [{ code: '10', name: 'Arts' }] }],
+  };
+  const chosen = {
+    grants: '4000',
+    work: '4100',
+    payable: '2200',
+    bank: '1200',
+    returned: null,
+    receivable: null,
+  };
+  const make = (upTo: string) =>
+    ok<AccountsFileDetail>(call(clerk, 'POST', FILES, { upTo, records: null }), 201);
+  const settle = (file: string, how: string) =>
+    ok<AccountsFileDetail>(call(clerk, 'POST', `${FILES}/${file}/${how}`));
+  let made: AccountsFileDetail;
+
+  it('is linked with nothing to connect to, and asks for the codes first', async () => {
+    await ok(call(manager, 'POST', `${LINK}/end`));
+    const input = { package: 'file', currency: 'GBP', layout: 'sage50', startOn: daysAgo(90) };
+    const linked = await ok<AccountsOverview>(call(manager, 'POST', LINK, input), 201);
+    expect(linked).toMatchObject({
+      link: { package: 'file', status: 'working', refreshedAt: null, layout: { debitWord: 'JD' } },
+      steps: ['codes'],
+    });
+    await refused(
+      call(clerk, 'POST', FILES, { upTo: daysAgo(0), records: null }),
+      financeRefusals.accountsNoCodes,
+    );
+    await refused(call(clerk, 'POST', `${LINK}/refresh`), financeRefusals.accountsIsFile);
+  });
+
+  it('takes a list of codes from a member who manages it, and follows it with the layout', async () => {
+    expect((await call(clerk, 'PUT', `${LINK}/codes`, codes)).statusCode).toBe(403);
+    expect((await call(manager, 'PUT', `${LINK}/codes`, codes, true)).statusCode).toBe(403);
+    // Entered in another order than their names', the layout still follows them.
+    const area = { id: null, name: 'Area', options: [{ code: 'N', name: 'North' }] };
+    const two = await ok<AccountsChoices>(
+      call(manager, 'PUT', `${LINK}/codes`, {
+        ...codes,
+        categories: [...codes.categories, area],
+      }),
+    );
+    expect(two.categories.map(({ name }) => name)).toEqual(['Area', 'Department']);
+    expect((await overview()).link?.layout?.columns[3]?.categoryId).toBe(two.categories[0]?.id);
+    const choices = await ok<AccountsChoices>(call(manager, 'PUT', `${LINK}/codes`, codes));
+    const [department] = choices.categories;
+    expect(department?.options).toMatchObject([{ code: '10', name: 'Arts' }]);
+    const { link } = await overview();
+    expect(link?.layout?.columns[3]).toMatchObject({
+      heading: 'Department Code',
+      holds: 'option_code',
+      categoryId: department?.id,
+    });
+    await refused(
+      call(manager, 'PUT', `${LINK}/settings`, { ...link?.settings, paymentsAs: 'bill' }),
+      financeMessages.accountsAs,
+      400,
+    );
+    const ready = await save(
+      {
+        sends: ['payments'],
+        accounts: chosen,
+        programmeCategoryId: department?.id ?? null,
+      },
+      link,
+    );
+    expect(ready.steps).toEqual([]);
+    await ok(
+      call(manager, 'PUT', `${LINK}/mappings`, {
+        subject: 'programme',
+        key: grant.programme,
+        accountCode: null,
+        optionId: department?.options[0]?.id,
+      }),
+    );
+
+    // The same code keeps what is matched to it when the list is entered again.
+    const again = await ok<AccountsChoices>(
+      call(manager, 'PUT', `${LINK}/codes`, {
+        ...codes,
+        categories: [
+          {
+            id: department?.id,
+            name: 'Department',
+            options: [
+              { code: '10', name: 'Arts and culture' },
+              { code: '20', name: 'Sport' },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(again.categories[0]?.options[0]?.id).toBe(department?.options[0]?.id);
+  });
+
+  it('holds everything ready up to a day, in journals that balance, and says it is on nothing twice', async () => {
+    const waiting = await ready();
+    expect(waiting.flatMap(({ holds }) => holds)).toEqual([]);
+    await refused(
+      call(clerk, 'POST', `${LINK}/send`, {
+        records: waiting.slice(0, 1).map(({ kind, sourceId, turn }) => ({ kind, sourceId, turn })),
+      }),
+      financeRefusals.accountsIsFile,
+    );
+    await refused(
+      call(clerk, 'POST', FILES, { upTo: daysAgo(89), records: null }),
+      financeRefusals.accountsFileEmpty,
+    );
+    made = await make(daysAgo(0));
+    expect(made).toMatchObject({
+      number: 1,
+      status: 'made',
+      records: waiting.length,
+      // One was paid to somebody erased since.
+      unnamed: 1,
+      kinds: [{ kind: 'payment', records: waiting.length }],
+      lines: waiting.length * 2,
+      filename: 'accounts-file-1.csv',
+    });
+    expect(await ready()).toEqual([]);
+    expect((await overview()).counts).toMatchObject({ waiting: waiting.length, files: 1 });
+
+    const { text } = await ok<AccountsFileText>(call(clerk, 'GET', `${FILES}/${made.id}/text`));
+    const rows = text
+      .trimEnd()
+      .split('\r\n')
+      .slice(1)
+      .map((row) => row.replace(/"[^"]*"/g, '').split(','));
+    const side = (word: string) =>
+      rows
+        .filter(([type]) => type === word)
+        .reduce((sum, row) => sum + Math.round(Number(row[7]) * 100), 0);
+    expect(side('JD')).toBe(made.totalMinor);
+    expect(side('JC')).toBe(made.totalMinor);
+    // The award's own programme goes to its department.
+    expect(rows).toContainEqual(expect.arrayContaining(['JD', '4000', '10', '9000.00']));
+    expect((await call(manager, 'GET', `${FILES}/${made.id}/text`)).statusCode).toBe(403);
+  });
+
+  it('is laid out again as the layout is now, with the same records', async () => {
+    const { link } = await overview();
+    const layout = link?.layout;
+    const changed = {
+      ...layout,
+      separator: 'tab',
+      header: false,
+      columns: layout?.columns.slice(0, 8),
+    };
+    await refused(
+      call(manager, 'PUT', `${LINK}/layout`, {
+        ...changed,
+        columns: [
+          ...(changed.columns ?? []),
+          { ...layout?.columns[3], categoryId: 'somewhere-else' },
+        ],
+      }),
+      financeMessages.accountsCategory,
+      400,
+    );
+    await ok(call(manager, 'PUT', `${LINK}/layout`, changed));
+    const file = await ok<AccountsFileText>(call(clerk, 'GET', `${FILES}/${made.id}/text`));
+    expect(file.filename).toBe('accounts-file-1.txt');
+    expect(file.text.trimEnd().split('\r\n')).toHaveLength(made.lines);
+  });
+
+  it('gives everything back when it is taken back, and holds it again in the next', async () => {
+    const back = await settle(made.id, 'take-back');
+    expect(back).toMatchObject({ status: 'taken_back', records: made.records, lines: 0 });
+    expect(await ready()).toHaveLength(made.records);
+    await refused(
+      call(clerk, 'POST', `${FILES}/${made.id}/imported`),
+      financeRefusals.accountsFileNotMade,
+    );
+    await refused(
+      call(clerk, 'GET', `${FILES}/${made.id}/text`),
+      financeRefusals.accountsFileNotMade,
+    );
+    const [one] = await ready();
+    const some = await ok<AccountsFileDetail>(
+      call(clerk, 'POST', FILES, {
+        upTo: null,
+        records: [{ kind: one?.kind, sourceId: one?.sourceId, turn: one?.turn }],
+      }),
+      201,
+    );
+    expect(some).toMatchObject({ number: 2, records: 1 });
+    made = await make(daysAgo(0));
+    expect(made).toMatchObject({ number: 3 });
+  });
+
+  it('counts as in the accounts once a member says it was imported, and can be put back', async () => {
+    const { counts } = await overview();
+    const done = await settle(made.id, 'imported');
+    expect(done).toMatchObject({ status: 'imported', settledBy: made.madeBy });
+    expect((await overview()).counts).toMatchObject({
+      sent: made.records,
+      files: counts.files - 1,
+    });
+    await refused(
+      call(clerk, 'POST', `${FILES}/${made.id}/take-back`),
+      financeRefusals.accountsFileNotMade,
+    );
+    await settle(made.id, 'not-imported');
+    expect((await overview()).counts).toMatchObject({ sent: 0, files: counts.files });
+    await refused(
+      call(clerk, 'POST', `${FILES}/${made.id}/not-imported`),
+      financeRefusals.accountsFileNotImported,
+    );
+    await settle(made.id, 'imported');
+    const history = await ok<{ events: { action: string }[] }>(
+      call(clerk, 'GET', `${FILES}/${made.id}/history`),
+    );
+    expect(history.events.map(({ action }) => action)).toEqual([
+      'finance.accounts_file.imported',
+      'finance.accounts_file.not_imported',
+      'finance.accounts_file.imported',
+      'finance.accounts_file.made',
+    ]);
+  });
+
+  it('shows what was taken back here after it went in, until a member says it was put right', async () => {
+    const [record] = await records(`?file=${made.id}`);
+    await asMigratorIn(tenantA.id, async (client) => {
+      const guards = 'ALTER TABLE finance.payment_request %s TRIGGER USER';
+      await client.query(guards.replace('%s', 'DISABLE'));
+      await client.query(
+        "UPDATE finance.payment_request SET status = 'cancelled', paid_on = NULL, cancelled_at = now(), cancelled_by = requested_by WHERE id = $1",
+        [record?.sourceId],
+      );
+      await client.query(guards.replace('%s', 'ENABLE'));
+    });
+    expect(await records('?show=differs')).toMatchObject([
+      { id: record?.id, difference: 'gone_here', file: { number: 3 } },
+    ]);
+    const right = `${LINK}/records/${record?.id ?? ''}/put-right`;
+    expect(await ok<AccountsRecordDetail>(call(clerk, 'POST', right))).toMatchObject({
+      difference: null,
+      putRightAt: expect.any(String) as string,
+    });
+    await refused(call(clerk, 'POST', right), financeRefusals.accountsNotDifferent);
+  });
+
+  it('lists the files newest first, to their own organisation alone', async () => {
+    const list = await ok<AccountsFileList>(call(clerk, 'GET', FILES));
+    expect(list.files.map(({ number, status }) => [number, status])).toEqual([
+      [3, 'imported'],
+      [2, 'made'],
+      [1, 'taken_back'],
+    ]);
+    expect((await call(clerkB, 'GET', `${FILES}/${made.id}`)).statusCode).toBe(404);
+    expect((await call(clerkB, 'POST', `${FILES}/${made.id}/imported`)).statusCode).toBe(404);
+  });
+
+  it('shows a payment sent back once more each time its return is undone and recorded again', async () => {
+    const releaser = await addActor(tenantA, ['payments_releaser']);
+    const source = await pay(randomUUID(), 12_500, daysAgo(2));
+    const sentBack = () =>
+      ok(
+        call(releaser, 'POST', `/payments/requests/${source}/return`, {
+          returnedOn: daysAgo(1),
+          reason: 'account_closed',
+        }),
+      );
+    const undo = () => ok(call(releaser, 'POST', `/payments/requests/${source}/return/undo`));
+    const { link } = await overview();
+    await save({ sends: ['payments', 'returns'] }, link);
+    await sentBack();
+    const file = await make(daysAgo(0));
+    expect(file.kinds).toContainEqual(expect.objectContaining({ kind: 'return', records: 1 }));
+    await settle(file.id, 'imported');
+    const record = (await records(`?file=${file.id}&kind=return`)).find(
+      ({ sourceId }) => sourceId === source,
+    );
+    const now = () =>
+      ok<AccountsRecordDetail>(call(clerk, 'GET', `${LINK}/records/${record?.id ?? ''}`));
+    const right = () => ok(call(clerk, 'POST', `${LINK}/records/${record?.id ?? ''}/put-right`));
+    expect((await now()).difference).toBeNull();
+
+    await undo();
+    expect((await now()).difference).toBe('gone_here');
+    await right();
+    expect((await now()).difference).toBeNull();
+    await sentBack();
+    expect((await now()).difference).toBe('back_here');
+    expect(await records('?show=differs')).toMatchObject([{ id: record?.id }]);
+    await right();
+    expect((await now()).difference).toBeNull();
+    await undo();
+    expect((await now()).difference).toBe('gone_here');
   });
 });

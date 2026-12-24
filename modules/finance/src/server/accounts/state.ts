@@ -18,6 +18,8 @@ import {
 } from '../../contracts/accounts-kept.ts';
 import {
   accountsLinkSettingsSchema,
+  accountsPackages,
+  fileLayoutSchema,
   isAccountsProblem,
   type AccountsDifference,
   type AccountsKind,
@@ -75,6 +77,7 @@ function linkQuery(tx: Tx) {
       'accounts',
       'programme_category_id',
       'fund_category_id',
+      'file_layout',
       'refreshed_at',
       'checked_at',
       'created_at',
@@ -107,6 +110,7 @@ export async function openLink(tx: Tx, lock = false): Promise<AccountsLink | nul
     checkedAt: isoOrNull(row.checked_at),
     createdAt: iso(row.created_at),
     settings,
+    layout: row.file_layout === null ? null : fileLayoutSchema.parse(row.file_layout),
   };
 }
 
@@ -116,9 +120,19 @@ const problemOf = (code: string | null): AccountsProblem | null =>
 export async function readItems(tx: Tx, linkId: string): Promise<PackageItem[]> {
   const rows = await financeDb(tx)
     .selectFrom('finance.accounts_item')
-    .select(['kind', 'external_id', 'parent_id', 'name', 'class'])
+    .select(['kind', 'external_id', 'parent_id', 'name', 'class', 'code'])
     .where('link_id', '=', linkId)
     .orderBy('kind')
+    .orderBy('code')
+    // An account's id is its code. Nobody knows the others by their ids.
+    .orderBy((eb) =>
+      eb
+        .case()
+        .when('kind', 'in', ['category', 'option'])
+        .then(eb.ref('name'))
+        .else(eb.ref('external_id'))
+        .end(),
+    )
     .orderBy('external_id')
     .execute();
   return rows.map((row) => ({
@@ -127,6 +141,7 @@ export async function readItems(tx: Tx, linkId: string): Promise<PackageItem[]> 
     parentId: row.parent_id,
     name: row.name,
     class: row.class,
+    code: row.code,
   }));
 }
 
@@ -173,11 +188,17 @@ export interface KeptRecord {
   readonly ledgerPaidOn: string | null;
   readonly sentAt: Date | null;
   readonly checkedAt: Date | null;
+  /** The file it is in, for a package that takes one. */
+  readonly fileId: string | null;
+  readonly putRightAt: Date | null;
+  /** Which difference that was. */
+  readonly putRightFor: AccountsDifference | null;
   readonly createdAt: Date;
   readonly createdBy: string;
 }
 
-export async function readRecords(tx: Tx, linkId: string): Promise<KeptRecord[]> {
+/** Every record of the link, newest first, or those of one of its files. */
+export async function readRecords(tx: Tx, linkId: string, fileId?: string): Promise<KeptRecord[]> {
   const rows = await financeDb(tx)
     .selectFrom('finance.accounts_record')
     .select((eb) => [
@@ -206,10 +227,14 @@ export async function readRecords(tx: Tx, linkId: string): Promise<KeptRecord[]>
       eb.cast<string | null>('ledger_paid_on', 'text').as('ledger_paid_on'),
       'sent_at',
       'checked_at',
+      'file_id',
+      'put_right_at',
+      'put_right_for',
       'created_at',
       'created_by',
     ])
     .where('link_id', '=', linkId)
+    .$if(fileId !== undefined, (query) => query.where('file_id', '=', fileId ?? null))
     .orderBy('dated', 'desc')
     .orderBy('created_at', 'desc')
     .orderBy('id')
@@ -240,13 +265,16 @@ export async function readRecords(tx: Tx, linkId: string): Promise<KeptRecord[]>
     ledgerPaidOn: row.ledger_paid_on,
     sentAt: row.sent_at,
     checkedAt: row.checked_at,
+    fileId: row.file_id,
+    putRightAt: row.put_right_at,
+    putRightFor: row.put_right_for as AccountsDifference | null,
     createdAt: row.created_at,
     createdBy: row.created_by,
   }));
 }
 
 /** Everything of Fairfold's own that a link's records are worked out from. */
-interface Facts {
+export interface Facts {
   readonly today: string;
   readonly awards: readonly AccountsAward[];
   readonly projects: readonly AccountsProject[];
@@ -405,12 +433,15 @@ export function entriesOf(
       );
       const change = award.liabilityMinor - told;
       if (change === 0) continue;
+      // Turn 1 is the award itself, and is taken again if that was put back on
+      // the list while a change to it stands. What comes after is a change.
+      const first = !turns.some((record) => record.turn === 1);
       add({
         kind: 'award',
         sourceId: award.id,
-        turn: turns.reduce((most, record) => Math.max(most, record.turn), 0) + 1,
+        turn: first ? 1 : turns.reduce((most, record) => Math.max(most, record.turn), 0) + 1,
         partyId: award.payeeId,
-        dated: turns.length === 0 ? award.awardedOn : facts.today,
+        dated: first ? award.awardedOn : facts.today,
         amountMinor: Math.abs(change),
         currency: award.currency,
         down: change < 0,
@@ -569,7 +600,10 @@ export function entriesOf(
 }
 
 /** Where a record that was sent and what stands in Fairfold now disagree. */
-function differencesIn(facts: Facts, records: readonly KeptRecord[]) {
+function differencesIn(
+  facts: Facts,
+  records: readonly KeptRecord[],
+): AccountsState['differenceOf'] {
   const payments = new Map(facts.payments.map((payment) => [payment.id, payment]));
   const owed = new Map(facts.owed.map((one) => [one.id, one.status]));
   const receipts = new Map(facts.receipts.map((receipt) => [receipt.id, receipt.status]));
@@ -599,7 +633,8 @@ function differencesIn(facts: Facts, records: readonly KeptRecord[]) {
     }
   };
 
-  return (record: KeptRecord): AccountsDifference | null => {
+  /** What has changed since it was sent, whatever was put right after. */
+  const changed = (record: KeptRecord): AccountsDifference | null => {
     if (record.status !== 'sent') return null;
     const there = record.ledgerStatus;
     const gone = there === 'voided' || there === 'missing';
@@ -613,6 +648,14 @@ function differencesIn(facts: Facts, records: readonly KeptRecord[]) {
       if (status !== 'paid' && status !== 'returned') return 'paid_there';
     }
     return null;
+  };
+
+  return (record) => {
+    const { putRightFor } = record;
+    const now = changed(record);
+    // The accounts are as they were sent, unless they were corrected since.
+    if (putRightFor === null || putRightFor === 'back_here') return now;
+    return now === putRightFor ? null : (now ?? 'back_here');
   };
 }
 
@@ -629,6 +672,8 @@ export interface AccountsState {
   readonly records: readonly KeptRecord[];
   readonly ready: readonly ReadyEntry[];
   readonly funds: AccountsFunds['funds'];
+  /** The number of each file made, by its id. */
+  readonly files: ReadonlyMap<string, number>;
   readonly differenceOf: (record: KeptRecord) => AccountsDifference | null;
 }
 
@@ -647,9 +692,16 @@ export async function readState(
   const records = await readRecords(tx, link.id);
   const facts = await readFacts(deps, tx);
   const { kinds } = await readOwedSettings(tx);
+  const { journals } = accountsPackages[link.package];
+  const files = await financeDb(tx)
+    .selectFrom('finance.accounts_file')
+    .select(['id', 'number'])
+    .where('link_id', '=', link.id)
+    .execute();
   const setup: Setup = {
     settings: link.settings,
     currency: link.organisationCurrency,
+    journals,
     items,
     mappingOf: (subject, key) => mappings.get(mappingKey(subject, key)),
   };
@@ -658,7 +710,9 @@ export async function readState(
     link.settings,
     records.filter((record) => record.id !== but),
     new Map(kinds.map((kind) => [kind.key, kind.label])),
-  );
+  )
+    // A journal stands by itself: it pays no bill and settles no invoice.
+    .map((entry) => (journals ? { ...entry, settles: null } : entry));
   return {
     link,
     items,
@@ -666,6 +720,7 @@ export async function readState(
     records,
     ready: entries.map((entry) => ({ entry, coded: codeEntry(entry, setup) })),
     funds: facts.funds.funds,
+    files: new Map(files.map(({ id, number }) => [id, number])),
     differenceOf: differencesIn(facts, records),
   };
 }
@@ -696,8 +751,9 @@ export function toReady(
 export function toRecord(
   record: KeptRecord,
   names: ReadonlyMap<string, string>,
-  difference: AccountsDifference | null,
+  state: Pick<AccountsState, 'files' | 'differenceOf'>,
 ): AccountsRecord {
+  const file = record.fileId === null ? undefined : state.files.get(record.fileId);
   return {
     id: record.id,
     kind: record.kind,
@@ -718,9 +774,11 @@ export function toRecord(
     problemDetail: record.problemDetail,
     ledgerStatus: record.ledgerStatus,
     ledgerPaidOn: record.ledgerPaidOn,
-    difference,
+    difference: state.differenceOf(record),
     sentAt: isoOrNull(record.sentAt),
     checkedAt: isoOrNull(record.checkedAt),
+    file: record.fileId === null || file === undefined ? null : { id: record.fileId, number: file },
+    putRightAt: isoOrNull(record.putRightAt),
     createdAt: iso(record.createdAt),
   };
 }

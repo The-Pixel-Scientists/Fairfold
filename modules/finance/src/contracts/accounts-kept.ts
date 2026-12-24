@@ -14,6 +14,8 @@ const optionSchema = z.object({
   category: z.string(),
   id: z.string(),
   name: z.string(),
+  /** Its code, for one entered by hand. */
+  code: z.string().nullable().default(null),
 });
 
 /** One of the package's options, with the category it belongs to. */
@@ -22,6 +24,8 @@ export type CodedOption = z.infer<typeof optionSchema>;
 /** A line as it is kept and sent. On a journal, below nothing is a credit. */
 const codedLineSchema = z.object({
   account: z.string(),
+  /** Its name then, where the package's own list cannot be asked for it later. */
+  name: z.string().nullable().default(null),
   bank: z.boolean(),
   amountMinor: z.int(),
   about: z.string(),
@@ -40,5 +44,6 @@ export const linkAccountsSchema = z
     payable: z.string().nullable().default(null),
     bank: z.string().nullable().default(null),
     returned: z.string().nullable().default(null),
+    receivable: z.string().nullable().default(null),
   })
   .strip();

@@ -366,6 +366,31 @@ describe('a refused key', () => {
     expect(count).toHaveBeenCalledTimes(2);
   });
 
+  it('starts again each minute for an address that never stops asking', async () => {
+    let time = Date.parse('2027-01-12T09:00:00.300Z');
+    const counts = new Map<number, number>();
+    // The database's own windows, whose end is told in whole seconds, rounded up.
+    const store: CounterStore = {
+      count: () => {
+        const window = Math.floor(time / 60_000);
+        const count = (counts.get(window) ?? 0) + 1;
+        counts.set(window, count);
+        const left = (window + 1) * 60_000 - time;
+        return Promise.resolve({ count, retryAfter: Math.max(1, Math.ceil(left / 1000)) });
+      },
+    };
+    const { server } = await start({ store, now: () => time });
+    const refused: string[] = [];
+    // A hundred requests a minute, under the limit, one of them just after each minute turns.
+    for (let sent = 0; sent < 500; sent++) {
+      const { statusCode } = await server.inject({ url: publicUrl('ada') });
+      if (statusCode === 429) refused.push(new Date(time).toISOString());
+      time += 600;
+    }
+    expect(Math.max(...counts.values())).toBeLessThan(LIMITS.public.max);
+    expect(refused).toEqual([]);
+  });
+
   it('is remembered for its own address only', async () => {
     const store = fakeStore(LIMITS.public.max);
     const count = vi.spyOn(store, 'count');

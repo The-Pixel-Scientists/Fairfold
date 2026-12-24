@@ -1,7 +1,6 @@
 # Membership
 
-**Part of v1.1.** Built on synthetic data. It follows v1.0, which brings no
-new tools.
+**First version, new in v1.0.** It has been tested on synthetic data only.
 
 Members, subscriptions, events and professional development, for membership
 bodies and any organisation with members.

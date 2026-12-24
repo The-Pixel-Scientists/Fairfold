@@ -1,6 +1,6 @@
 # Field App
 
-**A first version is built, for v1.1.**
+**First version, new in v1.0.**
 
 Field App is for work where there is no signal. A member of staff takes a
 record out on a phone, fills it in and photographs what they see, and sends it

@@ -365,7 +365,7 @@ export async function portalOrganisation(
   };
 }
 
-/** One organisation as staff see it, with its current contacts. */
+/** One organisation as staff see it, with the people who can act for it now. */
 export async function consoleOrganisation(
   tx: Tx,
   organisationId: string,
@@ -386,6 +386,7 @@ export async function consoleOrganisation(
   const contacts = await db
     .selectFrom('party.relationship')
     .innerJoin('party.person', 'party.person.id', 'party.relationship.subject_id')
+    .innerJoin('party.party', 'party.party.id', 'party.person.id')
     .select([
       'party.person.id as person_id',
       'party.person.given_name',
@@ -397,6 +398,8 @@ export async function consoleOrganisation(
     .where('party.relationship.type', '=', 'contact_for')
     .where('party.relationship.object_id', '=', organisationId)
     .where('party.relationship.ends_on', 'is', null)
+    // An erased person acts for nobody, and has only a made-up address left to show.
+    .where('party.party.status', '<>', 'erased')
     .orderBy('party.person.email')
     .execute();
   return {

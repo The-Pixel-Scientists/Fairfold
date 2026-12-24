@@ -87,7 +87,7 @@ describe('the own fields settings page', { timeout: 20_000 }, () => {
     const region = screen.getByRole('region', { name: 'Theme' });
     await user.type(within(region).getByRole('textbox', { name: 'Choice 1' }), 'Health');
     await user.type(within(region).getByRole('textbox', { name: 'Choice 2' }), 'Arts');
-    await user.click(within(region).getByRole('button', { name: 'Add a choice' }));
+    await user.click(within(region).getByRole('button', { name: 'Add a choice to Theme' }));
     await user.click(screen.getByRole('button', { name: 'Save fields' }));
 
     expect(await screen.findByText('Fields saved.')).toBeTruthy();

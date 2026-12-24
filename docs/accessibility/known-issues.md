@@ -20,7 +20,7 @@ Columns:
   code.
 - **Task** is the task that fixes or checks the row.
 
-Last updated: 23 December 2026.
+Last updated: 24 December 2026.
 
 ## What the evidence covers
 
@@ -107,9 +107,9 @@ What was tested, and how, is in the
 | A11Y-038 | Platform | Pages with a word count, a save line or a loading line            | 4.1.3 Status messages        | AA    | Orca with Chromium on Linux       | manual check | Fixed: they spoke over the page as it opened                                    | #133 | 23 December 2026 |
 | A11Y-039 | Platform | Labels with words only a screen reader hears                      | 1.3.1 Info and relationships | A     | Orca with Chromium on Linux       | manual check | Fixed: the hidden words ran into the visible ones                               | #133 | 23 December 2026 |
 | A11Y-040 | Platform | Error summaries                                                   | None identified              | n/a   | Orca with Chromium on Linux       | manual check | Open: Orca reads a summary more than once, as an alert and then on focus        | #464 | 23 December 2026 |
-| A11Y-041 | Platform | Contact lists, possible duplicates, choices of a field            | 2.4.6 Headings and labels    | AA    | Orca with Chromium on Linux       | manual check | Open: buttons such as "Rename list" have the same name in every row             | #464 | 23 December 2026 |
-| A11Y-042 | Platform | Some tables in the console                                        | 1.3.1 Info and relationships | A     | Orca with Chromium on Linux       | manual check | Open: their rows have no row header                                             | #464 | 23 December 2026 |
-| A11Y-043 | Platform | Portal: Your applications                                         | 2.4.6 Headings and labels    | AA    | Orca with Chromium on Linux       | manual check | Open: the heading of each application gives only the name of its round          | #464 | 23 December 2026 |
+| A11Y-041 | Platform | Contact lists, possible duplicates, choices of a field            | 2.4.6 Headings and labels    | AA    | Orca with Chromium on Linux       | manual check | Fixed: buttons such as "Rename list" had the same name in every row             | #464 | 24 December 2026 |
+| A11Y-042 | Platform | Some tables in the console                                        | 1.3.1 Info and relationships | A     | Orca with Chromium on Linux       | manual check | Fixed: a table answer had no row header                                             | #464 | 24 December 2026 |
+| A11Y-043 | Platform | Portal: Your applications                                         | 2.4.6 Headings and labels    | AA    | Orca with Chromium on Linux       | manual check | Fixed: the heading of each application gave only the name of its round          | #464 | 24 December 2026 |
 
 ## Grants <a id="grants"></a>
 

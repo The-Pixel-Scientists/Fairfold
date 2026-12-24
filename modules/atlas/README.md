@@ -1,6 +1,6 @@
 # Funding Map
 
-**Built on main, for v1.1.** Who funds what, and where, from the grants
+**First version, new in v1.0.** Who funds what, and where, from the grants
 funders publish as open data, with a workspace's own grants beside them. Staff
 can see which places and causes few others fund, note one, and come back to
 see whether anybody has stepped in.

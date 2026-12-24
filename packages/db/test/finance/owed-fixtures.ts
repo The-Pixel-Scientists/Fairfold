@@ -139,3 +139,32 @@ export const recordRow = (
   created_by: member,
   ...change,
 });
+
+/** A link to a file, which works as soon as it is made. */
+export const fileLinkRow = (tenant: TestTenant, member: string, change: Row = {}): Row =>
+  linkRow(tenant, member, {
+    package: 'file',
+    status: 'working',
+    organisation_currency: 'GBP',
+    file_layout: JSON.stringify({ columns: [] }),
+    ...change,
+  });
+
+/** A file of one record. */
+export const fileRow = (
+  tenant: TestTenant,
+  member: string,
+  link: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  link_id: link,
+  number: 1,
+  records: 1,
+  total_minor: 10_000,
+  currency: 'GBP',
+  first_on: '2026-05-01',
+  last_on: '2026-05-01',
+  created_by: member,
+  ...change,
+});

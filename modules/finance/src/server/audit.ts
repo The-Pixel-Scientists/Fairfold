@@ -82,6 +82,10 @@ export const accountsRecordAction = (action: RecordAction, partyId: string | nul
 
 const link: SubjectRule = { none: "The tenant's link to its accounts package, about no one." };
 
+const accountsFile: SubjectRule = {
+  none: 'A file is about many payees; the event of each record in it names its own.',
+};
+
 const run: SubjectRule = { none: 'A payment run pays many payees; each request names its own.' };
 
 export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRule>> = {
@@ -122,6 +126,7 @@ export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRul
   'finance.accounts_link.created': link,
   'finance.accounts_link.credentials_changed': link,
   'finance.accounts_link.changed': link,
+  'finance.accounts_link.codes_changed': link,
   'finance.accounts_link.ended': link,
   'finance.accounts_link.stopped': link,
   'finance.accounts_mapping.changed': link,
@@ -132,4 +137,10 @@ export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRul
   'finance.accounts_record.refused': recordParty,
   'finance.accounts_record.unnamed_changed': unnamedRecord,
   'finance.accounts_record.status_read': recordParty,
+  'finance.accounts_record.put_right': recordParty,
+  'finance.accounts_file.made': accountsFile,
+  'finance.accounts_file.downloaded': accountsFile,
+  'finance.accounts_file.imported': accountsFile,
+  'finance.accounts_file.not_imported': accountsFile,
+  'finance.accounts_file.taken_back': accountsFile,
 };
